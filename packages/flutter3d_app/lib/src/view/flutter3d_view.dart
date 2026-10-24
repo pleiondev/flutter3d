@@ -24,6 +24,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart'
     show kDebugMode, ValueListenable, ValueNotifier;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kPrimaryButton;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
@@ -43,11 +44,13 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
 import '../backend_native.dart'
     if (dart.library.js_interop) '../backend_web.dart'
     show platformDevices, presentFrame, presentsInOneWidget;
+import '../declarative/scene_widgets.dart' show Tap3D;
 import '../l10n/app_localizations.dart';
 import '../surface/scene_surface.dart';
 import '../widget_surface/widget_texture.dart';
 import '../xr/xr_driver.dart';
 import 'frame_info.dart';
+import 'scope.dart';
 import 'shown_devices.dart';
 import 'simulation_placing.dart';
 import 'view_settings.dart';
@@ -255,6 +258,44 @@ final class Flutter3dEngine {
   /// What [requestFrame] tells the view, while it is shown.
   VoidCallback? _onRequest;
 
+  /// What the ray through [position] hits first, as a [Tap3D], or null
+  /// when it hits nothing or the view has not been laid out: [position] in
+  /// the view's own logical pixels from its top-left corner, cast through
+  /// [camera] into [scene].
+  ///
+  /// **The same cast `Flutter3dView.onTap` makes**, for an application
+  /// that answers a pointer of its own — a long press, a menu at the place
+  /// under the cursor, a drop. [kind] and [buttons] are carried into the
+  /// answer as the pointer gave them. A view drawing through several
+  /// cameras (`ViewSettings.views`) casts through [camera], the engine's.
+  Tap3D? hitTest(
+    Offset position, {
+    PointerDeviceKind kind = PointerDeviceKind.touch,
+    int buttons = kPrimaryButton,
+  }) {
+    final size = _size;
+    if (size.isEmpty) return null;
+    final hit =
+        (Raycaster()..setFromScreen(
+              camera,
+              position.dx,
+              position.dy,
+              width: size.width,
+              height: size.height,
+            ))
+            .intersectScene(_scene);
+    if (hit == null) return null;
+    return Tap3D(
+      hit: hit,
+      localPosition: position,
+      kind: kind,
+      buttons: buttons,
+    );
+  }
+
+  /// The view's size in logical pixels, as it was last laid out.
+  Size _size = Size.zero;
+
   /// Has a view that draws on request (`FrameDemand.onRequest`) draw and
   /// step on every display refresh, exactly as `FrameDemand.continuous`
   /// does, until the registration is cancelled: for whatever moves with
@@ -366,6 +407,13 @@ final class ViewResolution {
 /// borrowed and left alone at dispose; one the view opened or made it
 /// disposes, with the view and the loop's plugins. See [Flutter3dEngine].
 ///
+/// **Under a [Flutter3dScope]** a view whose [device] names no device, no
+/// renderer and no registry, as the default does, borrows the scope's
+/// device and renderer and draws on its ticker: many views, one device,
+/// one renderer, one cache of models. Until the scope's device is open the
+/// view shows its placeholder; when the scope starts over on a device the
+/// view starts again on it, [onCreated] called again.
+///
 /// **When the GPU backend will not start**, the view draws with the next
 /// one it can open — the software rasteriser where Impeller is off — and
 /// says so in a banner over the picture, which can be closed and which
@@ -395,7 +443,16 @@ final class Flutter3dView extends StatefulWidget {
     this.onListenerMoved,
     this.time,
     this.xr,
+    this.onTap,
   });
+
+  /// Called when a tap on the view lands on something in [scene], with the
+  /// [Tap3D]: the mesh it landed on first (`tap.hit.node`), where in the
+  /// world (`tap.hit.point`), and the pointer. A tap on nothing calls
+  /// nothing. The cast is [Flutter3dEngine.hitTest]'s, through the engine's
+  /// camera; null listens for no tap, and the view's other gestures and
+  /// its focus are as they were.
+  final void Function(Tap3D tap)? onTap;
 
   /// An XR session the view drives, or null for a view of the screen.
   ///
@@ -577,6 +634,29 @@ class _Flutter3dViewState extends State<Flutter3dView>
   /// [FrameInfo.result].
   FrameResult? _drawn;
 
+  /// Whether the view reads a [Flutter3dScope] above it: there is one, and
+  /// the view's device settings name no device, renderer or registry.
+  bool _underScope = false;
+
+  /// What the scope shares now, once its device is open.
+  Flutter3dScopeData? _scope;
+
+  /// What the scope shared when the engine was made on it.
+  Flutter3dScopeData? _openedOn;
+
+  /// Why the scope has no device, as the view last heard it.
+  Flutter3dViewFailure? _scopeFailure;
+
+  /// Whether [_open] is between its start and its engine.
+  bool _opening = false;
+
+  /// The view's hold on the scope's ticker, while it draws every refresh.
+  Registration? _driven;
+
+  /// What the scope's clock is ahead of the view's, set on the first frame
+  /// after the view joins it.
+  Duration? _driverBase;
+
   FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
 
   EngineLog get _log => widget.log ?? (_ownLog ??= EngineLog());
@@ -602,7 +682,19 @@ class _Flutter3dViewState extends State<Flutter3dView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_open());
+    unawaited(_start());
+  }
+
+  /// Opens the engine, unless one is opening or the view waits for its
+  /// scope's device.
+  Future<void> _start() async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      await _open();
+    } finally {
+      _opening = false;
+    }
   }
 
   Future<void> _open() async {
@@ -610,12 +702,16 @@ class _Flutter3dViewState extends State<Flutter3dView>
     // may set state on a widget above this one, which is being built now.
     await Future<void>.value();
     if (!mounted) return;
+    // Under a scope whose device is not open yet: the scope says when.
+    final scope = _scope;
+    if (_underScope && scope == null) return;
+    _openedOn = scope;
     final log = _log;
     final options = widget.device;
-    final refusals = <String>[];
+    final refusals = <String>[...?scope?.backendRefusals];
     try {
-      final devices = options.devices ?? platformDevices();
-      final borrowed = options.device;
+      final devices = options.devices ?? scope?.devices ?? platformDevices();
+      final borrowed = options.device ?? scope?.device;
       final device =
           borrowed ??
           await devices.open(
@@ -639,7 +735,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
       } else if (borrowed == null) {
         log.info('opened ${device.runtimeType}', source: _source);
       }
-      final borrowedRenderer = options.renderer;
+      final borrowedRenderer = options.renderer ?? scope?.renderer;
       final renderer = borrowedRenderer ?? Renderer.create(device: device);
       final scene = widget.scene ?? _defaultScene();
       final camera = widget.camera ?? _defaultCamera();
@@ -1069,7 +1165,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
       _startTicker();
       return;
     }
-    _ticker?.stop();
+    _stopTicker();
     _requested();
   }
 
@@ -1088,6 +1184,15 @@ class _Flutter3dViewState extends State<Flutter3dView>
   }
 
   void _startTicker() {
+    // Under a scope, on its one ticker, carried on from where the view's
+    // clock stood as a ticker of its own is.
+    if (_openedOn?.frames case final frames?) {
+      if (_driven == null) {
+        _driverBase = null;
+        _driven = frames.listen(_drivenTick);
+      }
+      return;
+    }
     _ticker ??= createTicker(_tick);
     if (!_ticker!.isActive) {
       // A ticker counts from nought each time it starts: carry on the one
@@ -1097,6 +1202,19 @@ class _Flutter3dViewState extends State<Flutter3dView>
       _ticks = _vsync;
       _ticker!.start();
     }
+  }
+
+  void _stopTicker() {
+    _ticker?.stop();
+    _driven?.cancel();
+    _driven = null;
+  }
+
+  /// A refresh of the scope's ticker, on the view's own clock.
+  void _drivenTick(Duration vsync) {
+    final base = _driverBase ??= vsync - _vsync;
+    _ticks = Duration.zero;
+    _tick(vsync - base);
   }
 
   void _tick(Duration elapsed) {
@@ -1203,6 +1321,65 @@ class _Flutter3dViewState extends State<Flutter3dView>
     super.didChangeDependencies();
     _shown = TickerMode.valuesOf(context).enabled;
     _updatePaused();
+    _readScope();
+  }
+
+  /// Whether the view's device settings leave the device to a scope.
+  bool get _leavesDeviceToScope {
+    final options = widget.device;
+    return options.device == null &&
+        options.renderer == null &&
+        options.devices == null;
+  }
+
+  /// Reads the scope above, and starts the engine on what it shares when
+  /// that is new: its device opened, or a new one after a loss.
+  void _readScope() {
+    _underScope = _leavesDeviceToScope && Flutter3dScope.isUnder(context);
+    if (!_underScope) {
+      _scope = null;
+      return;
+    }
+    _scope = Flutter3dScope.maybeOf(context);
+    final failure = Flutter3dScope.failureOf(context);
+    if (failure != null && !identical(failure, _scopeFailure)) {
+      _failure = failure;
+    }
+    _scopeFailure = failure;
+    final scope = _scope;
+    if (scope == null || identical(scope, _openedOn)) return;
+    if (_engine != null || _failure != null) _restart();
+    unawaited(_start());
+  }
+
+  /// Lets go of the engine and what drives it, for [dispose] or for a
+  /// start on the scope's new device.
+  void _teardown() {
+    _warmUpStopped = true;
+    _warmUpYield?.cancel();
+    _warmUpYield = null;
+    unawaited(_losses?.cancel());
+    unawaited(_errors?.cancel());
+    _losses = null;
+    _errors = null;
+    _stopTicker();
+    unawaited(_xr?.close());
+    _xr = null;
+    unawaited(_placed?.dispose());
+    _placed = null;
+    if (_engine case final engine?) _showing.release(engine.device, this);
+    _engine?._dispose();
+    _engine = null;
+  }
+
+  /// The engine let go, to be made again on what the scope shares now.
+  void _restart() {
+    _teardown();
+    _warmUpStopped = false;
+    _laidOut = false;
+    _drawn = null;
+    _failure = null;
+    _materialsAsked.clear();
   }
 
   @override
@@ -1221,26 +1398,33 @@ class _Flutter3dViewState extends State<Flutter3dView>
     if (_everyRefresh) {
       _startTicker();
     } else {
-      _ticker?.stop();
+      _stopTicker();
     }
   }
 
   @override
   void dispose() {
-    _warmUpStopped = true;
-    _warmUpYield?.cancel();
-    _warmUpYield = null;
-    unawaited(_losses?.cancel());
-    unawaited(_errors?.cancel());
+    _teardown();
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.dispose();
-    unawaited(_xr?.close());
-    unawaited(_placed?.dispose());
-    if (_engine case final engine?) _showing.release(engine.device, this);
-    _engine?._dispose();
     _ownFocus?.dispose();
     _saved.dispose();
     super.dispose();
+  }
+
+  /// [picture] answering a tap through [Flutter3dView.onTap], or as it is
+  /// with no handler.
+  Widget _withTap(Flutter3dEngine engine, Widget picture) {
+    final onTap = widget.onTap;
+    if (onTap == null) return picture;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapUp: (TapUpDetails details) {
+        final tap = engine.hitTest(details.localPosition, kind: details.kind);
+        if (tap != null) _guarded('onTap', () => onTap(tap));
+      },
+      child: picture,
+    );
   }
 
   @override
@@ -1269,64 +1453,68 @@ class _Flutter3dViewState extends State<Flutter3dView>
           widget.onKeyEvent?.call(event) ?? KeyEventResult.ignored,
       child: Listener(
         onPointerDown: (_) => _focus.requestFocus(),
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final size = constraints.biggest.isFinite
-                ? constraints.biggest
-                : Size.zero;
-            final ratio = view.resolution.pixelRatioFor(
-              MediaQuery.devicePixelRatioOf(context),
-              size,
-            );
-            final canvas = widget.device.canvasSize;
-            final width = canvas.width ?? (size.width * ratio).round();
-            final height = canvas.height ?? (size.height * ratio).round();
-            if (!_laidOut && width > 0 && height > 0) {
-              _laidOut = true;
-              // After this frame: the warm-up's first slice is not this
-              // frame's work.
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted && identical(_engine, engine)) {
-                  _warmUp(engine, width, height);
-                }
-              });
-            }
-            // A session's eyes, once its first frame has placed them; the
-            // view's own until then.
-            final eyes = _xr?.views ?? const <CameraView>[];
-            final views = eyes.isNotEmpty ? eyes : view.views;
-            return SceneSurface(
-              renderer: engine.renderer,
-              scene: engine.scene,
-              view: views?.first ?? engine.view,
-              moreViews: views?.skip(1).toList() ?? const <CameraView>[],
-              settings: () => eyes.length > 1
-                  ? widget.view.settings.forStereo()
-                  : widget.view.settings,
-              onBeforeDraw: () {},
-              onFrameDrawn: (FrameInfo frame) {
-                _drawn = frame.result;
-                final xr = _xr;
-                if (xr != null) unawaited(xr.endFrame());
-              },
-              presentFrame:
-                  presenter ??
-                  (
-                    GraphicsDevice device,
-                    TextureHandle frame, {
-                    BoxFit fit = BoxFit.fill,
-                    FilterQuality quality = FilterQuality.none,
-                  }) => presentFrame(
-                    device,
-                    frame,
-                    fit: fit,
-                    quality: quality,
-                    registry: engine.devices,
-                  ),
-              pixelRatio: ratio,
-              canvasSize: canvas,
-            );
-          },
+        child: _withTap(
+          engine,
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final size = constraints.biggest.isFinite
+                  ? constraints.biggest
+                  : Size.zero;
+              engine._size = size;
+              final ratio = view.resolution.pixelRatioFor(
+                MediaQuery.devicePixelRatioOf(context),
+                size,
+              );
+              final canvas = widget.device.canvasSize;
+              final width = canvas.width ?? (size.width * ratio).round();
+              final height = canvas.height ?? (size.height * ratio).round();
+              if (!_laidOut && width > 0 && height > 0) {
+                _laidOut = true;
+                // After this frame: the warm-up's first slice is not this
+                // frame's work.
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && identical(_engine, engine)) {
+                    _warmUp(engine, width, height);
+                  }
+                });
+              }
+              // A session's eyes, once its first frame has placed them; the
+              // view's own until then.
+              final eyes = _xr?.views ?? const <CameraView>[];
+              final views = eyes.isNotEmpty ? eyes : view.views;
+              return SceneSurface(
+                renderer: engine.renderer,
+                scene: engine.scene,
+                view: views?.first ?? engine.view,
+                moreViews: views?.skip(1).toList() ?? const <CameraView>[],
+                settings: () => eyes.length > 1
+                    ? widget.view.settings.forStereo()
+                    : widget.view.settings,
+                onBeforeDraw: () {},
+                onFrameDrawn: (FrameInfo frame) {
+                  _drawn = frame.result;
+                  final xr = _xr;
+                  if (xr != null) unawaited(xr.endFrame());
+                },
+                presentFrame:
+                    presenter ??
+                    (
+                      GraphicsDevice device,
+                      TextureHandle frame, {
+                      BoxFit fit = BoxFit.fill,
+                      FilterQuality quality = FilterQuality.none,
+                    }) => presentFrame(
+                      device,
+                      frame,
+                      fit: fit,
+                      quality: quality,
+                      registry: engine.devices,
+                    ),
+                pixelRatio: ratio,
+                canvasSize: canvas,
+              );
+            },
+          ),
         ),
       ),
     );
