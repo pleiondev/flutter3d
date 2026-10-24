@@ -529,15 +529,20 @@ mkdirSync(distDir, { recursive: true });
 // The showcase's guides, if the bundle has been generated; see showcase.mjs.
 const showcaseBundle = readBundle(root);
 
-// Packages the changelog page lists by their own record, beside the showcase
-// pages: the Flame bridge has no pages of its own, and its releases were
-// missing from the page altogether.
-const changelogPackages = [
-  { name: 'flame_flutter3d', title: 'Flame bridge' },
-].map((p) => ({
-  ...p,
-  leads: changelogLeads(readFileSync(join(root, '..', 'packages', p.name, 'CHANGELOG.md'), 'utf8')),
-}));
+// Every published package's own record, beside the showcase pages. The page
+// once read the Flame bridge alone, and a release that changed the physics
+// core or the editor looked as if it had changed nothing but Flame. The
+// umbrella package leads; the rest follow by name.
+const packagesDir = join(root, '..', 'packages');
+const changelogPackages = readdirSync(packagesDir)
+  .filter((name) => existsSync(join(packagesDir, name, 'CHANGELOG.md')))
+  .filter((name) => !/^publish_to:\s*none/m.test(readFileSync(join(packagesDir, name, 'pubspec.yaml'), 'utf8')))
+  .sort((a, b) => (a === 'flutter3d' ? -1 : b === 'flutter3d' ? 1 : a.localeCompare(b)))
+  .map((name) => ({
+    name,
+    title: name,
+    leads: changelogLeads(readFileSync(join(packagesDir, name, 'CHANGELOG.md'), 'utf8')),
+  }));
 
 // The plugin catalogue, from the cache `tool/plugins.mjs` writes and the
 // repository commits. Read here and never fetched: a build makes no request,
