@@ -314,6 +314,39 @@ void main() {
     expect(box.position.y, 2.0);
   });
 
+  test('attached, a world of no bodies casts in Rapier, movers and all', () {
+    const rapier = RapierPhysics();
+    final world = CollisionWorld(backend: rapier);
+    world.addBox(Vector3(0.0, -0.5, 0.0), Vector3(40.0, 1.0, 40.0));
+    final door = world.add(
+      Collider(
+        shape: CollisionBox(Vector3(0.1, 1.0, 1.0)),
+        position: Vector3(10.0, 1.0, 0.0),
+        kind: ColliderKind.kinematic,
+      ),
+    );
+    rapier.attach(world);
+    world.update();
+    expect(world.rays, isA<RapierWorldRays>());
+    rapier.attach(world);
+    expect(world.mirrors.whereType<RapierDynamics>(), hasLength(1));
+
+    final hit = RayHit();
+    final from = Vector3(0.0, 1.0, 0.0), along = Vector3(1.0, 0.0, 0.0);
+    expect(world.rayCast(from, along, 20.0, hit), isTrue);
+    expect(hit.collider, same(door));
+    // Moved between two updates, as a game moves a door: met where it is.
+    door.moveTo(Vector3(4.0, 1.0, 0.0));
+    expect(world.rayCast(from, along, 20.0, hit), isTrue);
+    expect(hit.distance, closeTo(3.9, 1e-3));
+
+    rapier.release(world);
+    expect(world.rays, isNull);
+    expect(world.mirrors, isEmpty);
+    expect(world.rayCast(from, along, 20.0, hit), isTrue);
+    expect(hit.collider, same(door));
+  });
+
   test('let go, its world goes back to its own queries', () {
     final (world, dynamics) = _stage();
     dynamics.dispose();

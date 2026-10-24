@@ -2,7 +2,8 @@
 
 - **Rapier is a flutter3d physics backend.** `RapierPhysics` steps a
   world's bodies in rapier3d through `dart:ffi`, casts its rays and sweeps
-  there and solves its four standard joints, the hinge and the slider
+  there (through `attach` for a world of no bodies, as a racing game's
+  cars sweep) and solves its four standard joints, the hinge and the slider
   driven by a `JointMotor`. Bodies switch between dynamic and kinematic,
   friction and restitution combine by flutter3d's `CombineRule`, contacts
   come with their phases, and a rewind restores Rapier's whole world to the

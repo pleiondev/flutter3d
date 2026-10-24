@@ -59,8 +59,38 @@ final class RapierPhysics extends PhysicsBackend with JointPhysics {
         'RapierPhysics.available is false',
       );
     }
-    return RapierDynamics(world: request.world, gravity: request.gravity);
+    final world = request.world;
+    _attached[world]?.dispose();
+    _attached[world] = null;
+    return RapierDynamics(world: world, gravity: request.gravity);
   }
+
+  /// A [RapierDynamics] with no bodies, for its rays and sweeps: the world's
+  /// level and movers stand in Rapier, brought up to date at the end of
+  /// every `CollisionWorld.update`, and nothing is stepped. Nothing for a
+  /// world whose rays are cast elsewhere already, or where Rapier is not
+  /// [available].
+  @override
+  void attach(CollisionWorld world) {
+    if (!available || _attached[world] != null || world.rays != null) return;
+    _attached[world] = RapierDynamics(world: world);
+  }
+
+  /// Lets go of what [attach] or [dynamics] gave [world]: its rays and
+  /// sweeps are its own walk again.
+  @override
+  void release(CollisionWorld world) {
+    _attached[world]?.dispose();
+    _attached[world] = null;
+    for (final mirror in world.mirrors.toList()) {
+      if (mirror is RapierDynamics) mirror.dispose();
+    }
+  }
+
+  /// What [attach] gave each world, held as long as the world is.
+  static final Expando<RapierDynamics> _attached = Expando<RapierDynamics>(
+    'RapierPhysics.attach',
+  );
 
   @override
   Set<JointType> get jointTypes => _joints;
