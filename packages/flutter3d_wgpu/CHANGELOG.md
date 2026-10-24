@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **The sidecar runs the engine's compute stages.** Its built-in library
+  answers `PrefixSum` and the splat sort's passes from the engine kernels,
+  compiled on first ask, so the conformance scan runs on it. A kernel
+  binds its uniform blocks (C ABI 5, `F3D_WGPU_UNIFORM`), and a kernel
+  whose image is not RGBA8 is refused at the load, by name.
+
 - **What wgpu refused outside the sidecar's own scopes reaches `errors`.**
   The error wgpu's uncaptured callback kept is reported as a validation
   `DeviceError`, at `beginFrame` and at the new `endFrame`.

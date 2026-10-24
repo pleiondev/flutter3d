@@ -527,22 +527,12 @@ final class WebGpuComputeEncoder extends ComputeEncoder {
     );
     if (declared.isEmpty) return false;
     final b = declared.first;
-    final data = Float32List(b.sizeInBytes ~/ 4);
-    members.forEach((name, values) {
-      final member = b.members.where((m) => m.name == name);
-      if (member.isEmpty) {
-        throw StateError(
-          'uniform block "$blockName" has no member "$name" in compute stage '
-          '"${pipeline.shader.name}"',
-        );
-      }
-      data.setRange(
-        member.first.offsetInBytes ~/ 4,
-        member.first.offsetInBytes ~/ 4 + values.length,
-        values,
-      );
-    });
-    _bindBlockBytes(pipeline, b.group, b.binding, ByteData.sublistView(data));
+    _bindBlockBytes(
+      pipeline,
+      b.group,
+      b.binding,
+      webgpuBlockBytes(pipeline.shader.stage, b, members),
+    );
     return true;
   }
 

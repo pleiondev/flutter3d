@@ -62,6 +62,22 @@
 /// v)` — the last two answer what was there, or stand as a statement —
 /// and never by index: what a grid of lists many invocations build
 /// together needs.
+///
+/// **Kernel language 3** adds what a workgroup does together. `shared
+/// name: u32[256];` is an array in workgroup memory, zero when the
+/// workgroup starts, which every invocation of it reads and writes;
+/// `barrier()` holds every invocation until all have reached it, so what
+/// one wrote before it another reads after it; `local_id` and `group_id`
+/// are the invocation's place in its workgroup and the workgroup's in the
+/// dispatch. A barrier stands where every invocation reaches it the same
+/// way, as WGSL demands: the branches and loops around it are decided by
+/// literals, uniform blocks, `group_id`, `len`, `width`, `height` and lets
+/// of them, and no invocation may have returned before it under a branch
+/// the others did not take. `uniform name { scale: f32; count: u32; }` is
+/// a uniform block, read as `name.scale` and bound with
+/// `ComputeEncoder.bindUniformBlock` ([KernelUniformBlock]). A `texture`
+/// or an `image` may be `rgba16float`, `rgba32float` or `r32float` as well
+/// as `rgba8` ([KernelBinding.textureFormat]).
 library;
 
 import 'dart:typed_data';
@@ -164,11 +180,17 @@ final class KernelBindingKind {
   /// `ComputeEncoder.bindStorageTexture`.
   static const KernelBindingKind image = KernelBindingKind._('image');
 
+  /// A uniform block (kernel language 3), bound with
+  /// `ComputeEncoder.bindUniformBlock`; its layout is
+  /// [KernelBinding.block].
+  static const KernelBindingKind uniform = KernelBindingKind._('uniform');
+
   /// Every kind this version names. A later version appends.
   static const List<KernelBindingKind> values = <KernelBindingKind>[
     buffer,
     texture,
     image,
+    uniform,
   ];
 
   /// The kind called [name], or null for one this version does not know.
@@ -195,6 +217,8 @@ final class KernelBinding {
     required this.element,
     required this.writable,
     required this.index,
+    required this.atomic,
+    required this.block,
   });
 
   /// What a caller binds it by.
@@ -203,23 +227,153 @@ final class KernelBinding {
   /// What it is.
   final KernelBindingKind kind;
 
-  /// What a buffer holds — `f32`, `i32` or `u32` — or `rgba8` for a texture
-  /// or an image.
+  /// What a buffer holds — `f32`, `i32` or `u32` — a texture's or an
+  /// image's texel format as the source names it — `rgba8`, and from
+  /// kernel language 3 `rgba16float`, `rgba32float` or `r32float` — or
+  /// `uniform` for a uniform block.
   final String element;
 
-  /// Whether the kernel writes it: a `read_write` buffer, or an image.
+  /// Whether the kernel writes it: a `read_write` or `atomic` buffer, or an
+  /// image.
   final bool writable;
 
   /// Its position among the kernel's bindings, from zero.
   final int index;
 
-  /// The storage texture format an image binds as.
-  TextureFormat get textureFormat => TextureFormat.r8g8b8a8UNormInt;
+  /// Whether it is an `atomic` buffer (kernel language 2): WGSL's
+  /// `array<atomic<u32>>`, read and written only through the atomic calls.
+  final bool atomic;
+
+  /// A uniform block's members and layout; null for every other kind.
+  final KernelUniformBlock? block;
+
+  /// The texture format an image binds as, and the one a texture is read
+  /// from on a placement that states it: [element] as a [TextureFormat].
+  /// RGBA8 for a buffer or a block, which have none.
+  TextureFormat get textureFormat => switch (element) {
+    'rgba16float' => TextureFormat.r16g16b16a16Float,
+    'rgba32float' => TextureFormat.r32g32b32a32Float,
+    'r32float' => TextureFormat.r32Float,
+    _ => TextureFormat.r8g8b8a8UNormInt,
+  };
 
   @override
   String toString() =>
       'KernelBinding($index: ${kind.name} $name, $element'
       '${writable ? ', written' : ''})';
+}
+
+/// One member of a [KernelUniformBlock].
+final class KernelUniformMember {
+  const KernelUniformMember._(this.name, this.type, this.offsetInBytes);
+
+  /// What a caller fills it by.
+  final String name;
+
+  /// `f32`, `i32`, `u32`, `vec2`, `vec3` or `vec4`.
+  final String type;
+
+  /// Bytes from the block's start, as WGSL lays out a uniform struct: a
+  /// scalar on four bytes, a `vec2` on eight, a `vec3` and a `vec4` on
+  /// sixteen.
+  final int offsetInBytes;
+
+  /// How many 32-bit values it holds: one to four.
+  int get components => switch (type) {
+    'vec2' => 2,
+    'vec3' => 3,
+    'vec4' => 4,
+    _ => 1,
+  };
+
+  /// Whether it holds an integer, `i32` or `u32`.
+  bool get isInteger => type == 'i32' || type == 'u32';
+
+  @override
+  String toString() => 'KernelUniformMember($name: $type @$offsetInBytes)';
+}
+
+/// A kernel's uniform block (kernel language 3): its members in order, laid
+/// out as WGSL lays out a uniform struct, and the bytes a placement hands
+/// the kernel for the floats `ComputeEncoder.bindUniformBlock` is given.
+final class KernelUniformBlock {
+  KernelUniformBlock._(this.members, this.sizeInBytes);
+
+  /// The members, in the order the source declares them.
+  final List<KernelUniformMember> members;
+
+  /// The block's bytes: past its last member, rounded up to sixteen.
+  final int sizeInBytes;
+
+  /// The member called [name], or null.
+  KernelUniformMember? member(String name) {
+    for (final m in members) {
+      if (m.name == name) return m;
+    }
+    return null;
+  }
+
+  /// The block's bytes, little-endian, for [values] as
+  /// `ComputeEncoder.bindUniformBlock` is handed them: by member name, one
+  /// float per component; a member left out is zero. **An integer
+  /// member's floats are its value as a whole number**, `Float32List
+  /// .fromList([3])` for a `u32` of 3, exact to 2^24, since a float map
+  /// cannot carry an integer's bits; every placement packs it the one way
+  /// this does.
+  ///
+  /// Throws [ArgumentError] for a name the block has no member of, a list
+  /// of the wrong length, and an integer member given a value that is not
+  /// a whole number in its type's range.
+  ByteData pack(Map<String, Float32List> values) {
+    final out = ByteData(sizeInBytes);
+    for (final MapEntry(key: name, value: floats) in values.entries) {
+      final m = member(name);
+      if (m == null) {
+        throw ArgumentError.value(
+          name,
+          'values',
+          'is not a member of the block; it has '
+              '${members.map((m) => m.name).join(', ')}',
+        );
+      }
+      if (floats.length != m.components) {
+        throw ArgumentError.value(
+          floats.length,
+          'values',
+          '"$name" is a ${m.type} of ${m.components} '
+              'value${m.components == 1 ? '' : 's'}',
+        );
+      }
+      for (var c = 0; c < floats.length; c++) {
+        final at = m.offsetInBytes + c * 4;
+        final v = floats[c];
+        if (!m.isInteger) {
+          out.setFloat32(at, v, Endian.little);
+          continue;
+        }
+        final whole = v.isFinite && v == v.truncateToDouble();
+        final fits = m.type == 'u32'
+            ? v >= 0 && v <= 4294967295.0
+            : v >= -2147483648.0 && v <= 2147483647.0;
+        if (!whole || !fits) {
+          throw ArgumentError.value(
+            v,
+            'values',
+            '"$name" is a ${m.type}, and takes a whole number in its range',
+          );
+        }
+        if (m.type == 'u32') {
+          out.setUint32(at, v.toInt(), Endian.little);
+        } else {
+          out.setInt32(at, v.toInt(), Endian.little);
+        }
+      }
+    }
+    return out;
+  }
+
+  @override
+  String toString() => 'KernelUniformBlock(${members.join(', ')})';
 }
 
 /// A kernel's WGSL, and what binds it.
@@ -241,14 +395,19 @@ final class WgslKernel {
 
 /// What a [DartKernel] dispatch reads and writes, by binding name: buffers
 /// as bytes (little-endian, as a GPU lays them), textures and images
-/// through the backend's own [KernelTexture] and [KernelImage].
+/// through the backend's own [KernelTexture] and [KernelImage], uniform
+/// blocks as the bytes [KernelUniformBlock.pack] lays out.
 final class KernelInputs {
   /// The inputs of one dispatch; each map empty unless given.
   KernelInputs({
     this.buffers = const <String, ByteData>{},
     this.textures = const <String, KernelTexture>{},
     this.images = const <String, KernelImage>{},
+    this.uniforms = const <String, ByteData>{},
   });
+
+  /// Each uniform block's bytes (kernel language 3), by binding name.
+  final Map<String, ByteData> uniforms;
 
   /// The bytes themselves, not copies: the kernel writes into them.
   final Map<String, ByteData> buffers;
@@ -293,7 +452,12 @@ final class DartKernel {
   KernelResources _resources(KernelInputs inputs) {
     final bindings = _compiled.kernel.bindings;
     return KernelResources(
-      <ByteData?>[for (final b in bindings) inputs.buffers[b.name]],
+      <ByteData?>[
+        for (final b in bindings)
+          b.kind == KBindingKind.uniform
+              ? inputs.uniforms[b.name]
+              : inputs.buffers[b.name],
+      ],
       <KernelTexture?>[for (final b in bindings) inputs.textures[b.name]],
       <KernelImage?>[for (final b in bindings) inputs.images[b.name]],
     );
@@ -357,19 +521,39 @@ final class ComputeKernel {
   /// `workgroup x, y, z`, one where the source gave fewer.
   WorkgroupSize get workgroupSize => _tree.workgroup;
 
+  /// The bytes of workgroup memory its `shared` arrays take (kernel
+  /// language 3): nought for a kernel without one, at most 16384, WebGPU's
+  /// guaranteed limit, which every placement meets.
+  int get workgroupMemoryBytes => _tree.workgroupMemoryBytes;
+
   /// What it binds, in order.
-  late final List<KernelBinding> bindings =
-      List<KernelBinding>.unmodifiable(<KernelBinding>[
-        for (final b in _tree.bindings)
-          KernelBinding._(
-            name: b.name,
-            // The parser's kinds and the public ones are one set, by name.
-            kind: KernelBindingKind.byName(b.kind.name)!,
-            element: b.kind == KBindingKind.buffer ? b.element.name : 'rgba8',
-            writable: b.writable,
-            index: b.index,
-          ),
-      ]);
+  late final List<KernelBinding> bindings = List<KernelBinding>.unmodifiable(
+    <KernelBinding>[
+      for (final b in _tree.bindings)
+        KernelBinding._(
+          name: b.name,
+          // The parser's kinds and the public ones are one set, by name.
+          kind: KernelBindingKind.byName(b.kind.name)!,
+          element: switch (b.kind) {
+            KBindingKind.buffer => b.element.name,
+            KBindingKind.uniform => 'uniform',
+            _ => b.format,
+          },
+          writable: b.writable,
+          index: b.index,
+          atomic: b.atomic,
+          block: b.kind == KBindingKind.uniform
+              ? KernelUniformBlock._(
+                  List<KernelUniformMember>.unmodifiable(<KernelUniformMember>[
+                    for (final m in b.members)
+                      KernelUniformMember._(m.name, m.type.name, m.offset),
+                  ]),
+                  b.blockSizeInBytes,
+                )
+              : null,
+        ),
+    ],
+  );
 
   /// The binding called [name], or null.
   KernelBinding? binding(String name) {
@@ -378,6 +562,14 @@ final class ComputeKernel {
     }
     return null;
   }
+
+  /// The operations of `kernelTolerances` this kernel computes, read off
+  /// its typed tree: `sqrt`, `sin`, `cos` and `pow` where it calls them,
+  /// and `/` where it divides f32s (a `%` of f32s among them). An integer
+  /// division is exact on every placement and is not one.
+  late final Set<String> inexactOperations = Set<String>.unmodifiable(
+    _inexact(_tree),
+  );
 
   /// How many workgroups along x cover [invocations] invocations.
   int groupsFor(int invocations) {
@@ -438,4 +630,73 @@ Map<String, ComputeKernel> kernelsOf(ShaderBundle bundle) {
     }
   }
   return kernels;
+}
+
+Set<String> _inexact(KKernel kernel) {
+  final found = <String>{};
+  void expr(KExpr e) {
+    switch (e) {
+      case KBinary(:final op, :final left, :final right, :final type):
+        final float =
+            left.type == KType.f32 ||
+            left.type.scalar == KType.f32 ||
+            right.type == KType.f32 ||
+            right.type.scalar == KType.f32;
+        if ((op == '/' || op == '%') && float && type != KType.boolean) {
+          found.add('/');
+        }
+        expr(left);
+        expr(right);
+      case KCall(:final function, :final arguments):
+        if (const <String>{'sqrt', 'sin', 'cos', 'pow'}.contains(function)) {
+          found.add(function);
+        }
+        arguments.forEach(expr);
+      case KUnary(:final operand):
+        expr(operand);
+      case KSwizzle(:final target):
+        expr(target);
+      case KBufferRead(:final index) || KSharedRead(:final index):
+        expr(index);
+      case KAtomic(:final index, :final value):
+        expr(index);
+        if (value != null) expr(value);
+      case KTextureLoad(:final x, :final y):
+        expr(x);
+        expr(y);
+      default:
+        break;
+    }
+  }
+
+  void block(List<KStmt> statements) {
+    for (final s in statements) {
+      switch (s) {
+        case KDeclare(:final value) || KAssign(:final value):
+          expr(value);
+        case KBufferWrite(:final index, :final value) ||
+            KSharedWrite(:final index, :final value) ||
+            KAtomicStore(:final index, :final value):
+          expr(index);
+          expr(value);
+        case KImageStore(:final x, :final y, :final value):
+          expr(x);
+          expr(y);
+          expr(value);
+        case KIf(:final condition, :final then, :final otherwise):
+          expr(condition);
+          block(then);
+          block(otherwise);
+        case KFor(:final from, :final to, :final body):
+          expr(from);
+          expr(to);
+          block(body);
+        default:
+          break;
+      }
+    }
+  }
+
+  block(kernel.body);
+  return found;
 }

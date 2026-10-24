@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **The engine's compute stages come from their kernels.** `PrefixSum` and
+  the splat sort's passes are translated from `engineKernels` as any
+  loaded kernel is; a kernel stage reflects its uniform blocks and binds
+  them packed by its layout, integers as integers, and an image binds in
+  the format the kernel declares.
+
 - **An error scope is the browser's.** `pushErrorScope` and
   `popErrorScope` push and pop WebGPU's own scope, and a call the device
   guards files the browser's verdict into the application's scope that was

@@ -26,6 +26,25 @@
   not declare one carries nothing more. `lib/lit_models.glsl` holds their
   shared loop, which hands a model the light behind the surface as well as
   the light in front of it.
+- **Kernel language 3: a workgroup works together.** `shared` arrays in
+  workgroup memory, `barrier()` between the phases that write and read
+  them, `local_id` and `group_id`; `uniform` blocks, laid out as WGSL lays
+  out a uniform struct and packed by `KernelUniformBlock.pack`; textures
+  and images of `rgba16float`, `rgba32float` and `r32float`. A barrier is
+  accepted only where every invocation reaches it the same way, so a
+  kernel this reads is one WGSL compiles, and the Dart translation runs a
+  workgroup with a barrier in step. `KernelBinding` gains `atomic` and
+  `block`, `textureFormat` follows the declared format,
+  `KernelBindingKind.uniform` joins the open set, and `ComputeKernel`
+  gains `workgroupMemoryBytes` and `inexactOperations`. Sources of version
+  1 and 2 read as before; `uniform` is now a version 3 word rather than
+  the material form's.
+- **The engine's compute stages are kernels.** `PrefixSum` and the splat
+  sort's three passes are written once in kernel language 3
+  (`engineKernels`, `engineKernelSource`, `engineKernelBundle`) with the
+  GLSL's names and bindings; their GLSL is gone and
+  `flutter3d.compute.json` marks them `kernel`.
+
 - **PointShadow gains `rows`**: each atlas row's own share of a tile,
   bias, normal offset and radius. `FragInfo.emissive.w` carries the
   colour slots' linear flags.

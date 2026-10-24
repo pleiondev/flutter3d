@@ -266,14 +266,17 @@ ComputeNeeds kernelNeeds(
         .length;
     return n > most ? n : most;
   }),
-  inexactOperations: <String>{
-    for (final k in kernels) ...inexactOperationsIn(k.source),
-  },
+  // Read off each kernel's typed tree (kernel language 3's
+  // `ComputeKernel.inexactOperations`): an integer division, which the
+  // engine's own kernels make, is exact and no reason to pass a GPU over.
+  inexactOperations: <String>{for (final k in kernels) ...k.inexactOperations},
 );
 
 /// The operations of `kernelTolerances` that [source], kernel language
 /// text, uses: a call of `sqrt`, `sin`, `cos` or `pow`, and a division.
-/// Comments are not code. Not exported.
+/// Comments are not code. Not exported. A scan of the text, which takes an
+/// integer division for an inexact one; [kernelNeeds] reads the kernels'
+/// trees instead.
 Set<String> inexactOperationsIn(String source) {
   final code = source.replaceAll(RegExp(r'//[^\n]*'), '');
   return <String>{

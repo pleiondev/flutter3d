@@ -85,10 +85,11 @@ $_scale
   });
 
   group('versions', () {
-    test('the language is at version 2, and a source may say so', () {
-      expect(kernelLanguageVersion, 2);
+    test('the language is at version 3, and a source may say so', () {
+      expect(kernelLanguageVersion, 3);
       expect(ComputeKernel.parse('kernel 1\n$_scale').name, 'Scale');
       expect(ComputeKernel.parse('kernel 2\n$_scale').languageVersion, 2);
+      expect(ComputeKernel.parse('kernel 3\n$_scale').languageVersion, 3);
       expect(ComputeKernel.parse(_scale).languageVersion, 1);
     });
 
@@ -96,14 +97,14 @@ $_scale
       // Mutation: read past the version line, and a kernel written for a
       // later language runs under this one's meaning of its words.
       expect(
-        () => ComputeKernel.parse('kernel 3\n$_scale'),
+        () => ComputeKernel.parse('kernel 4\n$_scale'),
         throwsA(
           isA<ComputeKernelException>()
               .having((e) => e.line, 'line', 1)
               .having(
                 (e) => e.reason,
                 'reason',
-                allOf(contains('version 3'), contains('version 2')),
+                allOf(contains('version 4'), contains('version 3')),
               ),
         ),
       );
@@ -120,8 +121,8 @@ $_scale
       expect(kernel.name, 'Scale');
       expect(ComputeKernel.parse('f3dmat 3\nkernel 1\n$_scale').name, 'Scale');
       expect(
-        () => ComputeKernel.parse('f3dmat 3\nkernel 3\n$_scale'),
-        _refusedAt(2, 'version 3'),
+        () => ComputeKernel.parse('f3dmat 3\nkernel 4\n$_scale'),
+        _refusedAt(2, 'version 4'),
       );
     });
 

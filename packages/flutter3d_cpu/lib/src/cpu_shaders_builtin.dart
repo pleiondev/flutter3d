@@ -46,12 +46,13 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
     show DeviceResourceException;
+import 'package:flutter3d_shaders/kernel.dart' show engineKernels;
 import 'package:vector_math/vector_math.dart';
 
+import 'cpu_kernel_stage.dart' show CpuKernelStage;
 import 'cpu_resources.dart' show cpuBackendName;
 import 'cpu_shader.dart';
 import 'cpu_shaders_bloom.dart';
-import 'cpu_shaders_compute.dart';
 import 'cpu_shaders_contact_shadow.dart';
 import 'cpu_shaders_debug.dart';
 import 'cpu_shaders_decal.dart';
@@ -227,8 +228,14 @@ Map<String, CpuStage> builtinCpuShaders() {
     // `C3`: the surface buffer reduced for the occlusion readback.
     'DepthPyramid': const CpuStage.fragment(DepthPyramidShader()),
     'FieldDecay': const CpuStage.fragment(FieldDecayShader()),
-    // `H6`: the compute stages, from `flutter3d.compute.json`.
-    'PrefixSum': const CpuStage.compute(PrefixSumShader()),
+    // `H6`: the compute stages, from `flutter3d.compute.json`: kernels since
+    // kernel language 3, translated to Dart as any loaded kernel is.
+    'PrefixSum': CpuStage.compute(
+      CpuKernelStage(
+        engineKernels['PrefixSum']!.source,
+        engineKernels['PrefixSum']!.toDartKernel(),
+      ),
+    ),
     'BloomThreshold': const CpuStage.fragment(BloomThresholdShader()),
     'BloomDownsample': const CpuStage.fragment(BloomDownsampleShader()),
     'BloomUpsample': const CpuStage.fragment(BloomUpsampleShader()),

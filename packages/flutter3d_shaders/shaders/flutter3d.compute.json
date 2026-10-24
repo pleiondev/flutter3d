@@ -1,18 +1,14 @@
 {
   "PrefixSum": {
-    "type": "compute",
-    "file": "shaders/compute/prefix_sum.comp"
+    "type": "kernel"
   },
   "SplatSortCount": {
-    "type": "compute",
-    "file": "shaders/compute/splat_sort_count.comp"
+    "type": "kernel"
   },
   "SplatSortScan": {
-    "type": "compute",
-    "file": "shaders/compute/splat_sort_scan.comp"
+    "type": "kernel"
   },
   "SplatSortScatter": {
-    "type": "compute",
-    "file": "shaders/compute/splat_sort_scatter.comp"
+    "type": "kernel"
   }
 }

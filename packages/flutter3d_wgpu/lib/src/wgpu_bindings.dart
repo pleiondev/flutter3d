@@ -11,7 +11,7 @@ library;
 import 'dart:ffi';
 
 /// `F3D_WGPU_ABI_VERSION` this file was written against.
-const int wgpuAbiVersion = 4;
+const int wgpuAbiVersion = 5;
 
 /// Power preferences, as `f3d_wgpu.h` numbers them. `F3D_WGPU_POWER_NONE`:
 /// the API's default.
@@ -54,6 +54,10 @@ const int wgpuTexture = 2;
 
 /// `F3D_WGPU_IMAGE`: a `texture_storage_2d<rgba8unorm, write>`.
 const int wgpuImage = 3;
+
+/// `F3D_WGPU_UNIFORM`: a `var<uniform>` block, bound from a buffer — ABI 5,
+/// kernel language 3.
+const int wgpuUniform = 4;
 
 /// The C `F3dWgpu`: an adapter, its device and queue, and the readback
 /// staging pool.

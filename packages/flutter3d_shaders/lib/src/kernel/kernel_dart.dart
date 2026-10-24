@@ -21,6 +21,17 @@
 ///
 /// Closures rather than a walk over the tree per invocation, so the tree is
 /// read once per kernel and a dispatch costs calls, not switches.
+///
+/// **A kernel with a barrier runs its workgroup in step** (kernel language
+/// 3). Invocations otherwise run one after another, each to its end; a
+/// `barrier()` means none goes past it before all have reached it, so the
+/// statements that hold one run phase by phase over every invocation of
+/// the workgroup, and the rest run per invocation between them. The parser
+/// has made sure every invocation reaches each barrier by the same way —
+/// the branches and loops around one are decided by uniform values — so
+/// those branches and loops are decided once, by any invocation still
+/// running, for all of them. Workgroup memory is one zeroed array per
+/// workgroup, which every invocation of it reads and writes.
 library;
 
 import 'dart:math' as math;
@@ -139,8 +150,9 @@ final class KernelResources {
   /// The resources of one dispatch: three lists, each one long per binding.
   KernelResources(this.buffers, this.textures, this.images);
 
-  /// Each binding's buffer, by binding index; null for a binding that is
-  /// not a buffer or was not handed one.
+  /// Each binding's buffer, by binding index — a uniform block's bytes
+  /// too, laid out as `KernelUniformBlock.pack` lays them — null for a
+  /// binding that is neither or was not handed one.
   final List<ByteData?> buffers;
 
   /// Each binding's texture, by binding index; null for a binding that is
@@ -153,14 +165,27 @@ final class KernelResources {
 }
 
 final class _Frame {
-  _Frame(int slots, this.resources)
+  _Frame(int slots, this.resources, this.shared)
     : values = List<Object?>.filled(slots, null);
 
   final List<Object?> values;
   final KernelResources resources;
+
+  /// The workgroup's shared arrays, one zeroed [ByteData] each.
+  final List<ByteData> shared;
   int x = 0;
   int y = 0;
   int z = 0;
+  int lx = 0;
+  int ly = 0;
+  int lz = 0;
+  int gx = 0;
+  int gy = 0;
+  int gz = 0;
+
+  /// Whether this invocation has returned: in step, it sits out the phases
+  /// after.
+  bool done = false;
 }
 
 typedef _Eval = Object? Function(_Frame f);
@@ -173,38 +198,157 @@ const int _return = 3;
 
 typedef _Exec = int Function(_Frame f);
 
+/// A statement holding a barrier, run over every invocation of a workgroup
+/// at once; answers what happens next, which is the same for all of them.
+typedef _Phase = int Function(List<_Frame> frames);
+
 /// [kernel] as something that runs a workgroup.
 final class CompiledKernel {
   /// Compiles [kernel]'s body into closures once, for every workgroup to
   /// run.
   CompiledKernel(this.kernel) {
-    _body = _block(kernel.body);
+    if (kernel.barriers) {
+      _phases = _phaseBlock(kernel.body);
+    } else {
+      _body = _block(kernel.body);
+    }
   }
 
   /// The checked tree it was compiled from.
   final KKernel kernel;
   final Map<KLocal, int> _slots = <KLocal, int>{};
   late final _Exec _body;
+  late final _Phase _phases;
 
   int _slot(KLocal local) => _slots.putIfAbsent(local, () => _slots.length);
 
   /// Runs every invocation of the workgroup at ([gx], [gy], [gz]).
   void runWorkgroup(int gx, int gy, int gz, KernelResources resources) {
-    final f = _Frame(_slots.length, resources);
+    final shared = <ByteData>[
+      for (final s in kernel.shared) ByteData(s.count * 4),
+    ];
     final group = kernel.workgroup;
     final sx = group.x;
     final sy = group.y;
     final sz = group.z;
+    _Frame frame(int lx, int ly, int lz, _Frame? reuse) =>
+        (reuse ?? _Frame(_slots.length, resources, shared))
+          ..x = gx * sx + lx
+          ..y = gy * sy + ly
+          ..z = gz * sz + lz
+          ..lx = lx
+          ..ly = ly
+          ..lz = lz
+          ..gx = gx
+          ..gy = gy
+          ..gz = gz;
+    if (kernel.barriers) {
+      _phases(<_Frame>[
+        for (var lz = 0; lz < sz; lz++)
+          for (var ly = 0; ly < sy; ly++)
+            for (var lx = 0; lx < sx; lx++) frame(lx, ly, lz, null),
+      ]);
+      return;
+    }
+    final f = _Frame(_slots.length, resources, shared);
     for (var lz = 0; lz < sz; lz++) {
       for (var ly = 0; ly < sy; ly++) {
         for (var lx = 0; lx < sx; lx++) {
-          f
-            ..x = gx * sx + lx
-            ..y = gy * sy + ly
-            ..z = gz * sz + lz;
-          _body(f);
+          _body(frame(lx, ly, lz, f));
         }
       }
+    }
+  }
+
+  // ---------------------------------------------------------------- phases
+
+  static bool _holdsBarrier(KStmt s) => switch (s) {
+    KBarrier() => true,
+    KIf(:final then, :final otherwise) =>
+      then.any(_holdsBarrier) || otherwise.any(_holdsBarrier),
+    KFor(:final body) => body.any(_holdsBarrier),
+    _ => false,
+  };
+
+  static _Frame? _firstLive(List<_Frame> frames) {
+    for (final f in frames) {
+      if (!f.done) return f;
+    }
+    return null;
+  }
+
+  _Phase _phaseBlock(List<KStmt> statements) {
+    final phases = <_Phase>[
+      for (final s in statements)
+        _holdsBarrier(s) ? _phase(s) : _each(_statement(s)),
+    ];
+    return (frames) {
+      for (final p in phases) {
+        final r = p(frames);
+        if (r != _next) return r;
+        if (_firstLive(frames) == null) return _return;
+      }
+      return _next;
+    };
+  }
+
+  /// A statement with no barrier in it, run by each invocation still
+  /// running, one after another.
+  static _Phase _each(_Exec run) => (frames) {
+    var answer = _next;
+    for (final f in frames) {
+      if (f.done) continue;
+      final r = run(f);
+      if (r == _return) {
+        f.done = true;
+      } else if (r != _next) {
+        // A break or a continue out to a loop holding a barrier, which the
+        // parser lets every invocation take only together.
+        answer = r;
+      }
+    }
+    return answer;
+  };
+
+  /// A statement holding a barrier: decided once, for every invocation.
+  _Phase _phase(KStmt s) {
+    switch (s) {
+      case KIf(:final condition, :final then, :final otherwise):
+        final c = _expr(condition);
+        final t = _phaseBlock(then);
+        final o = otherwise.isEmpty ? null : _phaseBlock(otherwise);
+        return (frames) {
+          final f = _firstLive(frames);
+          if (f == null) return _return;
+          if (c(f)! as bool) return t(frames);
+          return o == null ? _next : o(frames);
+        };
+      case KFor(:final counter, :final from, :final to, :final body):
+        final slot = _slot(counter);
+        final start = _expr(from);
+        final end = _expr(to);
+        final run = _phaseBlock(body);
+        final unsigned = counter.type == KType.u32;
+        return (frames) {
+          final first = _firstLive(frames);
+          if (first == null) return _return;
+          var i = start(first)! as int;
+          while (true) {
+            final f = _firstLive(frames);
+            if (f == null) return _return;
+            if (i >= (end(f)! as int)) break;
+            for (final g in frames) {
+              g.values[slot] = i;
+            }
+            final r = run(frames);
+            if (r == _return) return _return;
+            if (r == _break) break;
+            i = unsigned ? (i + 1).toUnsigned(32) : (i + 1).toSigned(32);
+          }
+          return _next;
+        };
+      default: // KBarrier: in step, every write before it has landed.
+        return (frames) => _next;
     }
   }
 
@@ -254,6 +398,23 @@ final class CompiledKernel {
           apply(f);
           return _next;
         };
+      case KSharedWrite(:final array, :final index, :final value):
+        final at = array.index;
+        final i = _expr(index);
+        final v = _expr(value);
+        final write = _writer(array.element);
+        return (f) {
+          final memory = f.shared[at];
+          final n = i(f)! as int;
+          final value = v(f);
+          if (n >= 0 && n * 4 + 4 <= memory.lengthInBytes) {
+            write(memory, n * 4, value);
+          }
+          return _next;
+        };
+      case KBarrier():
+        // Reached only in step, where `_phase` stands for it.
+        return (f) => _next;
       case KImageStore(:final binding, :final x, :final y, :final value):
         final at = binding.index;
         final ex = _expr(x);
@@ -330,6 +491,53 @@ final class CompiledKernel {
         return (f) => f.values[slot];
       case KInvocationId():
         return (f) => Uint32List.fromList(<int>[f.x, f.y, f.z]);
+      case KLocalId():
+        return (f) => Uint32List.fromList(<int>[f.lx, f.ly, f.lz]);
+      case KGroupId():
+        return (f) => Uint32List.fromList(<int>[f.gx, f.gy, f.gz]);
+      case KUniformRead(:final binding, :final member):
+        final at = binding.index;
+        final offset = member.offset;
+        return switch (member.type) {
+          KType.f32 => (f) => _buffer(
+            f,
+            at,
+            binding,
+          ).getFloat32(offset, Endian.little),
+          KType.i32 => (f) => _buffer(
+            f,
+            at,
+            binding,
+          ).getInt32(offset, Endian.little),
+          KType.u32 => (f) => _buffer(
+            f,
+            at,
+            binding,
+          ).getUint32(offset, Endian.little),
+          final type => (f) {
+            final b = _buffer(f, at, binding);
+            return Float32List.fromList(<double>[
+              for (var c = 0; c < type.components; c++)
+                b.getFloat32(offset + c * 4, Endian.little),
+            ]);
+          },
+        };
+      case KSharedRead(:final array, :final index):
+        final at = array.index;
+        final i = _expr(index);
+        final element = array.element;
+        return (f) {
+          final memory = f.shared[at];
+          final n = i(f)! as int;
+          if (n < 0 || n * 4 + 4 > memory.lengthInBytes) {
+            return element == KType.f32 ? 0.0 : 0;
+          }
+          return switch (element) {
+            KType.f32 => memory.getFloat32(n * 4, Endian.little),
+            KType.i32 => memory.getInt32(n * 4, Endian.little),
+            _ => memory.getUint32(n * 4, Endian.little),
+          };
+        };
       case KBufferRead(:final binding, :final index):
         final at = binding.index;
         final i = _expr(index);
@@ -410,6 +618,20 @@ final class CompiledKernel {
             0 => (f) => f.x,
             1 => (f) => f.y,
             _ => (f) => f.z,
+          };
+        }
+        if (target is KLocalId && components.length == 1) {
+          return switch (components.single) {
+            0 => (f) => f.lx,
+            1 => (f) => f.ly,
+            _ => (f) => f.lz,
+          };
+        }
+        if (target is KGroupId && components.length == 1) {
+          return switch (components.single) {
+            0 => (f) => f.gx,
+            1 => (f) => f.gy,
+            _ => (f) => f.gz,
           };
         }
         final t = _expr(target);

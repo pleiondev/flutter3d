@@ -27,8 +27,9 @@ extern "C" {
  * wait (f3d_wgpu_read_begin, f3d_wgpu_read_poll). 3: the backend chosen
  * and reported (f3d_wgpu_open_on, f3d_wgpu_adapter_backend,
  * f3d_wgpu_adapter_is_fallback). 4: the request reaches the adapter and
- * a loss is told (f3d_wgpu_open_with, f3d_wgpu_lost, f3d_wgpu_lose). */
-#define F3D_WGPU_ABI_VERSION 4
+ * a loss is told (f3d_wgpu_open_with, f3d_wgpu_lost, f3d_wgpu_lose).
+ * 5: a kernel binds a uniform block (F3D_WGPU_UNIFORM). */
+#define F3D_WGPU_ABI_VERSION 5
 
 typedef struct F3dWgpu F3dWgpu;
 typedef struct F3dWgpuBuffer F3dWgpuBuffer;
@@ -43,6 +44,7 @@ enum {
   F3D_WGPU_READ_ONLY = 1,    /* var<storage, read> */
   F3D_WGPU_TEXTURE = 2,      /* texture_2d<f32> */
   F3D_WGPU_IMAGE = 3,        /* texture_storage_2d<rgba8unorm, write> */
+  F3D_WGPU_UNIFORM = 4,      /* var<uniform>, bound from a buffer */
 };
 
 F3D_WGPU_EXPORT uint32_t f3d_wgpu_abi_version(void);

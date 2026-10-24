@@ -6,7 +6,9 @@
 /// hook and a test read it alike. A device with compute loads a bundle's
 /// kernel section through [kernelsOf] and translates what it finds; a
 /// caller that wants a bundle of its own kernels makes one with
-/// [kernelBundle].
+/// [kernelBundle]. The engine's own compute stages are kernels too,
+/// [engineKernels].
 library;
 
 export 'src/compute_kernel.dart';
+export 'src/engine_kernels.dart';

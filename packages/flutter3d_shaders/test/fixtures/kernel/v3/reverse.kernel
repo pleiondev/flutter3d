@@ -1,0 +1,18 @@
+kernel 3
+// Each workgroup of four reverses its own values through workgroup
+// memory, and writes their sum to its own count.
+compute Reverse {
+  workgroup 4;
+  buffer values: u32[] read_write;
+  buffer count: u32[] read_write;
+  shared held: u32[4];
+  kernel {
+    let t = local_id.x;
+    held[t] = values[id.x];
+    barrier();
+    values[id.x] = held[3u - t];
+    if t == 0u {
+      count[group_id.x] = held[0] + held[1] + held[2] + held[3];
+    }
+  }
+}

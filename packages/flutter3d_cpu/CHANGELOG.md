@@ -15,6 +15,11 @@
 - **The software device draws a section cut.** The lit stages, the
   depth pre-draw and the id stage read `ClipInfo` and discard what
   `RenderSettings.clipping` cuts away.
+- **`PrefixSum` is the engine kernel.** The built-in stage is the
+  kernel-language source translated to Dart, where it was a scan written
+  a second time by hand; a kernel stage packs its uniform blocks by the
+  kernel's own layout.
+
 - **The software device draws what the shaders gained.** Each lamp's
   shadow row (its share of a tile, bias, normal offset and radius), an
   area light's shadow and a colour slot's linear flags read as the GPU

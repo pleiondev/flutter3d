@@ -51,6 +51,7 @@ library;
 import 'package:flutter3d_hardware/backend.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_shaders/backend.dart';
+import 'package:flutter3d_shaders/kernel.dart' show engineKernels;
 // The generated uniform tables are shared by the engine and its backends,
 // released together, and are nobody else's API since 1.0.
 // ignore: implementation_imports
@@ -370,7 +371,14 @@ final class WebGpuShaderLibrary with ShaderLibrary {
   ShaderHandle? _compile(String name) {
     // `H6`: a compute stage is its own kind of handle, with the module and the
     // bindings its pipeline layout is built from.
-    final compute = engineComputeShaders[name];
+    // 1.0: the engine's own stages are kernels, translated as any loaded
+    // kernel is; the generated table keeps whatever GLSL stage is left.
+    final compute =
+        engineComputeShaders[name] ??
+        switch (engineKernels[name]) {
+          final kernel? => webgpuKernelStage(kernel),
+          null => null,
+        };
     if (compute != null) {
       return wrapShader(
         backend: WebGpuComputeShader(
