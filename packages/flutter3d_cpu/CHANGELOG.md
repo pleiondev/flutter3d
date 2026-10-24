@@ -8,6 +8,7 @@
   is the shader's polygon, public so a test holds it against its geometry.
 - **The reflections read the fade, the gloss and the debug views** as the
   GPU stage does.
+- **The composite and the upscale read the grain's frame.**
 
 ## 1.0.0-rc.2
 

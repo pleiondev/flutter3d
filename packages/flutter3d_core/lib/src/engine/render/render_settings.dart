@@ -3431,6 +3431,7 @@ final class LookSettings {
     this.lut,
     this.lutStrength = 1.0,
     this.displayTransform,
+    this.animatedGrain = false,
   });
 
   /// Pivoted about mid grey, so raising it does not also raise exposure.
@@ -3459,11 +3460,21 @@ final class LookSettings {
 
   /// Amplitude of per-pixel noise, 0 to about 0.1.
   ///
-  /// **Static, not animated**, and that is a decision rather than an omission:
-  /// grain that moves needs the frame number in the uniform, and a shader that
-  /// reads a frame counter is a shader whose golden differs every run. If
-  /// moving grain is wanted it needs a way to be pinned for a test first.
+  /// **Static unless [animatedGrain] says otherwise**, and that is a
+  /// decision rather than an omission: grain that moves needs the frame
+  /// number in the uniform, and a shader that reads a frame counter is a
+  /// shader whose golden differs every run unless the counter is pinned.
   final double grain;
+
+  /// Whether the [grain] moves from frame to frame, as film grain does.
+  /// Off by default.
+  ///
+  /// **Pinned by the renderer's frame number**, which is how a test holds
+  /// it still: the pattern is a function of `Renderer.frameIndex` and the
+  /// pixel, the same on every run for the same frame, and it repeats every
+  /// sixty-one frames. Static grain over a moving picture reads as dirt on
+  /// the screen; moving grain over a still one reads as film.
+  final bool animatedGrain;
 
   /// Radial colour dispersion, in screen widths at the corner. 0.005 is
   /// visible without reading as a fault.
@@ -3632,6 +3643,7 @@ final class LookSettings {
     TextureHandle? lut,
     double? lutStrength,
     DisplayTransform? displayTransform,
+    bool? animatedGrain,
     bool clearLift = false,
     bool clearGamma = false,
     bool clearGain = false,
@@ -3657,6 +3669,7 @@ final class LookSettings {
     displayTransform: clearDisplayTransform
         ? null
         : (displayTransform ?? this.displayTransform),
+    animatedGrain: animatedGrain ?? this.animatedGrain,
   );
 
   @override
@@ -3679,7 +3692,8 @@ final class LookSettings {
           other.dither == dither &&
           other.lut == lut &&
           other.lutStrength == lutStrength &&
-          other.displayTransform == displayTransform;
+          other.displayTransform == displayTransform &&
+          other.animatedGrain == animatedGrain;
 
   @override
   int get hashCode => Object.hash(
@@ -3700,6 +3714,7 @@ final class LookSettings {
     lut,
     lutStrength,
     displayTransform,
+    animatedGrain,
   );
 }
 

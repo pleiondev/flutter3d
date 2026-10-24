@@ -8,6 +8,8 @@
 - **ReflectionInfo's spare lanes carry the fade with depth, the glossy
   roughness and the debug view** (`camera.w`, `forward.w`, `screen.z`,
   `screen.w`); no member moves.
+- **The grain's frame rides in `CompositeInfo.output_encode.w` and
+  `EasuInfo.params.y`**, nought for static grain.
 
 ## 1.0.0-rc.2
 

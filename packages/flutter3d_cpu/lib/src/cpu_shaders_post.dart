@@ -342,7 +342,12 @@ final class CompositeShader extends CpuFragmentShader {
       // the fraction this keeps. The two golden sets are independent for
       // exactly this class of difference; what has to match is the shape of
       // the noise, not the bits.
-      final amount = (_hash(c.coord.x, c.coord.y) - 0.5) * lookMore.z;
+      // Offset by the frame's pattern when the grain moves; see the GLSL.
+      final pattern = outputEncode.w;
+      final amount =
+          (_hash(c.coord.x + pattern * 17.0, c.coord.y + pattern * 31.0) -
+              0.5) *
+          lookMore.z;
       encoded = Vector3(
         encoded.x + amount,
         encoded.y + amount,
@@ -920,7 +925,10 @@ final class EasuShader extends CpuFragmentShader {
       math.max(math.max(tf.z, tg.z), math.max(tj.z, tk.z)),
     );
     final scale = 1.0 / math.max(total, 1e-6);
-    final grain = (_hash(c.coord.x, c.coord.y) - 0.5) * params.x;
+    final grain =
+        (_hash(c.coord.x + params.y * 17.0, c.coord.y + params.y * 31.0) -
+            0.5) *
+        params.x;
     return Vector4(
       (sum.x * scale).clamp(lo.x, hi.x) + grain,
       (sum.y * scale).clamp(lo.y, hi.y) + grain,

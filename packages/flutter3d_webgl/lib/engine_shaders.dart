@@ -85215,7 +85215,8 @@ layout(std140) uniform CompositeInfo {
 
   /// x: dither amount, in display units — 1/255 is one 8-bit step, and 0 is
   /// off exactly. y: white balance, warm above zero. z: tint, green against
-  /// magenta. w: unclaimed.
+  /// magenta. w: which of sixty-one patterns the grain takes this frame,
+  /// nought for grain that stays put (`LookSettings.animatedGrain`).
   ///
   /// **A fifth block rather than a spare component of a fourth**, because the
   /// other four are full and because a number that means "one output step"
@@ -85283,7 +85284,9 @@ float Luma(vec3 color) { return dot(color, vec3(0.2126, 0.7152, 0.0722)); }
 /// A value in [0, 1) from a screen position, with no state and no frame count.
 ///
 /// Static by construction: a shader that read a frame counter would produce a
-/// different golden on every run, so the grain is fixed to the pixel. See
+/// different golden on every run, so the grain is fixed to the pixel. Moving
+/// grain offsets the pixel instead, by a pattern the renderer takes from its
+/// frame number, so a frame is still the same frame on every run. See
 /// `LookSettings.grain`, which says the same thing from the other side.
 float Hash(vec2 at) {
   return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453);
@@ -85800,7 +85803,11 @@ void main() {
   // percent of the output range rather than of the light, which is what a
   // film grain control has always meant on every other tool.
   float grain = composite_info.look_more.z;
-  if (grain > 0.0) encoded += vec3((Hash(TargetFragCoord()) - 0.5) * grain);
+  // Moved by the frame's pattern when the grain is animated: the pixel it
+  // hashes is offset, and an offset of nought is the static grain.
+  vec2 grainAt = TargetFragCoord() +
+                 composite_info.output_encode.w * vec2(17.0, 31.0);
+  if (grain > 0.0) encoded += vec3((Hash(grainAt) - 0.5) * grain);
 
   // Dither last, because it is the one aimed at the quantiser itself.
   // **Centred exactly.** The cells run from -1/2 to 7/16, whose mean is
@@ -85927,7 +85934,9 @@ uniform sampler2D source_texture;
 layout(std140) uniform EasuInfo {
   /// xy: the source's size in pixels. zw: one over it.
   vec4 source;
-  /// x: the grain the composite left out, as `LookSettings.grain`. yzw unused.
+  /// x: the grain the composite left out, as `LookSettings.grain`. y: which
+  /// of sixty-one patterns it takes this frame, nought for static grain, as
+  /// the composite's. zw unused.
   vec4 params;
 }
 easu_info;
@@ -86042,7 +86051,9 @@ void main() {
   vec3 color = clamp(sum / max(weight, 1e-6), lo, hi);
 
   float grain = easu_info.params.x;
-  color += vec3((Hash(TargetFragCoord()) - 0.5) * grain);
+  color += vec3(
+      (Hash(TargetFragCoord() + easu_info.params.y * vec2(17.0, 31.0)) - 0.5) *
+      grain);
   frag_color = vec4(color, 1.0);
 }
 

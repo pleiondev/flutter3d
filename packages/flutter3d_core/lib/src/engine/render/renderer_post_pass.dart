@@ -413,6 +413,13 @@ extension _PostPasses on Renderer {
     blur(across, target, down: true);
   }
 
+  /// Which of sixty-one patterns the grain takes this frame, one to
+  /// sixty-one, or nought when [LookSettings.animatedGrain] is off: the
+  /// shaders offset the pixel they hash by it, and nought is the pixel
+  /// itself, the static grain every recorded frame holds.
+  double _grainFrame(LookSettings look) =>
+      look.animatedGrain ? (_frameIndex % 61 + 1).toDouble() : 0.0;
+
   /// `R5`: [source], the composited picture at the scene's size, into
   /// [target] at the output's, by the edge-adaptive filter in `easu.frag`,
   /// with the [grain] the composite left out.
@@ -428,7 +435,9 @@ extension _PostPasses on Renderer {
       ..[3] = 1.0 / math.max(source.height, 1);
     _easuInfo.params
       ..[0] = grain
-      ..[1] = 0.0
+      // The composite that drew [source] this frame chose the grain's
+      // pattern; the grain it left out moves with it.
+      ..[1] = _compositeOutputEncode[3]
       ..[2] = 0.0
       ..[3] = 0.0;
     drawFullscreen(
@@ -1895,6 +1904,8 @@ extension _PostPasses on Renderer {
         : math.max(look.dither, 0.0);
     _compositeOutputEncode[1] = look.whiteBalance.clamp(-1.0, 1.0);
     _compositeOutputEncode[2] = look.tint.clamp(-1.0, 1.0);
+    // The grain's frame, one to sixty-one, or nought for grain that stays.
+    _compositeOutputEncode[3] = _grainFrame(look);
 
     // `gfx-27n`. Written every frame rather than only when set, because the
     // buffers are reused across frames and a grade left in one would apply to

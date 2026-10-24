@@ -53,6 +53,9 @@
   distance; `glossyRoughness` keeps it on rougher floors, read through
   the GGX lobe; `debugView` takes an open `ReflectionDebugView`
   (`reflection`, `confidence`, `distance`). All off by default.
+- **Grain can move.** `LookSettings.animatedGrain`, off by default,
+  changes the grain's pattern every frame, pinned to `Renderer.frameIndex`
+  so a frame is the same on every run; it comes round every 61 frames.
 
 ## 1.0.0-rc.2
 
