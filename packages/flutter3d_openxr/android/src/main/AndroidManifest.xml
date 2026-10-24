@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- What the Khronos loader needs to find a runtime, merged into the
+         app: the runtime broker's provider and the runtimes' service
+         (Android 11 package visibility), and the Vulkan feature the graphics
+         binding uses. The intent categories that make an app launch in the
+         headset (`org.khronos.openxr.intent.category.IMMERSIVE_HMD`,
+         `com.oculus.intent.category.VR`) belong on the app's own activity;
+         the example's manifest shows them. -->
+    <uses-feature
+        android:name="android.hardware.vulkan.level"
+        android:required="false"
+        android:version="1" />
+
+    <queries>
+        <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker" />
+        <intent>
+            <action android:name="org.khronos.openxr.OpenXRRuntimeService" />
+        </intent>
+        <intent>
+            <action android:name="org.khronos.openxr.OpenXRApiLayerService" />
+        </intent>
+    </queries>
+</manifest>
