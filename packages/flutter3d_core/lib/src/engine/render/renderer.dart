@@ -39,6 +39,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../formats/engine_words.dart';
 import '../assets/texture_color_space.dart';
+import '../debug/shader_reflection.dart';
 import '../geometry/device_mesh.dart';
 import '../scene/camera_node.dart';
 import '../scene/decal_node.dart';
@@ -810,6 +811,11 @@ final class Renderer with RenderServices {
   final List<PipelineStall> _frameStalls = <PipelineStall>[];
 
   final List<PipelineStall> _stallLog = <PipelineStall>[];
+
+  /// The draw a pipeline built now is for — `A9`: the material's and the
+  /// node's names, set around the bind in the mesh encoder, so a stall
+  /// names them; null outside a draw.
+  ({String? material, String? node})? _stallSubject;
 
   /// How many [pipelineStalls] are kept.
   static const int stallLogLength = 64;
@@ -2940,16 +2946,57 @@ final class Renderer with RenderServices {
   List<PipelineStall> get pipelineStalls =>
       List<PipelineStall>.unmodifiable(_stallLog);
 
+  /// What the stage called [name] in this renderer's shader libraries takes
+  /// — its blocks with their layouts, and its samplers — or null when no
+  /// library has it — `A9`. See [ShaderReflection] for what a null list in
+  /// the answer means.
+  ShaderReflection? reflectShader(String name) => switch (shaders[name]) {
+    final stage? => ShaderReflection.of(stage),
+    null => null,
+  };
+
+  /// The two stages [material] draws through on geometry that is [skinned]
+  /// or [instanced], in its [opaque] variant where its model has one, as
+  /// this renderer would link them — `A9`.
+  ///
+  /// Throws what a draw of it would — a `MissingShaderStageException` for a
+  /// lighting model whose stage no library has.
+  MaterialReflection reflectMaterial(
+    RenderMaterial material, {
+    bool skinned = false,
+    bool instanced = false,
+    bool opaque = false,
+  }) {
+    final model = material.lighting;
+    final stages = _pipelineStages(
+      model,
+      skinned: skinned,
+      instanced: instanced,
+      lightmapped: false,
+      opaque: opaque && _opaqueStageFor(model) != null,
+      debug: false,
+    );
+    return MaterialReflection(
+      material: material.name,
+      lighting: model.shaderName,
+      vertex: ShaderReflection.of(stages.vertex),
+      fragment: ShaderReflection.of(stages.fragment),
+    );
+  }
+
   /// Builds a material pipeline through [build], timing it, and records a
   /// [PipelineStall] when it took [FramePacing.stallThreshold] or more.
   /// Builds inside [warmUp] are where builds belong, and are not stalls.
+  /// [subject] names the draw that asked, [_stallSubject] when null.
   PipelineHandle _timedBuild(
     PipelineHandle Function() build, {
     required String material,
     required String? vertexShader,
     required PipelineGeometry geometry,
     required bool opaque,
+    ({String? material, String? node})? subject,
   }) {
+    final asking = subject ?? _stallSubject;
     final clock = Stopwatch()..start();
     final pipeline = build();
     clock.stop();
@@ -2962,6 +3009,8 @@ final class Renderer with RenderServices {
         opaque: opaque,
         micros: clock.elapsedMicroseconds,
         frame: _frameIndex,
+        materialName: asking?.material,
+        node: asking?.node,
       );
       _frameStalls.add(stall);
       _stallLog.add(stall);

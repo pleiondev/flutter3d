@@ -145,6 +145,13 @@ final class PipelineGeometry {
 ///
 /// On `FrameResult.pipelineStalls`, through `RenderListener.onStalled`, and on
 /// the bus as [FramePipelineStall].
+///
+/// **And the draw that paid, by name — `A9`.** A lighting model's shader
+/// name is what a warm-up takes, and it is the same `Pbr` for every
+/// material in a product catalogue; what a person looking at a hitch wants
+/// is which of them it was. [materialName] and [node] are the
+/// `RenderMaterial.name` and the `SceneNode.name` of the draw that asked
+/// for the pipeline, null where either has no name or no draw asked.
 final class PipelineStall {
   /// A stall of [micros] building the pipeline for [material] over
   /// [geometry], in frame [frame].
@@ -155,10 +162,20 @@ final class PipelineStall {
     required this.frame,
     this.opaque = false,
     this.vertexShader,
+    this.materialName,
+    this.node,
   });
 
   /// The lighting model's shader name — `LightingModel.shaderName`.
   final String material;
+
+  /// The `RenderMaterial.name` of the draw that asked for the pipeline, or
+  /// null when it has none.
+  final String? materialName;
+
+  /// The name of the node whose draw asked for the pipeline — the geometry
+  /// that paid for it — or null when it has none.
+  final String? node;
 
   /// The vertex stage a material brought, or null for the engine's own.
   final String? vertexShader;
@@ -176,10 +193,25 @@ final class PipelineStall {
   /// `Renderer.frameIndex` of the frame that paid for it.
   final int frame;
 
+  /// What a tool shows for the stall: every field, the absent names left
+  /// out.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'material': material,
+    'materialName': ?materialName,
+    'node': ?node,
+    'vertexShader': ?vertexShader,
+    'geometry': geometry.name,
+    'opaque': opaque,
+    'micros': micros,
+    'frame': frame,
+  };
+
   @override
   String toString() =>
       'PipelineStall($material${opaque ? ' (opaque)' : ''}, ${geometry.name}'
-      '${vertexShader == null ? '' : ', vertex $vertexShader'}, '
+      '${vertexShader == null ? '' : ', vertex $vertexShader'}'
+      '${materialName == null ? '' : ', material "$materialName"'}'
+      '${node == null ? '' : ', node "$node"'}, '
       '${(micros / 1000).toStringAsFixed(1)} ms, frame $frame)';
 }
 
