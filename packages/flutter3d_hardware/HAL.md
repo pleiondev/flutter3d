@@ -241,6 +241,7 @@ adds the feature to `features` in the same change.
 | Readback (since 1.0.0-rc.3) | `readbackLevel(TextureCopyLocation, {width, height})` | the base level of a 2D texture through `readback` (swizzled back to BGRA for a BGRA texture); any other level or layer through a copy into a buffer, refusing `bufferTextureCopy` without it; a float format refuses `floatReadback`, a depth format `depthReadback` |
 | Timing | `Stream<GpuFrameTimings> get gpuTimings` | an empty stream ("nothing measured"); a slot, `onGpuTimings(listener)`, before 1.0.0-rc.2 |
 | Labels | `setLabel(Object resource, String label)`, `labelOf(Object resource)` | kept in an `Expando`, read back by `labelOf` |
+| Extensions (since 1.0.0-rc.3) | `Iterable<DeviceExtension> get extensions`, `T? extension<T extends DeviceExtension>()` | none; `extension` answers the first of `extensions` that is a `T`, so a backend overrides only the list, and a wrapper (mask, recorder, validator) hands its inner device's on |
 
 A backend whose API carries labels passes `setLabel` on as well. The empty
 `lost` stream is a default to replace, not an answer: every backend owes a
@@ -1334,6 +1335,7 @@ a test in `flutter3d_build` holds the template to the example file for file.
 | `testReplay(device:)`, `expectReplayMatches(device:)` | `flutter3d_testing` | replay a tape and compare goldens on one device opened for the run |
 | `drawOnce` | `flutter3d_testing` | the layer under both, for a test that keeps its own device and renderer |
 | `MaskedDevice(inner, disabledFeatures:)` | `testing.dart` | any live device answering as if it lacked the features named: `features`, the limits and format answers they carry, and a refusal by name from every call they gate (device, render, compute and transfer passes), so a fallback branch runs on the machine at hand; the honesty check passes through it on the software rasteriser with each of its features masked in turn |
+| `ValidatingDevice(inner, {onViolation})` (since 1.0.0-rc.3) | `flutter3d_hardware.dart` | any live device holding every caller to the contract, each rule a `HalRule`: a handle given back or made elsewhere, a frame's ends unmatched, a pass, error scope or declaration open at `endFrame`, a call after `submit`, a draw without a pipeline or without anything to count, a write outside what it writes; and between `pushDeclared(user, reads:, writes:, governs:)` and `popDeclared()`, a read or write of a governed resource the user did not declare (a frame-graph node's `reads` and `writes`). A `HalContractViolation` (an `Error`) is thrown before the call, or handed to `onViolation` and the call goes on; `violations` keeps them all. The feature gates are an empty `MaskedDevice` underneath. The conformance suite run through it on the software rasteriser reports only the three misuses its refusal checks make on purpose |
 
 A golden set drawn on a backend belongs to that backend: keep it in a
 directory of its own.

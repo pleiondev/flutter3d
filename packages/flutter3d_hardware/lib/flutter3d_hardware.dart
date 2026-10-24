@@ -128,4 +128,8 @@ export 'src/texture.dart' hide wrapTexture;
 /// Copies between buffers and textures.
 export 'src/transfer.dart';
 export 'src/uniform_block.dart';
+
+/// A device that holds every caller to the HAL's contract, and a user of it
+/// to the reads and writes it declared.
+export 'src/validating_device.dart';
 export 'src/vertex_layout_spec.dart';
