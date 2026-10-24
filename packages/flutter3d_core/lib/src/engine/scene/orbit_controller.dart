@@ -373,15 +373,35 @@ final class OrbitController {
     orthoHeight *= before == 0.0 ? 1.0 : distance / before;
   }
 
-  /// Advances a turn by [seconds] of wall clock. Does nothing when none is
-  /// playing, so a viewport can call it every frame without asking first.
+  /// Radians a second the view turns round [target] by itself, about world
+  /// Y; nought, the default, holds it still.
+  ///
+  /// **The turntable a product page idles on.** [update] advances it while
+  /// no [animateTo] is playing, so a fly-to is never pulled sideways by it.
+  /// Positive turns the camera the way a drag to the left does. With
+  /// [minYaw] or [maxYaw] set the turn swings back at a limit rather than
+  /// stopping there: the sign of this flips, and the view sweeps between
+  /// the two. Nothing here stops it on a drag; the caller that hands the
+  /// view a hand decides that.
+  double autoRotateSpeed = 0.0;
+
+  /// Whether [update] still has something to move: a turn playing, or
+  /// [autoRotateSpeed] turning the view.
+  bool get isMoving => isTurning || autoRotateSpeed != 0.0;
+
+  /// Advances a turn by [seconds] of wall clock, or else [autoRotateSpeed].
+  /// Does nothing when neither moves, so a viewport can call it every frame
+  /// without asking first.
   ///
   /// A view that draws only on request steps nothing between requests, so
   /// a caller driving this from one holds it drawing
   /// (`Flutter3dEngine.keepDrawing` in `flutter3d_app`) from [animateTo]
-  /// until [isTurning] is false.
+  /// until [isMoving] is false.
   void update(double seconds) {
-    if (_turnLength <= 0.0) return;
+    if (_turnLength <= 0.0) {
+      if (autoRotateSpeed != 0.0) _autoRotate(seconds);
+      return;
+    }
     _turnAt += seconds;
     final double t = (_turnAt / _turnLength).clamp(0.0, 1.0);
     // Smoothstep, so the view leaves and arrives at rest. A linear turn stops
@@ -401,6 +421,17 @@ final class OrbitController {
       _movesTarget = false;
       _movesDistance = false;
     }
+    apply();
+  }
+
+  /// One step of [autoRotateSpeed], swinging back at a yaw limit.
+  void _autoRotate(double seconds) {
+    final next = yaw + autoRotateSpeed * seconds;
+    final clamped = _clampYaw(next);
+    // Past a limit the sweep turns round; a limit already sat on with the
+    // speed pointing out turns it round at once rather than never moving.
+    if (clamped != next) autoRotateSpeed = -autoRotateSpeed;
+    yaw = clamped;
     apply();
   }
 }
