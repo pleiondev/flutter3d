@@ -1,3 +1,12 @@
+## 1.0.0-rc.3
+
+- **A game can tell a held hand from a dropped one.** `StepHands` reads a
+  `RollbackStep` or a `PartyStep` into one view of each player's hand,
+  `PlayerHand.fresh`, `held` (the last one again, may be taken back) or
+  `dropped` (the machine is gone), and gives a game the frames to run with
+  a dropped player's hand held, as before, or released
+  (`DroppedHand.release`), so a player who left stops firing.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a party knows who it is playing.** A
