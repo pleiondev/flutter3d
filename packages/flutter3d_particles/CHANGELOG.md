@@ -1,3 +1,15 @@
+## 1.0.0-rc.3
+
+- **`RibbonTrail` and `RibbonTrailNode`: a band left behind a moving
+  point.** A sword's swing, a comet's tail, a car's light streaks: a point
+  is laid each time the head has gone `spacing` metres, each lives
+  `lifetime` seconds, fading to nothing and narrowing when `taper` says,
+  `width` metres across and turned to face the eye, or lying on a `normal`
+  for a tyre mark or a wake. The node draws it as one mesh with room for
+  the whole trail, its vertices rewritten in place each `update`, with
+  `RibbonTrail.material` (unlit vertex colour, blended or additive, no
+  depth written).
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a particle system moves its origin as a
