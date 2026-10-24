@@ -163,6 +163,8 @@ final class PhotoTaken {
 /// [clearColor], the capture clears to transparent black). The PNG holds
 /// the colour unpremultiplied, as the format says a PNG does; the rows
 /// `capturePhoto` hands over are premultiplied and are divided here.
+/// [PhotoAlpha.glow] saves the same cut-out with its bloom and flares kept
+/// over the transparent background.
 Future<PhotoTaken> savePhoto({
   required Renderer renderer,
   required Scene scene,
@@ -196,7 +198,9 @@ Future<PhotoTaken> savePhoto({
       onProgress: onProgress,
       alpha: alpha,
       onRows: (rows) {
-        if (identical(rows.alpha, PhotoAlpha.keep)) _unpremultiply(rows.bytes);
+        if (!identical(rows.alpha, PhotoAlpha.opaque)) {
+          _unpremultiply(rows.bytes);
+        }
         png.addRows(rows.bytes, rows.count);
       },
     );

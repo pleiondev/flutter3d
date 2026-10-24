@@ -127,6 +127,63 @@ void main() {
     expect(middle[0], greaterThan(200));
   });
 
+  test('savePhoto keeps a glowing cut-out straight in the PNG', () async {
+    // Mutation: unpremultiply the rows only for `keep` — a glow's colour
+    // stays premultiplied in the file, and the halo darkens to nothing.
+    const glowing = RenderSettings(
+      bloom: BloomSettings(intensity: 0.8),
+      look: LookSettings(dither: 0.0),
+    );
+    // The box white, bright enough for the bloom to spread past its edges.
+    void lamp(Scene scene) =>
+        scene.meshes.first.material.baseColor = LinearColor.white;
+    final studio = _studio();
+    lamp(studio.scene);
+    final shelf = MemoryPhotoShelf();
+    final taken = await savePhoto(
+      renderer: studio.renderer,
+      scene: studio.scene,
+      camera: studio.camera,
+      width: _width,
+      height: _height,
+      shelf: shelf,
+      name: 'glow.png',
+      settings: glowing,
+      alpha: PhotoAlpha.glow,
+    );
+    expect(taken.saved.kept, isTrue);
+    final decoded = decodePng(shelf.photos['glow.png']!);
+    final again = _studio();
+    lamp(again.scene);
+    final rows = Uint8List(_width * _height * 4);
+    await capturePhoto(
+      renderer: again.renderer,
+      scene: again.scene,
+      camera: again.camera,
+      width: _width,
+      height: _height,
+      settings: glowing,
+      alpha: PhotoAlpha.glow,
+      onRows: (PhotoRows block) =>
+          rows.setAll(block.top * block.width * 4, block.bytes),
+    );
+    // The halo is partly covered, and its colour in the file is its colour
+    // in the rows divided back out.
+    var halo = 0;
+    for (var i = 0; i < rows.length; i += 4) {
+      final a = rows[i + 3];
+      if (a == 0 || a == 255) continue;
+      halo++;
+      expect(
+        decoded.rgba[i],
+        closeTo(rows[i] * 255 / a, 1.0),
+        reason: 'pixel ${i ~/ 4}',
+      );
+      expect(decoded.rgba[i + 3], a);
+    }
+    expect(halo, greaterThan(0));
+  });
+
   test('capturePhotoImage keeps the alpha for an image over a page', () async {
     final studio = _studio();
     final image = await capturePhotoImage(
@@ -147,7 +204,11 @@ void main() {
   });
 
   test('PhotoAlpha is an open set, named', () {
-    expect(PhotoAlpha.values, <PhotoAlpha>[PhotoAlpha.opaque, PhotoAlpha.keep]);
+    expect(PhotoAlpha.values, <PhotoAlpha>[
+      PhotoAlpha.opaque,
+      PhotoAlpha.keep,
+      PhotoAlpha.glow,
+    ]);
     expect(PhotoAlpha.byName('keep'), same(PhotoAlpha.keep));
     expect(PhotoAlpha.byName('later'), isNull);
   });
