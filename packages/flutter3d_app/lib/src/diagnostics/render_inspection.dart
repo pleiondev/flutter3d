@@ -18,6 +18,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_core/flutter3d_core.dart'
+    show DepthConflictProbe, DepthPrecision, ValueTracer;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart' show encodePng;
 
 /// What a refusal looks like, so the registration can tell one apart.
@@ -391,6 +393,111 @@ Map<String, Object?> renderDebugViews() => <String, Object?>{
   ],
   'wipeSides': <String>[for (final side in DebugWipeSide.values) side.name],
 };
+
+/// `traceValues`: the first pass that wrote a NaN, an infinity or a value
+/// outside its resource's range, and every other — `B3`, asked of the
+/// floats the capture kept.
+///
+/// A resource without floats is listed under `unchecked` with why, never
+/// passed as clean; on any backend but the software one that is every
+/// float target. [ValueTracer.engineRanges] holds the engine's resources
+/// to their ranges.
+Map<String, Object?> renderTraceValues(FrameCapture capture) {
+  final trace = ValueTracer(
+    readFloats: _noFloats,
+  ).traceCapture(capture).toJson()..remove('frame');
+  return trace;
+}
+
+Float32List? _noFloats(TextureHandle texture) => null;
+
+/// `stalls`: every first-draw pipeline build over the threshold since the
+/// renderer was made, oldest first — `A9`: each with the material and the
+/// node whose draw paid for it.
+Map<String, Object?> renderStalls(
+  List<PipelineStall> stalls,
+) => <String, Object?>{
+  'stalls': <Map<String, Object?>>[for (final stall in stalls) stall.toJson()],
+};
+
+/// `reflect`: what a stage takes — `A9`.
+///
+/// [parameters]: `stage`, a stage's name in the renderer's libraries, or
+/// `node`, a mesh node's name in [scene], for the pair its material draws
+/// through on its geometry.
+Map<String, Object?> renderReflect(
+  Renderer renderer,
+  Scene? scene,
+  Map<String, String> parameters,
+) => _answering(() {
+  if (parameters['stage'] case final name?) {
+    final reflected = renderer.reflectShader(name);
+    if (reflected == null) {
+      throw _Refusal('no shader library of the renderer has a stage "$name"');
+    }
+    return <String, Object?>{'reflection': reflected.toJson()};
+  }
+  if (parameters['node'] case final name?) {
+    if (scene == null) {
+      throw const _Refusal(
+        'the game registered no scene, so a node cannot be found by name; '
+        'ask with stage=<name> instead',
+      );
+    }
+    final node = scene.root.findByName(name);
+    if (node is! MeshNode) {
+      throw _Refusal('the scene has no mesh node called "$name"');
+    }
+    return <String, Object?>{
+      'reflection': renderer
+          .reflectMaterial(
+            node.material,
+            skinned: node.skeleton != null,
+            instanced: node is InstancedMeshNode,
+          )
+          .toJson(),
+    };
+  }
+  throw const _Refusal('reflect takes stage=<stage name> or node=<node name>');
+});
+
+/// `depthConflicts`: the pairs of [scene]'s nodes that fight in depth seen
+/// from a camera — `A5`, largest shared area first.
+///
+/// [parameters]: `camera` (optional; a camera node's name, the scene's
+/// first camera when absent), `precision` (optional; `reversedFloat`, the
+/// default, or `standard24`).
+Map<String, Object?> renderDepthConflicts(
+  Scene scene,
+  Map<String, String> parameters,
+) => _answering(() {
+  final cameras = scene.cameras;
+  final camera = switch (parameters['camera']) {
+    final name? => cameras.where((c) => c.name == name).firstOrNull,
+    null => cameras.firstOrNull,
+  };
+  if (camera == null) {
+    throw _Refusal(
+      parameters['camera'] == null
+          ? 'the scene has no camera to see the conflicts from'
+          : 'the scene has no camera called "${parameters['camera']}"',
+    );
+  }
+  final precision = switch (parameters['precision']) {
+    null || 'reversedFloat' => DepthPrecision.reversedFloat,
+    'standard24' => DepthPrecision.standard24,
+    final other => throw _Refusal(
+      'precision is reversedFloat or standard24, not "$other"',
+    ),
+  };
+  final found = DepthConflictProbe(precision: precision).find(scene, camera);
+  return <String, Object?>{
+    'camera': camera.name,
+    'conflicts': <Map<String, Object?>>[
+      for (final conflict in found) conflict.toJson(),
+    ],
+  };
+});
 
 /// Raised inside a function here and answered at its edge by [_answering],
 /// so a helper several calls down can refuse without every caller between
