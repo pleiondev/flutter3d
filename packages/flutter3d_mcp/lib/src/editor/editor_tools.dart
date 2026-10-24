@@ -556,6 +556,45 @@ List<EditorTool> get _playTools => <EditorTool>[
   ),
   _told(
     mcpTool(
+      name: 'editor.events',
+      description:
+          'What happened to the document, in order, each with its sequence '
+          'number, its event and the document\'s path: selection.changed '
+          '(with the selection), document.opened, document.saving and '
+          'document.saved (with the file written to), document.closed, '
+          'play.started, play.stopped, history.undone and history.redone '
+          '(with the step). The same events the editor\'s plugins hear. '
+          'Pass since the next this answered last time (0 the first time) '
+          'and nothing is seen twice or skipped; kinds keeps only the events '
+          'named. Answers JSON: events, next, and missed when more happened '
+          'than was kept before it was asked.',
+      inputSchema: ObjectSchema(
+        properties: <String, Schema>{
+          'since': IntegerSchema(
+            description:
+                'the next from the last editor.events; 0 for everything kept',
+            minimum: 0,
+          ),
+          'kinds': ListSchema(
+            description:
+                'only these events: selection.changed, document.saved; '
+                'leave out for every event',
+            items: StringSchema(),
+          ),
+        },
+      ),
+    ),
+    (EditorSession session, Map<String, Object?> arguments) {
+      final since = arguments['since'];
+      final kinds = arguments['kinds'];
+      return session.eventsSince(
+        since: since is int ? since : 0,
+        kinds: kinds is List ? kinds.whereType<String>().toSet() : null,
+      );
+    },
+  ),
+  _told(
+    mcpTool(
       // `play.swap` and not the word flutter itself uses for it: CONTRIBUTING
       // keeps that word out of the packages for a weapon's, and `HotSwap` is
       // what the engine calls the same thing on the game's side.

@@ -31,7 +31,11 @@ const String editorMcpVersion = '1.0.0-rc.2';
 ///
 /// 1.3.0 with `render.graph`, the running game's last frame graph, after
 /// 1.0.0-rc.1 published 1.2.0.
-const String editorMcpSchemaVersion = '1.3.0';
+///
+/// 1.4.0 with `editor.events`, what happened to the document after a
+/// cursor: the events the editor's plugins hear, after 1.0.0-rc.2
+/// published 1.3.0.
+const String editorMcpSchemaVersion = '1.4.0';
 
 /// What each of [editorTools] is published as, `area.verb`, and what it does
 /// to the document. The name a tool is written under — the editor command's
@@ -48,6 +52,7 @@ const Map<String, ToolName> editorToolNames = <String, ToolName>{
   'createPrefab': ToolName('prefab.create', hints: ToolHints.writes),
   'delete': ToolName('selection.delete', hints: ToolHints.writes),
   'duplicate': ToolName('selection.duplicate', hints: ToolHints.writes),
+  'editor.events': ToolName('editor.events', hints: ToolHints.reads),
   'experiment.edit': ToolName('experiment.edit', hints: ToolHints.writes),
   'experiment.list': ToolName('experiment.list', hints: ToolHints.reads),
   'experiment.open': ToolName('experiment.open', hints: ToolHints.writes),
@@ -188,7 +193,11 @@ const Map<String, Object?> editorAnswerSchema = <String, Object?>{
 
 /// [answer] as a result: the sentence and the picture, and beside them the
 /// machine-readable half [editorAnswerSchema] describes.
+///
+/// The selection is noted first, so a tool that changed it without saying
+/// so has `selection.changed` said before the agent reads the answer.
 ToolResult _resultOf(Answer answer, EditorSession session) {
+  session.events.noteSelection(session.editing);
   final ToolResult base = pictureResultOf(answer);
   return ToolResult(
     content: base.content,
@@ -234,7 +243,9 @@ level: `experiment.open` it, then `experiment.edit` one value at a time,
 `experiment.undo` and `experiment.save`.
 
 `level.validate` says what is wrong with the document as the game would see
-it, and is worth calling before `level.save`. `history.undo` goes back sixty-four steps.
+it, and is worth calling before `level.save`. `editor.events` says what
+happened to the document since a cursor (a selection, a save, an undo, a
+game started), as the editor's plugins hear it. `history.undo` goes back sixty-four steps.
 
 `view.screenshot` draws the level in software, untextured, from a camera you may
 name; `view.report` says for every brush, light and entity how much of it that

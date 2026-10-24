@@ -3,11 +3,12 @@
 /// own `bin/` runs with the plugins it has.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dart_mcp/stdio.dart';
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart'
-    show EditorPieces, Editing;
+    show EditorEventFault, EditorPieces, Editing;
 import 'package:flutter3d_mcp/kit.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -85,9 +86,15 @@ EditorMcpServer serveEditorMcp(
   // Each plugin command is a tool of its own as well, `<namespace>.<name>`,
   // with its argument hints as its schema; kept for the life of the process.
   shareCommands(pieces, tools, session);
-  return EditorMcpServer(
+  // A listener that throws is said where the server's own log goes, not
+  // into the protocol stream.
+  session.events.onFault = (EditorEventFault fault) => stderr.writeln(fault);
+  final server = EditorMcpServer(
     stdioChannel(input: stdin, output: stdout),
     session: session,
     projectTools: tools,
   );
+  // The host hung up: the document closed, as far as any plugin can tell.
+  unawaited(server.done.then((_) => session.close()));
+  return server;
 }
