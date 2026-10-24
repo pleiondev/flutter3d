@@ -1,0 +1,48 @@
+name: flutter3d_physics_rapier
+description: "Rapier as a flutter3d physics backend: the same bodies, queries and joints as flutter3d_physics, stepped by rapier3d through dart:ffi."
+version: 1.0.0-rc.3
+repository: https://github.com/pleiondev/flutter3d
+homepage: https://flutter3d.pleion.dev
+issue_tracker: https://github.com/pleiondev/flutter3d/issues
+topics:
+  - physics
+  - simulation
+  - ffi
+  - game-development
+resolution: workspace
+
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+
+# Declared rather than left to pub.dev's detector: rapier3d through
+# `dart:ffi` on every native platform. The browser is not one yet: the
+# library compiles to wasm32, and its binding there is still to come.
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  windows:
+
+dependencies:
+  # The contract this is a backend of: `PhysicsBackend`, `RigidDynamics`,
+  # the bodies, the world and its queries, and the conformance checks the
+  # tests hold it to.
+  flutter3d_physics: '>=1.0.0-rc.2 <1.1.0'
+  # What a world is made of: the default friction a level collider of no
+  # material is met with.
+  flutter3d_matter: '>=1.0.0-rc.2 <1.1.0'
+  # Memory for the calls: the doubles handed across and read back.
+  ffi: ^2.1.0
+  vector_math: ^2.2.0
+  # The build hook (`tool/hook/rapier_build.dart`): the library fetched
+  # prebuilt from the pinned release, its sha256 checked by `crypto`, or
+  # built by cargo where a Rust toolchain is installed. `code_assets` and
+  # `hooks` are what the hook speaks.
+  code_assets: ^2.1.0
+  hooks: ^2.0.0
+  crypto: ^3.0.6
+
+dev_dependencies:
+  test: ^1.25.0
+  flutter_lints: ^6.0.0

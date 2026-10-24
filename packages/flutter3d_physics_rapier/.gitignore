@@ -1,0 +1,2 @@
+# A cargo build run in place; the hook builds into its own output.
+native/target/
