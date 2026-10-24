@@ -7,11 +7,19 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_core/data_plugins.dart'
+    show RuntimeShadersException, runtimeMaterialBundle;
 import 'package:flutter3d_core/flutter3d_core.dart' show parseMaterial;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
     show decodeMaterialSection;
 import 'package:flutter3d_plugin_api/internal.dart'
     show registerFlutter3dExtension;
+import 'package:flutter3d_sim/flutter3d_sim.dart' show EngineLoop;
+
+export 'file_changes_native.dart'
+    if (dart.library.js_interop) 'file_changes_web.dart';
+
+part 'hot_swap_documents.dart';
 
 /// Reads the current bytes of a shader bundle an application loaded itself,
 /// or null when they cannot be read now.
@@ -94,6 +102,9 @@ final class HotSwap {
   final List<SwappableTexture> _textures = <SwappableTexture>[];
   final List<SwappableEnvironment> _environments = <SwappableEnvironment>[];
   final List<WeakReference<Scene>> _scenes = <WeakReference<Scene>>[];
+  final List<_MaterialSource> _sources = <_MaterialSource>[];
+  final List<SwappablePipeline> _pipelines = <SwappablePipeline>[];
+  final List<SwappableLevel> _levels = <SwappableLevel>[];
   final Map<String, Map<String, Object?>> _overrides =
       <String, Map<String, Object?>>{};
 
@@ -159,10 +170,18 @@ final class HotSwap {
   /// [read] stands in for the asset bundle in a test. Throws a [StateError]
   /// naming the file when there is nothing compiled to read — the hook has
   /// not run, or the path is not under `assets_src/`.
+  ///
+  /// **[readSource], the `.f3dmat` itself, is seen without a rebuild.**
+  /// Given it (a debug build reading the file from the project on disk),
+  /// a swap after the source changed compiles it while the game runs, on a
+  /// backend that compiles at run time, and refreshes the library from
+  /// that; see [registerMaterialSource]. Without it, an edit is seen once
+  /// the hook has compiled it into the bundle and a hot reload ran.
   Future<HotMaterials> loadMaterial(
     String sourcePath, {
     required GraphicsDevice device,
     ShaderBundleSource? read,
+    MaterialSourceRead? readSource,
   }) async {
     final generated = generatedMaterialPathFor(sourcePath);
     final source =
@@ -194,7 +213,171 @@ final class HotSwap {
       loadedFrom: bytes,
       onRefreshed: materials._adopt,
     );
+    if (readSource != null) {
+      registerMaterialSource(
+        sourcePath,
+        library,
+        backend: device.backendId,
+        readSource: readSource,
+        loadedFrom: await readSource(),
+        onRefreshed: materials._adopt,
+      );
+    }
     return materials;
+  }
+
+  /// Watches the `.f3dmat` source [path] that [library] was compiled from,
+  /// so that a [swap] after the source changed compiles it for [backend]
+  /// and refreshes [library] from the result, then tells [onRefreshed] the
+  /// bytes (how [HotMaterials] rebinds what it bound).
+  ///
+  /// **Where the backend compiles at run time**: the software rasteriser,
+  /// WebGL2 and WebGPU, through [compile], which is `runtimeMaterialBundle`
+  /// for [backend] unless given (WebGL2 and WebGPU need the inputs
+  /// `RuntimeShaders` takes, and refuse without them, saying which).
+  /// **Impeller runs only what `impellerc` compiled ahead of time**, so
+  /// there a changed source is refused in the report with the sentence
+  /// that says the build hook compiles it into the bundle, which the bundle
+  /// path of [loadMaterial] refreshes on the hot reload after the build.
+  ///
+  /// A source that does not compile keeps the last program that did, and
+  /// the report names the file, the line and the column. [loadedFrom] is
+  /// the source [library] was compiled from; without it the first swap
+  /// takes the file as it finds it. The registration stops watching.
+  Registration registerMaterialSource(
+    String path,
+    LoadedShaderLibrary library, {
+    required String? backend,
+    required MaterialSourceRead readSource,
+    MaterialSourceCompile? compile,
+    String? loadedFrom,
+    void Function(ByteData bytes)? onRefreshed,
+  }) {
+    if (!enabled) return Registration(() {});
+    final watched = _MaterialSource(
+      path,
+      WeakReference<LoadedShaderLibrary>(library),
+      readSource,
+      compile ??
+          (String source, {required String from}) =>
+              runtimeMaterialBundle(source, backend: backend, from: from),
+      backend,
+      loadedFrom == null ? null : _textFingerprint(loadedFrom),
+      onRefreshed,
+    );
+    _sources
+      ..removeWhere((_MaterialSource m) => m.path == path)
+      ..add(watched);
+    _registerExtension();
+    return Registration(
+      () => _sources.removeWhere((_MaterialSource m) => identical(m, watched)),
+    );
+  }
+
+  /// Reads the `f3d.pipeline` document at [path] (an asset unless [read]
+  /// says otherwise), applies it to [renderer] as
+  /// `RendererSteps.fromDocument` does, and hands it back ready to be
+  /// swapped when the file changes — see [SwappablePipeline].
+  ///
+  /// Throws an [AssetNotFoundException] when there is nothing at [path], a
+  /// [DocumentFormatException] when it is not a pipeline, and the
+  /// [ArgumentError] `fromDocument` throws for one that names what
+  /// [renderer] does not have. Outside a debug build the document is
+  /// applied and nothing is watched.
+  Future<SwappablePipeline> loadPipeline(
+    String path, {
+    required Renderer renderer,
+    PipelineBytesSource? read,
+  }) async {
+    final source = read ?? () => _readAsset(path);
+    final bytes = await source() ?? (throw AssetNotFoundException(path));
+    final document = PipelineDocument.parse(utf8.decode(bytes));
+    final pipeline = SwappablePipeline._(
+      path,
+      renderer,
+      document,
+      renderer.renderSteps.fromDocument(document),
+      source,
+      _fingerprint(ByteData.sublistView(bytes)),
+    );
+    if (!enabled) return pipeline;
+    _pipelines
+      ..removeWhere((SwappablePipeline p) => p.path == path)
+      ..add(pipeline);
+    _registerExtension();
+    return pipeline;
+  }
+
+  /// Stops watching [pipeline]; it stays in the frame until
+  /// [SwappablePipeline.cancel].
+  void forgetPipeline(SwappablePipeline pipeline) =>
+      _pipelines.removeWhere((SwappablePipeline p) => identical(p, pipeline));
+
+  /// Watches the level file [path], so that a [swap] after it changed
+  /// builds the level again with [rebuild] while the run goes on, [loop]'s
+  /// state captured before and put back after — see [SwappableLevel].
+  ///
+  /// [rebuild] is the game's: what it did to load the level, from the new
+  /// bytes, leaving the old level standing when it throws (the report then
+  /// names the file and the error). [loadedFrom] are the bytes the running
+  /// level was built from; without them the first swap takes the file as
+  /// it finds it.
+  SwappableLevel registerLevel(
+    String path, {
+    required LevelBytesSource read,
+    required LevelRebuild rebuild,
+    EngineLoop? loop,
+    Uint8List? loadedFrom,
+  }) {
+    final level = SwappableLevel._(
+      path,
+      read,
+      rebuild,
+      loop,
+      loadedFrom == null
+          ? null
+          : _fingerprint(ByteData.sublistView(loadedFrom)),
+    );
+    if (!enabled) return level;
+    _levels
+      ..removeWhere((SwappableLevel l) => l.path == path)
+      ..add(level);
+    _registerExtension();
+    return level;
+  }
+
+  /// Stops watching [level].
+  void forgetLevel(SwappableLevel level) =>
+      _levels.removeWhere((SwappableLevel l) => identical(l, level));
+
+  /// Runs a [swap] once [changes] has been quiet for [settle] after an
+  /// event, and hands the report to [onSwapped]: a reload on a file change,
+  /// with no hot reload asked for.
+  ///
+  /// [changes] is whatever says a file changed: [fileChanges] over the
+  /// project's `assets_src/` on a desktop, a tool's own notice, a test's
+  /// controller. A burst (an editor saving three files, the hook writing a
+  /// bundle in pieces) runs one swap, after the last event. The
+  /// registration stops listening. Outside a debug build nothing is
+  /// listened to.
+  Registration watch(
+    Stream<Object?> changes, {
+    Duration settle = const Duration(milliseconds: 100),
+    void Function(HotSwapReport report)? onSwapped,
+  }) {
+    if (!enabled) return Registration(() {});
+    Timer? pending;
+    final subscription = changes.listen((Object? _) {
+      pending?.cancel();
+      pending = Timer(settle, () async {
+        final report = await swap();
+        onSwapped?.call(report);
+      });
+    });
+    return Registration(() {
+      pending?.cancel();
+      unawaited(subscription.cancel());
+    });
   }
 
   /// The device class [loadModel] reads a model's file for — `N7`; null
@@ -895,6 +1078,13 @@ final class HotSwap {
         refused.add('${library.name}: ${refusal.reason}');
       }
     }
+    final compiled = <String>[];
+    _sources.removeWhere((_MaterialSource m) => m.library.target == null);
+    for (final source in List<_MaterialSource>.of(_sources)) {
+      if (await _compileSource(source, refused) case final String path) {
+        compiled.add(path);
+      }
+    }
     final models = <ModelSwapReport>[];
     for (final model in List<SwappableModel>.of(_models)) {
       final bytes = await _changed(model, refused);
@@ -928,6 +1118,27 @@ final class HotSwap {
         environments.add(environment.path);
       }
     }
+    final pipelines = <String>[];
+    _pipelines.removeWhere((SwappablePipeline p) => p.isCanceled);
+    for (final pipeline in List<SwappablePipeline>.of(_pipelines)) {
+      final bytes = await _changed(pipeline, refused);
+      if (bytes == null) continue;
+      if (pipeline._adopt(bytes) case final String reason) {
+        refused.add('${pipeline.path}: $reason');
+      } else {
+        pipelines.add(pipeline.path);
+      }
+    }
+    final levels = <String>[];
+    for (final level in List<SwappableLevel>.of(_levels)) {
+      final bytes = await _changed(level, refused);
+      if (bytes == null) continue;
+      if (await level._adopt(bytes) case final String reason) {
+        refused.add('${level.path}: $reason');
+      } else {
+        levels.add(level.path);
+      }
+    }
     _renderers.removeWhere((WeakReference<Renderer> r) => r.target == null);
     for (final renderer in _renderers) {
       renderer.target?.relinkShaders();
@@ -939,6 +1150,9 @@ final class HotSwap {
       models: List<ModelSwapReport>.unmodifiable(models),
       textures: List<String>.unmodifiable(textures),
       environments: List<String>.unmodifiable(environments),
+      compiled: List<String>.unmodifiable(compiled),
+      pipelines: List<String>.unmodifiable(pipelines),
+      levels: List<String>.unmodifiable(levels),
     );
     for (final line in refused) {
       debugPrint('flutter3d: kept the last version that loaded, $line');
@@ -946,6 +1160,57 @@ final class HotSwap {
     swaps.value++;
     return report;
   }
+
+  /// Compiles [source] when its text changed since the last swap looked,
+  /// and refreshes its library: its path when that took, null when nothing
+  /// changed or it was refused, the reason then in [refused].
+  Future<String?> _compileSource(
+    _MaterialSource source,
+    List<String> refused,
+  ) async {
+    final library = source.library.target;
+    if (library == null) return null;
+    final String? text;
+    try {
+      text = await source.read();
+    } on Object catch (error) {
+      refused.add('${source.path}: could not be read ($error)');
+      return null;
+    }
+    if (text == null) return null;
+    final fingerprint = _textFingerprint(text);
+    final seen = source.fingerprint;
+    source.fingerprint = fingerprint;
+    if (seen == null || seen == fingerprint) return null;
+    if (source.backend case final backend?
+        when BackendId.normalize(backend) == BackendId.impeller) {
+      refused.add(
+        '${source.path}: Impeller runs only what impellerc compiled ahead of '
+        'time, so the edit waits for the build hook to compile it into the '
+        'bundle; the swap after the next build refreshes it',
+      );
+      return null;
+    }
+    try {
+      final bytes = source.compile(text, from: source.path).encode();
+      library.refresh(bytes);
+      source.onRefreshed?.call(bytes);
+    } on RuntimeShadersException catch (refusal) {
+      // The message names the file, as `from`, and the line.
+      refused.add(refusal.message);
+      return null;
+    } on ShaderBundleException catch (refusal) {
+      refused.add('${source.path}: ${refusal.reason}');
+      return null;
+    } on Object catch (error) {
+      refused.add('${source.path}: $error');
+      return null;
+    }
+    return source.path;
+  }
+
+  static int _textFingerprint(String text) =>
+      _fingerprint(ByteData.sublistView(Uint8List.fromList(utf8.encode(text))));
 
   /// [file]'s bytes when they differ from the last ones seen, or null when
   /// they do not, cannot be read now, or are the first ones seen — which are
@@ -996,6 +1261,9 @@ final class HotSwap {
         'models',
         'textures',
         'environments',
+        'compiled',
+        'pipelines',
+        'levels',
       },
     );
     registerFlutter3dExtension('ext.flutter3d.material.set', (
@@ -1100,7 +1368,8 @@ final class HotSwap {
 /// What one [HotSwap.swap] did.
 @immutable
 final class HotSwapReport {
-  /// A report; no models, textures or environments swapped unless given.
+  /// A report; no models, textures, environments, sources, pipelines or
+  /// levels swapped unless given.
   const HotSwapReport({
     required this.renderers,
     required this.refreshed,
@@ -1108,6 +1377,9 @@ final class HotSwapReport {
     this.models = const <ModelSwapReport>[],
     this.textures = const <String>[],
     this.environments = const <String>[],
+    this.compiled = const <String>[],
+    this.pipelines = const <String>[],
+    this.levels = const <String>[],
   });
 
   /// What a profile or release build reports: nothing was touched.
@@ -1123,8 +1395,11 @@ final class HotSwapReport {
   /// The bundles that changed and loaded.
   final List<String> refreshed;
 
-  /// The bundles and models that changed and did not load, each with the
-  /// reason. They kept the last version that did.
+  /// Every file that changed and was not taken, each as its path and why:
+  /// a bundle that did not load, a model, an image or a pipeline that did
+  /// not build or apply, a source that did not compile or a backend that
+  /// compiles none at run time, a level that would not build or whose
+  /// run's state did not fit it. Each kept the last version that did.
   final List<String> refused;
 
   /// The models that changed and were adopted.
@@ -1138,6 +1413,18 @@ final class HotSwapReport {
   /// one's place.
   final List<String> environments;
 
+  /// The `.f3dmat` sources that changed and were compiled while the game
+  /// ran, their libraries refreshed from the result.
+  final List<String> compiled;
+
+  /// The pipeline documents that changed and took the old ones' place in
+  /// the frame.
+  final List<String> pipelines;
+
+  /// The levels whose file changed and were built again, the run's state
+  /// kept.
+  final List<String> levels;
+
   /// The report as a tool reads it, every field under its own name and
   /// each model as [ModelSwapReport.toJson] writes it.
   Map<String, Object?> toJson() => <String, Object?>{
@@ -1147,6 +1434,9 @@ final class HotSwapReport {
     'models': <Object?>[for (final model in models) model.toJson()],
     'textures': textures,
     'environments': environments,
+    'compiled': compiled,
+    'pipelines': pipelines,
+    'levels': levels,
   };
 }
 
