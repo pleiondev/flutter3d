@@ -33,6 +33,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
+import 'package:flutter3d_education/experiment.dart' show CheckSession;
 import 'package:flutter3d_stereo/flutter3d_stereo.dart' show LessonPlayer;
 
 import 'check_prompt.dart';
@@ -56,6 +57,7 @@ class LessonView extends StatefulWidget {
     required this.player,
     this.nodes = const <String, SceneNode>{},
     this.restPositions = const <String, Vector3>{},
+    this.checks,
   });
 
   /// The view the lesson is drawn in: the screen's [Flutter3dView].
@@ -79,6 +81,12 @@ class LessonView extends StatefulWidget {
   /// takes nothing apart, which is every lesson that ships today.
   final Map<String, Vector3> restPositions;
 
+  /// The questions the steps ask, by step name, and the answers given so
+  /// far: an experiment's (`CheckSession.forExperiment`), or null for the
+  /// `check` each of [player]'s steps carries. Held here rather than by the
+  /// prompt, so a step stepped away from keeps its spent attempts.
+  final CheckSession? checks;
+
   /// The ring drawn around the scene while it has keyboard focus.
   static const Key focusRingKey = ValueKey<String>('lesson-view-focus-ring');
 
@@ -99,6 +107,9 @@ abstract final class _FocusOrder {
 
 class _LessonViewState extends State<LessonView> {
   late final OrbitCubit _orbit;
+
+  late final CheckSession _checks =
+      widget.checks ?? CheckSession.forLesson(widget.player.steps);
 
   /// Cumulative scale as of the last `onScaleUpdate`, so the step reported
   /// each time is the *change* since then — `OrbitController.zoom` wants a
@@ -234,9 +245,10 @@ class _LessonViewState extends State<LessonView> {
   Widget build(BuildContext context) {
     final currentStep = widget.player.current;
     final caption = currentStep?.string('caption');
-    final checkSpec = currentStep == null
-        ? null
-        : CheckSpec.fromStep(currentStep);
+    final checkId = switch (currentStep?.name) {
+      final String name when _checks.question(name) != null => name,
+      _ => null,
+    };
     // `MaterialType.transparency`: paints nothing of its own, only gives
     // `CheckPrompt`'s `TextField` the `Material` ancestor it asserts on —
     // found the hard way, live, because `main.dart`'s `LessonReady` branch
@@ -358,18 +370,18 @@ class _LessonViewState extends State<LessonView> {
                             ),
                           ),
                         ),
-                      if (checkSpec != null)
+                      if (checkId != null)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12.0),
-                          // Keyed by the step's own name, not the spec's contents:
-                          // the ordinary Flutter answer to "a fresh attempt counter
-                          // on a fresh step" is a fresh `State`, not a field this
-                          // widget has to remember to reset itself.
+                          // Keyed by the step's own name, so the text typed on
+                          // one step is not carried to the next; the attempts
+                          // are the session's and stay with the question.
                           child: FocusTraversalOrder(
                             order: const NumericFocusOrder(_FocusOrder.check),
                             child: CheckPrompt(
-                              key: ValueKey(currentStep!.name),
-                              spec: checkSpec,
+                              key: ValueKey(checkId),
+                              session: _checks,
+                              id: checkId,
                             ),
                           ),
                         ),
