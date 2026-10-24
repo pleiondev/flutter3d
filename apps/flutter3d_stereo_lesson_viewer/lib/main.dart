@@ -4,8 +4,8 @@
 ///     flutter run -d chrome --dart-define=level=assets/levels/teardown.json
 ///
 /// **Not a copy of `flutter3d_lesson_viewer` by accident.** It is one on
-/// purpose: `LessonCubit`/`OpenKind`/`_addParts` below are the same three
-/// pieces that file already proved, with `CameraNode` swapped for
+/// purpose: `LessonCubit` and `_addParts` below are the same pieces that
+/// file already proved, with `CameraNode` swapped for
 /// `StereoRig` and `LessonView` swapped for `LessonStereoView` — `edu-06`'s
 /// own row names this as the whole of the difference between a flat screen
 /// and a headset, and nothing here found a reason to disagree.
@@ -39,6 +39,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_education/lesson.dart';
+import 'package:flutter3d_sim/flutter3d_sim.dart' show OpenKind;
 import 'package:flutter3d_stereo/flutter3d_stereo.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -63,14 +64,6 @@ class StereoLessonApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     home: const LessonScreen(),
   );
-}
-
-/// A kind for a type this application has not been taught — see
-/// `packages/flutter3d_game/example`'s own `OpenKind` for why every type in the
-/// document is accepted and none of them given a meaning here.
-final class OpenKind extends EntityKind {
-  /// A kind that accepts entities of [type] and gives them no behaviour.
-  const OpenKind(super.type);
 }
 
 /// `title-card`: a static caption, the one widget this application's own
@@ -195,6 +188,8 @@ class LessonCubit extends Cubit<LessonState> {
       final level = Level.fromJson(
         jsonDecode(await rootBundle.loadString(asset)) as Map<String, Object?>,
       );
+      // Every type the document names is accepted and none is given a
+      // meaning here: a viewer plays steps, it does not run the entities.
       final loaded = await LevelLoader().build(
         level,
         device: device,
