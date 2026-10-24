@@ -17,4 +17,5 @@ export 'src/exploded_view.dart';
 export 'src/measure.dart';
 export 'src/sections.dart';
 export 'src/snapper.dart';
+export 'src/transform_gizmo.dart';
 export 'src/view_scale.dart';
