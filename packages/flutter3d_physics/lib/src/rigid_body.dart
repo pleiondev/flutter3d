@@ -42,6 +42,7 @@ import 'package:vector_math/vector_math.dart';
 import 'collider.dart';
 import 'collision_shape.dart';
 import 'collision_world.dart';
+import 'combine_rule.dart';
 import 'inertia.dart';
 import 'snapshot.dart';
 
@@ -71,6 +72,8 @@ final class RigidBody {
     int mask = Layers.all,
     Object? userData,
     bool kinematic = false,
+    this.frictionCombine,
+    this.restitutionCombine,
   }) : restitution =
            restitution ?? material?.mechanical?.restitution?.value ?? 0.0,
        friction =
@@ -178,6 +181,21 @@ final class RigidBody {
   /// with one and no number of its own, [MaterialCatalog.defaultFriction]
   /// otherwise.
   double friction;
+
+  /// How a contact of this body combines its [friction] with the other
+  /// side's, or null for none of its own: the other side's rule then, and
+  /// with neither the geometric mean against another body — the number
+  /// alone against the level — as it always was. [CombineRule] says how two
+  /// rules are decided between. Against a collider of no body the other
+  /// side's number is its material's, else `MaterialCatalog.defaultFriction`.
+  CombineRule? frictionCombine;
+
+  /// How a contact of this body combines its [restitution] with the other
+  /// side's, or null for none of its own: the larger against another body,
+  /// the number alone against the level, as it always was, unless the other
+  /// side names one. Against a collider of no body the other side's number
+  /// is its material's, else nought.
+  CombineRule? restitutionCombine;
 
   /// Whether anything may turn this body. Fixed at construction, because the
   /// inverse tensor below is.

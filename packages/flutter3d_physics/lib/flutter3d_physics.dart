@@ -54,6 +54,7 @@ export 'src/collider.dart' hide ColliderStepping, fileColliderInWorld;
 export 'src/collision_shape.dart';
 export 'src/collision_world.dart'
     hide CollisionWorldInternals, CollisionWorldStepping, SweptContactInternals;
+export 'src/combine_rule.dart';
 export 'src/contact.dart' hide ContactLedger, contactPointBetween;
 export 'src/dynamics.dart';
 export 'src/fluid/buoyancy.dart' hide pushBodiesInDart;

@@ -65,6 +65,7 @@ import 'body_force.dart';
 import 'collider.dart';
 import 'collision_shape.dart';
 import 'collision_world.dart';
+import 'combine_rule.dart';
 import 'contact.dart';
 import 'impact_loss.dart';
 import 'push.dart';
@@ -793,14 +794,15 @@ final class Dynamics extends RigidDynamics {
               ..bounce = _bounceFor(
                 _lossy(
                   _pairOf(body.collider, other)?.restitution ??
-                      body.restitution,
+                      _restitutionAgainst(body, other, otherBody),
                   body.collider,
                   other,
                 ),
                 body.velocity.dot(_contact.normal),
               )
               ..friction =
-                  _pairOf(body.collider, other)?.friction ?? body.friction,
+                  _pairOf(body.collider, other)?.friction ??
+                  _frictionAgainst(body, other, otherBody),
           );
         }
       }
@@ -856,7 +858,7 @@ final class Dynamics extends RigidDynamics {
             ..bounce = _bounceFor(
               _lossy(
                 _pairOf(body.collider, other.collider)?.restitution ??
-                    math.max(body.restitution, other.restitution),
+                    _restitutionBetween(body, other),
                 body.collider,
                 other.collider,
               ),
@@ -864,7 +866,7 @@ final class Dynamics extends RigidDynamics {
             )
             ..friction =
                 _pairOf(body.collider, other.collider)?.friction ??
-                math.sqrt(body.friction * other.friction),
+                _frictionBetween(body, other),
         );
       }
     }
@@ -893,6 +895,62 @@ final class Dynamics extends RigidDynamics {
     if (eta <= 0.0) return restitution;
     return math.min(restitution, restitutionOfLossFactor(eta));
   }
+
+  /// Two bodies' friction combined: by the rule one of them names
+  /// ([CombineRule.between]), else the geometric mean, as ever.
+  static double _frictionBetween(RigidBody a, RigidBody b) =>
+      switch (CombineRule.between(a.frictionCombine, b.frictionCombine)) {
+        final rule? => rule.combine(a.friction, b.friction),
+        null => math.sqrt(a.friction * b.friction),
+      };
+
+  /// Two bodies' restitution combined: by the rule one of them names, else
+  /// the larger, as ever.
+  static double _restitutionBetween(RigidBody a, RigidBody b) =>
+      switch (CombineRule.between(a.restitutionCombine, b.restitutionCombine)) {
+        final rule? => rule.combine(a.restitution, b.restitution),
+        null => math.max(a.restitution, b.restitution),
+      };
+
+  /// [body]'s friction against [other], which is level geometry or the
+  /// collider of the kinematic [otherBody]: the body's own number, as ever,
+  /// unless a side names a rule; then combined with the other side's — the
+  /// kinematic body's, else its material's, else the catalogue's default.
+  static double _frictionAgainst(
+    RigidBody body,
+    Collider other,
+    RigidBody? otherBody,
+  ) => switch (CombineRule.between(
+    body.frictionCombine,
+    otherBody?.frictionCombine,
+  )) {
+    final rule? => rule.combine(
+      body.friction,
+      otherBody?.friction ??
+          other.material?.mechanical?.friction?.value ??
+          MaterialCatalog.defaultFriction,
+    ),
+    null => body.friction,
+  };
+
+  /// [body]'s restitution against [other], as [_frictionAgainst] says, the
+  /// other side's number nought where nothing gives one.
+  static double _restitutionAgainst(
+    RigidBody body,
+    Collider other,
+    RigidBody? otherBody,
+  ) => switch (CombineRule.between(
+    body.restitutionCombine,
+    otherBody?.restitutionCombine,
+  )) {
+    final rule? => rule.combine(
+      body.restitution,
+      otherBody?.restitution ??
+          other.material?.mechanical?.restitution?.value ??
+          0.0,
+    ),
+    null => body.restitution,
+  };
 
   MaterialPair? _pairOf(Collider a, Collider b) {
     final ma = a.material, mb = b.material;
