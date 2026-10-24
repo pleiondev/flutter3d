@@ -1,0 +1,13 @@
+## 1.0.0-rc.3
+
+- **Rapier is a flutter3d physics backend.** `RapierPhysics` steps a
+  world's bodies in rapier3d through `dart:ffi`, casts its rays and sweeps
+  there and solves its four standard joints, the hinge and the slider
+  driven by a `JointMotor`. Bodies switch between dynamic and kinematic,
+  friction and restitution combine by flutter3d's `CombineRule`, contacts
+  come with their phases, and a rewind restores Rapier's whole world to the
+  bits. It passes every physics-backend conformance check.
+- **The library comes prebuilt or from cargo.** The build hook fetches the
+  pinned release's binary for the target and checks its sha256, or builds
+  `native/` with cargo where Rust is installed; with neither it builds
+  nothing and `RapierPhysics.available` is false. Not in the browser yet.
