@@ -19,6 +19,10 @@
     "type": "fragment",
     "file": "shaders/lighting/lambert.frag"
   },
+  "ShadowCatcher": {
+    "type": "fragment",
+    "file": "shaders/lighting/shadow_catcher.frag"
+  },
   "BlinnPhong": {
     "type": "fragment",
     "file": "shaders/lighting/blinn_phong.frag"

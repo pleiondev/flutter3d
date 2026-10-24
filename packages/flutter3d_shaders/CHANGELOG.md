@@ -8,6 +8,8 @@
   in its fraction (`EnvironmentLevels`, `EnvironmentDirection` in
   `pbr.glsl`); `ReflectionInfo.environment.z` carries it in radians. An
   unturned environment is the whole number it was.
+- **`ShadowCatcher`**: a fragment stage that writes the share of the
+  light the shadow maps take away as coverage, in the base colour.
 
 ## 1.0.0-rc.2
 

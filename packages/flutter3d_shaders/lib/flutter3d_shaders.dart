@@ -113,6 +113,7 @@ const List<RequiredShader> requiredShaders = <RequiredShader>[
   RequiredShader(name: 'LocalExposure', fragment: true),
   RequiredShader(name: 'LocalExposureBlur', fragment: true),
   RequiredShader(name: 'Lambert', fragment: true),
+  RequiredShader(name: 'ShadowCatcher', fragment: true),
   RequiredShader(name: 'Luminance', fragment: true),
   RequiredShader(name: 'DepthPyramid', fragment: true),
   RequiredShader(name: 'MeshInstancedVertex', fragment: false),

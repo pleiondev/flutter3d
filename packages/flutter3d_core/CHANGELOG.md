@@ -58,6 +58,10 @@
   reading a box-filtered copy at twice its size. It needs
   `DeviceFeature.renderToMipLevel`; the eight-bit `from…` builders are
   unchanged.
+- **A floor that shows only its shadows.** `LightingModel.shadowCatcher`
+  is see-through where the lights reach and darkens by the share of their
+  strength a shadow takes; the base colour is the shadow's, its alpha the
+  strength. Drawn blended; not in `builtIn`.
 
 ## 1.0.0-rc.2
 

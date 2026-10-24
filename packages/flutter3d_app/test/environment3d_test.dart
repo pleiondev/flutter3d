@@ -204,4 +204,36 @@ void main() {
     }
     expect(failure, isNotNull);
   });
+
+  testWidgets('a shadow catcher is a blended floor that casts nothing, its '
+      'strength following the widget', (tester) async {
+    final device = _device();
+    Scene3DController? controller;
+    Widget at(double opacity) => _scene(
+      device,
+      <Widget>[ShadowCatcher3D(size: 3.0, opacity: opacity, name: 'catcher')],
+      onCreated: (c) => controller = c,
+    );
+    await tester.pumpWidget(at(0.8));
+    await tester.pump();
+    await tester.pump();
+    final node = controller!.scene.meshes.singleWhere(
+      (m) => m.name == 'catcher',
+    );
+    expect(node.material.lighting, LightingModel.shadowCatcher);
+    expect(node.material.alphaMode, MaterialAlphaMode.blend);
+    expect(node.material.baseColor.a, 0.8);
+    expect(node.shadowCasting.casts, isFalse);
+    final mesh = node.mesh;
+
+    await tester.pumpWidget(at(0.4));
+    await tester.pump();
+    final again = controller!.scene.meshes.singleWhere(
+      (m) => m.name == 'catcher',
+    );
+    expect(again.material.baseColor.a, 0.4);
+    // Mutation: build a new `PlaneShape` on every build. The square is then
+    // uploaded again for a change of strength.
+    expect(again.mesh, same(mesh));
+  });
 }

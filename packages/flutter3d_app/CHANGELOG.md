@@ -58,6 +58,9 @@
   `.sky` and `.load`; a Radiance file is decoded off the frame and kept in
   floats where the device draws into mip levels. Turning or dimming it
   builds nothing; removing it gives the flat ambient back.
+- **`ShadowCatcher3D(size:, opacity:, color:)`**: a square that shows only
+  the shadows on it, so a product over a transparent page stands on
+  something.
 
 ## 1.0.0-rc.2
 

@@ -675,6 +675,16 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     blocks: <String>{'SceneCopyInfo'},
     samplers: <String>{'source_texture'},
   ),
+  'ShadowCatcher': StageBindings(
+    blocks: <String>{'FogInfo', 'FragInfo', 'LightListInfo', 'PointShadow'},
+    samplers: <String>{
+      'base_color_texture',
+      'light_list_texture',
+      'point_shadow_static_texture',
+      'point_shadow_texture',
+      'shadow_texture',
+    },
+  ),
   'ShadowCopy': StageBindings(
     blocks: <String>{'ShadowCopyInfo'},
     samplers: <String>{'static_shadow_texture'},

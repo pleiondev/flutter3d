@@ -368,3 +368,95 @@ class _Environment3DState extends State<Environment3D> {
   @override
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
+
+// --------------------------------------------------------- shadow catcher
+
+/// A floor that shows only the shadows on it — `LightingModel.shadowCatcher`
+/// on a square of [size] metres in the node's XZ plane, facing +Y.
+///
+///     Scene3D(
+///       clearColor: const LinearColor(0.0, 0.0, 0.0, 0.0),
+///       children: <Widget>[
+///         Light3D.directional(castsShadow: true, ...),
+///         Model3D(source: 'models/chair.glb'),
+///         const ShadowCatcher3D(size: 4.0),
+///       ],
+///     )
+///
+/// **What grounds a product on a page.** Over a transparent clear colour
+/// the page shows through everywhere but under the product, where the
+/// shadows its lights cast fall: [color] at [opacity] where every light is
+/// blocked, fading with the share of the light that still arrives. It casts
+/// nothing itself and is drawn blended, after the opaque scene.
+///
+/// [opacity] and [color] follow every build, written into one material
+/// made once, as [Material3D]'s are; [size] is the square's edge, and a new
+/// one uploads another square.
+final class ShadowCatcher3D extends Spatial3D {
+  /// A black catcher of full strength, two metres square, unless said
+  /// otherwise.
+  const ShadowCatcher3D({
+    super.key,
+    super.position,
+    super.rotation,
+    super.scale,
+    super.visible,
+    this.size = 2.0,
+    this.opacity = 1.0,
+    this.color = LinearColor.black,
+    this.name,
+  });
+
+  /// The square's edge, in metres.
+  final double size;
+
+  /// How dark a full shadow is, nought to one: the shadow's alpha.
+  final double opacity;
+
+  /// The shadow's colour, in linear light; its alpha is ignored for
+  /// [opacity].
+  final LinearColor color;
+
+  /// The mesh node's name, given when it is made.
+  final String? name;
+
+  @override
+  State<ShadowCatcher3D> createState() => _ShadowCatcher3DState();
+}
+
+class _ShadowCatcher3DState extends State<ShadowCatcher3D> {
+  late final engine.RenderMaterial _material = engine.RenderMaterial(
+    name: widget.name,
+    lighting: LightingModel.shadowCatcher,
+  )..alphaMode = MaterialAlphaMode.blend;
+
+  /// The square, kept while [ShadowCatcher3D.size] is: [Mesh3D] uploads
+  /// again for a shape that is not the one it built.
+  PlaneShape? _shape;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = widget.size;
+    final shape = switch (_shape) {
+      final kept? when kept.width == size => kept,
+      _ => _shape = PlaneShape(width: size, depth: size),
+    };
+    final c = widget.color;
+    _material.baseColor = LinearColor(
+      c.r,
+      c.g,
+      c.b,
+      widget.opacity.clamp(0.0, 1.0),
+    );
+    return Mesh3D(
+      shape: shape,
+      material: _material,
+      position: widget.position,
+      rotation: widget.rotation,
+      scale: widget.scale,
+      visible: widget.visible,
+      castsShadow: false,
+      name: widget.name,
+    );
+  }
+}
