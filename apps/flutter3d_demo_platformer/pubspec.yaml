@@ -89,6 +89,19 @@ dependencies:
   flutter3d_audio_core:
     path: ../../packages/flutter3d_audio_core
 
+  # `ap-12`: the build hook (`hook/build.dart`) that converts
+  # `assets_src/models/*.glb` into `flutter3d_generated/*.f3d` on every
+  # build. A hook is compiled against the package's run-time dependencies
+  # only, so the converter and the hook contract are named here and not
+  # under `dev_dependencies:`, where a build outside this workspace would
+  # not find them; nothing under `lib/` imports either, so neither ships in
+  # the game. `path`, the same convention every other sibling package in
+  # this file uses, rather than the version constraint
+  # `flutter3d_build:init` writes for a project outside this repository.
+  flutter3d_build:
+    path: ../../packages/flutter3d_build
+  hooks: ^2.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -125,15 +138,6 @@ dev_dependencies:
   # software backend and checks it by digest and by golden.
   flutter3d_testing:
     path: ../../packages/flutter3d_testing
-
-
-  # `ap-12`: the build hook (`hook/build.dart`) that converts
-  # `assets_src/models/*.glb` into `flutter3d_generated/*.f3d` on every
-  # build — `path`, the same convention every other sibling package in this
-  # file uses, rather than the version constraint `flutter3d_build:init`
-  # writes for a project outside this repository.
-  flutter3d_build:
-    path: ../../packages/flutter3d_build
 
   # What a world is made of: its properties, the materials and the constants.
   flutter3d_matter:
