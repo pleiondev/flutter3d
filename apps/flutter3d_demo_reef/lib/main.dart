@@ -21,7 +21,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
@@ -40,6 +39,7 @@ import 'package:flutter3d_game/flutter3d_game.dart'
         DemoReplay,
         InputSource,
         replayDemoOnLoop;
+import 'package:flutter3d_matter/flutter3d_matter.dart' show standardAtmosphere;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show NativeWorld, preparePhysics, usePhysics;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
@@ -47,13 +47,14 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
         Divergence,
         EngineLoop,
         EventDivergence,
+        FrameSpan,
         GameAction,
         InputState,
         ReplayException,
         Snapshot,
         StateDigest;
 
-import 'src/diver.dart';
+import 'src/gauge.dart';
 import 'src/looks.dart';
 import 'src/sound.dart';
 import 'src/staging.dart';
@@ -94,50 +95,62 @@ ActionMap reefControls() {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await preparePhysics();
-  runApp(const _ReefApp());
+  runApp(const ReefApp());
 }
 
 /// The application: one screen.
-class _ReefApp extends StatelessWidget {
-  const _ReefApp();
+class ReefApp extends StatelessWidget {
+  /// The dive, drawn with [device] when one is given.
+  const ReefApp({super.key, this.device});
+
+  /// A device the view borrows instead of opening the platform's own: the
+  /// software one, in a test.
+  final GraphicsDevice? device;
 
   @override
-  Widget build(BuildContext context) => const MaterialApp(
+  Widget build(BuildContext context) => MaterialApp(
     title: 'Wreck Reef',
     debugShowCheckedModeBanner: false,
-    home: _ReefScreen(),
+    home: _ReefScreen(device: device),
   );
 }
 
-/// Opens the device and runs the dive.
+/// The dive in a `Flutter3dView`, which opens the device and steps the
+/// loop; the reef is laid into its engine once its looks are read.
 class _ReefScreen extends StatefulWidget {
-  const _ReefScreen();
+  const _ReefScreen({this.device});
+
+  final GraphicsDevice? device;
 
   @override
   State<_ReefScreen> createState() => _ReefScreenState();
 }
 
-class _ReefScreenState extends State<_ReefScreen>
-    with SingleTickerProviderStateMixin {
+class _ReefScreenState extends State<_ReefScreen> {
   /// The sun: high, from the south-west, a late morning.
   static Vector3 get _sunAlong => Vector3(0.3, -0.85, -0.42);
   static Vector3 get _sunLight => Vector3(2.0, 1.95, 1.85);
 
   final CameraNode _camera = CameraNode(name: 'eye');
-  late final CameraView _view = CameraView(
-    camera: _camera,
-    clearColor: LinearColor.fromSrgb(0.55, 0.75, 0.92, 1.0),
-  );
-  final FrameClock _frames = FrameClock();
+
+  /// The dive's world before the reef is laid in it: the sun, the sky's
+  /// light and the eye.
+  late final Scene _scene = Scene()
+    ..ambientIntensity = 0.5 * LightNode.legacyUnit
+    ..ambientColor = LinearColor(0.75, 0.85, 1.0)
+    ..add(
+      LightNode(name: 'sun', intensity: 2.0 * LightNode.legacyUnit)
+        ..setLocalForward(_sunAlong),
+    )
+    ..add(_camera);
   final FocusNode _keyboard = FocusNode();
-  Ticker? _ticker;
 
-  ({Renderer renderer, ReefRun run})? _playing;
+  /// The engine the view made, once the device is open.
+  Flutter3dEngine? _engine;
+
+  /// The dive, once the reef is laid.
+  ReefRun? _playing;
   Object? _error;
-
-  /// The dive's loop: its fixed steps, phase by phase, then the frame. Made
-  /// with the run.
-  EngineLoop? _loop;
 
   /// What the keys and the pointer ask of the dive, which its step alone
   /// reads.
@@ -181,17 +194,19 @@ class _ReefScreenState extends State<_ReefScreen>
   /// Whether the eye is under the surface now.
   bool _under = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _ticker = createTicker(_onTick)..start();
-    unawaited(_open());
+  /// The device is open: the reef is laid into the engine's scene and the
+  /// dive's steps into its loop.
+  void _created(Flutter3dEngine engine) {
+    _engine = engine;
+    engine.view.clearColor = LinearColor.fromSrgb(0.55, 0.75, 0.92, 1.0);
+    unawaited(_lay(engine));
   }
 
-  Future<void> _open() async {
+  Future<void> _lay(Flutter3dEngine engine) async {
     try {
-      final device = await openDevice(width: 1280, height: 800);
-      final renderer = Renderer.create(device: device);
+      final device = engine.device;
+      final renderer = engine.renderer;
+      final scene = engine.scene;
       final surface =
           await LiquidLook.load(
               device: device,
@@ -217,14 +232,6 @@ class _ReefScreenState extends State<_ReefScreen>
               illuminance: LightNode.legacyUnit,
             )
             ..optics = LiquidOptics.pureWater;
-      final scene = Scene()
-        ..ambientIntensity = 0.5 * LightNode.legacyUnit
-        ..ambientColor = LinearColor(0.75, 0.85, 1.0)
-        ..add(
-          LightNode(name: 'sun', intensity: 2.0 * LightNode.legacyUnit)
-            ..setLocalForward(_sunAlong),
-        )
-        ..add(_camera);
       // A phone draws less of the water.
       final phone =
           defaultTargetPlatform == TargetPlatform.android ||
@@ -272,11 +279,15 @@ class _ReefScreenState extends State<_ReefScreen>
         looks: await ReefLooks.load(device),
         input: _input,
       );
-      if (!mounted) return;
-      final loop = _loopFor(run)..snapshots.add(_runPartOf(run));
-      _loop = loop;
+      if (!mounted) {
+        run.dispose();
+        return;
+      }
+      final loop = engine.loop;
+      _install(run, loop);
+      loop.snapshots.add(_runPartOf(run));
       _record(run, loop);
-      setState(() => _playing = (renderer: renderer, run: run));
+      setState(() => _playing = run);
       // A machine with no audio device plays the same dive, silent.
       final Speakers speakers;
       try {
@@ -295,22 +306,11 @@ class _ReefScreenState extends State<_ReefScreen>
     }
   }
 
-  /// The dive's loop: [run]'s systems — its controls read off [_input] at
-  /// the top of each step among them — and the window's own, what is heard
-  /// once a frame. The pointer's drag reaches the step as the input's look,
-  /// shared out over the frame's steps.
-  ///
-  /// Never more than a thirtieth of a second of a stall is stepped, as
-  /// before the loop.
-  EngineLoop _loopFor(ReefRun run) {
-    final loop = EngineLoop(
-      input: _input,
-      longestFrameSeconds: 1.0 / 30.0,
-      drainLook: (Vector2 out) {
-        out.setFrom(_drag);
-        _drag.setZero();
-      },
-    );
+  /// [run]'s systems on the view's [loop] — its controls read off [_input]
+  /// at the top of each step among them — and the window's own, what is
+  /// heard once a frame. The pointer's drag reaches the step as the input's
+  /// look, shared out over the frame's steps ([_drainLook]).
+  void _install(ReefRun run, EngineLoop loop) {
     run.install(loop);
     loop.addSystem(
       'reef.sound',
@@ -322,20 +322,17 @@ class _ReefScreenState extends State<_ReefScreen>
         under: run.diver.depthUnder(run.level) > 0.3,
       ),
     );
-    return loop;
   }
 
-  void _onTick(Duration _) {
-    final dt = _frames.nextFrameSeconds();
-    final loop = _loop;
-    if (_playing == null || loop == null) return;
-    loop.frame(dt);
-    if (mounted) setState(() {});
+  /// The drag since the loop last took it, handed over and forgotten.
+  void _drainLook(Vector2 out) {
+    out.setFrom(_drag);
+    _drag.setZero();
   }
 
   /// A key down presses its action and a key up lets it go; F5 and F9 are
   /// the window's own, for the run file. A repeat is neither.
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+  KeyEventResult _onKey(KeyEvent event) {
     if (_playing == null) return KeyEventResult.ignored;
     if (event is KeyDownEvent) {
       switch (event.logicalKey) {
@@ -418,8 +415,8 @@ class _ReefScreenState extends State<_ReefScreen>
   /// checked against its own checkpoints; the dive is left where the run
   /// ended, and a new recording begins from there.
   Future<void> _replay() async {
-    final run = _playing?.run;
-    final loop = _loop;
+    final run = _playing;
+    final loop = _engine?.loop;
     if (run == null || loop == null) return;
     final demo = (await _runs.read())?.demo;
     if (!mounted) return;
@@ -460,8 +457,10 @@ class _ReefScreenState extends State<_ReefScreen>
     setState(() => _told = told);
   }
 
-  void _placeCamera() {
-    final run = _playing?.run;
+  /// After the loop has stepped: the eye behind the diver, and the screen
+  /// built again when it goes under the surface or comes up.
+  void _placeCamera(EngineFrame _) {
+    final run = _playing;
     if (run == null) return;
     final target = run.diver.position;
     // Behind the diver, or nearer where the reef or the ship stands in the
@@ -478,43 +477,82 @@ class _ReefScreenState extends State<_ReefScreen>
       ..setPosition(eye.x, eye.y, eye.z)
       ..lookAt(target);
     run.eye.setFrom(eye);
-    _under = eye.y < run.level;
+    final under = eye.y < run.level;
+    if (under != _under) setState(() => _under = under);
     _listener.aimAlong(eye, target - eye);
   }
 
   @override
   void dispose() {
     _stopRecording();
-    _ticker?.dispose();
     _keyboard.dispose();
     _sound?.stop();
     unawaited(_speakers?.close());
-    _playing?.run.dispose();
+    _playing?.dispose();
     super.dispose();
   }
 
+  /// What every frame is drawn with: the sky over the surface or the open
+  /// water under it, and the sun's shafts through the water while the eye is
+  /// under.
+  RenderSettings _settings() => RenderSettings(
+    exposure: 0.8,
+    // Fitted to the few tens of metres a diver sees, and soft: under water
+    // the sun comes through a rippling surface and the water scatters it,
+    // so a shadow has a wide edge and is never black.
+    shadows: const ShadowSettings(
+      resolution: 2048,
+      viewDistance: 30.0,
+      cascadeSplit: 0.6,
+      directionalLightRadius: 0.6,
+      strength: 0.8,
+    ),
+    bloom: const BloomSettings(enabled: false),
+    // Under the surface, past the reef's edges is open water: its own
+    // blue-green, lighter towards the light.
+    sky: _under
+        ? SkySettings(
+            enabled: true,
+            zenith: LinearColor(0.10, 0.42, 0.52),
+            horizon: LinearColor(0.04, 0.24, 0.34),
+            nadir: LinearColor(0.01, 0.08, 0.14),
+          )
+        : SkySettings(
+            enabled: true,
+            zenith: LinearColor(0.20, 0.45, 0.85),
+            horizon: LinearColor(0.70, 0.82, 0.92),
+            nadir: LinearColor(0.05, 0.25, 0.32),
+          ),
+    // Under the surface the sun comes down in shafts through the water,
+    // scattered blue-green.
+    lightShafts: LightShaftSettings(
+      enabled: _under,
+      distance: 30.0,
+      strength: 0.02,
+      color: LinearColor(0.45, 0.85, 0.95),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => switch ((_error, _playing)) {
-    (final Object error, _) => DidNotStart(
-      error,
-      background: const Color(0xFF0A1A24),
-      foreground: const Color(0xFFFF8A80),
-    ),
-    (_, null) => const ColoredBox(
-      color: Color(0xFF0A1A24),
-      child: Center(child: CircularProgressIndicator()),
-    ),
-    (_, final playing?) => Scaffold(
+  Widget build(BuildContext context) {
+    if (_error case final error?) {
+      return DidNotStart(
+        error,
+        background: const Color(0xFF0A1A24),
+        foreground: const Color(0xFFFF8A80),
+      );
+    }
+    final playing = _playing;
+    final engine = _engine;
+    return Scaffold(
       backgroundColor: const Color(0xFF0A1A24),
       body: Focus(
-        focusNode: _keyboard,
-        autofocus: true,
-        onKeyEvent: _onKey,
         // A key held when the window went away never comes up.
         onFocusChange: (bool focused) {
           if (!focused) _letGo();
         },
         child: Listener(
+          onPointerDown: (_) => _keyboard.requestFocus(),
           onPointerMove: (PointerMoveEvent event) {
             // The turn round the diver is the dive's, made in the step; the
             // tilt is the eye's alone.
@@ -529,78 +567,74 @@ class _ReefScreenState extends State<_ReefScreen>
           child: Stack(
             fit: StackFit.expand,
             children: <Widget>[
-              SceneSurface(
-                renderer: playing.renderer,
-                scene: playing.run.scene,
-                view: _view,
-                settings: () => RenderSettings(
-                  exposure: 0.8,
-                  // Fitted to the few tens of metres a diver sees, and soft:
-                  // under water the sun comes through a rippling surface
-                  // and the water scatters it, so a shadow has a wide edge
-                  // and is never black.
-                  shadows: const ShadowSettings(
-                    resolution: 2048,
-                    viewDistance: 30.0,
-                    cascadeSplit: 0.6,
-                    directionalLightRadius: 0.6,
-                    strength: 0.8,
-                  ),
-                  bloom: const BloomSettings(enabled: false),
-                  // Under the surface, past the reef's edges is open water:
-                  // its own blue-green, lighter towards the light.
-                  sky: _under
-                      ? SkySettings(
-                          enabled: true,
-                          zenith: LinearColor(0.10, 0.42, 0.52),
-                          horizon: LinearColor(0.04, 0.24, 0.34),
-                          nadir: LinearColor(0.01, 0.08, 0.14),
-                        )
-                      : SkySettings(
-                          enabled: true,
-                          zenith: LinearColor(0.20, 0.45, 0.85),
-                          horizon: LinearColor(0.70, 0.82, 0.92),
-                          nadir: LinearColor(0.05, 0.25, 0.32),
-                        ),
-                  // Under the surface the sun comes down in shafts through
-                  // the water, scattered blue-green.
-                  lightShafts: LightShaftSettings(
-                    enabled: _under,
-                    distance: 30.0,
-                    strength: 0.02,
-                    color: LinearColor(0.45, 0.85, 0.95),
-                  ),
+              Flutter3dView(
+                scene: _scene,
+                camera: _camera,
+                device: DeviceSettings(device: widget.device),
+                view: ViewSettings(
+                  settings: _settings(),
+                  placeholder: const ColoredBox(color: Color(0xFF0A1A24)),
                 ),
-                onBeforeDraw: _placeCamera,
-                presentFrame: presentFrame,
+                loop: LoopSettings(input: _input, drainLook: _drainLook),
+                time: const _NoLongerThan(1.0 / 30.0),
+                focusNode: _keyboard,
+                autofocus: true,
+                onKeyEvent: _onKey,
+                onCreated: _created,
+                onFrame: _placeCamera,
               ),
-              Positioned(
-                left: 16,
-                top: 16,
-                child: SafeArea(
-                  child: DefaultTextStyle(
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      shadows: <Shadow>[Shadow(blurRadius: 4)],
+              if (playing == null)
+                const Center(child: CircularProgressIndicator())
+              else if (engine != null)
+                Positioned(
+                  left: 16,
+                  top: 16,
+                  child: SafeArea(
+                    child: DefaultTextStyle(
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        shadows: <Shadow>[Shadow(blurRadius: 4)],
+                      ),
+                      // Read again each time the dive publishes a step.
+                      child: ValueListenableBuilder<PublishedState>(
+                        valueListenable: engine.published,
+                        builder:
+                            (BuildContext context, PublishedState state, _) =>
+                                _Panel(run: playing, state: state, told: _told),
+                      ),
                     ),
-                    child: _Panel(run: playing.run, told: _told),
                   ),
                 ),
-              ),
             ],
           ),
         ),
       ),
-    ),
-  };
+    );
+  }
+}
+
+/// The display's clock with a stall cut short: never more than [seconds]
+/// are stepped for one frame, as before the loop.
+final class _NoLongerThan extends TimeSource {
+  const _NoLongerThan(this.seconds);
+
+  /// The most one frame hands the loop, in seconds.
+  final double seconds;
+
+  @override
+  double elapsed(FrameSpan span) =>
+      math.min((span.to - span.from).inMicroseconds / 1e6, seconds);
 }
 
 /// The gauges, and what the diver can do.
 class _Panel extends StatelessWidget {
-  const _Panel({required this.run, required this.told});
+  const _Panel({required this.run, required this.state, required this.told});
 
   final ReefRun run;
+
+  /// What the dive published last: the depth gauge's reading among it.
+  final PublishedState state;
 
   /// What the window said about the run file.
   final String told;
@@ -622,7 +656,10 @@ class _Panel extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'Depth ${depth.toStringAsFixed(1)} m · '
-          '${pressureAt(run.world, depth).toStringAsFixed(2)} atm',
+          '${switch (state.probe(depthGaugeProbe)) {
+            null => '—',
+            final gauge => (gauge.value.single / standardAtmosphere).toStringAsFixed(2),
+          }} atm',
         ),
         Text(
           'Tank ${diver.tankBar.round()} bar — '
