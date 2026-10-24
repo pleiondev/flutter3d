@@ -5,7 +5,8 @@
 /// same parse WebGPU and the wgpu sidecar translate to WGSL; this file only
 /// hands it what the encoder bound, by name: storage buffers as their
 /// bytes, a sampled texture and a storage texture through the two small
-/// adapters below.
+/// adapters below, and a uniform block (kernel language 3) packed by the
+/// kernel's own layout from the floats `bindUniformBlock` was given.
 library;
 
 import 'dart:typed_data';
@@ -40,23 +41,31 @@ final class CpuKernelStage extends CpuComputeShader with CpuStorageReader {
       if (b.kind != KernelBindingKind.texture) b.name,
   };
 
+  /// What one dispatch's bindings hand the kernel, made once for all its
+  /// workgroups: a dispatch's [CpuComputeBindings] is one object.
+  final Expando<KernelInputs> _inputs = Expando<KernelInputs>();
+
   @override
   void runWorkgroup(WorkgroupId group, CpuComputeBindings bindings) {
-    kernel.runWorkgroup(
-      group,
-      KernelInputs(
-        buffers: bindings.storage,
-        textures: <String, KernelTexture>{
-          for (final MapEntry(:key, :value) in bindings.textures.entries)
-            key: _CpuKernelTexture(value.texture),
-        },
-        images: <String, KernelImage>{
-          for (final MapEntry(:key, :value) in bindings.storageTextures.entries)
-            key: _CpuKernelImage(value),
-        },
-      ),
-    );
+    kernel.runWorkgroup(group, _inputs[bindings] ??= _inputsOf(bindings));
   }
+
+  KernelInputs _inputsOf(CpuComputeBindings bindings) => KernelInputs(
+    buffers: bindings.storage,
+    textures: <String, KernelTexture>{
+      for (final MapEntry(:key, :value) in bindings.textures.entries)
+        key: _CpuKernelTexture(value.texture),
+    },
+    images: <String, KernelImage>{
+      for (final MapEntry(:key, :value) in bindings.storageTextures.entries)
+        key: _CpuKernelImage(value),
+    },
+    uniforms: <String, ByteData>{
+      for (final MapEntry(:key, :value) in bindings.blocks.entries)
+        if (kernel.kernel.binding(key)?.block case final block?)
+          key: block.pack(value),
+    },
+  );
 }
 
 /// The base level of a texture, read texel by texel as a kernel's `load`.

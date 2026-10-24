@@ -4,6 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_cpu/src/cpu_kernel_stage.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:flutter3d_shaders/kernel.dart';
@@ -82,6 +83,89 @@ void main() {
     library.refresh(_bundle(_double.replaceAll('* 2u', '* 3u')));
     expect(library['Twice'], same(stage));
     expect(await _run(device, stage, 4), <int>[3, 6, 9, 12]);
+  });
+
+  test('a version 3 kernel binds its uniform block and runs in step', () async {
+    // Mutation: hand the kernel no uniform bytes, and the dispatch is
+    // refused with the block unbound; copy an integer member's float bits,
+    // and the shift is 1077936128 places.
+    final device = _device();
+    final stage = (await device.loadShaders(
+      _bundle('''
+kernel 3
+compute Rotate {
+  workgroup 4;
+  buffer values: u32[] read_write;
+  uniform info { shift: u32; scale: f32; }
+  shared held: u32[4];
+  kernel {
+    let t = local_id.x;
+    held[t] = values[id.x];
+    barrier();
+    values[id.x] = held[(t + info.shift) % 4u] * u32(info.scale);
+  }
+}
+'''),
+    ))['Rotate']!;
+    final contents = ByteData(32);
+    for (var i = 0; i < 8; i++) {
+      contents.setUint32(i * 4, i + 1, Endian.little);
+    }
+    final buffer = device.createBuffer(
+      BufferDescriptor(
+        lengthInBytes: 32,
+        usage: BufferUsage.standardStorage | BufferUsage.hostReadable,
+      ),
+      contents: contents,
+    );
+    final pass = device.beginComputePass()
+      ..bindPipeline(device.createComputePipeline(stage))
+      ..bindStorageBuffer(stage, 'values', buffer);
+    expect(
+      pass.bindUniformBlock(stage, 'info', <String, Float32List>{
+        'shift': Float32List.fromList(<double>[1]),
+        'scale': Float32List.fromList(<double>[10]),
+      }),
+      isTrue,
+    );
+    pass
+      ..dispatch(2)
+      ..submit();
+    final out = await device.readBuffer(buffer);
+    expect(
+      <int>[for (var i = 0; i < 8; i++) out.getUint32(i * 4, Endian.little)],
+      <int>[20, 30, 40, 10, 60, 70, 80, 50],
+    );
+  });
+
+  test('the built-in PrefixSum is the engine kernel, translated', () async {
+    // Mutation: keep the hand-written Dart scan, and the CPU runs a stage
+    // nothing else does: the bytes it is held to are no longer one source.
+    final device = _device();
+    final stage = device.shaders['PrefixSum']!;
+    final contents = ByteData(4096);
+    for (var i = 0; i < 1024; i++) {
+      contents.setUint32(i * 4, i, Endian.little);
+    }
+    final buffer = device.createBuffer(
+      BufferDescriptor(
+        lengthInBytes: 4096,
+        usage: BufferUsage.standardStorage | BufferUsage.hostReadable,
+      ),
+      contents: contents,
+    );
+    device.beginComputePass()
+      ..bindPipeline(device.createComputePipeline(stage))
+      ..bindStorageBuffer(stage, 'Values', buffer)
+      ..dispatch(1)
+      ..submit();
+    final out = await device.readBuffer(buffer);
+    expect(
+      <int>[for (var i = 0; i < 1024; i++) out.getUint32(i * 4, Endian.little)],
+      <int>[for (var i = 0; i < 1024; i++) i * (i + 1) ~/ 2],
+    );
+    final kernel = (stage.backend as CpuStage).compute! as CpuKernelStage;
+    expect(kernel.source, engineKernels['PrefixSum']!.source);
   });
 
   test('a kernel that does not read refuses the bundle by name', () async {
