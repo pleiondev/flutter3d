@@ -29,5 +29,6 @@ export 'src/data/data_sections.dart';
 export 'src/data/expressions.dart';
 export 'src/data_event.dart';
 export 'src/permissions.dart';
+export 'src/project_plugins.dart';
 export 'src/wasm/wasm.dart';
 export 'src/world_fields.dart';

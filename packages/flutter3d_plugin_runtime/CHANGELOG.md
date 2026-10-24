@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A host built without a project reads its plugins.** `ProjectPluginLoader`
+  reads a project's `.f3dplugin` documents with a `DataPluginLoader`, each
+  one's Wasm modules and files from beside it, and leaves out a document
+  that does not read with a note, alone. It reads the project's generated
+  `lib/plugins.g.dart` too (`MarkedPlugin.readPluginsFile`) and returns the
+  Dart plugins the host was not compiled with in
+  `ProjectPlugins.uncompiled`, so the released editor installs a project's
+  data plugins without a build and names the code ones it cannot.
 - **A permission refused names what it is for.** `PluginGrants.refusalOf`
   puts the reason a manifest gives under `permissionReasons` beside each
   permission it names, `network (to fetch the wind of the day)`, so the

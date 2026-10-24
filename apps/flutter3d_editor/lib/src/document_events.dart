@@ -46,6 +46,17 @@ final class DocumentEvents {
     );
   }
 
+  /// Installs [installed] in place of the plugins hearing now, around the
+  /// open document: the old set hears it close, the new set hears it open.
+  /// What a reload of the project's plugins goes through, so a plugin
+  /// installed again starts from the document as one installed with it.
+  void reinstall(EditorPlugins installed) {
+    final open = _open;
+    close();
+    plugins = installed;
+    if (open != null) this.open(open);
+  }
+
   /// Says [editing] opened, closing the document open before it first.
   void open(Editing editing) {
     if (!identical(_open, editing)) close();
