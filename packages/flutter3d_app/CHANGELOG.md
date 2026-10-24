@@ -87,6 +87,27 @@
   answers what a stage takes, by `stage=` or a mesh `node=`; and
   `depthConflicts` names the pairs of nodes that fight in depth, seen from
   the scene's camera.
+- **A product page is one widget.** `ModelViewer3D(src:)` reads a URL with
+  nothing registered, a scheme the application registered, or an asset;
+  frames the model on the orbit's controller, with limits and a turntable;
+  shows a `poster` and its progress (`ModelViewerProgress`); pins
+  `Hotspot3D`s to surface points an `onTap` hands it; takes `variant`,
+  `parts` and a `ViewerEnvironment` preset; captures a still
+  (`ModelViewer3DController.capture`); and opens Quick Look or Scene Viewer
+  through `ViewerAr`, from an app or a web page. In a list it yields: a
+  vertical drag scrolls, the turntable holds while the page moves, and the
+  wheel scrolls rather than zooms. Under a `Flutter3dScope` a page of
+  viewers reads a model once.
+- **A model reads over the network.** `NetworkAssetSource`, registered under
+  a scheme of the application's choosing (`NetworkAssetSource.factory`),
+  reads a file and the files beside it with progress, byte ranges, a
+  cancel that aborts, and a `NetworkAssetCache` that revalidates by `ETag`.
+- **A video or a camera on a surface.** `VideoTexture` is one texture a
+  material keeps; `write(VideoFrame)` converts RGBA, BGRA, NV12, NV21 or
+  three-plane YUV (with a camera's own strides, by BT.601, BT.709 or
+  BT.2020, in either range) and overwrites it in place, dropping a frame
+  that arrives while the last is still writing. Its colour space is
+  recorded on the texture.
 
 ## 1.0.0-rc.2
 

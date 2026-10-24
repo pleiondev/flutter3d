@@ -208,6 +208,13 @@
   distance (`DepthPrecision`), and overlap: the nodes, the area they share,
   the gap and where. Nodes on different `depthLayer`s are left out.
   `CoplanarOverlapFinder` asks the same of any triangle soups.
+- **A specular-glossiness glTF reads as metal-rough.** A material with
+  `KHR_materials_pbrSpecularGlossiness` and no metal-rough of its own is
+  converted on read: metalness solved from the factors, the base colour
+  blended between diffuse and specular, roughness from glossiness, the
+  diffuse texture as the base colour. The specular-glossiness texture is
+  named in a warning, not converted. A file that requires the extension
+  loads.
 
 ## 1.0.0-rc.2
 

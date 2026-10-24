@@ -132,6 +132,12 @@ base class Flutter3dAppLocalizations {
 
   /// A stereo lesson's button on one step.
   String get nextStep => 'Next step';
+
+  /// What `ModelViewer3D` says where a model would not load.
+  String get modelDidNotLoad => 'This model would not load.';
+
+  /// `ModelViewer3D`'s button that opens the phone's AR viewer.
+  String get viewInAr => 'View in your space';
 }
 
 final class _Russian extends Flutter3dAppLocalizations {
@@ -166,6 +172,10 @@ final class _Russian extends Flutter3dAppLocalizations {
   String get previousStep => 'Предыдущий шаг';
   @override
   String get nextStep => 'Следующий шаг';
+  @override
+  String get modelDidNotLoad => 'Модель не загрузилась.';
+  @override
+  String get viewInAr => 'Посмотреть у себя';
 }
 
 final class _Delegate extends LocalizationsDelegate<Flutter3dAppLocalizations> {

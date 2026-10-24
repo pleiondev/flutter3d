@@ -239,6 +239,9 @@ final class GltfLoader extends ModelDecoder {
     const supported = <String>{
       'KHR_materials_unlit',
       'KHR_materials_emissive_strength',
+      // Converted to metal-rough on read: the factors exactly, the diffuse
+      // texture as the base colour (see `_metalRoughFromSpecGloss`).
+      'KHR_materials_pbrSpecularGlossiness',
       // `M1`: shaded by the layered model — see `MaterialExtensions`, which
       // also says which of their textures are carried and not drawn.
       'KHR_materials_ior',

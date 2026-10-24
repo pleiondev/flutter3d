@@ -185,6 +185,8 @@ export 'src/surface/memory_pressure.dart';
 export 'src/surface/scene_semantics.dart';
 export 'src/surface/scene_surface.dart';
 export 'src/surface/status_screens.dart';
+export 'src/video/video_frame.dart';
+export 'src/video/video_texture.dart';
 export 'src/view/asset_cache.dart';
 export 'src/view/flutter3d_view.dart';
 export 'src/view/frame_info.dart';
@@ -201,6 +203,10 @@ export 'src/view/view_settings.dart'
         PluginSettings,
         SimulationPlacement,
         ViewSettings;
+export 'src/viewer/model_viewer.dart';
+export 'src/viewer/network_asset_source.dart';
+export 'src/viewer/viewer_ar.dart';
+export 'src/viewer/viewer_environment.dart';
 export 'src/widget_surface/widget_surface.dart';
 export 'src/widget_surface/widget_surface_pipeline.dart';
 export 'src/widget_surface/widget_surface_visuals.dart';

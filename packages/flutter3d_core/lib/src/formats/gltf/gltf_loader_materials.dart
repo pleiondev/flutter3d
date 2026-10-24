@@ -113,13 +113,36 @@ extension _GltfMaterials on GltfLoader {
           final name = material['name'];
           final alphaMode = material['alphaMode'];
 
+          // An older exporter's specular-glossiness material, with no
+          // metal-rough of its own beside it: converted on read.
+          final specGloss =
+              extensionsMap['KHR_materials_pbrSpecularGlossiness'];
+          final converted = pbr is! Map && specGloss is Map
+              ? _metalRoughFromSpecGloss(
+                  specGloss.cast<String, Object?>(),
+                  textureRef,
+                  warnings,
+                  'materials[$index]',
+                )
+              : null;
+
           return SurfaceMaterial(
             name: name is String ? name : null,
             // Linear in the file and in the engine, taken as it is.
-            baseColor: _linearTint(_vec4(pbrMap['baseColorFactor'])),
-            metallic: _asDouble(pbrMap['metallicFactor']) ?? 1.0,
-            roughness: _asDouble(pbrMap['roughnessFactor']) ?? 1.0,
-            baseColorTexture: textureRef(pbrMap['baseColorTexture']),
+            baseColor:
+                converted?.baseColor ??
+                _linearTint(_vec4(pbrMap['baseColorFactor'])),
+            metallic:
+                converted?.metallic ??
+                _asDouble(pbrMap['metallicFactor']) ??
+                1.0,
+            roughness:
+                converted?.roughness ??
+                _asDouble(pbrMap['roughnessFactor']) ??
+                1.0,
+            baseColorTexture: converted == null
+                ? textureRef(pbrMap['baseColorTexture'])
+                : converted.baseColorTexture,
             metallicRoughnessTexture: textureRef(
               pbrMap['metallicRoughnessTexture'],
             ),
@@ -158,6 +181,95 @@ extension _GltfMaterials on GltfLoader {
         }(),
     ];
   }
+}
+
+/// The reflectance every dielectric is taken to have, F0 = 4 %, as the
+/// metal-rough model assumes.
+const double _dielectricSpecular = 0.04;
+
+/// A `KHR_materials_pbrSpecularGlossiness` material as metal-rough: the
+/// conversion Khronos publishes beside the extension's archive.
+///
+/// **The factors exactly, the textures as far as they go.** Metalness is
+/// solved from how bright the diffuse and the specular colours are, the
+/// base colour blended between the two by it, and roughness is one minus
+/// glossiness. The diffuse texture becomes the base colour texture, which it
+/// is for anything that is not metal. The specular-glossiness texture would
+/// need its texels converted one by one, which a reader handing images on
+/// undecoded cannot do: it is dropped with a warning naming [where], and
+/// the factors stand for the whole surface.
+({
+  LinearColor baseColor,
+  double metallic,
+  double roughness,
+  TextureBinding? baseColorTexture,
+})
+_metalRoughFromSpecGloss(
+  Map<String, Object?> specGloss,
+  TextureBinding? Function(Object? value) textureRef,
+  List<String> warnings,
+  String where,
+) {
+  final diffuse = _vec4(specGloss['diffuseFactor']) ?? Vector4(1, 1, 1, 1);
+  final specular = _vec3(specGloss['specularFactor']) ?? Vector3(1, 1, 1);
+  final glossiness = (_asDouble(specGloss['glossinessFactor']) ?? 1.0).clamp(
+    0.0,
+    1.0,
+  );
+  if (specGloss['specularGlossinessTexture'] != null) {
+    warnings.add(
+      '$where: KHR_materials_pbrSpecularGlossiness\'s '
+      'specularGlossinessTexture is not converted; its factors stand for '
+      'the whole surface.',
+    );
+  }
+
+  double brightness(double r, double g, double b) =>
+      math.sqrt(0.299 * r * r + 0.587 * g * g + 0.114 * b * b);
+
+  final specularStrength = math.max(
+    specular.x,
+    math.max(specular.y, specular.z),
+  );
+  final oneMinusSpecular = 1.0 - specularStrength;
+  final diffuseBrightness = brightness(diffuse.x, diffuse.y, diffuse.z);
+  final specularBrightness = brightness(specular.x, specular.y, specular.z);
+  final metallic = specularBrightness < _dielectricSpecular
+      ? 0.0
+      : () {
+          const a = _dielectricSpecular;
+          final b =
+              diffuseBrightness * oneMinusSpecular / (1.0 - a) +
+              specularBrightness -
+              2.0 * a;
+          final c = a - specularBrightness;
+          final discriminant = math.max(b * b - 4.0 * a * c, 0.0);
+          return ((-b + math.sqrt(discriminant)) / (2.0 * a)).clamp(0.0, 1.0);
+        }();
+
+  double channel(double d, double s) {
+    final fromDiffuse =
+        d *
+        oneMinusSpecular /
+        (1.0 - _dielectricSpecular) /
+        math.max(1.0 - metallic, 1e-4);
+    final fromSpecular =
+        (s - _dielectricSpecular * (1.0 - metallic)) / math.max(metallic, 1e-4);
+    final t = metallic * metallic;
+    return (fromDiffuse + (fromSpecular - fromDiffuse) * t).clamp(0.0, 1.0);
+  }
+
+  return (
+    baseColor: LinearColor(
+      channel(diffuse.x, specular.x),
+      channel(diffuse.y, specular.y),
+      channel(diffuse.z, specular.z),
+      diffuse.w,
+    ),
+    metallic: metallic,
+    roughness: 1.0 - glossiness,
+    baseColorTexture: textureRef(specGloss['diffuseTexture']),
+  );
 }
 
 TextureSampling _decodeSampler(Map<String, Object?> sampler) {
