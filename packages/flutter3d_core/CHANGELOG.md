@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
+  its end, and `PipelineNode.keys` gains `when`, which a node now reads.
+  Every value and key before keeps its name and order; a `switch` that
+  lists every value by hand adds the new one.
 - **A hub model loads.** `HubAssetSource.read` reads through
   `HubClient.shared` (the device's cache, then the hub and its mirrors,
   every file hash-checked) with the source's `cache` policy, and tells

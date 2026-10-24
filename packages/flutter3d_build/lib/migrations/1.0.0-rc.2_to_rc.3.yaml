@@ -196,3 +196,81 @@ entries:
       for `editor.events`; a host that reads 1.3.0 calls every tool as
       before. Code that compared the constant with `'1.3.0'` reads the newer
       number; a host compares it as a version.
+
+  - id: core-RenderSettings-specularAntiAliasing
+    package: flutter3d_core
+    symbol: RenderSettings
+    kind: none
+    reason: >-
+      RenderSettings.specularAntiAliasing is on by default, so the
+      metal-rough model widens its highlight where the vertex normal turns
+      within a pixel and frames of small polished curved surfaces change
+      slightly. Every call compiles as it did; pass
+      specularAntiAliasing: false to draw the highlights rc.2 drew. A
+      custom GLSL stage that read FragInfo.target_origin.z > 0.5 as energy
+      compensation calls EnergyCompensation() instead, since the lane now
+      carries two switches.
+
+  - id: core-PhotoAlpha-values
+    package: flutter3d_core
+    symbol: PhotoAlpha.values
+    kind: none
+    reason: >-
+      PhotoAlpha.glow joins the end of the list, and opaque and keep keep
+      their order. A switch over PhotoAlpha already has a default, since it
+      is an open set; one that lists every value by hand adds glow.
+
+  - id: core-PipelineNode-keys
+    package: flutter3d_core
+    symbol: PipelineNode.keys
+    kind: none
+    reason: >-
+      A pipeline node reads an optional `when` key now, so the set of keys
+      it knows holds it. Code that checked a key against the set to keep it
+      as unknown keeps `when` in PipelineNode.when instead.
+
+  - id: build-TextureFamily-values
+    package: flutter3d_build
+    symbol: TextureFamily.values
+    kind: none
+    reason: >-
+      TextureFamily.astc joins the list after etc2; every family before
+      keeps its name, and auto never chooses it. A switch over
+      TextureFamily that named each family adds astc or a wildcard.
+
+  - id: shaders-ShaderStageNeed-values
+    package: flutter3d_shaders
+    symbol: ShaderStageNeed.values
+    kind: none
+    reason: >-
+      Five needs join the end of the list, subsurface, cloth, hair,
+      terrainLayers and grass, and the five before keep their order. A
+      switch over ShaderStageNeed that named each one adds the five or a
+      wildcard.
+
+  - id: shaders-ShaderStageNeed-engine
+    package: flutter3d_shaders
+    symbol: ShaderStageNeed.engine
+    kind: none
+    reason: >-
+      The engine's optional needs gain the five new lighting models'. A
+      project that declares none of them carries exactly what it carried.
+
+  - id: shaders-KernelBindingKind-values
+    package: flutter3d_shaders
+    symbol: KernelBindingKind.values
+    kind: none
+    reason: >-
+      KernelBindingKind.uniform joins the end of the list, for a kernel's
+      uniform block. A switch over KernelBindingKind that named each kind
+      adds uniform or a wildcard.
+
+  - id: shaders-kernelLanguageVersion-3
+    package: flutter3d_shaders
+    symbol: kernelLanguageVersion
+    kind: none
+    reason: >-
+      The kernel language reads version 3 now, which adds workgroup memory,
+      barriers and uniform blocks; every version 1 and 2 source reads as it
+      did. Code that compared a source's version with this constant reads
+      the newer number.

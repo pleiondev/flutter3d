@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3237 places,
+only in a major version. To get there, and on to this release, the API changed in 3245 places,
 386 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -233,7 +233,17 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 6 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 6 nothing to do.*
+*Generated from `flutter3d_build/lib/migrations/` — 14 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 14 nothing to do.*
+
+### `flutter3d_build`
+
+- <a id="build-TextureFamily-values"></a>**`TextureFamily.values`** (nothing to do). TextureFamily.astc joins the list after etc2; every family before keeps its name, and auto never chooses it. A switch over TextureFamily that named each family adds astc or a wildcard.
+
+### `flutter3d_core`
+
+- <a id="core-PhotoAlpha-values"></a>**`PhotoAlpha.values`** (nothing to do). PhotoAlpha.glow joins the end of the list, and opaque and keep keep their order. A switch over PhotoAlpha already has a default, since it is an open set; one that lists every value by hand adds glow.
+- <a id="core-PipelineNode-keys"></a>**`PipelineNode.keys`** (nothing to do). A pipeline node reads an optional `when` key now, so the set of keys it knows holds it. Code that checked a key against the set to keep it as unknown keeps `when` in PipelineNode.when instead.
+- <a id="core-RenderSettings-specularAntiAliasing"></a>**`RenderSettings`** (nothing to do). RenderSettings.specularAntiAliasing is on by default, so the metal-rough model widens its highlight where the vertex normal turns within a pixel and frames of small polished curved surfaces change slightly. Every call compiles as it did; pass specularAntiAliasing: false to draw the highlights rc.2 drew. A custom GLSL stage that read FragInfo.target_origin.z > 0.5 as energy compensation calls EnergyCompensation() instead, since the lane now carries two switches.
 
 ### `flutter3d_mcp`
 
@@ -250,6 +260,13 @@ carried out:
 ### `flutter3d_plugin_api`
 
 - <a id="plugin_api-PluginManifest-reservedKeys"></a>**`PluginManifest.reservedKeys`** (nothing to do). The four keys it held (optionalDependsOn, conflicts, requires, permissionReasons) are read now, so the set is empty. Code that checked a key against it reads the key from the manifest instead.
+
+### `flutter3d_shaders`
+
+- <a id="shaders-KernelBindingKind-values"></a>**`KernelBindingKind.values`** (nothing to do). KernelBindingKind.uniform joins the end of the list, for a kernel's uniform block. A switch over KernelBindingKind that named each kind adds uniform or a wildcard.
+- <a id="shaders-ShaderStageNeed-engine"></a>**`ShaderStageNeed.engine`** (nothing to do). The engine's optional needs gain the five new lighting models'. A project that declares none of them carries exactly what it carried.
+- <a id="shaders-ShaderStageNeed-values"></a>**`ShaderStageNeed.values`** (nothing to do). Five needs join the end of the list, subsurface, cloth, hair, terrainLayers and grass, and the five before keep their order. A switch over ShaderStageNeed that named each one adds the five or a wildcard.
+- <a id="shaders-kernelLanguageVersion-3"></a>**`kernelLanguageVersion`** (nothing to do). The kernel language reads version 3 now, which adds workgroup memory, barriers and uniform blocks; every version 1 and 2 source reads as it did. Code that compared a source's version with this constant reads the newer number.
 
 ### `flutter3d_sim`
 

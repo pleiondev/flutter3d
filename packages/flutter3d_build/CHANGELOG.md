@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `TextureFamily.values` gains `astc`,** after `etc2`. Every
+  family before keeps its name, and `auto` never picks it; a `switch`
+  that names each family adds it.
 - **`flutter3d pipeline check|diff|graph`.** `check` applies an
   `f3d.pipeline` document to each backend's frame, its `when:` read for
   that backend and `--tier`, `--view`, `--eye`, and names the passes the

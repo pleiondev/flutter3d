@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **Breaking: the open lists grow, and the kernel language is at 3.**
+  `ShaderStageNeed.values` and `ShaderStageNeed.engine` gain `subsurface`,
+  `cloth`, `hair`, `terrainLayers` and `grass` at their end;
+  `KernelBindingKind.values` gains `uniform`; `kernelLanguageVersion` is
+  3. Every earlier value keeps its place and every kernel 1 or 2 source
+  reads as it did.
 - **Breaking: the metal-rough stages widen a highlight where the normal
   turns within a pixel.** `SpecularAntiAliasedRoughness` in `pbr.glsl`
   adds the screen-space variance of the vertex normal to the squared
