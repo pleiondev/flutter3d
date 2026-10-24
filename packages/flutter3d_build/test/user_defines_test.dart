@@ -14,6 +14,7 @@ void main() {
   test('a texture family is read, and anything else names the choices', () {
     expect(texturesDefine(null), isNull);
     expect(texturesDefine('bc'), TextureFamily.bc);
+    expect(texturesDefine('astc'), TextureFamily.astc);
     // Mutation: fall back to the platform's family again.
     for (final wrong in <Object>['bx', 3, true]) {
       expect(
@@ -24,7 +25,7 @@ void main() {
             'message',
             allOf(
               contains('$wrong'),
-              contains('auto, bc, etc2, universal, none'),
+              contains('auto, bc, etc2, astc, universal, none'),
             ),
           ),
         ),

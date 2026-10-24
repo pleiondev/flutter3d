@@ -358,8 +358,9 @@ Options:
   --report <file>         Also write the report as JSON.
   --json                  Print the report as JSON (format f3d.cli) instead
                           of text.
-  --textures <family>     auto | bc | etc2 | universal | none, for the images
-                          inside a .f3d (see dart run flutter3d_build:convert).
+  --textures <family>     auto | bc | etc2 | astc | universal | none, for the
+                          images inside a .f3d (see dart run
+                          flutter3d_build:convert).
   --no-mips               No mip chains for compressed images.
   --lods <ratios>         Levels of detail, e.g. 0.5,0.25.
   --impostor              Bake an octahedral impostor per model.

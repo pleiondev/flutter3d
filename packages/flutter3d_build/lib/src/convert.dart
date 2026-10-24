@@ -48,6 +48,13 @@ final class TextureFamily {
   /// it arrived, since the EAC alpha block is not encoded.
   static const TextureFamily etc2 = TextureFamily._('etc2');
 
+  /// ASTC 4×4 for an opaque image: every iOS GPU this engine runs on and the
+  /// Vulkan-class Android ones, at BC3's bytes and a better picture than
+  /// ETC2's. An image with alpha is left as it arrived, since the encoder
+  /// writes RGB blocks that read back opaque. Never what a build hook picks
+  /// on its own: ETC2 is what OpenGL ES 3.0 guarantees, ASTC is a choice.
+  static const TextureFamily astc = TextureFamily._('astc');
+
   /// No compression: every image stays as the source encoded it.
   static const TextureFamily none = TextureFamily._('none');
 
@@ -71,6 +78,7 @@ final class TextureFamily {
     auto,
     bc,
     etc2,
+    astc,
     universal,
     none,
   ];
@@ -122,13 +130,15 @@ Options:
                              input: the output directory, mirroring the
                              input's own relative paths (default: alongside
                              each source file).
-  --textures <family>       auto | bc | etc2 | universal | none (default:
-                             auto). Chooses which compressed texture family a
-                             converted image targets. `bc` picks BC1 for an
-                             opaque image and BC3 for one with alpha; `etc2`
-                             refuses (and leaves the source image as it
+  --textures <family>       auto | bc | etc2 | astc | universal | none
+                             (default: auto). Chooses which compressed texture
+                             family a converted image targets. `bc` picks BC1
+                             for an opaque image and BC3 for one with alpha;
+                             `etc2` refuses (and leaves the source image as it
                              arrived) an image with alpha, since the EAC alpha
-                             block is not encoded yet. `universal` writes a
+                             block is not encoded yet. `astc` writes ASTC 4x4
+                             for an opaque image and refuses one with alpha the
+                             same way. `universal` writes a
                              4x4 block intermediate that is not a GPU format:
                              the load turns it into BC, ASTC, ETC2 or RGBA8
                              against what the device samples, so one cooked

@@ -88,6 +88,68 @@ void main() {
     expect(messages.single, contains('alpha'));
   });
 
+  group('the astc family', () {
+    test('encodes an opaque image as ASTC 4x4 with its chain', () async {
+      // Every iOS GPU since the A8 and every Vulkan-class Android GPU samples
+      // ASTC, at the same bytes as BC3 and better than ETC2 for the same
+      // picture; a build for those devices names it on purpose.
+      final document = PlainModelDocument(
+        images: [_image(_pngOf(alpha: false, size: 16))],
+      );
+      final result = await encodeDocumentTextures(document, TextureFamily.astc);
+
+      final bytes = result.images.single.bytes;
+      expect(isKtx2File(bytes), isTrue);
+      expect(result.images.single.mimeType, 'image/ktx2');
+      final texture = Ktx2Container.parse(bytes);
+      expect(texture.vkFormat, VkFormat.astc4x4UNormBlock);
+      expect(texture.pixelWidth, 16);
+      // 16 halves to 8 and 4: three levels of sixteen-byte blocks.
+      expect(texture.levels, hasLength(3));
+      expect(texture.levels.first.lengthInBytes, 16 * 16);
+    });
+
+    test('refuses an image with alpha and reports why, by name', () async {
+      // The encoder writes LDR RGB blocks, which read back opaque: a cut-out
+      // leaf would lose its holes, so it stays as it arrived and says so.
+      final document = PlainModelDocument(
+        images: [_image(_pngOf(alpha: true))],
+      );
+      final messages = <String>[];
+      final result = await encodeDocumentTextures(
+        document,
+        TextureFamily.astc,
+        report: messages.add,
+      );
+
+      expect(result.images.single.bytes, same(document.images.single.bytes));
+      expect(messages.single, contains('test'));
+      expect(messages.single, contains('alpha'));
+    });
+
+    test('is a family a manifest, a define and the flag can name', () {
+      expect(TextureFamily.parse('astc'), same(TextureFamily.astc));
+      expect(TextureFamily.byName('astc'), same(TextureFamily.astc));
+      expect(TextureFamily.values, contains(TextureFamily.astc));
+      expect(TextureFamily.astc.toString(), 'astc');
+    });
+
+    test('honours a caller who asks for no chain', () async {
+      final document = PlainModelDocument(
+        images: [_image(_pngOf(alpha: false, size: 64))],
+      );
+      final result = await encodeDocumentTextures(
+        document,
+        TextureFamily.astc,
+        mips: false,
+      );
+      expect(
+        Ktx2Container.parse(result.images.single.bytes).levels,
+        hasLength(1),
+      );
+    });
+  });
+
   test('an odd size is left alone and named, not silently cropped', () async {
     final oddPng = Uint8List.fromList(
       img.encodePng(img.Image(width: 5, height: 5)),

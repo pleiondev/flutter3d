@@ -113,7 +113,7 @@ void main() {
       final code = await runConvert(<String>[
         _fixture,
         '--textures',
-        'astc',
+        'pvrtc',
       ], err: err);
 
       expect(code, 2);
