@@ -17,7 +17,9 @@
   `TextAtlas`, cut sharp at any size by the alpha cut every stage has; a
   `TextRasterizer` (the platform's text engine, injected) lays the run
   out, and `TextDirection3D.auto` reads right-to-left text from its first
-  strong letter. `Scene.billboards` lists the cards.
+  strong letter. A rasteriser that answers later fills the atlas through
+  `TextAtlas.load`, `TextNode.load` and `TextNode.setText`.
+  `Scene.billboards` lists the cards.
 - **A model can be cut open.** `RenderSettings.clipping` takes a
   `ClippingSettings` of up to six `ClipPlane`s and a `ClipBox` that keeps
   its inside or cuts it away; `MeshNode.clippable` keeps a node whole.

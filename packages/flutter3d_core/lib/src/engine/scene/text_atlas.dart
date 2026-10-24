@@ -171,9 +171,15 @@ final class RasterizedText {
 /// already resolved, and answers the run shaped and in visual order, as the
 /// platform would paint it: right to left for [TextDirection3D.rtl], with
 /// the joining and mirroring that implies. Lines break only at `\n`.
+///
+/// **May answer later.** A platform whose pixels come back asynchronously —
+/// Flutter's `Image.toByteData` is one — answers with a future, and the
+/// atlas is then filled through [TextAtlas.load] (and a label through
+/// `TextNode.load`); one that answers at once serves [TextAtlas.acquire]
+/// too.
 abstract interface class TextRasterizer {
   /// The coverage of [text] set in [style], reading [direction].
-  RasterizedText rasterize(
+  FutureOr<RasterizedText> rasterize(
     String text,
     TextNodeStyle style,
     TextDirection3D direction,
@@ -396,6 +402,44 @@ final class TextAtlas {
       return known;
     }
     final raster = rasterizer.rasterize(text, style, resolved);
+    if (raster is! RasterizedText) {
+      throw StateError(
+        'This atlas\'s rasteriser answers later; fill it with load (and a '
+        'label with TextNode.load) instead of acquire.',
+      );
+    }
+    return _pack(key, raster);
+  }
+
+  /// [acquire] for a rasteriser that may answer later: the entry once the
+  /// run is drawn and packed, or at once when it is already there.
+  Future<TextAtlasEntry> load(
+    String text,
+    TextNodeStyle style, {
+    TextDirection3D direction = TextDirection3D.auto,
+  }) async {
+    final resolved = direction.resolve(text);
+    final key = (text, style, resolved);
+    final known = _entries[key];
+    if (known != null) {
+      known._holds++;
+      return known;
+    }
+    final raster = await rasterizer.rasterize(text, style, resolved);
+    // Another load of the same run may have finished while this one waited.
+    final raced = _entries[key];
+    if (raced != null) {
+      raced._holds++;
+      return raced;
+    }
+    return _pack(key, raster);
+  }
+
+  TextAtlasEntry _pack(
+    (String, TextNodeStyle, TextDirection3D) key,
+    RasterizedText raster,
+  ) {
+    final resolved = key.$3;
     final field = signedDistanceField(
       raster.coverage,
       raster.width,

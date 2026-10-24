@@ -88,6 +88,69 @@ final class TextNode extends BillboardNode {
     String? name,
   }) {
     final entry = atlas.acquire(text, style, direction: direction);
+    return TextNode._build(
+      atlas,
+      entry,
+      text: text,
+      style: style,
+      direction: direction,
+      color: color,
+      size: size,
+      screenHeight: screenHeight,
+      align: align,
+      verticalAnchor: verticalAnchor,
+      mode: mode,
+      name: name,
+    );
+  }
+
+  /// [TextNode.new] for an atlas whose rasteriser answers later — the
+  /// platform's text engine in a Flutter app: the label once its run is
+  /// drawn into the atlas.
+  static Future<TextNode> load({
+    required TextAtlas atlas,
+    required String text,
+    TextNodeStyle style = const TextNodeStyle(),
+    TextDirection3D direction = TextDirection3D.auto,
+    LinearColor color = LinearColor.white,
+    double size = 0.1,
+    double? screenHeight,
+    TextNodeAlign align = TextNodeAlign.center,
+    double verticalAnchor = 0.5,
+    BillboardMode mode = BillboardMode.screen,
+    String? name,
+  }) async {
+    final entry = await atlas.load(text, style, direction: direction);
+    return TextNode._build(
+      atlas,
+      entry,
+      text: text,
+      style: style,
+      direction: direction,
+      color: color,
+      size: size,
+      screenHeight: screenHeight,
+      align: align,
+      verticalAnchor: verticalAnchor,
+      mode: mode,
+      name: name,
+    );
+  }
+
+  static TextNode _build(
+    TextAtlas atlas,
+    TextAtlasEntry entry, {
+    required String text,
+    required TextNodeStyle style,
+    required TextDirection3D direction,
+    required LinearColor color,
+    required double size,
+    required double? screenHeight,
+    required TextNodeAlign align,
+    required double verticalAnchor,
+    required BillboardMode mode,
+    required String? name,
+  }) {
     final em = screenHeight != null ? 1.0 : size;
     final material = RenderMaterial(
       name: name ?? 'text',
@@ -149,7 +212,18 @@ final class TextNode extends BillboardNode {
   /// rewritten in place, and the old entry let go.
   set text(String value) {
     if (value == _text) return;
-    final next = _atlas.acquire(value, style, direction: _direction);
+    _show(value, _atlas.acquire(value, style, direction: _direction));
+  }
+
+  /// [text]'s setter for an atlas whose rasteriser answers later: the card
+  /// keeps saying the old text until the new run is drawn.
+  Future<void> setText(String value) async {
+    if (value == _text) return;
+    final next = await _atlas.load(value, style, direction: _direction);
+    _show(value, next);
+  }
+
+  void _show(String value, TextAtlasEntry next) {
     final previous = _entry;
     _entry = next;
     _text = value;
