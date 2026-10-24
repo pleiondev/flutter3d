@@ -6,6 +6,9 @@ import 'package:vector_math/vector_math.dart';
 import '../inverse_kinematics.dart';
 import '../pose.dart';
 
+part 'look_at_goal.dart';
+part 'spring_bone_goal.dart';
+
 /// Where a pose's joints are made to reach or to look, after its states and
 /// layers have posed it — the IK nodes of N1.
 ///
