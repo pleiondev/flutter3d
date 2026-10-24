@@ -9,7 +9,7 @@ import 'course.dart' show TargetKind;
 import 'levels.dart';
 
 /// One run, from the first take-off to the last jet lost.
-final class RunState {
+final class RiverRun {
   /// Jets in reserve at the start, not counting the one flying.
   static const int startingReserve = 3;
 
@@ -48,15 +48,15 @@ final class RunState {
   void count(TargetKind kind) => tally[kind] = (tally[kind] ?? 0) + 1;
 
   /// How many more of [kind] [level]'s task wants.
-  int stillWanted(Level level, TargetKind kind) =>
+  int stillWanted(Mission level, TargetKind kind) =>
       math.max(0, (level.task[kind] ?? 0) - (tally[kind] ?? 0));
 
   /// Whether [level]'s task is done, and its last bridge can fall.
-  bool taskDone(Level level) =>
+  bool taskDone(Mission level) =>
       level.task.keys.every((kind) => stillWanted(level, kind) == 0);
 
   /// [level] is flown: its bonus, and a clean tally for the next one.
-  void finishLevel(Level level) {
+  void finishLevel(Mission level) {
     award(level.bonus);
     tally.clear();
   }

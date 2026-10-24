@@ -232,7 +232,14 @@
       "type": "hazard",
       "name": "the shallows",
       "at": [0.0, -0.6, 13.0],
-      "props": {"size": [40.0, 1.2, 22.0], "damage": 15.0},
+      "props": {
+        "size": [40.0, 1.2, 22.0],
+        "damage": 15.0,
+        "liquid": "water",
+        "surface": -0.85,
+        "pours": [{"at": [-12.0, 0.6], "rate": 0.08, "culvert": 0.3, "width": 1.5}],
+        "afloat": [{"at": [-7.0, 16.0]}, {"at": [10.0, 18.0]}]
+      },
       "id": "8b523336"
     },
     {
@@ -288,7 +295,14 @@
       "type": "hazard",
       "name": "the race",
       "at": [0.0, -0.5, 52.0],
-      "props": {"size": [40.0, 1.0, 24.0], "damage": 30.0},
+      "props": {
+        "size": [40.0, 1.0, 24.0],
+        "damage": 30.0,
+        "liquid": "water",
+        "surface": -0.8,
+        "pours": [{"at": [14.0, 65.4], "rate": 0.08, "culvert": 0.25, "width": 1.5}],
+        "afloat": [{"at": [-14.0, 47.0]}]
+      },
       "id": "c20725b1"
     },
     {
@@ -372,7 +386,17 @@
       "type": "hazard",
       "name": "the deep",
       "at": [0.0, -2.0, 96.0],
-      "props": {"size": [40.0, 4.0, 32.0], "instant": true},
+      "props": {
+        "size": [40.0, 4.0, 32.0],
+        "instant": true,
+        "liquid": "water",
+        "surface": -0.45,
+        "afloat": [
+          {"at": [-16.0, 88.0], "raft": true},
+          {"at": [-15.5, 104.0], "raft": true},
+          {"at": [11.8, 100.0], "raft": true}
+        ]
+      },
       "id": "7e6c7643"
     },
     {
@@ -512,7 +536,14 @@
       "type": "hazard",
       "name": "the spill",
       "at": [0.0, -2.0, 136.0],
-      "props": {"size": [40.0, 4.0, 12.0], "instant": true},
+      "props": {
+        "size": [40.0, 4.0, 12.0],
+        "instant": true,
+        "liquid": "water",
+        "surface": -0.45,
+        "pours": [{"at": [12.0, 143.6], "rate": 0.08, "culvert": 0.7, "width": 1.5}],
+        "afloat": [{"at": [9.0, 134.0]}]
+      },
       "id": "8e8924c9"
     },
     {
@@ -781,6 +812,14 @@
       "props": {"what": "coin", "model": "assets_src/models/coin.glb"},
       "id": "eb8335c3"
     }
+  ],
+  "braziers": [
+    {"at": [-17.5, 0.0, -12.0]},
+    {"at": [17.5, 0.0, -12.0]},
+    {"at": [-17.5, 0.0, 28.0]},
+    {"at": [17.5, 0.0, 28.0]},
+    {"at": [-17.5, 4.0, 168.0]},
+    {"at": [17.5, 4.0, 168.0]}
   ],
   "next": "assets/levels/foundry.json"
 }

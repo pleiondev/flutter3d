@@ -54,6 +54,22 @@ bool _clear(Course course, double x, double from, double to) {
 }
 
 void main() {
+  test('what a blast throws falls by the river\'s own world', () async {
+    // Mutation: build `blasts` or `soot` without `..world =`.
+    final moon = WorldProperties.standard.copyWith(
+      gravity: Vector3(0.0, -1.62, 0.0),
+    );
+    final game = await initializeGame(
+      () => RiverGame(worldProperties: moon),
+    );
+    game.open3d(cpuTestDevice(width: 32, height: 24).device);
+    await game.ready();
+
+    expect(game.blasts.system.world, same(moon));
+    expect(game.soot.system.world, same(moon));
+    expect(RiverGame().worldProperties, same(WorldProperties.standard));
+  });
+
   test('the jet waits on the water until the trigger', () async {
     final game = await _newGame();
     final start = game.distance;
@@ -98,7 +114,7 @@ void main() {
       ..release(GameAction.moveLeft);
     await _run(game, (RiverGame.crashPause * 60).ceil() + 2);
     expect(game.phase, Phase.ready);
-    expect(game.run.reserve, RunState.startingReserve - 1);
+    expect(game.run.reserve, RiverRun.startingReserve - 1);
     expect(
       game.course.rowAt(game.distance).isWater(game.jet.position.x),
       isTrue,
@@ -410,7 +426,7 @@ void main() {
         ..press(RiverGame.fire);
       await _run(game, 1);
       expect(game.phase, Phase.ready);
-      expect(game.run.reserve, RunState.startingReserve);
+      expect(game.run.reserve, RiverRun.startingReserve);
       expect(game.run.score, 0);
     },
   );

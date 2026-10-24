@@ -25,6 +25,7 @@ library;
 
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter3d_effects/flutter3d_effects.dart'
     show Liquid, LiquidOptics;
@@ -55,7 +56,7 @@ final class RunPool {
     required this.density,
   });
 
-  /// The hazard's name in the level, which the dressing names it by.
+  /// The hazard's name in the level: the one its dressing is said on.
   final String name;
 
   /// The core's liquid.
@@ -133,6 +134,18 @@ final class RunElements {
   int get steps => _steps;
   int _steps = 0;
 
+  /// The world as the last step left it, handed over whole: what a drawing
+  /// copies into a world of its own, handles and all, instead of reaching
+  /// into [world] while the run owns it.
+  ///
+  /// **Published by the run, once a step.** Taken the first time it is
+  /// asked for after a step or a restore and the same bytes until the next,
+  /// so a frame drawn twice between two steps copies one picture of the
+  /// world. A run stepped in an isolate of its own takes it at the end of
+  /// the step and sends it; the drawing reads it the same way either way.
+  Uint8List get published => _published ??= world.snapshot();
+  Uint8List? _published;
+
   final List<NativeEvent> _events = <NativeEvent>[];
   int _unread = 0;
 
@@ -146,15 +159,16 @@ final class RunElements {
     return taken;
   }
 
-  /// The elements of [level] — what its [Dressing] names, in the pits its
-  /// [mechanisms] put there — or null for a level dressed in nothing.
+  /// The elements of [level] — what its hazards and its braziers say
+  /// ([Dressing.of]), in the pits its [mechanisms] put there — or null for a
+  /// level dressed in nothing.
   /// [runner] is who wades and burns.
   static RunElements? build(
     Level level,
     MechanismWorld mechanisms,
     Runner runner,
   ) {
-    final dressing = Dressing.of(level.name);
+    final dressing = Dressing.of(level);
     if (dressing.isEmpty) return null;
     final elements = RunElements._(NativeWorld(), runner)
       .._stage(level, mechanisms, dressing);
@@ -619,6 +633,7 @@ final class RunElements {
     }
     world.step(dt);
     _steps++;
+    _published = null;
     // Read every step, so none wait in the world's snapshot.
     final events = world.readEvents();
     if (++_unread > 60) {
@@ -781,6 +796,7 @@ final class RunElements {
       'torches': final List<Object?> torches,
     }) {
       world.restore(base64Decode(bytes));
+      _published = null;
       for (var k = 0; k < _torchLeft.length && k < torches.length; k++) {
         if (torches[k] case final num left) _torchLeft[k] = left.toDouble();
       }

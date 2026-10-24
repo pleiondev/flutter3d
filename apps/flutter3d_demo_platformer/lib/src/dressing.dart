@@ -1,17 +1,34 @@
-/// What each level's hazards are drawn as, and what stands about them to
-/// be drawn too: which pits hold water and which molten metal, where water
+/// What a level's hazards are drawn as, and what stands about them to be
+/// drawn too: which pits hold water and which molten metal, where water
 /// spills into them over a ledge, where wood floats on them and where fires
-/// burn.
+/// burn — read from the level document.
 ///
-/// **A table of this game's own levels, and since 0.9 it reaches the run.**
+/// **The level says it, on the pit itself.** A hazard that holds a liquid
+/// carries it in its properties, beside its size and its damage:
+///
+///     {"type": "hazard", "name": "the deep", ...,
+///      "props": {"size": [...], "instant": true,
+///                "liquid": "water", "surface": -0.45,
+///                "pours": [{"at": [12.0, 143.6], "rate": 0.08,
+///                           "culvert": 0.7, "width": 1.5}],
+///                "afloat": [{"at": [-16.0, 88.0], "raft": true}],
+///                "coals": [[-19.0, -2.5, 43.0]]}}
+///
+/// and the braziers, which stand in no pit, are a list at the level's top:
+/// `"braziers": [{"at": [-17.5, 0.0, -12.0]}]`. Until rc.3 this was a table
+/// in the game keyed by the level's name, so a level renamed in the editor
+/// lost its water and a new one could have none.
+///
 /// A hazard named here is still the same trigger volume it always was,
-/// hurting as it always did; what the table adds is the water and the fire
-/// in it, which `RunElements` builds into the run — the water holds the
-/// runner up and back, a brazier burns them — and `LevelElements` draws. So
-/// a change here is a change to the run: the level's tapes are recorded
-/// again with it. A level the table does not name keeps the red boxes it
+/// hurting as it always did; what the dressing adds is the water and the
+/// fire in it, which `RunElements` builds into the run — the water holds
+/// the runner up and back, a brazier burns them — and `LevelElements`
+/// draws. So a change to it is a change to the run: the level's tapes are
+/// recorded again with it. A level that says nothing keeps the red boxes it
 /// has always had.
 library;
+
+import 'package:flutter3d_sim/flutter3d_sim.dart' show EntityDef, Level;
 
 /// Water welling up at ([x], [z]) on a ledge over the pit named [into], at
 /// [rate] m³/s, and running to the ledge's lip through a culvert [culvert]
@@ -29,6 +46,16 @@ typedef Pour = ({
 /// A piece of wood floating on the pit named [pool], put in at ([x], [z]);
 /// a [raft] of three logs where it is true, a plank where it is not.
 typedef Afloat = ({String pool, double x, double z, bool raft});
+
+/// What one pit holds, as its hazard says.
+typedef _Pit = ({
+  String name,
+  bool molten,
+  double surface,
+  List<Pour> pours,
+  List<Afloat> afloat,
+  List<(double, double, double)> coals,
+});
 
 /// What one level dresses its hazards as.
 final class Dressing {
@@ -54,7 +81,7 @@ final class Dressing {
   /// Where water spills into a pit over a ledge.
   final List<Pour> spills;
 
-  /// The wood on the water.
+  /// The wood on the water, in the order the level's pits list it.
   final List<Afloat> afloat;
 
   /// Iron braziers of burning coal and wood, by where each stands.
@@ -68,126 +95,124 @@ final class Dressing {
   bool get isEmpty =>
       water.isEmpty && molten.isEmpty && braziers.isEmpty && heaps.isEmpty;
 
-  /// What the level named [name] dresses its hazards as; nothing for a
-  /// level this table does not know.
-  static Dressing of(String name) => _levels[name] ?? const Dressing();
+  /// The key at the top of a level document its braziers are listed under.
+  static const String braziersKey = 'braziers';
 
-  static const Map<String, Dressing> _levels = <String, Dressing>{
-    // The cisterns: four sunk pools. The two the runner wades are shallow,
-    // a hand over the shin; the two that drown stand nearly to the walkways.
-    // Each is fed out of a culvert in a wall over it: the gallery's mouth
-    // high in its face, falling four metres into the spill; one in the
-    // quay's face, a little weir into the shallows, and one more into the
-    // race.
-    'Cisterns': Dressing(
+  /// What [level] dresses its hazards as: each hazard holding a `liquid`
+  /// with its `surface`, and the level's [braziersKey]. Nothing for a level
+  /// that says none of it.
+  ///
+  /// Throws a [FormatException] for a `liquid` that is neither `water` nor
+  /// `molten`, or a pour, a piece of wood, a heap or a brazier without its
+  /// place: a level that meant water and got none would play another run.
+  static Dressing of(Level level) {
+    final pits = <_Pit>[
+      for (final entity in level.entities)
+        ?_pit(entity),
+    ];
+    return Dressing(
       water: <String, double>{
-        'the shallows': -0.85,
-        'the race': -0.8,
-        'the deep': -0.45,
-        'the spill': -0.45,
+        for (final p in pits)
+          if (!p.molten) p.name: p.surface,
       },
-      spills: <Pour>[
-        (
-          into: 'the spill',
-          x: 12.0,
-          z: 143.6,
-          rate: 0.08,
-          culvert: 0.7,
-          width: 1.5,
+      molten: <String, double>{
+        for (final p in pits)
+          if (p.molten) p.name: p.surface,
+      },
+      spills: <Pour>[for (final p in pits) ...p.pours],
+      afloat: <Afloat>[for (final p in pits) ...p.afloat],
+      heaps: <(double, double, double)>[for (final p in pits) ...p.coals],
+      braziers: switch (level.unknown[braziersKey]) {
+        null => const <(double, double, double)>[],
+        final List<Object?> rows => <(double, double, double)>[
+          for (final row in rows) _point(_at(row, 3, braziersKey)),
+        ],
+        final other => throw FormatException(
+          '"$braziersKey" is a list of braziers, not $other',
         ),
-        (
-          into: 'the shallows',
-          x: -12.0,
-          z: 0.6,
-          rate: 0.08,
-          culvert: 0.3,
-          width: 1.5,
-        ),
-        (
-          into: 'the race',
-          x: 14.0,
-          z: 65.4,
-          rate: 0.08,
-          culvert: 0.25,
-          width: 1.5,
-        ),
+      },
+    );
+  }
+
+  /// What the hazard [entity] holds, or null for one that holds no liquid.
+  static _Pit? _pit(EntityDef entity) {
+    final liquid = entity.string('liquid');
+    final name = entity.name;
+    if (liquid == null || name == null) return null;
+    final where = 'hazard "$name"';
+    final molten = switch (liquid) {
+      'water' => false,
+      'molten' => true,
+      _ => throw FormatException(
+        '$where holds "$liquid"; a pit holds "water" or "molten"',
+      ),
+    };
+    final surface =
+        entity.number('surface') ??
+        (throw FormatException('$where holds $liquid with no "surface"'));
+    List<Object?> rows(String key) => switch (entity.properties[key]) {
+      null => const <Object?>[],
+      final List<Object?> list => list,
+      final other => throw FormatException(
+        '$where: "$key" is a list, not $other',
+      ),
+    };
+    return (
+      name: name,
+      molten: molten,
+      surface: surface,
+      pours: <Pour>[
+        for (final row in rows('pours'))
+          () {
+            final at = _at(row, 2, '$where\'s pours');
+            final pour = row! as Map<String, Object?>;
+            return (
+              into: name,
+              x: at[0],
+              z: at[1],
+              rate: _number(pour, 'rate', where),
+              culvert: _number(pour, 'culvert', where),
+              width: _number(pour, 'width', where),
+            );
+          }(),
       ],
       afloat: <Afloat>[
-        (pool: 'the shallows', x: -7.0, z: 16.0, raft: false),
-        (pool: 'the shallows', x: 10.0, z: 18.0, raft: false),
-        (pool: 'the race', x: -14.0, z: 47.0, raft: false),
-        (pool: 'the deep', x: -16.0, z: 88.0, raft: true),
-        (pool: 'the deep', x: -15.5, z: 104.0, raft: true),
-        (pool: 'the deep', x: 11.8, z: 100.0, raft: true),
-        (pool: 'the spill', x: 9.0, z: 134.0, raft: false),
+        for (final row in rows('afloat'))
+          () {
+            final at = _at(row, 2, '$where\'s afloat');
+            final raft = (row! as Map<String, Object?>)['raft'] == true;
+            return (pool: name, x: at[0], z: at[1], raft: raft);
+          }(),
       ],
-      braziers: <(double, double, double)>[
-        (-17.5, 0.0, -12.0),
-        (17.5, 0.0, -12.0),
-        (-17.5, 0.0, 28.0),
-        (17.5, 0.0, 28.0),
-        (-17.5, 4.0, 168.0),
-        (17.5, 4.0, 168.0),
+      coals: <(double, double, double)>[
+        for (final row in rows('coals')) _point(_numbers(row, 3, where)),
       ],
-    ),
-    // The foundry: the pour a film of metal over the pit's floor, under the
-    // pads that throw the runner out of it, which must stay in sight; a pool
-    // of it at the bottom of the tap hole, six metres down; each fed by a
-    // spout off the floor above it, so the metal moves and its crust
-    // breaks; coal burning in both.
-    'Foundry': Dressing(
-      molten: <String, double>{'the shallow pour': -2.44, 'the tap hole': -5.7},
-      spills: <Pour>[
-        (
-          into: 'the shallow pour',
-          x: 9.0,
-          z: 39.2,
-          rate: 0.04,
-          culvert: 0.3,
-          width: 1.0,
+    );
+  }
+
+  /// The [count] numbers of the `at` of [row], an object of [where]'s.
+  static List<double> _at(Object? row, int count, String where) =>
+      switch (row) {
+        {'at': final Object? at} => _numbers(at, count, where),
+        _ => throw FormatException('every one of $where has an "at"'),
+      };
+
+  /// [value] as a list of [count] numbers.
+  static List<double> _numbers(Object? value, int count, String where) =>
+      switch (value) {
+        final List<Object?> list
+            when list.length == count && list.every((v) => v is num) =>
+          <double>[for (final v in list) (v! as num).toDouble()],
+        _ => throw FormatException(
+          '$where: $value is not a place of $count numbers',
         ),
-        (
-          into: 'the tap hole',
-          x: -9.0,
-          z: 103.2,
-          rate: 0.04,
-          culvert: 0.3,
-          width: 1.0,
-        ),
-      ],
-      heaps: <(double, double, double)>[
-        (-19.0, -2.5, 43.0),
-        (19.0, -2.5, 53.0),
-        (-8.5, -2.5, 54.0),
-        (-17.0, -6.0, 110.0),
-        (8.0, -6.0, 116.0),
-        (18.0, -6.0, 106.0),
-      ],
-    ),
-    // The ascent's three gaps, crossed on barges and floes: water up to the
-    // underside of the floors either side, so no gap of nothing shows
-    // between them, a little of it running off the floor into the gulf.
-    'Ascent': Dressing(
-      water: <String, double>{
-        'the first drop': -1.05,
-        'the gulf': -1.05,
-        'the crevasse': -1.05,
-      },
-      spills: <Pour>[
-        (
-          into: 'the gulf',
-          x: -45.0,
-          z: 55.3,
-          rate: 0.2,
-          culvert: 0.3,
-          width: 1.0,
-        ),
-      ],
-      afloat: <Afloat>[
-        (pool: 'the gulf', x: -40.0, z: 62.0, raft: true),
-        (pool: 'the gulf', x: 22.0, z: 61.0, raft: false),
-        (pool: 'the crevasse', x: -6.0, z: 140.0, raft: false),
-      ],
-    ),
-  };
+      };
+
+  static (double, double, double) _point(List<double> p) => (p[0], p[1], p[2]);
+
+  static double _number(Map<String, Object?> row, String key, String where) =>
+      switch (row[key]) {
+        final num n => n.toDouble(),
+        _ => throw FormatException('$where: a pour with no "$key"'),
+      };
 }

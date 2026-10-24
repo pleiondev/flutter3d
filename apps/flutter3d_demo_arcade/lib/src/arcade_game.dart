@@ -2,9 +2,10 @@
 /// wire its five bridges to real `flutter3d_sim`/`flutter3d_physics` objects.
 library;
 
+import 'dart:convert' show base64Encode;
 import 'dart:math' as math;
 
-import 'package:flame/components.dart';
+import 'package:flame/components.dart' hide Snapshot;
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flame_flutter3d/flame_flutter3d.dart';
@@ -125,6 +126,52 @@ final class ArcadeGame extends TransparentFlameGame
       actions: ActionMap(actions: ActionSet.common, buttons: bindings),
       inputState: inputState,
     );
+  }
+
+  /// The simulation a recorded run of the yard names, so a build that plays
+  /// the yard differently refuses the tape rather than replaying it wrong.
+  static const SimulationVersion simulation = SimulationVersion(
+    genre: 'arcade',
+  );
+
+  /// The loop over [inputState], the state the ship and the bots read.
+  ///
+  /// **The input a step reads is the loop's**, so the loop's recorders tape
+  /// what the yard was flown with and a playback writes into what the yard
+  /// reads. Over an input state of its own, as the mixin makes it by
+  /// default, a recorded run held nothing but silence.
+  @override
+  EngineLoop createEngineLoop() => EngineLoop(
+    input: inputState,
+    timing: const WorldTiming(),
+    catchUp: const CatchUp.announce(),
+  );
+
+  /// Everything a step of the yard decides, as a value: the level and its
+  /// tally, the ship, the bots still flying, and the meteors' world whole.
+  /// What a recorded run's checkpoints are digests of, and its start.
+  Snapshot runState() {
+    final shower = meteors;
+    List<double> vector(Vector3 v) => <double>[v.x, v.y, v.z];
+    return Snapshot(<String, Object?>{
+      'level': levelIndex,
+      'hits': hits,
+      'rammed': rammed,
+      'elapsed': elapsed,
+      'nextLevelIn': _nextLevelIn,
+      if (spawned) ...<String, Object?>{
+        'ship': <String, Object?>{
+          'at': vector(_shipBody.position),
+          'velocity': vector(_shipBody.velocity),
+          'flashing': ship.isFlashing,
+        },
+        'bots': <Object?>[
+          for (final bot in bots)
+            if (bot.actor.body case final body?) vector(body.position),
+        ],
+      },
+      if (shower != null) 'meteors': base64Encode(shower.world.snapshot()),
+    });
   }
 
   /// The core's world, let go with the game rather than whenever the

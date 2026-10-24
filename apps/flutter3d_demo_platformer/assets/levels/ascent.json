@@ -638,7 +638,12 @@
       "type": "hazard",
       "name": "the first drop",
       "at": [0.0, -4.0, 27.0],
-      "props": {"size": [122.0, 6.0, 4.0], "instant": true},
+      "props": {
+        "size": [122.0, 6.0, 4.0],
+        "instant": true,
+        "liquid": "water",
+        "surface": -1.05
+      },
       "id": "77f882bb"
     },
     {
@@ -758,7 +763,14 @@
       "type": "hazard",
       "name": "the gulf",
       "at": [0.0, -4.0, 62.0],
-      "props": {"size": [122.0, 6.0, 12.0], "instant": true},
+      "props": {
+        "size": [122.0, 6.0, 12.0],
+        "instant": true,
+        "liquid": "water",
+        "surface": -1.05,
+        "pours": [{"at": [-45.0, 55.3], "rate": 0.2, "culvert": 0.3, "width": 1.0}],
+        "afloat": [{"at": [-40.0, 62.0], "raft": true}, {"at": [22.0, 61.0]}]
+      },
       "id": "7d144adc"
     },
     {
@@ -1206,7 +1218,13 @@
       "type": "hazard",
       "name": "the crevasse",
       "at": [0.0, -4.0, 137.0],
-      "props": {"size": [122.0, 6.0, 18.0], "instant": true},
+      "props": {
+        "size": [122.0, 6.0, 18.0],
+        "instant": true,
+        "liquid": "water",
+        "surface": -1.05,
+        "afloat": [{"at": [-6.0, 140.0]}]
+      },
       "id": "b1d255ca"
     },
     {

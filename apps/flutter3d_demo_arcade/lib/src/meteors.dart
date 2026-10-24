@@ -231,6 +231,17 @@ final class MeteorShower {
     _elements?.update(dt, eye: Vector3.zero());
   }
 
+  /// How hot a stone comes down, K: as hot as its skin melts, the
+  /// catalogue's basalt's melting point. A stone falling fast enough to glow
+  /// is ablating, its surface molten as it lands; a stony meteorite's
+  /// silicate is basaltic.
+  static final double landingTemperature =
+      Materials.basalt.thermal!.meltingPoint!.value;
+
+  /// The stones in the air and the fragments on the floor, the yard keeps
+  /// sixteen of the latter at most.
+  Iterable<NativeBody> get stones => _rocks.map((r) => r.body);
+
   /// A weathered stone's emissivity: the core's stone's.
   static const double _stoneEmissivity = 0.93;
 
@@ -328,9 +339,9 @@ final class MeteorShower {
     world
       ..setShape(body, NativeShape.sphere(radius))
       ..setMaterial(body, NativeMaterial.stone())
-      // The game's stones come down red-hot: where they start, not a
-      // law. What they light, they light by touching it.
-      ..setTemperature(body, 1400.0)
+      // Its skin melted on the way down, so it starts where the skin sets.
+      // What it lights, it lights by touching it.
+      ..setTemperature(body, landingTemperature)
       ..setVelocity(body, velocity);
     final node = MeshNode(
       _rockMesh,

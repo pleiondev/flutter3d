@@ -23,11 +23,11 @@ extension RiverGameStaging on RiverGame {
     );
     scene.add(_shots);
     blasts = Particles3dComponent(
-      system: ParticleSystem(capacity: 512),
+      system: ParticleSystem(capacity: 512)..world = worldProperties,
       plane: RiverGame.river,
     );
     soot = Particles3dComponent(
-      system: ParticleSystem(capacity: 128),
+      system: ParticleSystem(capacity: 128)..world = worldProperties,
       plane: RiverGame.river,
     );
     addAll(<Component>[blasts, soot]);
@@ -100,7 +100,7 @@ extension RiverGameStaging on RiverGame {
   /// if every level before it had been flown: for looking at a later level
   /// without playing up to it.
   void startOnLevel(int index) {
-    run = RunState()..checkpoint = firstSectionOf(index);
+    run = RiverRun()..checkpoint = firstSectionOf(index);
     if (built) _restart();
   }
 

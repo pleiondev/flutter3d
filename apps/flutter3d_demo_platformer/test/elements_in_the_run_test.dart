@@ -10,8 +10,8 @@
 ///
 /// The level here is a piece of the Cisterns cut out to measure in: the
 /// deep's own pit, made a place to walk through rather than a death, and the
-/// floor the first two braziers stand on. Named `Cisterns`, so it is dressed
-/// as the Cisterns are.
+/// floor the first two braziers stand on, dressed as the Cisterns dress
+/// them: the deep's water and rafts on its hazard, and the braziers.
 library;
 
 import 'dart:math' as math;
@@ -59,7 +59,38 @@ Level _measuringPiece() => Level.fromJson(<String, Object?>{
       'at': <double>[0.0, -2.0, 96.0],
       'size': <double>[40.0, 4.0, 32.0],
       'damage': 0.0,
+      // The deep's water and its three rafts, as the Cisterns say them.
+      'liquid': 'water',
+      'surface': -0.45,
+      'afloat': <Object?>[
+        <String, Object?>{
+          'at': <double>[-16.0, 88.0],
+          'raft': true,
+        },
+        <String, Object?>{
+          'at': <double>[-15.5, 104.0],
+          'raft': true,
+        },
+        <String, Object?>{
+          'at': <double>[11.8, 100.0],
+          'raft': true,
+        },
+      ],
     },
+  ],
+  // The Cisterns' braziers.
+  'braziers': <Object?>[
+    for (final (x, y, z) in <(double, double, double)>[
+      (-17.5, 0.0, -12.0),
+      (17.5, 0.0, -12.0),
+      (-17.5, 0.0, 28.0),
+      (17.5, 0.0, 28.0),
+      (-17.5, 4.0, 168.0),
+      (17.5, 4.0, 168.0),
+    ])
+      <String, Object?>{
+        'at': <double>[x, y, z],
+      },
   ],
 });
 
@@ -381,5 +412,27 @@ void main() {
     expect(stopped, greaterThan(0), reason: 'the slab stops a flame');
     expect(standing, greaterThan(whole));
     expect(RunElements.fluxOnto(staged.runner, world), closeTo(standing, 1e-6));
+  });
+
+  test('the run publishes its world once a step, and a copy of it is the '
+      'world', () {
+    // What `LevelElements` draws from instead of the run's world itself.
+    //
+    // Mutation: take a fresh snapshot each time `published` is asked, or
+    // keep the last one past a step.
+    final (:staged, input: _) = _stage(at: Vector3(0.0, 0.0, -10.0));
+    final run = staged.elements!;
+    staged.step(_dt);
+    final first = run.published;
+
+    expect(run.published, same(first), reason: 'one picture between steps');
+    final copy = NativeWorld();
+    addTearDown(copy.dispose);
+    copy.restore(first);
+    expect(copy.snapshot(), run.world.snapshot());
+
+    staged.step(_dt);
+    expect(run.published, isNot(same(first)), reason: 'a step publishes anew');
+    expect(run.published, run.world.snapshot());
   });
 }
