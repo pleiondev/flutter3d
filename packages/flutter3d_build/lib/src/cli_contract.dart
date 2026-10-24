@@ -92,6 +92,9 @@ const Map<String, String> cliJsonBodies = <String, String>{
       'to? (diff), added?, removed?, moved?: [{node, from, to}], changed?: '
       '[{node, fields}], anchorsAdded?, anchorsRemoved?, offAdded?, '
       'offRemoved?, offWhenChanged?}',
+  'render':
+      '{output, models: [{input, outcome, error?, written, warnings, '
+      'milliseconds?}]}',
 };
 
 /// The subcommands, in the order `flutter3d help` lists them.
@@ -106,6 +109,7 @@ const List<String> cliCommands = <String>[
   'lightmap',
   'visibility',
   'pipeline',
+  'render',
   'decode-worker',
   'doctor',
   'help',
@@ -212,6 +216,17 @@ const Map<String, CliOptionSet> cliOptions = <String, CliOptionSet>{
   'pipeline': CliOptionSet(
     flags: <String>{'--json'},
     valued: <String>{'--backend', '--tier', '--view', '--eye', '--format'},
+  'render': CliOptionSet(
+    flags: <String>{'--turntable', '--frames', '--shadows', '--json'},
+    valued: <String>{
+      '-o',
+      '--output',
+      '--size',
+      '--yaw',
+      '--pitch',
+      '--frame-ms',
+      '--background',
+    },
   ),
   'decode-worker': CliOptionSet(),
   'doctor': CliOptionSet(flags: <String>{'--json'}),
@@ -245,6 +260,7 @@ Commands:
             Bake which cells of a level see which, beside it.
   pipeline  Check a pipeline document against each backend, compare two,
             or draw one (check, diff, graph).
+  render    A model's thumbnail and turntable, drawn with no GPU.
   decode-worker
             Compile the browser's decode worker for a web build.
   doctor    Check the SDKs and the optional tools.
@@ -454,6 +470,33 @@ diff and graph read the conditions only when one of --backend, --tier,
 
 Exit codes: 0 done (check: every backend runs every pass); 1 a file could
 not be read or applied; 2 usage; 3 check found a pass a backend cannot run.
+/// What `flutter3d help render` prints.
+const String renderUsage = '''
+Usage: flutter3d render <model...> [-o <dir>] [options]
+
+Draws each model on the software rasteriser, with no GPU, lit as a studio
+lights a product, over a transparent background: <name>.png, a still from
+three-quarters above, and with --turntable <name>.turntable.png, one
+animated PNG of the model turning once round, which a browser plays in an
+<img>. The same model gives the same bytes on every machine, so a
+catalogue can be rebuilt in CI and compared. A model is a glTF, GLB, OBJ,
+STL or PLY file, or a directory of them.
+
+  -o, --output <dir>      Where to write (default: the current directory).
+  --size <n>|<w>x<h>      Pixels; default 512, at most 4096 a side.
+  --yaw <degrees>         Round from the front, towards the model's right;
+                          default 45. Where a turntable starts.
+  --pitch <degrees>       Up from level; default 30.
+  --turntable[=<frames>]  Also write the turn, 36 frames unless given.
+  --frames                With --turntable, also write each frame as
+                          <name>_000.png and on.
+  --frame-ms <ms>         How long each frame of the turn shows; default 83.
+  --background <colour>   #rrggbb, or transparent (the default).
+  --shadows               The key light casts a shadow.
+  --json                  Print the report as JSON (format f3d.cli).
+
+Exit codes: 0 every model drawn; 1 a model could not be read or drawn;
+2 usage.
 ''';
 
 /// What `flutter3d help decode-worker` prints.
@@ -567,6 +610,7 @@ String cliSurface() {
     'lightmap': lightmapUsage,
     'visibility': visibilityUsage,
     'pipeline': pipelineUsage,
+    'render': renderUsage,
     'decode-worker': decodeWorkerUsage,
     'doctor': doctorUsage,
     'help': helpUsage,

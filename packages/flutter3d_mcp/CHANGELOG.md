@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **`render_parity` holds the game's frame against the software
+  reference.** The editor asks a running game's
+  `ext.flutter3d.render.parity` and answers how many pixels differ and by
+  how much, what the software frame could not copy, and a picture of
+  where the two part; with `path` it writes the bug-report bundle (both
+  frames, the difference and, with `capture`, the frame pass by pass).
+  It joins the tools of schema 1.4.0.
 - **An agent reads what happened to the document.** `editor.events`
   answers, after a cursor as `play.events` does, the events the editor's
   plugins hear: the selection changing, the document opened, about to be

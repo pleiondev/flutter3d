@@ -16,6 +16,15 @@
   as it arrived with a line saying why, as `etc2` does. A build hook still
   picks ETC2 for a phone on its own; ASTC is the choice of a project that
   knows its devices sample it.
+- **`flutter3d render` draws a model's thumbnail and turntable with no
+  GPU.** Each glTF, GLB, OBJ, STL or PLY named, or found under a named
+  directory, becomes `<name>.png`, and with `--turntable` also
+  `<name>.turntable.png`, one looping animated PNG, on the software
+  rasteriser: the same bytes on every machine, so a product catalogue is
+  rebuilt in CI and compared. `--size`, `--yaw`, `--pitch`,
+  `--background`, `--shadows`, `--frames` (each frame as its own PNG) and
+  `--json` (`{output, models}`); a model that cannot be read fails alone
+  and the run exits 1.
 - **`doctor` and `plugin.report` show a plugin's manifest.** Its backends
   by `BackendId`, the native APIs it names, what it requires of the
   device, its dependencies, optional ones and conflicts, and each

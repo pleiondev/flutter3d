@@ -33,6 +33,7 @@ void main() {
     'lightmap': () => <String>['lightmap', missing('a.json')],
     'visibility': () => <String>['visibility', missing('a.json')],
     'pipeline': () => <String>['pipeline', 'check', missing('a.pipeline.json')],
+    'render': () => <String>['render', missing('a.glb'), '-o', scratch.path],
     'decode-worker': null,
     'doctor': null,
     'help': null,

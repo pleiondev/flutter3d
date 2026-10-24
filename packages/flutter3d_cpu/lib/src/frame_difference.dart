@@ -97,3 +97,44 @@ int differingPixels(
   int channel = 8,
   bool alpha = false,
 }) => compareFrames(a, b, channel: channel, alpha: alpha).differing;
+
+/// Where [a] and [b] — two RGBA frames of the same size — disagree, as an
+/// RGBA picture of that size: a pixel past [channel] in red, as bright as
+/// its largest channel distance, at least half; every other pixel a quarter
+/// of [a]'s own brightness in grey, so the picture still shows what it is a
+/// difference of. Opaque throughout.
+///
+/// **The picture a parity report attaches**, because a number says how much
+/// two backends disagree and only a picture says where: a red outline is
+/// multisampling on a silhouette, a red patch is a shader. [channel] and
+/// [alpha] mean what they mean to [compareFrames], so the red pixels are
+/// exactly the ones it counts as differing.
+Uint8List differenceImage(
+  Uint8List a,
+  Uint8List b, {
+  int channel = 8,
+  bool alpha = false,
+}) {
+  if (a.length != b.length) {
+    throw ArgumentError(
+      'the two frames are different sizes: ${a.length} and ${b.length} bytes',
+    );
+  }
+  final channels = alpha ? 4 : 3;
+  final out = Uint8List(a.length);
+  for (var i = 0; i < a.length; i += 4) {
+    var d = 0;
+    for (var c = 0; c < channels; c++) {
+      final delta = (a[i + c] - b[i + c]).abs();
+      if (delta > d) d = delta;
+    }
+    if (d > channel) {
+      out[i] = 128 + d * 127 ~/ 255;
+    } else {
+      final grey = (a[i] * 54 + a[i + 1] * 183 + a[i + 2] * 19) >> 10;
+      out[i] = out[i + 1] = out[i + 2] = grey;
+    }
+    out[i + 3] = 255;
+  }
+  return out;
+}

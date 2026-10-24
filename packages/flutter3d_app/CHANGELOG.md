@@ -30,6 +30,15 @@
   a second, in whole refreshes, while Low Power Mode is on; the lower of it
   and `frameRateCap` wins. Off by default: a view that names no low-power
   cap never reads the device.
+- **A frame is checked against the software reference.**
+  `probeParity(renderer, ParityFrame(...))` draws the game's frame on its
+  own renderer and again on the software rasteriser, from the same scene
+  (its meshes and textures copied for the one render and pointed back
+  after), and answers a `ParityReport`: both frames, a picture of where
+  they part, the count, what could not be copied, and with `capture: true`
+  the frame pass by pass. `toJson` is the bundle a bug report attaches
+  (`f3d.parityReport`). `registerRenderExtensions(parityFrame:)` puts it
+  on the VM service as `ext.flutter3d.render.parity`.
 - **A `Model3D` animates without the game layer.** `time:` is a playhead
   a scrubber sets by rebuilding. `animationGraph:` plays the state
   machine the file keeps (or `animationMachine:` one given), with its

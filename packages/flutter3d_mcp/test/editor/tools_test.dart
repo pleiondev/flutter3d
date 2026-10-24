@@ -69,6 +69,7 @@ void main() {
       'render.graph',
       'render_debug_views',
       'render_capture_save',
+      'render_parity',
       'capture_open',
       'capture_draw',
       'setBehaviour',

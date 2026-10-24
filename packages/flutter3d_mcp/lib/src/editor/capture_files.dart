@@ -145,3 +145,28 @@ String saveCaptureFile(String path, Map<String, Object?> capture) {
   file.writeAsStringSync(text);
   return '${(text.length / 1024).toStringAsFixed(1)} KiB';
 }
+
+/// What `render_parity` says about a game's `parity` answer — `B2`: the
+/// numbers of `ParityReport.summary`, without the pictures, and the
+/// picture of where the two frames part as the PNG an agent sees. With
+/// [path], the whole bundle is written there first, for a bug report.
+/// Null when [answer] holds no bundle.
+({String says, Uint8List? png})? parityAnswer(
+  Map<String, Object?> answer, {
+  String? path,
+}) {
+  final bundle = answer['bundle'];
+  if (bundle is! Map<String, Object?>) return null;
+  final saved = path == null ? null : saveCaptureFile(path, bundle);
+  final summary = <String, Object?>{
+    for (final MapEntry(:key, :value) in bundle.entries)
+      if (!const <String>{'gpu', 'cpu', 'difference', 'capture'}.contains(key))
+        key: value,
+    'written': ?(saved == null ? null : '$path, $saved'),
+  };
+  final difference = bundle['difference'];
+  return (
+    says: const JsonEncoder.withIndent('  ').convert(summary),
+    png: difference is String ? base64Decode(difference) : null,
+  );
+}

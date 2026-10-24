@@ -38,6 +38,7 @@ void main() {
       'pipeline',
       'plugin_mcp',
       'plugins',
+      'render',
       'shaders',
       'visibility',
     ]);

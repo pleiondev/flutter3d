@@ -101,4 +101,34 @@ void main() {
       );
     },
   );
+
+  test('the difference picture is red exactly where the count differs', () {
+    // Mutation: mark a pixel at the threshold, or leave a differing one
+    // grey, and the picture and the count disagree about the same frames.
+    final a = Uint8List.fromList(<int>[
+      100, 100, 100, 255, //
+      100, 100, 100, 255,
+      100, 100, 100, 255,
+    ]);
+    final b = Uint8List.fromList(<int>[
+      100, 100, 100, 255, //
+      108, 100, 100, 255,
+      100, 100, 255, 255,
+    ]);
+    final picture = differenceImage(a, b);
+    bool red(int pixel) =>
+        picture[pixel * 4] >= 128 &&
+        picture[pixel * 4 + 1] == 0 &&
+        picture[pixel * 4 + 2] == 0;
+    expect(<bool>[red(0), red(1), red(2)], <bool>[false, false, true]);
+    expect(compareFrames(a, b).differing, 1);
+    expect(picture[2 * 4], 128 + 155 * 127 ~/ 255, reason: 'as bright as d');
+    expect(picture[0], picture[1], reason: 'agreement is grey');
+    expect(picture[0], lessThan(100 ~/ 2), reason: 'and dimmed');
+    expect(<int>[for (var p = 0; p < 3; p++) picture[p * 4 + 3]], <int>[
+      255,
+      255,
+      255,
+    ]);
+  });
 }
