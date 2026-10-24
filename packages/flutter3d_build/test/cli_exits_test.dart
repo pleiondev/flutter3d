@@ -32,6 +32,7 @@ void main() {
     'lights': () => <String>['lights', '--optimize', missing('a.json')],
     'lightmap': () => <String>['lightmap', missing('a.json')],
     'visibility': () => <String>['visibility', missing('a.json')],
+    'pipeline': () => <String>['pipeline', 'check', missing('a.pipeline.json')],
     'decode-worker': null,
     'doctor': null,
     'help': null,

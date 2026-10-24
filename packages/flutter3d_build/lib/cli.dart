@@ -24,4 +24,5 @@ export 'src/convert/external.dart'
         usdcat;
 export 'src/convert/report.dart';
 export 'src/doctor.dart';
+export 'src/pipeline_command.dart';
 export 'src/project_template.dart';

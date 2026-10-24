@@ -86,6 +86,12 @@ const Map<String, String> cliJsonBodies = <String, String>{
       'class}], warnings}',
   'shaders':
       '{ran, written, bytes, full, needs, stages, totalStages, materials}',
+  'pipeline':
+      '{verb, file? (check), backends? (check): [{backend, id, tier, off, '
+      'nodes, runs, cannotRun: [{pass, reason}], error?}], from? (diff), '
+      'to? (diff), added?, removed?, moved?: [{node, from, to}], changed?: '
+      '[{node, fields}], anchorsAdded?, anchorsRemoved?, offAdded?, '
+      'offRemoved?, offWhenChanged?}',
 };
 
 /// The subcommands, in the order `flutter3d help` lists them.
@@ -99,6 +105,7 @@ const List<String> cliCommands = <String>[
   'lights',
   'lightmap',
   'visibility',
+  'pipeline',
   'decode-worker',
   'doctor',
   'help',
@@ -202,6 +209,10 @@ const Map<String, CliOptionSet> cliOptions = <String, CliOptionSet>{
     valued: <String>{'--density', '--bounces', '--samples'},
   ),
   'visibility': CliOptionSet(valued: <String>{'--cell'}),
+  'pipeline': CliOptionSet(
+    flags: <String>{'--json'},
+    valued: <String>{'--backend', '--tier', '--view', '--eye', '--format'},
+  ),
   'decode-worker': CliOptionSet(),
   'doctor': CliOptionSet(flags: <String>{'--json'}),
   'help': CliOptionSet(flags: <String>{'--surface'}),
@@ -232,6 +243,8 @@ Commands:
   lightmap  Bake the light a level's walls throw on each other, beside it.
   visibility
             Bake which cells of a level see which, beside it.
+  pipeline  Check a pipeline document against each backend, compare two,
+            or draw one (check, diff, graph).
   decode-worker
             Compile the browser's decode worker for a web build.
   doctor    Check the SDKs and the optional tools.
@@ -408,6 +421,40 @@ bake is a level nobody re-baked.
 Exit codes: 0 every level baked; 1 one could not be read; 2 usage.
 ''';
 
+/// What `flutter3d help pipeline` prints.
+const String pipelineUsage = '''
+usage: dart run flutter3d_build:pipeline check <file.pipeline.json>
+           [--backend <name>]... [--tier <n>] [--view <tag>]... [--eye <eye>]
+           [--json]
+       dart run flutter3d_build:pipeline diff <a.pipeline.json> [<b>] [--json]
+       dart run flutter3d_build:pipeline graph <file.pipeline.json>
+           [--format dot|mermaid]
+
+check applies an f3d.pipeline document to each backend's frame, its when:
+conditions read for that backend, and names the passes the backend cannot
+run. No GPU: each backend is a profile of what it reports at least, on the
+software rasteriser; a plugin's node is checked by what it declares.
+diff names what the second pipeline changes from the first (from the
+standard pipeline, given one file). graph draws the frame, boxed by anchor,
+each node joined to what it reads from. "standard" in place of a file is
+the engine's own pipeline.
+
+  --backend <name>  cpu, impeller, impeller-gles, webgl or webgpu; check
+                    asks each by default; repeat for several
+  --tier <n>        the effect tier the conditions are read at, 0 to 3
+  --view <tag>      a tag of the view drawn through; repeat for several
+  --eye <eye>       left or right
+  --format <how>    dot (the default) or mermaid, for graph
+  --json            print the answer as JSON (format f3d.cli), for check
+                    and diff
+
+diff and graph read the conditions only when one of --backend, --tier,
+--view or --eye is given.
+
+Exit codes: 0 done (check: every backend runs every pass); 1 a file could
+not be read or applied; 2 usage; 3 check found a pass a backend cannot run.
+''';
+
 /// What `flutter3d help decode-worker` prints.
 const String decodeWorkerUsage = '''
 usage: dart run flutter3d_build:decode_worker [<output>]
@@ -518,6 +565,7 @@ String cliSurface() {
     'lights': lightsUsage,
     'lightmap': lightmapUsage,
     'visibility': visibilityUsage,
+    'pipeline': pipelineUsage,
     'decode-worker': decodeWorkerUsage,
     'doctor': doctorUsage,
     'help': helpUsage,
