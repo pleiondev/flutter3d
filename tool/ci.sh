@@ -581,6 +581,13 @@ step "test webgpu_spike (browser)" in_dir tool/webgpu_spike flutter test --platf
 # `--timeout 3x` scales the minute of dart_test.yaml for these two runs only.
 step "test flutter3d_physics (browser)" in_dir packages/flutter3d_physics dart test -p chrome --timeout 3x
 step "test flutter3d_sim (browser)" in_dir packages/flutter3d_sim dart test -p chrome --timeout 3x
+# **And once at -O4, which is what `flutter build web` compiles with.** The
+# runner's default is -O1, and dart2js at -O3 and above folded away the null
+# check on a genre's run: every genre installed before its level — every
+# game — was switched off in the shipped build while the line above passed.
+# The file holds the shape that was miscompiled; see its header.
+step "test flutter3d_sim (browser, -O4)" in_dir packages/flutter3d_sim \
+  dart test -p chrome --dart2js-args=-O4 test/genre_before_run_test.dart
 # The browser's model decoder in a Web Worker: compiled the way an
 # application compiles it and held to the in-place decode of the same bytes.
 # Its files are `@TestOn('browser')` under `test/web/`, so the core's VM run
