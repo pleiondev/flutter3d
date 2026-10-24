@@ -41,7 +41,7 @@ state in `loop.world` or adds a `SnapshotPart` for it, and the checks
 capture, restore and digest it through `EngineLoop.snapshots`, the same path
 a rollback and a replay take.
 
-The 8 plugin checks:
+The 9 plugin checks:
 
 - **plugin.manifest**: the id is well formed, the API version installs, every
   permission is one the engine knows, a budget reads, the manifest survives
@@ -73,6 +73,9 @@ The 8 plugin checks:
   registries, whether the plugin places nodes in the frame. One that does
   names `render.nodes` in its outcome's `requires`, and the render checks of
   `flutter3d_conformance_render` on `cpu` are then part of its badge.
+- **plugin.lifecycle**: thirty frames, the plugin switched off, then on
+  again, and no `PluginFaulted` naming it. A frame system or a node that
+  throws is quarantined and stops no loop, so no other check would see it.
 
 `checkPluginConformance` returns the same outcomes as a list, for a tool that
 reports rather than fails.

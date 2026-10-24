@@ -1,3 +1,9 @@
+## 1.0.0-rc.3
+
+- **An actor's markers are heard from its graph.** `ActorAnimations`
+  publishes `AnimationMarkerPassed` through `AnimationGraph.onMarker`, and
+  lets go when the actor is detached.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a save and a replay say what they found.**

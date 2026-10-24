@@ -1,3 +1,9 @@
+## 1.0.0-rc.3
+
+- **A canvas per placement.** `WebGlFramePresenter` copies the frame onto
+  a canvas of its own, so one device and one context show in any number
+  of widgets, and the picture is kept out of Flutter's focus traversal.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the canvas takes the frame's size.** It

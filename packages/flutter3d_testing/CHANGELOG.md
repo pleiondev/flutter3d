@@ -1,3 +1,8 @@
+## 1.0.0-rc.3
+
+- **`TestSystemSet` is exported** beside `PluginTestHost`, for a test
+  that reads the sets a plugin configured.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a game's edges come with their fakes.**

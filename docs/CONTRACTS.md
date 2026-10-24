@@ -239,6 +239,17 @@ and do not take a `WorldPosition`.
 - **How many steps a frame brings is the loop's `TimeSource`'s answer**:
   real time, real time scaled by a factor, a log's timestamps, or a manual
   clock moved by hand. It changes how often the world steps, never `dt`.
+- **`EngineLoop.timeScale` and the clock's own scale multiply.** A frame
+  runs `time`'s seconds × `timeScale`; `timeScale` and a `VirtualTime`
+  that is `time` are journalled (`LoopTimeScale`, `LoopVirtualTime`),
+  `TimeSource.scaled` is not; all of them pace the run and none changes
+  the step.
+- **Markers are pushed.** `AnimationPlayer.onMarker` and
+  `AnimationGraph.onMarker` tell each marker in clip order, once per pass
+  of the playhead, including a loop's wrap and both legs of a ping-pong.
+  A marker on a step's boundary belongs to the step that starts on it.
+  Seeking, playing a clip and restoring a graph pass none. During a
+  crossfade only the clip or state being entered is heard.
 - **State from outside enters as input, on a live step.**
   `InputState.feedExternal` puts an `ExternalStateInput` (a sensor's
   reading, a log's line, a headset's pose) on the next step's input and its
@@ -249,6 +260,10 @@ and do not take a `WorldPosition`.
   `feedExternal` from `EngineLoop.onStepInput`, which runs at the start of
   every live step and never during a replay, so each reading reaches the
   first live step after it arrived.
+- **A tape records the input its step reads.** A game built on
+  `HasFixedStep` that records runs overrides `createEngineLoop` to put the
+  loop over the input state its step reads; a tape over the mixin's
+  default input records nothing.
 
 ## Mass and force
 
@@ -265,6 +280,25 @@ their two restitutions, in the reference `Dynamics` and in the C core alike,
 unless the material catalogue holds a measured pair for their materials
 (`MaterialCatalog.contact`). A material's static and kinetic coefficients
 are both kept in its entry, and the kinetic one is the μ (`MechanicalProperties.friction`).
+
+**A pair combines friction and restitution by the `CombineRule` a side
+names**: one over none, the later in `CombineRule.values` of two. With none
+named it combines as above (the geometric mean of μ and the larger e
+between bodies, the body's own numbers against the level), so a world
+naming no rule keeps every digest. Rules are set-up state and are not
+saved.
+
+**`RigidBody.isKinematic` switches a body between pushed and driven.** Made
+kinematic it stops (both velocities zeroed, gathered pushes dropped);
+released, it keeps the velocity it was driven at. Both backends keep this
+rule, and a save carries the switch only while it is on.
+
+**A world's four queries take one `QueryFilter`** beside their own
+parameters and meet what both allow: masks together, neither ignored
+collider, both predicates. A ray, a sweep and a depenetration meet only
+what blocks and an overlap meets triggers too, unless the filter's
+`triggers` says otherwise. `JointPhysics.setMotor` refuses by default; a
+backend lists what it drives in `motorTypes`.
 
 ### World properties
 
@@ -350,6 +384,12 @@ list holds the same body without the envelope.
   a hex code or a texture marked sRGB is decoded with the exact sRGB transfer
   function (`LinearColor.fromSrgb`); the frame is encoded once, at the end.
   A parameter that takes sRGB values says `srgb` in its name.
+- **A colour slot (base colour, emissive) works in linear light**: it
+  decodes a texture from sRGB unless the texture's `TextureColorSpace` is
+  linear — recorded by its upload (`colorSpace:`) or
+  `TextureColorSpace.assign`, linear by itself for a KTX2 of floats and for
+  a format whose sampler decodes sRGB — and reads that one as it stands. A
+  texture nothing assigned is sRGB.
 - **Flutter's `Color` appears only in widgets.** `flutter3d` converts it with
   `color.toLinear()` and back with `linearColor.toColor()`.
 - **A colour in a signature is a `LinearColor`, not a vector.** A level's
@@ -1396,17 +1436,42 @@ what it shows, and what two of them may share.
   `LinearColor(0, 0, 0, 0)` and a translucent one gives its colour
   premultiplied. The alpha mode travels on the frame's `TextureDescriptor`
   beside its colour space, premultiplied by default; a capture is opaque
-  unless asked otherwise, and a minor adds the option.
+  unless asked otherwise (`capturePhoto(alpha: PhotoAlpha.keep)`, which
+  keeps the coverage premultiplied and writes a PNG of straight alpha).
 - **Two live views may borrow one `Renderer`, and one `Scene` may be drawn
   by two views**, each through its own camera and `CameraView`: the frame
   the renderer answers is the view's own until that view's next frame.
   Views of different sizes on one renderer make it resize its targets on
   every frame, so they are better given a renderer each over one device.
-  **On the web a device is one canvas, shown in one place**, and a second
-  live view on a device another live view shows is refused with a
-  `DeviceUnavailableException` that says so (the browser also caps how many
-  live contexts a page holds). A minor may add a scope that shares a
-  device, a renderer and assets across views.
+  **On the web each view shows its device's frame on a canvas of its
+  own** (WebGPU configures a context per canvas, WebGL2 copies the frame
+  onto the view's canvas), so one device shows in any number of views,
+  under the browser's cap on live contexts, and the picture never takes
+  the keyboard focus.
+- **Under a `Flutter3dScope`, every `Flutter3dView` whose `DeviceSettings`
+  name no device, renderer or registry borrows the scope's one device and
+  one renderer** and draws on its one ticker, held to the scope's
+  `frameRateCap`. Models read through the scope's `ModelAssetCache` are
+  read and uploaded once per source and disposed when evicted. When the
+  scope starts over on a device, every view under it starts again and
+  `onCreated` is called again.
+- **Asynchronous loads speak `AssetLoadState`.** A `ResourceCache` load
+  moves queued → loading → (decoded) → uploaded or failed, streamed on
+  `loadStates`; why a load failed is said once through the cache's
+  `IssueSink` and to whoever awaited it, never in the state.
+- **A hot swap keeps the last version that loaded.** Every file a swap
+  refuses (bundle, model, image, environment, material source, pipeline
+  document, level) keeps its previous version and is named with the
+  reason in `HotSwapReport.refused`; a level rebuilt by a swap keeps the
+  run's state through `EngineLoop.capture`/`restore`.
+- **A `Model3D` handed an `asset` never disposes it**, and an
+  `Anchored3D`'s position is a `WorldPosition`, narrowed to the scene's
+  float32 space only when drawn. Hover never reaches `onTap`: a pointer
+  hovering a `Mesh3D` or `Model3D` is told enter, move and exit per widget
+  through `onHover`, and a long press goes to `onLongPress`.
+- **A `Flutter3dView` with no `RuntimeShaders` among its registries builds
+  one for its device's backend**; one the application hands it is used
+  instead, and `Flutter3dEngine.runtimeShaders` is whichever is in use.
 - **Reduce motion is honoured by default.** While the platform asks for
   less motion (`MediaQuery.disableAnimations`) a `Model3D`'s clip holds
   where it is and a `Particles3D` emits nothing and holds what it has, as
@@ -1662,10 +1727,14 @@ engine's number and why.
 - **A system that throws.** A step-phase system that throws fails the step
   loudly: the exception leaves `EngineLoop.step`, and the step is not
   carried on as if nothing happened, because a step a replay cannot
-  reproduce is worse than one that stops. From rc.3 a frame-phase system
-  that throws is reported and quarantined: left out of every frame after
-  the first throw, with its plugin named, while the step goes on.
-  Switching plugins at a step boundary never loses the boundary to a
+  reproduce is worse than one that stops; its error reaches whoever ran
+  the step, after a `PluginFaulted` with `quarantined` false. A frame-phase
+  system that throws is quarantined: the engine's loop leaves it out of
+  every later frame, runs the rest of the frame, lists it in
+  `EngineLoop.quarantinedSystems` and publishes a `PluginFaulted` on the
+  frame channel. Re-adding the system, or switching its plugin off and on,
+  lets it run again. A run condition that throws counts as its system
+  throwing. Switching plugins at a step boundary never loses the boundary to a
   throw: an `uninstall` that throws switches its plugin off anyway (its
   registrations are withdrawn after `uninstall` returns or throws),
   `PluginStatus.reason` and `error` say what it threw, and the rest of the
@@ -1683,6 +1752,46 @@ engine's number and why.
   that draws tells its plugins the device's id as `PluginHost.backend` and
   installs a plugin whose `backends` leave that device out switched off,
   with the reason.
+- **A run condition** (`SystemSettings.runIf`, `SystemSetSettings.runIf`)
+  is asked each time its system is about to run. In a step phase it is
+  part of the simulation and reads no clock. A system held back keeps its
+  place in the order.
+- **A render node that throws is quarantined, and its first failure is
+  reported once**, through `RendererSteps.onFault`, as a `PluginFaulted`.
+  The engine's loop republishes every such report from a
+  `PluginFaultSource` among its registries on the frame channel.
+- **After a device loss, the renderer calls `RenderNode.restored` on every
+  node placed through `RendererSteps`**, in placement order, application
+  nodes first. It does so once `recoverFromLoss` has re-run the
+  `deviceResources` recipes, and when `Renderer.create(replacing:)` takes
+  the nodes over (`sameDevice` false on a new device). A node that throws
+  there is quarantined.
+- **A plugin manifest reads `optionalDependsOn`** (installed first when
+  present; a missing or switched-off one leaves the plugin installed and
+  strands nothing), **`conflicts`** (the plugin that names the conflict is
+  left switched off, `PluginStatus.refusedBy` `conflicts`, whichever came
+  first; enabling into a conflict throws naming the key), **`requires`**
+  (device features by `DeviceFeature.name` and limits as `name>=n`, held
+  to the `PluginDevice` the host hands the manager; without one nothing is
+  checked), **`permissionReasons`** (one sentence per permission the
+  plugin asks for, shown wherever the permission is, a reason for an
+  unasked permission refused) and **`nativeApis`** (the API under a
+  backend, lower case, beside `backends`, never new backend names).
+  `PluginManifest.reservedKeys` is empty at 1.0.0-rc.3; a key added later
+  is reserved first and read only by the version that gives it meaning.
+  `<package>.conformance.json` carries the manifest the checks were judged
+  on under `manifest` (optional in version 1); `doctor` and
+  `plugin.report` show it, and `doctor` reports a plugin whose `conflicts`
+  names another installed plugin as a problem.
+- **An editor says what happens to its document through
+  `EditorEventRegistry`.** Selection changed, document opened, about to be
+  saved, saved and closed, play started and stopped, undo and redo, each
+  an `EditorEvent` named by a stable word and heard through a
+  `Registration` scoped to the plugin; listeners hear in install order,
+  the application's first, and one that throws is reported and costs no
+  other listener its event. `document.saving` comes before the document
+  is written and only for a save the editor will make. The MCP editor
+  server answers the same events to an agent through `editor.events`.
 
 ### Implemented by the engine only
 
@@ -1698,7 +1807,7 @@ abstract method is one its override must add.
   `SystemSettings`; `addPhase` and `addAssimilation` by named parameters),
   `EventRegistry`, `ComponentRegistry`, `SnapshotRegistry`,
   `DataSectionRegistry`, `SceneBindingRegistry`, `EditorHintRegistry`,
-  `PluginHost`, `PluginScope`, `SimWorld`, `SimCommands`, `SimQuery`,
+  `EditorEventRegistry`, `PluginHost`, `PluginScope`, `SimWorld`, `SimCommands`, `SimQuery`,
   `LoopContext`, `AssimilationContext`, `RenderProgramFrame`,
   `EventDigestSink`.
 - `flutter3d_fields`: `FieldRegistry`, `SubsystemRegistry`.
@@ -1709,9 +1818,10 @@ abstract method is one its override must add.
 The contexts in this list (`LoopContext`, `AssimilationContext`,
 `RenderProgramFrame`) only gain members; the engine makes them and hands
 them to a system, which never implements one. `addSystem` is the call
-rc.3 grows (`runIf`, `inSet`): it takes `SystemSettings` from rc.2 on, a
+rc.3 grew (`runIf`, `inSet`): it takes `SystemSettings` from rc.2 on, a
 `final` class with a `const` constructor (`after`, `before`, `reads`,
-`writes`), so that growth is a field and breaks nobody.
+`writes`, `runIf`, `inSet`), so that growth is a field and breaks nobody;
+`configureSet` takes a `SystemSetSettings` of its own from the start.
 
 ## Where the surface grows in 1.x
 
@@ -1755,10 +1865,11 @@ the surface buffer's depth say theirs in the sections above.
   1.0 reader already refuses by name.
 - **Readback.** `readbackFormats` are the formats every device reads
   back, unchanged in 1.x, and `GraphicsDevice.readback` answers RGBA8 for
-  all of them. Other formats arrive as a new member with a refusing
-  default (a readback by level, taking a `TextureCopyLocation` and an
-  extent), gated by `DeviceFeature.floatReadback` and `depthReadback`,
-  both reserved since 1.0.0-rc.2.
+  all of them. `readbackLevel`, taking a `TextureCopyLocation` and an
+  extent, answers the texture's own texels for `readbackFormats` on every
+  device; float and depth formats are refused by
+  `DeviceFeature.floatReadback` and `depthReadback`, both reserved since
+  1.0.0-rc.2, until a device lists them.
 
 ## A bridge to a package at 0.x
 

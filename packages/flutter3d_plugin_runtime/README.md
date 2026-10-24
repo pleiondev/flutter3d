@@ -136,12 +136,15 @@ in the plugin's namespace (`acme__Pulse`); one the build did not write is
 off with the reason. Off is not an error: the reason is in
 `RuntimeShaders.statuses`, and the rest of the plugin installs.
 
-**In an application, the run-time shaders are the application's to hand
-over in 1.0.0-rc.2.** `Flutter3dView` builds none of its own yet (a later
-release will), and a data plugin's materials and render steps install only
-where the loop names a backend, which the view does from a `RuntimeShaders`
-in `PluginSettings.registries`. The registry needs the device and the
-renderer, so the application opens both and lends them to the view:
+**In an application, `Flutter3dView` builds the run-time shaders itself**
+from the device it opened, so a data plugin in `PluginSettings.plugins`
+draws with no more code: the software rasteriser needs nothing more,
+WebGL2 reads the engine's GLSL headers from `runtimeShaderHeadersAsset`,
+WebGPU in a browser splices into the engine's compiled stage, and Impeller
+finds the stage the build hook compiled. A `RuntimeShaders` in
+`PluginSettings.registries` is used instead, for an engine wired by hand.
+That registry needs the device and the renderer, so the application opens
+both and lends them to the view:
 
 ```dart
 final plugin = await loader.load(text, mySource);

@@ -6,10 +6,10 @@
   parameters, a query meeting what both allow. Each query's default for
   triggers is in its doc: a ray, a sweep and a depenetration meet only what
   blocks, an overlap meets triggers too.
-- **A body is frozen kinematic and let go.** `RigidBody.kinematic` is a
-  setter and a constructor parameter. Made kinematic a body stops and drops
-  the push it had gathered; released, it keeps the velocity it was driven
-  at. The save writes `kinematic` only while it is on, so every save and
+- **A body is frozen kinematic and let go.** `RigidBody.isKinematic` is a
+  setter, and `kinematic:` a constructor parameter. Made kinematic a body
+  stops and drops the push it had gathered; released, it keeps the velocity
+  it was driven at. The save writes `kinematic` only while it is on, so every save and
   digest of a body that never switched is what it was.
 - **A body names how its contacts combine.** `CombineRule` (the geometric
   mean, the average, the smaller, the product, the larger) as
@@ -20,6 +20,9 @@
   `JointPhysics.motorTypes` and `JointPhysics.setMotor`, which refuses by
   default. `JointMotor` lives here now, so the one a game builds goes to any
   backend; `flutter3d_physics_native` still exports it.
+- **Breaking: `RigidBody.inverseMass` is a getter.** It was a final field
+  of the same type and answers 0 while the body is kinematic; every read
+  compiles as it did.
 
 ## 1.0.0-rc.2
 

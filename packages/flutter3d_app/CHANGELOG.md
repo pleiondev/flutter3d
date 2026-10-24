@@ -1,3 +1,59 @@
+## 1.0.0-rc.3
+
+- **A `Model3D` animates without the game layer.** `time:` is a playhead
+  a scrubber sets by rebuilding. `animationGraph:` plays the state
+  machine the file keeps (or `animationMachine:` one given), with its
+  parameters on a `Model3DController`. `onMarker:` hears a footstep.
+  `rootMotion:` lets a walk move the model or hands its travel to a
+  callback.
+- **`Light3D.area`, and every light's own shadow** (`shadow:`).
+- **A model widget says how far its load has come.**
+  `Model3D(onLoadState:)`: loading, decoded, uploaded or failed, beside
+  `onProgress`'s bytes.
+- **Hot swap reaches sources, pipelines and levels, and runs on a file
+  change.** `HotSwap.watch` (with `fileChanges` on a desktop) swaps once a
+  burst of changes settles; an edited `.f3dmat` is compiled at run time
+  where the backend compiles (`loadMaterial(readSource:)`), refused with
+  the reason on Impeller; `loadPipeline` swaps an `f3d.pipeline`
+  document, keeping the old one when the new will not apply;
+  `registerLevel` rebuilds a level with the loop's state kept by its
+  snapshot. The report lists `compiled`, `pipelines` and `levels`, names
+  every refusal, and `lastReport` (`ext.flutter3d.assets.swap` with
+  `last=true`) keeps it for a tool.
+- **A data plugin draws under a bare `Flutter3dView`.** With no
+  `RuntimeShaders` among `PluginSettings.registries`, the view builds one
+  for the device it opened. The software rasteriser needs nothing more.
+  WebGL2 reads the engine's GLSL headers from `runtimeShaderHeadersAsset`.
+  WebGPU in a browser splices into the engine's compiled stage. Impeller
+  finds the stage the build hook compiled. Each is read through
+  `readBundle`. An application's own still wins, and
+  `Flutter3dEngine.runtimeShaders` says which is in use and why a
+  material is off.
+- **A product viewer is written as widgets.** `OrbitCamera3D(controller:)`
+  takes an `OrbitCamera3DController` that frames a model, flies to a
+  part, resets, pans and idles on a turntable that a drag stops, and
+  `OrbitCamera3D` gains pitch and yaw limits. `Model3D` takes `asset:`,
+  `variant:`, `parts:` (`Part3D`), `morphs:` and `shareMaterials:`.
+  `onHover` and `onLongPress` join `onTap`, and `Scene3D(gestures:)` lets
+  a part claim a drag.
+- **A label follows a node.** `Anchored3D` pins a Flutter widget over a
+  point of the scene, hidden behind walls, optionally clamped, with a
+  leader line.
+- **A screen reader walks the scene.** `Scene3D(semantics: true)`
+  announces each widget's `semanticsLabel` where it stands, refreshed as
+  the camera moves.
+- **A page of cards draws on one device.** `Flutter3dScope` holds one
+  device, one renderer, a `ModelAssetCache` and one ticker with a shared
+  cap; a `Flutter3dView` under it with default device settings borrows
+  them, so twelve product cards are one device and one decoded model.
+- **A bare view hears a tap.** `Flutter3dView(onTap:)` and
+  `Flutter3dEngine.hitTest` cast into the scene a view built in
+  `onCreated` holds.
+- **A still can be a cut-out.** `savePhoto` and `capturePhotoImage` take
+  `alpha: PhotoAlpha.keep`; the PNG keeps the transparent background.
+- **One device shows in many views on the web.** The second live view on
+  a device is no longer refused.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a view says when it draws and what it

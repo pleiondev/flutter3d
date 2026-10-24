@@ -1,3 +1,9 @@
+## 1.0.0-rc.3
+
+- **The hot reload says what the game's assets refused.** After a reload
+  that went in, each file the game's swap refused is printed with the
+  reason and counted in the answer.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the Play panel can be tested.**

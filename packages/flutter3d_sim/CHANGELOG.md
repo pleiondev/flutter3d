@@ -1,3 +1,23 @@
+## 1.0.0-rc.3
+
+- **Breaking: a frame-phase system that throws no longer throws out of
+  `EngineLoop.frame`.** It is quarantined, listed in
+  `EngineLoop.quarantinedSystems` and published as a `PluginFaulted`, as
+  rc.2's contract said it would be from rc.3. A step-phase system still
+  fails the step.
+- **Breaking: `EngineLoop.time` is a getter and a setter.** It was a field
+  of the same type; every read and write compiles as it did, and a
+  `VirtualTime` set there is journalled.
+- **Sets and conditions run.** `configureSet` and `setSettings`; a
+  system's `runIf` and its sets' conditions are asked before it runs, and
+  the unordered-pair check reads sets.
+- **Game time pauses, slows and survives a stall.** `VirtualTime` pauses,
+  runs at a relative `speed` and clamps a hitch to `maxStepSeconds` before the
+  speed; as `EngineLoop.time`, each change to its speed or pause is
+  journalled at its step (`LoopVirtualTime`) and a replay makes it there.
+  `timeScale` and a source's own scale multiply, and the docs now say so
+  and which is journalled.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a recorded run checks the simulation it is

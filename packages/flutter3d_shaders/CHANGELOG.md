@@ -1,3 +1,9 @@
+## 1.0.0-rc.3
+
+- **PointShadow gains `rows`**: each atlas row's own share of a tile,
+  bias, normal offset and radius. `FragInfo.emissive.w` carries the
+  colour slots' linear flags.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the kernel language is at version 2, with

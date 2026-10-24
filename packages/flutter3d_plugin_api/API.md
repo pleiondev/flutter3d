@@ -320,6 +320,7 @@ renderer's steps bring its light types; the decoders bring texture codecs).
 | `SceneBindingRegistry` | `flutter3d_plugin_api` (filled by `SceneBindings`, `flutter3d_core`) | `host.registry<SceneBindings>()` | Components drawn as scene nodes |
 | `RenderStepRegistry` | `flutter3d_plugin_api` (filled by `RendererSteps`, `flutter3d_core`) | `host.registry<RendererSteps>()` | Steps, nodes, compute steps, contributors, settings |
 | `EditorHintRegistry` | `flutter3d_plugin_api/editor.dart` (filled by `EditorHints`) | `host.registry<EditorHints>()` | Inspector hints for components, entity kinds, materials |
+| `EditorEventRegistry` | `flutter3d_plugin_api/editor.dart` (filled by `EditorEvents`, `flutter3d_editor_core`) | `host.maybeRegistry<EditorEventRegistry>()` | What happens to the editor's document: selection, open, save, close, play, undo |
 | `VmExtensions` | `flutter3d_plugin_api` | `host.registry<VmExtensions>()` | VM service extensions |
 | `FieldRegistry`, `SubsystemRegistry` | `flutter3d_fields` | `host.registry<FieldRegistry>()`, `host.registry<SubsystemRegistry>()` | Fields, solvers |
 | `WorldFields` | `flutter3d_plugin_runtime` | `host.registry<WorldFields>()` | Named arrays a Wasm system reads and writes |
@@ -1416,7 +1417,7 @@ in a debug build and names the plugin whose system made them differ.
 `package:flutter3d_conformance/plugins.dart` runs the plugin suite
 (`checkPluginConformance`, `pluginCheckNames`: `plugin.manifest`,
 `plugin.switch`, `plugin.names`, `plugin.determinism`, `plugin.backends`,
-`plugin.budget`, `plugin.materials`, `plugin.render`), and
+`plugin.budget`, `plugin.materials`, `plugin.render`, `plugin.lifecycle`), and
 `earnsBadge` says whether a plugin may show the conformance badge: every
 check passed on every declared backend, with a world given to the
 determinism check and a budget declared.

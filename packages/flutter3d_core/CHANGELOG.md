@@ -1,3 +1,49 @@
+## 1.0.0-rc.3
+
+- **A marker reaches whoever listens.** `AnimationPlayer.onMarker` and
+  `AnimationGraph.onMarker` hand back a `Registration` and tell each
+  marker in clip order, once per pass, through a loop's wrap.
+  `PassedMarker.clip` says which of a player's clips carried it.
+- **A light can carry its own shadow.** `LightNode.shadow` takes a
+  `LightShadow` (bias, normal offset, resolution, distance, softness),
+  each field null meaning the frame's `ShadowSettings`. The sun's
+  replaces the frame's for its cascades. A lamp's is its atlas row's,
+  drawn at up to the atlas tile.
+- **An area light casts a shadow.** A rectangle told to cast takes a cube
+  row from its centre, softened by its own size.
+- **A texture says whether it is linear.** `TextureColorSpace` on
+  `uploadEncodedImage`/`uploadRgba8` and `TextureColorSpace.assign`. A
+  linear texture in a colour slot is no longer decoded twice. Fixed: a
+  texture in an sRGB format is decoded once.
+- **A load says where it stands.** `ResourceCache.loadStates` streams
+  every move of its loads as an `AssetLoadState`, an open set (queued,
+  loading, decoded, uploaded, failed), and `loadStateOf` answers one key;
+  a loader says decoded through `reportLoadState`, and
+  `decodeModelInIsolate` tells the same states to `onLoadState`. A
+  failure is said once, through `onIssue`, and the state carries no
+  error.
+- **The device is told each frame's number and its end.**
+  `Renderer.render` opens the device's frame with
+  `beginFrameWith(DeviceFrameInfo(frameId: …))` and calls `endFrame()`
+  after the last pass is submitted, and after a frame that throws, so
+  every start a backend hears is matched by an end.
+- **A node hears its device come back.** `RenderNode.restored(RestoredContext)`
+  is called on every node placed in a renderer after `recoverFromLoss` and
+  when `Renderer.create(replacing:)` takes the nodes over, so a borrowed
+  renderer no longer leaves plugin nodes holding spent handles.
+- **A quarantined node is reported.** `RendererSteps.onFault` hears each
+  node's first failure as a `PluginFaulted`.
+- **WebGL2's headers have an asset.** `runtimeShaderHeadersAsset`
+  (`flutter3d_generated/shaders/engine_glsl.json`) is where a view reads
+  the engine's GLSL headers for run-time materials, and the refusal for a
+  build without them names it.
+- **The orbit idles on a turntable.** `OrbitController.autoRotateSpeed`
+  turns the view in `update`, swinging back at yaw limits; `isMoving`
+  says when to keep drawing.
+- **`capturePhoto(alpha:)`.** An open `PhotoAlpha`, `opaque` by default;
+  `keep` hands the frame's coverage on, premultiplied, marked on
+  `PhotoRows.alpha`.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the shapes 1.x grows from are classes.**

@@ -2,15 +2,16 @@
 
 - **A body switches between dynamic and kinematic on the core.**
   `f3d_body_set_type` and `f3d_body_get_type`, `NativeWorld.setType` and
-  `typeOf`, under the rule `RigidBody.kinematic` states; `NativeDynamics`
+  `typeOf`, under the rule `RigidBody.isKinematic` states; `NativeDynamics`
   follows the switch, and a rewind across it puts it back.
 - **The core combines by a body's rule.** `f3d_body_set_combine` and
   `NativeWorld.setCombineRules`, set up as a loss factor is and not in a
   snapshot; a world that names none steps to the bits it did, and the
   racing and shooter tapes keep every digest of the parity table.
 - **`NativePhysics` drives hinges and sliders with a motor.** Its
-  `motorTypes`, `JointRequest(motor:)` and `setMotor`. `JointMotor` is
-  `flutter3d_physics`' type now, exported from here as before.
+  `motorTypes`, `JointRequest(motor:)` and `setMotor`.
+- **Breaking: `JointMotor` is `flutter3d_physics`' type now**, exported
+  from here under the same name as before; nothing to change.
 
 ## 1.0.0-rc.2
 

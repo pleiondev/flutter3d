@@ -1,3 +1,10 @@
+## 1.0.0-rc.3
+
+- **The software device draws what the shaders gained.** Each lamp's
+  shadow row (its share of a tile, bias, normal offset and radius), an
+  area light's shadow and a colour slot's linear flags read as the GPU
+  stages read them.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the software device draws what the others

@@ -1,4 +1,4 @@
-## 1.0.0-rc.2
+## 1.0.0-rc.3
 
 - **An agent reads what happened to the document.** `editor.events`
   answers, after a cursor as `play.events` does, the events the editor's
@@ -7,7 +7,13 @@
   redone. `EditorSession` says them through `EditorPieces.events`, a
   plugin's change made while `document.saving` is heard is in the file
   written, and `PlaySession.onPlaying` reports the game coming up and
-  stopping, on its own too. The editor server's tool schema is 1.4.0.
+  stopping, on its own too.
+- **Breaking: `editorMcpSchemaVersion` is `'1.4.0'`**, a minor past rc.2's
+  1.3.0, for `editor.events`; a host that reads 1.3.0 calls every tool as
+  before.
+
+## 1.0.0-rc.2
+
 - **Breaking: the three servers say the version they are.**
   `editorMcpVersion`, `modelMcpVersion` and `projectMcpVersion` are
   `'1.0.0-rc.2'`, the pubspec's, where they said `'1.0.0-rc.1'`; a client

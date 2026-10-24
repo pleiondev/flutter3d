@@ -11,6 +11,10 @@
   the frame's error is that refusal alone.
 - **What the browser said during a frame is reported at its end**, in
   `endFrame`, rather than at the next frame's start.
+- **A context per canvas.** `WebGpuFramePresenter` configures a canvas of
+  its own for the device in every placement, so one device shows in any
+  number of widgets, and the picture is kept out of Flutter's focus
+  traversal.
 
 ## 1.0.0-rc.2
 

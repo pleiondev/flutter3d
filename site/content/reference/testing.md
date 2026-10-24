@@ -1,53 +1,54 @@
 ---
-description: Four independent golden sets, mutation-checking every new test, determinism and snapshots, and why only about thirty of 15627 tests need a GPU.
+description: Four independent golden sets, mutation-checking every new test, determinism and snapshots, and why only about thirty of 15939 tests need a GPU.
 ---
 
 # Testing
 
-15627 tests across 62 packages and 18 applications, counted the same way the `the document says how many tests there are` rule does: a scan of every `test(`/`testWidgets(` call. The rule holds `ARCHITECTURE.md` §13, the README and this page to the answer. The README went on saying 1242 across thirteen packages for as long as nothing compared it with anything. About thirty need a GPU; the [architecture](/core/architecture/) is what keeps the number that low.
+15939 tests across 62 packages and 18 applications, counted the same way the `the document says how many tests there are` rule does: a scan of every `test(`/`testWidgets(` call. The rule holds `ARCHITECTURE.md` §13, the README and this page to the answer. The README went on saying 1242 across thirteen packages for as long as nothing compared it with anything. About thirty need a GPU; the [architecture](/core/architecture/) is what keeps the number that low.
 
 | Package | Tests | | Package | Tests |
 |---|---|---|---|---|
-| `flutter3d` | 1805 | | `apps/flutter3d_demo_sandbox` | 18 |
+| `flutter3d` | 1809 | | `apps/flutter3d_demo_sandbox` | 19 |
 | `flutter3d_voxel` | 34 | | `flutter3d_mesh` | 604 |
-| `apps/flutter3d_modeler` | 1758 | | `flutter3d_sim` | 1027 |
-| `pad_input` | 80 | | `flutter3d_core` | 1254 |
-| `apps/flutter3d_lab_pendulum` | 21 | | `apps/flutter3d_demo_reef` | 4 |
-| `apps/flutter3d_lab_incident` | 13 | | `flutter3d_game_shooter` | 87 |
-| `flutter3d_audio_core` | 99 | | `flutter3d_plugin_api` | 100 |
+| `apps/flutter3d_modeler` | 1758 | | `flutter3d_sim` | 1043 |
+| `pad_input` | 80 | | `flutter3d_core` | 1279 |
+| `apps/flutter3d_lab_pendulum` | 31 | | `apps/flutter3d_demo_reef` | 9 |
+| `apps/flutter3d_lab_incident` | 14 | | `flutter3d_game_shooter` | 87 |
+| `flutter3d_audio_core` | 99 | | `flutter3d_plugin_api` | 119 |
 | `flutter3d_audio` | 7 | | `flutter3d_game_racing` | 250 |
-| `flutter3d_webgl` | 99 | | `flutter3d_game_platformer` | 243 |
-| `flutter3d_hardware` | 233 | | `apps/flutter3d_demo_platformer` | 229 |
-| `flutter3d_impeller` | 115 | | `flutter3d_cpu` | 522 |
-| `apps/flutter3d_demo_strategy` | 64 | | `apps/flutter3d_editor` | 308 |
-| `apps/flutter3d_demo_arcade` | 23 | | `apps/flutter3d_demo_racing` | 165 |
-| `flutter3d_pointer_lock` | 38 | | `flutter3d_physics` | 369 |
-| `flutter3d_webgpu` | 283 | | `flutter3d_physics_native` | 250 |
+| `flutter3d_webgl` | 101 | | `flutter3d_game_platformer` | 243 |
+| `flutter3d_hardware` | 251 | | `apps/flutter3d_demo_platformer` | 234 |
+| `flutter3d_impeller` | 115 | | `flutter3d_cpu` | 538 |
+| `apps/flutter3d_demo_strategy` | 65 | | `apps/flutter3d_editor` | 313 |
+| `apps/flutter3d_demo_arcade` | 27 | | `apps/flutter3d_demo_racing` | 168 |
+| `flutter3d_pointer_lock` | 38 | | `flutter3d_physics` | 402 |
+| `flutter3d_webgpu` | 294 | | `flutter3d_physics_native` | 260 |
 | `flutter3d_effects` | 71 | | `flutter3d_game_strategy` | 153 |
-| `apps/flutter3d_demo_river` | 58 | | `flutter3d_testing` | 85 |
-| `flutter3d_editor_core` | 212 | | `flutter3d_editor_widgets` | 116 |
-| `apps/flutter3d_demo_dungeon` | 175 | | `flutter3d_app` | 312 |
-| `flutter3d_game` | 372 | | `flutter3d_shaders` | 90 |
+| `apps/flutter3d_demo_river` | 59 | | `flutter3d_testing` | 85 |
+| `flutter3d_editor_core` | 221 | | `flutter3d_editor_widgets` | 116 |
+| `apps/flutter3d_demo_dungeon` | 176 | | `flutter3d_app` | 385 |
+| `flutter3d_game` | 373 | | `flutter3d_shaders` | 90 |
 | `flutter3d_particles` | 134 | | `flutter3d_stereo` | 58 |
-| `flutter3d_model_core` | 1217 | | `flutter3d_editor_play` | 45 |
+| `flutter3d_model_core` | 1217 | | `flutter3d_editor_play` | 48 |
 | `flutter3d_net` | 59 | | `flutter3d_net_webrtc` | 7 |
-| `flutter3d_sim_mcp` | 14 | | `flutter3d_build` | 464 |
-| `apps/flutter3d_lesson_viewer` | 61 | | `apps/flutter3d_stereo_lesson_viewer` | 6 |
-| `flame_flutter3d` | 141 | | `apps/flutter3d_showcase` | 91 |
+| `flutter3d_sim_mcp` | 14 | | `flutter3d_build` | 469 |
+| `apps/flutter3d_lesson_viewer` | 67 | | `apps/flutter3d_stereo_lesson_viewer` | 6 |
+| `flame_flutter3d` | 141 | | `apps/flutter3d_showcase` | 94 |
 | `flame_multiplayer` | 27 | | `flame_multiplayer_dashwire` | 6 |
-| `flutter3d_plugin_runtime` | 129 | | `flutter3d_lints` | 26 |
-| `flutter3d_conformance` | 48 | | `flutter3d_camera` | 41 |
+| `flutter3d_plugin_runtime` | 131 | | `flutter3d_lints` | 26 |
+| `flutter3d_conformance` | 54 | | `flutter3d_camera` | 41 |
 | `flutter3d_education` | 37 | | `flutter3d_game_kit` | 39 |
 | `flutter3d_foundation` | 76 | | `flutter3d_matter` | 63 |
-| `flutter3d_game_ui` | 150 | | `flutter3d_mcp` | 296 |
+| `flutter3d_game_ui` | 150 | | `flutter3d_mcp` | 301 |
 | `flutter3d_post` | 40 | | `flutter3d_demo_content` | 319 |
 | `flutter3d_game_physics` | 45 | | `flutter3d_build_hooks` | 16 |
 | `flutter3d_elements` | 28 | | `flutter3d_level_scene` | 6 |
-| `flutter3d_wgpu` | 9 | | `flutter3d_hub` | 35 |
+| `flutter3d_wgpu` | 11 | | `flutter3d_hub` | 35 |
 | `flutter3d_fields` | 16 | | `apps/flutter3d_playground` | 9 |
-| `flutter3d_education_lti` | 34 | | | |
+| `flutter3d_education_lti` | 34 | | `apps/flutter3d_demo_hollow` | 2 |
+| `apps/flutter3d_demo_water` | 4 | | | |
 
-The rows sum to 15538 rather than 15627: the remaining 89 live in `packages/*/example/test`, which the count includes and this table does not, among them the two seeds a new project starts from, `packages/flutter3d_app/example` and `packages/flutter3d_game/example`, and the chemistry bench, `packages/flutter3d_education/example`.
+The rows sum to 15850 rather than 15939: the remaining 89 live in `packages/*/example/test`, which the count includes and this table does not, among them the two seeds a new project starts from, `packages/flutter3d_app/example` and `packages/flutter3d_game/example`, and the chemistry bench, `packages/flutter3d_education/example`.
 
 `flutter3d_samples` is not in the table and has no `test/` at all: it is test data with two path constants over it, and other packages' decoder tests are what exercise it. `flutter3d_conformance` is missing for a different reason: it is invoked as a script harness rather than through `flutter test`, so it does not surface in a grep of `test(` calls either. See below for what that cost once.
 
@@ -59,7 +60,7 @@ tool/ci.sh                                   # shaders, analyze, every test
 
 ## Four independent golden sets, not one
 
-97 scenes are rendered four times: through Impeller, through the software rasteriser in `flutter3d_cpu`, through WebGL2, and through WebGPU, the last two in a driven browser. Each backend is held to zero differing pixels against its own set, with a per-channel tolerance of 8.
+100 scenes are rendered four times: through Impeller, through the software rasteriser in `flutter3d_cpu`, through WebGL2, and through WebGPU, the last two in a driven browser. Each backend is held to zero differing pixels against its own set, with a per-channel tolerance of 8.
 
 The browser sets are recorded when a branch lands, not beside it (`golden_web.sh` holds one fixed port for the whole of its run), so a new scene is in the other sets for as long as that takes. Which scenes, and what they are waiting for, is `_provisional` in `flutter3d_webgl/test/cross_backend_test.dart`: the comparison is skipped with the reason printed instead of quietly missing, and the check beside it fails the moment a reference lands and the name is still there.
 
@@ -72,7 +73,7 @@ The browser sets are recorded when a branch lands, not beside it (`golden_web.sh
 {{golden3 shadow-teapot | One scene, three sets: a GPU through Metal, a rasteriser written in Dart, and a browser. The pictures on this site are the Impeller set.}}
 
 <div class="why">
-<p>Independently written implementations agreeing is evidence; one implementation agreeing with itself is not. The software set also keeps 97 scenes checkable in a headless run: recording the other two takes a GPU or a browser, but comparing the committed sets takes neither.</p>
+<p>Independently written implementations agreeing is evidence; one implementation agreeing with itself is not. The software set also keeps 100 scenes checkable in a headless run: recording the other two takes a GPU or a browser, but comparing the committed sets takes neither.</p>
 </div>
 
 `cross_backend_test.dart` compares them with per-scene budgets, and any new backend has to pass `flutter3d_conformance` before it counts as one.

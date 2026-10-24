@@ -3608,7 +3608,7 @@ its full-screen stages.
   only draws says so with its reason, and the files the scan found inside a
   step are listed in `tasks/0.9-plugins.md` to move onto `Portable`.
 - **Conformance and a badge.** `package:flutter3d_conformance/plugins.dart`
-  runs 8 checks. *Manifest*: the id, the API version, the permissions,
+  runs 9 checks. *Manifest*: the id, the API version, the permissions,
   the budget, and a round trip through JSON. *Switch*: off at a step
   boundary returns the loop and the bus to what they were without it, and
   on brings it back. *Names*: every system, phase, event, field and
@@ -3619,7 +3619,9 @@ its full-screen stages.
   `extra['budget']` declares. *Materials*: the physical materials it
   declares, under its id, with sources and SI values in range, gone again
   when it is switched off. *Render*: whether it places nodes in the frame,
-  and if it does, the render checks join its badge. The number is
+  and if it does, the render checks join its badge. *Lifecycle*: thirty
+  frames and a switch off and on with no fault naming it, since a
+  quarantined system or node stops no loop. The number is
   `pluginChecks` in `plugin_checks.dart`, and a structure rule holds this
   sentence to it. A plugin earns the
   badge when every check passes on every declared backend, with a world
@@ -3711,7 +3713,7 @@ storage.
 |---|---|
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
-| Unit tests | **15627 tests** across 62 packages and 18 applications |
+| Unit tests | **15939 tests** across 62 packages and 18 applications |
 | Structure rules | 173, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 
@@ -3757,7 +3759,7 @@ material parameter — is the case `doc/boundary-0.5.0.md` worked through for
 set belongs to whoever builds on the package rather than to the package
 itself.
 
-**Golden render tests.** 97 scenes against **four complete independent
+**Golden render tests.** 100 scenes against **four complete independent
 reference sets** — Impeller, the software rasteriser, WebGL2 and WebGPU — each
 held to zero differing pixels against its own set, with a per-channel tolerance
 of 8.
@@ -4170,7 +4172,7 @@ metres. The directional light's cascades fit the view up to that distance and
 nothing beyond it casts — a level whose far end matters visually wants the
 number raised, and pays for it in texels.
 
-**The web backend draws all 97 golden scenes the way Impeller does**,
+**The web backend draws all 100 golden scenes the way Impeller does**,
 between 0.01% and 0.42% of pixels differing by more than 8 per channel — the
 silhouette's worth of disagreement two rasterisers always have. Two of those
 numbers fell when the minification filter learned to read a sampler's
@@ -4286,7 +4288,7 @@ and charge each of them the bytes, and neither is a change to make on somebody
 else's behalf. A build that wants it says so in one flag, and the engine's own
 example takes the same answer from `?backend=webgpu` in the URL — a query
 parameter rather than a define, because the browser golden stand's whole saving
-is one dart2js run serving 97 scenes and both browser backends.
+is one dart2js run serving 100 scenes and both browser backends.
 
 **`flutter3d_shaders` is one text and no two backends take it the same way.**
 Impeller compiles the GLSL with `impellerc`; the WebGL2 generator translates it
@@ -4683,7 +4685,7 @@ plain Dart servers (the three of `flutter3d_mcp` and the plugin author's of
 `flutter3d_sim_mcp`'s two by reading their tool lists out of source, since a
 package that needs Flutter cannot be built under `dart run`, and the
 extensions by parsing `flutter3d_plugin_api`, `flutter3d_game` and
-`flutter3d_app`. At 1.0.0 that is 242 tools over 6 servers (66 in the
+`flutter3d_app`. At 1.0.0 that is 243 tools over 6 servers (67 in the
 editor's, 154 in the modeller's, 11 and 6 in the simulation's and the
 diagnostics', 4 in the plugin author's, 1 in the project server; every
 editor and modeller tool says whether it only reads or destroys, and the
