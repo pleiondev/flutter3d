@@ -136,6 +136,7 @@ export 'src/nav/navmesh/navmesh_config.dart';
 export 'src/nav/navmesh/off_mesh_links.dart' show NavLinkDef, NavLinkKind;
 export 'src/nav/navmesh/route.dart' show NavMeshRoute;
 export 'src/nav/navmesh/span_field.dart' show NavLattice;
+export 'src/nav/steering.dart';
 export 'src/physics/layers.dart';
 export 'src/procgen/erosion.dart';
 export 'src/procgen/exit_reachable.dart';

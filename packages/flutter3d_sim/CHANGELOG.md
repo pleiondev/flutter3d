@@ -34,6 +34,11 @@
   a face a floor when it faces up by its winding and is no steeper than
   the slope, every other face solid. A bake without triangles keeps its
   digest.
+- **Arrive, pursue and flock.** `Steering.arrive` slows inside a radius
+  and stops on the point, `Steering.pursue` leads a moving target by the
+  time to reach it, `Steering.flock` adds separation, alignment and
+  cohesion by `FlockWeights`; each answers the velocity a body wants in
+  plan, the preferred velocity `Avoidance.velocity` takes.
 
 ## 1.0.0-rc.2
 
