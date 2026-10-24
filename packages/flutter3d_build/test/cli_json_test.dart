@@ -29,7 +29,31 @@ void main() {
       'doctor',
       'plugins',
       'shaders',
+      'pipeline',
     });
+  });
+
+  test('pipeline, check and diff', () async {
+    final file = File('${project.path}/frame.pipeline.json')
+      ..writeAsStringSync(
+        '{"format": "f3d.pipeline", "version": 2, "nodes": [], '
+        '"off": ["f3d.bloom"]}',
+      );
+    _holds(
+      await _json(<String>[
+        'pipeline',
+        'check',
+        file.path,
+        '--backend',
+        'cpu',
+        '--json',
+      ], project),
+      'pipeline',
+    );
+    _holds(
+      await _json(<String>['pipeline', 'diff', file.path, '--json'], project),
+      'pipeline',
+    );
   });
 
   test('convert', () async {

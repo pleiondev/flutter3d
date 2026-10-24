@@ -24,6 +24,7 @@ import 'init.dart' show runInit;
 import 'lightmap_command.dart' show runLightmap;
 import 'lights.dart' show runLights;
 import 'migrate/command.dart' show runMigrateCommand;
+import 'pipeline_command.dart' show runPipeline;
 import 'plugin_author_server.dart' show PluginWorkshop;
 import 'plugin_discovery.dart';
 import 'plugin_template.dart' show PluginKind;
@@ -61,6 +62,8 @@ Future<int> runFlutter3d(List<String> arguments) async {
       return runLightmap(rest);
     case 'visibility':
       return runVisibility(rest);
+    case 'pipeline':
+      return runPipeline(rest);
     case 'decode-worker':
       return runDecodeWorker(rest);
     case 'help' || '-h' || '--help':

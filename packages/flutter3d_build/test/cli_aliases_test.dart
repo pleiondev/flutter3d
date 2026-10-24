@@ -35,6 +35,7 @@ void main() {
       'lightmap',
       'lights',
       'migrate',
+      'pipeline',
       'plugin_mcp',
       'plugins',
       'shaders',

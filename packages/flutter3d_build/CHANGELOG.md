@@ -1,5 +1,15 @@
 ## 1.0.0-rc.3
 
+- **`flutter3d pipeline check|diff|graph`.** `check` applies an
+  `f3d.pipeline` document to each backend's frame, its `when:` read for
+  that backend and `--tier`, `--view`, `--eye`, and names the passes the
+  backend cannot run; no GPU, each backend a profile of its floor on the
+  software rasteriser (`pipelineProfiles`: cpu, impeller, impeller-gles,
+  webgl, webgpu). Exits 3 when one cannot. `diff` names what one pipeline
+  changes from another or from the standard one; `graph` draws the frame
+  as DOT or Mermaid. `checkPipeline`, `diffPipelines`, `drawPipelineGraph`
+  and `standardPipeline` are the same from `cli.dart`, and
+  `dart run flutter3d_build:pipeline` the alias.
 - **`doctor` and `plugin.report` show a plugin's manifest.** Its backends
   by `BackendId`, the native APIs it names, what it requires of the
   device, its dependencies, optional ones and conflicts, and each

@@ -4452,6 +4452,9 @@ final class Renderer with RenderServices {
               keeps: declared.keeps.map(names).toList(),
               after: engine ? const <String>[] : slotted.after,
               before: engine ? const <String>[] : slotted.before,
+              when: entry == null
+                  ? null
+                  : renderSteps._store.whenOf[entry.node],
             );
           }(),
       ],
@@ -5411,9 +5414,10 @@ final class Renderer with RenderServices {
     if (views.isEmpty) {
       throw ArgumentError('At least one CameraView is required.');
     }
-    // Without the steps whose addon was switched off; the same object while
-    // none was. See `RendererSteps.provide`.
-    settings = renderSteps._framed(settings);
+    // Without the steps whose addon was switched off, and those the first
+    // view's pipeline switches off; the same object while none was. See
+    // `RendererSteps.provide` and `CameraViewSettings.pipeline`.
+    settings = renderSteps._framed(settings, views: views);
 
     // This plan's own lights, gathered the way a frame gathers them — a
     // default light included, because a scene with none is lit by one and a
@@ -5913,9 +5917,10 @@ final class Renderer with RenderServices {
     _followOrigin(scene);
     _viewState = _stateFor(views.first);
     settings = views.first.settings.settings ?? settings;
-    // Without the steps whose addon was switched off; the same object while
-    // none was. See `RendererSteps.provide`.
-    settings = renderSteps._framed(settings);
+    // Without the steps whose addon was switched off, and those the first
+    // view's pipeline switches off; the same object while none was. See
+    // `RendererSteps.provide` and `CameraViewSettings.pipeline`.
+    settings = renderSteps._framed(settings, views: views);
     // `gfx-35n`. Applied here, once, so every target and every pass below is
     // sized from it — the scene, the surface buffer, the occlusion, the bloom
     // chain and the composite all take their size from these two numbers.

@@ -80,6 +80,9 @@ void main() {
     'visibility': <(String, String)>[
       ('visibility_command.dart', 'int runVisibility('),
     ],
+    'pipeline': <(String, String)>[
+      ('pipeline_command.dart', 'int runPipeline('),
+    ],
     'decode-worker': <(String, String)>[
       ('decode_worker_command.dart', 'Future<int> runDecodeWorker('),
     ],

@@ -2,6 +2,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show LinearColor;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
+import '../../formats/pipeline_document.dart' show PipelineDocument;
 import '../scene/camera_node.dart';
 import '../scene/mesh_node.dart';
 import 'render_settings.dart';
@@ -321,7 +322,34 @@ final class CameraViewSettings {
     this.label,
     this.depthNear,
     this.window,
+    this.pipeline,
+    this.tags = const <String>{},
+    this.eye,
   });
+
+  /// The pipeline this view draws with, on top of what the renderer has
+  /// applied: the steps its `off` list and the `offWhen` entries that hold
+  /// for this view switch off in the frames the view leads, as
+  /// `RendererSteps.settingsFor` would; null draws the frame as it is.
+  ///
+  /// So one file describes the phone, desktop and headset frames, and a
+  /// rear-view mirror drawn by a view of its own drops its post-processing
+  /// with a pipeline that switches the post steps off. Its nodes are not
+  /// placed by naming it here — `RendererSteps.fromDocument` places them —
+  /// and a placed node's `when` is asked about this view's [tags] and [eye].
+  ///
+  /// Read for a surface view leading a frame, where [settings] is read. A
+  /// texture view is drawn without the post chain and the nodes already.
+  final PipelineDocument? pipeline;
+
+  /// What a pipeline's `when: {view: [...]}` matches this view by: a
+  /// project's own names for its views — `mirror`, `minimap`, `editor`.
+  /// Empty by default, which no `view` condition matches.
+  final Set<String> tags;
+
+  /// Which eye of a stereo pair this view is, `left` or `right`, for a
+  /// pipeline's `when: {eye: [...]}`; null for a view that is no eye.
+  final String? eye;
 
   /// This view's own settings, in place of the ones the frame was rendered
   /// with; null uses the frame's. Read for a texture view, and for a
@@ -392,9 +420,10 @@ final class CameraViewSettings {
   final FrameWindow? window;
 
   /// These options with the given fields replaced. [settings], [visible],
-  /// [exposure], [label], [depthNear] and [window] are reset to null by
-  /// passing [clearSettings], [clearVisible], [clearExposure], [clearLabel],
-  /// [clearDepthNear] or [clearWindow].
+  /// [exposure], [label], [depthNear], [window], [pipeline] and [eye] are
+  /// reset to null by passing [clearSettings], [clearVisible],
+  /// [clearExposure], [clearLabel], [clearDepthNear], [clearWindow],
+  /// [clearPipeline] or [clearEye].
   CameraViewSettings copyWith({
     RenderSettings? settings,
     bool Function()? visible,
@@ -403,12 +432,17 @@ final class CameraViewSettings {
     String? label,
     double? depthNear,
     FrameWindow? window,
+    PipelineDocument? pipeline,
+    Set<String>? tags,
+    String? eye,
     bool clearSettings = false,
     bool clearVisible = false,
     bool clearExposure = false,
     bool clearLabel = false,
     bool clearDepthNear = false,
     bool clearWindow = false,
+    bool clearPipeline = false,
+    bool clearEye = false,
   }) => CameraViewSettings(
     settings: clearSettings ? null : settings ?? this.settings,
     visible: clearVisible ? null : visible ?? this.visible,
@@ -417,6 +451,9 @@ final class CameraViewSettings {
     label: clearLabel ? null : label ?? this.label,
     depthNear: clearDepthNear ? null : depthNear ?? this.depthNear,
     window: clearWindow ? null : window ?? this.window,
+    pipeline: clearPipeline ? null : pipeline ?? this.pipeline,
+    tags: tags ?? this.tags,
+    eye: clearEye ? null : eye ?? this.eye,
   );
 
   @override
@@ -428,7 +465,11 @@ final class CameraViewSettings {
           other.exposure == exposure &&
           other.label == label &&
           other.depthNear == depthNear &&
-          other.window == window;
+          other.window == window &&
+          identical(other.pipeline, pipeline) &&
+          other.tags.length == tags.length &&
+          other.tags.containsAll(tags) &&
+          other.eye == eye;
 
   @override
   int get hashCode => Object.hash(
@@ -438,6 +479,9 @@ final class CameraViewSettings {
     label,
     depthNear,
     window,
+    identityHashCode(pipeline),
+    Object.hashAllUnordered(tags),
+    eye,
   );
 }
 

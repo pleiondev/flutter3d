@@ -846,6 +846,13 @@ final class RendererSteps extends RenderStepRegistry with PluginFaultSource {
   /// [addNode] and [addAnchor] hold it. The steps the document switches off
   /// are a setting: [settingsFor].
   ///
+  /// **A node with a `when` runs in the frames it holds for.** It is placed
+  /// like any other, and asked each frame about the facts of that frame
+  /// ([pipelineFacts]): the quality tier, the backend, and the tags and eye
+  /// of the views. Where it does not hold the node is inactive; in a frame
+  /// of several views, a node that runs per view runs for the views it
+  /// holds for and draws nothing for the others.
+  ///
   /// `RendererSteps.fromDocument` in D44's words: a pipeline written as data
   /// becomes the frame's.
   Registration fromDocument(PipelineDocument document) {
@@ -914,8 +921,13 @@ final class RendererSteps extends RenderStepRegistry with PluginFaultSource {
                     'is the step of node "${node.name}", and not one of this '
                         'renderer\'s',
                   ));
-        final created = kind.create(PipelineNodeContext(node));
+        final built = kind.create(PipelineNodeContext(node));
+        final created = switch (node.when) {
+          null => built,
+          final condition => _WhenNode(built, condition, _store),
+        };
         _store.kindOf[created] = kind.name;
+        _store.whenOf[created] = node.when;
         made.add(
           addNode(
             created,
@@ -934,15 +946,21 @@ final class RendererSteps extends RenderStepRegistry with PluginFaultSource {
   }
 
   /// [settings] with [document]'s switched-off steps off, through
-  /// [RenderSettings.without], the added steps included. Throws an
-  /// [ArgumentError] for a step this renderer does not know.
+  /// [RenderSettings.without], the added steps included: its `off` list, and
+  /// each `offWhen` entry that holds for [facts] — this renderer's own
+  /// ([pipelineFacts]) when not given. Throws an [ArgumentError] for a step
+  /// this renderer does not know.
   RenderSettings settingsFor(
     PipelineDocument document,
-    RenderSettings settings,
-  ) {
-    if (document.stepsOff.isEmpty) return settings;
+    RenderSettings settings, {
+    PipelineFacts? facts,
+  }) {
+    final off = document.stepsOffWhen.isEmpty
+        ? document.stepsOff
+        : document.stepsOffFor(facts ?? pipelineFacts());
+    if (off.isEmpty) return settings;
     return settings.without(<RenderStep>{
-      for (final name in document.stepsOff)
+      for (final name in off)
         named(name) ??
             (throw ArgumentError.value(
               name,
@@ -952,12 +970,42 @@ final class RendererSteps extends RenderStepRegistry with PluginFaultSource {
     }, also: added);
   }
 
-  /// [settings] without the [withdrawn] steps — [settings] itself, the same
-  /// object, while nothing is withdrawn, so a frame with every provider on
-  /// is the frame with none installed.
-  RenderSettings _framed(RenderSettings settings) => _store.withdrawn.isEmpty
-      ? settings
-      : settings.without(_store.withdrawn, also: added);
+  /// What a pipeline's `when` is asked about this renderer's frames: the
+  /// effect tier of [Renderer.quality] (nought where nobody set one), the
+  /// backend of its device, and the tags and eye of [view] when one is
+  /// named.
+  PipelineFacts pipelineFacts({CameraView? view}) {
+    final renderer = _store.renderer;
+    return PipelineFacts(
+      tier: renderer?.quality?.tier ?? 0,
+      backend: renderer?.device.backendId,
+      tags: view?.settings.tags ?? const <String>{},
+      eye: view?.settings.eye,
+    );
+  }
+
+  /// [settings] for a frame led by the first of [views]: without the steps
+  /// its pipeline switches off (`CameraViewSettings.pipeline`), then without
+  /// the [withdrawn] steps — [settings] itself, the same object, while
+  /// neither has any, so a frame with every provider on is the frame with
+  /// none installed. Remembers [views] for the nodes whose `when` reads a
+  /// view ([_WhenNode]).
+  RenderSettings _framed(
+    RenderSettings settings, {
+    List<CameraView> views = const <CameraView>[],
+  }) {
+    _store
+      ..frameViews = views
+      ..frameFacts = pipelineFacts();
+    final lead = views.firstOrNull;
+    final pipeline = lead?.settings.pipeline;
+    final piped = pipeline == null
+        ? settings
+        : settingsFor(pipeline, settings, facts: pipelineFacts(view: lead));
+    return _store.withdrawn.isEmpty
+        ? piped
+        : piped.without(_store.withdrawn, also: added);
+  }
 
   @override
   RendererSteps forPlugin(PluginScope scope) =>
@@ -1004,6 +1052,15 @@ final class _StepStore {
   /// The kind each node [RendererSteps.fromDocument] made was made by, for
   /// a document that describes the frame again.
   final Expando<String> kindOf = Expando<String>();
+
+  /// The `when` of each node [RendererSteps.fromDocument] made under one,
+  /// for a document that describes the frame again.
+  final Expando<PipelineCondition> whenOf = Expando<PipelineCondition>();
+
+  /// The views of the frame being drawn, and what its `when`s are asked
+  /// beside them, as `RendererSteps._framed` last saw them.
+  List<CameraView> frameViews = const <CameraView>[];
+  PipelineFacts frameFacts = const PipelineFacts();
   final ContributorRegistry contributors = ContributorRegistry();
 
   /// The entry each contributor was added under: what only its own
@@ -1280,6 +1337,93 @@ final class _SteppedNode extends RenderNode {
 
   @override
   void execute(RenderFrame frame) => _node.execute(frame);
+}
+
+/// A node a pipeline document placed under a `when`: active in the frames
+/// the condition holds for, as the store last framed them, and — run per
+/// view in a frame of several — drawing only for the views it holds for.
+///
+/// Everything else is the node's own, as [_SteppedNode]'s is.
+final class _WhenNode extends RenderNode {
+  _WhenNode(this._node, this._condition, this._store);
+
+  final RenderNode _node;
+  final PipelineCondition _condition;
+  final _StepStore _store;
+
+  /// The facts of the frame through [view]; the frame's alone without one.
+  PipelineFacts _factsThrough(CameraView? view) => view == null
+      ? _store.frameFacts
+      : _store.frameFacts.copyWith(
+          tags: view.settings.tags,
+          eye: view.settings.eye,
+        );
+
+  /// Whether the condition holds for the view at [index] of the frame; for
+  /// the frame's facts alone where the frame has no such view.
+  bool _holdsAt(int index) {
+    final views = _store.frameViews;
+    return _condition.holdsFor(
+      _factsThrough(index < views.length ? views[index] : null),
+    );
+  }
+
+  @override
+  String get name => _node.name;
+
+  @override
+  List<ResourceId> get reads => _node.reads;
+
+  @override
+  List<ResourceId> get optionalReads => _node.optionalReads;
+
+  @override
+  List<ResourceId> get writes => _node.writes;
+
+  @override
+  List<ResourceId> get keeps => _node.keeps;
+
+  @override
+  void setup(FrameGraphBuilder builder) => _node.setup(builder);
+
+  @override
+  bool get isActive {
+    if (!_node.isActive) return false;
+    final views = _store.frameViews;
+    if (!_condition.readsView || views.isEmpty) return _holdsAt(0);
+    for (var index = 0; index < views.length; index++) {
+      if (_holdsAt(index)) return true;
+    }
+    return false;
+  }
+
+  @override
+  bool get isSupported => _node.isSupported;
+
+  @override
+  bool get isReady => _node.isReady;
+
+  @override
+  RenderAnchor get defaultAnchor => _node.defaultAnchor;
+
+  @override
+  ViewRuns get viewRuns => _node.viewRuns;
+
+  @override
+  void execute(RenderFrame frame) {
+    if (_condition.readsView &&
+        _node.viewRuns == ViewRuns.perView &&
+        !_holdsAt(frame.viewIndex)) {
+      return;
+    }
+    _node.execute(frame);
+  }
+
+  @override
+  void restored(RestoredContext context) => _node.restored(context);
+
+  @override
+  void dispose() => _node.dispose();
 }
 
 /// Where a renderer's frames have placed the nodes that asked with
