@@ -49,6 +49,7 @@ void main() {
       'play',
       'play_status',
       'play_events',
+      'editor.events',
       'play_swap',
       'play_stop',
       'play_devices',

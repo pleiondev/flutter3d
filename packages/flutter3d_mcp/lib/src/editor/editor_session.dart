@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter3d_core/flutter3d_core.dart' show DebugView;
@@ -6,7 +8,16 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Vector3Foundation;
 import 'package:flutter3d_mcp/kit.dart' show Answer, ProjectRoot, ResolvedPath;
 import 'package:flutter3d_plugin_api/editor.dart'
-    show ComponentHints, FieldHint;
+    show
+        ComponentHints,
+        EditorDocumentSaved,
+        EditorDocumentSaving,
+        EditorEvent,
+        EditorPlayStarted,
+        EditorPlayStopped,
+        FieldHint;
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show Registration;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -37,6 +48,10 @@ final class EditorSession {
   /// A session on [editing]. Without [play] it runs the project around the
   /// level's path, without [pieces] it has the editor's own pieces alone,
   /// and without [root] file tools stay inside the project around the level.
+  ///
+  /// Says the document opened, to [events]' listeners and into the journal
+  /// `editor.events` reads, and watches [play] for the game starting and
+  /// stopping.
   EditorSession(
     this.editing, {
     PlaySession? play,
@@ -44,7 +59,15 @@ final class EditorSession {
     ProjectRoot? root,
   }) : play = play ?? PlaySession(levelPath: editing.path),
        pieces = pieces ?? EditorPieces(),
-       root = root ?? ProjectRoot.around(editing.path);
+       root = root ?? ProjectRoot.around(editing.path) {
+    _journalling = events.listen(_journal.add);
+    this.play.onPlaying = (bool running) => events.emit(
+      running
+          ? EditorPlayStarted(editing.path)
+          : EditorPlayStopped(editing.path),
+    );
+    events.opened(editing);
+  }
 
   /// Reads the document at [path].
   ///
@@ -74,6 +97,33 @@ final class EditorSession {
   /// command by the same door as a built-in one — when the plugin offers
   /// tools and the command is not destructive.
   final EditorPieces pieces;
+
+  /// What happens to the document, said to the application and to the
+  /// plugins listening: [pieces]' events, which every verb here that opens,
+  /// selects, saves, plays, undoes or closes speaks through.
+  EditorEvents get events => pieces.events;
+
+  /// The events said since the session opened, the last [_journalKept], for
+  /// `editor.events`.
+  final _EventJournal _journal = _EventJournal();
+  late final Registration _journalling;
+
+  /// What was said after the cursor [since], of [kinds] only when given, as
+  /// JSON: the events in order, each with its `sequence`; `next` to pass as
+  /// [since] next time; and `missed` when more were said than were kept
+  /// since the cursor. The selection is noted first, so a change no verb
+  /// said yet is in the answer.
+  Answer eventsSince({int since = 0, Set<String>? kinds}) {
+    events.noteSelection(editing);
+    return Answer(did: true, says: jsonEncode(_journal.since(since, kinds)));
+  }
+
+  /// Says the document closed, stops the game, and lets go of both.
+  Future<void> close() async {
+    events.closed(editing);
+    _journalling.cancel();
+    await play.close();
+  }
 
   /// The experiment document open beside the level, or null for none: what
   /// the `experiment.*` tools edit. One at a time, opened inside [root].
@@ -325,9 +375,11 @@ final class EditorSession {
   Answer select(Piece? kind, int? index, {bool also = false}) {
     if (also && kind != null && index != null) {
       editing.toggle(kind, index);
+      events.noteSelection(editing);
       return Answer(did: true, says: selection);
     }
     editing.select(kind, index);
+    events.noteSelection(editing);
     if (index != null && editing.piece == null) {
       return Answer(
         did: false,
@@ -344,6 +396,7 @@ final class EditorSession {
   /// "move by 0.25, 0, 0" rather than the word "undone".
   Answer run(DocumentCommand command) {
     final did = editing.history.run(command);
+    events.noteSelection(editing);
     return Answer(
       did: did,
       says: did
@@ -363,6 +416,7 @@ final class EditorSession {
       level,
       says: 'generate a level from seed ${made.seed}',
     );
+    events.noteSelection(editing);
     final rooms = level.recipes
         .where((LevelRecipe recipe) => recipe.kind == 'room')
         .length;
@@ -406,20 +460,16 @@ final class EditorSession {
   }
 
   /// Puts the document back the way it was before the last change.
-  Answer undo() {
-    final says = editing.history.undoSays;
-    if (says == null) return Answer(did: false, says: 'nothing to undo');
-    editing.undo();
-    return Answer(did: true, says: 'undid $says — $selection');
-  }
+  Answer undo() => switch (events.undo(editing)) {
+    final String says => Answer(did: true, says: 'undid $says — $selection'),
+    null => Answer(did: false, says: 'nothing to undo'),
+  };
 
   /// Puts back the change [undo] took away.
-  Answer redo() {
-    final says = editing.history.redoSays;
-    if (says == null) return Answer(did: false, says: 'nothing to redo');
-    editing.redo();
-    return Answer(did: true, says: 'redid $says — $selection');
-  }
+  Answer redo() => switch (events.redo(editing)) {
+    final String says => Answer(did: true, says: 'redid $says — $selection'),
+    null => Answer(did: false, says: 'nothing to redo'),
+  };
 
   /// What is wrong with the level, as the game would see it.
   ///
@@ -750,9 +800,13 @@ final class EditorSession {
       );
     }
     final to = asked ?? editing.path;
+    // Said before the document is made, so what a listener changes as it
+    // is saved is in what is written.
+    events.emit(EditorDocumentSaving(editing.path, to: to));
     final document = editing.write(claiming: elsewhere ? author : null);
     File(to).writeAsStringSync(document);
     editing.saved();
+    events.emit(EditorDocumentSaved(editing.path, to: to));
     // Not a copy: the running game plays the original, not the file beside it.
     final game = elsewhere ? null : await play.sendSaved(document);
     return Answer(
@@ -761,3 +815,36 @@ final class EditorSession {
     );
   }
 }
+
+/// The events a session said, numbered from 1 and the last [_journalKept]
+/// kept: what `editor.events` reads after an agent's cursor.
+final class _EventJournal {
+  final List<({int sequence, EditorEvent event})> _kept =
+      <({int sequence, EditorEvent event})>[];
+  int _said = 0;
+
+  void add(EditorEvent event) {
+    _kept.add((sequence: ++_said, event: event));
+    if (_kept.length > _journalKept) _kept.removeAt(0);
+  }
+
+  Map<String, Object?> since(int since, Set<String>? kinds) {
+    final after = since > _said ? 0 : since;
+    final firstKept = _kept.isEmpty ? _said + 1 : _kept.first.sequence;
+    final missed = firstKept - after - 1;
+    return <String, Object?>{
+      'next': _said,
+      if (missed > 0) 'missed': missed,
+      if (since > _said) 'restarted': true,
+      'events': <Object?>[
+        for (final (:sequence, :event) in _kept)
+          if (sequence > after && (kinds == null || kinds.contains(event.name)))
+            <String, Object?>{'sequence': sequence, ...event.toJson()},
+      ],
+    };
+  }
+}
+
+/// How many events a session keeps for `editor.events`; an agent that asks
+/// less often than this is told how many it missed.
+const int _journalKept = 512;

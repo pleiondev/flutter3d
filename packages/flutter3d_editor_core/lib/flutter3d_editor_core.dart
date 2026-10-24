@@ -50,6 +50,7 @@ library;
 export 'src/binding_lookup.dart';
 export 'src/editing.dart';
 export 'src/editor_command.dart';
+export 'src/editor_events.dart';
 export 'src/editor_hints.dart';
 export 'src/editor_history.dart';
 export 'src/editor_menus.dart';

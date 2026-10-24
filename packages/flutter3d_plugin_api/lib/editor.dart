@@ -37,6 +37,11 @@
 /// receives, and the editor says it is outside rather than refusing it. What
 /// a hint does refuse is a value of the wrong shape ([FieldHint.refusalOf]):
 /// a word where a number goes.
+///
+/// **And what happens to the document, heard here too**: a plugin that
+/// bakes before a save or follows the selection listens through
+/// [EditorEventRegistry], the same kind of slot, found with
+/// `host.maybeRegistry<EditorEventRegistry>()`.
 library;
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
@@ -792,4 +797,288 @@ abstract base class EditorCommandValue {
     'command': name,
     ...arguments,
   };
+}
+
+/// Something that happened to an editor's document: a selection changed,
+/// a document opened, saved or closed, a game started from it, a step
+/// undone. What an [EditorEventRegistry] hands its listeners.
+///
+/// **Named by a stable word, as a command is**: [name] is what an agent
+/// reads over MCP and what [toJson] writes under `event`, so a listener that
+/// keeps a log, or a tool server that forwards it, needs no runtime type.
+/// [path] is the document's, as the editor opened it.
+///
+/// `base` and extended by the editor alone, so an event added in a 1.x
+/// release is a new class beside these, and a listener that tests for the
+/// ones it knows meets nothing it has to handle.
+abstract base class EditorEvent {
+  /// An event about the document at [path].
+  const EditorEvent(this.path);
+
+  /// The document it is about, as the editor opened it.
+  final String path;
+
+  /// Its stable word: `selection.changed`, `document.saved`.
+  String get name;
+
+  /// What it carries beside [name] and [path], as JSON writes it; empty by
+  /// default.
+  Map<String, Object?> get details => const <String, Object?>{};
+
+  /// The event as a map: [name] under `event`, [path], then [details].
+  Map<String, Object?> toJson() => <String, Object?>{
+    'event': name,
+    'path': path,
+    ...details,
+  };
+
+  @override
+  String toString() => '$name $path';
+}
+
+/// One thing selected in an editor's document: which of its lists, where in
+/// it, and its stable id where it has one.
+final class EditorSelectedPiece {
+  /// The [kind] list's row [index], with [id] when the row has one.
+  const EditorSelectedPiece({required this.kind, required this.index, this.id});
+
+  /// Which list: `brush`, `light` or `entity` for a level.
+  final String kind;
+
+  /// Where in the list it sits now.
+  final int index;
+
+  /// Its id, which names the same row after the list is edited; null for a
+  /// row without one.
+  final String? id;
+
+  /// As JSON writes it: `kind`, `index`, and `id` when there is one.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'kind': kind,
+    'index': index,
+    if (id != null) 'id': id,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is EditorSelectedPiece &&
+      other.kind == kind &&
+      other.index == index &&
+      other.id == id;
+
+  @override
+  int get hashCode => Object.hash(kind, index, id);
+
+  @override
+  String toString() => '$kind $index${id == null ? '' : ' ($id)'}';
+}
+
+/// What is selected changed: [selection] is what is selected now, the
+/// primary first, empty for nothing.
+final class EditorSelectionChanged extends EditorEvent {
+  /// [selection] is now what is selected in the document at [path].
+  EditorSelectionChanged(
+    super.path, {
+    required List<EditorSelectedPiece> selection,
+  }) : selection = List<EditorSelectedPiece>.unmodifiable(selection);
+
+  /// What is selected now, the primary first; empty for nothing.
+  final List<EditorSelectedPiece> selection;
+
+  @override
+  String get name => 'selection.changed';
+
+  @override
+  Map<String, Object?> get details => <String, Object?>{
+    'selection': <Object?>[for (final piece in selection) piece.toJson()],
+  };
+}
+
+/// A document was opened, and is the one the editor now edits.
+final class EditorDocumentOpened extends EditorEvent {
+  /// The document at [path] opened.
+  const EditorDocumentOpened(super.path);
+
+  @override
+  String get name => 'document.opened';
+}
+
+/// A document is about to be written, to [to]: the last moment a listener
+/// may change it and have the change written with it.
+///
+/// **Before the editor decides nothing more**: a save the editor refuses
+/// (a generated document written over) sends no event at all, so every
+/// `document.saving` is followed by a `document.saved` unless the write
+/// itself fails.
+final class EditorDocumentSaving extends EditorEvent {
+  /// The document at [path] is about to be written to [to].
+  const EditorDocumentSaving(super.path, {required this.to});
+
+  /// Where it is written: [path] for a save, another file for a copy.
+  final String to;
+
+  @override
+  String get name => 'document.saving';
+
+  @override
+  Map<String, Object?> get details => <String, Object?>{'to': to};
+}
+
+/// A document was written, to [to].
+final class EditorDocumentSaved extends EditorEvent {
+  /// The document at [path] was written to [to].
+  const EditorDocumentSaved(super.path, {required this.to});
+
+  /// Where it was written: [path] for a save, another file for a copy.
+  final String to;
+
+  @override
+  String get name => 'document.saved';
+
+  @override
+  Map<String, Object?> get details => <String, Object?>{'to': to};
+}
+
+/// A document was closed: another opened in its place, or the editor went
+/// away. Nothing more is said about [path] until it opens again.
+final class EditorDocumentClosed extends EditorEvent {
+  /// The document at [path] closed.
+  const EditorDocumentClosed(super.path);
+
+  @override
+  String get name => 'document.closed';
+}
+
+/// The game the document belongs to started from the editor and is
+/// running.
+final class EditorPlayStarted extends EditorEvent {
+  /// The game of the document at [path] is running.
+  const EditorPlayStarted(super.path);
+
+  @override
+  String get name => 'play.started';
+}
+
+/// The game started from the editor stopped: asked to, or on its own.
+final class EditorPlayStopped extends EditorEvent {
+  /// The game of the document at [path] stopped.
+  const EditorPlayStopped(super.path);
+
+  @override
+  String get name => 'play.stopped';
+}
+
+/// A step of the document's history was taken back: [step] is what the
+/// history calls it, `move by 0.25, 0, 0`.
+final class EditorUndone extends EditorEvent {
+  /// The step [step] of the document at [path] was undone.
+  const EditorUndone(super.path, {required this.step});
+
+  /// What the history calls the step.
+  final String step;
+
+  @override
+  String get name => 'history.undone';
+
+  @override
+  Map<String, Object?> get details => <String, Object?>{'step': step};
+}
+
+/// A step undone was made again: [step] is what the history calls it.
+final class EditorRedone extends EditorEvent {
+  /// The step [step] of the document at [path] was redone.
+  const EditorRedone(super.path, {required this.step});
+
+  /// What the history calls the step.
+  final String step;
+
+  @override
+  String get name => 'history.redone';
+
+  @override
+  Map<String, Object?> get details => <String, Object?>{'step': step};
+}
+
+/// What happens to an editor's document, for a plugin to hear: the slot a
+/// plugin finds with `host.maybeRegistry<EditorEventRegistry>()`.
+///
+/// ```dart
+/// void install(PluginHost host) {
+///   host.maybeRegistry<EditorEventRegistry>()
+///     ?..onDocumentSaving((EditorDocumentSaving saving) => bake(saving.path))
+///     ..onSelectionChanged((EditorSelectionChanged changed) =>
+///         highlight(changed.selection));
+/// }
+/// ```
+///
+/// **Only an editor has one**, as only an editor has [EditorHintRegistry]:
+/// a game's engine answers null, and the plugin goes on without.
+///
+/// **Scoped like every registry.** Through a plugin's view each listener is
+/// tracked by the plugin and withdrawn when it is switched off, and
+/// listeners hear an event in order: the application's first, then each
+/// plugin's by install order, and within one owner as they were added. A
+/// listener that throws costs its own hearing of that event, not the
+/// editor's or the next listener's; the editor says which plugin threw.
+///
+/// **Each `on…` is [listen] narrowed to one event**, so an event added in a
+/// minor reaches [listen] and nothing else. Extended by the editor, called
+/// by plugins: `base`, so a member added in a minor arrives with a default.
+abstract base class EditorEventRegistry extends PluginRegistry {
+  /// For the editor's registry, which extends this; a plugin is handed one
+  /// through `maybeRegistry` and never makes its own.
+  const EditorEventRegistry();
+
+  /// Calls [listener] with every event, until the registration it returns
+  /// is cancelled.
+  Registration listen(void Function(EditorEvent event) listener);
+
+  /// Calls [listener] when what is selected changes.
+  Registration onSelectionChanged(
+    void Function(EditorSelectionChanged event) listener,
+  ) => _only<EditorSelectionChanged>(listener);
+
+  /// Calls [listener] when a document opens.
+  Registration onDocumentOpened(
+    void Function(EditorDocumentOpened event) listener,
+  ) => _only<EditorDocumentOpened>(listener);
+
+  /// Calls [listener] just before a document is written.
+  Registration onDocumentSaving(
+    void Function(EditorDocumentSaving event) listener,
+  ) => _only<EditorDocumentSaving>(listener);
+
+  /// Calls [listener] once a document is written.
+  Registration onDocumentSaved(
+    void Function(EditorDocumentSaved event) listener,
+  ) => _only<EditorDocumentSaved>(listener);
+
+  /// Calls [listener] when a document closes.
+  Registration onDocumentClosed(
+    void Function(EditorDocumentClosed event) listener,
+  ) => _only<EditorDocumentClosed>(listener);
+
+  /// Calls [listener] when a game started from the editor is running.
+  Registration onPlayStarted(void Function(EditorPlayStarted event) listener) =>
+      _only<EditorPlayStarted>(listener);
+
+  /// Calls [listener] when that game stops.
+  Registration onPlayStopped(void Function(EditorPlayStopped event) listener) =>
+      _only<EditorPlayStopped>(listener);
+
+  /// Calls [listener] when a step is undone.
+  Registration onUndone(void Function(EditorUndone event) listener) =>
+      _only<EditorUndone>(listener);
+
+  /// Calls [listener] when a step is redone.
+  Registration onRedone(void Function(EditorRedone event) listener) =>
+      _only<EditorRedone>(listener);
+
+  Registration _only<E extends EditorEvent>(void Function(E event) listener) =>
+      listen((EditorEvent event) {
+        if (event is E) listener(event);
+      });
+
+  @override
+  EditorEventRegistry forPlugin(PluginScope scope);
 }

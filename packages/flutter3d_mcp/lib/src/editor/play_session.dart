@@ -116,6 +116,33 @@ final class PlaySession {
 
   FlutterRun? _run;
 
+  /// Told true when a run comes up and false when it stops after that,
+  /// asked to or on its own: how the editor session says `play.started`
+  /// and `play.stopped`. Null tells nobody.
+  void Function(bool running)? onPlaying;
+
+  /// The run being watched for [onPlaying], and whether it has come up.
+  StreamSubscription<PlayState>? _watching;
+  bool _up = false;
+
+  void _watch(FlutterRun run) {
+    unawaited(_watching?.cancel());
+    if (_up) onPlaying?.call(false);
+    _up = false;
+    _watching = run.state.changes.listen((PlayState state) {
+      switch (state) {
+        case PlayRunning() when !_up:
+          _up = true;
+          onPlaying?.call(true);
+        case PlayStopped() when _up:
+          _up = false;
+          onPlaying?.call(false);
+        default:
+          break;
+      }
+    });
+  }
+
   /// The events every run before this one posted, so [events]' cursor goes
   /// on counting through a `play_stop` and a `play` rather than starting
   /// again at 1 under an agent still holding the old run's number.
@@ -158,6 +185,7 @@ final class PlaySession {
     _postedBefore += running?.events.value.lastOrNull?.sequence ?? 0;
     unawaited(running?.close());
     final run = _run = newRun(root, device);
+    _watch(run);
     await run.start();
     await _settled(run);
     return Answer(
@@ -354,7 +382,11 @@ final class PlaySession {
   }
 
   /// Stops the running game, if any, and lets go of it.
-  Future<void> close() async => _run?.close();
+  Future<void> close() async {
+    await _watching?.cancel();
+    _watching = null;
+    await _run?.close();
+  }
 
   /// The last seconds the running game kept, as a `.f3drun` in its
   /// project's `test/tapes/` under [name] — the run an agent just watched

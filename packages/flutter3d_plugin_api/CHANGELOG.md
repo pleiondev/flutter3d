@@ -24,6 +24,15 @@ a `SystemSettings`, every registry's `register` is `add`, and the
 engine's anchors are named `f3d.<name>`. `dart fix` and `migrate` rewrite
 the renames.
 
+- **A plugin hears what happens in the editor.** `EditorEventRegistry`
+  in `editor.dart`, found with `host.maybeRegistry<EditorEventRegistry>()`,
+  says when the selection changes, a document opens, is about to be
+  saved, is saved or closes, a game started from the editor runs or
+  stops, and a step is undone or redone: `listen` for every event, an
+  `on…` for each, every one a `Registration` withdrawn with the plugin.
+  Each event is an `EditorEvent` named by a stable word
+  (`document.saving`) with a `toJson`, so a log or an agent reads it
+  without a runtime type.
 - **Breaking: a manifest names its backends by `BackendId`.**
   `PluginManifest.backends` is a `Set<BackendId>` and `runsOn` takes a
   `BackendId`; both sides are compared normalised, and a manifest file's

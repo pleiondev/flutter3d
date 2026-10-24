@@ -63,6 +63,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'src/backend.dart';
 import 'src/cutscene_preview.dart';
 import 'src/disk/editor_disk.dart';
+import 'src/document_events.dart';
 import 'src/documents.dart';
 import 'src/documents_dialog.dart';
 import 'src/editor_bar.dart';
@@ -180,6 +181,11 @@ class _EditorScreenState extends State<EditorScreen>
   /// `EditorPlugins.forProject`. The decoders stay the first set's, since
   /// the viewport's dressing is made once with the device.
   late EditorPlugins _plugins = EditorPlugins(plugins: widget.plugins);
+
+  /// What happens to the open document, said to [_plugins]: opening,
+  /// closing, saving, undoing, the selection and the game played from it.
+  late final DocumentEvents _documentEvents = DocumentEvents(log: _cubit.log)
+    ..plugins = _plugins;
 
   /// The project root [_plugins] were installed for, or null for none yet.
   String? _pluginsRoot;
@@ -447,11 +453,14 @@ class _EditorScreenState extends State<EditorScreen>
         hasAssets: editorDisk.hasDirectory,
       );
       final looks = await _readLooks(assetRoot);
+      // Closed while the plugins that heard it open are still installed.
+      _documentEvents.close();
       await _installProjectPlugins(assetRoot);
       _standWhereThePlayerWould(editing.level);
       if (!mounted) return;
       _written = text;
       _cubit.opened(editing, assetRoot: assetRoot, looks: looks);
+      _documentEvents.open(editing);
       await _build();
     } catch (error) {
       if (mounted) _cubit.failed(error);
@@ -670,6 +679,8 @@ class _EditorScreenState extends State<EditorScreen>
   /// document, which is what most call sites already have to hand and none of
   /// them want to null-check twice.
   void _placeMarker() {
+    // Every change of the selection ends here, so the plugins hear it here.
+    _documentEvents.noteSelection();
     final dressing = _dressing;
     final scene = _scene;
     final editing = _editing;
@@ -678,6 +689,7 @@ class _EditorScreenState extends State<EditorScreen>
   }
 
   void _changed(String said) {
+    _documentEvents.noteSelection();
     _stale = true;
     _cubit.say(said);
   }
@@ -1204,7 +1216,7 @@ class _EditorScreenState extends State<EditorScreen>
     final history = _editing?.history;
     if (history == null) return;
     final what = history.undoSays;
-    history.undo();
+    _documentEvents.undo();
     _placeMarker();
     _changed(switch ((what, history.canUndo)) {
       (null, _) => 'nothing to undo',
@@ -1217,7 +1229,7 @@ class _EditorScreenState extends State<EditorScreen>
     final history = _editing?.history;
     if (history == null) return;
     final what = history.redoSays;
-    history.redo();
+    _documentEvents.redo();
     _placeMarker();
     _changed(switch ((what, history.canRedo)) {
       (null, _) => 'nothing to redo',
@@ -1462,6 +1474,7 @@ class _EditorScreenState extends State<EditorScreen>
     );
     if (!mounted) return;
     _plugins = installed;
+    _documentEvents.plugins = installed;
     _pluginsRoot = root;
     _mainPanel = null;
     _sayPlugins();
@@ -1754,6 +1767,9 @@ class _EditorScreenState extends State<EditorScreen>
 
     final path = copy ? await _freePathBeside(editing.path) : editing.path;
     try {
+      // Said before the document is made, so what a plugin changes as it
+      // is saved is in what is written.
+      _documentEvents.saving(to: path);
       // A copy of a generated document takes ownership of itself. One that
       // still named the generator would invite somebody to run it again, and
       // running it again is exactly what throws the work away.
@@ -1762,6 +1778,7 @@ class _EditorScreenState extends State<EditorScreen>
       // `EditorDisk.writeDocument`, which also says which happened.
       final said = await editorDisk.writeDocument(path, document);
       editing.history.saved();
+      _documentEvents.saved(to: path);
       _cubit.say(said);
       // `HR3`: the game this level is playing in takes it too. Not a copy:
       // the running game plays the original, not the file beside it.
@@ -1846,6 +1863,9 @@ class _EditorScreenState extends State<EditorScreen>
     _layoutWrite?.cancel();
     _liveMaterials.dispose();
     unawaited(_gameMaterials?.dispose());
+    _documentEvents
+      ..close()
+      ..dispose();
     unawaited(_run?.close());
     _openRunChannel?.dispose();
     _shaders?.dispose();
@@ -2346,6 +2366,7 @@ class _EditorScreenState extends State<EditorScreen>
       unawaited(_run?.close());
       _run = run;
     }
+    _documentEvents.watch(run);
     if (run.state.value case PlayIdle() || PlayStopped()) {
       unawaited(run.start());
     }
@@ -2384,6 +2405,7 @@ class _EditorScreenState extends State<EditorScreen>
       );
       return;
     }
+    _documentEvents.watch(session);
     if (session.state.value case PlayIdle() || PlayStopped()) {
       unawaited(session.start());
     }

@@ -8,6 +8,14 @@ taken is a `NameTakenException`, and `LightView`, `Picked` and the other
 results that were records are final classes. `dart fix` and `migrate`
 rewrite the rest.
 
+- **The editor says what happens to its document.** `EditorEvents`, the
+  editor's `EditorEventRegistry`, comes with `EditorPieces` (`events`, and
+  as a companion for `maybeRegistry`). The editor calls `emit`, or
+  `opened`, `closed`, `undo` and `redo`, which make the event from the
+  `Editing`; `noteSelection` says the selection only when it differs from
+  what it last said. Listeners hear in install order, the application's
+  first, and one that throws is reported to `onFault` as an
+  `EditorEventFault` and costs nobody else their event.
 - **A light the editor puts down is a lamp.** `AddLevelLight` and
   `Editing.addLight` default to `LevelLight.lampIntensity`, about 63.7 cd,
   where they put down four pre-1.0 units, some 23 000 cd; `brighten`'s

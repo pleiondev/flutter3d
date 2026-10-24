@@ -1,5 +1,13 @@
 ## 1.0.0-rc.2
 
+- **An agent reads what happened to the document.** `editor.events`
+  answers, after a cursor as `play.events` does, the events the editor's
+  plugins hear: the selection changing, the document opened, about to be
+  saved, saved and closed, the game started and stopped, a step undone or
+  redone. `EditorSession` says them through `EditorPieces.events`, a
+  plugin's change made while `document.saving` is heard is in the file
+  written, and `PlaySession.onPlaying` reports the game coming up and
+  stopping, on its own too. The editor server's tool schema is 1.4.0.
 - **Breaking: the three servers say the version they are.**
   `editorMcpVersion`, `modelMcpVersion` and `projectMcpVersion` are
   `'1.0.0-rc.2'`, the pubspec's, where they said `'1.0.0-rc.1'`; a client
