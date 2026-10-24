@@ -143,4 +143,39 @@ const List<Feature> viewInputFeatures = <Feature>[
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
     packages: <String>['flutter3d', 'flutter3d_sim'],
   ),
+  Feature(
+    id: 'viewer-kit',
+    title: 'Measure, explode, isolate, bookmark',
+    category: Category.viewInput,
+    summary:
+        'A product viewer\'s tools over a scene: a measurement snapped to '
+        'corners, parts pulled apart, one part isolated, and saved views.',
+    since: '1.0.0-rc.3',
+    evidence: 'Measurements snap to what a person meant.',
+    evidenceFile: 'packages/flutter3d_viewer_kit/CHANGELOG.md',
+    packages: <String>['flutter3d_viewer_kit'],
+    engineFiles: <String>[
+      'packages/flutter3d_viewer_kit/lib/src/snapper.dart',
+      'packages/flutter3d_viewer_kit/lib/src/measure.dart',
+      'packages/flutter3d_viewer_kit/lib/src/exploded_view.dart',
+      'packages/flutter3d_viewer_kit/lib/src/element_tree.dart',
+      'packages/flutter3d_viewer_kit/lib/src/bookmarks.dart',
+    ],
+  ),
+  Feature(
+    id: 'transform-gizmo',
+    title: 'Transform gizmo and navigation cube',
+    category: Category.viewInput,
+    summary:
+        'Arrows, rings and scale arms on any node, with snapping steps and '
+        'one undo step per drag, and a cube that turns the camera.',
+    since: '1.0.0-rc.3',
+    evidence: 'Any node has handles.',
+    evidenceFile: 'packages/flutter3d_viewer_kit/CHANGELOG.md',
+    packages: <String>['flutter3d_viewer_kit'],
+    engineFiles: <String>[
+      'packages/flutter3d_viewer_kit/lib/src/transform_gizmo.dart',
+      'packages/flutter3d_viewer_kit/lib/src/nav_cube.dart',
+    ],
+  ),
 ];

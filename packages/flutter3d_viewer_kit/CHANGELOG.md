@@ -1,0 +1,25 @@
+## 1.0.0-rc.3
+
+**First release: what a viewer adds on top of a scene.** Product pages,
+BIM and CAD viewers and room planners need the same tools, and before this
+each of them wrote its own.
+
+- **Measurements snap to what a person meant.** `Snapper` lands a ray on a
+  vertex, an edge's midpoint, the edge or the face, within a reach in pixels,
+  over the raycaster or over an edited mesh's `MeshPicker`. It does not offer a
+  triangulation's diagonal as an edge, and it looks past surfaces the sections
+  cut away. `MeasureTool` turns snapped points into distances, angles and
+  areas.
+- **Parts can be hidden, isolated and pulled apart.** `ElementTree` shows,
+  hides and isolates over `SceneNode.isVisible`, and its paths are built from
+  names so they survive a reload. `ExplodedView` moves parts away from the
+  centre and returns them exactly.
+- **A view can be saved whole.** `ViewBookmark` keeps the orbit, the hidden
+  parts, the `ViewSections` and the explode factor, and `BookmarkShelf` writes
+  them as versioned JSON.
+- **Any node has handles.** `TransformGizmo` moves, turns and scales a
+  `SceneNode` in world or local axes, with snapping steps, and hands back one
+  change per drag.
+- **A navigation cube.** `NavCube` paints and hit-tests the cube for the
+  camera's yaw and pitch, and each of its 26 regions swings an orbit to look
+  from it.
