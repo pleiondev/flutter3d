@@ -49,10 +49,12 @@
 # **The tools the jobs need come the same way**: Chrome for Testing, glslang,
 # naga, DXC, the glTF validator, Godot, a JDK and the Android SDK are
 # downloaded into CARGO_TARGET_DIR at pinned versions and held to a SHA-256
-# every time they are used. What cannot be had without root (Xvfb, the GTK
-# headers, the C toolchain, Chrome's shared libraries; Visual Studio on
-# Windows) the script asks for by name, with the command that installs it,
-# before anything is built rather than somewhere in the middle of a build.
+# every time they are used, and dart_apitool is activated from pub at a
+# pinned version into the job's own pub cache. What cannot be had without
+# root (Xvfb, the GTK headers, the C toolchain, Chrome's shared libraries;
+# Visual Studio on Windows) the script asks for by name, with the command
+# that installs it, before anything is built rather than somewhere in the
+# middle of a build.
 #
 # **Which commits run what is the pipeline's business, not this script's.**
 # `.refchain/ci.yml` runs `fast` on every push and the rest in stages whose
@@ -308,6 +310,19 @@ shader_tools() {
   export LD_LIBRARY_PATH="$dxc/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 }
 
+# dart_apitool, which the publish check's last step (tool/api_against_pub.sh)
+# compares every package's API with pub.dev's through, and fails without. A
+# pub package rather than a download: activated once, at the version pinned
+# here, into the job's own PUB_CACHE, whose bin/ is where that script looks.
+# pub holds each archive to the hash pub.dev publishes for it.
+APITOOL_VERSION=0.23.2
+apitool() {
+  if ! dart pub global list 2>/dev/null | grep -qx "dart_apitool $APITOOL_VERSION"; then
+    dart pub global activate dart_apitool "$APITOOL_VERSION" >/dev/null
+  fi
+  [[ -x "$PUB_CACHE/bin/dart-apitool" ]] || die "dart_apitool $APITOOL_VERSION was activated and $PUB_CACHE/bin/dart-apitool is not there"
+}
+
 # Visual Studio's compiler environment, for the suites that call `cl` by name.
 # vcvars64.bat is run by cmd from a file rather than from a quoted command
 # line, which Git bash would rewrite on the way through.
@@ -397,6 +412,7 @@ case "$KIND" in
     shader_tools
     chrome
     xvfb
+    apitool
     exec tool/ci.sh --no-benchmarks
     ;;
   benchmarks)
