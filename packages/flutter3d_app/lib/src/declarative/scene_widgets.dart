@@ -1180,6 +1180,7 @@ final class Model3D extends Spatial3D {
     this.respectReduceMotion = true,
     this.onLoaded,
     this.onProgress,
+    this.onLoadState,
     this.onError,
     this.errorBuilder,
     this.onTap,
@@ -1229,6 +1230,18 @@ final class Model3D extends Spatial3D {
   /// length where the source knows it, for a loading bar. A [load] of the
   /// caller's own reports nothing here.
   final void Function(AssetProgress progress)? onProgress;
+
+  /// Told where the load stands as it moves, in the states every loader
+  /// speaks: [AssetLoadState.loading] as it starts, [AssetLoadState.decoded]
+  /// once [source]'s file is read and decoded, [AssetLoadState.uploaded]
+  /// once the model is on the device and in the scene, or
+  /// [AssetLoadState.failed]. A [load] of the caller's own goes from loading
+  /// to uploaded. Why a load failed is [onError]'s, not this.
+  ///
+  /// With [onProgress], what a viewer's progress reads: the bytes while the
+  /// file arrives, then the stages after it. A widget gone while it loads
+  /// is told nothing more.
+  final void Function(AssetLoadState state)? onLoadState;
 
   /// Told once when the model will not load: the file is missing, it is
   /// not a model, the loader threw. With this and [errorBuilder] both null
@@ -1302,20 +1315,23 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
   /// and that registry is what the renderer works from.
   Future<void> _loadInto(_Scene3DScope scope, SceneTurn turn) async {
     _turns.add(turn);
+    _tellLoadState(AssetLoadState.loading);
     try {
       final asset = switch (widget.load) {
         final load? => await load(scope.device),
         null => await ModelAsset.fromDocument(
-          await loadModelAsset(
-            widget.source!,
-            read: AssetRead(
-              onProgress: (AssetProgress progress) {
-                if (mounted) widget.onProgress?.call(progress);
-              },
-              cancel: _cancel,
+          await _decoded(
+            loadModelAsset(
+              widget.source!,
+              read: AssetRead(
+                onProgress: (AssetProgress progress) {
+                  if (mounted) widget.onProgress?.call(progress);
+                },
+                cancel: _cancel,
+              ),
+              decoders: scope.host.decoders,
+              lightingModels: scope.host.renderer.lightingModels,
             ),
-            decoders: scope.host.decoders,
-            lightingModels: scope.host.renderer.lightingModels,
           ),
           device: scope.device,
           codecs: scope.host.decoders?.textureCodecs,
@@ -1324,6 +1340,7 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
       await turn.ready;
       _place(scope, asset);
     } catch (error, stackTrace) {
+      if (mounted) _tellLoadState(AssetLoadState.failed);
       _fail(scope, error, stackTrace);
     } finally {
       _turns.remove(turn);
@@ -1333,6 +1350,16 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
 
   /// Called off by [dispose]: a model nobody will see is not read on.
   final AssetCancel _cancel = AssetCancel();
+
+  /// [document], said to [Model3D.onLoadState] as decoded once it is in.
+  Future<ModelDocument> _decoded(Future<ModelDocument> document) async {
+    final decoded = await document;
+    if (mounted) _tellLoadState(AssetLoadState.decoded);
+    return decoded;
+  }
+
+  void _tellLoadState(AssetLoadState state) =>
+      widget.onLoadState?.call(state);
 
   /// Why the model is not there, once its load failed.
   Model3DFailure? _failure;
@@ -1406,6 +1433,7 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
     _asset = asset;
     final instance = asset.instantiate(scope.host.scene, parent: node);
     setState(() => _instance = instance);
+    _tellLoadState(AssetLoadState.uploaded);
     _warn(scope, asset.warnings);
     _applyAnimation();
     _applyTaps(scope.host);
