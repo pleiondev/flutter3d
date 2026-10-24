@@ -205,6 +205,8 @@ export 'src/widget_surface/widget_surface.dart';
 export 'src/widget_surface/widget_surface_pipeline.dart';
 export 'src/widget_surface/widget_surface_visuals.dart';
 export 'src/widget_surface/widget_texture.dart';
+export 'src/xr/web_xr_session_stub.dart'
+    if (dart.library.js_interop) 'src/xr/web_xr_session_web.dart';
 export 'src/xr/xr_anchor.dart';
 export 'src/xr/xr_driver.dart';
 export 'src/xr/xr_hit_test.dart';

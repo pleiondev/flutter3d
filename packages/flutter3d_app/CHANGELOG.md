@@ -60,6 +60,21 @@
   base with a body that refuses `XrCapability.hitTest` by name, so a
   session written against rc.2 compiles and says it cannot look.
   `FakeXrSession` answers against the floor, or with what a test scripts.
+- **A page enters XR through the browser.** `WebXrSession` is WebXR on
+  both web backends: immersive VR in a headset's browser, immersive AR on
+  a phone's, inline in a page. Call `begin` from the button's
+  `onPressed` (a browser grants an immersive session only inside a
+  gesture), and hand the session to `Flutter3dView(xr:)`. Its frames
+  carry the views, the head, each controller's grip and aim and each
+  hand's joints; an `xr-standard` gamepad's controls, and a tap or a
+  pinch as the trigger; planes; `hitTest`; anchors (kept between sessions
+  where the browser persists them); haptics where a gamepad vibrates.
+  What it does not give yet (light, depth, scene meshes, eye gaze, quad
+  and cylinder layers) is refused by name before the browser is asked.
+  The picture reaches the browser's layer by a copy through the session's
+  own WebGL2 context, shown in the browser's next frame: one frame late.
+  Off the web the class compiles and refuses; `WebXrSession.isAvailable`
+  says whether to offer the button.
 
 ## 1.0.0-rc.2
 
