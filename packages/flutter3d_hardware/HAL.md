@@ -180,7 +180,7 @@ These members have no body. A backend does not compile until each is there.
 | `TextureHandle createCubeTextureFromPixels({required int size, required TextureFormat format, required List<ByteData> faces, List<List<ByteData>>? mipLevels})` | Six faces in the order +X, −X, +Y, −Y, +Z, −Z. |
 | `TextureHandle createCubeRenderTarget({required int size, required TextureFormat format, int mipLevels = 1})` | A cube a pass draws into, face by face and level by level. |
 | `Future<void> overwriteTexture(TextureHandle target, ByteData rgba, {ScreenRect? region, int mipLevel = 0})` | RGBA8 into the base level of a texture in `readbackFormats`. |
-| `Future<ByteData> readback(TextureHandle texture, {ScreenRect? region})` | The pixels as the passes submitted before the call left them, RGBA8, rows from the top. `readbackFormats` are the formats every device reads back, unchanged in 1.x, and this member answers RGBA8 for every format. Other formats arrive as a new member with a refusing default (a readback by level, taking a `TextureCopyLocation` and an extent), gated by `floatReadback` and `depthReadback`, both reserved since 1.0.0-rc.2. |
+| `Future<ByteData> readback(TextureHandle texture, {ScreenRect? region})` | The pixels as the passes submitted before the call left them, RGBA8, rows from the top. `readbackFormats` are the formats every device reads back, unchanged in 1.x, and this member answers RGBA8 for every format. A level, a layer and other formats are `readbackLevel`'s (since 1.0.0-rc.3, under "What has a default"), which takes a `TextureCopyLocation` and an extent and answers the texture's own texels; its float and depth formats are gated by `floatReadback` and `depthReadback`, both reserved since 1.0.0-rc.2. |
 | `void beginFrame()` | A new frame starts; rotate whatever has to rotate. Never throws what the device said about an earlier frame (that goes to `errors` or `lost`). |
 | `void onFrameComplete(void Function() whenDone)` | Runs `whenDone` once the GPU has finished the frame being encoded. |
 | `CommandEncoder beginRenderPass(RenderPassDescriptor descriptor)` | Opens a pass. |
@@ -235,6 +235,10 @@ adds the feature to `features` in the same change.
 | Loss | `Stream<DeviceLoss> get lost` | an empty stream ("never lost") |
 | | `bool get isLost` | false |
 | Late errors | `Stream<DeviceError> get errors` | an empty stream: every refusal is thrown from its call |
+| | `pushErrorScope(DeviceErrorFilter)`, `popErrorScope()` (since 1.0.0-rc.3) | a scope kept by the base class, catching what arrives on a broadcast `errors` while it is open and leaving it there too; a pop with none open fails with a `StateError` |
+| Frame (since 1.0.0-rc.3) | `beginFrameWith(DeviceFrameInfo)` | calls `beginFrame` |
+| | `endFrame()` | nothing |
+| Readback (since 1.0.0-rc.3) | `readbackLevel(TextureCopyLocation, {width, height})` | the base level of a 2D texture through `readback` (swizzled back to BGRA for a BGRA texture); any other level or layer through a copy into a buffer, refusing `bufferTextureCopy` without it; a float format refuses `floatReadback`, a depth format `depthReadback` |
 | Timing | `Stream<GpuFrameTimings> get gpuTimings` | an empty stream ("nothing measured"); a slot, `onGpuTimings(listener)`, before 1.0.0-rc.2 |
 | Labels | `setLabel(Object resource, String label)`, `labelOf(Object resource)` | kept in an `Expando`, read back by `labelOf` |
 
@@ -302,8 +306,9 @@ otherwise; `askedBy` answers `` `GraphicsDevice.features` ``. Each carries a
   `samplerFeedback` and `workGraphs` are Direct3D 12's, which the other
   three standards lack (since 1.0.0-rc.1): named before the freeze so a
   minor can give each its calls. `floatReadback` and `depthReadback` (since
-  1.0.0-rc.2) gate the readback by level a minor adds; `readback` itself
-  stays RGBA8.
+  1.0.0-rc.2) gate the float and depth formats of `readbackLevel` (since
+  1.0.0-rc.3), which refuses them on every backend until one lists the
+  feature; `readback` itself stays RGBA8.
 
 Compare features by identity or by `name`. `DeviceFeature.values` lists all
 of them; `byName` reads a name a report wrote.
@@ -1044,6 +1049,19 @@ finished, so a presented texture goes back into rotation exactly when the
 work that read it is done. A backend whose submission is synchronous calls
 `whenDone` at once.
 
+**The frame's two ends**, since 1.0.0-rc.3. The renderer opens each frame
+with `beginFrameWith(DeviceFrameInfo)` (`frameId`, the renderer's frame
+counter, increasing and not always by one; `targetPresentTime`, null while
+the renderer does not know it) and closes it with `endFrame()` after the
+last pass is submitted, and also after a frame that threw, so every start
+is matched by an end. `beginFrameWith` calls `beginFrame` by default and
+`endFrame` does nothing, so a backend written against 1.0.0-rc.2 rotates
+what it rotated. A backend that batches submissions flushes at `endFrame`;
+one that keys fences on frames reads `frameId`. WebGPU and the wgpu sidecar
+report what they heard during the frame at `endFrame`. Neither end throws.
+The name is `DeviceFrameInfo` because `FrameInfo` is `flutter3d_app`'s, about
+a frame shown, and `FrameTiming` is `dart:ui`'s.
+
 **Device loss.** `lost` is a stream of `DeviceLoss` (`reason`:
 `DeviceLossReason.destroyed` or `unknown`, an open class whose `byName`
 reads a logged reason back; `message`;
@@ -1072,6 +1090,24 @@ kept. `Flutter3dView` listens on the device it draws with: each operation's
 first refusal goes to the engine's log as an error and, in a debug build,
 to `FlutterError.reportError`. A stream nobody hears drops what it carries,
 so code that opens a device without the view listens itself.
+
+**What a refusal concerns, and which call made it**, since 1.0.0-rc.3.
+`DeviceError.subject` is the handle the refused call made (a
+`TextureHandle`, a `PipelineHandle`, a `StorageBuffer`…) or its label, where
+the backend knows; null where it cannot say, and on every error before
+1.0.0-rc.3. `pushErrorScope(DeviceErrorFilter)` and `popErrorScope()` bracket
+calls the way WebGPU's scopes do: scopes nest, an error goes to the innermost
+open scope whose filter admits it (`DeviceErrorFilter.validation` admits
+`validation` and `shaderCompile`, `outOfMemory` and `internal` their own
+kinds), and the pop answers the errors caught, in order, once every verdict
+about the calls inside has arrived. WebGPU uses the browser's scopes, and a
+call it guards itself files its verdict into the application's scope that
+was open when it was made; an error a scope catches there is not reported on
+`errors`. The wgpu sidecar scopes what wgpu's uncaptured callback kept. The
+default, for every other backend, catches what arrives on `errors` while the
+scope is open and leaves it on `errors` as well; a backend that throws every
+refusal from its call answers empty scopes. A pop with no scope open fails
+with a `StateError`, as WebGPU's pop rejects.
 
 **What is frozen**: one owner and one `dispose` per handle, deferred
 destruction, `lost` as the one place a loss is reported, `errors` as the one
@@ -1164,6 +1200,7 @@ application where there is no test runner (Impeller's harness).
 | `computeChecks` (with `kernelChecks`) | `compute`; declines otherwise |
 | `multiviewChecks`, `sharingChecks`, `fieldResidenceChecks`, `xrChecks` | pass or decline on a device that does not draw |
 | `featureOutputChecks` | the bytes a 1.0 feature of buffers, copies, writes and sharing hands back, and the device's lifetime (its dispose told on `lost`, a second dispose harmless); declines without the feature |
+| `frameChecks` (since 1.0.0-rc.3) | the frame's two ends, error scopes, a mip level and an array layer through `readbackLevel`, and a float level refused by `floatReadback`; uploads and readbacks alone, declining by feature |
 | `drawnOutputChecks` (in `shaderChecks`) | the pixels each 1.0 feature that changes a draw leaves, sRGB decoded and encoded; declines without the feature |
 | `shaderChecks` | the engine's stages compiled for the backend, and a rasteriser |
 | `loadedBundleChecks(ownShaders)` | a backend that can pack its own shaders as a loadable bundle |
@@ -1473,7 +1510,7 @@ declaration.
 | Ray tracing | none | `rayQuery` is reserved; acceleration structures as a new handle type, a `StageBindings` field and members with defaults | none |
 | Synchronisation | ordering by submission; the backend tracks hazards and defers destruction; timeline fences for sharing | a second queue: a new pass-opening member with a default (`beginComputePass` cannot gain a parameter); fences without export, a CPU wait on a fence: a feature and members with defaults | none |
 | Queries | occlusion, timestamp, pipeline statistics (five counters, a fixed stride); whole-frame timings on the `gpuTimings` stream | timestamps inside a pass, results resolved into a buffer, binary occlusion and conditional drawing: members with defaults and `QueryType` constants; more statistics as a new `QueryType`, since the five are frozen | none |
-| Readback and staging | `readback`, `readBuffer`, `mapBuffer`, transfer copies, synchronous readback for tests | a region readback of another format: a new member with a default, since `readbackFormats` decides for every backend at once | none |
+| Readback and staging | `readback`, `readbackLevel` (a level or a layer, since 1.0.0-rc.3), `readBuffer`, `mapBuffer`, transfer copies, synchronous readback for tests | float and depth texels through `readbackLevel`: a backend lists `floatReadback` or `depthReadback` once their stability moves, since `readbackFormats` decides for every backend at once | none |
 | Sharing and interop | `NativeHandle` export and import of textures, buffers and fences, `SharedTexture` and `SharedBuffer` with a host-memory fallback | `NativeHandleKind` constants | none |
 | Debugging | debug groups, markers, labels, `RecordingDevice` and replayable traces | a GPU capture trigger: a member with a default | none |
 | Device loss and late errors | `lost`, `isLost`, recoverable and restored losses, `DeviceLossReason.byName`; `errors` for what an API refuses after the call | `DeviceLossReason` and `DeviceErrorKind` constants | none: where a late refusal goes was decided before the freeze |
@@ -1520,7 +1557,9 @@ carry the shape.
 4. **Queue destruction until the GPU is done** (`onFrameComplete` at the
    latest) and report a loss on `lost`, including your own `dispose`. An API
    that refuses after the call returns reports on `errors`, never from
-   `beginFrame`.
+   `beginFrame`; one with error scopes of its own overrides
+   `pushErrorScope` and `popErrorScope` with them. A backend that batches
+   submissions flushes in `endFrame`.
 5. **Compile the engine's stages** with `compileStage` (or your own
    toolchain), answer them from `shaders`, bind by `stageBindings` and
    `uniformBlocks`, and stop refusing pipelines in `draw`. Report a pipeline

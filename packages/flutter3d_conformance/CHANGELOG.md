@@ -1,3 +1,12 @@
+## 1.0.0-rc.3
+
+- **`frameChecks`, in `conformanceChecks`.** Five checks: a frame begun
+  with its number and ended keeps what it wrote; error scopes nest, answer
+  once each and refuse an extra pop; a mip level and an array layer read
+  back on their own through `readbackLevel`; a float level is refused by
+  `floatReadback`. Uploads and readbacks alone, so a device that draws
+  nothing runs them; each declines by the feature it reads.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a feature is checked by what it draws.**

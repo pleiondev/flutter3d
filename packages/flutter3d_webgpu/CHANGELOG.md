@@ -1,3 +1,17 @@
+## 1.0.0-rc.3
+
+- **An error scope is the browser's.** `pushErrorScope` and
+  `popErrorScope` push and pop WebGPU's own scope, and a call the device
+  guards files the browser's verdict into the application's scope that was
+  open when it was made, which its own inner scope would otherwise have
+  caught first. A pop waits for those verdicts; an error a scope catches is
+  not reported on `errors`.
+- **A refusal names its handle.** A guarded call that made a texture, a
+  buffer, a pipeline or a query set gives it as `DeviceError.subject` when
+  the frame's error is that refusal alone.
+- **What the browser said during a frame is reported at its end**, in
+  `endFrame`, rather than at the next frame's start.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a frame's alpha shows the page behind it.**
