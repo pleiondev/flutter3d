@@ -405,6 +405,14 @@ base class MeshNode extends SceneNode {
   /// bounds do not describe where it actually ends up on screen.
   bool frustumCulled = true;
 
+  /// Whether `RenderSettings.clipping` cuts this node.
+  ///
+  /// True by default, so a section cut takes the whole model; false keeps a
+  /// node whole through every cut — the floor the cut part stands on, a
+  /// label, the handle the user drags the cut with. `Raycaster.clipping`
+  /// reads the same flag, so a node kept whole is hit whole.
+  bool clippable = true;
+
   /// Whether this mesh hides what is behind it from the software occlusion
   /// test — `C2`, `RenderSettings.occlusion` set to `OcclusionMode.software`.
   ///

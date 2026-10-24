@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:vector_math/vector_math.dart';
 
 import 'cpu_shader.dart';
+import 'cpu_shaders_clip.dart';
 import 'cpu_shaders_layout.dart';
 import 'cpu_shaders_surface.dart' show hashedAlphaNoise, uvFootprint;
 
@@ -205,6 +206,8 @@ final class DepthPredrawShader extends CpuFragmentShader {
 
   @override
   Vector4? run(Float32List v, ShaderBindings bindings, FragmentContext c) {
+    // Cut where the lit draw cuts, or this depth hides what the cut opened.
+    if (clippedAway(v, bindings)) return null;
     final mask = bindings.vec4('PredrawInfo', 'mask', Vector4(-1, 1, 1, 0));
     final cutoff = mask.x;
     double alpha() {

@@ -1,5 +1,15 @@
 ## 1.0.0-rc.3
 
+- **A model can be cut open.** `RenderSettings.clipping` takes a
+  `ClippingSettings` of up to six `ClipPlane`s and a `ClipBox` that keeps
+  its inside or cuts it away; `MeshNode.clippable` keeps a node whole.
+  The cut is discarded where the surface is read, so the depth pre-draw
+  and the pick follow it, and `Raycaster.clipping` passes a ray through
+  what is cut. `ClipPlane.ofNode` and `ClipBox.ofNode` read a cut from a
+  node a gizmo drags; `DebugDraw.addClipping` draws it.
+  `Renderer.drawsClipping` says whether the device's stages keep the
+  `ClipInfo` block. Off by default: nothing is bound and no picture moves.
+  Section caps (`ClipPlane.cap`) are a 1.x addition.
 - **A marker reaches whoever listens.** `AnimationPlayer.onMarker` and
   `AnimationGraph.onMarker` hand back a `Registration` and tell each
   marker in clip order, once per pass, through a loop's wrap.

@@ -30,7 +30,7 @@ extension _RaycasterHitTests on Raycaster {
       // union of the instances, so the batch is picked as the box its own doc
       // comment promises instead of as a copy of the mesh nobody drew.
       final t = rayAabb(_localRay, node.localBounds);
-      if (t == noHit || t >= best) return false;
+      if (t == noHit || t >= best || _clipped(node, t)) return false;
       _writeApproximateHit(node, t);
       return true;
     }
@@ -97,6 +97,8 @@ extension _RaycasterHitTests on Raycaster {
         cullBackFace: cullBackFaces,
       );
       if (t == noHit || t >= nearest) continue;
+      // Behind a section cut: the ray goes on through the hole.
+      if (_clipped(node, t)) continue;
 
       nearest = t;
       nearestTriangle = i ~/ 3;

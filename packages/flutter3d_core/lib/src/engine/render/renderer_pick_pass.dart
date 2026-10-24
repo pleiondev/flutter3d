@@ -413,6 +413,8 @@ extension _PickPass on Renderer {
           ..[2] = 0.0
           ..[3] = 0.0;
         pass.bindBlock(_objectIdShader, _idInfo);
+        // A tap through a section cut finds what the cut opened.
+        _bindClip(pass, _objectIdShader, node, settings);
         // For every draw, not only the masked ones: the stage declares the
         // sampler, and a sampler a stage has that nothing was bound to is
         // undefined on one backend and a dropped draw on another. An unmasked

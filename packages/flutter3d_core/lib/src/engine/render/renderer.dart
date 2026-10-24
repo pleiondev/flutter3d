@@ -118,6 +118,7 @@ export 'render_listener.dart';
 export 'render_settings.dart';
 
 part 'renderer_batch.dart';
+part 'renderer_clip.dart';
 part 'renderer_contributor_lights.dart';
 part 'renderer_debug_view.dart';
 part 'renderer_decal_pass.dart';
@@ -1101,6 +1102,23 @@ final class Renderer with RenderServices {
 
   /// What the pre-draw is told: the cut, the alpha, the share, the bias.
   final PredrawInfoBlock _predrawInfo = PredrawInfoBlock();
+
+  /// The `ClipInfo` block for a cut node, written when the cut or the
+  /// scene's origin moved; and the one that cuts nothing, for every other
+  /// draw of a stage that keeps the block. See `renderer_clip.dart`.
+  final ClipUniforms _clipCut = ClipUniforms();
+  final ClipUniforms _clipNone = ClipUniforms()
+    ..write(const ClippingSettings(), WorldPosition.origin);
+  ClippingSettings? _clipWritten;
+  WorldPosition? _clipOrigin;
+
+  /// Whether this device's lit stages cut by `RenderSettings.clipping`.
+  ///
+  /// False where the stages were compiled without the `ClipInfo` block: the
+  /// cut is then not drawn, and a viewer that depends on it says so rather
+  /// than showing a whole model as if it were cut. The host's answer
+  /// (`Raycaster.clipping`) does not depend on this.
+  bool get drawsClipping => _stageKeepsClip(shaders['Pbr']);
 
   /// Vertex stages a material brought with it, by entry point — `gfx-75n`.
   ///
