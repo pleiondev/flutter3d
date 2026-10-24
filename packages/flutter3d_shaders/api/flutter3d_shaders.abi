@@ -84,6 +84,7 @@ entry ReactiveSprite fragment
 entry Reflections fragment
 entry RenderTextureEncode fragment
 entry SceneColorCopy fragment
+entry ShadowCatcher fragment
 entry ShadowCopy fragment
 entry ShadowDepth fragment
 entry ShadowDepthMasked fragment
@@ -93,6 +94,7 @@ entry ShadowTileReset fragment
 entry ShadowTileResetVertex vertex
 entry ShadowTransmittance fragment
 entry Sky fragment
+entry SkyBackdrop fragment
 entry SkyCube fragment
 entry SkyCubeVertex vertex
 entry SkyPhysical fragment
@@ -490,6 +492,15 @@ fragment RenderTextureEncode in 0 vec2 v_uv
 fragment RenderTextureEncode out 0 vec4 frag_color
 fragment SceneColorCopy in 0 vec2 v_uv
 fragment SceneColorCopy out 0 vec4 frag_color
+fragment ShadowCatcher in 0 vec3 v_world_position
+fragment ShadowCatcher in 1 vec3 v_normal
+fragment ShadowCatcher in 2 vec2 v_texcoord
+fragment ShadowCatcher in 3 vec4 v_tangent
+fragment ShadowCatcher in 4 vec4 v_color
+fragment ShadowCatcher in 5 vec2 v_lightmap_uv
+fragment ShadowCatcher out 0 vec4 frag_color
+fragment ShadowCatcher out 1 vec4 frag_surface
+fragment ShadowCatcher out 2 vec4 frag_albedo
 fragment ShadowCopy in 0 vec2 v_uv
 fragment ShadowCopy out 0 vec4 frag_color
 fragment ShadowDepth in 0 vec3 v_world_position
@@ -537,6 +548,9 @@ fragment Sky in 4 vec4 v_sun
 fragment Sky in 5 vec4 v_glow
 fragment Sky in 6 vec4 v_disc
 fragment Sky out 0 vec4 frag_color
+fragment SkyBackdrop in 0 vec3 v_ray
+fragment SkyBackdrop in 1 vec4 v_tint
+fragment SkyBackdrop out 0 vec4 frag_color
 fragment SkyCube in 0 vec3 v_ray
 fragment SkyCube in 1 vec4 v_tint
 fragment SkyCube out 0 vec4 frag_color
@@ -944,6 +958,7 @@ stage BloomDownsample block BloomInfo member params 0 16 1 Vector4
 stage BloomDownsample sampler source_texture sampler2D
 stage BloomThreshold block BloomInfo
 stage BloomThreshold block BloomInfo member params 0 16 1 Vector4
+stage BloomThreshold block BloomInfo member tint 16 16 1 Vector4
 stage BloomThreshold sampler source_texture sampler2D
 stage BloomUpsample block BloomInfo
 stage BloomUpsample block BloomInfo member params 0 16 1 Vector4
@@ -2668,6 +2683,58 @@ stage RenderTextureEncode sampler source_texture sampler2D
 stage SceneColorCopy block SceneCopyInfo
 stage SceneColorCopy block SceneCopyInfo member params 0 16 1 Vector4
 stage SceneColorCopy sampler source_texture sampler2D
+stage ShadowCatcher block FogInfo
+stage ShadowCatcher block FogInfo member eye 16 16 1 Vector4
+stage ShadowCatcher block FogInfo member fog 0 16 1 Vector4
+stage ShadowCatcher block FogInfo member forward 32 16 1 Vector4
+stage ShadowCatcher block FogInfo member projection 48 16 1 Vector4
+stage ShadowCatcher block FragInfo
+stage ShadowCatcher block FragInfo member ambient_ground 848 16 1 Vector4
+stage ShadowCatcher block FragInfo member ambient_sky 832 16 1 Vector4
+stage ShadowCatcher block FragInfo member base_color 512 16 1 Vector4
+stage ShadowCatcher block FragInfo member camera_position 544 16 1 Vector4
+stage ShadowCatcher block FragInfo member debug_view 896 16 1 Vector4
+stage ShadowCatcher block FragInfo member emissive 528 16 1 Vector4
+stage ShadowCatcher block FragInfo member frame_params 592 16 1 Vector4
+stage ShadowCatcher block FragInfo member light_color 128 128 8 Vector4
+stage ShadowCatcher block FragInfo member light_cone 384 128 8 Vector4
+stage ShadowCatcher block FragInfo member light_direction 256 128 8 Vector4
+stage ShadowCatcher block FragInfo member light_position 0 128 8 Vector4
+stage ShadowCatcher block FragInfo member material 560 16 1 Vector4
+stage ShadowCatcher block FragInfo member material2 576 16 1 Vector4
+stage ShadowCatcher block FragInfo member shadow_bias 864 16 1 Vector4
+stage ShadowCatcher block FragInfo member shadow_cascades 816 16 1 Vector4
+stage ShadowCatcher block FragInfo member shadow_matrix 624 64 1 Matrix
+stage ShadowCatcher block FragInfo member shadow_matrix_far 688 64 1 Matrix
+stage ShadowCatcher block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
+stage ShadowCatcher block FragInfo member shadow_params 608 16 1 Vector4
+stage ShadowCatcher block FragInfo member target_origin 880 16 1 Vector4
+stage ShadowCatcher block IrradianceInfo member atlas 64 16 1 Vector4
+stage ShadowCatcher block IrradianceInfo member counts 32 16 1 Vector4
+stage ShadowCatcher block IrradianceInfo member origin 0 16 1 Vector4
+stage ShadowCatcher block IrradianceInfo member spacing 16 16 1 Vector4
+stage ShadowCatcher block IrradianceInfo member tiles 48 16 1 Vector4
+stage ShadowCatcher block LightListInfo
+stage ShadowCatcher block LightListInfo member cluster_depth 288 16 1 Vector4
+stage ShadowCatcher block LightListInfo member cluster_grid 272 16 1 Vector4
+stage ShadowCatcher block LightListInfo member cluster_view_projection 208 64 1 Matrix
+stage ShadowCatcher block LightListInfo member indices 16 96 6 Vector4
+stage ShadowCatcher block LightListInfo member list 0 16 1 Vector4
+stage ShadowCatcher block LightListInfo member scales 112 96 6 Vector4
+stage ShadowCatcher block LightListInfo member slot_rows 304 32 2 Vector4
+stage ShadowCatcher block PointShadow
+stage ShadowCatcher block PointShadow member faces 0 2304 36 Matrix
+stage ShadowCatcher block PointShadow member lights 2304 96 6 Vector4
+stage ShadowCatcher block PointShadow member params 2528 16 1 Vector4
+stage ShadowCatcher block PointShadow member params2 2544 16 1 Vector4
+stage ShadowCatcher block PointShadow member params3 2560 16 1 Vector4
+stage ShadowCatcher block PointShadow member rows 2576 96 6 Vector4
+stage ShadowCatcher block PointShadow member slots 2400 128 8 Vector4
+stage ShadowCatcher sampler base_color_texture sampler2D
+stage ShadowCatcher sampler light_list_texture sampler2D
+stage ShadowCatcher sampler point_shadow_static_texture sampler2D
+stage ShadowCatcher sampler point_shadow_texture sampler2D
+stage ShadowCatcher sampler shadow_texture sampler2D
 stage ShadowCopy block ShadowCopyInfo
 stage ShadowCopy block ShadowCopyInfo member shift 16 16 1 Vector4
 stage ShadowCopy block ShadowCopyInfo member tile 0 16 1 Vector4
@@ -2687,6 +2754,7 @@ stage ShadowTransmittance block TransmittanceInfo member color 0 16 1 Vector4
 stage ShadowTransmittance block TransmittanceInfo member light 16 16 1 Vector4
 stage ShadowTransmittance block TransmittanceInfo member params 32 16 1 Vector4
 stage ShadowTransmittance sampler base_color_texture sampler2D
+stage SkyBackdrop sampler backdrop_texture sampler2D
 stage SkyCube sampler sky_texture samplerCube
 stage SmaaBlend block SmaaInfo
 stage SmaaBlend block SmaaInfo member params 0 16 1 Vector4

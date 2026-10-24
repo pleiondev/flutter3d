@@ -645,8 +645,8 @@ final class LightingModel {
   ];
 
   /// The models a document names by word that are not in [builtIn]: the
-  /// ones D49 and D50 add and the shadow catcher, which [LightingModels.named] reads as it reads a
-  /// built-in one, in any case.
+  /// ones D49 and D50 add, and the shadow catcher, which
+  /// [LightingModels.named] reads as it reads a built-in one, in any case.
   static const List<LightingModel> _namedBeyondBuiltIn = <LightingModel>[
     subsurface,
     cloth,
