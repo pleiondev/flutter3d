@@ -1860,66 +1860,64 @@ class _GameScreenState extends State<_GameScreen> {
     LoadedLevel loaded,
     CharacterController body,
   ) => RenderSettings(
-      // The player's colour vision, from the settings panel: a
-      // correction for what their eyes run together; in photo
-      // mode the filter over it, except while the picture itself
-      // is drawn, which puts the filter on its own.
-      look: _photoLook(
-        _vision?.of(_config) ?? const LookSettings(),
-      ),
-      // The high-contrast look, from the settings panel's switch
-      // or, until the player touches it, the system's own.
-      highContrast: highContrastOf(_config, _system),
-      // Off, and no longer for either of the reasons written here
-      // before. Rough stone stopped being the problem when the
-      // surface buffer began carrying perceptual roughness in its
-      // blue channel and `reflections.frag` started fading the
-      // march out over it. The hit test stopped being one too: it
-      // measured `thickness` in window depth, which is not a
-      // distance — a few centimetres of stone near the camera and
-      // metres across the room, so a ray passing well behind a
-      // distant wall counted as landing on it and painted a
-      // highlight through solid rock. That is fixed; the march now
-      // asks how far behind in metres. See `ReflectionSettings`.
-      //
-      // What keeps it off here is a cost rather than a defect. SSR
-      // needs the surface buffer, and attaching it turns MSAA off
-      // for the whole scene pass, so the crypt would trade the
-      // antialiasing of every edge in the frame for a wet look on
-      // the floor. That is a decision about how the crypt should
-      // look, and nothing has drawn one with it on to judge.
-      reflections: const ReflectionSettings(),
-      // A level's own decals and mirrors, when it placed any —
-      // the cistern's still water. Each costs a pass, so only
-      // where the document asks for one.
-      decals: DecalSettings(enabled: loaded.wantsDecals),
-      planarReflections: PlanarReflectionSettings(
-        enabled: loaded.reflectors.isNotEmpty,
-      ),
-      // From the document, held at its density at the eye and
-      // lying thicker on the floor — see `cryptFog`. A crypt
-      // without fog is a crypt with a visible far wall, and the
-      // far wall is the thing an author least wants seen.
-      fog: cryptFog(
-        loaded.level,
-        eye: body.halfExtents.y + _eyeOffset,
-        on: _fogOn,
-      ),
-      // Metered from the frame, which a crypt lit by torches is
-      // the case for: a room with a torch in view is exposed to
-      // the torchlit walls, and a corridor with none in view
-      // brightens until it can be seen, the way eyes do. The
-      // engine's default rates — a slow climb into the dark, a
-      // quick fall back into the light.
-      autoExposure: const AutoExposureSettings(enabled: true),
-      // The sensor: while the power-up lasts, whatever walks
-      // behind a wall is drawn through it as a silhouette. The
-      // actors are on their own layer for exactly this, and a
-      // mask of zero — the default — draws nothing extra.
-      xray: _inventory.hasSensor
-          ? const XraySettings(layerMask: DungeonLayers.actors)
-          : const XraySettings(),
-    );
+    // The player's colour vision, from the settings panel: a
+    // correction for what their eyes run together; in photo
+    // mode the filter over it, except while the picture itself
+    // is drawn, which puts the filter on its own.
+    look: _photoLook(_vision?.of(_config) ?? const LookSettings()),
+    // The high-contrast look, from the settings panel's switch
+    // or, until the player touches it, the system's own.
+    highContrast: highContrastOf(_config, _system),
+    // Off, and no longer for either of the reasons written here
+    // before. Rough stone stopped being the problem when the
+    // surface buffer began carrying perceptual roughness in its
+    // blue channel and `reflections.frag` started fading the
+    // march out over it. The hit test stopped being one too: it
+    // measured `thickness` in window depth, which is not a
+    // distance — a few centimetres of stone near the camera and
+    // metres across the room, so a ray passing well behind a
+    // distant wall counted as landing on it and painted a
+    // highlight through solid rock. That is fixed; the march now
+    // asks how far behind in metres. See `ReflectionSettings`.
+    //
+    // What keeps it off here is a cost rather than a defect. SSR
+    // needs the surface buffer, and attaching it turns MSAA off
+    // for the whole scene pass, so the crypt would trade the
+    // antialiasing of every edge in the frame for a wet look on
+    // the floor. That is a decision about how the crypt should
+    // look, and nothing has drawn one with it on to judge.
+    reflections: const ReflectionSettings(),
+    // A level's own decals and mirrors, when it placed any —
+    // the cistern's still water. Each costs a pass, so only
+    // where the document asks for one.
+    decals: DecalSettings(enabled: loaded.wantsDecals),
+    planarReflections: PlanarReflectionSettings(
+      enabled: loaded.reflectors.isNotEmpty,
+    ),
+    // From the document, held at its density at the eye and
+    // lying thicker on the floor — see `cryptFog`. A crypt
+    // without fog is a crypt with a visible far wall, and the
+    // far wall is the thing an author least wants seen.
+    fog: cryptFog(
+      loaded.level,
+      eye: body.halfExtents.y + _eyeOffset,
+      on: _fogOn,
+    ),
+    // Metered from the frame, which a crypt lit by torches is
+    // the case for: a room with a torch in view is exposed to
+    // the torchlit walls, and a corridor with none in view
+    // brightens until it can be seen, the way eyes do. The
+    // engine's default rates — a slow climb into the dark, a
+    // quick fall back into the light.
+    autoExposure: const AutoExposureSettings(enabled: true),
+    // The sensor: while the power-up lasts, whatever walks
+    // behind a wall is drawn through it as a silhouette. The
+    // actors are on their own layer for exactly this, and a
+    // mask of zero — the default — draws nothing extra.
+    xray: _inventory.hasSensor
+        ? const XraySettings(layerMask: DungeonLayers.actors)
+        : const XraySettings(),
+  );
 
   /// What is shown over the view: the panel until the renderer and the run
   /// exist, then the run's own screen.
@@ -2140,9 +2138,7 @@ class _GameScreenState extends State<_GameScreen> {
           ),
         if (_sim?.cutscene case final Cutscene cutscene)
           CutsceneOverlay(
-            fade: _viewOf(
-              cutscene,
-            ).fadeOf(cutscene.player, alpha: _loop.alpha),
+            fade: _viewOf(cutscene).fadeOf(cutscene.player, alpha: _loop.alpha),
             subtitle: _viewOf(cutscene).subtitleOf(cutscene.player),
             skipHint: _playing.touch ? 'Skip' : 'Space to skip',
             onSkip: () => _skipAsked = true,
@@ -2228,11 +2224,7 @@ class _GameScreenState extends State<_GameScreen> {
     // The settings get the key first — the rebinding, Escape, and the
     // panel keeping the keys while it is open. See `settingsKeys` for why
     // that is the order.
-    final settingsSay = settingsKeys(
-      event,
-      _settings,
-      opening: _openSettings,
-    );
+    final settingsSay = settingsKeys(event, _settings, opening: _openSettings);
     if (settingsSay != null) return settingsSay;
     // **R**, because a dead player pressing keys is looking for a way
     // back into the game rather than into a menu. This was the whole of
@@ -2265,8 +2257,7 @@ class _GameScreenState extends State<_GameScreen> {
     // with every doorway. G is bound to nothing in the table and is not
     // a weapon slot, so a measurement toggle is only ever a measurement
     // toggle.
-    if (event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.keyG) {
+    if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.keyG) {
       setState(() => _fogOn = !_fogOn);
       return KeyEventResult.handled;
     }
@@ -2274,16 +2265,14 @@ class _GameScreenState extends State<_GameScreen> {
     // its path through the tree over its head and where it is going,
     // and the same in words in the corner. Reads the boards and
     // writes nothing, so a run watched with it on is the same run.
-    if (event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.keyB) {
+    if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.keyB) {
       setState(() => _treesOn = !_treesOn);
       return KeyEventResult.handled;
     }
     // M shows the map the run has drawn so far. The game keeps running
     // underneath, as it did in the games this one is drawn from: a map
     // that pauses the fight is a menu, and this is not one.
-    if (event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.keyM) {
+    if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.keyM) {
       setState(() => _mapOn = !_mapOn);
       return KeyEventResult.handled;
     }
