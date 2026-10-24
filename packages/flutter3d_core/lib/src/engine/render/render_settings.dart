@@ -1932,6 +1932,7 @@ final class RenderSettings {
     this.outputTransform = OutputTransform.sdr,
     this.frameWorkBudget = Duration.zero,
     this.energyCompensation = false,
+    this.specularAntiAliasing = true,
     this.diffuseModel = DiffuseModel.lambert,
     this.clusteredLights = true,
     this.aliasTargets = false,
@@ -2266,6 +2267,24 @@ final class RenderSettings {
   /// computes, and adds Fdez-Agüera's multiple-scattering term to the
   /// environment's. Dielectrics barely move; rough metals brighten.
   final bool energyCompensation;
+
+  /// Widens the specular lobe where the normal turns faster than a pixel
+  /// can show — `A6`, geometric specular anti-aliasing. **On by default**,
+  /// since rc.3.
+  ///
+  /// A polished surface whose normal swings within a pixel — fine ridges on
+  /// machined metal, a tessellated grille, a knurled knob seen from across
+  /// the room — reflects a highlight narrower than the pixel. Which pixels
+  /// it lands on changes with every sub-pixel move, so the surface sparkles
+  /// and crawls as the camera or the model turns. On, the metal-rough model
+  /// adds the screen-space variance of the interpolated normal to the
+  /// squared roughness (Tokuyoshi and Kaplanyan 2019, as Filament takes
+  /// it), so the lobe is as wide as the normals a pixel covers. A surface
+  /// whose normal does not turn across the pixel — a flat panel, a large
+  /// smooth sphere — is unchanged.
+  ///
+  /// Off draws the highlights rc.2 drew.
+  final bool specularAntiAliasing;
 
   /// The diffuse lobe of `pbr` and `pbrLayered` — `L8`.
   /// [DiffuseModel.lambert] by default; see [DiffuseModel.eon] for what the
@@ -2621,6 +2640,7 @@ final class RenderSettings {
     OutputTransform? outputTransform,
     Duration? frameWorkBudget,
     bool? energyCompensation,
+    bool? specularAntiAliasing,
     DiffuseModel? diffuseModel,
     bool? clusteredLights,
     bool? aliasTargets,
@@ -2680,6 +2700,7 @@ final class RenderSettings {
     outputTransform: outputTransform ?? this.outputTransform,
     frameWorkBudget: frameWorkBudget ?? this.frameWorkBudget,
     energyCompensation: energyCompensation ?? this.energyCompensation,
+    specularAntiAliasing: specularAntiAliasing ?? this.specularAntiAliasing,
     diffuseModel: diffuseModel ?? this.diffuseModel,
     clusteredLights: clusteredLights ?? this.clusteredLights,
     aliasTargets: aliasTargets ?? this.aliasTargets,
@@ -2995,6 +3016,7 @@ final class RenderSettings {
           other.outputTransform == outputTransform &&
           other.frameWorkBudget == frameWorkBudget &&
           other.energyCompensation == energyCompensation &&
+          other.specularAntiAliasing == specularAntiAliasing &&
           other.diffuseModel == diffuseModel &&
           other.clusteredLights == clusteredLights &&
           other.transparency == transparency &&

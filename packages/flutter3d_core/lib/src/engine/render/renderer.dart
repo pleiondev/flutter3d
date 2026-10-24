@@ -3198,6 +3198,16 @@ final class Renderer with RenderServices {
   /// `FragCoordInfo.origin`, the same number for a full-screen pass.
   Float32List get _fragCoordOrigin => _fragCoordInfo.origin;
 
+  /// `FragInfo.target_origin.z`: the frame-wide switches of the metal-rough
+  /// model, summed — one for `L1`'s energy compensation, two for `A6`'s
+  /// geometric specular anti-aliasing. One lane for both because the block
+  /// has none left, and nought, both off, is what rc.2 wrote with the
+  /// compensation off. `EnergyCompensation()` and `SpecularAntiAliasing()`
+  /// in `pbr.glsl` read them back.
+  static double _surfaceFlags(RenderSettings settings) =>
+      (settings.energyCompensation ? 1.0 : 0.0) +
+      (settings.specularAntiAliasing ? 2.0 : 0.0);
+
   /// How many rows [target] has if this backend counts them from the bottom,
   /// and zero if it counts from the top — what `FragCoordFromTop` turns
   /// `gl_FragCoord` around with.

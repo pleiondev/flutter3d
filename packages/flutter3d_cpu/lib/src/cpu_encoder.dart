@@ -12,6 +12,7 @@ import 'package:vector_math/vector_math.dart';
 import 'cpu_raster_scratch.dart';
 import 'cpu_render_bundle.dart';
 import 'cpu_resources.dart';
+import 'cpu_screen_derivatives.dart';
 import 'cpu_shader.dart';
 import 'cpu_shader_library.dart';
 import 'cpu_vertex_fetch.dart';
@@ -1737,7 +1738,10 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
     // Solved from the three window positions and the three varying values, the
     // same two-by-two system the line path uses, and after the winding swap
     // above so the vertices match the varyings.
-    if (_hasMippedTexture()) {
+    //
+    // `A6`: and for a stage that reads them untextured — the metal-rough
+    // model's specular anti-aliasing, which reads how fast the normal turns.
+    if (_hasMippedTexture() || pipeline.fragment is CpuScreenDerivatives) {
       final det =
           (sx[1] - sx[0]) * (sy[2] - sy[0]) - (sx[2] - sx[0]) * (sy[1] - sy[0]);
       if (det != 0.0) {

@@ -186,8 +186,10 @@ extension _ScenePasses on Renderer {
     _targetOrigin[1] = temporal
         ? math.log(settings.renderScale.clamp(0.1, 1.0)) / math.ln2 - 0.5
         : 0.0;
-    // `L1`: the metal-rough model's multiple scattering, on or off.
-    _targetOrigin[2] = settings.energyCompensation ? 1.0 : 0.0;
+    // `L1`: the metal-rough model's multiple scattering, on or off, plus
+    // two for `A6`'s geometric specular anti-aliasing — see
+    // `_surfaceFlags`.
+    _targetOrigin[2] = Renderer._surfaceFlags(settings);
     // `S3`: the frame's slice while a resolve runs, which turns the soft
     // shadow's taps anew each frame for the history to average; minus one
     // otherwise, and the turn stays put.
