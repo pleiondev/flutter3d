@@ -23,6 +23,13 @@
 - **Breaking: `RigidBody.inverseMass` is a getter.** It was a final field
   of the same type and answers 0 while the body is kinematic; every read
   compiles as it did.
+- **A backend is held to the behaviour, not only the signatures.**
+  `package:flutter3d_physics/conformance.dart` has the physics-backend
+  conformance checks: `physicsBackendChecks`, in four lists (the query
+  filter on all four queries, the kinematic switch, joint motors, the
+  combine rules), each a `PhysicsCheck` a backend's tests run against it,
+  declining with `PhysicsCheckDeclined` where it lacks joints or a motor.
+  The reference passes every check it is asked.
 
 ## 1.0.0-rc.2
 
