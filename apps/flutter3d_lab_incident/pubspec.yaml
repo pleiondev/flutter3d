@@ -11,9 +11,8 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # The backend chooser with its software fallback, and — through the same
-  # barrel — `SceneSurface` and `WidgetSurface`, which live here since the
-  # package merge folded `flutter3d_session` into this one.
+  # `Flutter3dView`, which opens the device and draws the scene, and
+  # `WidgetSurface` for the operator's panel in it.
   flutter3d_app:
     path: ../../packages/flutter3d_app
 
@@ -41,6 +40,10 @@ dev_dependencies:
     path: ../../packages/flutter3d_cpu
 
   flutter_lints: ^6.0.0
+
+  # A device that draws nothing, for the incident's screen in a test.
+  flutter3d_hardware:
+    path: ../../packages/flutter3d_hardware
 
 flutter:
   uses-material-design: true

@@ -19,7 +19,6 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 
@@ -34,23 +33,40 @@ class _IncidentReplayApp extends StatelessWidget {
   const _IncidentReplayApp();
 
   @override
-  Widget build(BuildContext context) => const MaterialApp(
+  Widget build(BuildContext context) => MaterialApp(
     title: 'ls-i-02: incident replay',
     debugShowCheckedModeBanner: false,
-    home: _IncidentScreen(),
+    home: IncidentScreen(
+      moment: int.tryParse(Uri.base.queryParameters['moment'] ?? ''),
+    ),
   );
 }
 
-class _IncidentScreen extends StatefulWidget {
-  const _IncidentScreen();
+/// The machine, the operator's panel beside it and the buttons that step
+/// through the incident's named moments.
+class IncidentScreen extends StatefulWidget {
+  /// A screen drawing with [device], opened at the Nth of
+  /// [spindleOverheatMoments] when [moment] is given.
+  const IncidentScreen({
+    super.key,
+    this.device = const DeviceSettings(),
+    this.moment,
+  });
+
+  /// The device the view draws with: its own by default, a test's in a test.
+  final DeviceSettings device;
+
+  /// The moment to open at, or null for the first.
+  final int? moment;
 
   @override
-  State<_IncidentScreen> createState() => _IncidentScreenState();
+  State<IncidentScreen> createState() => _IncidentScreenState();
 }
 
-class _IncidentScreenState extends State<_IncidentScreen>
-    with SingleTickerProviderStateMixin {
+class _IncidentScreenState extends State<IncidentScreen> {
   static Vector3 get _machineAt => Vector3(0.0, 0.5, 0.0);
+
+  static const Color _background = Color(0xFF14161A);
 
   /// Built once, from the closed-form curve — a recorded incident is read
   /// back the same way every time it is opened, the same determinism
@@ -61,41 +77,29 @@ class _IncidentScreenState extends State<_IncidentScreen>
     bindingPath: spindleTempBindingPath,
   );
 
-  Renderer? _renderer;
-  Object? _initError;
-  late Scene _scene;
-  late CameraNode _camera;
-  late WidgetSurface _panel;
-  Ticker? _ticker;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_open());
-  }
-
-  Future<void> _open() async {
-    final GraphicsDevice device;
-    try {
-      device = await openDevice(width: 1280, height: 720);
-    } catch (error) {
-      if (mounted) setState(() => _initError = error);
-      return;
-    }
-
-    final scene = Scene();
-    final camera = CameraNode(name: 'eye')
-      ..setPositionFrom(Vector3(0.0, 1.6, -4.2))
-      ..lookAt(_machineAt);
-    scene.add(camera);
-
-    scene.add(
+  /// The world, lit by the lab's own lamp rather than the view's default.
+  final Scene _scene = Scene()
+    ..add(
       LightNode(
         type: LightType.point,
         intensity: 8.0 * LightNode.legacyUnit,
         name: 'sun',
       )..setPositionFrom(Vector3(1.0, 4.0, -3.0)),
     );
+
+  WidgetSurface? _panel;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.moment case final moment?) _incident.jumpTo(moment);
+  }
+
+  void _open(Flutter3dEngine engine) {
+    final device = engine.device;
+    engine.camera
+      ..setPositionFrom(Vector3(0.0, 1.6, -4.2))
+      ..lookAt(_machineAt);
 
     final floor = MeshNode(
       DeviceMesh.upload(
@@ -109,7 +113,6 @@ class _IncidentScreenState extends State<_IncidentScreen>
       ),
       name: 'floor',
     )..setPositionFrom(Vector3(0.0, -0.05, 0.0));
-    scene.add(floor);
 
     final machine = MeshNode(
       DeviceMesh.upload(
@@ -123,7 +126,6 @@ class _IncidentScreenState extends State<_IncidentScreen>
       ),
       name: 'machine',
     )..setPositionFrom(_machineAt);
-    scene.add(machine);
 
     // `WidgetSurface` content renders rotated a half turn from what its
     // geometry says, root cause open; the panel's widget is flipped back.
@@ -138,87 +140,69 @@ class _IncidentScreenState extends State<_IncidentScreen>
         child: IncidentPanel(controller: _incident),
       ),
     )..setPosition(Vector3(1.6, 1.7, -1.4));
-    scene.add(panel.node);
-
-    _scene = scene;
-    _camera = camera;
+    _scene
+      ..add(floor)
+      ..add(machine)
+      ..add(panel.node);
     _panel = panel;
-
-    final moment = int.tryParse(Uri.base.queryParameters['moment'] ?? '');
-    if (moment != null) _incident.jumpTo(moment);
-
-    _ticker = createTicker((_) => unawaited(_panel.update()))..start();
-    if (mounted) setState(() => _renderer = Renderer.create(device: device));
   }
 
   void _go(void Function() move) => setState(move);
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    _panel?.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final initError = _initError;
-    if (initError != null) {
-      return DidNotStart(
-        initError,
-        background: const Color(0xFF14161A),
-        foreground: const Color(0xFFFF8A80),
-      );
-    }
-    final renderer = _renderer;
-    if (renderer == null) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF14161A),
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-    return Scaffold(
-      backgroundColor: const Color(0xFF14161A),
-      body: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          SceneSurface(
-            renderer: renderer,
-            scene: _scene,
-            view: CameraView(camera: _camera),
-            settings: () => const RenderSettings(),
-            onBeforeDraw: () {},
-            // Required since the package merge: what hands a finished frame
-            // to Flutter is the backend's own, reached through the same
-            // barrel `openDevice` is.
-            presentFrame: presentFrame,
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 24.0,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  tooltip: 'Previous moment',
-                  onPressed: _incident.isFirst
-                      ? null
-                      : () => _go(_incident.previous),
-                ),
-                const SizedBox(width: 24.0),
-                IconButton(
-                  icon: const Icon(Icons.arrow_forward, color: Colors.white),
-                  tooltip: 'Next moment',
-                  onPressed: _incident.isLast
-                      ? null
-                      : () => _go(_incident.next),
-                ),
-              ],
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: _background,
+    body: Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        Flutter3dView(
+          scene: _scene,
+          device: widget.device,
+          view: ViewSettings(
+            placeholder: const Center(child: CircularProgressIndicator()),
+            errorBuilder: (context, failure) => DidNotStart(
+              failure.error,
+              background: _background,
+              foreground: const Color(0xFFFF8A80),
             ),
           ),
-        ],
-      ),
-    );
-  }
+          onCreated: _open,
+          // The panel is drawn into its texture again every frame: the
+          // moment it shows changes from the buttons, outside the scene.
+          onFrame: (_) {
+            if (_panel case final panel?) unawaited(panel.update());
+          },
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 24.0,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                tooltip: 'Previous moment',
+                onPressed: _incident.isFirst
+                    ? null
+                    : () => _go(_incident.previous),
+              ),
+              const SizedBox(width: 24.0),
+              IconButton(
+                icon: const Icon(Icons.arrow_forward, color: Colors.white),
+                tooltip: 'Next moment',
+                onPressed: _incident.isLast ? null : () => _go(_incident.next),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
