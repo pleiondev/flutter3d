@@ -1,5 +1,5 @@
 name: flutter3d_game_physics
-description: "Gameplay parts for flutter3d games that need the native physics core: ragdolls, burning wrecks, party sessions and the elements heard."
+description: "Gameplay parts for flutter3d games that need the native physics core: ragdolls, burning wrecks, party sessions, the elements heard and bodies meeting heard."
 version: 1.0.0-rc.2
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
@@ -68,8 +68,11 @@ dependencies:
   # The relay's party and room addresses, the seat and the socket.
   flutter3d_net: '>=1.0.0-rc.2 <1.1.0'
 
-  # The reference human body a corpse weighs (`referenceBodyMass`), and the
-  # segment masses a ragdoll's parts are weighed by.
+  # The catalogue's ids the contact sounds' standard table is keyed by.
+  flutter3d_matter: '>=1.0.0-rc.2 <1.1.0'
+
+  # The reference human body a corpse weighs (`referenceBodyMass`), the
+  # segment masses a ragdoll's parts are weighed by, and the contact phases.
   flutter3d_physics: '>=1.0.0-rc.2 <1.1.0'
 
   # The ragdoll's bodies and its dynamics world, the wrecks' solids, and
@@ -94,3 +97,9 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   # A device with no GPU under it, for the wrecks' meshes and the elements.
   flutter3d_cpu: '>=1.0.0-rc.2 <1.1.0'
+
+flutter:
+  assets:
+    # What bodies meeting sound like, synthesised by
+    # `tool/make_contact_sounds.py`.
+    - assets/
