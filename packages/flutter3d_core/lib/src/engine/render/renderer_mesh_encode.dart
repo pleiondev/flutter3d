@@ -460,13 +460,26 @@ extension _MeshEncode on Renderer {
                     VertexStageVariant.lightmapped,
                   ));
     if (predraw) {
+      // Timed like a lit pipeline, and reported with this draw's names —
+      // `A9`: the first pre-drawn material on a vertex stage links it.
       encoder.bindPipeline(
-        _predrawPipelines[activeVertexShader] ??= device.createPipelineFrom(
-          PipelineDescriptor(
-            vertex: activeVertexShader,
-            fragment: shaders['DepthPredraw']!,
-            layout: batched ? _kInstancedLayout : null,
+        _predrawPipelines[activeVertexShader] ??= _timedBuild(
+          () => device.createPipelineFrom(
+            PipelineDescriptor(
+              vertex: activeVertexShader,
+              fragment: shaders['DepthPredraw']!,
+              layout: batched ? _kInstancedLayout : null,
+            ),
           ),
+          material: 'DepthPredraw',
+          vertexShader: activeVertexShader.name,
+          geometry: batched
+              ? PipelineGeometry.instanced
+              : skinned
+              ? PipelineGeometry.skinned
+              : PipelineGeometry.plain,
+          opaque: false,
+          subject: (material: material.name, node: node.name),
         ),
       );
       // The tracker describes the lit pipelines, and this replaced one.
@@ -478,16 +491,22 @@ extension _MeshEncode on Renderer {
         state.boundLightmapped != lightmapped ||
         state.boundOpaque != opaqueStage ||
         state.boundDebug != debugStage) {
-      encoder.bindPipeline(
-        _pipelineFor(
-          material.lighting,
-          skinned: skinned,
-          instanced: batched,
-          lightmapped: lightmapped,
-          opaque: opaqueStage,
-          debug: debugStage,
-        ),
-      );
+      // `A9`: a build this bind sets off is reported with this draw's names.
+      _stallSubject = (material: material.name, node: node.name);
+      try {
+        encoder.bindPipeline(
+          _pipelineFor(
+            material.lighting,
+            skinned: skinned,
+            instanced: batched,
+            lightmapped: lightmapped,
+            opaque: opaqueStage,
+            debug: debugStage,
+          ),
+        );
+      } finally {
+        _stallSubject = null;
+      }
       state.boundPipeline = material.lighting;
       state.boundSkinned = skinned;
       state.boundInstanced = batched;

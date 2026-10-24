@@ -68,6 +68,13 @@
   something.
 - **`EnvironmentSource.model(document)`**: a file's own image-based
   light, its turn and strength on top of the widget's.
+- **Four more questions a tool can ask a running game.**
+  `ext.flutter3d.render.traceValues` names the first pass that wrote a
+  NaN, an infinity or a value out of its range; `stalls` lists the
+  first-draw pipeline stalls with their material and node; `reflect`
+  answers what a stage takes, by `stage=` or a mesh `node=`; and
+  `depthConflicts` names the pairs of nodes that fight in depth, seen from
+  the scene's camera.
 
 ## 1.0.0-rc.2
 

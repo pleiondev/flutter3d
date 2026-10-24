@@ -8,6 +8,12 @@
   installed plugin with a report a line (`projectPluginChecks`): a
   problem when its `conflicts` names another plugin the project installs,
   a note when a permission has no reason.
+- **`convert` warns about surfaces that will fight in depth.** Every model
+  it reads is checked for two surfaces that lie in one plane over an
+  area — within a hundred-thousandth of the model's size, facing the same
+  way or either way when one is double-sided — and each pair is a
+  `coplanar:` warning in the report, with the area, the triangle pairs
+  and where to look.
 
 ## 1.0.0-rc.2
 

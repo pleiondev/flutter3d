@@ -80,6 +80,11 @@ export 'src/engine/assets/pointer_targets.dart';
 export 'src/engine/assets/resource_cache.dart';
 export 'src/engine/assets/texture_upload.dart';
 export 'src/engine/assets/web_decode_worker.dart' show WebDecodeWorker;
+// Debugging: which surfaces fight in depth, what a stage takes, and which
+// pass first wrote a bad value.
+export 'src/engine/debug/depth_conflicts.dart';
+export 'src/engine/debug/shader_reflection.dart';
+export 'src/engine/debug/value_trace.dart' hide ValueTracerInternals;
 // `device_mesh.dart` holds the two types that have met a device —
 // `DeviceMesh` and its buffers — and named `flutter3d_hardware` already, so
 // nothing about it is more Flutter-shaped for living here than the render
@@ -146,6 +151,7 @@ export 'src/engine/render/splat_contributor.dart';
 export 'src/engine/render/splat_lod.dart';
 export 'src/engine/render/splat_sort.dart';
 export 'src/engine/render/splat_sort_gpu.dart';
+export 'src/engine/render/value_range.dart';
 export 'src/engine/render/view_layers.dart';
 export 'src/engine/render/view_model_node.dart';
 // The scene graph and everything that walks it.

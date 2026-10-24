@@ -167,6 +167,29 @@
   draws a 2D texture in the sky's place, pinned to the view and fitted by
   `BackdropFit.cover`, `contain` or `stretch` (an open set); it wins over a
   cube and the air while set.
+- **A first-draw hitch names the material that paid.** `PipelineStall`
+  gains `materialName` and `node`, the `RenderMaterial.name` and the node
+  of the draw whose bind linked the pipeline, and `toJson`; the depth
+  pre-draw's pipelines are timed and reported like the lit ones.
+- **A stage can be asked what it takes.** `Renderer.reflectShader(name)`
+  and `Renderer.reflectMaterial(material)` answer a `ShaderReflection`
+  (blocks with their member layouts, samplers; null where the library
+  cannot say) and a `MaterialReflection`, the pair a material draws
+  through.
+- **The pass that wrote the NaN is named.** `Renderer.valueTracer` takes a
+  `ValueTracer`, which reads back every resource each pass writes, after
+  the pass, and names the first that left a NaN, an infinity or a value
+  outside its range (`ValueTrace.first`: pass, resource, texel, value).
+  A node declares a range with `FrameGraphBuilder.declareRange` and a
+  `ValueRange`; the engine's scene colour, bloom and occlusion have
+  theirs. Debug builds only unless asked, and only where floats can be
+  read back: a resource that cannot be is listed as unchecked, with why.
+- **The two surfaces that flicker are named.** `DepthConflictProbe.find`
+  takes a scene and a camera and answers every pair of nodes whose faces
+  lie in one plane, closer than a few of the depth buffer's steps at their
+  distance (`DepthPrecision`), and overlap: the nodes, the area they share,
+  the gap and where. Nodes on different `depthLayer`s are left out.
+  `CoplanarOverlapFinder` asks the same of any triangle soups.
 
 ## 1.0.0-rc.2
 

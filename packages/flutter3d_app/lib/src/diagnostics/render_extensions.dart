@@ -14,11 +14,13 @@
 ///
 /// ## What a caller sees
 ///
-/// Twelve extensions, each `ext.flutter3d.render.<verb>`, string parameters
+/// Sixteen extensions, each `ext.flutter3d.render.<verb>`, string parameters
 /// as the protocol requires:
 ///
-/// * `passes`, `draws`, `stats`, `scanNan` — take a fresh capture unless
-///   `fresh=false` and one is held.
+/// * `passes`, `draws`, `stats`, `scanNan`, `traceValues` — take a fresh
+///   capture unless `fresh=false` and one is held. `traceValues` names the
+///   first pass that wrote a NaN, an infinity or a value out of its range —
+///   `B3`.
 /// * `passOutput`, `draw`, `readPixel`, `capture` — read the capture already
 ///   held, so an index from `draws` or a pass from `passes` means the same
 ///   frame; pass `fresh=true` to take a new one. With none held they take
@@ -30,6 +32,12 @@
 ///   and wrote, and the passes left out with why. No capture.
 /// * `debugViews` — the debug views by name, for a tool to pick from —
 ///   `A5.21`.
+/// * `stalls` — the first-draw pipeline stalls, each naming its material and
+///   node — `A9`. No capture.
+/// * `reflect` — what a stage takes, by `stage=` or by a mesh `node=` —
+///   `A9`. No capture.
+/// * `depthConflicts` — the pairs of nodes that fight in depth, seen from
+///   the scene's camera or `camera=` — `A5`. No capture; needs the scene.
 /// * `pick` — which draws put the pixel at `x`, `y` on the screen: the
 ///   picking pass's node and its draws, taken together with a fresh capture
 ///   of the same frame, which it then holds for `draw` to open.
@@ -155,6 +163,18 @@ void registerRenderExtensions(
     ask: renderScanNan,
   );
   answer(
+    'traceValues',
+    freshByDefault: true,
+    answers: const <String>{
+      'clean',
+      'checked',
+      'first',
+      'findings',
+      'unchecked',
+    },
+    ask: (c, _) => renderTraceValues(c),
+  );
+  answer(
     'passOutput',
     freshByDefault: false,
     answers: const <String>{
@@ -257,6 +277,55 @@ void registerRenderExtensions(
     ),
     answers: const <String>{'views', 'wipeSides'},
   );
+  // Three more that take no capture: what the renderer has kept, what a
+  // stage takes, and what the scene's geometry says.
+  developer.ServiceExtensionResponse respond(Map<String, Object?> answer) =>
+      isRefusal(answer)
+      ? developer.ServiceExtensionResponse.error(
+          developer.ServiceExtensionResponse.invalidParams,
+          answer['refused']! as String,
+        )
+      : developer.ServiceExtensionResponse.result(jsonEncode(answer));
+  const noRenderer = 'the game has no renderer yet; ask again once it is drawing';
+  registerFlutter3dExtension('ext.flutter3d.render.stalls', (
+    method,
+    parameters,
+  ) async {
+    final current = _inspector.renderer();
+    if (current == null) {
+      return developer.ServiceExtensionResponse.error(
+        developer.ServiceExtensionResponse.extensionError,
+        noRenderer,
+      );
+    }
+    return respond(renderStalls(current.pipelineStalls));
+  }, answers: const <String>{'stalls'});
+  registerFlutter3dExtension('ext.flutter3d.render.reflect', (
+    method,
+    parameters,
+  ) async {
+    final current = _inspector.renderer();
+    if (current == null) {
+      return developer.ServiceExtensionResponse.error(
+        developer.ServiceExtensionResponse.extensionError,
+        noRenderer,
+      );
+    }
+    return respond(renderReflect(current, _inspector.scene(), parameters));
+  }, answers: const <String>{'reflection'});
+  registerFlutter3dExtension('ext.flutter3d.render.depthConflicts', (
+    method,
+    parameters,
+  ) async {
+    final scene = _inspector.scene();
+    if (scene == null) {
+      return developer.ServiceExtensionResponse.error(
+        developer.ServiceExtensionResponse.extensionError,
+        'the game registered no scene; pass one to registerRenderExtensions',
+      );
+    }
+    return respond(renderDepthConflicts(scene, parameters));
+  }, answers: const <String>{'camera', 'conflicts'});
   registerFlutter3dExtension('ext.flutter3d.render.pick', (
     method,
     parameters,
