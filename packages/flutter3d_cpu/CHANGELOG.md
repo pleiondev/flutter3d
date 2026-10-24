@@ -23,6 +23,13 @@
 - **The composite and the upscale read the grain's frame.**
 - **SMAA's search reads its length from the frame**; `kSmaaMaxSearch` is
   what nought means.
+- **The software device turns the environment** as the lit and
+  reflection stages read `Scene.environmentRotation`.
+- **A float cube uploads.** `createCubeTextureFromPixels` measures a face
+  in its format's texels; it counted four bytes and refused every
+  half-float face.
+- **`ShadowCatcher`**, the shadow catcher's stage, read as the GPU's.
+- **`SkyBackdrop`**, the backdrop's stage.
 
 ## 1.0.0-rc.2
 

@@ -61,11 +61,21 @@ uniform ReflectionInfo {
   vec4 screen;
   /// The environment the lit pass reflected, so that a hit can take its place
   /// — see the end of [main]. x: its levels, nought when the lit pass read
-  /// none. y: the strength it was read at, `Scene.ambientIntensity`. zw:
-  /// unused.
+  /// none. y: the strength it was read at, `Scene.ambientIntensity` times
+  /// `Scene.environmentIntensity`. z: its turn about +Y in radians,
+  /// `Scene.environmentRotation`. w: unused.
   vec4 environment;
 }
 reflection_info;
+
+/// [d] turned back by [turn] radians about +Y: where the environment, turned
+/// by [turn], keeps what arrives along [d]. `EnvironmentDirection` in
+/// `pbr.glsl`, which the lit pass read it through.
+vec3 TurnedBack(vec3 d, float turn) {
+  float c = cos(turn);
+  float s = sin(turn);
+  return vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+}
 
 vec3 DecodeOctahedral(vec2 e) {
   e = e * 2.0 - 1.0;
@@ -365,7 +375,10 @@ void main() {
   float levels = reflection_info.environment.x;
   vec3 environment =
       levels > 0.0
-          ? textureLod(environment_texture, ray, roughness * levels).rgb *
+          ? textureLod(environment_texture,
+                       TurnedBack(ray, reflection_info.environment.z),
+                       roughness * levels)
+                    .rgb *
                 reflection_info.environment.y
           : vec3(0.0);
   vec3 replaced = environment * confidence * fresnel;

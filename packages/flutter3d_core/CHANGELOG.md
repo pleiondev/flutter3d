@@ -97,6 +97,34 @@
   `SmaaSettings` (threshold, local contrast, search steps) with the
   method's presets `low`, `medium`, `high` and `ultra`; the default is
   ultra, what the pass always ran.
+- **A panorama can be read between its pixels.**
+  `EnvironmentMap.equirectToCubeFaces(bilinear: true)` blends the four
+  pixels around each direction, across the seam; nearest stays the
+  default, so the recorded cubes are the same bytes.
+- **The environment turns and dims.** `Scene.environmentRotation` turns
+  it about +Y in radians, reflections and diffuse light together, and
+  `Scene.environmentIntensity` scales its share over `ambientIntensity`.
+  Nought and one by default; a reflection probe takes neither.
+- **A studio photograph keeps its sun.** `EnvironmentMap.fromHdr(device,
+  HdrImage, {size, levels})` cuts the faces from the floats, uploads them
+  as half floats and convolves them on the device through the probe's
+  `ProbePrefilter` stage into a cube of the HDR colour format, each level
+  reading a box-filtered copy at twice its size. It needs
+  `DeviceFeature.renderToMipLevel`; the eight-bit `from…` builders are
+  unchanged.
+- **A floor that shows only its shadows.** `LightingModel.shadowCatcher`
+  is see-through where the lights reach and darkens by the share of their
+  strength a shadow takes; the base colour is the shadow's, its alpha the
+  strength. Drawn blended; not in `builtIn`.
+- **A glTF file's own environment is read.** `EXT_lights_image_based`
+  becomes `ModelDocument.imageLights` (`ModelImageLight`: the levels' face
+  images, rotation, intensity, coefficients, and `yaw`) and
+  `sceneImageLight`; `EnvironmentMap.fromImageLight` decodes the faces as
+  sRGB into a half-float cube with the file's chain.
+- **A picture behind the scene.** `SkySettings(backdrop:, backdropFit:)`
+  draws a 2D texture in the sky's place, pinned to the view and fitted by
+  `BackdropFit.cover`, `contain` or `stretch` (an open set); it wins over a
+  cube and the air while set.
 
 ## 1.0.0-rc.2
 

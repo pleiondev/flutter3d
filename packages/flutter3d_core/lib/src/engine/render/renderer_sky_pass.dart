@@ -42,6 +42,16 @@ extension _SkyPass on Renderer {
   }) {
     final sky = settings.sky;
     if (!sky.enabled) return;
+    if (sky.backdrop case final backdrop?) {
+      _encodeBackdrop(
+        pass: pass,
+        sky: sky,
+        backdrop: backdrop,
+        state: state,
+        reversed: reversed,
+      );
+      return;
+    }
 
     // Three fragment stages: the ray is the same in each, and which one runs
     // is decided by whether there is a cube to sample, and failing that,
@@ -144,6 +154,85 @@ extension _SkyPass on Renderer {
     );
     pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
 
+    pass.draw();
+    state.drawCalls++;
+  }
+
+  /// Draws [backdrop] behind the scene, fitted to the view by
+  /// `SkySettings.backdropFit` — the cube sky's triangle and vertex stage,
+  /// with the picture's coordinates where the ray would be.
+  void _encodeBackdrop({
+    required PassEncoder pass,
+    required SkySettings sky,
+    required TextureHandle backdrop,
+    required FramePassState state,
+    required bool reversed,
+  }) {
+    final vertex = shaders['SkyCubeVertex'];
+    final fragment = shaders['SkyBackdrop'];
+    if (vertex == null || fragment == null) {
+      throw StateError(
+        'RenderSettings.sky.backdrop is set but the bundle has no '
+        '"SkyCubeVertex"/"SkyBackdrop" entry. Rebuild the backend\'s shader '
+        'bundle.',
+      );
+    }
+    if (backdrop.type != TextureType.texture2D) {
+      throw StateError(
+        'RenderSettings.sky.backdrop is a ${backdrop.type.name}; a backdrop '
+        'is a 2D picture. A cube goes in SkySettings.cubemap.',
+      );
+    }
+    pass.setBlend(null);
+    pass.setCullMode(CullMode.none);
+    pass.setDepthWrite(enabled: false);
+    if (reversed && state.depthCompare != CompareFunction.lessEqual) {
+      pass.setDepthCompare(CompareFunction.lessEqual);
+      state.depthCompare = CompareFunction.lessEqual;
+    }
+    final depth = reversed ? 0.0 : Renderer._kSkyDepth;
+    pass.bindPipeline(
+      _skyBackdropPipeline ??= device.createPipelineFrom(
+        PipelineDescriptor(vertex: vertex, fragment: fragment),
+      ),
+    );
+    state.invalidatePipeline();
+
+    final view = _drawViewSizes[this];
+    final fit = _backdropScale(
+      viewAspect: (view?[0] ?? 1.0) / math.max(view?[1] ?? 1.0, 1.0),
+      pictureAspect: backdrop.width / math.max(backdrop.height, 1),
+      fit: sky.backdropFit,
+    );
+    final data = _skyVertexData;
+    const corners = <double>[-1.0, -1.0, 3.0, -1.0, -1.0, 3.0];
+    const stride = Renderer._kSkyCubeVertexFloats;
+    final tint = sky.resolvedTint;
+    for (var i = 0; i < 3; i++) {
+      final x = corners[i * 2];
+      final y = corners[i * 2 + 1];
+      var at = i * stride;
+      data[at++] = x;
+      data[at++] = y;
+      data[at++] = depth;
+      // The view's own coordinates, nought to one from its top left, then
+      // the fit's scale and offset about the middle.
+      data[at++] = 0.5 + ((x + 1.0) * 0.5 - 0.5) * fit.scaleU;
+      data[at++] = 0.5 + ((1.0 - y) * 0.5 - 0.5) * fit.scaleV;
+      data[at++] = 0.0;
+      data[at++] = tint.r;
+      data[at++] = tint.g;
+      data[at++] = tint.b;
+      data[at++] = 1.0;
+    }
+    pass.bindVertexData(ByteData.sublistView(data, 0, 3 * stride), 3);
+    pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
+    pass.bindTexture(
+      fragment,
+      'backdrop_texture',
+      backdrop,
+      sampler: SamplerDescriptor.linearClamp,
+    );
     pass.draw();
     state.drawCalls++;
   }
@@ -391,3 +480,25 @@ extension _SkyPass on Renderer {
 /// The vertical field of view the sky is seen with through an orthographic
 /// lens, in radians: sixty degrees, a camera's ordinary width — `P7`.
 const double _kOrthoSkyFieldOfView = math.pi / 3.0;
+
+/// How far the picture's coordinates reach across the view about its
+/// middle, horizontally and vertically, for [fit]: one is edge to edge, below
+/// one crops the picture, above one leaves the clear colour beside it.
+({double scaleU, double scaleV}) _backdropScale({
+  required double viewAspect,
+  required double pictureAspect,
+  required BackdropFit fit,
+}) {
+  if (identical(fit, BackdropFit.stretch) ||
+      viewAspect <= 0.0 ||
+      pictureAspect <= 0.0) {
+    return (scaleU: 1.0, scaleV: 1.0);
+  }
+  final wider = viewAspect > pictureAspect;
+  // Contain shows all of the picture, so the view's longer side overreaches
+  // it; anything else is cover, which crops the picture's longer side.
+  final contain = identical(fit, BackdropFit.contain);
+  return wider == contain
+      ? (scaleU: viewAspect / pictureAspect, scaleV: 1.0)
+      : (scaleU: 1.0, scaleV: pictureAspect / viewAspect);
+}

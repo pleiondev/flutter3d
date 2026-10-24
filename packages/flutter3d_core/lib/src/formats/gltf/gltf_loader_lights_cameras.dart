@@ -27,6 +27,113 @@ extension _GltfLightsAndCameras on GltfLoader {
     ];
   }
 
+  /// `extensions.EXT_lights_image_based.lights`, each a prefiltered cube
+  /// named by image indices, and the one the default scene names.
+  ///
+  /// **A light that cannot be read is kept as one with no levels** rather
+  /// than dropped, since a scene names its light by index: a malformed
+  /// entry dropped here would move the scene onto the next one. Its warning
+  /// says why, and building an environment from it is refused by name.
+  (List<ModelImageLight>, int?) _decodeImageLights(
+    Map<String, Object?> json,
+    int imageCount,
+    List<String> warnings,
+  ) {
+    final extensions = json['extensions'];
+    final block = extensions is Map
+        ? extensions['EXT_lights_image_based']
+        : null;
+    if (block is! Map) return (const <ModelImageLight>[], null);
+    final entries = _mapList(block['lights']);
+    final lights = <ModelImageLight>[
+      for (var i = 0; i < entries.length; i++)
+        _imageLightFrom(entries[i], i, imageCount, warnings),
+    ];
+
+    final scenes = _mapList(json['scenes']);
+    final sceneIndex = _asInt(json['scene']) ?? 0;
+    int? named;
+    if (sceneIndex >= 0 && sceneIndex < scenes.length) {
+      final sceneExtensions = scenes[sceneIndex]['extensions'];
+      final sceneBlock = sceneExtensions is Map
+          ? sceneExtensions['EXT_lights_image_based']
+          : null;
+      final index = sceneBlock is Map ? _asInt(sceneBlock['light']) : null;
+      if (index != null) {
+        if (index >= 0 && index < lights.length) {
+          named = index;
+        } else {
+          warnings.add(
+            'scenes[$sceneIndex] names image-based light $index, which '
+            'does not exist; the scene is lit without it.',
+          );
+        }
+      }
+    }
+    return (lights, named);
+  }
+
+  ModelImageLight _imageLightFrom(
+    Map<String, Object?> light,
+    int index,
+    int imageCount,
+    List<String> warnings,
+  ) {
+    final name = light['name'];
+    final size = _asInt(light['specularImageSize']) ?? 0;
+    final levels = <List<int>>[];
+    final rawLevels = light['specularImages'];
+    if (rawLevels is List) {
+      for (final rawLevel in rawLevels) {
+        final faces = rawLevel is List
+            ? <int?>[for (final face in rawLevel) _asInt(face)]
+            : const <int?>[];
+        if (faces.length != 6 ||
+            faces.any((f) => f == null || f < 0 || f >= imageCount)) {
+          warnings.add(
+            'EXT_lights_image_based lights[$index] has a level that is not '
+            'six image indices; its levels stop before it.',
+          );
+          break;
+        }
+        levels.add(<int>[for (final face in faces) face!]);
+      }
+    }
+    if (levels.isEmpty || size < 1) {
+      warnings.add(
+        'EXT_lights_image_based lights[$index] has no usable specular '
+        'images; it lights nothing.',
+      );
+    }
+    final rotation = light['rotation'];
+    final quaternion =
+        rotation is List &&
+            rotation.length == 4 &&
+            rotation.every((v) => v is num)
+        ? (Quaternion(
+            (rotation[0] as num).toDouble(),
+            (rotation[1] as num).toDouble(),
+            (rotation[2] as num).toDouble(),
+            (rotation[3] as num).toDouble(),
+          )..normalize())
+        : null;
+    final coefficients = light['irradianceCoefficients'];
+    return ModelImageLight(
+      name: name is String ? name : null,
+      specularImages: levels.isEmpty || size < 1 ? const <List<int>>[] : levels,
+      specularImageSize: size,
+      rotation: quaternion,
+      intensity: _asDouble(light['intensity']) ?? 1.0,
+      irradianceCoefficients: coefficients is List
+          ? <List<double>>[
+              for (final c in coefficients)
+                if (c is List && c.length == 3 && c.every((v) => v is num))
+                  <double>[for (final v in c) (v as num).toDouble()],
+            ]
+          : const <List<double>>[],
+    );
+  }
+
   ModelLight _lightFrom(
     Map<String, Object?> light,
     int index,

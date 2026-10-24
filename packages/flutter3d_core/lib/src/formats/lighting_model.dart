@@ -597,6 +597,31 @@ final class LightingModel {
     ),
   );
 
+  /// A surface that shows only the shadows falling on it — what a product
+  /// on a page stands on, so it is grounded without a floor covering the
+  /// page behind it.
+  ///
+  /// Where every light reaches it, it is see-through; where something
+  /// stands between it and a light it darkens by the share of that light's
+  /// strength that is missing, so a fill light's shadow is faint and the
+  /// key's deep. The base colour is the shadow's colour, black for a plain
+  /// one, and its alpha the shadow's strength. Ambient light and the
+  /// environment cast nothing, so they play no part.
+  ///
+  /// **Drawn blended**: its coverage is its alpha, so give the material
+  /// `MaterialAlphaMode.blend` (`ShadowCatcher3D` does). Drawn opaque it is
+  /// a floor of the shadow's colour. It reads the shadow maps and the
+  /// lights, and no maps or parameters of the material.
+  ///
+  /// Absent from [builtIn], the list a picker offers for lighting a model:
+  /// it does not light one, it catches what the others cast.
+  static const LightingModel shadowCatcher = LightingModel(
+    'Shadow catcher',
+    'ShadowCatcher',
+    usesMetallicRoughnessMap: false,
+    usesMaterialParameters: false,
+  );
+
   /// Every value this version names, in declaration order. A later
   /// version appends; nothing is removed or renamed within a major.
   static const List<LightingModel> values = <LightingModel>[
@@ -616,10 +641,11 @@ final class LightingModel {
     hair,
     terrainLayers,
     grass,
+    shadowCatcher,
   ];
 
   /// The models a document names by word that are not in [builtIn]: the
-  /// ones D49 and D50 add, which [LightingModels.named] reads as it reads a
+  /// ones D49 and D50 add and the shadow catcher, which [LightingModels.named] reads as it reads a
   /// built-in one, in any case.
   static const List<LightingModel> _namedBeyondBuiltIn = <LightingModel>[
     subsurface,
@@ -627,6 +653,7 @@ final class LightingModel {
     hair,
     terrainLayers,
     grass,
+    shadowCatcher,
   ];
 
   /// The built-in model a document calls [name], or null for a name this

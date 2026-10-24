@@ -1387,6 +1387,10 @@ final class Renderer with RenderServices {
   /// The textured half of the same pair, built only if a cube is ever set.
   PipelineHandle? _skyCubePipeline;
 
+  /// The backdrop's, the cube's vertex stage before `SkyBackdrop`, built
+  /// only if `SkySettings.backdrop` is ever set.
+  PipelineHandle? _skyBackdropPipeline;
+
   /// The air's, built only if a sky ever resolves to one — `P5`. That is any
   /// sky switched on without a cube or gradient colours: see
   /// `SkySettings.resolvedPhysical`.
@@ -2795,6 +2799,7 @@ final class Renderer with RenderServices {
     _probePrefilterPipeline = null;
     _skyPipeline = null;
     _skyCubePipeline = null;
+    _skyBackdropPipeline = null;
     _skyPhysicalPipeline = null;
     _cubeShadowPipeline = null;
     _skinnedCubeShadowPipeline = null;
@@ -3107,6 +3112,7 @@ final class Renderer with RenderServices {
     _probePrefilterPipeline = null;
     _skyPipeline = null;
     _skyCubePipeline = null;
+    _skyBackdropPipeline = null;
     _skyPhysicalPipeline = null;
     _cubeShadowPipeline = null;
     _skinnedCubeShadowPipeline = null;
@@ -7316,6 +7322,7 @@ final class Renderer with RenderServices {
     _probePrefilterPipeline,
     _skyPipeline,
     _skyCubePipeline,
+    _skyBackdropPipeline,
     _skyPhysicalPipeline,
     _cubeShadowPipeline,
     _skinnedCubeShadowPipeline,

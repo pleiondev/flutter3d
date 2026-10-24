@@ -64,6 +64,8 @@ final class SkySettings {
     this.cubemap,
     this.tint,
     this.physical,
+    this.backdrop,
+    this.backdropFit = BackdropFit.cover,
   });
 
   /// Whether to draw at all. False emits nothing — see the library docstring.
@@ -209,6 +211,28 @@ final class SkySettings {
   /// that fills the frame with sky, the gradient is the cheaper choice.
   final PhysicalSky? physical;
 
+  /// A picture drawn behind the scene in the sky's place, fitted to the view
+  /// by [backdropFit]: a camera's or a video's plate, a studio backdrop, a
+  /// page's own artwork.
+  ///
+  /// **Flat, not a direction.** A [cubemap] or the air is a sky in every
+  /// direction the camera turns to; this is pinned to the view, so turning
+  /// the camera turns the world in front of it and not the picture — what a
+  /// phone's AR view and a product shot over a printed backdrop both want.
+  /// It wins over a [cubemap] and the air while it is set, and like them
+  /// draws only while [enabled] is true, behind everything the scene drew,
+  /// in [tint] (white when null). Its texels are read as sRGB-encoded
+  /// colour, as a cube's are.
+  ///
+  /// A 2D texture; [sample], which a fog colour and a sky-built environment
+  /// read, does not see it.
+  final TextureHandle? backdrop;
+
+  /// How [backdrop] is fitted to the view: covering it and cropping the
+  /// picture, by default, or showing all of the picture with the clear
+  /// colour beside it, or stretched to the view's shape.
+  final BackdropFit backdropFit;
+
   /// The air the sky is drawn through, or null for the gradient.
   ///
   /// [physical] if it is set. Otherwise the default air, `const
@@ -308,6 +332,8 @@ final class SkySettings {
     TextureHandle? cubemap,
     LinearColor? tint,
     PhysicalSky? physical,
+    TextureHandle? backdrop,
+    BackdropFit? backdropFit,
     bool clearZenith = false,
     bool clearHorizon = false,
     bool clearNadir = false,
@@ -316,6 +342,7 @@ final class SkySettings {
     bool clearCubemap = false,
     bool clearTint = false,
     bool clearPhysical = false,
+    bool clearBackdrop = false,
   }) => SkySettings(
     enabled: enabled ?? this.enabled,
     zenith: clearZenith ? null : (zenith ?? this.zenith),
@@ -333,6 +360,8 @@ final class SkySettings {
     cubemap: clearCubemap ? null : (cubemap ?? this.cubemap),
     tint: clearTint ? null : (tint ?? this.tint),
     physical: clearPhysical ? null : (physical ?? this.physical),
+    backdrop: clearBackdrop ? null : (backdrop ?? this.backdrop),
+    backdropFit: backdropFit ?? this.backdropFit,
   );
 
   @override
@@ -352,7 +381,9 @@ final class SkySettings {
           other.sunIntensity == sunIntensity &&
           other.cubemap == cubemap &&
           other.tint == tint &&
-          other.physical == physical;
+          other.physical == physical &&
+          other.backdrop == backdrop &&
+          other.backdropFit == backdropFit;
 
   @override
   int get hashCode => Object.hash(
@@ -370,7 +401,35 @@ final class SkySettings {
     cubemap,
     tint,
     physical,
+    backdrop,
+    backdropFit,
   );
+}
+
+/// How `SkySettings.backdrop` is fitted to a view whose shape is not the
+/// picture's.
+///
+/// **An open set of named values**, as `ShadowCastingMode` is: a later
+/// version may name another fit, so a switch over these keeps a default.
+final class BackdropFit {
+  const BackdropFit._(this.name);
+
+  /// The picture scaled until it covers the view, its middle kept and the
+  /// overflow cropped: no edge of the view is left bare.
+  static const BackdropFit cover = BackdropFit._('cover');
+
+  /// The picture scaled until all of it fits, the clear colour beside it
+  /// on the sides it does not reach.
+  static const BackdropFit contain = BackdropFit._('contain');
+
+  /// The picture stretched to the view's shape, whatever its own.
+  static const BackdropFit stretch = BackdropFit._('stretch');
+
+  /// The fit's name, as `toString` gives it.
+  final String name;
+
+  @override
+  String toString() => 'BackdropFit.$name';
 }
 
 /// [color]'s red, green and blue as the `Vector3` the sky's arithmetic is

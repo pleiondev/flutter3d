@@ -71,6 +71,7 @@ import 'cpu_shaders_post.dart';
 import 'cpu_shaders_probe.dart';
 import 'cpu_shaders_reactive.dart';
 import 'cpu_shaders_reflections.dart';
+import 'cpu_shaders_shadow_catcher.dart';
 import 'cpu_shaders_shadow_passes.dart';
 import 'cpu_shaders_sky.dart';
 import 'cpu_shaders_smaa.dart';
@@ -171,6 +172,7 @@ Map<String, CpuStage> builtinCpuShaders() {
     'Xray': const CpuStage.fragment(XrayShader()),
     'PlanarReflection': const CpuStage.fragment(PlanarReflectionShader()),
     'Lambert': const CpuStage.fragment(LambertShader()),
+    'ShadowCatcher': const CpuStage.fragment(ShadowCatcherShader()),
     'BlinnPhong': const CpuStage.fragment(BlinnPhongShader()),
     'Pbr': const CpuStage.fragment(PbrShader()),
     'PbrLayered': const CpuStage.fragment(PbrShader.layered()),
@@ -330,6 +332,7 @@ Map<String, CpuStage> builtinCpuShaders() {
     'SkyCubeVertex': const CpuStage.vertex(SkyCubeVertexShader()),
     'Sky': const CpuStage.fragment(SkyShader()),
     'SkyCube': const CpuStage.fragment(SkyCubeShader()),
+    'SkyBackdrop': const CpuStage.fragment(SkyBackdropShader()),
     // `P5`. The same pass-through vertex stage as the gradient's: see
     // [SkyPhysicalShader] for why one class answers to both names.
     'SkyPhysicalVertex': const CpuStage.vertex(SkyVertexShader()),

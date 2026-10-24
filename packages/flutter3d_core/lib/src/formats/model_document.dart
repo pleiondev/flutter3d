@@ -286,6 +286,15 @@ abstract base class ModelDocument {
   /// since it has no nodes to attach one to.
   List<ModelSplat> get splats => const <ModelSplat>[];
 
+  /// The environments the file lights its model with — glTF's
+  /// `EXT_lights_image_based`. Empty for every other format and for a file
+  /// without one.
+  List<ModelImageLight> get imageLights => const <ModelImageLight>[];
+
+  /// Which of [imageLights] the file's own scene names, or null where it
+  /// names none.
+  int? get sceneImageLight => null;
+
   /// Non-fatal findings from decoding: ignored extensions, skipped primitives,
   /// unresolved references. Surfaced rather than logged so callers can decide
   /// whether to care.

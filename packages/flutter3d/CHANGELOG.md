@@ -3,6 +3,7 @@
 - **The facade shows what the core gained.** `LightShadow`,
   `TextureColorSpace`, `AssetLoadState`, `AssetLoadTransition` and
   `PhotoAlpha` are exported.
+- **`ModelImageLight` and `BackdropFit`** are exported.
 
 ## 1.0.0-rc.2
 

@@ -19,6 +19,10 @@
     "type": "fragment",
     "file": "shaders/lighting/lambert.frag"
   },
+  "ShadowCatcher": {
+    "type": "fragment",
+    "file": "shaders/lighting/shadow_catcher.frag"
+  },
   "BlinnPhong": {
     "type": "fragment",
     "file": "shaders/lighting/blinn_phong.frag"
@@ -414,6 +418,10 @@
   "SkyCube": {
     "type": "fragment",
     "file": "shaders/sky_cube.frag"
+  },
+  "SkyBackdrop": {
+    "type": "fragment",
+    "file": "shaders/sky_backdrop.frag"
   },
   "SkyPhysicalVertex": {
     "type": "vertex",

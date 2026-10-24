@@ -141,6 +141,11 @@ final class GltfLoader extends ModelDecoder {
     final images = await _decodeImages(json, buffers, resolveUri, warnings);
     final materials = _decodeMaterials(json, warnings);
     final lights = _decodeLights(json, warnings);
+    final (imageLights, sceneImageLight) = _decodeImageLights(
+      json,
+      images.length,
+      warnings,
+    );
     final cameras = _decodeCameras(json, warnings);
     final variants = _decodeVariants(json);
     final graph = _decodeScene(
@@ -187,6 +192,8 @@ final class GltfLoader extends ModelDecoder {
       nodes: graph.nodes,
       roots: graph.roots,
       splats: graph.splats,
+      imageLights: imageLights,
+      sceneImageLight: sceneImageLight,
       animations: animations,
       skins: skins,
       lights: lights,
@@ -258,6 +265,10 @@ final class GltfLoader extends ModelDecoder {
       // range, spot angles — so a file naming this as required loses
       // nothing by being let through.
       'KHR_lights_punctual',
+      // The environment a file lights its model with, read into
+      // `ModelDocument.imageLights`; a viewer builds it with
+      // `EnvironmentMap.fromImageLight`.
+      'EXT_lights_image_based',
       // `fmt-30n`: a normalized integer accessor on NORMAL/TANGENT/
       // TEXCOORD_0/COLOR_0/POSITION was already read correctly before this
       // extension existed — `GltfAccessorReader` applies `normalized` per

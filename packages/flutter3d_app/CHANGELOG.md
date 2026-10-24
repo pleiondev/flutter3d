@@ -53,6 +53,16 @@
   `alpha: PhotoAlpha.keep`; the PNG keeps the transparent background.
 - **One device shows in many views on the web.** The second live view on
   a device is no longer refused.
+- **`Environment3D(source:, rotation:, intensity:)`**: the scene's
+  environment as a widget. `EnvironmentSource.hdr`, `.bytes`, `.asset`,
+  `.sky` and `.load`; a Radiance file is decoded off the frame and kept in
+  floats where the device draws into mip levels. Turning or dimming it
+  builds nothing; removing it gives the flat ambient back.
+- **`ShadowCatcher3D(size:, opacity:, color:)`**: a square that shows only
+  the shadows on it, so a product over a transparent page stands on
+  something.
+- **`EnvironmentSource.model(document)`**: a file's own image-based
+  light, its turn and strength on top of the widget's.
 
 ## 1.0.0-rc.2
 

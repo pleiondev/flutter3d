@@ -38,6 +38,15 @@
   `EasuInfo.params.y`**, nought for static grain.
 - **SmaaInfo gains `search`**: how far the weights pass walks, one to
   sixty-four, nought for thirty-two.
+- **The metal-rough stages read the environment turned.**
+  `FragInfo.frame_params.w` carries the scene environment's turn about +Y
+  in its fraction (`EnvironmentLevels`, `EnvironmentDirection` in
+  `pbr.glsl`); `ReflectionInfo.environment.z` carries it in radians. An
+  unturned environment is the whole number it was.
+- **`ShadowCatcher`**: a fragment stage that writes the share of the
+  light the shadow maps take away as coverage, in the base colour.
+- **`SkyBackdrop`**: a picture behind the scene, read through the cube
+  sky's vertex stage with its coordinates where the ray was.
 
 ## 1.0.0-rc.2
 

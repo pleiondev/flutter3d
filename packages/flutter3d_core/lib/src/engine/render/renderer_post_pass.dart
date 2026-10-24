@@ -1457,7 +1457,12 @@ extension _PostPasses on Renderer {
         sceneGraph.probes.isEmpty;
     _reflectionInfo.environment
       ..[0] = replaces ? sceneGraph.environmentLevels.toDouble() : 0.0
-      ..[1] = luxToEngine(sceneGraph.ambientIntensity);
+      // Turned and dimmed as the lit pass read it, so what is taken away
+      // is what was added.
+      ..[1] =
+          luxToEngine(sceneGraph.ambientIntensity) *
+          (replaces ? sceneGraph.environmentIntensity : 1.0)
+      ..[2] = replaces ? sceneGraph.environmentRotation : 0.0;
 
     _reflectionInfo.viewProjection.setAll(0, viewProjection.storage);
     _reflectionInfo.inverseViewProjection.setAll(0, inverse.storage);
