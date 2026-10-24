@@ -50,8 +50,8 @@ final class OrbitPose {
 }
 
 /// Owns one [OrbitController] for a [LessonView]'s whole lifetime and emits
-/// after every mutation, so a `BlocBuilder` around the scene surface knows
-/// to ask `SceneSurface` for a fresh frame.
+/// the turntable's pose after every mutation, for whatever shows it; the
+/// view draws the moved camera on its next frame by itself.
 class OrbitCubit extends Cubit<OrbitPose> {
   /// A cubit for [orbit], starting from the pose it already holds.
   OrbitCubit(this.orbit) : super(_poseOf(orbit));

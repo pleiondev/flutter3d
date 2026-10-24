@@ -11,7 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # The backend chooser with its software fallback — see `lib/src/backend.dart`.
+  # `Flutter3dView`, which opens the device and draws the lesson.
   flutter3d_app:
     path: ../../packages/flutter3d_app
 
@@ -30,6 +30,11 @@ dependencies:
   # a flat camera here as for a rig's stage in a holder.
   flutter3d_stereo:
     path: ../../packages/flutter3d_stereo
+
+  # The relay's observer path: watching a laboratory that runs elsewhere
+  # (`lib/src/lesson_observer.dart`).
+  flutter3d_net:
+    path: ../../packages/flutter3d_net
 
   flutter_bloc: ^9.1.1
 

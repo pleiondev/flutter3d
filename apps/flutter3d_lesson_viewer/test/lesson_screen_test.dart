@@ -6,6 +6,9 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter3d_app/flutter3d_app.dart';
+import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_lesson_viewer/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -57,5 +60,47 @@ void main() {
     await tester.pump();
     expect(tester.binding.transientCallbackCount, 0);
     expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('draws on the device it is handed, in one view that the '
+      'lesson\'s controls come in around', (tester) async {
+    tester.view
+      ..physicalSize = const Size(320, 240)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final device = CpuDevice(
+      width: 32,
+      height: 24,
+      shaders: CpuShaderLibrary(builtinCpuShaders()),
+    );
+    addTearDown(device.dispose);
+    // The tour the test above read is cached as a future of that test's
+    // zone, which this one's fake clock never completes.
+    rootBundle.clear();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LessonScreen(device: DeviceSettings(device: device)),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+    final opened = tester.state(find.byType(Flutter3dView));
+    for (
+      var frame = 0;
+      frame < 50 && find.byIcon(Icons.arrow_back).evaluate().isEmpty;
+      frame++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    expect(find.byIcon(Icons.arrow_forward), findsOneWidget);
+    // The view that opened the device is the one the lesson plays in: its
+    // engine, and the scene the lesson was loaded into, were kept.
+    expect(tester.state(find.byType(Flutter3dView)), same(opened));
+    expect(find.byType(DidNotStart), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 }

@@ -11,11 +11,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_lesson_viewer/main.dart' show widgetRegistry;
 import 'package:flutter3d_lesson_viewer/src/lesson_loading_screen.dart';
 import 'package:flutter3d_lesson_viewer/src/lesson_view.dart';
-import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter3d_stereo/flutter3d_stereo.dart' show LessonPlayer;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -66,10 +66,16 @@ Widget _view(
           disableAnimations: disableAnimations,
         ),
         child: LessonView(
-          renderer: renderer,
-          scene: scene,
           camera: eye,
           player: player,
+          // The view as the screen makes it: drawing every frame on
+          // the borrowed device, out of the tab order.
+          child: Flutter3dView(
+            scene: scene,
+            camera: eye,
+            device: DeviceSettings(device: device, renderer: renderer),
+            focusNode: FocusNode(skipTraversal: true),
+          ),
         ),
       ),
     ),

@@ -115,15 +115,16 @@ final class HeatAndFireDemo extends ShowcaseDemo {
       type: NativeBodyType.fixed,
     );
     elements.world.setTemperature(_heater, _hot);
-    // A fixed body's mass is its thermal mass, and what burns away.
+    // A fixed body's mass is its thermal mass, and what burns away: each
+    // board as heavy as the catalogue says its material is.
     _woodBody = elements.addBody(
-      Solid.box(_board, material: NativeMaterial.wood(), density: 500.0),
+      Solid.of(NativeShape.box(_board), Materials.wood),
       at: Vector3(-_apart, 0.1, 0.0),
       type: NativeBodyType.fixed,
       look: _woodNode,
     );
     _steelBody = elements.addBody(
-      Solid.box(_board, material: NativeMaterial.steel(), density: 7800.0),
+      Solid.of(NativeShape.box(_board), Materials.steel),
       at: Vector3(_apart, 0.1, 0.0),
       type: NativeBodyType.fixed,
       look: _steelNode,

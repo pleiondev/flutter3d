@@ -58,8 +58,11 @@ class ControlsPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        // A wrap, not a row: at a large text size the value goes under the
+        // label rather than past the panel's edge.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
           children: <Widget>[
             Text(c.label),
             Text(shown, style: Theme.of(context).textTheme.bodySmall),

@@ -128,14 +128,18 @@ final class FmatFilesDemo extends ShowcaseDemo {
               context.orbit.zoom(event.scrollDelta.dy > 0.0 ? 1.1 : 1.0 / 1.1);
             }
           },
-          child: SceneSurface(
-            renderer: context.renderer,
+          // The page's own view of the visit's camera, on the device and
+          // renderer the visit lent it.
+          child: Flutter3dView(
+            device: DeviceSettings(
+              device: context.device,
+              renderer: context.renderer,
+            ),
             scene: _scene,
-            view: context.view,
-            settings: () => const RenderSettings(),
-            onBeforeDraw: () =>
+            camera: context.camera,
+            view: ViewSettings(views: <CameraView>[context.view]),
+            onBeforeFrame: (EngineFrame _) =>
                 context.orbit.syncProjectionDepth(context.camera),
-            presentFrame: presentFrame,
           ),
         ),
       ),
