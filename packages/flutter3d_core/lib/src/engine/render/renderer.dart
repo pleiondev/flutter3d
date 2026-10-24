@@ -3198,6 +3198,16 @@ final class Renderer with RenderServices {
   /// `FragCoordInfo.origin`, the same number for a full-screen pass.
   Float32List get _fragCoordOrigin => _fragCoordInfo.origin;
 
+  /// `FragInfo.target_origin.z`: the frame-wide switches of the metal-rough
+  /// model, summed — one for `L1`'s energy compensation, two for `A6`'s
+  /// geometric specular anti-aliasing. One lane for both because the block
+  /// has none left, and nought, both off, is what rc.2 wrote with the
+  /// compensation off. `EnergyCompensation()` and `SpecularAntiAliasing()`
+  /// in `pbr.glsl` read them back.
+  static double _surfaceFlags(RenderSettings settings) =>
+      (settings.energyCompensation ? 1.0 : 0.0) +
+      (settings.specularAntiAliasing ? 2.0 : 0.0);
+
   /// How many rows [target] has if this backend counts them from the bottom,
   /// and zero if it counts from the top — what `FragCoordFromTop` turns
   /// `gl_FragCoord` around with.
@@ -4277,6 +4287,18 @@ final class Renderer with RenderServices {
         previousViewProjection: _previousViewProjections[views[index]],
       ),
   ];
+
+  /// Tells each of [views]' cameras the size in pixels of the view it lands
+  /// on in a [width] × [height] frame — `A4`: a lens at a `pixelsPerUnit`
+  /// depends on it, and every matrix the frame builds from the camera, the
+  /// cull's and the shadows' among them, has to see the same view. Called
+  /// before anything of a frame is planned.
+  static void _noteDrawnSizes(List<CameraView> views, int width, int height) {
+    for (final view in views) {
+      final rect = _viewportPixels(view.viewportFraction, width, height);
+      view.camera.drawnAt(rect.width, rect.height);
+    }
+  }
 
   /// The width over the height of the pixels [view] lands on in a
   /// [width] × [height] frame.
@@ -5657,6 +5679,7 @@ final class Renderer with RenderServices {
     required List<CameraView> views,
     RenderSettings settings = const RenderSettings(),
   }) {
+    _noteDrawnSizes(views, width, height);
     final opened = _openWindows(views, width, height, settings);
     try {
       return _renderFrame(

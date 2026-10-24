@@ -72,6 +72,14 @@ extension _PostPasses on Renderer {
       _bloomParams[1] = 1.0 / sourceHeight;
       _bloomParams[2] = level == 0 ? settings.threshold : 0.0;
       _bloomParams[3] = level == 0 ? settings.knee : 0.0;
+      // `A1`: the first step's `tint` is its two switches — the per-pixel
+      // threshold and the highlight's roll-off — and the downsample steps
+      // declare no `tint`. Written every level so the step up, which
+      // writes its own, never reads a stale one.
+      _bloomTint[0] = settings.fireflySuppression ? 1.0 : 0.0;
+      _bloomTint[1] = math.max(settings.highlight, 0.0);
+      _bloomTint[2] = 0.0;
+      _bloomTint[3] = 0.0;
 
       final isFirst = level == 0;
       drawFullscreen(

@@ -1,5 +1,29 @@
 ## 1.0.0-rc.3
 
+- **Breaking: fine metal ridges stop shimmering, by default.**
+  `RenderSettings.specularAntiAliasing`, on, widens the metal-rough
+  model's lobe by how fast the interpolated normal turns across the
+  pixel, so a highlight narrower than a pixel stops jumping between
+  pixels on ridged, knurled or grilled surfaces. Frames of polished
+  curved surfaces change slightly; flat ones draw the same bits. Nothing
+  fails to compile; `specularAntiAliasing: false` draws the highlights
+  rc.2 drew.
+- **A glint glows the same wherever it lands.**
+  `BloomSettings.fireflySuppression` thresholds each pixel of the first
+  step on its own instead of the quad's luminance-weighted average, so a
+  moving speck no longer flashes in the bloom, and
+  `BloomSettings.highlight` rolls what passes the threshold off towards a
+  luminance, so a blinding pixel blooms like a bright one. Both off.
+- **An orthographic view fits its window five ways.**
+  `OrthographicProjection` takes `fit` (`OrthographicFit.height`, the
+  default and what it always did, `width`, `contain`, `cover`,
+  `stretch`) with a `width`, a `pixelsPerUnit` that keeps a world unit
+  the same number of pixels at any window size, and `zoom`, `offsetX`
+  and `offsetY`; `.fitWidth`, `.contain`, `.cover`, `.stretch` and
+  `.pixelPerfect` name them. `viewHeightFor`, `viewWidthFor` and
+  `resolvedAt` give the extent a frame sees, and
+  `CameraNode.drawnProjection` the lens at the size the renderer last
+  drew the camera (`CameraNode.drawnAt`).
 - **A marker reaches whoever listens.** `AnimationPlayer.onMarker` and
   `AnimationGraph.onMarker` hand back a `Registration` and tell each
   marker in clip order, once per pass, through a loop's wrap.

@@ -1,5 +1,16 @@
 ## 1.0.0-rc.3
 
+- **Breaking: the metal-rough stages widen a highlight where the normal
+  turns within a pixel.** `SpecularAntiAliasedRoughness` in `pbr.glsl`
+  adds the screen-space variance of the vertex normal to the squared
+  roughness when `FragInfo.target_origin.z` carries two; the lane now
+  sums two switches (`EnergyCompensation()` reads one, mod two). The
+  block's layout is unchanged; the engine writes two by default, so
+  polished curved surfaces draw slightly differently.
+- **The bloom threshold reads a `tint`.** `bloom_threshold.frag`
+  declares the second `BloomInfo` member the step up already had: x
+  thresholds each pixel on its own, y rolls what passes off towards a
+  highlight. Both nought draw what rc.2 drew.
 - **PointShadow gains `rows`**: each atlas row's own share of a tile,
   bias, normal offset and radius. `FragInfo.emissive.w` carries the
   colour slots' linear flags.

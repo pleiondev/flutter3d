@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **The software device widens a highlight where the normal turns.** The
+  metal-rough stage applies the same specular anti-aliasing as the GPU
+  stages, from the normal's gradient across each triangle, which the
+  rasteriser now hands it untextured as well. The bloom threshold reads
+  the new per-pixel switch and highlight.
 - **The software device draws what the shaders gained.** Each lamp's
   shadow row (its share of a tile, bias, normal offset and radius), an
   area light's shadow and a colour slot's linear flags read as the GPU

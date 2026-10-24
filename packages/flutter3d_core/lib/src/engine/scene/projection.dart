@@ -235,18 +235,179 @@ final class PerspectiveProjection extends Projection {
   );
 }
 
+/// Which side of the box an [OrthographicProjection] was given holds when
+/// the window's shape is not the box's — `A4`.
+///
+/// A final class with const instances rather than an enum, so a mode added
+/// later breaks nobody's switch.
+final class OrthographicFit {
+  const OrthographicFit._(this.name);
+
+  /// The mode's name, as [byName] reads it.
+  final String name;
+
+  /// The box's height fills the window's; the width follows the aspect.
+  /// What an orthographic view has always done, and the default.
+  static const OrthographicFit height = OrthographicFit._('height');
+
+  /// The box's width fills the window's; the height follows the aspect. A
+  /// side-scroller that must show a whole level's width on a phone held
+  /// upright.
+  static const OrthographicFit width = OrthographicFit._('width');
+
+  /// The whole box is visible, touching the window on one side and with a
+  /// margin on the other. A product drawing or a board game that must never
+  /// lose an edge.
+  static const OrthographicFit contain = OrthographicFit._('contain');
+
+  /// The box fills the window, overflowing it on one side. A backdrop that
+  /// must never show a margin.
+  static const OrthographicFit cover = OrthographicFit._('cover');
+
+  /// The box is the window, squashed or stretched to its shape. Only right
+  /// where the picture is resampled afterwards, as a render texture is.
+  static const OrthographicFit stretch = OrthographicFit._('stretch');
+
+  /// Every mode, in the order above.
+  static const List<OrthographicFit> values = <OrthographicFit>[
+    height,
+    width,
+    contain,
+    cover,
+    stretch,
+  ];
+
+  /// The mode called [name], or null for none.
+  static OrthographicFit? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  @override
+  String toString() => 'OrthographicFit.$name';
+}
+
 /// A parallel projection: a view volume [height] world units tall whose
 /// width follows the aspect, with no foreshortening.
+///
+/// **Fitted to the window, or at a pixel size, since rc.3** — `A4`. [fit]
+/// says which side of a [width] × [height] box holds as the window changes
+/// shape; [pixelsPerUnit] instead fixes how many pixels a world unit covers,
+/// so an isometric or pixel-art scene keeps its pixel size across window
+/// sizes and shows more of the world in a bigger window. [zoom] and
+/// [offsetX] / [offsetY] apply after either: a camera that zooms and pans
+/// changes two numbers rather than rebuilding its box.
+///
+/// The defaults are the projection rc.2 built: the height held, no zoom, no
+/// offset.
 final class OrthographicProjection extends Projection {
-  /// A view [height] world units tall between [near] and [far] metres.
+  /// A view [height] world units tall between [near] and [far] metres,
+  /// fitted to the window by [fit].
   const OrthographicProjection({
     this.height = 2.0,
     this.near = 0.1,
     this.far = 1000.0,
+    this.width,
+    this.fit = OrthographicFit.height,
+    this.pixelsPerUnit,
+    this.zoom = 1.0,
+    this.offsetX = 0.0,
+    this.offsetY = 0.0,
   });
 
-  /// Vertical extent of the view volume in world units; width follows the aspect.
+  /// A view [width] world units wide at any window shape.
+  const OrthographicProjection.fitWidth({
+    required double this.width,
+    this.near = 0.1,
+    this.far = 1000.0,
+    this.zoom = 1.0,
+    this.offsetX = 0.0,
+    this.offsetY = 0.0,
+  }) : height = width,
+       fit = OrthographicFit.width,
+       pixelsPerUnit = null;
+
+  /// The whole [width] × [height] box visible at any window shape.
+  const OrthographicProjection.contain({
+    required double this.width,
+    required this.height,
+    this.near = 0.1,
+    this.far = 1000.0,
+    this.zoom = 1.0,
+    this.offsetX = 0.0,
+    this.offsetY = 0.0,
+  }) : fit = OrthographicFit.contain,
+       pixelsPerUnit = null;
+
+  /// The window filled by the [width] × [height] box at any window shape.
+  const OrthographicProjection.cover({
+    required double this.width,
+    required this.height,
+    this.near = 0.1,
+    this.far = 1000.0,
+    this.zoom = 1.0,
+    this.offsetX = 0.0,
+    this.offsetY = 0.0,
+  }) : fit = OrthographicFit.cover,
+       pixelsPerUnit = null;
+
+  /// The [width] × [height] box drawn onto the window whatever its shape.
+  const OrthographicProjection.stretch({
+    required double this.width,
+    required this.height,
+    this.near = 0.1,
+    this.far = 1000.0,
+    this.zoom = 1.0,
+    this.offsetX = 0.0,
+    this.offsetY = 0.0,
+  }) : fit = OrthographicFit.stretch,
+       pixelsPerUnit = null;
+
+  /// A world unit [pixelsPerUnit] pixels across, whatever the window's size.
+  ///
+  /// [height] is what is shown where the request carries no size in pixels
+  /// (a picking matrix, a test).
+  const OrthographicProjection.pixelPerfect({
+    required double this.pixelsPerUnit,
+    this.height = 2.0,
+    this.near = 0.1,
+    this.far = 1000.0,
+    this.zoom = 1.0,
+    this.offsetX = 0.0,
+    this.offsetY = 0.0,
+  }) : width = null,
+       fit = OrthographicFit.height;
+
+  /// Vertical extent of the box in world units. Under the default
+  /// [OrthographicFit.height] it is the view's height and the width follows
+  /// the aspect.
   final double height;
+
+  /// Horizontal extent of the box in world units, which every [fit] but
+  /// [OrthographicFit.height] needs. Null by default.
+  final double? width;
+
+  /// Which side of the box holds as the window changes shape.
+  final OrthographicFit fit;
+
+  /// How many pixels one world unit covers, or null to fit the box instead.
+  ///
+  /// Set, it overrides [fit] whenever the request carries the target's size
+  /// in pixels, and the view is the target's size over this. Where the
+  /// request has no size, [fit] decides as if this were null.
+  final double? pixelsPerUnit;
+
+  /// How much closer the view is than its box: 2 shows half as much in each
+  /// direction. A unitless factor, one by default.
+  final double zoom;
+
+  /// Where the middle of the view sits along eye-space x, in world units.
+  final double offsetX;
+
+  /// Where the middle of the view sits along eye-space y, in world units.
+  final double offsetY;
 
   /// Distance from the eye to the near clip plane, in metres.
   @override
@@ -256,24 +417,108 @@ final class OrthographicProjection extends Projection {
   @override
   final double far;
 
-  @override
-  Matrix4 toMatrix(ProjectionRequest request) {
+  /// How tall the view is in world units when drawn into [request], after
+  /// [fit], [pixelsPerUnit] and [zoom].
+  ///
+  /// What a caller sizing something against the frame — a shadow cascade,
+  /// a level of detail — reads instead of [height], which is only the box.
+  double viewHeightFor(ProjectionRequest request) =>
+      _halfExtents(request).$2 * 2.0;
+
+  /// How wide the view is in world units when drawn into [request], as
+  /// [viewHeightFor].
+  double viewWidthFor(ProjectionRequest request) =>
+      _halfExtents(request).$1 * 2.0;
+
+  /// Half the view's width and half its height, in world units.
+  (double, double) _halfExtents(ProjectionRequest request) {
     final aspect = request.aspect;
     if (aspect <= 0.0) {
       throw ArgumentError('aspect must be > 0, got $aspect.');
     }
-    if (height <= 0.0 || near == far) {
+    if (!(zoom > 0.0)) {
+      throw ArgumentError('zoom must be > 0, got $zoom.');
+    }
+    final ppu = pixelsPerUnit;
+    final pixelsWide = request.width;
+    final pixelsTall = request.height;
+    final (
+      halfWidth,
+      halfHeight,
+    ) = ppu != null && ppu > 0.0 && pixelsWide != null && pixelsTall != null
+        ? (pixelsWide / ppu * 0.5, pixelsTall / ppu * 0.5)
+        : _fitted(aspect);
+    if (!(halfWidth > 0.0) || !(halfHeight > 0.0)) {
+      throw ArgumentError(
+        'Degenerate orthographic volume: width=$width height=$height '
+        'pixelsPerUnit=$pixelsPerUnit.',
+      );
+    }
+    return (halfWidth / zoom, halfHeight / zoom);
+  }
+
+  /// This view as drawn into a [width] × [height] pixel target, with nothing
+  /// left that depends on the target's size: [pixelsPerUnit] and [zoom]
+  /// folded into a stretched box of the extents they give.
+  ///
+  /// The same matrix at that size; the renderer resolves a camera's lens to
+  /// it before the frame (`CameraNode.drawnProjection`), so a matrix built
+  /// from the aspect alone — a cull, a shadow cascade, a pick — sees the
+  /// view the frame draws. Without a [pixelsPerUnit] the view is fitted
+  /// from the aspect already, and this is returned as it is.
+  OrthographicProjection resolvedAt(int width, int height) {
+    if (pixelsPerUnit == null || width < 1 || height < 1) return this;
+    final request = ProjectionRequest.size(width, height);
+    return OrthographicProjection.stretch(
+      width: viewWidthFor(request),
+      height: viewHeightFor(request),
+      near: near,
+      far: far,
+      offsetX: offsetX,
+      offsetY: offsetY,
+    );
+  }
+
+  /// Half extents of the box as [fit] places it in a window [aspect] wide
+  /// over tall.
+  (double, double) _fitted(double aspect) {
+    final halfHeight = height * 0.5;
+    if (fit == OrthographicFit.height) return (halfHeight * aspect, halfHeight);
+    final boxWidth = width;
+    if (boxWidth == null) {
+      throw ArgumentError('OrthographicFit.${fit.name} needs a width.');
+    }
+    final halfWidth = boxWidth * 0.5;
+    final boxAspect = height > 0.0 ? boxWidth / height : 0.0;
+    // Which side holds for contain and cover: the window wider than the box
+    // holds the height to contain it and the width to cover it.
+    final windowWider = aspect > boxAspect;
+    final holdsWidth =
+        fit == OrthographicFit.width ||
+        (fit == OrthographicFit.contain && !windowWider) ||
+        (fit == OrthographicFit.cover && windowWider);
+    if (fit == OrthographicFit.stretch) return (halfWidth, halfHeight);
+    return holdsWidth
+        ? (halfWidth, halfWidth / aspect)
+        : (halfHeight * aspect, halfHeight);
+  }
+
+  @override
+  Matrix4 toMatrix(ProjectionRequest request) {
+    if (near == far) {
       throw ArgumentError(
         'Degenerate orthographic volume: height=$height near=$near far=$far.',
       );
     }
-
-    final halfHeight = height * 0.5;
-    final halfWidth = halfHeight * aspect;
+    final (halfWidth, halfHeight) = _halfExtents(request);
 
     final m = Matrix4.zero();
     m.setEntry(0, 0, 1.0 / halfWidth);
     m.setEntry(1, 1, 1.0 / halfHeight);
+    // The offset moves the view's middle, so the eye-space point at it
+    // lands on NDC zero.
+    m.setEntry(0, 3, -offsetX / halfWidth);
+    m.setEntry(1, 3, -offsetY / halfHeight);
     // Depth maps near -> 0 and far -> 1 for an eye space looking down -Z.
     m.setEntry(2, 2, 1.0 / (near - far));
     m.setEntry(2, 3, near / (near - far));
@@ -287,10 +532,22 @@ final class OrthographicProjection extends Projection {
     double? height,
     double? near,
     double? far,
+    double? width,
+    OrthographicFit? fit,
+    double? pixelsPerUnit,
+    double? zoom,
+    double? offsetX,
+    double? offsetY,
   }) => OrthographicProjection(
     height: height ?? this.height,
     near: near ?? this.near,
     far: far ?? this.far,
+    width: width ?? this.width,
+    fit: fit ?? this.fit,
+    pixelsPerUnit: pixelsPerUnit ?? this.pixelsPerUnit,
+    zoom: zoom ?? this.zoom,
+    offsetX: offsetX ?? this.offsetX,
+    offsetY: offsetY ?? this.offsetY,
   );
 }
 

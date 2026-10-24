@@ -1114,6 +1114,12 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'tint': UniformMemberLayout(
+            offset: 16,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
       },
       'BloomUpsample': <String, Map<String, UniformMemberLayout>>{

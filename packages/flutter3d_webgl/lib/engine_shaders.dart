@@ -17939,7 +17939,53 @@ float LightVisibility(Surface s, LightSample light, int index) {
 
 /// Whether the energy lost to single scattering is put back — `L1`,
 /// `RenderSettings.energyCompensation`, in `FragInfo.target_origin.z`.
-bool EnergyCompensation() { return frag_info.target_origin.z > 0.5; }
+///
+/// **The lane carries two switches, summed**: one for this, two for
+/// [SpecularAntiAliasing]. The block has no lane left, and both are
+/// whole numbers a float holds exactly.
+bool EnergyCompensation() {
+  return mod(frag_info.target_origin.z, 2.0) > 0.5;
+}
+
+/// Whether the lobe is widened where the normal turns within a pixel —
+/// `A6`, `RenderSettings.specularAntiAliasing`, two in
+/// `FragInfo.target_origin.z`.
+bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
+
+/// The screen-space variance of the normal the shading started from, and
+/// the most it may add to the squared GGX alpha — Filament's defaults for
+/// Tokuyoshi and Kaplanyan's filter.
+const float kSpecularAaVariance = 0.15;
+const float kSpecularAaThreshold = 0.2;
+
+/// [roughness], perceptual, widened by how fast the interpolated normal
+/// turns across the pixel — `A6`, geometric specular anti-aliasing
+/// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
+/// 2019).
+///
+/// **On the vertex normal, not the mapped one.** A normal map's turn across
+/// a pixel is the map's own aliasing, which its mips already filter; the
+/// interpolated normal is what turns with the geometry — fine ridges, a
+/// dense grille — and no texture filter reaches it. And it is the one
+/// derivative the CPU backend can take the same way, per triangle.
+///
+/// The derivatives are taken whatever the switch says and the switch picks
+/// between the two answers: a derivative inside a branch is undefined in
+/// GLSL and refused in WGSL.
+float SpecularAntiAliasedRoughness(float roughness) {
+  vec3 n = normalize(v_normal);
+  vec3 du = dFdx(n);
+  vec3 dv = dFdy(n);
+  float variance = kSpecularAaVariance * (dot(du, du) + dot(dv, dv));
+  float kernel = min(2.0 * variance, kSpecularAaThreshold);
+  float alpha = roughness * roughness;
+  float widened = sqrt(sqrt(clamp(alpha * alpha + kernel, 0.0, 1.0)));
+  // Where the normal does not turn the roughness is returned as it came,
+  // not as its square's square root: that is the same number only up to
+  // rounding, and a flat panel draws the bits it drew before.
+  return SpecularAntiAliasing() && kernel > 0.0 ? max(widened, roughness)
+                                                : roughness;
+}
 
 /// The light GGX loses on a rough metal, returned as the factor its single
 /// scattering has to be multiplied by: one plus f0 times the share of the
@@ -18148,6 +18194,10 @@ void main() {
 #ifdef F3D_SURFACE_HOOK
   ShadeSurfaceHook(s);
 #endif
+  // `A6`: after every map and the hook, so the lobe is widened from the
+  // roughness the surface ended up with; before any light or the
+  // environment reads it, so both see the same lobe.
+  s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
   vec3 diffuseColor = s.albedo * (1.0 - metallic);
@@ -21964,7 +22014,53 @@ float LightVisibility(Surface s, LightSample light, int index) {
 
 /// Whether the energy lost to single scattering is put back — `L1`,
 /// `RenderSettings.energyCompensation`, in `FragInfo.target_origin.z`.
-bool EnergyCompensation() { return frag_info.target_origin.z > 0.5; }
+///
+/// **The lane carries two switches, summed**: one for this, two for
+/// [SpecularAntiAliasing]. The block has no lane left, and both are
+/// whole numbers a float holds exactly.
+bool EnergyCompensation() {
+  return mod(frag_info.target_origin.z, 2.0) > 0.5;
+}
+
+/// Whether the lobe is widened where the normal turns within a pixel —
+/// `A6`, `RenderSettings.specularAntiAliasing`, two in
+/// `FragInfo.target_origin.z`.
+bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
+
+/// The screen-space variance of the normal the shading started from, and
+/// the most it may add to the squared GGX alpha — Filament's defaults for
+/// Tokuyoshi and Kaplanyan's filter.
+const float kSpecularAaVariance = 0.15;
+const float kSpecularAaThreshold = 0.2;
+
+/// [roughness], perceptual, widened by how fast the interpolated normal
+/// turns across the pixel — `A6`, geometric specular anti-aliasing
+/// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
+/// 2019).
+///
+/// **On the vertex normal, not the mapped one.** A normal map's turn across
+/// a pixel is the map's own aliasing, which its mips already filter; the
+/// interpolated normal is what turns with the geometry — fine ridges, a
+/// dense grille — and no texture filter reaches it. And it is the one
+/// derivative the CPU backend can take the same way, per triangle.
+///
+/// The derivatives are taken whatever the switch says and the switch picks
+/// between the two answers: a derivative inside a branch is undefined in
+/// GLSL and refused in WGSL.
+float SpecularAntiAliasedRoughness(float roughness) {
+  vec3 n = normalize(v_normal);
+  vec3 du = dFdx(n);
+  vec3 dv = dFdy(n);
+  float variance = kSpecularAaVariance * (dot(du, du) + dot(dv, dv));
+  float kernel = min(2.0 * variance, kSpecularAaThreshold);
+  float alpha = roughness * roughness;
+  float widened = sqrt(sqrt(clamp(alpha * alpha + kernel, 0.0, 1.0)));
+  // Where the normal does not turn the roughness is returned as it came,
+  // not as its square's square root: that is the same number only up to
+  // rounding, and a flat panel draws the bits it drew before.
+  return SpecularAntiAliasing() && kernel > 0.0 ? max(widened, roughness)
+                                                : roughness;
+}
 
 /// The light GGX loses on a rough metal, returned as the factor its single
 /// scattering has to be multiplied by: one plus f0 times the share of the
@@ -22173,6 +22269,10 @@ void main() {
 #ifdef F3D_SURFACE_HOOK
   ShadeSurfaceHook(s);
 #endif
+  // `A6`: after every map and the hook, so the lobe is widened from the
+  // roughness the surface ended up with; before any light or the
+  // environment reads it, so both see the same lobe.
+  s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
   vec3 diffuseColor = s.albedo * (1.0 - metallic);
@@ -37423,7 +37523,53 @@ float LightVisibility(Surface s, LightSample light, int index) {
 
 /// Whether the energy lost to single scattering is put back — `L1`,
 /// `RenderSettings.energyCompensation`, in `FragInfo.target_origin.z`.
-bool EnergyCompensation() { return frag_info.target_origin.z > 0.5; }
+///
+/// **The lane carries two switches, summed**: one for this, two for
+/// [SpecularAntiAliasing]. The block has no lane left, and both are
+/// whole numbers a float holds exactly.
+bool EnergyCompensation() {
+  return mod(frag_info.target_origin.z, 2.0) > 0.5;
+}
+
+/// Whether the lobe is widened where the normal turns within a pixel —
+/// `A6`, `RenderSettings.specularAntiAliasing`, two in
+/// `FragInfo.target_origin.z`.
+bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
+
+/// The screen-space variance of the normal the shading started from, and
+/// the most it may add to the squared GGX alpha — Filament's defaults for
+/// Tokuyoshi and Kaplanyan's filter.
+const float kSpecularAaVariance = 0.15;
+const float kSpecularAaThreshold = 0.2;
+
+/// [roughness], perceptual, widened by how fast the interpolated normal
+/// turns across the pixel — `A6`, geometric specular anti-aliasing
+/// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
+/// 2019).
+///
+/// **On the vertex normal, not the mapped one.** A normal map's turn across
+/// a pixel is the map's own aliasing, which its mips already filter; the
+/// interpolated normal is what turns with the geometry — fine ridges, a
+/// dense grille — and no texture filter reaches it. And it is the one
+/// derivative the CPU backend can take the same way, per triangle.
+///
+/// The derivatives are taken whatever the switch says and the switch picks
+/// between the two answers: a derivative inside a branch is undefined in
+/// GLSL and refused in WGSL.
+float SpecularAntiAliasedRoughness(float roughness) {
+  vec3 n = normalize(v_normal);
+  vec3 du = dFdx(n);
+  vec3 dv = dFdy(n);
+  float variance = kSpecularAaVariance * (dot(du, du) + dot(dv, dv));
+  float kernel = min(2.0 * variance, kSpecularAaThreshold);
+  float alpha = roughness * roughness;
+  float widened = sqrt(sqrt(clamp(alpha * alpha + kernel, 0.0, 1.0)));
+  // Where the normal does not turn the roughness is returned as it came,
+  // not as its square's square root: that is the same number only up to
+  // rounding, and a flat panel draws the bits it drew before.
+  return SpecularAntiAliasing() && kernel > 0.0 ? max(widened, roughness)
+                                                : roughness;
+}
 
 /// The light GGX loses on a rough metal, returned as the factor its single
 /// scattering has to be multiplied by: one plus f0 times the share of the
@@ -37632,6 +37778,10 @@ void main() {
 #ifdef F3D_SURFACE_HOOK
   ShadeSurfaceHook(s);
 #endif
+  // `A6`: after every map and the hook, so the lobe is widened from the
+  // roughness the surface ended up with; before any light or the
+  // environment reads it, so both see the same lobe.
+  s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
   vec3 diffuseColor = s.albedo * (1.0 - metallic);
@@ -41445,7 +41595,53 @@ float LightVisibility(Surface s, LightSample light, int index) {
 
 /// Whether the energy lost to single scattering is put back — `L1`,
 /// `RenderSettings.energyCompensation`, in `FragInfo.target_origin.z`.
-bool EnergyCompensation() { return frag_info.target_origin.z > 0.5; }
+///
+/// **The lane carries two switches, summed**: one for this, two for
+/// [SpecularAntiAliasing]. The block has no lane left, and both are
+/// whole numbers a float holds exactly.
+bool EnergyCompensation() {
+  return mod(frag_info.target_origin.z, 2.0) > 0.5;
+}
+
+/// Whether the lobe is widened where the normal turns within a pixel —
+/// `A6`, `RenderSettings.specularAntiAliasing`, two in
+/// `FragInfo.target_origin.z`.
+bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
+
+/// The screen-space variance of the normal the shading started from, and
+/// the most it may add to the squared GGX alpha — Filament's defaults for
+/// Tokuyoshi and Kaplanyan's filter.
+const float kSpecularAaVariance = 0.15;
+const float kSpecularAaThreshold = 0.2;
+
+/// [roughness], perceptual, widened by how fast the interpolated normal
+/// turns across the pixel — `A6`, geometric specular anti-aliasing
+/// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
+/// 2019).
+///
+/// **On the vertex normal, not the mapped one.** A normal map's turn across
+/// a pixel is the map's own aliasing, which its mips already filter; the
+/// interpolated normal is what turns with the geometry — fine ridges, a
+/// dense grille — and no texture filter reaches it. And it is the one
+/// derivative the CPU backend can take the same way, per triangle.
+///
+/// The derivatives are taken whatever the switch says and the switch picks
+/// between the two answers: a derivative inside a branch is undefined in
+/// GLSL and refused in WGSL.
+float SpecularAntiAliasedRoughness(float roughness) {
+  vec3 n = normalize(v_normal);
+  vec3 du = dFdx(n);
+  vec3 dv = dFdy(n);
+  float variance = kSpecularAaVariance * (dot(du, du) + dot(dv, dv));
+  float kernel = min(2.0 * variance, kSpecularAaThreshold);
+  float alpha = roughness * roughness;
+  float widened = sqrt(sqrt(clamp(alpha * alpha + kernel, 0.0, 1.0)));
+  // Where the normal does not turn the roughness is returned as it came,
+  // not as its square's square root: that is the same number only up to
+  // rounding, and a flat panel draws the bits it drew before.
+  return SpecularAntiAliasing() && kernel > 0.0 ? max(widened, roughness)
+                                                : roughness;
+}
 
 /// The light GGX loses on a rough metal, returned as the factor its single
 /// scattering has to be multiplied by: one plus f0 times the share of the
@@ -41654,6 +41850,10 @@ void main() {
 #ifdef F3D_SURFACE_HOOK
   ShadeSurfaceHook(s);
 #endif
+  // `A6`: after every map and the hook, so the lobe is widened from the
+  // roughness the surface ended up with; before any light or the
+  // environment reads it, so both see the same lobe.
+  s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
   vec3 diffuseColor = s.albedo * (1.0 - metallic);
@@ -56894,7 +57094,53 @@ float LightVisibility(Surface s, LightSample light, int index) {
 
 /// Whether the energy lost to single scattering is put back — `L1`,
 /// `RenderSettings.energyCompensation`, in `FragInfo.target_origin.z`.
-bool EnergyCompensation() { return frag_info.target_origin.z > 0.5; }
+///
+/// **The lane carries two switches, summed**: one for this, two for
+/// [SpecularAntiAliasing]. The block has no lane left, and both are
+/// whole numbers a float holds exactly.
+bool EnergyCompensation() {
+  return mod(frag_info.target_origin.z, 2.0) > 0.5;
+}
+
+/// Whether the lobe is widened where the normal turns within a pixel —
+/// `A6`, `RenderSettings.specularAntiAliasing`, two in
+/// `FragInfo.target_origin.z`.
+bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
+
+/// The screen-space variance of the normal the shading started from, and
+/// the most it may add to the squared GGX alpha — Filament's defaults for
+/// Tokuyoshi and Kaplanyan's filter.
+const float kSpecularAaVariance = 0.15;
+const float kSpecularAaThreshold = 0.2;
+
+/// [roughness], perceptual, widened by how fast the interpolated normal
+/// turns across the pixel — `A6`, geometric specular anti-aliasing
+/// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
+/// 2019).
+///
+/// **On the vertex normal, not the mapped one.** A normal map's turn across
+/// a pixel is the map's own aliasing, which its mips already filter; the
+/// interpolated normal is what turns with the geometry — fine ridges, a
+/// dense grille — and no texture filter reaches it. And it is the one
+/// derivative the CPU backend can take the same way, per triangle.
+///
+/// The derivatives are taken whatever the switch says and the switch picks
+/// between the two answers: a derivative inside a branch is undefined in
+/// GLSL and refused in WGSL.
+float SpecularAntiAliasedRoughness(float roughness) {
+  vec3 n = normalize(v_normal);
+  vec3 du = dFdx(n);
+  vec3 dv = dFdy(n);
+  float variance = kSpecularAaVariance * (dot(du, du) + dot(dv, dv));
+  float kernel = min(2.0 * variance, kSpecularAaThreshold);
+  float alpha = roughness * roughness;
+  float widened = sqrt(sqrt(clamp(alpha * alpha + kernel, 0.0, 1.0)));
+  // Where the normal does not turn the roughness is returned as it came,
+  // not as its square's square root: that is the same number only up to
+  // rounding, and a flat panel draws the bits it drew before.
+  return SpecularAntiAliasing() && kernel > 0.0 ? max(widened, roughness)
+                                                : roughness;
+}
 
 /// The light GGX loses on a rough metal, returned as the factor its single
 /// scattering has to be multiplied by: one plus f0 times the share of the
@@ -57103,6 +57349,10 @@ void main() {
 #ifdef F3D_SURFACE_HOOK
   ShadeSurfaceHook(s);
 #endif
+  // `A6`: after every map and the hook, so the lobe is widened from the
+  // roughness the surface ended up with; before any light or the
+  // environment reads it, so both see the same lobe.
+  s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
   vec3 diffuseColor = s.albedo * (1.0 - metallic);
@@ -60917,7 +61167,53 @@ float LightVisibility(Surface s, LightSample light, int index) {
 
 /// Whether the energy lost to single scattering is put back — `L1`,
 /// `RenderSettings.energyCompensation`, in `FragInfo.target_origin.z`.
-bool EnergyCompensation() { return frag_info.target_origin.z > 0.5; }
+///
+/// **The lane carries two switches, summed**: one for this, two for
+/// [SpecularAntiAliasing]. The block has no lane left, and both are
+/// whole numbers a float holds exactly.
+bool EnergyCompensation() {
+  return mod(frag_info.target_origin.z, 2.0) > 0.5;
+}
+
+/// Whether the lobe is widened where the normal turns within a pixel —
+/// `A6`, `RenderSettings.specularAntiAliasing`, two in
+/// `FragInfo.target_origin.z`.
+bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
+
+/// The screen-space variance of the normal the shading started from, and
+/// the most it may add to the squared GGX alpha — Filament's defaults for
+/// Tokuyoshi and Kaplanyan's filter.
+const float kSpecularAaVariance = 0.15;
+const float kSpecularAaThreshold = 0.2;
+
+/// [roughness], perceptual, widened by how fast the interpolated normal
+/// turns across the pixel — `A6`, geometric specular anti-aliasing
+/// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
+/// 2019).
+///
+/// **On the vertex normal, not the mapped one.** A normal map's turn across
+/// a pixel is the map's own aliasing, which its mips already filter; the
+/// interpolated normal is what turns with the geometry — fine ridges, a
+/// dense grille — and no texture filter reaches it. And it is the one
+/// derivative the CPU backend can take the same way, per triangle.
+///
+/// The derivatives are taken whatever the switch says and the switch picks
+/// between the two answers: a derivative inside a branch is undefined in
+/// GLSL and refused in WGSL.
+float SpecularAntiAliasedRoughness(float roughness) {
+  vec3 n = normalize(v_normal);
+  vec3 du = dFdx(n);
+  vec3 dv = dFdy(n);
+  float variance = kSpecularAaVariance * (dot(du, du) + dot(dv, dv));
+  float kernel = min(2.0 * variance, kSpecularAaThreshold);
+  float alpha = roughness * roughness;
+  float widened = sqrt(sqrt(clamp(alpha * alpha + kernel, 0.0, 1.0)));
+  // Where the normal does not turn the roughness is returned as it came,
+  // not as its square's square root: that is the same number only up to
+  // rounding, and a flat panel draws the bits it drew before.
+  return SpecularAntiAliasing() && kernel > 0.0 ? max(widened, roughness)
+                                                : roughness;
+}
 
 /// The light GGX loses on a rough metal, returned as the factor its single
 /// scattering has to be multiplied by: one plus f0 times the share of the
@@ -61126,6 +61422,10 @@ void main() {
 #ifdef F3D_SURFACE_HOOK
   ShadeSurfaceHook(s);
 #endif
+  // `A6`: after every map and the hook, so the lobe is widened from the
+  // roughness the surface ended up with; before any light or the
+  // environment reads it, so both see the same lobe.
+  s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
   vec3 diffuseColor = s.albedo * (1.0 - metallic);
@@ -76373,7 +76673,53 @@ float LightVisibility(Surface s, LightSample light, int index) {
 
 /// Whether the energy lost to single scattering is put back — `L1`,
 /// `RenderSettings.energyCompensation`, in `FragInfo.target_origin.z`.
-bool EnergyCompensation() { return frag_info.target_origin.z > 0.5; }
+///
+/// **The lane carries two switches, summed**: one for this, two for
+/// [SpecularAntiAliasing]. The block has no lane left, and both are
+/// whole numbers a float holds exactly.
+bool EnergyCompensation() {
+  return mod(frag_info.target_origin.z, 2.0) > 0.5;
+}
+
+/// Whether the lobe is widened where the normal turns within a pixel —
+/// `A6`, `RenderSettings.specularAntiAliasing`, two in
+/// `FragInfo.target_origin.z`.
+bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
+
+/// The screen-space variance of the normal the shading started from, and
+/// the most it may add to the squared GGX alpha — Filament's defaults for
+/// Tokuyoshi and Kaplanyan's filter.
+const float kSpecularAaVariance = 0.15;
+const float kSpecularAaThreshold = 0.2;
+
+/// [roughness], perceptual, widened by how fast the interpolated normal
+/// turns across the pixel — `A6`, geometric specular anti-aliasing
+/// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
+/// 2019).
+///
+/// **On the vertex normal, not the mapped one.** A normal map's turn across
+/// a pixel is the map's own aliasing, which its mips already filter; the
+/// interpolated normal is what turns with the geometry — fine ridges, a
+/// dense grille — and no texture filter reaches it. And it is the one
+/// derivative the CPU backend can take the same way, per triangle.
+///
+/// The derivatives are taken whatever the switch says and the switch picks
+/// between the two answers: a derivative inside a branch is undefined in
+/// GLSL and refused in WGSL.
+float SpecularAntiAliasedRoughness(float roughness) {
+  vec3 n = normalize(v_normal);
+  vec3 du = dFdx(n);
+  vec3 dv = dFdy(n);
+  float variance = kSpecularAaVariance * (dot(du, du) + dot(dv, dv));
+  float kernel = min(2.0 * variance, kSpecularAaThreshold);
+  float alpha = roughness * roughness;
+  float widened = sqrt(sqrt(clamp(alpha * alpha + kernel, 0.0, 1.0)));
+  // Where the normal does not turn the roughness is returned as it came,
+  // not as its square's square root: that is the same number only up to
+  // rounding, and a flat panel draws the bits it drew before.
+  return SpecularAntiAliasing() && kernel > 0.0 ? max(widened, roughness)
+                                                : roughness;
+}
 
 /// The light GGX loses on a rough metal, returned as the factor its single
 /// scattering has to be multiplied by: one plus f0 times the share of the
@@ -76582,6 +76928,10 @@ void main() {
 #ifdef F3D_SURFACE_HOOK
   ShadeSurfaceHook(s);
 #endif
+  // `A6`: after every map and the hook, so the lobe is widened from the
+  // roughness the surface ended up with; before any light or the
+  // environment reads it, so both see the same lobe.
+  s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
   vec3 diffuseColor = s.albedo * (1.0 - metallic);
@@ -80397,7 +80747,53 @@ float LightVisibility(Surface s, LightSample light, int index) {
 
 /// Whether the energy lost to single scattering is put back — `L1`,
 /// `RenderSettings.energyCompensation`, in `FragInfo.target_origin.z`.
-bool EnergyCompensation() { return frag_info.target_origin.z > 0.5; }
+///
+/// **The lane carries two switches, summed**: one for this, two for
+/// [SpecularAntiAliasing]. The block has no lane left, and both are
+/// whole numbers a float holds exactly.
+bool EnergyCompensation() {
+  return mod(frag_info.target_origin.z, 2.0) > 0.5;
+}
+
+/// Whether the lobe is widened where the normal turns within a pixel —
+/// `A6`, `RenderSettings.specularAntiAliasing`, two in
+/// `FragInfo.target_origin.z`.
+bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
+
+/// The screen-space variance of the normal the shading started from, and
+/// the most it may add to the squared GGX alpha — Filament's defaults for
+/// Tokuyoshi and Kaplanyan's filter.
+const float kSpecularAaVariance = 0.15;
+const float kSpecularAaThreshold = 0.2;
+
+/// [roughness], perceptual, widened by how fast the interpolated normal
+/// turns across the pixel — `A6`, geometric specular anti-aliasing
+/// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
+/// 2019).
+///
+/// **On the vertex normal, not the mapped one.** A normal map's turn across
+/// a pixel is the map's own aliasing, which its mips already filter; the
+/// interpolated normal is what turns with the geometry — fine ridges, a
+/// dense grille — and no texture filter reaches it. And it is the one
+/// derivative the CPU backend can take the same way, per triangle.
+///
+/// The derivatives are taken whatever the switch says and the switch picks
+/// between the two answers: a derivative inside a branch is undefined in
+/// GLSL and refused in WGSL.
+float SpecularAntiAliasedRoughness(float roughness) {
+  vec3 n = normalize(v_normal);
+  vec3 du = dFdx(n);
+  vec3 dv = dFdy(n);
+  float variance = kSpecularAaVariance * (dot(du, du) + dot(dv, dv));
+  float kernel = min(2.0 * variance, kSpecularAaThreshold);
+  float alpha = roughness * roughness;
+  float widened = sqrt(sqrt(clamp(alpha * alpha + kernel, 0.0, 1.0)));
+  // Where the normal does not turn the roughness is returned as it came,
+  // not as its square's square root: that is the same number only up to
+  // rounding, and a flat panel draws the bits it drew before.
+  return SpecularAntiAliasing() && kernel > 0.0 ? max(widened, roughness)
+                                                : roughness;
+}
 
 /// The light GGX loses on a rough metal, returned as the factor its single
 /// scattering has to be multiplied by: one plus f0 times the share of the
@@ -80606,6 +81002,10 @@ void main() {
 #ifdef F3D_SURFACE_HOOK
   ShadeSurfaceHook(s);
 #endif
+  // `A6`: after every map and the hook, so the lobe is widened from the
+  // roughness the surface ended up with; before any light or the
+  // environment reads it, so both see the same lobe.
+  s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
   vec3 diffuseColor = s.albedo * (1.0 - metallic);
@@ -84888,12 +85288,42 @@ uniform sampler2D source_texture;
 layout(std140) uniform BloomInfo {
   /// x: 1/width, y: 1/height of the SOURCE texture. z: threshold. w: knee.
   vec4 params;
+
+  /// `A1`, here and nowhere else in the chain (the step up reads its own
+  /// `tint`, the same member under the same name). x: one when each of the
+  /// four pixels is thresholded on its own and averaged plainly —
+  /// `BloomSettings.fireflySuppression`. y: the luminance what passes rolls
+  /// off towards, nought for none — `BloomSettings.highlight`. z, w unused.
+  vec4 tint;
 }
 bloom_info;
 
 /// Rec. 709 luma, which is what "how bright does this look" means.
 float Luminance(vec3 color) {
   return dot(color, vec3(0.2126, 0.7152, 0.0722));
+}
+
+/// What of [color] passes the threshold, with its soft knee, then rolled off
+/// towards the highlight when there is one.
+///
+/// A soft knee rather than a hard step: a hard cut makes the bloom appear and
+/// disappear along a visible contour as a highlight brightens through the
+/// threshold.
+vec3 Threshold(vec3 color) {
+  float threshold = bloom_info.params.z;
+  float knee = max(bloom_info.params.w, 1e-4);
+  float brightness = Luminance(color);
+  float soft = clamp(brightness - threshold + knee, 0.0, 2.0 * knee);
+  soft = soft * soft / (4.0 * knee);
+  float contribution =
+      max(soft, brightness - threshold) / max(brightness, 1e-4);
+  vec3 passed = color * contribution;
+  // `A1`'s highlight: `h / (h + luma)`, so a pixel far above it adds about
+  // `h` and one well below it what it always did. Nought is off, and then
+  // the multiply is by exactly one.
+  float highlight = bloom_info.tint.y;
+  float rolled = highlight / (highlight + Luminance(passed));
+  return passed * (highlight > 0.0 ? rolled : 1.0);
 }
 
 void main() {
@@ -84914,25 +85344,26 @@ void main() {
   vec3 s1 = texture(source_texture, v_uv + texel * vec2(0.5, -0.5)).rgb;
   vec3 s2 = texture(source_texture, v_uv + texel * vec2(-0.5, 0.5)).rgb;
   vec3 s3 = texture(source_texture, v_uv + texel * vec2(0.5, 0.5)).rgb;
+  //
+  // **Unless `BloomSettings.fireflySuppression` is on — `A1`.** The weight is
+  // what makes a speck's glow depend on where it lands: filling one quad it
+  // passes whole, straddling four it is weighted below the threshold in
+  // each, and a moving glint flashes. On, each pixel is thresholded (and
+  // rolled off by the highlight) on its own and the quad averaged plainly,
+  // so a pixel adds the same glow whichever quad holds it.
+  if (bloom_info.tint.x > 0.5) {
+    frag_color = vec4(
+        (Threshold(s0) + Threshold(s1) + Threshold(s2) + Threshold(s3)) * 0.25,
+        1.0);
+    return;
+  }
   float w0 = 1.0 / (1.0 + Luminance(s0));
   float w1 = 1.0 / (1.0 + Luminance(s1));
   float w2 = 1.0 / (1.0 + Luminance(s2));
   float w3 = 1.0 / (1.0 + Luminance(s3));
   vec3 color = (s0 * w0 + s1 * w1 + s2 * w2 + s3 * w3) / (w0 + w1 + w2 + w3);
 
-  float threshold = bloom_info.params.z;
-  float knee = max(bloom_info.params.w, 1e-4);
-
-  // A soft knee rather than a hard step: a hard cut makes the bloom appear and
-  // disappear along a visible contour as a highlight brightens through the
-  // threshold.
-  float brightness = Luminance(color);
-  float soft = clamp(brightness - threshold + knee, 0.0, 2.0 * knee);
-  soft = soft * soft / (4.0 * knee);
-  float contribution =
-      max(soft, brightness - threshold) / max(brightness, 1e-4);
-
-  frag_color = vec4(color * contribution, 1.0);
+  frag_color = vec4(Threshold(color), 1.0);
 }
 
 ''',

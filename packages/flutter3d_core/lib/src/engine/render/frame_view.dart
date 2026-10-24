@@ -74,7 +74,7 @@ final class FrameView {
     vm.Matrix4? previousViewProjection,
   }) => FrameView(
     viewMatrix: view.camera.viewMatrix,
-    projection: view.camera.projection,
+    projection: view.camera.drawnProjection,
     aspect: aspect,
     viewport: view.viewportFraction,
     index: index,

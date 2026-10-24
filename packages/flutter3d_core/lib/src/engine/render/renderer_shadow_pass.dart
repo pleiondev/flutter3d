@@ -2251,7 +2251,7 @@ extension _ShadowPasses on Renderer {
     final radii = <double>[];
     final splits = <double>[0.0, 0.0];
 
-    final orthographic = switch (camera?.projection) {
+    final orthographic = switch (camera?.drawnProjection) {
       final OrthographicProjection projection => projection,
       _ => null,
     };

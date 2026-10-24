@@ -95,7 +95,7 @@ extension _DepthConvention on Renderer {
   /// ray built from it is a division by nought. The rays come out the same
   /// whichever finite plane stands in: two points on one ray.
   vm.Matrix4 _finiteViewProjection(CameraNode camera, double aspect) {
-    final projection = camera.projection;
+    final projection = camera.drawnProjection;
     if (projection.far.isFinite) return camera.viewProjection(aspect);
     final finite = withDepthPlanes(
       projection.toMatrix(ProjectionRequest(aspect: aspect)),
@@ -145,10 +145,10 @@ extension _DepthConvention on Renderer {
     final aspect = rect.width / rect.height;
     final temporal = settings.antiAlias.temporal;
     if (!temporal.enabled || device.limits.maxColorAttachments < 2) {
-      return camera.projection.toMatrix(ProjectionRequest(aspect: aspect));
+      return camera.drawnProjection.toMatrix(ProjectionRequest(aspect: aspect));
     }
     return JitteredProjection.frame(
-      camera.projection,
+      camera.drawnProjection,
       frame: _frameIndex,
       length: temporal.sequenceLength,
       width: rect.width,

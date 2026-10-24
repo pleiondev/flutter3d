@@ -18,6 +18,37 @@ final class CameraNode extends SceneNode {
   /// time.
   Projection projection;
 
+  int _drawnWidth = 0;
+  int _drawnHeight = 0;
+
+  /// Says this camera is drawn into a [width] × [height] pixel view — the
+  /// renderer calls it for each view before the frame builds a matrix.
+  ///
+  /// What reads it is a lens whose view depends on the pixels rather than
+  /// the shape alone, an orthographic one at a `pixelsPerUnit` (`A4`): see
+  /// [drawnProjection]. A camera drawn into two views of different sizes
+  /// in one frame is told each before it is drawn.
+  void drawnAt(int width, int height) {
+    _drawnWidth = width;
+    _drawnHeight = height;
+  }
+
+  /// [projection] as the view this camera was last drawn into sees it: an
+  /// orthographic lens at a `pixelsPerUnit` resolved at that view's size
+  /// (`OrthographicProjection.resolvedAt`), every other lens as it is.
+  ///
+  /// What the renderer builds the frame's matrices from, and what
+  /// [viewProjection] multiplies, so a pick or an overlay sized to the same
+  /// widget sees what was drawn. Before the first frame there is no size,
+  /// and an orthographic lens shows its `height`.
+  Projection get drawnProjection {
+    final lens = projection;
+    if (lens is OrthographicProjection && lens.pixelsPerUnit != null) {
+      return lens.resolvedAt(_drawnWidth, _drawnHeight);
+    }
+    return lens;
+  }
+
   /// World-to-eye transform, recomputed only when the node moves.
   ///
   /// The view matrix is exactly the node's inverse world transform, so it reuses
@@ -32,7 +63,7 @@ final class CameraNode extends SceneNode {
   /// Not cached: aspect changes with the viewport, and the multiply is cheap next
   /// to the per-draw work it feeds.
   Matrix4 viewProjection(double aspect) =>
-      projection.toMatrix(ProjectionRequest(aspect: aspect)) * viewMatrix;
+      drawnProjection.toMatrix(ProjectionRequest(aspect: aspect)) * viewMatrix;
 
   /// World-space forward direction, the node's local -Z.
   ///

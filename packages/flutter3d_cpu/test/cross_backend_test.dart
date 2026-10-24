@@ -182,7 +182,12 @@ const Map<String, double> _budgets = <String, double>{
   // fragments — stated in `BoundTexture.sample`'s own docstring. Before the
   // chain existed every sample came from the base level, so the two backends
   // agreed by having nothing to disagree about.
-  'normal-mapping': 1.5,
+  //
+  // 1.569% measured with `A6`'s specular anti-aliasing on by default: the
+  // polished gold hemispheres widen their highlight by how fast the normal
+  // turns, which this backend measures per triangle and hardware per quad —
+  // the same split as the level of detail above, on the rim of each dome.
+  'normal-mapping': 1.65,
   // 0.490% measured. Shadow edges are where these two backends differ most,
   // one having multisampling and the other not, so anything that sharpens an
   // edge moves this number: fitting the volume to casters only pushed it to

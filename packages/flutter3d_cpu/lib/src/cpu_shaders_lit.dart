@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:flutter3d_shaders/flutter3d_shaders.dart' show dielectricF0;
 import 'package:vector_math/vector_math.dart';
 
+import 'cpu_screen_derivatives.dart';
 import 'cpu_shader.dart';
 import 'cpu_shaders_color.dart';
 import 'cpu_shaders_layout.dart';
@@ -609,6 +610,51 @@ final class PbrLightTypeContext {
   final Vector4 params;
 }
 
+/// `SpecularAntiAliasedRoughness` in `pbr.glsl` — `A6`: [roughness],
+/// perceptual, widened by how fast the interpolated normal turns across the
+/// pixel, when `FragInfo.target_origin.z` carries the two that switches it
+/// on.
+///
+/// **Per triangle, where a GPU takes it per quad of fragments.** The
+/// derivatives are the affine gradient of the normal varying in window
+/// space ([FragmentContext.ddx]), carried through the normalisation; a GPU
+/// differences the normalised normal of neighbouring fragments. They agree
+/// for a triangle facing the camera and the normal's turn within it, which
+/// is what the filter measures.
+double specularAntiAliasedRoughness(
+  double roughness,
+  Float32List v,
+  ShaderBindings b,
+  FragmentContext c,
+) {
+  if (b.vec4('FragInfo', 'target_origin', Vector4.zero()).z <= 1.5) {
+    return roughness;
+  }
+  final ddx = c.ddx;
+  final ddy = c.ddy;
+  if (ddx == null || ddy == null) return roughness;
+  final nx = v[kVNormal], ny = v[kVNormal + 1], nz = v[kVNormal + 2];
+  final length = math.sqrt(nx * nx + ny * ny + nz * nz);
+  if (length < 1e-6) return roughness;
+  // d(n / |n|) = (dn − n̂ (n̂ · dn)) / |n|.
+  double turn(Float32List d) {
+    final ux = nx / length, uy = ny / length, uz = nz / length;
+    final dx = d[kVNormal], dy = d[kVNormal + 1], dz = d[kVNormal + 2];
+    final along = ux * dx + uy * dy + uz * dz;
+    final tx = (dx - ux * along) / length;
+    final ty = (dy - uy * along) / length;
+    final tz = (dz - uz * along) / length;
+    return tx * tx + ty * ty + tz * tz;
+  }
+
+  final variance = PbrShader.specularAaVariance * (turn(ddx) + turn(ddy));
+  final kernel = math.min(2.0 * variance, PbrShader.specularAaThreshold);
+  if (kernel <= 0.0) return roughness;
+  final alpha = roughness * roughness;
+  final widened = math.sqrt(math.sqrt((alpha * alpha + kernel).clamp(0.0, 1.0)));
+  return math.max(widened, roughness);
+}
+
 /// `pbr.frag`: Cook-Torrance with GGX, height-correlated Smith and Schlick,
 /// following the BRDF the glTF specification describes.
 ///
@@ -616,7 +662,7 @@ final class PbrLightTypeContext {
 /// (`frame_params.w` carries the cube's level count, zero for none), the flat
 /// hemispheric ambient otherwise. Operation for operation with `pbr.frag`,
 /// because golden images compare the two.
-final class PbrShader extends CpuFragmentShader {
+final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives {
   /// `pbr.frag`, the engine's own stage: no [hooks], not [layered].
   /// `builtinCpuShaders` files it under `Pbr`, `PbrOpaque` and their twins.
   const PbrShader() : layered = false, hooks = null;
@@ -638,6 +684,13 @@ final class PbrShader extends CpuFragmentShader {
   final bool layered;
 
   static const double _pi = 3.141592653589793;
+
+  /// `kSpecularAaVariance`: the screen-space variance of the normal, as
+  /// `pbr.glsl` takes it — `A6`.
+  static const double specularAaVariance = 0.15;
+
+  /// `kSpecularAaThreshold`: the most the filter adds to the squared alpha.
+  static const double specularAaThreshold = 0.2;
 
   /// `kMinGgxRoughness`: the least perceptual roughness the GGX lobe is
   /// evaluated at, which keeps its peak clear of [_dGgx]'s guard. A
@@ -825,10 +878,14 @@ final class PbrShader extends CpuFragmentShader {
     layers?.readOnMaps(s, b, c);
     final hooks = this.hooks;
     hooks?.surface(PbrSurfaceContext._(s, v, b, c));
+    // `A6`: after the maps and the hook, before any light reads it.
+    s.roughness = specularAntiAliasedRoughness(s.roughness, v, b, c);
     final specularStrength = b.vec4('FragInfo', 'material', Vector4.zero()).w;
     // `EnergyCompensation()` — `L1`.
+    // One of the two switches summed in the lane — see
+    // `specularAntiAliasedRoughness`.
     final compensate =
-        b.vec4('FragInfo', 'target_origin', Vector4.zero()).z > 0.5;
+        b.vec4('FragInfo', 'target_origin', Vector4.zero()).z % 2.0 > 0.5;
     // `EonDiffuse()` — `L8`. Read on its own, with a zero default: the
     // surface reads this vector with a white one for the colour.
     final eon = b.vec4('FragInfo', 'ambient_sky', Vector4.zero()).w > 0.5;
