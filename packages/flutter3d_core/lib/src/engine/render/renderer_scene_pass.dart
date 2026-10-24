@@ -298,6 +298,16 @@ extension _ScenePasses on Renderer {
       // feature that was written, tested and then never actually ran: nothing
       // called select(), so every LOD group sat on its finest level for ever
       // and the whole thing was decoration.
+      // Cards turned to this view before anything measures them: the LOD
+      // groups below, the culling, the list. See `billboard_node.dart`.
+      for (final card in scene.billboards) {
+        card.faceView(
+          camera,
+          viewportWidth: viewRect.width.toDouble(),
+          viewportHeight: viewRect.height.toDouble(),
+        );
+      }
+
       developer.Timeline.startSync('LodGroup.select');
       for (final group in scene.lodGroups) {
         // The view's own height in pixels, so a measured level is switched

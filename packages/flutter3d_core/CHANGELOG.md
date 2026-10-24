@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **Cards turn to the eye, and text stands in the scene.**
+  `BillboardNode` turns a card to each view before its list is built
+  (`BillboardMode.screen`, `axial`, `fixed`) and can hold a height in
+  pixels (`screenHeight`); `SpriteNode` draws a frame of a sheet on one.
+  `TextNode` draws a label from a signed distance field in a shared
+  `TextAtlas`, cut sharp at any size by the alpha cut every stage has; a
+  `TextRasterizer` (the platform's text engine, injected) lays the run
+  out, and `TextDirection3D.auto` reads right-to-left text from its first
+  strong letter. `Scene.billboards` lists the cards.
 - **A model can be cut open.** `RenderSettings.clipping` takes a
   `ClippingSettings` of up to six `ClipPlane`s and a `ClipBox` that keeps
   its inside or cuts it away; `MeshNode.clippable` keeps a node whole.

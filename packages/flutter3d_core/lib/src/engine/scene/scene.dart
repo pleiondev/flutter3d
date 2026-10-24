@@ -9,6 +9,7 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
 import 'package:vector_math/vector_math.dart';
 
 import '../render/render_view.dart';
+import 'billboard_node.dart';
 import 'camera_node.dart';
 import 'decal_node.dart';
 import 'irradiance_field.dart';
@@ -71,6 +72,10 @@ final class Scene {
   /// them would make the cost of a LOD proportional to the size of the scene
   /// rather than to the number of LODs.
   final List<LodGroup> _lodGroups = <LodGroup>[];
+
+  /// Cards that turn to the eye, which the renderer turns before each view's
+  /// list is built — a registry for the LOD groups' reason.
+  final List<BillboardNode> _billboards = <BillboardNode>[];
 
   /// Reflection probes, in attachment order.
   ///
@@ -233,6 +238,11 @@ final class Scene {
 
   /// Every LOD group attached under [root], as a read-only view.
   List<LodGroup> get lodGroups => _lodGroupsView;
+
+  /// Every [BillboardNode] attached under [root], as a read-only view.
+  List<BillboardNode> get billboards => _billboardsView;
+  late final List<BillboardNode> _billboardsView =
+      UnmodifiableListView<BillboardNode>(_billboards);
   late final List<LodGroup> _lodGroupsView = UnmodifiableListView<LodGroup>(
     _lodGroups,
   );
@@ -378,6 +388,7 @@ final class Scene {
     _lights.clear();
     _cameras.clear();
     _lodGroups.clear();
+    _billboards.clear();
     _probes.clear();
     _decals.clear();
     _reflectors.clear();
@@ -576,6 +587,12 @@ extension SceneRegistry on Scene {
 
   /// Removes [node] from [Scene.lodGroups]; called by the group on detach.
   void unregisterLodGroup(LodGroup node) => _lodGroups.remove(node);
+
+  /// Adds [node] to [Scene.billboards]; called by the card on attach.
+  void registerBillboard(BillboardNode node) => _billboards.add(node);
+
+  /// Removes [node] from [Scene.billboards]; called by the card on detach.
+  void unregisterBillboard(BillboardNode node) => _billboards.remove(node);
 
   /// Adds [node] to [Scene.probes]; called by the probe on attach.
   void registerProbe(ReflectionProbeNode node) => _probes.add(node);

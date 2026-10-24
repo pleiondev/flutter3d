@@ -149,6 +149,7 @@ export 'src/engine/render/view_layers.dart';
 export 'src/engine/render/view_model_node.dart';
 // The scene graph and everything that walks it.
 export 'src/engine/scene/atmosphere.dart';
+export 'src/engine/scene/billboard_node.dart';
 export 'src/engine/scene/bvh.dart';
 export 'src/engine/scene/camera_node.dart';
 export 'src/engine/scene/decal_node.dart';
@@ -188,3 +189,5 @@ export 'src/engine/scene/screen_bounds.dart';
 export 'src/engine/scene/skeleton.dart';
 export 'src/engine/scene/sky.dart';
 export 'src/engine/scene/sky_gradient.dart';
+export 'src/engine/scene/text_atlas.dart';
+export 'src/engine/scene/text_node.dart';
