@@ -23,6 +23,12 @@
 /// fixed step stays a tenth of a second, so a run at 10× is the same run as
 /// one at 1×, sooner. The source is still polled once a wall-clock minute.
 ///
+/// **What to watch is a rule file**, `assets/twin/site.f3d.rule`: the water
+/// too warm, or close to freezing. Each rule is raised inside the step, so a
+/// scrub shows them as they stood; the tank takes the colour of its worst
+/// rule from the indicator the step publishes, and "Acknowledge" is input on
+/// the tape like a reading.
+///
 /// Reading the probes and never the world, the panel would read the same
 /// with the simulation in an isolate; this one keeps it in the view's loop,
 /// because the timeline scrubs that loop.
@@ -31,11 +37,18 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_game/flutter3d_game.dart' show RunTimeline;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
-    show RewindBuffer, TimeSource, WorldTiming;
+    show
+        RewindBuffer,
+        RuleDocument,
+        RuleIndicator,
+        RuleState,
+        TimeSource,
+        WorldTiming;
 
 import 'src/twin/open_meteo.dart';
 import 'src/twin/rest_poller.dart';
@@ -50,10 +63,19 @@ final double _longitude = double.parse(
   const String.fromEnvironment('longitude', defaultValue: '13.41'),
 );
 
-void main() => runApp(const _TwinApp());
+/// The rules the site runs, bundled beside the app.
+const String _rulesAsset = 'assets/twin/site.f3d.rule';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final rules = RuleDocument.parse(await rootBundle.loadString(_rulesAsset));
+  runApp(_TwinApp(rules));
+}
 
 class _TwinApp extends StatelessWidget {
-  const _TwinApp();
+  const _TwinApp(this.rules);
+
+  final RuleDocument rules;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -66,6 +88,7 @@ class _TwinApp extends StatelessWidget {
       ),
     ),
     home: TwinScreen(
+      rules: rules,
       source: RestPoller(
         uri: openMeteoUri(latitude: _latitude, longitude: _longitude),
         read: readOpenMeteo,
@@ -81,10 +104,14 @@ class TwinScreen extends StatefulWidget {
     super.key,
     required this.source,
     this.device = const DeviceSettings(),
+    this.rules,
   });
 
   /// Where the air's temperature comes from.
   final RestPoller source;
+
+  /// What the site watches for, or null for nothing.
+  final RuleDocument? rules;
 
   /// The device the view draws with: its own by default, a test's in a test.
   final DeviceSettings device;
@@ -111,14 +138,24 @@ class _TwinScreenState extends State<TwinScreen> {
     RewindBuffer history,
     RunTimeline timeline,
     RenderMaterial water,
+    RenderMaterial tank,
   })?
   _ready;
+
+  /// The tank's own steel, which its worst rule tints.
+  static final LinearColor _steel = LinearColor.fromSrgb(0.7, 0.72, 0.75, 1);
 
   void _open(Flutter3dEngine engine) {
     final water = RenderMaterial(
       name: 'water',
       baseColor: _colourOf(SiteTwin.startCelsius),
       roughness: 0.15,
+    );
+    final tank = RenderMaterial(
+      name: 'tank',
+      baseColor: _steel,
+      metallic: 1,
+      roughness: 0.35,
     );
     engine.scene
       ..add(
@@ -141,12 +178,7 @@ class _TwinScreenState extends State<TwinScreen> {
             engine.device,
             const CylinderShape(radiusTop: 0.62, radiusBottom: 0.62).build(),
           ),
-          RenderMaterial(
-            name: 'tank',
-            baseColor: LinearColor.fromSrgb(0.7, 0.72, 0.75, 1),
-            metallic: 1,
-            roughness: 0.35,
-          ),
+          tank,
           name: 'tank',
         )..setPosition(0, 0.5, 0),
       )
@@ -168,7 +200,11 @@ class _TwinScreenState extends State<TwinScreen> {
       ..setPosition(2.4, 2.1, 3.2)
       ..lookAt(Vector3(0, 0.5, 0));
 
-    final twin = SiteTwin.install(engine.loop, readings: widget.source.take);
+    final twin = SiteTwin.install(
+      engine.loop,
+      readings: widget.source.take,
+      rules: widget.rules,
+    );
     final history = twin.keepHistory(seconds: 3600, keyframeEvery: 300);
     widget.source.start();
     setState(
@@ -178,6 +214,7 @@ class _TwinScreenState extends State<TwinScreen> {
         history: history,
         timeline: RunTimeline(rewind: history, loop: engine.loop),
         water: water,
+        tank: tank,
       ),
     );
   }
@@ -187,6 +224,19 @@ class _TwinScreenState extends State<TwinScreen> {
     widget.source.dispose();
     _ready?.twin.dispose();
     super.dispose();
+  }
+
+  /// The steel, tinted towards the colour of [indicator]'s rule as far as
+  /// it waits for a person: fully while unacknowledged, half once seen.
+  static LinearColor _tinted(RuleIndicator? indicator) {
+    if (indicator == null) return _steel;
+    final [r, g, b] = indicator.color;
+    final t = 0.6 * indicator.flash;
+    return LinearColor(
+      _steel.r + (r - _steel.r) * t,
+      _steel.g + (g - _steel.g) * t,
+      _steel.b + (b - _steel.b) * t,
+    );
   }
 
   /// Blue at nought, red at thirty, as linear colour.
@@ -221,6 +271,14 @@ class _TwinScreenState extends State<TwinScreen> {
                 if (reading != null && ready != null) {
                   ready.water.baseColor = _colourOf(reading.value.single);
                 }
+                if (ready != null) {
+                  ready.tank.baseColor = _tinted(
+                    f.engine.published.value.read(
+                      RuleIndicator.codec,
+                      ready.twin.tank,
+                    ),
+                  );
+                }
               },
             ),
           ),
@@ -228,7 +286,12 @@ class _TwinScreenState extends State<TwinScreen> {
             Positioned(
               left: 16,
               top: 16,
-              child: _Readings(engine: ready.engine, source: widget.source),
+              child: _Readings(
+                engine: ready.engine,
+                source: widget.source,
+                twin: ready.twin,
+                rules: widget.rules,
+              ),
             ),
             Positioned(
               left: 16,
@@ -251,10 +314,17 @@ class _TwinScreenState extends State<TwinScreen> {
 
 /// What the probes published, and where the air's reading came from.
 class _Readings extends StatelessWidget {
-  const _Readings({required this.engine, required this.source});
+  const _Readings({
+    required this.engine,
+    required this.source,
+    required this.twin,
+    this.rules,
+  });
 
   final Flutter3dEngine engine;
   final RestPoller source;
+  final SiteTwin twin;
+  final RuleDocument? rules;
 
   static String _celsius(ProbeReading? reading) =>
       reading == null ? '—' : '${reading.value.single.toStringAsFixed(1)} °C';
@@ -299,6 +369,32 @@ class _Readings extends StatelessWidget {
                 _ => 'Source: ${source.uri.host}, waiting',
               }, style: text.bodySmall),
             ),
+            if (rules case final RuleDocument document)
+              ValueListenableBuilder<PublishedState>(
+                valueListenable: engine.published,
+                builder: (context, state, _) =>
+                    switch (state.read(RuleIndicator.codec, twin.tank)) {
+                      final indicator?
+                          when indicator.state != RuleState.normal =>
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              '${document.rule(indicator.rule)?.message} '
+                              '(${indicator.state.name})',
+                              style: text.bodyMedium,
+                            ),
+                            if (indicator.state.awaitsAcknowledgement)
+                              TextButton(
+                                onPressed: () =>
+                                    twin.acknowledge(indicator.rule),
+                                child: const Text('Acknowledge'),
+                              ),
+                          ],
+                        ),
+                      _ => Text('Rules: all clear', style: text.bodySmall),
+                    },
+              ),
           ],
         ),
       ),

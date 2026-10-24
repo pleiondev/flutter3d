@@ -60,3 +60,7 @@ dev_dependencies:
 # copied into is what gives it a window.
 flutter:
   uses-material-design: true
+
+  # The rules the twin watches its tank with (`lib/twin_main.dart`).
+  assets:
+    - assets/twin/site.f3d.rule

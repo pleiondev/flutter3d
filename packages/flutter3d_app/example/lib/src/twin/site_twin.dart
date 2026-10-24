@@ -26,15 +26,21 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 /// them from [readings] at the start of every live step and feeds them
 /// into the step's input; the loop records them with the step, and
 /// [keepHistory] keeps the tape and the keyframes a `RunTimeline` scrubs.
+///
+/// **What to watch is a rule file** (`assets/twin/site.f3d.rule`): the
+/// water too warm or close to freezing, each raised inside the step from
+/// the tank's probe, so a scrub back shows the rules as they stood, and an
+/// [acknowledge] is input on the tape like a reading.
 final class SiteTwin {
-  SiteTwin._(this.loop, this.air, this.tank, this._registrations);
+  SiteTwin._(this.loop, this.air, this.tank, this.rules, this._registrations);
 
   /// Puts the site into [loop]: the air and the tank with their probes, the
-  /// assimilation that hears [airSource], the model, and [readings] asked
-  /// at the start of every live step.
+  /// assimilation that hears [airSource], the model, [readings] asked at
+  /// the start of every live step, and [rules] run over the probes.
   factory SiteTwin.install(
     EngineLoop loop, {
     required List<ExternalStateInput> Function() readings,
+    RuleDocument? rules,
   }) {
     final world = loop.world;
     Entity body(String probe) {
@@ -80,7 +86,8 @@ final class SiteTwin {
           ),
         );
 
-    return SiteTwin._(loop, air, tank, <Registration>[
+    final book = rules == null ? null : RuleBook.install(loop, rules.rules);
+    return SiteTwin._(loop, air, tank, book, <Registration>[
       loop.onStepInput((InputState input) {
         for (final reading in readings()) {
           input.feedExternal(reading);
@@ -131,6 +138,13 @@ final class SiteTwin {
   /// The tank of water standing in it.
   final Entity tank;
 
+  /// The rules the site runs, or null when it was given none.
+  final RuleBook? rules;
+
+  /// A person's acknowledgement of [rule], fed to the next step as input.
+  void acknowledge(String rule) =>
+      loop.input.feedExternal(RuleBook.acknowledgement(rule));
+
   final List<Registration> _registrations;
 
   /// A buffer of the last [seconds] of the site, attached to [loop]: the
@@ -148,6 +162,7 @@ final class SiteTwin {
 
   /// Takes the site's hooks out of [loop]; the entities stay.
   void dispose() {
+    rules?.dispose();
     for (final registration in _registrations.reversed) {
       registration.cancel();
     }
