@@ -47,6 +47,23 @@ void main() {
     expect(() => _prepare(<String>['FogInfo']), _refused('the engine binds'));
   });
 
+  // The engine's own slot-table models (D49, D50) declare their blocks and
+  // textures in headers no material includes: a plugin's `Hair` is its own.
+  test('the names of the engine models\' own slots stay a plugin\'s', () {
+    expect(
+      () => _prepare(<String>[
+        'Hair',
+        'Cloth',
+        'Subsurface',
+        'TerrainLayers',
+        'Grass',
+        'material_thickness',
+        'material_layers',
+      ]),
+      returnsNormally,
+    );
+  });
+
   test('MaterialParams and names of the material\'s own are taken', () {
     expect(
       () => _prepare(<String>['MaterialParams', 'Strands', 'material_fur']),

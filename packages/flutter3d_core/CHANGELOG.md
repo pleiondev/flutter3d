@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **Terrain and grass.** `LightingModel.terrainLayers` lays rock on what
+  is steep, snow on what is high and a painted mask over both, its layers
+  and rules in a `TerrainLayers` block and its atlas and mask through
+  `extraTextures`. `LightingModel.grass` brings its own vertex stage, plain
+  and instanced, drawn in the shadow passes too, with the wind, the clock,
+  the eye and the distance the blades thin over in a `Grass` block.
 - **Skin, fabric and hair.** `LightingModel.subsurface`, `.cloth` and
   `.hair` draw what metal-rough cannot, each with its numbers in a block
   of its own through the slot table (`thickness`, `sheenColor`,

@@ -494,5 +494,29 @@
   "HairDebug": {
     "type": "fragment",
     "file": "shaders/lighting/hair_debug.frag"
+  },
+  "TerrainLayers": {
+    "type": "fragment",
+    "file": "shaders/lighting/terrain_layers.frag"
+  },
+  "TerrainLayersDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/terrain_layers_debug.frag"
+  },
+  "Grass": {
+    "type": "fragment",
+    "file": "shaders/lighting/grass.frag"
+  },
+  "GrassDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/grass_debug.frag"
+  },
+  "GrassVertex": {
+    "type": "vertex",
+    "file": "shaders/grass.vert"
+  },
+  "GrassVertexInstanced": {
+    "type": "vertex",
+    "file": "shaders/grass_instanced.vert"
   }
 }

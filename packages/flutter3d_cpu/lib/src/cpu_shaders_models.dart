@@ -1,7 +1,8 @@
 /// The subsurface, cloth and hair models — D49: `lighting/subsurface.frag`,
 /// `lighting/cloth.frag` and `lighting/hair.frag`, each answering a light
 /// from both sides through `accumulateLightsBothSides`, as
-/// `lib/lit_models.glsl` has them.
+/// `lib/lit_models.glsl` has them; and D50's terrain layers and grass
+/// stage, its two vertex stages with it.
 ///
 /// Each model's numbers come in a block of its own, the model's slot table
 /// (D21): the renderer binds every member, at its default where the
@@ -20,6 +21,7 @@ import 'cpu_shaders_color.dart';
 import 'cpu_shaders_layout.dart';
 import 'cpu_shaders_lighting.dart';
 import 'cpu_shaders_ltc.dart';
+import 'cpu_shaders_mesh_vertex.dart';
 import 'cpu_shaders_surface.dart';
 
 const double _pi = math.pi;
@@ -427,5 +429,412 @@ final class HairShader extends CpuFragmentShader {
               ..scale(indirectOcclusion),
           );
     return _finish(c, v, b, s, direct + ambient + s.emissive);
+  }
+}
+
+/// `TerrainBand`: one inside [lo] to [hi], nought outside, each edge
+/// softened over [soft] either side.
+double _band(double x, double lo, double hi, double soft) {
+  double smooth(double e0, double e1, double v) {
+    final t = ((v - e0) / (e1 - e0)).clamp(0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+  }
+
+  final s = math.max(soft, 1e-4);
+  return smooth(lo - s, lo + s, x) * (1.0 - smooth(hi - s, hi + s, x));
+}
+
+/// `lighting/terrain_layers.frag`, D50: four layers over a two-by-two
+/// atlas, laid by height, slope and a painted mask, lit as metal-rough from
+/// the front alone.
+final class TerrainLayersShader extends CpuFragmentShader {
+  /// Keeps no state, so one const instance serves every draw;
+  /// `builtinCpuShaders` files it under `TerrainLayers`.
+  const TerrainLayersShader();
+
+  /// The model's block, as the slot table names it.
+  static const String block = 'TerrainLayers';
+
+  @override
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {
+    final s = readSurface(v, b, c);
+    if (s == null) return null;
+    final slope = 1.0 - s.normal.y.clamp(0.0, 1.0);
+    final height = v[kVWorld + 1] + _float(b, block, 'heightOffset', 0.0);
+    final atlasSettings = b.vec4(block, 'atlas', Vector4(4.0, 512.0, 0, 0));
+    final tile = math.max(atlasSettings.x, 1e-4);
+    final gu = v[kVWorld] / tile;
+    final gv = v[kVWorld + 2] / tile;
+    final ddx = c.ddx;
+    final ddy = c.ddy;
+    // How far the ground coordinate moves across a pixel, in tiles: the
+    // GLSL's `dFdx` of the same coordinate.
+    final footprint = ddx == null || ddy == null
+        ? 0.0
+        : math.max(
+                math.sqrt(
+                  ddx[kVWorld] * ddx[kVWorld] +
+                      ddx[kVWorld + 2] * ddx[kVWorld + 2],
+                ),
+                math.sqrt(
+                  ddy[kVWorld] * ddy[kVWorld] +
+                      ddy[kVWorld + 2] * ddy[kVWorld + 2],
+                ),
+              ) /
+              tile;
+    final lod = math.max(
+      math.log(math.max(footprint * atlasSettings.y, 1e-6)) / math.ln2,
+      0.0,
+    );
+    final atlas = b.textures['material_layers'];
+    final maskTexture = b.textures['material_layer_mask'];
+    final mask = maskTexture == null
+        ? Vector4.all(1.0)
+        : maskTexture.sample(v[kVUv], v[kVUv + 1]);
+
+    Vector3 tileTexel(int index) {
+      if (atlas == null) return Vector3.all(1.0);
+      final cornerU = (index % 2) * 0.5;
+      final cornerV = (index ~/ 2) * 0.5;
+      final inset =
+          0.5 * math.pow(2.0, lod) / math.max(atlasSettings.y * 2.0, 1.0);
+      double inTile(double g) =>
+          ((g - g.floorToDouble()) * 0.5).clamp(inset, 0.5 - inset);
+      final texel = atlas.sample(
+        cornerU + inTile(gu),
+        cornerV + inTile(gv),
+        du: footprint * 0.5,
+        dv: footprint * 0.5,
+      );
+      return Vector3(texel.x, texel.y, texel.z);
+    }
+
+    applyCommonMaps(s, v, b, c);
+    applyMetallicRoughnessMap(s, v, b, c);
+
+    final soften = b.vec4(block, 'soften', Vector4(2.0, 0.08, 0.0, 0.0));
+    final layer0 = b.vec4(block, 'layer0', Vector4(0.32, 0.45, 0.18, 0.9));
+    var albedo = Vector3(layer0.x, layer0.y, layer0.z)..multiply(tileTexel(0));
+    var roughness = layer0.w;
+    const fallbackTints = <(double, double, double, double)>[
+      (0.45, 0.42, 0.38, 0.75),
+      (0.95, 0.95, 0.97, 0.5),
+      (0.76, 0.7, 0.5, 0.9),
+    ];
+    const fallbackRules = <(double, double, double, double)>[
+      (-1.0e6, 1.0e6, 0.45, 1.0),
+      (60.0, 1.0e6, 0.0, 0.5),
+      (1.0e6, 1.0e6, 0.0, 1.0),
+    ];
+    final masks = <double>[mask.x, mask.y, mask.z];
+    final strength = soften.z.clamp(0.0, 1.0);
+    for (var i = 0; i < 3; i++) {
+      final (tr, tg, tb, ta) = fallbackTints[i];
+      final (r0, r1, r2, r3) = fallbackRules[i];
+      final tint = b.vec4(block, 'layer${i + 1}', Vector4(tr, tg, tb, ta));
+      final rule = b.vec4(block, 'rule${i + 1}', Vector4(r0, r1, r2, r3));
+      final ruled =
+          _band(height, rule.x, rule.y, soften.x) *
+          _band(slope, rule.z, rule.w, soften.y);
+      final weight = (ruled + (masks[i] - ruled) * strength).clamp(0.0, 1.0);
+      final layer = Vector3(tint.x, tint.y, tint.z)..multiply(tileTexel(i + 1));
+      albedo = albedo + (layer - albedo) * weight;
+      roughness = roughness + (tint.w - roughness) * weight;
+    }
+    s.albedo.multiply(albedo);
+    s.roughness = roughness.clamp(0.0, 1.0);
+    final metallic = s.metallic.clamp(0.0, 1.0);
+    final dielectric = Vector3.all(dielectricF0);
+    final f0 = dielectric + (s.albedo - dielectric) * metallic;
+    final diffuseColour = s.albedo * (1.0 - metallic);
+    final specularStrength = b.vec4('FragInfo', 'material', Vector4.zero()).w;
+
+    final direct = accumulateLights(
+      s,
+      b,
+      c,
+      shadowed: true,
+      shade: (s, light) {
+        final lobe = math.max(s.roughness, _minRoughness);
+        final alpha = lobe * lobe;
+        final f = _schlick(f0, light.vDotH);
+        final specular =
+            f *
+            (_ggx(light.nDotH, alpha) *
+                _smith(s.nDotV, light.nDotL, alpha) *
+                specularStrength);
+        return (Vector3(
+                diffuseColour.x * (1.0 - f.x) / _pi,
+                diffuseColour.y * (1.0 - f.y) / _pi,
+                diffuseColour.z * (1.0 - f.z) / _pi,
+              ) +
+              specular)
+          ..scale(_pi);
+      },
+    ).scaled(directOcclusionOf(s, b));
+
+    final environment = _Environment(b);
+    final indirectOcclusion = indirectOcclusionOf(s, b);
+    final ambient =
+        ((diffuseColour.clone()
+                ..multiply(environment.irradiance(s, s.normal))) +
+              environment.specular(s, f0, s.roughness))
+          ..scale(indirectOcclusion)
+          ..add(
+            (diffuseColour.clone()..multiply(sampleLightmap(v, b, c)))
+              ..scale(indirectOcclusion),
+          );
+    return _finish(c, v, b, s, direct + ambient + s.emissive);
+  }
+}
+
+/// `lighting/grass.frag`, D50: a thin blade lit on its side towards the
+/// light and through it from behind, coloured from root to tip.
+final class GrassShader extends CpuFragmentShader {
+  /// Keeps no state, so one const instance serves every draw;
+  /// `builtinCpuShaders` files it under `Grass`.
+  const GrassShader();
+
+  /// The stage's block, as the slot table names it.
+  static const String block = 'Grass';
+
+  @override
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {
+    final s = readSurface(v, b, c);
+    if (s == null) return null;
+    applyCommonMaps(s, v, b, c);
+    applyMetallicRoughnessMap(s, v, b, c);
+    final root = _vec3(b, block, 'rootColor', Vector3(0.45, 0.55, 0.35));
+    final tip = _vec3(b, block, 'tipColor', Vector3.all(1.0));
+    final translucency = _float(b, block, 'translucency', 0.6).clamp(0.0, 1.0);
+    final along = v[kVUv + 1].clamp(0.0, 1.0);
+    s.albedo.multiply(root + (tip - root) * along);
+    final specularStrength = b.vec4('FragInfo', 'material', Vector4.zero()).w;
+
+    final direct = accumulateLightsBothSides(
+      s,
+      b,
+      c,
+      shade: (s, front, back, cosine, toLight, visibility) {
+        var colour = Vector3.zero();
+        if (front != null) {
+          final lobe = math.max(s.roughness, _minRoughness);
+          final alpha = lobe * lobe;
+          final f = _schlick(Vector3.all(dielectricF0), front.vDotH);
+          final specular =
+              f *
+              (_ggx(front.nDotH, alpha) *
+                  _smith(s.nDotV, front.nDotL, alpha) *
+                  specularStrength);
+          colour =
+              (Vector3(
+                      s.albedo.x * (1.0 - f.x) / _pi,
+                      s.albedo.y * (1.0 - f.y) / _pi,
+                      s.albedo.z * (1.0 - f.z) / _pi,
+                    ) +
+                    specular)
+                ..scale(_pi * front.nDotL * visibility);
+        }
+        final through = s.view.dot(-toLight).clamp(0.0, 1.0);
+        final behind = math.max(-cosine, 0.0) * (0.5 + 0.5 * through * through);
+        return colour +
+            (s.albedo.clone()..multiply(s.albedo)).scaled(
+              translucency * behind * (visibility + (1.0 - visibility) * 0.5),
+            );
+      },
+    ).scaled(directOcclusionOf(s, b));
+
+    final environment = _Environment(b);
+    final indirectOcclusion = indirectOcclusionOf(s, b);
+    final ambient =
+        (s.albedo.clone()..multiply(
+            environment.irradiance(s, s.normal) +
+                (s.albedo.clone()
+                      ..multiply(environment.irradiance(s, -s.normal)))
+                    .scaled(0.5 * translucency),
+          ))
+          ..scale(indirectOcclusion)
+          ..add(
+            (s.albedo.clone()..multiply(sampleLightmap(v, b, c)))
+              ..scale(indirectOcclusion),
+          );
+    return _finish(c, v, b, s, direct + ambient + s.emissive);
+  }
+}
+
+/// `GrassHash`.
+double _grassHash(Vector3 root) {
+  double mod(double x) => x - 1024.0 * (x / 1024.0).floorToDouble();
+  final value =
+      math.sin(mod(root.x) * 12.9898 + mod(root.z) * 78.233) * 43758.5453;
+  return value - value.floorToDouble();
+}
+
+/// `GrassMove` from `lib/grass_wind.glsl`: [world] bent by the wind and
+/// shrunk with distance, [foot] the point under it at the root, [along]
+/// how far up the blade it is, [blade] the blade's root, [thins] whether
+/// that root is the blade's alone.
+Vector3 grassMove(
+  ShaderBindings b,
+  Vector3 world,
+  Vector3 foot,
+  double along,
+  Vector3 blade, {
+  required bool thins,
+}) {
+  const block = GrassShader.block;
+  final wind = b.vec4(block, 'wind', Vector4(1.0, 0.0, 0.15, 1.5));
+  final gust = b.vec4(block, 'gust', Vector4(0.35, 0.5, 12.0, 0.0));
+  final lod = b.vec4(block, 'lod', Vector4.zero());
+  final time = _float(b, block, 'time', 0.0);
+  final eye = _vec3(b, block, 'eye', Vector3.zero());
+  final bladeHeight = _float(b, block, 'bladeHeight', 1.0);
+  final aimLength = math.sqrt(wind.x * wind.x + wind.y * wind.y);
+  final dx = aimLength > 1e-6 ? wind.x / aimLength : 1.0;
+  final dz = aimLength > 1e-6 ? wind.y / aimLength : 0.0;
+  final travel = blade.x * dx + blade.z * dz;
+  final phase = travel * gust.x - time * wind.w;
+  final field =
+      0.5 +
+      0.5 * math.sin(travel / math.max(gust.z, 1e-3) - time * wind.w * 0.25);
+  final push = wind.z * (0.5 + 0.5 * math.sin(phase) + gust.y * field);
+  final bend = along * along;
+  final moved = Vector3(
+    world.x + dx * push * bend,
+    world.y - 0.5 * push * push * bend / math.max(bladeHeight, 1e-3),
+    world.z + dz * push * bend,
+  );
+  var scale = 1.0;
+  if (lod.y > lod.x) {
+    double smooth(double e0, double e1, double x) {
+      final t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
+      return t * t * (3.0 - 2.0 * t);
+    }
+
+    final left = 1.0 - smooth(lod.x, lod.y, (blade - eye).length);
+    final kept = thins ? (_grassHash(blade) < left ? 1.0 : 0.0) : 1.0;
+    scale = kept * (left * 2.0).clamp(0.0, 1.0);
+  }
+  return foot + (moved - foot) * scale;
+}
+
+/// Writes [moved] as the world position and answers the clip position
+/// through `MaterialVertexInfo.view_projection`.
+Vector4 _grassClip(ShaderBindings b, Vector3 moved, Float32List out) {
+  out[kVWorld] = moved.x;
+  out[kVWorld + 1] = moved.y;
+  out[kVWorld + 2] = moved.z;
+  return b.mat4('MaterialVertexInfo', 'view_projection') *
+      Vector4(moved.x, moved.y, moved.z, 1.0);
+}
+
+/// `grass.vert`, D50: the mesh stage's outputs with each vertex bent by the
+/// wind. The height up the blade and the foot are read from the vertex as
+/// stored, before any morph, since a blade has no targets.
+final class GrassVertexShader extends CpuVertexShaderByIndex {
+  /// Keeps no state, so one const instance serves every draw;
+  /// `builtinCpuShaders` files it under `GrassVertex`.
+  const GrassVertexShader();
+
+  static const MeshVertexShader _plain = MeshVertexShader();
+
+  @override
+  int get varyingCount => kMeshVaryings;
+
+  @override
+  Vector4 run(Float32List a, ShaderBindings bindings, Float32List out) =>
+      runAt(-1, 0, a, bindings, out);
+
+  @override
+  Vector4 runAt(
+    int vertexIndex,
+    int instanceIndex,
+    Float32List a,
+    ShaderBindings bindings,
+    Float32List out,
+  ) {
+    _plain.runAt(vertexIndex, instanceIndex, a, bindings, out);
+    final model = bindings.mat4('FrameInfo', 'model');
+    final world = Vector3(out[kVWorld], out[kVWorld + 1], out[kVWorld + 2]);
+    final foot = model.transformed3(
+      Vector3(a[kPosition], 0.0, a[kPosition + 2]),
+    );
+    final along =
+        (a[kPosition + 1] /
+                math.max(
+                  _float(bindings, GrassShader.block, 'bladeHeight', 1.0),
+                  1e-3,
+                ))
+            .clamp(0.0, 1.0);
+    final moved = grassMove(bindings, world, foot, along, foot, thins: false);
+    return _grassClip(bindings, moved, out);
+  }
+}
+
+/// `grass_instanced.vert`, D50: the instanced mesh stage's outputs with each
+/// vertex bent by the wind, and each blade — its instance — thinned out and
+/// shrunk with distance.
+final class GrassInstancedVertexShader extends CpuVertexShaderByIndex {
+  /// Keeps no state, so one const instance serves every draw;
+  /// `builtinCpuShaders` files it under `GrassVertexInstanced`.
+  const GrassInstancedVertexShader();
+
+  static const MeshInstancedVertexShader _plain = MeshInstancedVertexShader();
+
+  // Slot 1's rows, after slot 0's sixteen floats — `MeshInstancedVertexShader`.
+  static const int _row0 = 16;
+  static const int _row1 = 20;
+  static const int _row2 = 24;
+
+  @override
+  int get varyingCount => kMeshVaryings;
+
+  @override
+  Vector4 run(Float32List a, ShaderBindings bindings, Float32List out) =>
+      runAt(-1, 0, a, bindings, out);
+
+  @override
+  Vector4 runAt(
+    int vertexIndex,
+    int instanceIndex,
+    Float32List a,
+    ShaderBindings bindings,
+    Float32List out,
+  ) {
+    _plain.runAt(vertexIndex, instanceIndex, a, bindings, out);
+    final model = bindings.mat4('FrameInfo', 'model');
+    final instance = Matrix4(
+      a[_row0],
+      a[_row1],
+      a[_row2],
+      0.0,
+      a[_row0 + 1],
+      a[_row1 + 1],
+      a[_row2 + 1],
+      0.0,
+      a[_row0 + 2],
+      a[_row1 + 2],
+      a[_row2 + 2],
+      0.0,
+      a[_row0 + 3],
+      a[_row1 + 3],
+      a[_row2 + 3],
+      1.0,
+    );
+    final placed = model.multiplied(instance);
+    final world = Vector3(out[kVWorld], out[kVWorld + 1], out[kVWorld + 2]);
+    final foot = placed.transformed3(
+      Vector3(a[kPosition], 0.0, a[kPosition + 2]),
+    );
+    final blade = placed.transformed3(Vector3.zero());
+    final along =
+        (a[kPosition + 1] /
+                math.max(
+                  _float(bindings, GrassShader.block, 'bladeHeight', 1.0),
+                  1e-3,
+                ))
+            .clamp(0.0, 1.0);
+    final moved = grassMove(bindings, world, foot, along, blade, thins: true);
+    return _grassClip(bindings, moved, out);
   }
 }

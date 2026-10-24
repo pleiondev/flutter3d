@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **Ground in layers, and grass in the wind.** `TerrainLayers` paints four
+  layers of a two-by-two atlas by height, slope and a splat mask, and the
+  grass stage (`Grass`, `GrassVertex`, `GrassVertexInstanced`) bends its
+  blades in a running wind with gusts and thins and shrinks them with
+  distance, lighting each as a thin leaf. Each is its own stage need
+  (`terrainLayers`, `grass`).
 - **Three surfaces the metal-rough model could not draw.** `Subsurface`
   (skin, wax, jade: light scattered back and carried through to the far
   side), `Cloth` (a Charlie sheen over a Lambert base that can wrap in a

@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Terrain layers and grass draw here too**, as `TerrainLayersShader`,
+  `GrassShader`, `GrassVertexShader` and `GrassInstancedVertexShader`; the
+  wind is `grassMove`.
 - **The subsurface, cloth and hair models draw here too**, as
   `SubsurfaceShader`, `ClothShader` and `HairShader`, through
   `accumulateLightsBothSides`, the loop that answers a light from either

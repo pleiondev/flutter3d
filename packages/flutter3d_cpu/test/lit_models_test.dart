@@ -106,6 +106,8 @@ void main() {
         ('subsurface', LightingModel.subsurface),
         ('Cloth', LightingModel.cloth),
         ('HAIR', LightingModel.hair),
+        ('terrainLayers', LightingModel.terrainLayers),
+        ('grass', LightingModel.grass),
       ]) {
         expect(LightingModels.shipped.named(word), same(model));
         expect(LightingModel.byName(model.name), same(model));
@@ -117,6 +119,8 @@ void main() {
         LightingModel.subsurface,
         LightingModel.cloth,
         LightingModel.hair,
+        LightingModel.terrainLayers,
+        LightingModel.grass,
       ]) {
         expect(LightingModel.builtIn, isNot(contains(model)));
       }

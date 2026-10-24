@@ -39,6 +39,10 @@ float LightVisibility(Surface s, LightSample light, int index) {
   return ShadowFactor(s, light, index);
 }
 
+// A model lit from its front alone — the terrain — defines
+// `F3D_FRONT_LIGHTS_ONLY`, writes its own `ShadeLight` and gathers through
+// the engine's `AccumulateLights`; everything else here is shared.
+#ifndef F3D_FRONT_LIGHTS_ONLY
 /// One light as the model answers it, from both sides: [front] sampled on
 /// the surface's normal, [back] on the normal turned round, and [cosine]
 /// the signed cosine to the light — `front.n_dot_l` where the light is in
@@ -80,6 +84,7 @@ vec3 AccumulateLightsBothSides(Surface s) {
   }
   return total;
 }
+#endif  // F3D_FRONT_LIGHTS_ONLY
 
 /// The GGX distribution — `pbr.glsl`'s `D_GGX`.
 float LmGgx(float n_dot_h, float alpha) {

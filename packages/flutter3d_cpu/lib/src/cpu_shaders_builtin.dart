@@ -210,6 +210,13 @@ Map<String, CpuStage> builtinCpuShaders() {
     'ClothDebug': const CpuStage.fragment(ClothShader()),
     'Hair': const CpuStage.fragment(HairShader()),
     'HairDebug': const CpuStage.fragment(HairShader()),
+    // D50: the terrain's layers and the grass stage.
+    'TerrainLayers': const CpuStage.fragment(TerrainLayersShader()),
+    'TerrainLayersDebug': const CpuStage.fragment(TerrainLayersShader()),
+    'Grass': const CpuStage.fragment(GrassShader()),
+    'GrassDebug': const CpuStage.fragment(GrassShader()),
+    'GrassVertex': const CpuStage.vertex(GrassVertexShader()),
+    'GrassVertexInstanced': const CpuStage.vertex(GrassInstancedVertexShader()),
     'DepthPredraw': const CpuStage.fragment(DepthPredrawShader()),
     'Normals': const CpuStage.fragment(NormalsShader()),
     'ObjectId': const CpuStage.fragment(ObjectIdShader()),
