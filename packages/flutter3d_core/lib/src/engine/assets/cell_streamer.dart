@@ -5,6 +5,7 @@ library;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show WorldPosition;
 
+import '../render/memory_report.dart' show MemoryCategory;
 import 'asset_load_state.dart';
 import 'resource_cache.dart';
 
@@ -28,21 +29,26 @@ import 'resource_cache.dart';
 ///  2. **Re-ranks what it holds and waits for** by distance
 ///     ([priorityOf]), so the cache's queue starts the nearest load first
 ///     and its budget keeps the nearest released cell longest.
-///  3. **Asks for what is within [loadRadius]**, nearest first, unless the
-///     budget is over for the cell's category: then the cell is [deferred]
-///     and asked for on a later update, once something has gone.
+///  3. **Asks for what is within [loadRadius]**, nearest first, while the
+///     budget has room for it; a cell it has no room for is [deferred] and
+///     asked for on a later update, once something has gone.
 ///
 /// **Two radii, so a cell at the edge does not flicker.** A cell comes in
 /// within [loadRadius] and goes past [unloadRadius], which is at least as
 /// far; a viewer pacing along one edge loads the cell once.
 ///
-/// **Within the memory budget, as far as the streamer can know it.** It
-/// stops asking the moment the budget is over (the use `MemoryBudget`
-/// names: "stop streaming the moment it matters"), and a released cell is
-/// the cache's to keep or evict. What it cannot stop is the loads already
-/// running when the budget went over: a value's size is known when it
-/// arrives. A world that must never go over sets
-/// [ResourceCache.maxConcurrentLoads] to bound that overshoot.
+/// **Within the memory budget.** A value's size is known only when it
+/// arrives, so with [expectedSize] the streamer counts what a cell will
+/// cost before asking: what the budget holds, less what the cache holds
+/// for nobody and would evict, plus what the loads on their way will
+/// charge, plus this cell, has to fit the cell's category's limit and the
+/// total. A world whose cells' sizes match their estimates stays within
+/// its budget the whole walk. Without [expectedSize] it stops asking the
+/// moment the budget is over (the use `MemoryBudget` names: "stop
+/// streaming the moment it matters"), and the loads already running when
+/// it went over still land. Either way the first cell of an empty world is
+/// asked for, so a viewer never stands in nothing; and a released cell is
+/// the cache's to keep or evict, the farthest first.
 ///
 /// **Where each cell stands** is [stateOf], an [AssetLoadState] read from
 /// the cache, `uploaded` for a cell that came in. A failed cell is said
@@ -67,6 +73,7 @@ final class CellStreamer<K, V> {
     required this.loadRadius,
     double? unloadRadius,
     this.priorityOf = priorityByDistance,
+    this.expectedSize,
     this.onEnter,
     this.onLeave,
   }) : unloadRadius = unloadRadius ?? loadRadius {
@@ -102,6 +109,12 @@ final class CellStreamer<K, V> {
   /// How much a cell at a distance is wanted: the rank its load waits at
   /// and its value is evicted by. [priorityByDistance] by default.
   final ResourcePriority Function(double distance) priorityOf;
+
+  /// What a cell's value will be charged when it arrives, in bytes, as
+  /// near as the world can say before loading it (a cell's file size, the
+  /// count of what stands in it); null asks only whether the budget is
+  /// over. See "Within the memory budget" above.
+  final int Function(K cell)? expectedSize;
 
   /// Told when a cell's value is in and the cell still wanted: where a
   /// game adds what stands in it.
@@ -197,16 +210,58 @@ final class CellStreamer<K, V> {
           final nearer = a.$1.compareTo(b.$1);
           return nearer != 0 ? nearer : a.$2.compareTo(b.$2);
         });
+    final expected = expectedSize;
+    // What the loads asked for and not yet arrived will charge, by
+    // category; a value that has arrived is in the budget already.
+    final pending = <MemoryCategory, int>{};
+    if (expected != null) {
+      for (final cell in _asked.keys) {
+        if (cache.isLoaded(cell)) continue;
+        final category = cache.categoryOf(cell);
+        pending[category] = (pending[category] ?? 0) + expected(cell);
+      }
+    }
     final deferred = <K>[];
     for (final (distance, _, cell) in reach) {
       if (distance > loadRadius) continue;
-      if (cache.budget?.isOverFor(cache.categoryOf(cell)) ?? false) {
-        deferred.add(cell);
-      } else {
+      if (_fits(cell, pending)) {
+        if (expected != null) {
+          final category = cache.categoryOf(cell);
+          pending[category] = (pending[category] ?? 0) + expected(cell);
+        }
         _ask(cell, distance);
+      } else {
+        deferred.add(cell);
       }
     }
     _deferred = deferred;
+  }
+
+  /// Whether [cell] may be asked for now, with [pending] bytes on their
+  /// way: by [expectedSize] against the budget less what the cache could
+  /// evict, or without it, whether the budget is under. The first cell of
+  /// an empty world always may.
+  bool _fits(K cell, Map<MemoryCategory, int> pending) {
+    final budget = cache.budget;
+    if (budget == null || (_held.isEmpty && _asked.isEmpty)) return true;
+    final category = cache.categoryOf(cell);
+    final expected = expectedSize;
+    if (expected == null) return !budget.isOverFor(category);
+    final size = expected(cell);
+    bool within(int? limit, int used, int free, int coming) =>
+        limit == null || used - free + coming + size <= limit;
+    return within(
+          budget.limitOf(category),
+          budget.usedOf(category),
+          cache.unheldBytes(category: category),
+          pending[category] ?? 0,
+        ) &&
+        within(
+          budget.total,
+          budget.used,
+          cache.unheldBytes(),
+          pending.values.fold(0, (int all, int bytes) => all + bytes),
+        );
   }
 
   void _ask(K cell, double distance) {

@@ -379,6 +379,18 @@ final class ResourceCache<K, V> {
   /// How many handles and waiting requests are outstanding for [key].
   int referenceCount(K key) => _entries[key]?.refCount ?? 0;
 
+  /// The bytes charged to [budget] for values nobody holds, in [category]
+  /// or, with none, in all: what the cache would evict to make room, and
+  /// so what a scheduler asking whether a load fits may count as free.
+  int unheldBytes({MemoryCategory? category}) => _entries.values
+      .where(
+        (_CacheEntry<V> entry) =>
+            entry.refCount <= 0 &&
+            entry.hasValue &&
+            (category == null || entry.category == category),
+      )
+      .fold(0, (int bytes, _CacheEntry<V> entry) => bytes + entry.bytes);
+
   /// True once the value for [key] has finished loading.
   ///
   /// Borrowing waits for the load, so nothing here has to ask first. It is for a

@@ -174,6 +174,39 @@ void main() {
     expect(streamer.entered.toSet(), <int>{1, 4});
   });
 
+  test('with an expected size, the loads on their way count too', () async {
+    ResourceCache<int, int> cacheOver(MemoryBudget budget) =>
+        ResourceCache<int, int>(
+          load: (int cell) async => cell,
+          budget: budget,
+          sizeOf: (_) => 100,
+        );
+    final budget = MemoryBudget(total: 250);
+    final streamer = CellStreamer<int, int>(
+      cache: cacheOver(budget),
+      cellsWithin: _within,
+      distanceTo: _distance,
+      loadRadius: 15,
+      expectedSize: (_) => 100,
+    );
+    streamer.update(_at(5));
+    await _settle();
+    expect(budget.used, 200);
+    expect(streamer.entered.toSet(), <int>{0, -1});
+    expect(streamer.deferred, <int>[1, 2]);
+
+    // Asked only whether the budget is over, all four go out at once.
+    final blind = MemoryBudget(total: 250);
+    CellStreamer<int, int>(
+      cache: cacheOver(blind),
+      cellsWithin: _within,
+      distanceTo: _distance,
+      loadRadius: 15,
+    ).update(_at(5));
+    await _settle();
+    expect(blind.used, 400);
+  });
+
   test('a failed cell is not asked for again until it comes back', () async {
     var tries = 0;
     final cache = ResourceCache<int, int>(
