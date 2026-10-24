@@ -646,9 +646,12 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
 
     final phase = SchedulerBinding.instance.schedulerPhase;
     if (phase == SchedulerPhase.persistentCallbacks) {
+      // Taken now, so the controller reads it; drawn and told after the
+      // frame being built.
       _progress = progress;
       SchedulerBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
+        setState(() {});
         widget.onProgress?.call(progress);
         _controller._changed();
       });

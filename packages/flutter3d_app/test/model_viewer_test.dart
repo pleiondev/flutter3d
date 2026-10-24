@@ -6,6 +6,7 @@
 ///     flutter test test/model_viewer_test.dart
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -76,6 +77,9 @@ final Map<String, Uint8List> _memory = <String, Uint8List>{
   'tri.bin': _bin,
 };
 
+/// Held, when set, before a `mem:` file is handed over: a slow read.
+Completer<void>? _gate;
+
 /// A source of the application's own, reading [_memory].
 final class _MemorySource extends AssetSource {
   _MemorySource(this.path);
@@ -90,6 +94,7 @@ final class _MemorySource extends AssetSource {
     final bytes = _memory[path];
     if (bytes == null) throw AssetNotFoundException(key);
     request.progress(bytes.length ~/ 2, total: bytes.length);
+    if (_gate case final gate?) await gate.future;
     return bytes;
   }
 
@@ -275,6 +280,38 @@ void main() {
       expect(find.text('This model would not load.'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
+  });
+
+  testWidgets('the progress is drawn while the file arrives, and goes once '
+      'the model is in', (tester) async {
+    // Mutation: drop the read's progress listener in `_load`, and the bar
+    // never says how much has arrived.
+    _gate = Completer<void>();
+    addTearDown(() => _gate = null);
+    final controller = ModelViewer3DController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        ModelViewer3D(
+          src: 'mem:tri.gltf',
+          controller: controller,
+          device: DeviceSettings(device: _device(), presenter: _noPresenter),
+          view: _view,
+          plugins: PluginSettings(registries: <ModelDecoders>[_withMemory()]),
+          progressBuilder: (BuildContext context, ModelViewerProgress p) =>
+              Text('${p.state.name} ${p.fraction?.toStringAsFixed(2)}'),
+        ),
+      ),
+    );
+    await _settle(tester, () => controller.progress.bytes != null);
+    await tester.pump();
+    expect(find.text('loading 0.45'), findsOneWidget);
+    _gate!.complete();
+    await _settle(tester, () => controller.progress.isDone);
+    await tester.pump();
+    expect(find.textContaining('loading'), findsNothing);
+    expect(find.textContaining('uploaded'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('a scheme the application registered is read by its source', (
