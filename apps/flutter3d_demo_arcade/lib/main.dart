@@ -42,10 +42,12 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_game/flutter3d_game.dart' show DemoFile;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show preparePhysics;
 
 import 'src/arcade_game.dart';
+import 'src/runs.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -87,6 +89,14 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
           0,
           arcadeLevels.length - 1,
         );
+
+  /// The run being flown, from take-off, written to the game's demo file
+  /// each time a level is lost or cleared: what a bug report attaches and
+  /// what [replayArcadeRun] plays back.
+  late final ArcadeRuns _runs = ArcadeRuns(
+    _game,
+    file: DemoFile(appName: 'flutter3d_demo_arcade'),
+  );
 
   /// Looks straight down at the yard, `up` chosen so the camera's own +Z
   /// points the same way Flame's own +Y already does on screen — the two
@@ -161,6 +171,12 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
   }
 
   @override
+  void dispose() {
+    _runs.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFF14161A),
     body: Stack(
@@ -174,6 +190,7 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
             _game
               ..spawnWorld(device, scene)
               ..rainMeteors();
+            _runs.begin();
             // The craft models arrive a moment later and replace the
             // primitives the yard was built with; see [ArcadeGameCrafts].
             unawaited(_game.dressWithCrafts());
