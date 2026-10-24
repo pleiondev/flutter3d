@@ -171,7 +171,14 @@ final class ScreenBoundsDemo extends ShowcaseDemo {
               onBeforeFrame: (EngineFrame _) =>
                   context.orbit.syncProjectionDepth(context.camera),
             ),
-            IgnorePointer(child: CustomPaint(painter: _RingPainter(this))),
+            IgnorePointer(
+              child: CustomPaint(
+                painter: _RingPainter(
+                  this,
+                  MediaQuery.textScalerOf(buildContext),
+                ),
+              ),
+            ),
           ],
         ),
       );
@@ -222,11 +229,13 @@ final class ScreenBoundsDemo extends ShowcaseDemo {
   }
 }
 
-/// Draws the rectangles, at whatever size the frame is being shown.
+/// Draws the rectangles, at whatever size the frame is being shown, and
+/// their labels at the reader's text size.
 final class _RingPainter extends CustomPainter {
-  _RingPainter(this._demo);
+  _RingPainter(this._demo, this._textScaler);
 
   final ScreenBoundsDemo _demo;
+  final TextScaler _textScaler;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -262,8 +271,12 @@ final class _RingPainter extends CustomPainter {
           ),
         ),
         textDirection: TextDirection.ltr,
+        textScaler: _textScaler,
       )..layout();
-      label.paint(canvas, Offset(rect.left, math.max(rect.top - 20.0, 2.0)));
+      label.paint(
+        canvas,
+        Offset(rect.left, math.max(rect.top - label.height - 4.0, 2.0)),
+      );
     }
   }
 

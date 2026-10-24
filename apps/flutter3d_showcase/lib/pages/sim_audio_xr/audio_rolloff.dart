@@ -81,7 +81,11 @@ final class AudioRolloffDemo extends ShowcaseDemo {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: CustomPaint(
-            painter: _CurvePainter(distance, _inks),
+            painter: _CurvePainter(
+              distance,
+              _inks,
+              MediaQuery.textScalerOf(buildContext),
+            ),
             child: const SizedBox.expand(),
           ),
         ),
@@ -109,21 +113,27 @@ final class AudioRolloffDemo extends ShowcaseDemo {
 
 /// The three curves against distance, with a marker where the slider is and
 /// what each curve answers there.
+///
+/// **Its labels are text at the reader's size.** A painter is not under the
+/// `MediaQuery` a `Text` reads, so it is handed the [textScaler], and the
+/// margins and rows the labels sit in grow with it.
 final class _CurvePainter extends CustomPainter {
-  const _CurvePainter(this.distance, this.inks);
+  const _CurvePainter(this.distance, this.inks, this.textScaler);
 
   final double distance;
   final List<Color> inks;
+  final TextScaler textScaler;
 
   static const double _reach = 30.0;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final double left = textScaler.scale(48.0);
     final Rect plot = Rect.fromLTWH(
-      48.0,
+      left,
       8.0,
-      size.width - 64.0,
-      size.height - 56.0,
+      size.width - left - 16.0,
+      size.height - textScaler.scale(56.0),
     );
     final Paint axis = Paint()
       ..color = const Color(0x55FFFFFF)
@@ -140,6 +150,7 @@ final class _CurvePainter extends CustomPainter {
           style: TextStyle(color: color, fontSize: 13),
         ),
         textDirection: TextDirection.ltr,
+        textScaler: textScaler,
       )..layout();
       painter.paint(canvas, where);
     }
@@ -187,7 +198,10 @@ final class _CurvePainter extends CustomPainter {
       canvas.drawCircle(at(distance, here), 5.0, Paint()..color = inks[i]);
       label(
         '${entry.key}: ${(here * 100).round()}%',
-        Offset(plot.right - 170, plot.top + 8 + 18.0 * i),
+        Offset(
+          plot.right - textScaler.scale(170.0),
+          plot.top + 8 + textScaler.scale(18.0) * i,
+        ),
         inks[i],
       );
       i++;
