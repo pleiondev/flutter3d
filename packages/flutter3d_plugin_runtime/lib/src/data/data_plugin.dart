@@ -981,6 +981,12 @@ final class DataPluginLoader {
 /// render step then arrives asynchronously from the device and draws from
 /// the frame after.
 ///
+/// **Under a `Flutter3dView` it needs nothing else.** The view hands its
+/// loop run-time shaders built for the device it opened (`flutter3d_app`'s
+/// `Flutter3dEngine.runtimeShaders`), so a plugin in
+/// `PluginSettings.plugins` compiles its materials and render steps where
+/// the backend can, and says in their statuses why where it cannot.
+///
 /// [save] and [restore] carry the state its Wasm systems keep outside the
 /// world, for an application's snapshot and for the debug double-step
 /// check, which must cover everything a step system writes.

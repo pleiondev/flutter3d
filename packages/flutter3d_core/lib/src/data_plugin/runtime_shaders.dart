@@ -102,6 +102,18 @@ abstract final class RuntimeBackends {
 /// does, Impeller, never gets one: [runtimeMaterialBundle] refuses it first.
 const String runtimeShaderSdk = 'flutter3d run time';
 
+/// The asset the engine's GLSL headers are read from for WebGL2: one JSON
+/// object from each header's path under `flutter3d_shaders/shaders/`
+/// (`lib/surface.glsl`) to its text, the map [RuntimeShaders] takes as
+/// `engineSources`.
+///
+/// **What a `Flutter3dView` drawing with WebGL2 reads**, since a browser has
+/// no disk to read the headers from. Where the application's build wrote
+/// none, the view's run-time shaders have no headers, and a material is off
+/// with the sentence that says so.
+const String runtimeShaderHeadersAsset =
+    'flutter3d_generated/shaders/engine_glsl.json';
+
 /// One material written in the material language, as a bundle [backend] can
 /// load with `GraphicsDevice.loadShaders` — decision 4: shaders compiled at
 /// run time work where the backend compiles at run time.
@@ -325,7 +337,8 @@ ShaderBundle runtimeMaterialBundle(
           '$from: a material is translated to GLSL ES against the engine\'s '
           'own GLSL headers, and this engine was given none. Hand '
           'RuntimeShaders the headers (flutter3d_shaders\' sources, shipped '
-          'as assets) as engineSources',
+          'as assets) as engineSources; a Flutter3dView reads them from '
+          '$runtimeShaderHeadersAsset',
         );
       }
       final specialised = specializeMaterial(program, MaterialVariant(name));
@@ -516,6 +529,11 @@ final class RuntimeRenderStep {
 /// engine's GLSL headers, and for WebGPU the engine's compiled stage a
 /// material is spliced into (`webGpuMaterialHost()` from
 /// `flutter3d_webgpu`) — so a plugin brings source and nothing else.
+///
+/// **A `Flutter3dView` builds one of its own** for the device it opened,
+/// with each of those doors, when the application hands it none; one the
+/// application hands it is used instead. What is built here by hand is for
+/// an engine put together without the view.
 ///
 /// A raw render step is compiled on WebGL2 alone: its stage is a whole
 /// fragment shader in one backend's language, and on WebGPU it would come

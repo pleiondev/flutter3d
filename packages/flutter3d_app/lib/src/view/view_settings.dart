@@ -538,10 +538,11 @@ final class PluginSettings {
   /// view's. A registry is found by its type, so a `FormatRegistry` or a
   /// `VmExtensions` here is used in place of the one the view would build.
   ///
-  /// A `RuntimeShaders` here names the loop's backend (its `backend`), so a
-  /// data plugin's materials and render steps install; without one the
-  /// loop draws nothing for them. On Impeller it takes `readPluginStage` as
-  /// `prebuilt`.
+  /// A `RuntimeShaders` here is what a data plugin's materials and render
+  /// steps compile through, in place of the one the view builds for its
+  /// device (`Flutter3dEngine.runtimeShaders`). Without one they draw all
+  /// the same. On Impeller one of the application's takes `readPluginStage`
+  /// as `prebuilt`.
   final Iterable<PluginRegistry> registries;
 
   /// Reads the bundle the build hook compiled for a plugin's lighting model,
@@ -551,7 +552,10 @@ final class PluginSettings {
   ///
   /// The view asks it once for every lighting model a plugin registers, and
   /// hands what it answers to the renderer, so a lit-model plugin draws by
-  /// being installed.
+  /// being installed. Its own run-time shaders read through it too: on
+  /// WebGL2 the engine's GLSL headers (`runtimeShaderHeadersAsset`), and on
+  /// Impeller the stage the hook compiled for a data plugin's material or
+  /// render step.
   final Future<ByteData?> Function(String asset)? readBundle;
 
   /// A copy with the fields given replaced; [clearReadBundle] goes back to

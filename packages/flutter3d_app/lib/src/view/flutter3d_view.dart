@@ -27,6 +27,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_core/data_plugins.dart' show RuntimeShaders;
 import 'package:flutter3d_particles/flutter3d_particles.dart'
     show ParticleSystem;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
@@ -50,6 +51,7 @@ import '../xr/xr_driver.dart';
 import 'frame_info.dart';
 import 'shown_devices.dart';
 import 'simulation_placing.dart';
+import 'view_runtime_shaders.dart';
 import 'view_settings.dart';
 
 /// What a [Flutter3dView] made, handed to [Flutter3dView.onCreated] once the
@@ -68,6 +70,7 @@ final class Flutter3dEngine {
     required this.view,
     required this.loop,
     required this.decoders,
+    required this.runtimeShaders,
     required this.simulation,
     required this.log,
     required this.backendRefusals,
@@ -208,6 +211,19 @@ final class Flutter3dEngine {
   /// lightingModels: engine.renderer.lightingModels)`, and
   /// `ModelAsset.fromDocument(..., codecs: engine.decoders.textureCodecs)`.
   final ModelDecoders decoders;
+
+  /// What a data plugin's materials and render steps compile through while
+  /// the game runs: the `RuntimeShaders` among `PluginSettings.registries`,
+  /// or one the view built for [device]'s backend.
+  ///
+  /// **The view's own needs nothing from the application.** The software
+  /// rasteriser evaluates a material's source; WebGL2 translates it against
+  /// the engine's GLSL headers, read from `runtimeShaderHeadersAsset`;
+  /// WebGPU splices it into the engine's compiled stage; Impeller finds the
+  /// stage the build hook compiled (`pluginMaterialAssetFor`), through
+  /// `PluginSettings.readBundle` when one is given. Its `statuses` say, by
+  /// name, which material or step is off and why.
+  final RuntimeShaders runtimeShaders;
 
   /// The simulation, wherever `LoopSettings.simulation` placed it: what a
   /// game submits input to and the view reads published state from.
@@ -648,6 +664,31 @@ class _Flutter3dViewState extends State<Flutter3dView>
       final plugins = widget.plugins;
       final given = plugins.registries.whereType<ModelDecoders>().firstOrNull;
       final decoders = given ?? Decoders();
+      // The application's run-time shaders win; without them the view
+      // builds its own for the device, so a data plugin's materials and
+      // render steps draw with no code in the application. They load and
+      // add through the engine's device and renderer as they are now, which
+      // a lost device replaces.
+      final handed = plugins.registries.whereType<RuntimeShaders>().firstOrNull;
+      final shaders =
+          handed ??
+          await viewRuntimeShaders(
+            backend: device.backendId,
+            loadShaders: (ByteData bundle) =>
+                (_engine?.device ?? device).loadShaders(bundle),
+            addMaterials: (ShaderLibrary library) =>
+                (_engine?.renderer ?? renderer).renderSteps.addMaterials(
+                  library,
+                ),
+            read: plugins.readBundle ?? _bundled,
+            warn: (String message, Object error) =>
+                log.warning(message, source: _source, error: error),
+          );
+      if (!mounted) {
+        if (borrowedRenderer == null) renderer.dispose();
+        if (borrowed == null) device.dispose();
+        return;
+      }
       final loop = EngineLoop(
         input: loopOptions.input ?? InputState(),
         drainLook: loopOptions.drainLook,
@@ -656,13 +697,12 @@ class _Flutter3dViewState extends State<Flutter3dView>
         plugins: plugins.plugins,
         // The device's id, the word every manifest's `backends` is matched
         // by: a plugin for another backend is installed switched off, with
-        // the reason. Given whether or not the application handed a
-        // `RuntimeShaders`, so a data plugin's materials without one are
-        // refused by name rather than skipped as if nothing were drawn.
+        // the reason.
         backend: device.backendId,
         registries: <PluginRegistry>[
           ...plugins.registries,
           renderer.renderSteps,
+          if (handed == null) shaders,
           // A plugin's model format, asset scheme and image codec land here,
           // where the engine's loads read them.
           if (given == null) decoders,
@@ -702,6 +742,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
         view: CameraView(camera: camera, settings: widget.view.camera),
         loop: loop,
         decoders: decoders,
+        runtimeShaders: shaders,
         simulation: placed.handle,
         log: log,
         backendRefusals: List<String>.unmodifiable(refusals),
