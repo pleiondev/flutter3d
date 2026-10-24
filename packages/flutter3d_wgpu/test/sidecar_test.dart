@@ -9,6 +9,7 @@
 library;
 
 import 'dart:io' show Platform;
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d_conformance/flutter3d_conformance.dart';
@@ -127,6 +128,153 @@ void main() {
         DeviceLossReason.destroyed,
       ]);
       expect(device.isLost, isTrue);
+    }
+  });
+
+  test(
+    'the engine\'s splat sort runs on the sidecar from its kernels',
+    () async {
+      // Kernel language 3 end to end: workgroup memory, barriers and a
+      // uniform block, bound by name as the renderer binds them. Mutation:
+      // answer no engine stage, as the sidecar did, or bind no uniform
+      // block, and the splats come back unsorted or not at all.
+      final device = await _open();
+      if (device == null) return;
+      try {
+        const count = 700;
+        final random = math.Random(7);
+        final keys = <int>[
+          for (var i = 0; i < count; i++) random.nextInt(1 << 16),
+        ];
+        final tiles = (count + 255) ~/ 256;
+        StorageBuffer buffer(int bytes, [List<int>? values]) {
+          final contents = ByteData(bytes);
+          for (final (i, v) in (values ?? const <int>[]).indexed) {
+            contents.setUint32(i * 4, v, Endian.little);
+          }
+          return device.createBuffer(
+            BufferDescriptor(
+              lengthInBytes: bytes,
+              usage: BufferUsage.standardStorage | BufferUsage.hostReadable,
+            ),
+            contents: contents,
+          );
+        }
+
+        final stages = <ShaderHandle>[
+          for (final name in const <String>[
+            'SplatSortCount',
+            'SplatSortScan',
+            'SplatSortScatter',
+          ])
+            device.shaders[name]!,
+        ];
+        final [countStage, scanStage, scatterStage] = stages;
+        final pipelines = <ComputePipelineHandle>[
+          for (final s in stages) device.createComputePipeline(s),
+        ];
+        final keysA = buffer(count * 4, keys);
+        final keysB = buffer(count * 4);
+        final orderB = buffer(count * 4);
+        final counts = buffer(tiles * 256 * 4);
+        final indices = buffer(count * 6 * 4);
+        final pass = device.beginComputePass();
+        for (final shift in const <int>[0, 8]) {
+          final last = shift == 8;
+          final info = <String, Float32List>{
+            'sort': Float32List.fromList(<double>[
+              count.toDouble(),
+              shift.toDouble(),
+              tiles.toDouble(),
+              if (last) 2.0 else 0.0,
+            ]),
+          };
+          final keysIn = last ? keysB : keysA;
+          pass
+            ..bindPipeline(pipelines[0])
+            ..bindStorageBuffer(countStage, 'SortKeys', keysIn)
+            ..bindStorageBuffer(countStage, 'SortCounts', counts);
+          expect(pass.bindUniformBlock(countStage, 'SortInfo', info), isTrue);
+          pass
+            ..dispatch(tiles)
+            ..bindPipeline(pipelines[1])
+            ..bindStorageBuffer(scanStage, 'SortCounts', counts)
+            ..bindUniformBlock(scanStage, 'SortInfo', info)
+            ..dispatch(1)
+            ..bindPipeline(pipelines[2])
+            ..bindStorageBuffer(scatterStage, 'SortKeysIn', keysIn)
+            ..bindStorageBuffer(
+              scatterStage,
+              'SortOrderIn',
+              last ? orderB : keysA,
+            )
+            ..bindStorageBuffer(scatterStage, 'SortOffsets', counts)
+            ..bindStorageBuffer(
+              scatterStage,
+              'SortKeysOut',
+              last ? keysA : keysB,
+            )
+            ..bindStorageBuffer(
+              scatterStage,
+              'SortOrderOut',
+              last ? indices : orderB,
+            )
+            ..bindUniformBlock(scatterStage, 'SortInfo', info)
+            ..dispatch(tiles);
+        }
+        pass.submit();
+        final out = await device.readBuffer(indices);
+        final order = <int>[for (var i = 0; i < count; i++) i]
+          ..sort((a, b) {
+            final byKey = keys[a].compareTo(keys[b]);
+            return byKey != 0 ? byKey : a.compareTo(b);
+          });
+        expect(
+          <int>[
+            for (var i = 0; i < count * 6; i++)
+              out.getUint32(i * 4, Endian.little),
+          ],
+          <int>[
+            for (final splat in order)
+              for (var k = 0; k < 6; k++) splat * 6 + k,
+          ],
+        );
+      } finally {
+        device.dispose();
+      }
+    },
+  );
+
+  test('a kernel whose image is not RGBA8 is refused by name', () async {
+    // The sidecar makes RGBA8 textures only. Mutation: load it anyway, and
+    // the kernel fails at its first bind instead of at the load, where the
+    // placement can pass the sidecar over.
+    final device = await _open();
+    if (device == null) return;
+    try {
+      final bundle = kernelBundle(
+        'floats',
+        ComputeKernel.parseAll('''
+kernel 3
+compute Floats {
+  workgroup 1;
+  image target: rgba32float;
+  kernel { store(target, 0, 0, vec4(1.0)); }
+}
+'''),
+      );
+      await expectLater(
+        device.loadShaders(bundle.encode()),
+        throwsA(
+          isA<ShaderBundleException>().having(
+            (e) => e.reason,
+            'reason',
+            allOf(contains('"target"'), contains('rgba32float')),
+          ),
+        ),
+      );
+    } finally {
+      device.dispose();
     }
   });
 

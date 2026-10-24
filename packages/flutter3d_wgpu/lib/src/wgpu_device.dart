@@ -759,8 +759,11 @@ final class WgpuComputeDevice extends GraphicsDevice
 
   // ---------------------------------------------------------------- kernels
 
+  /// The engine's own compute stages (`engineKernels`), each compiled the
+  /// first time it is asked for — since kernel language 3, when they became
+  /// kernels this sidecar can run.
   @override
-  final ShaderLibrary shaders = const _NoStages();
+  late final ShaderLibrary shaders = _EngineKernels(this);
 
   @override
   Future<LoadedShaderLibrary> loadShaders(ByteData bytes) async {
@@ -818,11 +821,23 @@ final class WgpuComputeDevice extends GraphicsDevice
     final error = calloc<Uint8>(1024);
     try {
       for (final b in wgsl.bindings) {
+        // The sidecar makes RGBA8 textures only; an image of another format
+        // is refused at the load, where a placement can pass it over.
+        if (b.kind == KernelBindingKind.image &&
+            b.textureFormat != TextureFormat.r8g8b8a8UNormInt) {
+          throw ShaderBundleException(
+            name: bundle,
+            reason:
+                'the kernel "${kernel.name}" writes the image "${b.name}" as '
+                '${b.element}, and this sidecar\'s images are rgba8',
+          );
+        }
         kinds[b.index] = switch (b.kind) {
           KernelBindingKind.buffer =>
             b.writable ? w.wgpuStorage : w.wgpuReadOnly,
           KernelBindingKind.texture => w.wgpuTexture,
           KernelBindingKind.image => w.wgpuImage,
+          KernelBindingKind.uniform => w.wgpuUniform,
           _ => throw ShaderBundleException(
             name: bundle,
             reason:
@@ -1037,12 +1052,31 @@ final class WgpuComputeDevice extends GraphicsDevice
   }
 }
 
-/// The sidecar's own library: no stages, since it ships none.
-final class _NoStages with ShaderLibrary {
-  const _NoStages();
+/// The sidecar's own library: the engine's kernels, compiled on first ask
+/// and released with the device; null for every other name.
+final class _EngineKernels with ShaderLibrary {
+  _EngineKernels(this._device);
+
+  final WgpuComputeDevice _device;
+  final Map<String, ShaderHandle> _handles = <String, ShaderHandle>{};
 
   @override
-  ShaderHandle? operator [](String name) => null;
+  ShaderHandle? operator [](String name) {
+    final kernel = engineKernels[name];
+    if (kernel == null) return null;
+    return _handles.putIfAbsent(name, () {
+      final made = _Kernel(
+        kernel,
+        _device._compile('flutter3d.engine_kernels', kernel),
+      );
+      _device._kernels.add(made);
+      return wrapShader(
+        backend: made,
+        name: name,
+        release: (ShaderHandle h) => forgetShader(_handles, h),
+      );
+    });
+  }
 }
 
 /// A bundle's kernels on the sidecar.
@@ -1212,13 +1246,32 @@ final class _WgpuComputeEncoder extends ComputeEncoder {
     return true;
   }
 
-  /// False: a kernel declares no uniform block in this version.
+  /// Uniform blocks this pass wrote, released once it is submitted.
+  final List<StorageBuffer> _blocks = <StorageBuffer>[];
+
+  /// A kernel's uniform block (kernel language 3), packed by its own
+  /// layout into a buffer of its own for this dispatch; false for a name
+  /// the kernel declares no block under.
   @override
   bool bindUniformBlock(
     ShaderHandle shader,
     String blockName,
     Map<String, Float32List> members,
-  ) => false;
+  ) {
+    final binding = _binding(blockName, KernelBindingKind.uniform);
+    final block = binding?.block;
+    if (binding == null || block == null) return false;
+    final buffer = _device.createBuffer(
+      BufferDescriptor(
+        lengthInBytes: block.sizeInBytes,
+        usage: BufferUsage.standardStorage,
+      ),
+      contents: block.pack(members),
+    );
+    _blocks.add(buffer);
+    _bound[binding.index] = _Bound(buffer.backend, size: block.sizeInBytes);
+    return true;
+  }
 
   @override
   void dispatch(int x, [int y = 1, int z = 1]) {
@@ -1242,6 +1295,14 @@ final class _WgpuComputeEncoder extends ComputeEncoder {
   void submit() {
     final dispatches = List<_Dispatch>.of(_dispatches);
     _dispatches.clear();
-    _device._submit(dispatches);
+    try {
+      _device._submit(dispatches);
+    } finally {
+      // The queue holds what it was handed; the blocks' buffers go back.
+      for (final block in _blocks) {
+        _device.releaseStorageBuffer(block);
+      }
+      _blocks.clear();
+    }
   }
 }

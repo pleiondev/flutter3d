@@ -417,7 +417,9 @@ F3dWgpuBuffer *f3d_wgpu_buffer_create(F3dWgpu *gpu, uint64_t size) {
   if (b == NULL) return NULL;
   WGPUBufferDescriptor d;
   memset(&d, 0, sizeof d);
-  d.usage = WGPUBufferUsage_Storage | WGPUBufferUsage_CopySrc | WGPUBufferUsage_CopyDst;
+  /* Uniform too: a kernel's uniform block is bound from one of these. */
+  d.usage = WGPUBufferUsage_Storage | WGPUBufferUsage_Uniform | WGPUBufferUsage_CopySrc |
+            WGPUBufferUsage_CopyDst;
   /* wgpu refuses a binding of nought bytes, and copies in fours. */
   d.size = padded(size);
   b->gpu = gpu;
@@ -802,6 +804,9 @@ F3dWgpuKernel *f3d_wgpu_kernel_create(F3dWgpu *gpu, const char *wgsl, const char
       case F3D_WGPU_READ_ONLY:
         entries[i].buffer.type = WGPUBufferBindingType_ReadOnlyStorage;
         break;
+      case F3D_WGPU_UNIFORM:
+        entries[i].buffer.type = WGPUBufferBindingType_Uniform;
+        break;
       case F3D_WGPU_TEXTURE:
         entries[i].texture.sampleType = WGPUTextureSampleType_Float;
         entries[i].texture.viewDimension = WGPUTextureViewDimension_2D;
@@ -873,7 +878,8 @@ int f3d_wgpu_pass_dispatch(F3dWgpuPass *pass, F3dWgpuKernel *kernel, void *const
   memset(entries, 0, sizeof entries);
   for (uint32_t i = 0; i < count; i++) {
     entries[i].binding = i;
-    if (kernel->kinds[i] == F3D_WGPU_STORAGE || kernel->kinds[i] == F3D_WGPU_READ_ONLY) {
+    if (kernel->kinds[i] == F3D_WGPU_STORAGE || kernel->kinds[i] == F3D_WGPU_READ_ONLY ||
+        kernel->kinds[i] == F3D_WGPU_UNIFORM) {
       const F3dWgpuBuffer *b = (const F3dWgpuBuffer *)resources[i];
       entries[i].buffer = b->buffer;
       entries[i].offset = offsets[i];
