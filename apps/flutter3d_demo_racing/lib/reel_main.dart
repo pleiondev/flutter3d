@@ -118,7 +118,7 @@ Future<_Circuit?> _open(
     final SceneNode node;
     final double lift;
     if (asset == null) {
-      node = carBox(device, Looks.rival(i), name: 'car-$i');
+      node = carBox(device, RaceLooks.rival(i), name: 'car-$i');
       scene.add(node);
       lift = liftFor(car);
     } else {
@@ -127,7 +127,7 @@ Future<_Circuit?> _open(
         name: 'car-$i',
         shareMaterials: false,
       );
-      Looks.paint(instance.meshes, Looks.carPaint(i));
+      RaceLooks.paint(instance.meshes, RaceLooks.carPaint(i));
       node = instance.root;
       lift = floor - car.settings.rideHeight;
     }

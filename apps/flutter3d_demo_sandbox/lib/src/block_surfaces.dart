@@ -86,10 +86,10 @@ final class BlockSurfaces {
 }
 
 /// Which way a face looks: one of the six, as a unit step between blocks.
-typedef Facing = ({int x, int y, int z});
+typedef BlockFacing = ({int x, int y, int z});
 
 /// The six ways a block's faces look.
-const List<Facing> facings = <Facing>[
+const List<BlockFacing> facings = <BlockFacing>[
   (x: 1, y: 0, z: 0),
   (x: -1, y: 0, z: 0),
   (x: 0, y: 1, z: 0),
@@ -99,7 +99,7 @@ const List<Facing> facings = <Facing>[
 ];
 
 /// The surface of [kind] a face looking along [facing] shows.
-String surfaceOf(BlockKind kind, Facing facing) => switch (facing.y) {
+String surfaceOf(BlockKind kind, BlockFacing facing) => switch (facing.y) {
   1 => kind.top,
   -1 => kind.bottom,
   _ => kind.side,
@@ -137,7 +137,7 @@ final class FaceMesh {
     double x,
     double y,
     double z,
-    Facing facing, {
+    BlockFacing facing, {
     int turns = 0,
     List<double> shade = const <double>[1.0, 1.0, 1.0, 1.0],
     Vector3 Function(Vector3 corner)? tint,
@@ -193,7 +193,7 @@ final class FaceMesh {
 
 /// Which way the picture on a face looking along [facing] runs, given
 /// [turns] quarter turns: its right and its down, in the world.
-(Vector3, Vector3) pictureAxes(Facing facing, {int turns = 0}) {
+(Vector3, Vector3) pictureAxes(BlockFacing facing, {int turns = 0}) {
   final upright = switch (facing.y) {
     1 => (Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.0)),
     -1 => (Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0)),
@@ -217,7 +217,7 @@ final class FaceMesh {
 /// How many quarter turns the picture on the face of block ([x], [y], [z])
 /// looking along [facing] gets, if its surface may be turned: the same
 /// every time the chunk is drawn, and no pattern to it a walker would see.
-int turnsAt(int x, int y, int z, Facing facing) {
+int turnsAt(int x, int y, int z, BlockFacing facing) {
   final h =
       (x * 73856093) ^
       (y * 19349663) ^

@@ -119,7 +119,7 @@ final class _Shown {
     final vehicles = staged.cars;
     final nodes = <MeshNode>[
       for (var i = 0; i < cars; i++)
-        carBox(device, Looks.rival(i), name: 'car-$i'),
+        carBox(device, RaceLooks.rival(i), name: 'car-$i'),
     ];
     for (final node in nodes) {
       scene.add(node);

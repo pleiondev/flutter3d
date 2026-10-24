@@ -725,7 +725,7 @@ final class TrackElements {
     final pieces = <_Debris>[];
     final paint = index == 0
         ? LinearColor.fromSrgb(0.82, 0.82, 0.84)
-        : Looks.carPaint(index);
+        : RaceLooks.carPaint(index);
     _Debris piece(
       DeviceMesh mesh,
       Solid solid, {

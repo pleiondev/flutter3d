@@ -1089,19 +1089,19 @@ class _RaceScreenState extends State<_RaceScreen> {
       for (var i = 0; i < _cars.length; i++) {
         final SceneNode node;
         if (asset == null) {
-          node = carBox(device, Looks.rival(i), name: 'car-$i');
+          node = carBox(device, RaceLooks.rival(i), name: 'car-$i');
           scene.add(node);
           _carLift.add(liftFor(_cars[i]));
         } else {
-          // Every car asks for copies, because [Looks.paint] writes a colour
-          // into them and shared materials would paint the whole field
-          // whatever colour the last car happened to wear.
+          // Every car asks for copies, because [RaceLooks.paint] writes a
+          // colour into them and shared materials would paint the whole
+          // field whatever colour the last car happened to wear.
           final instance = asset.instantiate(
             scene,
             name: i == 0 ? 'player' : 'rival-$i',
             shareMaterials: false,
           );
-          Looks.paint(instance.meshes, Looks.carPaint(i));
+          RaceLooks.paint(instance.meshes, RaceLooks.carPaint(i));
           // `instantiate` has already put it in the scene.
           node = instance.root;
           // Put the model's lowest point on the road: the sphere's centre is a
