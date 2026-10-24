@@ -69,6 +69,9 @@ import 'package:flutter3d_particles/flutter3d_particles.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart'
     show LocalSimulation, SimulationHandle, TimeSource;
 
+import '../model/model3d_controller.dart';
+import '../model/model_animator.dart';
+import '../model/root_motion.dart';
 import '../view/flutter3d_view.dart';
 import '../view/frame_info.dart';
 import '../view/view_settings.dart';
@@ -1152,6 +1155,13 @@ final class _FrameHold {
 /// as decorative motion should; [respectReduceMotion] false plays it anyway,
 /// for a clip whose motion carries meaning.
 ///
+/// **Animation without the game layer.** [time] makes the clip's playhead a
+/// parameter, so a scrubber seeks it by rebuilding. [animationGraph] plays
+/// the state machine the file keeps instead of one clip, steered through
+/// [controller]'s parameters. [onMarker] hears the markers the clip or the
+/// graph passes — a footstep, a door's click — and [rootMotion] lets a walk
+/// cycle move the model, or hands its travel to the application.
+///
 /// **Loaded once, owned, and released.** The asset is read when the widget
 /// is first built; a rebuild — a new position, another clip — changes the
 /// instance it became and loads nothing. A widget with another [source]
@@ -1183,6 +1193,12 @@ final class Model3D extends Spatial3D {
     this.onError,
     this.errorBuilder,
     this.onTap,
+    this.time,
+    this.animationGraph,
+    this.animationMachine,
+    this.controller,
+    this.onMarker,
+    this.rootMotion = RootMotion.off,
     super.position,
     super.rotation,
     super.scale,
@@ -1191,6 +1207,15 @@ final class Model3D extends Spatial3D {
   }) : assert(
          source != null || load != null,
          'a Model3D loads a source path or calls a loader',
+       ),
+       assert(
+         animationGraph == null || animationMachine == null,
+         'a Model3D plays the graph its file keeps or the one given, not both',
+       ),
+       assert(
+         animation == null ||
+             (animationGraph == null && animationMachine == null),
+         'a Model3D plays a named clip or a graph, not both',
        );
 
   /// A path under `assets_src/`, read as `loadModelAsset` reads it.
@@ -1246,6 +1271,51 @@ final class Model3D extends Spatial3D {
   /// pointer. The same shape as [Mesh3D.onTap]; see it on what a tap
   /// reaches. A model still loading answers nothing.
   final void Function(Tap3D tap)? onTap;
+
+  /// Where [animation]'s playhead stands, in seconds into the clip, clamped
+  /// to it; null lets the clip play with time.
+  ///
+  /// **A scrubber, without a controller**: set, the clip is sought there on
+  /// every build and does not advance by itself, whatever [playing] says,
+  /// so a slider's value rebuilt into this is the frame shown. Seeking
+  /// passes no markers and moves no root ([onMarker], [rootMotion]): a
+  /// playhead dragged back is not a walk backwards. A graph has no single
+  /// playhead, and ignores it.
+  final double? time;
+
+  /// The name of the animation graph the file keeps
+  /// (`AnimationGraphJson.graphsIn`, the root `extras` of a glTF or the
+  /// converted `.f3d`) to play over the model's clips instead of one
+  /// [animation]; null plays none.
+  ///
+  /// Read from [source] as the model loads, and once: another name is
+  /// another model — give it another key. A [load] of the caller's own
+  /// hands over an asset with no document to read, so it names the machine
+  /// itself in [animationMachine]. A name the file does not keep fails the
+  /// load ([onError]), saying which graphs it does.
+  ///
+  /// The graph steps by the frame at [speed] while [playing], as a clip
+  /// does, and [controller] reaches its parameters.
+  final String? animationGraph;
+
+  /// A state machine to play over the model's clips, for a model whose file
+  /// keeps none or that comes from [load]; as [animationGraph] otherwise.
+  final AnimationStateMachine? animationMachine;
+
+  /// Follows the instance this model becomes, its player and its graph:
+  /// what an application writes a graph's parameters through. The
+  /// caller's, not disposed with the widget.
+  final Model3DController? controller;
+
+  /// Told of each marker the clip or the graph passes as the model plays,
+  /// in clip order: `AnimationPlayer.onMarker` or `AnimationGraph.onMarker`,
+  /// whichever drives it. A clip's markers come from its `extras`
+  /// (`AnimationClip.markers`); a graph's states add their own.
+  final void Function(PassedMarker marker)? onMarker;
+
+  /// What the root's travel does: nothing by default, the model walked by
+  /// it, or the travel handed to a callback. See [RootMotion].
+  final RootMotion rootMotion;
 
   @override
   State<Model3D> createState() => _Model3DState();
@@ -1303,9 +1373,12 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
   Future<void> _loadInto(_Scene3DScope scope, SceneTurn turn) async {
     _turns.add(turn);
     try {
+      // What the file says about itself, where it keeps an animation graph.
+      DocumentAsset? kept;
       final asset = switch (widget.load) {
         final load? => await load(scope.device),
-        null => await ModelAsset.fromDocument(
+        null => await _fromDocument(
+          scope,
           await loadModelAsset(
             widget.source!,
             read: AssetRead(
@@ -1317,18 +1390,31 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
             decoders: scope.host.decoders,
             lightingModels: scope.host.renderer.lightingModels,
           ),
-          device: scope.device,
-          codecs: scope.host.decoders?.textureCodecs,
+          (DocumentAsset? about) => kept = about,
         ),
       };
       await turn.ready;
-      _place(scope, asset);
+      _place(scope, asset, kept);
     } catch (error, stackTrace) {
       _fail(scope, error, stackTrace);
     } finally {
       _turns.remove(turn);
       turn.release();
     }
+  }
+
+  /// [document] uploaded, what it says about itself handed to [keep] first.
+  Future<ModelAsset> _fromDocument(
+    _Scene3DScope scope,
+    ModelDocument document,
+    void Function(DocumentAsset? about) keep,
+  ) {
+    keep(document.asset);
+    return ModelAsset.fromDocument(
+      document,
+      device: scope.device,
+      codecs: scope.host.decoders?.textureCodecs,
+    );
   }
 
   /// Called off by [dispose]: a model nobody will see is not read on.
@@ -1396,7 +1482,7 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
   /// never does.
   final Set<SceneTurn> _turns = <SceneTurn>{};
 
-  void _place(_Scene3DScope scope, ModelAsset asset) {
+  void _place(_Scene3DScope scope, ModelAsset asset, DocumentAsset? kept) {
     if (!mounted) {
       // Arrived for a widget that went while it loaded: nothing will draw
       // it, and nobody else holds it.
@@ -1404,7 +1490,16 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
       return;
     }
     _asset = asset;
+    // Before the instance is made, so a graph the file does not keep fails
+    // the load with nothing half placed.
+    final machine = _machine(kept);
     final instance = asset.instantiate(scope.host.scene, parent: node);
+    try {
+      _animator = ModelAnimator(instance, nodes: asset.nodes, machine: machine);
+    } catch (_) {
+      instance.removeFromScene();
+      rethrow;
+    }
     setState(() => _instance = instance);
     _warn(scope, asset.warnings);
     _applyAnimation();
@@ -1421,22 +1516,61 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
   /// Holds the view while the clip advances with time — playing, not held
   /// for reduce motion, not run to its end — and lets go otherwise.
   void _followClip() {
-    final player = _instance?.player;
     _hold.follow(
       _scope?.host.engine,
       moving:
           mounted &&
-          player != null &&
-          player.isPlaying &&
-          widget.playing &&
-          _playingClip != null &&
+          _advances &&
           !(widget.respectReduceMotion && _reduceMotion(context)),
     );
   }
 
+  /// The graph [Model3D.animationMachine] gives, or the one called
+  /// [Model3D.animationGraph] among those [kept] holds; null for neither.
+  AnimationStateMachine? _machine(DocumentAsset? kept) {
+    if (widget.animationMachine case final machine?) return machine;
+    final name = widget.animationGraph;
+    if (name == null) return null;
+    final graphs = AnimationGraphJson.graphsIn(kept);
+    return graphs[name] ??
+        (throw ArgumentError.value(
+          name,
+          'animationGraph',
+          graphs.isEmpty
+              ? 'the model keeps no animation graph'
+              : 'the model keeps the graphs ${graphs.keys.join(', ')}',
+        ));
+  }
+
+  /// What drives the instance with time, once it has loaded.
+  ModelAnimator? _animator;
+
+  /// The controller following [_animator], as the last build named it.
+  Model3DController? _following;
+
+  /// The widget's markers, root motion and controller onto the animator.
+  void _applyAnimator() {
+    final animator = _animator;
+    if (animator == null) return;
+    animator
+      ..rootMotion = widget.rootMotion
+      ..onMarker = widget.onMarker == null
+          ? null
+          : (PassedMarker marker) => widget.onMarker?.call(marker);
+    final controller = widget.controller;
+    if (!identical(controller, _following)) {
+      if (_following case final previous?) {
+        attachModel3DController(previous, null);
+      }
+      _following = controller;
+      if (controller != null) attachModel3DController(controller, animator);
+    }
+  }
+
   void _applyAnimation() {
+    _applyAnimator();
     final player = _instance?.player;
-    if (player == null) return;
+    if (player == null || _animator?.graph != null) return;
     final clip = widget.animation;
     if (clip == null) {
       if (player.isPlaying) player.stop();
@@ -1456,16 +1590,34 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
       _playingClip = clip;
     }
     player.speed = widget.speed;
+    if (widget.time case final time?) _animator?.seek(time);
   }
 
   @override
   void advance(double seconds) {
-    final player = _instance?.player;
-    if (player == null || !widget.playing || _playingClip == null) return;
+    final animator = _animator;
+    if (animator == null || !_advances) return;
     if (widget.respectReduceMotion && _reduceMotion(context)) return;
-    player.advance(seconds);
+    // A player's speed is set on it; a graph is stepped by the frame
+    // scaled.
+    animator.advance(
+      seconds,
+      speed: animator.graph == null ? 1.0 : widget.speed,
+    );
     // A clip that does not loop stops at its end, and lets the view go.
     _followClip();
+  }
+
+  /// Whether the model moves with time at all: playing, not held at a
+  /// [Model3D.time], with a graph or a clip that has not stopped.
+  bool get _advances {
+    final animator = _animator;
+    if (animator == null || !widget.playing || widget.time != null) {
+      return false;
+    }
+    if (animator.graph != null) return true;
+    final player = animator.player;
+    return player != null && player.isPlaying && _playingClip != null;
   }
 
   @override
@@ -1503,6 +1655,10 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
       }
     }
     _hold.release();
+    if (_following case final controller?) {
+      attachModel3DController(controller, null);
+    }
+    _animator?.dispose();
     _cancel.cancel();
     for (final turn in _turns) {
       turn.release();
