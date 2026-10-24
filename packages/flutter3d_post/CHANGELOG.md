@@ -5,6 +5,9 @@
   `flutter3d_post.outlines`, where they had no namespace: every name a
   plugin registers carries one, and a structure rule now holds it. Code that
   found them by name uses the new words.
+
+## 1.0.0-rc.1
+
 - **Breaking: each effect's plugin id is this package's.** `BloomAddon` is
   `flutter3d_post.bloom`, and so on for all 23, where they were
   `flutter3d_addon_light.bloom` and the like; the three reflections are

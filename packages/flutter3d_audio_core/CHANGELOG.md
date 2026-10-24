@@ -30,6 +30,9 @@ final classes, `Mixer.advance` is `update`, a backend's `dispose` is
   positional `$1` has a name of its own), `==` and `hashCode`. A field read
   compiles as before; a destructuring pattern names the class, and
   `flutter3d_build:migrate` rewrites the `$1` reads.
+
+## 1.0.0-rc.1
+
 - **Breaking: `AudioPlugin` is `flutter3d_audio_core`** by default, the
   package that ships it, where it was `flutter3d_audio`, the name of the
   SoLoud package. A run recorded under the old id reads as naming the new

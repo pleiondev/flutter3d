@@ -4,6 +4,8 @@
 `dart fix` reads is regenerated from the current migration tables. This
 version goes up with the rest of the engine.
 
+## 1.0.0-rc.1
+
 - **Breaking: public constants are lowerCamelCase, without the k prefix,
   as Effective Dart asks.** `kSamplesAsset` is `samplesAsset`,
   `kSamplesPath` is `samplesPath`. The values are the same; `dart fix`

@@ -189,6 +189,9 @@ and sheen, and `delegateFor` adds a language. `RenderView` is `CameraView`,
   widget of the engine's names its creation callback `onCreated`, as
   `Flutter3dView` does; it is still handed the scene's controller. `dart
   fix` renames the argument.
+
+## 1.0.0-rc.1
+
 - **The facade exports the stock implementations of what it exports**:
   the particle emitters and affectors with their curves and gradients,
   `ManualTime`, `LogTime`, `IsolateSimulation`, `ContactEvent` and the
@@ -305,7 +308,7 @@ and sheen, and `delegateFor` adds a language. `RenderView` is `CameraView`,
   Every hook takes one object,
   and every feature beyond the frame has a body that refuses it, so a
   runtime written against 1.0 compiles against every 1.x. The WebXR and
-  OpenXR sessions arrive in rc.3.
+  OpenXR sessions arrive in rc.2.
 - **`Flutter3dView(xr:)` drives a session.** `XrSettings` names the session,
   what it is asked for, the panels, the actions the controls drive and the
   light the room's main light drives. The runtime paces the frames: its

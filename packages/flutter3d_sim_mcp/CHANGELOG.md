@@ -10,6 +10,9 @@
   `renderMcpVersion` still said `1.0.0-rc.1` after the package moved on, so
   a client's log named a build that was not running. Each follows the
   pubspec, and a test holds them to it.
+
+## 1.0.0-rc.1
+
 - **`DiagnosticSession` is exported**, which `DiagnosticMcpServer` and a
   `DiagnosticTool` name.
 - **Breaking: `DiagnosticView` and `PlaytestOutcome` are open sets, and

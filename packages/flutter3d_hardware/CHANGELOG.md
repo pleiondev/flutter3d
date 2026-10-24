@@ -338,6 +338,9 @@ and `migrate` rewrite the rest.
   CPU; the workload rule keeps a workload with host code off one, and
   `ComputeExecutors.workloadCandidates` lists where the rule may put a
   workload, in order.
+
+## 1.0.0-rc.1
+
 - **A pipeline is built from a descriptor.** `PipelineDescriptor` (`vertex`,
   `fragment`, `layout`, `label`) and `ComputePipelineDescriptor` (`shader`,
   `label`) are final classes, and `GraphicsDevice.createPipelineFrom`,

@@ -11,6 +11,14 @@
 - **Breaking: a ghost track is a `GhostTape`.** `BestRun`, `Ghost`,
   `RunGhost`, `ghostOfRun`, `tapeFromJson` and `tapeToJson` name the
   engine's renamed type; the values are the same.
+
+- **Breaking: `Felt.shake` lasts 0.35 seconds unless told otherwise.** Its
+  `seconds` defaulted to nought, and the rig scales a shake by its length,
+  so `Felt.shake(0.5)` described a shake and did nothing. The default is now
+  the one `CameraRig.shake` has. A call that passes `seconds` is unchanged.
+
+## 1.0.0-rc.1
+
 - **Breaking: the plugins are `flutter3d_game_kit.reactions` and
   `flutter3d_game_kit.soundtrack`** by default, where they were
   `flutter3d_addon_reactions` and `flutter3d_addon_soundtrack`. A run
@@ -23,10 +31,6 @@
   1.0. Each row keeps one and sets it for every event.
 - **`ghostOfRun` returns a `RunGhost`** (`ghost`, `note`) in place of a
   record, so it can say more in a minor release.
-- **Breaking: `Felt.shake` lasts 0.35 seconds unless told otherwise.** Its
-  `seconds` defaulted to nought, and the rig scales a shake by its length,
-  so `Felt.shake(0.5)` described a shake and did nothing. The default is now
-  the one `CameraRig.shake` has. A call that passes `seconds` is unchanged.
 
 - **`Daylight.defaultSunIntensity` is written in lux: 15 000.** It was
   2.6 × `Photometric.legacyUnit`, the same sun within half a percent, stated
@@ -197,3 +201,4 @@
   game simulates, and each is a single class; two packages of one class each
   would cost a reader more than they save. They came from the sandbox demo's
   day and night and the Reef demo's open sea.
+

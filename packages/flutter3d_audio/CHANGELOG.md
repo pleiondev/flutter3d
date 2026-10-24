@@ -19,6 +19,9 @@ and `Speakers.dispose` are `close`, which `dart fix` renames, and
 - **`PanGains` comes with the panner.** `EqualPowerPanner.gains` answers a
   `PanGains` with `left` and `right` where it answered a record, and this
   package exports it beside the panner it re-exports.
+
+## 1.0.0-rc.1
+
 - **Breaking: the SoLoud backend takes one context per call**, a
   `VoiceStart` and a `VoiceUpdate`, as every `AudioBackend` does now; the
   package exports the audio contexts with the backend.

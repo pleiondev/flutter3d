@@ -4,6 +4,8 @@
 answer that names no model is refused with the stack trace of the format
 error inside it. This version goes up with the rest of the engine.
 
+## 1.0.0-rc.1
+
 - **New: the model hub's client contract, as a package of its own.**
   `HubReference` reads the reference format `<uuid>@<n>` with an optional
   `#sha256=` checksum, fixed for good, through one function, `parse`, that
@@ -18,3 +20,4 @@ error inside it. This version goes up with the rest of the engine.
   request object per exchange. The exchanges' schemas are
   `HubProtocol.endpoints`, snapshotted in `api/flutter3d_hub.hub`. No
   network code yet: the client is an addition on these types.
+

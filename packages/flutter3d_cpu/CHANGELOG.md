@@ -129,6 +129,9 @@ and standing in for a GPU moved to `testing.dart`
   kernels on it as on a GPU: how those kernels are held against the
   simulation's own CPU step without one. Configured on the device, never
   asked for by the work. Additive.
+
+## 1.0.0-rc.1
+
 - **`depthBiasClamp` is listed.** The rasteriser always capped the offset
   at the clamp, and the list left it out, so a clamp was refused.
 - **A border is read on `clampToBorder` axes only**, with transparent black

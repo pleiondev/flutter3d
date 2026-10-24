@@ -203,6 +203,17 @@
   or plugin `create` writes asks for each package of this repository at
   the version it is released at, from one table a test holds to the
   pubspecs, where 24 literals said `^1.0.0-rc.1` whatever the release.
+
+- **`doctor` checks what a project's models need.** In a project with
+  sources under `assets_src/`, `projectAssetChecks` reports a missing
+  `hook/build.dart`, without which nothing converts, and every directory
+  under `flutter3d_generated/` the converted files land in that
+  `flutter: assets:` does not list, since Flutter does not bundle a
+  directory's subdirectories. Both are problems with the fix named;
+  `unlistedGeneratedAssets` names those directories.
+
+## 1.0.0-rc.1
+
 - **`create plugin --kind tool` depends on the plugin API alone.** The
   plugin imports `package:flutter3d_plugin_api/tools.dart` for `McpTools`,
   where it depended on `flutter3d_mcp`, so a game that ships a tool plugin
@@ -248,14 +259,6 @@
   or only in a comment is a problem, with the line to add and the file to
   add it to: without it the app opens and draws through the software
   rasteriser, and nothing fails.
-
-- **`doctor` checks what a project's models need.** In a project with
-  sources under `assets_src/`, `projectAssetChecks` reports a missing
-  `hook/build.dart`, without which nothing converts, and every directory
-  under `flutter3d_generated/` the converted files land in that
-  `flutter: assets:` does not list, since Flutter does not bundle a
-  directory's subdirectories. Both are problems with the fix named;
-  `unlistedGeneratedAssets` names those directories.
 
 - **`migrate` carries the whole 0.8.5 corpus.** Every app, every package's
   example and the site's pages at v0.8.5 migrate with no error left but at

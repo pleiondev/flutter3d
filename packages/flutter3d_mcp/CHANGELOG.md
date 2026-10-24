@@ -76,6 +76,9 @@
   prompt cannot learn a name that is already on its way out. The snapshot
   keeps each one as an `alias` line, so dropping one is still a break the
   schema rule sees.
+
+## 1.0.0-rc.1
+
 - **The tools' contract is the plugin API's.** `McpTools`,
   `McpToolRegistry`, `ProjectTool`, `ProjectToolRun`, `ToolCall`,
   `SessionToolCall`, `ToolSpec`, `ToolHints` and `ToolResult` are declared

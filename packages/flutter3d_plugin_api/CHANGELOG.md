@@ -160,6 +160,9 @@ the renames.
   bloom`, as every plugin's name carries its namespace and none has a space.
   `RenderAnchor.named` still finds an anchor by the old word, which files
   written before carry.
+
+## 1.0.0-rc.1
+
 - **New: `tools.dart`, what a plugin hands an agent.** `McpTools`,
   `McpToolRegistry`, `ProjectTool`, `ProjectToolRun`, `ToolCall`,
   `SessionToolCall`, `ToolSpec`, `ToolHints`, `ToolResult` and its content

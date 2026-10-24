@@ -11,6 +11,8 @@ this package stays outside the 1.0 promise while dashwire is before 1.0.
   which engine release this one goes with, and every pin the engine writes
   on it is the engine's own.
 
+## 1.0.0-rc.1
+
 **The version jumps from 0.1.0 to 1.0.0-rc.1**, with `flame_multiplayer`,
 which this adapter asks for as `^1.0.0-rc.1`. That package stands on
 `flutter3d_net`'s 1.0 line now, and pub asks a package that depends on a

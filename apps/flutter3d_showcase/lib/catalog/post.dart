@@ -131,7 +131,7 @@ const List<Feature> postFeatures = <Feature>[
     engineFiles: <String>[_settings],
     changes: <Change>[
       Change(
-        version: '1.0.0-rc.2',
+        version: '1.0.0-rc.1',
         note:
             'Steps are switched off by name with `without`, one vocabulary in place of pass names and per-step flags.',
         evidence: 'One vocabulary for a step that is off.',
@@ -242,7 +242,7 @@ const List<Feature> postFeatures = <Feature>[
     engineFiles: <String>[_settings],
     changes: <Change>[
       Change(
-        version: '1.0.0-rc.2',
+        version: '1.0.0-rc.1',
         note:
             'SMAA 1x joins FXAA as a method: three passes that rebuild the line behind each staircase, truer on long shallow edges.',
         evidence: 'SMAA 1x beside FXAA.',
@@ -393,7 +393,7 @@ const List<Feature> postFeatures = <Feature>[
     summary:
         'Texture flattened, colour drained and every edge drawn, with a ring '
         'in its role\'s colour around each thing a player has to find.',
-    since: '1.0.0-rc.2',
+    since: '1.0.0-rc.1',
     evidence: 'A high-contrast look with outlines',
     evidenceFile: _coreChangelog,
     keywords: <String>['HighContrastSettings', 'outlineColor'],
@@ -409,7 +409,7 @@ const List<Feature> postFeatures = <Feature>[
     category: Category.post,
     summary:
         'A bright lamp throws ghosts and a halo across the frame, the frame bows or pinches, and a grade comes in as a .cube file.',
-    since: '1.0.0-rc.2',
+    since: '1.0.0-rc.1',
     evidence: 'The lens: distortion, flare, and tables from a grading tool.',
     evidenceFile: _coreChangelog,
     keywords: <String>[
@@ -429,7 +429,7 @@ const List<Feature> postFeatures = <Feature>[
     category: Category.post,
     summary:
         'One material channel in place of the light, wiped across the frame, and what the frame says it cost.',
-    since: '1.0.0-rc.2',
+    since: '1.0.0-rc.1',
     evidence: 'A material channel in place of the light',
     evidenceFile: _coreChangelog,
     keywords: <String>['DebugViewSettings', 'DebugView', 'targetBytes'],
@@ -444,7 +444,7 @@ const List<Feature> postFeatures = <Feature>[
     category: Category.post,
     summary:
         'The picture as a player missing a cone sees it or corrected for them, colours with meanings a player can move, and a lint for cues told apart by hue alone.',
-    since: '1.0.0-rc.2',
+    since: '1.0.0-rc.1',
     evidence: 'Colour vision, as a colour table.',
     evidenceFile: _coreChangelog,
     keywords: <String>['ColorVision'],

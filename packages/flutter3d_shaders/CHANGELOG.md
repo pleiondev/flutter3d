@@ -143,6 +143,9 @@ which `dart fix` and `migrate` rewrite.
   not reads as before. `kernelLanguageVersion` is 2, which is the break:
   code that compared it with 1 sees the new number. Every kernel 1 source
   means what it meant.
+
+## 1.0.0-rc.1
+
 - **The kernel language has a version, and refuses what it cannot read.**
   `kernelLanguageVersion` (new, 1) and `kernelLanguageFirstVersion` (new):
   a source may open with `kernel <N>`, after a `.f3dmat` file's

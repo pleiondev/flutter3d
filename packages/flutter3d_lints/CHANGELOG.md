@@ -57,6 +57,9 @@ outside the 1.0 promise.
   labelled here. SUPPORT.md names the four packages outside the promise;
   the number says which engine release this one goes with, and every pin
   the engine writes on it is the engine's own.
+
+## 1.0.0-rc.1
+
 - **Breaking: the rule classes are the package's own.**
   `StepReadsNoClock`, `StepTakesSeededRandom`, `StepUsesPortableMath`,
   `StepPrefixesDartMath`, `simulationRules()` and the plugin class

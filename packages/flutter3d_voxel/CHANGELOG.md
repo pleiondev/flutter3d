@@ -21,6 +21,9 @@
   their names and both compare by value with `==`; a record literal
   `(x: …, y: …, z: …)` is `ChunkKey(x: …, y: …, z: …)`, and a record no
   longer equals one.
+
+## 1.0.0-rc.1
+
 - **A voxel world is a format of its own.** `VoxelWorld.toJson` writes the
   envelope (`f3d.voxelWorld`, `VoxelWorld.format`), keeps the keys a later
   build added, and refuses a newer world; a world saved before the envelope

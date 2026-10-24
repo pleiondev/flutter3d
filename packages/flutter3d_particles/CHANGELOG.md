@@ -59,6 +59,9 @@ the air at its own height does.
   both had to hide one. `RenderViewSettings` is `CameraViewSettings` and
   `FrameView.ofRenderView` is `FrameView.ofCameraView`; `dart fix` renames
   them.
+
+## 1.0.0-rc.1
+
 - **Breaking: `ParticleGlow` is made by its emitter.** A `LightEmitter`
   keeps its own as `glow`; one made by hand belonged to no emitter.
 - **Breaking: `Particle.color` is `Particle.linearRgba`.** The same

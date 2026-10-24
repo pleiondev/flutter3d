@@ -7,6 +7,9 @@ and the overrides.
 - **Breaking: `SubsystemRegistry.register` is `add`.** A registry's verb is
   `add`, as every other registry's is, with the same `Registration` in
   answer. `dart fix` renames the calls and the overrides.
+
+## 1.0.0-rc.1
+
 - **New: fields, as a contract of their own.** A `FieldDeclaration` names a
   3D grid of one quantity (a namespaced id, as a body's material state names
   one, in a `Unit`), its `FieldGrid` and `FieldTransform` in world
@@ -24,3 +27,4 @@ and the overrides.
   `SubsystemRegistry` are what the engine implements and a plugin reaches
   through its host; the simulation's version is composed from the running
   subsystems (`SimulationVersion.subsystems`).
+

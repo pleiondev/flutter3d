@@ -24,6 +24,9 @@
   `LicenseRecord` changed with it: `package:flutter/foundation.dart` exports
   a `LicenseEntry`, the license registry's, so a credits screen importing
   both had to hide one. `dart fix` renames it.
+
+## 1.0.0-rc.1
+
 - **Breaking: `SpokenEvents` is `flutter3d_game_ui.spoken_events`** by
   default, where it was `flutter3d_addon_access.spoken_events`. A run
   recorded under the old id reads as naming the new one.

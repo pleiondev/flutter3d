@@ -91,6 +91,9 @@ classes. `dart fix` and `migrate` rewrite every one.
   could never add a field to. The fields keep their names, with `==` and
   `hashCode`; a record literal names the class, as a destructuring pattern
   does.
+
+## 1.0.0-rc.1
+
 - **A texture clamped to its border is read back as it was written.** The
   project file writes `clampToBorder` for `SamplerAddressMode.clampToBorder`
   and reads the word again; it wrote the name and read nothing before.

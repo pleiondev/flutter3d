@@ -215,7 +215,7 @@ const List<Feature> animationFeatures = <Feature>[
     category: Category.animation,
     summary:
         'A state machine over a model\'s own clips: typed parameters, crossfades, a blend space from walk to run, a masked layer, a look goal and root motion.',
-    since: '1.0.0-rc.2',
+    since: '1.0.0-rc.1',
     evidence: 'An animation graph decides which clip plays, in the fixed step.',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
     keywords: <String>['AnimationGraph', 'AnimationBlendSpace'],
