@@ -132,7 +132,16 @@ final class ShadowCubeLight {
     required this.position,
     required this.range,
     required this.viewProjections,
+    this.resolution,
   });
+
+  /// The side of the square in the top-left corner of each of the row's
+  /// tiles that the lit stages read, in texels — the tile's own side, or
+  /// less for a light whose `LightShadow.resolution` asks for less (41 R4).
+  /// The engine always states it; null means the whole tile. A producer
+  /// draws each face into that corner, through [viewProjections] as ever,
+  /// and the lit stages read it there.
+  final int? resolution;
 
   /// The atlas row the light holds.
   final int row;

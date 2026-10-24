@@ -15,6 +15,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show LightType;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -65,6 +66,69 @@ MeshNode _block(GraphicsDevice device, Vector3 size, Vector3 at, String name) =>
     ..add(sun);
   return (scene: scene, sun: sun);
 }
+
+/// The 3×3 lookup, leaving the cube atlas to the engine; records the lights
+/// it was shown.
+final class _WatchingCubes extends ShadowTechnique {
+  final List<List<ShadowCubeLight>> shown = <List<ShadowCubeLight>>[];
+
+  @override
+  String get name => 'watching cubes';
+
+  @override
+  ShadowKernel kernelFor(ShadowTechniqueContext context) => ShadowKernel.box3x3;
+
+  @override
+  RenderNode? cubeAtlasProducer(ShadowProducerContext context) {
+    shown.add(List<ShadowCubeLight>.of(context.cubeAtlas!.lights));
+    return null;
+  }
+}
+
+/// A floor, a box held three metres under a lamp, and the lamp six metres
+/// over the floor.
+({Scene scene, LightNode lamp}) _lampScene(GraphicsDevice device) {
+  final lamp = LightNode(
+    type: LightType.point,
+    intensity: 60.0 * LightNode.legacyUnit,
+    range: 20.0,
+    castsShadow: true,
+    name: 'lamp',
+  )..setPosition(0.0, 6.0, 0.0);
+  final scene = Scene()
+    ..add(
+      _block(device, Vector3(20.0, 0.2, 20.0), Vector3(0, -0.1, 0), 'floor'),
+    )
+    ..add(_block(device, Vector3(1.4, 0.3, 1.4), Vector3(0.6, 3.0, 0), 'box'))
+    ..add(lamp);
+  return (scene: scene, lamp: lamp);
+}
+
+final CameraNode _steep = CameraNode()
+  ..setPosition(0.0, 9.0, -9.0)
+  ..lookAt(Vector3(0.0, 0.0, 0.5));
+
+/// The lamp scene drawn once on a renderer of its own, its lamp casting with
+/// [shadow] or not casting at all.
+Future<Uint8List> _lampFrame({
+  bool castsShadow = true,
+  LightShadow? shadow,
+}) async {
+  final device = _device();
+  final renderer = Renderer.create(device: device);
+  final it = _lampScene(device);
+  it.lamp
+    ..castsShadow = castsShadow
+    ..shadow = shadow;
+  return _draw(device, renderer, it.scene, camera: _steep);
+}
+
+/// The pixels of the lower two thirds — the floor — that the shadow took
+/// light from, by green, comparing [lit] against [shadowed].
+Set<int> _darkened(Uint8List lit, Uint8List shadowed) => <int>{
+  for (var p = _width * _height ~/ 3; p < _width * _height; p++)
+    if (lit[p * 4 + 1] - shadowed[p * 4 + 1] > 12) p,
+};
 
 final CameraNode _overhead = CameraNode()
   ..setPosition(0.0, 12.0, 0.01)
@@ -144,6 +208,101 @@ void main() {
       final plain = await _draw(device, renderer, it.scene);
       it.sun.shadow = const LightShadow(bias: 0.9, resolution: 256);
       expect(await _draw(device, renderer, it.scene), plain);
+    });
+  });
+
+  group('a lamp', () {
+    test('a shadow with every field null draws what none draws', () async {
+      final device = _device();
+      final renderer = Renderer.create(device: device);
+      final it = _lampScene(device);
+      final plain = await _draw(device, renderer, it.scene, camera: _steep);
+      it.lamp.shadow = const LightShadow();
+      expect(await _draw(device, renderer, it.scene, camera: _steep), plain);
+    });
+
+    test('drawn at a quarter of the tile it shadows the same floor', () async {
+      final lit = await _lampFrame(castsShadow: false);
+      final full = _darkened(lit, await _lampFrame());
+      final quarter = _darkened(
+        lit,
+        await _lampFrame(shadow: const LightShadow(resolution: 128)),
+      );
+      expect(full.length, greaterThan(40), reason: 'the box casts nothing');
+      // Mutation: read the row through the whole tile (`rows.x` left out of
+      // `PointShadowDistance`) and the lookup lands in the blanked three
+      // quarters: no shadow at all. Draw it into the whole tile instead and
+      // the lookup reads a quarter of the picture: a shadow in the wrong
+      // place.
+      final shared = full.intersection(quarter).length;
+      expect(shared, greaterThan(full.length * 0.8));
+      expect(quarter.length, lessThan(full.length * 1.25));
+    });
+
+    test('two lamps hold rows of different resolutions', () async {
+      final device = _device();
+      final renderer = Renderer.create(device: device);
+      final it = _lampScene(device);
+      final second =
+          LightNode(
+              type: LightType.point,
+              intensity: 40.0 * LightNode.legacyUnit,
+              range: 20.0,
+              castsShadow: true,
+              name: 'second lamp',
+            )
+            ..setPosition(2.0, 6.0, 0.0)
+            ..shadow = const LightShadow(resolution: 128);
+      it.scene.add(second);
+      final technique = _WatchingCubes();
+      await _draw(
+        device,
+        renderer,
+        it.scene,
+        camera: _steep,
+        shadows: ShadowSettings(
+          filter: ShadowFilter.custom(
+            'watching cubes',
+            base: ShadowFilter.pcf,
+            technique: technique,
+          ),
+        ),
+      );
+      final lights = technique.shown.single;
+      expect(lights.map((l) => l.resolution).toSet(), <int>{
+        const ShadowSettings().cubeResolution,
+        128,
+      });
+    });
+
+    test('its distance is where its shadow ends', () async {
+      final lit = await _lampFrame(castsShadow: false);
+      // The floor is six metres below the lamp and the box three: a reach of
+      // four takes the box in and leaves the floor out, so nothing on the
+      // floor is in its shadow. Mutation: keep the light's range as the
+      // row's reach.
+      expect(
+        _darkened(
+          lit,
+          await _lampFrame(shadow: const LightShadow(distance: 4.0)),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('its bias and softness are its own', () async {
+      final lit = await _lampFrame(castsShadow: false);
+      final plain = await _lampFrame();
+      // A bias of ten metres puts every receiver in front of what it stores.
+      expect(
+        _darkened(lit, await _lampFrame(shadow: const LightShadow(bias: 10.0))),
+        isEmpty,
+      );
+      expect(
+        await _lampFrame(shadow: const LightShadow(softness: 0.6)),
+        isNot(plain),
+        reason: 'a wider bulb drew the same edge',
+      );
     });
   });
 

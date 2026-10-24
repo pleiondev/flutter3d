@@ -196,6 +196,14 @@ double _localLitAt(ShaderBindings b, Vector3 world, Vector4 cone) {
   final ndcX = clip.x / clip.w;
   final ndcY = clip.y / clip.w;
   if (ndcX.abs() > 1.0 || ndcY.abs() > 1.0) return 1.0;
+  // The row's own share of a tile and bias — `rows`, 41 R4.
+  final row = b.vec4(
+    'PointShadow',
+    'rows',
+    Vector4(1.0, params.y, params.w, 0.0),
+    at: slot,
+  );
+  final scale = row.x > 0.0 ? row.x : 1.0;
   final stored = atlasDistance(
     b,
     ndcX * 0.5 + 0.5,
@@ -205,11 +213,12 @@ double _localLitAt(ShaderBindings b, Vector3 world, Vector4 cone) {
     face.toDouble(),
     slot.toDouble(),
     range,
-    params.x,
+    params.x / scale,
+    scale,
   );
   // Nothing was drawn in that direction by either map.
   if (stored >= range * 0.999) return 1.0;
-  final lit = distance - params.y > stored ? 0.0 : 1.0;
+  final lit = distance - row.y > stored ? 0.0 : 1.0;
   return 1.0 + (lit - 1.0) * strength.clamp(0.0, 1.0);
 }
 

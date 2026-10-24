@@ -4881,8 +4881,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -4910,10 +4930,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -4945,8 +4971,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -4981,13 +5007,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -4998,7 +5029,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -5008,7 +5039,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -5061,9 +5092,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -5072,7 +5108,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -5112,7 +5149,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -5150,8 +5187,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -5166,18 +5203,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -7021,8 +7059,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -7050,10 +7108,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -7085,8 +7149,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -7121,13 +7185,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -7138,7 +7207,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -7148,7 +7217,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -7201,9 +7270,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -7212,7 +7286,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -7252,7 +7327,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -7290,8 +7365,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -7306,18 +7381,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -9688,8 +9764,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -9717,10 +9813,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -9752,8 +9854,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -9788,13 +9890,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -9805,7 +9912,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -9815,7 +9922,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -9868,9 +9975,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -9879,7 +9991,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -9919,7 +10032,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -9957,8 +10070,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -9973,18 +10086,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -12692,8 +12806,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -12721,10 +12855,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -12756,8 +12896,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -12792,13 +12932,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -12809,7 +12954,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -12819,7 +12964,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -12872,9 +13017,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -12883,7 +13033,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -12923,7 +13074,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -12961,8 +13112,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -12977,18 +13128,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -15725,8 +15877,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -15754,10 +15926,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -15789,8 +15967,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -15825,13 +16003,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -15842,7 +16025,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -15852,7 +16035,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -15905,9 +16088,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -15916,7 +16104,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -15956,7 +16145,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -15994,8 +16183,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -16010,18 +16199,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -19687,8 +19877,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -19716,10 +19926,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -19751,8 +19967,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -19787,13 +20003,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -19804,7 +20025,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -19814,7 +20035,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -19867,9 +20088,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -19878,7 +20104,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -19918,7 +20145,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -19956,8 +20183,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -19972,18 +20199,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -23623,8 +23851,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -23652,10 +23900,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -23687,8 +23941,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -23723,13 +23977,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -23740,7 +23999,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -23750,7 +24009,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -23803,9 +24062,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -23814,7 +24078,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -23854,7 +24119,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -23892,8 +24157,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -23908,18 +24173,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -26632,8 +26898,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -26661,10 +26947,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -26696,8 +26988,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -26732,13 +27024,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -26749,7 +27046,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -26759,7 +27056,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -26812,9 +27109,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -26823,7 +27125,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -26863,7 +27166,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -26901,8 +27204,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -26917,18 +27220,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -28783,8 +29087,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -28812,10 +29136,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -28847,8 +29177,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -28883,13 +29213,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -28900,7 +29235,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -28910,7 +29245,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -28963,9 +29298,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -28974,7 +29314,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -29014,7 +29355,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -29052,8 +29393,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -29068,18 +29409,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -31787,8 +32129,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -31816,10 +32178,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -31851,8 +32219,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -31887,13 +32255,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -31904,7 +32277,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -31914,7 +32287,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -31967,9 +32340,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -31978,7 +32356,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -32018,7 +32397,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -32056,8 +32435,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -32072,18 +32451,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -34834,8 +35214,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -34863,10 +35263,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -34898,8 +35304,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -34934,13 +35340,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -34951,7 +35362,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -34961,7 +35372,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -35014,9 +35425,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -35025,7 +35441,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -35065,7 +35482,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -35103,8 +35520,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -35119,18 +35536,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -38793,8 +39211,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -38822,10 +39260,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -38857,8 +39301,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -38893,13 +39337,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -38910,7 +39359,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -38920,7 +39369,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -38973,9 +39422,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -38984,7 +39438,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -39024,7 +39479,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -39062,8 +39517,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -39078,18 +39533,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -42729,8 +43185,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -42758,10 +43234,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -42793,8 +43275,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -42829,13 +43311,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -42846,7 +43333,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -42856,7 +43343,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -42909,9 +43396,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -42920,7 +43412,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -42960,7 +43453,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -42998,8 +43491,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -43014,18 +43507,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -45740,8 +46234,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -45769,10 +46283,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -45804,8 +46324,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -45840,13 +46360,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -45857,7 +46382,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -45867,7 +46392,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -45920,9 +46445,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -45931,7 +46461,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -45971,7 +46502,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -46009,8 +46540,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -46025,18 +46556,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -47889,8 +48421,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -47918,10 +48470,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -47953,8 +48511,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -47989,13 +48547,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -48006,7 +48569,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -48016,7 +48579,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -48069,9 +48632,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -48080,7 +48648,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -48120,7 +48689,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -48158,8 +48727,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -48174,18 +48743,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -50895,8 +51465,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -50924,10 +51514,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -50959,8 +51555,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -50995,13 +51591,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -51012,7 +51613,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -51022,7 +51623,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -51075,9 +51676,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -51086,7 +51692,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -51126,7 +51733,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -51164,8 +51771,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -51180,18 +51787,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -53930,8 +54538,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -53959,10 +54587,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -53994,8 +54628,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -54030,13 +54664,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -54047,7 +54686,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -54057,7 +54696,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -54110,9 +54749,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -54121,7 +54765,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -54161,7 +54806,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -54199,8 +54844,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -54215,18 +54860,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -57890,8 +58536,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -57919,10 +58585,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -57954,8 +58626,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -57990,13 +58662,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -58007,7 +58684,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -58017,7 +58694,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -58070,9 +58747,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -58081,7 +58763,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -58121,7 +58804,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -58159,8 +58842,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -58175,18 +58858,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -61828,8 +62512,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -61857,10 +62561,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -61892,8 +62602,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -61928,13 +62638,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -61945,7 +62660,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -61955,7 +62670,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -62008,9 +62723,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -62019,7 +62739,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -62059,7 +62780,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -62097,8 +62818,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -62113,18 +62834,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -64840,8 +65562,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -64869,10 +65611,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -64904,8 +65652,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -64940,13 +65688,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -64957,7 +65710,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -64967,7 +65720,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -65020,9 +65773,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -65031,7 +65789,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -65071,7 +65830,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -65109,8 +65868,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -65125,18 +65884,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -66991,8 +67751,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -67020,10 +67800,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -67055,8 +67841,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -67091,13 +67877,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -67108,7 +67899,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -67118,7 +67909,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -67171,9 +67962,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -67182,7 +67978,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -67222,7 +68019,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -67260,8 +68057,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -67276,18 +68073,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -69998,8 +70796,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -70027,10 +70845,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -70062,8 +70886,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -70098,13 +70922,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -70115,7 +70944,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -70125,7 +70954,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -70178,9 +71007,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -70189,7 +71023,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -70229,7 +71064,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -70267,8 +71102,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -70283,18 +71118,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -73034,8 +73870,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -73063,10 +73919,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -73098,8 +73960,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -73134,13 +73996,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -73151,7 +74018,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -73161,7 +74028,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -73214,9 +74081,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -73225,7 +74097,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -73265,7 +74138,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -73303,8 +74176,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -73319,18 +74192,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -76995,8 +77869,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -77024,10 +77918,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -77059,8 +77959,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -77095,13 +77995,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -77112,7 +78017,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -77122,7 +78027,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -77175,9 +78080,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -77186,7 +78096,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -77226,7 +78137,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -77264,8 +78175,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -77280,18 +78191,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -80934,8 +81846,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -80963,10 +81895,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -80998,8 +81936,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -81034,13 +81972,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -81051,7 +81994,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -81061,7 +82004,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -81114,9 +82057,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -81125,7 +82073,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -81165,7 +82114,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -81203,8 +82152,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -81219,18 +82168,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -91338,6 +92288,7 @@ layout(std140) uniform PointShadow {
   vec4 params;
   vec4 params2;
   vec4 params3;
+  vec4 rows[kFogShadowSlots];
 }
 point_shadow;
 
@@ -91497,9 +92448,13 @@ float LocalLitAt(vec3 world, vec4 cone) {
   vec2 ndc = clip.xy / clip.w;
   if (abs(ndc.x) > 1.0 || abs(ndc.y) > 1.0) return 1.0;
   vec2 uv = vec2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
-  float inset = point_shadow.params.x;
+  // The row's own share of a tile and bias — `rows`, as `PointShadowFactor`
+  // reads them.
+  float scale = point_shadow.rows[slot].x > 0.0 ? point_shadow.rows[slot].x
+                                                : 1.0;
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv, inset, 1.0 - inset);
-  vec2 atlas = (local + vec2(float(face), float(slot))) *
+  vec2 atlas = (local * scale + vec2(float(face), float(slot))) *
                vec2(1.0 / 6.0, 1.0 / float(kFogShadowSlots));
   if (point_shadow.params3.x > 0.5) atlas.y = 1.0 - atlas.y;
   // Level zero by name: this stands behind the slot test and the light loop's
@@ -91509,7 +92464,7 @@ float LocalLitAt(vec3 world, vec4 cone) {
                  range;
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
-  float lit = distance - point_shadow.params.y > stored ? 0.0 : 1.0;
+  float lit = distance - point_shadow.rows[slot].y > stored ? 0.0 : 1.0;
   return mix(1.0, lit, clamp(strength, 0.0, 1.0));
 }
 
@@ -99399,8 +100354,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -99428,10 +100403,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -99463,8 +100444,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -99499,13 +100480,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -99516,7 +100502,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -99526,7 +100512,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -99579,9 +100565,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -99590,7 +100581,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -99630,7 +100622,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -99668,8 +100660,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -99684,18 +100676,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }
@@ -102168,8 +103161,28 @@ layout(std140) uniform PointShadow {
   /// have to agree about anything they already agreed about. y, z and w are
   /// unwritten.
   vec4 params3;
+
+  /// Per atlas row, what its light's own `LightShadow` says — 41 R4. x: the
+  /// share of a tile its faces are drawn into, one for the whole tile; the
+  /// row's texel is a tile's over it, and so is half a texel and every
+  /// kernel radius in `params2`. y: the distance bias in metres, `params.y`
+  /// for a light with none. z: the normal offset in texels, `params.w`'s.
+  /// w: the light's own radius in metres, `params2.y`'s.
+  ///
+  /// **A light with no shadow of its own writes the frame's values**, and a
+  /// share of exactly one divides and multiplies by one, which changes no
+  /// bit: so the arithmetic below reads the row and draws what it drew when
+  /// it read the frame's. Appended after `params3` for the reason that was.
+  vec4 rows[kShadowSlots];
 }
 point_shadow;
+
+/// The share of a tile row [slot]'s faces fill — `rows[slot].x`, or the
+/// whole tile where the row was left unwritten.
+float PointShadowRowScale(int slot) {
+  float scale = point_shadow.rows[slot].x;
+  return scale > 0.0 ? scale : 1.0;
+}
 
 /// Eight points on a Poisson disk, a common set for filtering cascaded
 /// shadows.
@@ -102197,10 +103210,16 @@ vec2 PointShadowDiskTap(int i) {
 /// is held inside its own tile individually. Clamping the centre and then
 /// offsetting would let the outer taps walk straight out of the tile and read a
 /// distance measured from a different face, or a different light.
-float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
-  float inset = point_shadow.params.x;
+///
+/// [scale] is the share of the tile the row's faces were drawn into
+/// (`PointShadowRowScale`): [uv] runs over that corner, half a texel of it is
+/// half a tile's texel over [scale], and the address is the corner's.
+float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range,
+                          float scale) {
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv + offset, inset, 1.0 - inset);
-  vec2 atlas = (local + tile) * vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
+  vec2 atlas = (local * scale + tile) *
+               vec2(1.0 / 6.0, 1.0 / float(kShadowSlots));
   // **The whole atlas, turned over, where row zero of a render target is at the
   // bottom.** Both halves of the address are wrong there and this is the one
   // place that fixes both: the tile the light owns — a light in slot zero is
@@ -102232,8 +103251,8 @@ float PointShadowDistance(vec2 uv, vec2 offset, vec2 tile, float range) {
 }
 
 float PointShadowTap(vec2 uv, vec2 offset, vec2 tile, float range,
-                     float receiver) {
-  float stored = PointShadowDistance(uv, offset, tile, range);
+                     float receiver, float scale) {
+  float stored = PointShadowDistance(uv, offset, tile, range, scale);
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
   return receiver > stored ? 0.0 : 1.0;
@@ -102268,13 +103287,18 @@ vec2 PointShadowOffset(int i, float ca, float sa, float radius) {
 /// per tile, so the same world width is a *larger* fraction of it — which is
 /// why this divides rather than multiplies, and why getting it upside down
 /// would make a tight cone's shadows harden instead of soften.
+///
+/// The light's radius and the row's share of a tile are its row's
+/// (`rows[slot]`): the radii in `params2` are a tile's texels, and the row's
+/// texel is a tile's over its share.
 float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
-                          float ca, float sa, float tanHalf,
+                          float ca, float sa, float tanHalf, int slot,
                           out float blockerOut) {
   blockerOut = -1.0;
-  float lightRadius = point_shadow.params2.y;
-  float minRadius = point_shadow.params2.x;
-  float maxRadius = point_shadow.params2.z;
+  float scale = PointShadowRowScale(slot);
+  float lightRadius = point_shadow.rows[slot].w;
+  float minRadius = point_shadow.params2.x / scale;
+  float maxRadius = point_shadow.params2.z / scale;
   if (lightRadius <= 0.0) {
     // **The debug channel is filled even though the search is skipped**, and
     // leaving it unfilled cost a session. `blockerOut` starts at −1 to mean
@@ -102285,7 +103309,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
     //
     // The centre tap is what the filter below would use anyway, so this reports
     // a distance the atlas really returned rather than a sentinel.
-    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range);
+    blockerOut = PointShadowDistance(uv, vec2(0.0), tile, range, scale);
     return minRadius;
   }
 
@@ -102295,7 +103319,7 @@ float PointShadowPenumbra(vec2 uv, vec2 tile, float range, float receiver,
   for (int i = 0; i < 8; i++) {
     float stored =
         PointShadowDistance(uv, PointShadowOffset(i, ca, sa, maxRadius), tile,
-                            range);
+                            range, scale);
     if (stored >= range * 0.999) continue;
     if (stored >= receiver) continue;
     sum += stored;
@@ -102348,9 +103372,14 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // dead at the *projection of the floor's own edge*, because past it the atlas
   // holds nothing and nothing can occlude. A straight line across a shadow with
   // no straight edge anywhere in the scene.
+  //
+  // The row's own texel, a tile's over the share of it the row is drawn
+  // into (`rows[slot].x`), so a light drawn at half the resolution lifts
+  // twice as far.
+  float scale = PointShadowRowScale(slot);
   float texel =
       2.0 * toLightLength * max(point_shadow.slots[lightIndex].z, 1e-4) *
-      point_shadow.params3.y;
+      (point_shadow.params3.y / scale);
   // Both terms are metres. The slope term used to be the kernel radius, which
   // is a fraction of a tile — a unit mismatch carried over from an estimate
   // where a softness radius genuinely was the right quantity. Here it meant
@@ -102359,7 +103388,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // cancelled: tripling the kernel moved 184 pixels of the frame,
   // where the kernel alone moves thousands. It is what made contact hardening
   // look inert, and it was hiding in a comparison rather than in the estimate.
-  vec3 origin = world + normal * texel * point_shadow.params.w * (1.0 + slope);
+  vec3 origin =
+      world + normal * texel * point_shadow.rows[slot].z * (1.0 + slope);
   vec3 toFragment = origin - point_shadow.lights[slot].xyz;
   float distance = length(toFragment);
   float range = max(point_shadow.lights[slot].w, 1e-4);
@@ -102399,7 +103429,7 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   // The face across, the light down: six tiles wide, four tall.
   vec2 tile = vec2(float(face), float(slot));
 
-  float receiver = distance - point_shadow.params.y;
+  float receiver = distance - point_shadow.rows[slot].y;
 
   // One rotation, shared by the blocker search and the filter. Per fragment,
   // so eight samples read as a soft edge rather than as eight copies of the
@@ -102437,8 +103467,8 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
   float tanHalf = max(point_shadow.slots[lightIndex].z, 1e-4);
 
   float blocker = -1.0;
-  float radius =
-      PointShadowPenumbra(uv, tile, range, receiver, ca, sa, tanHalf, blocker);
+  float radius = PointShadowPenumbra(uv, tile, range, receiver, ca, sa,
+                                     tanHalf, slot, blocker);
 
   // The debug channel, and the reason it exists: two explanations for why the
   // estimate collapses were argued from the finished picture and both were
@@ -102453,18 +103483,19 @@ float PointShadowFactor(vec3 world, vec3 normal, int lightIndex) {
     g_debug_surface_on = true;
     g_debug_surface = radius < 0.0
         ? vec3(0.0, 0.0, 1.0)
-        : vec3(clamp(radius / max(point_shadow.params2.z, 1e-6), 0.0, 1.0),
+        : vec3(clamp(radius / max(point_shadow.params2.z / scale, 1e-6), 0.0,
+                     1.0),
                clamp(blocker / range, 0.0, 1.0), 0.0);
   }
 
   // The search found nothing between here and the light.
   if (radius < 0.0) return 1.0;
 
-  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver);
+  float lit = PointShadowTap(uv, vec2(0.0), tile, range, receiver, scale);
   if (radius > 0.0) {
     for (int i = 0; i < 8; i++) {
       lit += PointShadowTap(uv, PointShadowOffset(i, ca, sa, radius), tile,
-                            range, receiver);
+                            range, receiver, scale);
     }
     lit *= 1.0 / 9.0;
   }

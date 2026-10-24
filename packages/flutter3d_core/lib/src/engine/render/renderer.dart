@@ -4002,6 +4002,7 @@ final class Renderer with RenderServices {
     Scene scene,
     List<CameraView> views, {
     List<ShadowCandidate>? into,
+    ShadowSettings settings = const ShadowSettings(),
   }) {
     final candidates = into ?? _shadowCandidates;
     candidates.clear();
@@ -4020,7 +4021,9 @@ final class Renderer with RenderServices {
       if (!light.isVisibleInHierarchy || light.intensity <= 0.0) continue;
 
       light.readScenePosition(_cubePosition);
-      final range = light.range > 0.0 ? light.range : 20.0;
+      // The shadow's own reach (41 R4): the light's range unless its
+      // `LightShadow` says otherwise.
+      final range = _ShadowPasses._shadowReachOf(light);
       final distance = _cubePosition.distanceTo(_shadowEye);
 
       // Angular size: how large the lit sphere looks from the camera, which
@@ -4041,16 +4044,24 @@ final class Renderer with RenderServices {
       }
 
       light.readDirection(_shadowAim);
+      final bakeKey = _bakeKeyFor(
+        _cubePosition,
+        range,
+        spot ? _shadowAim : null,
+        spot ? light.outerConeAngle : 0.0,
+      );
+      // A row drawn at its own resolution bakes a different picture into the
+      // static atlas, so the size is part of the key — mixed in only when it
+      // differs from the tile, so every other key is the one it was.
+      final tile = _ShadowPasses._cubeTileFor(settings);
+      final resolution = _ShadowPasses._shadowResolutionOf(light, settings);
       candidates.add(
         ShadowCandidate(
           light: light,
           priority: priority,
-          bakeKey: _bakeKeyFor(
-            _cubePosition,
-            range,
-            spot ? _shadowAim : null,
-            spot ? light.outerConeAngle : 0.0,
-          ),
+          bakeKey: resolution == tile
+              ? bakeKey
+              : _ShadowPasses._mix(bakeKey, resolution),
         ),
       );
     }
@@ -4103,12 +4114,19 @@ final class Renderer with RenderServices {
       // the settings' choice of faces and padding: only the resolution resets
       // the atlas, and a `casterFaces` changed at runtime otherwise left every
       // face of a still scene as it was drawn before.
-      final base = _mix(
+      final placed = _mix(
         isSpot
             ? _bakeKeyFor(_cubePosition, range, _shadowAim, spotTanHalf)
             : _bakeKeyFor(_cubePosition, range),
         StaticBakeKey.of(settings).hashCode,
       );
+      // And the square its faces fill (41 R4), when it is not the tile: a
+      // light given a new resolution draws every face again.
+      final resolution = _shadowRowResolution[slot];
+      final base =
+          resolution == 0 || resolution == _ShadowPasses._cubeTileFor(settings)
+          ? placed
+          : _mix(placed, resolution);
       for (var face = 0; face < faces; face++) {
         // A spot uses one column, and the five beside it are not "unused" in
         // the sense that a whole empty row is: they hold whatever the previous
@@ -5279,7 +5297,12 @@ final class Renderer with RenderServices {
     // rows this scene *wants*, not which rows the running frame happens to
     // have handed out.
     final candidates = <ShadowCandidate>[];
-    _collectShadowCandidates(scene, views, into: candidates);
+    _collectShadowCandidates(
+      scene,
+      views,
+      into: candidates,
+      settings: settings.shadows,
+    );
     final assignment = ShadowSlotAllocator(
       slotCount: shadowedLights,
     ).assign(candidates);
@@ -5899,7 +5922,7 @@ final class Renderer with RenderServices {
     // draws all of them: a pass per light would clear the rows already there.
     _updateAmbient(scene, settings);
 
-    _collectShadowCandidates(scene, views);
+    _collectShadowCandidates(scene, views, settings: settings.shadows);
     final assignment = _shadowSlotAllocator.assign(_shadowCandidates);
     _shadowsDenied = assignment.denied.length;
 
@@ -5921,7 +5944,9 @@ final class Renderer with RenderServices {
       _cubeLightData[row * 4] = _cubePosition.x;
       _cubeLightData[row * 4 + 1] = _cubePosition.y;
       _cubeLightData[row * 4 + 2] = _cubePosition.z;
-      _cubeLightData[row * 4 + 3] = owner.range > 0.0 ? owner.range : 20.0;
+      // Its reach, its resolution and the rest of its own `LightShadow` —
+      // the frame's values for a light with none (41 R4).
+      _describeShadowRow(row, owner, settings.shadows);
 
       // **A cone wider than a cube face is drawn as the cube.** One tile
       // through a frustum of half-angle θ spreads its texels over `tan θ` of

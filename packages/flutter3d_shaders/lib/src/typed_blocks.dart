@@ -1124,6 +1124,9 @@ final class PointShadowBlock extends UniformBlock {
   /// `params3`: Vector4, at byte 2560.
   final Float32List params3 = Float32List(4);
 
+  /// `rows`: 6 × Vector4, at byte 2576.
+  final Float32List rows = Float32List(24);
+
   @override
   late final Map<String, Float32List> members = <String, Float32List>{
     'faces': faces,
@@ -1132,6 +1135,7 @@ final class PointShadowBlock extends UniformBlock {
     'params': params,
     'params2': params2,
     'params3': params3,
+    'rows': rows,
   };
 }
 

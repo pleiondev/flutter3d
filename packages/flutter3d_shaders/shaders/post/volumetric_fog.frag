@@ -52,6 +52,7 @@ uniform PointShadow {
   vec4 params;
   vec4 params2;
   vec4 params3;
+  vec4 rows[kFogShadowSlots];
 }
 point_shadow;
 
@@ -211,9 +212,13 @@ float LocalLitAt(vec3 world, vec4 cone) {
   vec2 ndc = clip.xy / clip.w;
   if (abs(ndc.x) > 1.0 || abs(ndc.y) > 1.0) return 1.0;
   vec2 uv = vec2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
-  float inset = point_shadow.params.x;
+  // The row's own share of a tile and bias — `rows`, as `PointShadowFactor`
+  // reads them.
+  float scale = point_shadow.rows[slot].x > 0.0 ? point_shadow.rows[slot].x
+                                                : 1.0;
+  float inset = point_shadow.params.x / scale;
   vec2 local = clamp(uv, inset, 1.0 - inset);
-  vec2 atlas = (local + vec2(float(face), float(slot))) *
+  vec2 atlas = (local * scale + vec2(float(face), float(slot))) *
                vec2(1.0 / 6.0, 1.0 / float(kFogShadowSlots));
   if (point_shadow.params3.x > 0.5) atlas.y = 1.0 - atlas.y;
   // Level zero by name: this stands behind the slot test and the light loop's
@@ -223,7 +228,7 @@ float LocalLitAt(vec3 world, vec4 cone) {
                  range;
   // Nothing was drawn in that direction by either, so nothing is in the way.
   if (stored >= range * 0.999) return 1.0;
-  float lit = distance - point_shadow.params.y > stored ? 0.0 : 1.0;
+  float lit = distance - point_shadow.rows[slot].y > stored ? 0.0 : 1.0;
   return mix(1.0, lit, clamp(strength, 0.0, 1.0));
 }
 
