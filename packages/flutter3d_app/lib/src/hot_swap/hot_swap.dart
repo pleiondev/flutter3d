@@ -183,13 +183,16 @@ final class HotSwap {
   /// Given it (a debug build reading the file from the project on disk),
   /// a swap after the source changed compiles it while the game runs, on a
   /// backend that compiles at run time, and refreshes the library from
-  /// that; see [registerMaterialSource]. Without it, an edit is seen once
-  /// the hook has compiled it into the bundle and a hot reload ran.
+  /// that; see [registerMaterialSource], which [compileSource] is handed
+  /// to (WebGL2 and WebGPU compile with the inputs `RuntimeShaders` takes).
+  /// Without it, an edit is seen once the hook has compiled it into the
+  /// bundle and a hot reload ran.
   Future<HotMaterials> loadMaterial(
     String sourcePath, {
     required GraphicsDevice device,
     ShaderBundleSource? read,
     MaterialSourceRead? readSource,
+    MaterialSourceCompile? compileSource,
   }) async {
     final generated = generatedMaterialPathFor(sourcePath);
     final source =
@@ -227,6 +230,7 @@ final class HotSwap {
         library,
         backend: device.backendId,
         readSource: readSource,
+        compile: compileSource,
         loadedFrom: await readSource(),
         onRefreshed: materials._adopt,
       );
