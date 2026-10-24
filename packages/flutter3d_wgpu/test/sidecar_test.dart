@@ -58,7 +58,11 @@ WgpuBackend get _platformFirst => Platform.isWindows
     : WgpuBackend.vulkan;
 
 void main() {
-  for (final check in <ConformanceCheck>[...computeChecks, ...sharingChecks]) {
+  for (final check in <ConformanceCheck>[
+    ...computeChecks,
+    ...sharingChecks,
+    ...frameChecks,
+  ]) {
     test('sidecar: ${check.name}', () async {
       final device = await _open();
       if (device == null) return;
