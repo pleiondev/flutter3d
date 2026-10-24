@@ -21,6 +21,7 @@ workspace:
   - packages/flutter3d_build
   - packages/flutter3d_build_hooks
   - packages/flutter3d_mesh
+  - packages/flutter3d_viewer_kit
   - packages/flutter3d_model_core
   - packages/flutter3d_samples
   - packages/flutter3d_demo_content
@@ -82,9 +83,12 @@ workspace:
   - packages/flutter3d_game_racing
   - packages/flutter3d_physics
   - packages/flutter3d_physics_native
+  - packages/flutter3d_physics_rapier
   - packages/flutter3d_voxel
   - packages/flutter3d_stereo
   - packages/flutter3d_stereo/example
+  - packages/flutter3d_openxr
+  - packages/flutter3d_openxr/example
   - packages/pad_input
   - packages/pad_input/example
   - packages/flutter3d_pointer_lock
