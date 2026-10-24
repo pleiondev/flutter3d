@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_effects/flutter3d_effects.dart';
+import 'package:flutter3d_elements/flutter3d_elements.dart' show Solid;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 
@@ -54,6 +55,67 @@ final class Find {
   }
 }
 
+/// What a find is made of: its [solid] — its shape, the material it is
+/// cast, turned or built of, and the water its whole outside displaces —
+/// and its [mass], the solid's own and whatever it holds.
+typedef FindMakeup = ({Solid solid, double mass});
+
+/// The bronze head: hollow-cast in tin bronze, its wall a centimetre and a
+/// bit thick, as a lost-wax casting's is.
+FindMakeup bronzeHead() {
+  final solid = Solid.of(
+    const NativeShape.sphere(0.2),
+    Materials.phosphorBronze,
+    wall: 0.012,
+  );
+  return (solid: solid, mass: solid.mass);
+}
+
+/// The ship's bell: tin bronze, its metal a centimetre thick.
+FindMakeup shipsBell() {
+  final solid = Solid.of(
+    const NativeShape.cylinder(0.18, 0.17),
+    Materials.phosphorBronze,
+    wall: 0.01,
+  );
+  return (solid: solid, mass: solid.mass);
+}
+
+/// About three fifths of a heap of coins is metal, the rest the gaps
+/// between them.
+const double _coinsPacked = 0.6;
+
+/// The chest: oak boards 25 mm thick, and silver coins a hand deep over the
+/// floor of its hold.
+FindMakeup coinChest() {
+  const wall = 0.025, coinsDeep = 0.08;
+  final half = Vector3(0.3, 0.2, 0.2);
+  final solid = Solid.of(NativeShape.box(half), Materials.oak, wall: wall);
+  final coins =
+      4.0 *
+      (half.x - wall) *
+      (half.z - wall) *
+      coinsDeep *
+      _coinsPacked *
+      Materials.silver.mechanical!.density!.value;
+  return (solid: solid, mass: solid.mass + coins);
+}
+
+/// The amphora: fired clay a little over a centimetre thick, its hold full
+/// of sand, so it is heavier than the water it displaces.
+FindMakeup sandedAmphora() {
+  const wall = 0.012, radius = 0.15, half = 0.3;
+  final solid = Solid.of(
+    const NativeShape.cylinder(radius, half),
+    Materials.brick,
+    wall: wall,
+  );
+  final hold =
+      math.pi * (radius - wall) * (radius - wall) * 2.0 * (half - wall);
+  final sand = hold * Materials.sand.mechanical!.density!.value;
+  return (solid: solid, mass: solid.mass + sand);
+}
+
 /// The finds, laid where they lie.
 final class Finds {
   /// The finds laid on the bottom of the world, drawn into [scene] with
@@ -65,18 +127,19 @@ final class Finds {
     SeabedLook floor,
     ReefLooks looks,
   ) {
+    // Each as heavy as what it is made of and what it holds, and held up
+    // by the water its whole outside displaces.
     void lay(
       String name,
-      NativeShape shape,
+      FindMakeup makeup,
       SceneNode drawn,
-      double mass,
       Vector3 at, {
       Quaternion? turn,
     }) {
-      final body = _world.addBody(position: at, mass: mass);
+      final body = _world.addBody(position: at, mass: makeup.mass);
       _world
-        ..setShape(body, shape)
-        ..setMaterial(body, NativeMaterial.stone());
+        ..setShape(body, makeup.solid.shape)
+        ..setMaterial(body, makeup.solid.material);
       if (turn != null) _world.setOrientation(body, turn);
       final node = SceneNode(name: name)..add(drawn);
       scene.add(node);
@@ -99,7 +162,7 @@ final class Finds {
     // modelled in marble, its picture's veins under a bronze gone green.
     lay(
       'bronze head',
-      const NativeShape.sphere(0.2),
+      bronzeHead(),
       looks.bust.dress(
           floor,
           name: 'bronze head',
@@ -108,21 +171,19 @@ final class Finds {
         )
         ..setPosition(0, -0.2, 0)
         ..setScale(0.85, 0.85, 0.85),
-      55.0,
       _onFloor(23.5, 21.0, 0.2),
     );
     // The ship's bell, by its stern: turned bronze, a crown to hang it by.
     lay(
       'ship\'s bell',
-      const NativeShape.cylinder(0.18, 0.17),
+      shipsBell(),
       turned(_bell(), 'ship\'s bell', Vector4(0.38, 0.40, 0.26, 1.0)),
-      42.0,
       _onFloor(37.0, 30.5, 0.17),
     );
     // A chest of coins in the hold, its wood darkened by the sea.
     lay(
       'chest',
-      NativeShape.box(Vector3(0.3, 0.2, 0.2)),
+      coinChest(),
       looks.chest.dress(
           floor,
           name: 'chest',
@@ -130,16 +191,13 @@ final class Finds {
         )
         ..setPosition(0, -0.2, 0)
         ..setScale(0.64, 0.9, 0.77),
-      120.0,
       Vector3(44.5, wreckFloor + 0.5, 34.8),
     );
     // An amphora on the plain, half in the sand.
     lay(
       'amphora',
-      const NativeShape.cylinder(0.15, 0.3),
+      sandedAmphora(),
       turned(_amphora(), 'amphora', Vector4(0.55, 0.32, 0.20, 1.0)),
-      // Its hold full of sand: heavier than the water it displaces.
-      60.0,
       _onFloor(50.0, 24.0, 0.15),
       turn: _turn(Vector3(0, 0, 1), 1.3),
     );
