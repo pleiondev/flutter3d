@@ -116,7 +116,12 @@ final class KBindingKind {
   /// A storage texture a kernel writes texels of with `store`.
   static const KBindingKind image = KBindingKind._('image');
 
-  /// The kind as the source declares it: `buffer`, `texture` or `image`.
+  /// A uniform block (kernel language 3): named members every invocation
+  /// reads alike, read only.
+  static const KBindingKind uniform = KBindingKind._('uniform');
+
+  /// The kind as the source declares it: `buffer`, `texture`, `image` or
+  /// `uniform`.
   final String name;
 
   @override
@@ -127,7 +132,9 @@ final class KBindingKind {
 /// binding number in group zero.
 final class KBinding {
   /// The binding [name] of [kind] holding [element], declared on [line] as
-  /// the [index]th; not atomic unless said.
+  /// the [index]th; not atomic unless said, an RGBA8 texture or image
+  /// unless [format] says otherwise, and no [members] but a uniform
+  /// block's.
   const KBinding({
     required this.name,
     required this.kind,
@@ -136,6 +143,8 @@ final class KBinding {
     required this.index,
     required this.line,
     this.atomic = false,
+    this.format = 'rgba8',
+    this.members = const <KUniformMember>[],
   });
 
   /// The name the source declares and a dispatch hands its resource by.
@@ -149,8 +158,35 @@ final class KBinding {
   final bool atomic;
 
   /// The scalar a buffer holds; [KType.vec4] for a texture or an image,
-  /// whose texels are RGBA8 read and written as four floats.
+  /// whose texels are read and written as four floats, and for a uniform
+  /// block, which has [members] instead.
   final KType element;
+
+  /// A texture's or an image's texel format as the source names it:
+  /// `rgba8`, and from kernel language 3 `rgba16float`, `rgba32float` and
+  /// `r32float`. `rgba8` for a buffer or a block, which have none.
+  final String format;
+
+  /// A uniform block's members, laid out as WGSL lays out a uniform
+  /// struct; empty for every other kind.
+  final List<KUniformMember> members;
+
+  /// The block's size in bytes: past its last member, rounded up to
+  /// sixteen as a uniform struct's binding is. Nought for any other kind.
+  int get blockSizeInBytes {
+    if (members.isEmpty) return 0;
+    final last = members.last;
+    final end = last.offset + last.type.components * 4;
+    return (end + 15) & ~15;
+  }
+
+  /// The member called [name], or null.
+  KUniformMember? member(String name) {
+    for (final m in members) {
+      if (m.name == name) return m;
+    }
+    return null;
+  }
 
   /// A `read_write` buffer, or an image.
   final bool writable;
@@ -163,10 +199,53 @@ final class KBinding {
   final int line;
 }
 
+/// One member of a uniform block (kernel language 3).
+final class KUniformMember {
+  /// The member [name] of [type] at [offset] bytes from the block's start.
+  const KUniformMember(this.name, this.type, this.offset);
+
+  /// The name the source gives it and a caller fills it by.
+  final String name;
+
+  /// `f32`, `i32`, `u32` or `vec2` to `vec4`.
+  final KType type;
+
+  /// Bytes from the block's start: WGSL's uniform layout, a scalar on four
+  /// bytes, a `vec2` on eight, a `vec3` and a `vec4` on sixteen.
+  final int offset;
+}
+
+/// An array in workgroup memory (kernel language 3): `shared name: T[N];`,
+/// one per workgroup, zero when the workgroup starts, read and written by
+/// every invocation in it.
+final class KShared {
+  /// The array [name] of [count] [element]s, the [index]th declared.
+  const KShared(this.name, this.element, this.count, this.index);
+
+  /// The name the source gives it.
+  final String name;
+
+  /// `f32`, `i32` or `u32`.
+  final KType element;
+
+  /// How many elements, at least one.
+  final int count;
+
+  /// Its place among the kernel's shared arrays, from nought.
+  final int index;
+}
+
 /// A local, or a loop's counter.
 final class KLocal {
-  /// The local [name] of [type]; [mutable] for a `var`.
-  KLocal(this.name, this.type, {required this.mutable});
+  /// The local [name] of [type]; [mutable] for a `var`; [uniform] when every
+  /// invocation of a workgroup holds the same value in it (kernel language
+  /// 3), which only a `let` of a uniform value and a loop's counter over
+  /// uniform bounds are.
+  KLocal(this.name, this.type, {required this.mutable, this.uniform = false});
+
+  /// Whether every invocation of a workgroup holds one value in it: what a
+  /// branch or a loop around a `barrier()` must be decided by.
+  final bool uniform;
 
   /// The name the source gives it.
   final String name;
@@ -231,6 +310,42 @@ final class KLocalRef extends KExpr {
 final class KInvocationId extends KExpr {
   /// The id, a `uvec3`.
   const KInvocationId() : super(KType.uvec3);
+}
+
+/// `local_id`, the invocation's place in its workgroup (kernel language 3).
+final class KLocalId extends KExpr {
+  /// The local id, a `uvec3`.
+  const KLocalId() : super(KType.uvec3);
+}
+
+/// `group_id`, the workgroup's place in the dispatch (kernel language 3).
+final class KGroupId extends KExpr {
+  /// The workgroup's id, a `uvec3`.
+  const KGroupId() : super(KType.uvec3);
+}
+
+/// `block.member`: a uniform block's member (kernel language 3).
+final class KUniformRead extends KExpr {
+  /// A read of [member] of [binding], of the member's type.
+  KUniformRead(this.binding, this.member) : super(member.type);
+
+  /// The uniform block read.
+  final KBinding binding;
+
+  /// The member read.
+  final KUniformMember member;
+}
+
+/// `array[index]` of a shared array (kernel language 3).
+final class KSharedRead extends KExpr {
+  /// A read of [array] at [index], of its element type.
+  KSharedRead(this.array, this.index) : super(array.element);
+
+  /// The shared array read.
+  final KShared array;
+
+  /// The element's index, from nought.
+  final KExpr index;
 }
 
 /// `buffer[index]`.
@@ -407,6 +522,29 @@ final class KBufferWrite extends KStmt {
   final KExpr value;
 }
 
+/// `array[index] = value;` on a shared array (kernel language 3).
+final class KSharedWrite extends KStmt {
+  /// The write of [value] into [array] at [index].
+  const KSharedWrite(this.array, this.index, this.value, super.line);
+
+  /// The shared array written.
+  final KShared array;
+
+  /// The element's index, from nought.
+  final KExpr index;
+
+  /// The value written, of the array's element type.
+  final KExpr value;
+}
+
+/// `barrier();` (kernel language 3): no invocation of the workgroup goes
+/// past it until every one has reached it, and what each wrote before it
+/// to workgroup memory and to storage is what every one reads after it.
+final class KBarrier extends KStmt {
+  /// A barrier on [line].
+  const KBarrier(super.line);
+}
+
 /// `atomicStore(buffer, index, value);`, or `atomicAdd` or `atomicExchange`
 /// as a statement, its answer let go, on an `atomic` buffer: [op] is
 /// `store`, `add` or `exchange`.
@@ -499,14 +637,29 @@ final class KReturn extends KStmt {
 /// One kernel, parsed and checked.
 final class KKernel {
   /// The kernel [name], read as [languageVersion], with its [workgroup]
-  /// size, [bindings] and [body].
+  /// size, [bindings], [shared] arrays and [body]; [barriers] when the body
+  /// holds a `barrier()`.
   const KKernel({
     required this.name,
     required this.languageVersion,
     required this.workgroup,
     required this.bindings,
     required this.body,
+    this.shared = const <KShared>[],
+    this.barriers = false,
   });
+
+  /// Its arrays in workgroup memory, in declaration order.
+  final List<KShared> shared;
+
+  /// Whether its body holds a `barrier()`: the invocations of a workgroup
+  /// then run in step, phase by phase, on a placement that runs them one
+  /// after another.
+  final bool barriers;
+
+  /// The bytes of workgroup memory its [shared] arrays take.
+  int get workgroupMemoryBytes =>
+      shared.fold<int>(0, (n, s) => n + s.count * 4);
 
   /// The name after `compute`, which a stage is named by.
   final String name;

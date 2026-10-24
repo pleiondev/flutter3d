@@ -78,16 +78,30 @@ const Map<String, int> kernelWordVersions = <String, int>{
   'atomicStore': 2,
   'atomicExchange': 2,
   'atomicAdd': 2,
+  // Version 3: workgroup memory and the barrier between its phases, the
+  // ids within a workgroup, uniform blocks, and the texel formats past
+  // RGBA8.
+  'shared': 3,
+  'barrier': 3,
+  'local_id': 3,
+  'group_id': 3,
+  'uniform': 3,
+  'rgba16float': 3,
+  'rgba32float': 3,
+  'r32float': 3,
 };
 
 /// Words the kernel parser recognises only to name the other language: a
 /// `.f3dmat` file's version line and blocks, and the material language's
 /// `compute` form. None of them is taken from a kernel's names.
+///
+/// `uniform` was one until version 3 made it a word of this language: a
+/// uniform block in a `kernel 3` source, and in an older one still the
+/// material form's word, named as such.
 const Set<String> kernelOtherLanguageWords = <String>{
   'f3dmat',
   'material',
   'fullscreen',
-  'uniform',
   'param',
 };
 

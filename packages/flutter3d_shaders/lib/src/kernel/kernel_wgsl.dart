@@ -50,8 +50,20 @@ final class _Emitter {
   /// `f3d_exact`.
   final Set<int> _exact = <int>{};
 
-  /// Whether the kernel stores to an image, and so needs `f3d_unorm8`.
+  /// Whether the kernel stores to an RGBA8 image, and so needs
+  /// `f3d_unorm8`.
   bool _storesImage = false;
+
+  /// Whether the body reads `local_id` or `group_id` (kernel language 3),
+  /// and so the entry point takes the builtin.
+  bool _local = false;
+  bool _group = false;
+
+  /// The WGSL texel format of a kernel's [format].
+  static String _format(String format) => switch (format) {
+    'rgba8' => 'rgba8unorm',
+    final other => other,
+  };
 
   String module(KKernel kernel) {
     final body = StringBuffer();
@@ -59,16 +71,29 @@ final class _Emitter {
     final out = StringBuffer()
       ..writeln('// ${kernel.name}, translated from the kernel language.');
     for (final b in kernel.bindings) {
+      if (b.kind == KBindingKind.uniform) {
+        out.writeln('struct U_${b.name} {');
+        for (final m in b.members) {
+          out.writeln('  m_${m.name}: ${_type(m.type)},');
+        }
+        out.writeln('}');
+      }
       final declaration = switch (b.kind) {
         KBindingKind.buffer =>
           'var<storage, ${b.writable ? 'read_write' : 'read'}> b_${b.name}: '
               'array<${b.atomic ? 'atomic<${_type(b.element)}>' : _type(b.element)}>',
         KBindingKind.texture => 'var b_${b.name}: texture_2d<f32>',
         KBindingKind.image =>
-          'var b_${b.name}: texture_storage_2d<rgba8unorm, write>',
+          'var b_${b.name}: texture_storage_2d<${_format(b.format)}, write>',
+        KBindingKind.uniform => 'var<uniform> b_${b.name}: U_${b.name}',
         _ => throw UnsupportedError('WGSL has no binding for ${b.kind}'),
       };
       out.writeln('@group(0) @binding(${b.index}) $declaration;');
+    }
+    for (final s in kernel.shared) {
+      out.writeln(
+        'var<workgroup> s_${s.name}: array<${_type(s.element)}, ${s.count}>;',
+      );
     }
     if (_exact.isNotEmpty) {
       out
@@ -106,7 +131,9 @@ final class _Emitter {
       ..writeln('@compute @workgroup_size(${group.x}, ${group.y}, ${group.z})')
       ..writeln(
         'fn $kernelEntryPoint(@builtin(global_invocation_id) f3d_id: '
-        'vec3<u32>) {',
+        'vec3<u32>'
+        '${_local ? ', @builtin(local_invocation_id) f3d_local: vec3<u32>' : ''}'
+        '${_group ? ', @builtin(workgroup_id) f3d_group: vec3<u32>' : ''}) {',
       );
     if (_exact.isNotEmpty) out.writeln('  f3d_zero = f3d_id.z >> 31u;');
     out
@@ -152,11 +179,26 @@ final class _Emitter {
             '&b_${binding.name}[${_expr(index)}], ${_expr(value)});',
           );
         case KImageStore(:final binding, :final x, :final y, :final value):
-          _storesImage = true;
+          // A float format is the device's own conversion; only RGBA8 is
+          // rounded to its level here.
+          final unorm8 = binding.format == 'rgba8';
+          if (unorm8) _storesImage = true;
           out.writeln(
             '${indent}textureStore(b_${binding.name}, '
-            '${_coordinates(x, y)}, f3d_unorm8(${_expr(value)}));',
+            '${_coordinates(x, y)}, '
+            '${unorm8 ? 'f3d_unorm8(${_expr(value)})' : _expr(value)});',
           );
+        case KSharedWrite(:final array, :final index, :final value):
+          out.writeln(
+            '${indent}s_${array.name}[${_expr(index)}] = ${_expr(value)};',
+          );
+        case KBarrier():
+          // Storage as well as workgroup memory: what an invocation wrote
+          // to a buffer before the barrier is what the others read after
+          // it, as on the placement that runs them in step.
+          out
+            ..writeln('${indent}storageBarrier();')
+            ..writeln('${indent}workgroupBarrier();');
         case KIf(:final condition, :final then, :final otherwise):
           out.writeln('${indent}if (${_expr(condition)}) {');
           _block(out, then, depth + 1);
@@ -198,6 +240,12 @@ final class _Emitter {
     KBoolLiteral(:final value) => '$value',
     KLocalRef(:final local) => 'l_${local.name}',
     KInvocationId() => 'f3d_id',
+    KLocalId() => _localId(),
+    KGroupId() => _groupId(),
+    KUniformRead(:final binding, :final member) =>
+      'b_${binding.name}.m_${member.name}',
+    KSharedRead(:final array, :final index) =>
+      's_${array.name}[${_expr(index)}]',
     KBufferRead(:final binding, :final index) =>
       'b_${binding.name}[${_expr(index)}]',
     KBufferLength(:final binding) => 'arrayLength(&b_${binding.name})',
@@ -222,6 +270,16 @@ final class _Emitter {
     },
     KCall(:final function, :final arguments) => _call(function, arguments),
   };
+
+  String _localId() {
+    _local = true;
+    return 'f3d_local';
+  }
+
+  String _groupId() {
+    _group = true;
+    return 'f3d_group';
+  }
 
   String _exactly(String product, int components) {
     _exact.add(components);

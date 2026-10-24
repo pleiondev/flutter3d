@@ -14,7 +14,13 @@ library;
 /// read and write them, `atomicLoad`, `atomicStore`, `atomicExchange` and
 /// `atomicAdd`: what a list built by many invocations at once — a grid of
 /// neighbours — needs. A source that uses them opens with `kernel 2`.
-const int kernelLanguageVersion = 2;
+///
+/// **Version 3** adds what a workgroup does together: `shared` arrays in
+/// workgroup memory, `barrier()` between the phases that write and read
+/// them, `local_id` and `group_id`; `uniform` blocks; and textures and
+/// images of `rgba16float`, `rgba32float` and `r32float` beside `rgba8`. A
+/// source that uses them opens with `kernel 3`.
+const int kernelLanguageVersion = 3;
 
 /// The version a source without a `kernel <N>` line is.
 const int kernelLanguageFirstVersion = 1;

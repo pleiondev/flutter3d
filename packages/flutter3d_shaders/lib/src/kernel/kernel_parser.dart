@@ -267,8 +267,45 @@ final class _Parser {
 
   // Per kernel.
   Map<String, KBinding> _bindings = <String, KBinding>{};
+  Map<String, KShared> _shared = <String, KShared>{};
   _Scope _scope = _Scope(null);
   int _loops = 0;
+
+  // Kernel language 3's uniformity, which WGSL demands of a barrier: how
+  // many branches and loops around the statement being read are decided by
+  // a value invocations may differ in, whether some invocation may already
+  // have returned or left a loop under such a branch, and how many barriers
+  // the kernel has met.
+  int _divergent = 0;
+  bool _left = false;
+  int _barriers = 0;
+
+  /// Whether every invocation of a workgroup computes the same [e]: built
+  /// of literals, `group_id`, uniform blocks, `len`, `width`, `height` and
+  /// lets of them. Conservative, as WGSL's own analysis is: a `var`, a
+  /// buffer and workgroup memory never are.
+  static bool _uniform(KExpr e) => switch (e) {
+    KIntLiteral() || KFloatLiteral() || KBoolLiteral() => true,
+    KGroupId() || KUniformRead() || KBufferLength() || KTextureSize() => true,
+    KLocalRef(:final local) => local.uniform,
+    KSwizzle(:final target) => _uniform(target),
+    KUnary(:final operand) => _uniform(operand),
+    // An f32 sum, difference or product is rounded in WGSL through a zero
+    // no analysis can see is one (`f3d_exact`), so it is never uniform.
+    KBinary(:final op, :final type)
+        when (op == '+' || op == '-' || op == '*') &&
+            (type == KType.f32 || type.scalar == KType.f32) =>
+      false,
+    KBinary(:final left, :final right) => _uniform(left) && _uniform(right),
+    KCall(:final arguments) => arguments.every(_uniform),
+    _ => false,
+  };
+
+  /// A version 3 word met in an older source, at [at].
+  Never _laterWord(_Token at) => _fail(
+    '"${at.text}" is kernel language 3: open the source with "kernel 3"',
+    at,
+  );
 
   _Token get _peek => _tokens[_at];
   _Token _next() => _tokens[_at++];
@@ -390,8 +427,12 @@ final class _Parser {
     final nameToken = _peek;
     final name = _name('the kernel\'s name');
     _bindings = <String, KBinding>{};
+    _shared = <String, KShared>{};
     _scope = _Scope(null);
     _loops = 0;
+    _divergent = 0;
+    _left = false;
+    _barriers = 0;
     WorkgroupSize? workgroup;
     List<KStmt>? body;
     _expect('{');
@@ -412,6 +453,13 @@ final class _Parser {
           _at += 1;
           if (body != null) _fail('a second kernel body', word);
           body = _block();
+        case 'shared':
+          if (_version < 3) _laterWord(word);
+          _at += 1;
+          _sharedArray(word);
+        case 'uniform' when _version >= 3:
+          _at += 1;
+          _uniformBlock(word);
         case 'uniform' || 'param':
           // Both grammars open with `compute Name {`; this one has no
           // parameters, the material language's form does.
@@ -424,8 +472,11 @@ final class _Parser {
           );
         default:
           _fail(
-            'expected workgroup, buffer, texture, image or kernel, found '
-            '$word',
+            _version >= 3
+                ? 'expected workgroup, buffer, texture, image, uniform, '
+                      'shared or kernel, found $word'
+                : 'expected workgroup, buffer, texture, image or kernel, '
+                      'found $word',
           );
       }
     }
@@ -436,6 +487,117 @@ final class _Parser {
       workgroup: workgroup ?? const WorkgroupSize(64, 1, 1),
       bindings: _bindings.values.toList(),
       body: body,
+      shared: _shared.values.toList(),
+      barriers: _barriers > 0,
+    );
+  }
+
+  /// WebGPU's guaranteed workgroup memory, which every placement meets.
+  static const int _workgroupMemory = 16384;
+
+  /// `shared name: T[N];`, after the word.
+  void _sharedArray(_Token word) {
+    final nameToken = _peek;
+    final name = _name('the shared array\'s name');
+    _expect(':');
+    final typeToken = _peek;
+    final element = switch (_name('a scalar type')) {
+      'f32' => KType.f32,
+      'i32' => KType.i32,
+      'u32' => KType.u32,
+      _ => _fail('a shared array holds f32, i32 or u32', typeToken),
+    };
+    _expect('[');
+    final countToken = _next();
+    final count = countToken.kind == _Kind.integer
+        ? int.tryParse(countToken.text)
+        : null;
+    if (count == null || count < 1) {
+      _fail(
+        'a shared array holds a whole number of elements, at least one',
+        countToken,
+      );
+    }
+    _expect(']');
+    _expect(';');
+    if (_taken(name)) _fail('"$name" is a word of the language', nameToken);
+    if (_bindings.containsKey(name) || _shared.containsKey(name)) {
+      _fail('a second binding or shared array "$name"', nameToken);
+    }
+    final bytes =
+        _shared.values.fold<int>(0, (n, s) => n + s.count * 4) + count * 4;
+    if (bytes > _workgroupMemory) {
+      _fail(
+        'the shared arrays take $bytes bytes of workgroup memory, and every '
+        'device has $_workgroupMemory bytes',
+        word,
+      );
+    }
+    _shared[name] = KShared(name, element, count, _shared.length);
+  }
+
+  /// `uniform name { member: type; … }`, after the word.
+  void _uniformBlock(_Token word) {
+    final nameToken = _peek;
+    // The material form's `uniform float time = 0.0;` reads as a block
+    // named `float` until its brace is missing; it is named for what it is.
+    Never materialForm(_Token at) => _fail(
+      'a kernel\'s uniform block is "uniform name { member: type; }"; '
+      '"uniform <type> <name> = …" belongs to the material language\'s '
+      'compute form, which returns a texel: read that source with '
+      'parseMaterial and lowerMaterialCompute',
+      at,
+    );
+    if (nameToken.kind != _Kind.ident) materialForm(nameToken);
+    final name = _name('the block\'s name');
+    if (!_is('{')) materialForm(_peek);
+    _expect('{');
+    final members = <KUniformMember>[];
+    var offset = 0;
+    while (!_accept('}')) {
+      final memberToken = _peek;
+      if (memberToken.kind == _Kind.eof) _fail('a block that never closes');
+      final member = _name('a member\'s name');
+      _expect(':');
+      final typeToken = _peek;
+      final type = _type();
+      if (type == KType.boolean) {
+        _fail('a uniform member is f32, i32, u32 or vec2 to vec4', typeToken);
+      }
+      _expect(';');
+      if (members.any((m) => m.name == member)) {
+        _fail('a second member "$member"', memberToken);
+      }
+      // WGSL's uniform layout: a scalar on four bytes, a vec2 on eight, a
+      // vec3 and a vec4 on sixteen.
+      final align = switch (type.components) {
+        1 => 4,
+        2 => 8,
+        _ => 16,
+      };
+      offset = (offset + align - 1) ~/ align * align;
+      members.add(KUniformMember(member, type, offset));
+      offset += type.components * 4;
+    }
+    _accept(';');
+    if (members.isEmpty) {
+      _fail('a uniform block has at least one member', nameToken);
+    }
+    if (_shared.containsKey(name)) {
+      _fail('a second binding or shared array "$name"', nameToken);
+    }
+    _declare(
+      nameToken,
+      name,
+      (int index) => KBinding(
+        name: name,
+        kind: KBindingKind.uniform,
+        element: KType.vec4,
+        writable: false,
+        index: index,
+        line: word.line,
+        members: List<KUniformMember>.unmodifiable(members),
+      ),
     );
   }
 
@@ -517,6 +679,9 @@ final class _Parser {
       }
     }
     _expect(';');
+    if (_shared.containsKey(name)) {
+      _fail('a second binding or shared array "$name"', nameToken);
+    }
     _declare(
       nameToken,
       name,
@@ -537,11 +702,26 @@ final class _Parser {
     final nameToken = _peek;
     final name = _name('the ${word.text}\'s name');
     _expect(':');
-    final format = _peek;
-    if (_name('a texel format') != 'rgba8') {
-      _fail('a ${word.text} is rgba8 in this version', format);
+    final formatToken = _peek;
+    final format = _name('a texel format');
+    switch (format) {
+      case 'rgba8':
+        break;
+      case 'rgba16float' || 'rgba32float' || 'r32float':
+        if (_version < 3) _laterWord(formatToken);
+      default:
+        _fail(
+          _version >= 3
+              ? 'a ${word.text} is rgba8, rgba16float, rgba32float or '
+                    'r32float'
+              : 'a ${word.text} is rgba8 in this version',
+          formatToken,
+        );
     }
     _expect(';');
+    if (_shared.containsKey(name)) {
+      _fail('a second binding or shared array "$name"', nameToken);
+    }
     _declare(
       nameToken,
       name,
@@ -552,6 +732,7 @@ final class _Parser {
         writable: image,
         index: index,
         line: word.line,
+        format: format,
       ),
     );
   }
@@ -577,7 +758,9 @@ final class _Parser {
         _at += 1;
         final nameToken = _peek;
         final name = _name('a name');
-        if (_taken(name) || _bindings.containsKey(name)) {
+        if (_taken(name) ||
+            _bindings.containsKey(name) ||
+            _shared.containsKey(name)) {
           _fail('"$name" is already a word or a binding', nameToken);
         }
         if (_scope.locals.containsKey(name)) {
@@ -591,7 +774,13 @@ final class _Parser {
             ? _concrete(value)
             : _coerce(value, declared, nameToken);
         _expect(';');
-        final local = KLocal(name, value.type, mutable: word.text == 'var');
+        final mutable = word.text == 'var';
+        final local = KLocal(
+          name,
+          value.type,
+          mutable: mutable,
+          uniform: !mutable && _uniform(value),
+        );
         _scope.locals[name] = local;
         return KDeclare(local, value, line);
       case 'if':
@@ -600,7 +789,9 @@ final class _Parser {
         _at += 1;
         final nameToken = _peek;
         final name = _name('the counter\'s name');
-        if (_taken(name) || _bindings.containsKey(name)) {
+        if (_taken(name) ||
+            _bindings.containsKey(name) ||
+            _shared.containsKey(name)) {
           _fail('"$name" is already a word or a binding', nameToken);
         }
         _expect('in');
@@ -613,23 +804,64 @@ final class _Parser {
         }
         from = _coerce(from, type, nameToken);
         to = _coerce(to, type, nameToken);
-        final counter = KLocal(name, type, mutable: false);
+        final uniform = _uniform(from) && _uniform(to);
+        final counter = KLocal(name, type, mutable: false, uniform: uniform);
         final outer = _scope;
         _scope = _Scope(outer)..locals[name] = counter;
         _loops += 1;
+        if (!uniform) _divergent += 1;
+        final leftBefore = _left;
+        final barriersBefore = _barriers;
         final body = _block();
+        if (!uniform) _divergent -= 1;
         _loops -= 1;
         _scope = outer;
+        // A barrier earlier in the body comes round again on the next turn,
+        // after the invocations that left later in this one.
+        if (!leftBefore && _left && _barriers > barriersBefore) {
+          _fail(
+            'a barrier() in this loop is reached again after some '
+            'invocations returned or left the loop under a branch not '
+            'every invocation takes; every invocation must reach it',
+            word,
+          );
+        }
         return KFor(counter, from, to, body, line);
       case 'break' || 'continue':
         _at += 1;
         if (_loops == 0) _fail('"${word.text}" outside a loop', word);
         _expect(';');
+        if (_divergent > 0) _left = true;
         return word.text == 'break' ? KBreak(line) : KContinue(line);
       case 'return':
         _at += 1;
         _expect(';');
+        if (_divergent > 0) _left = true;
         return KReturn(line);
+      case 'barrier':
+        _at += 1;
+        _expect('(');
+        _expect(')');
+        _expect(';');
+        if (_divergent > 0) {
+          _fail(
+            'barrier() is reached by every invocation of a workgroup or by '
+            'none, and this one stands under a branch or a loop decided by '
+            'a value they may differ in: decide it by literals, uniform '
+            'blocks, group_id, len, width, height or lets of them',
+            word,
+          );
+        }
+        if (_left) {
+          _fail(
+            'barrier() comes after some invocations may have returned or '
+            'left a loop under a branch not every invocation takes; every '
+            'invocation must reach it',
+            word,
+          );
+        }
+        _barriers += 1;
+        return KBarrier(line);
       case 'store':
         _at += 1;
         _expect('(');
@@ -663,8 +895,34 @@ final class _Parser {
     }
     if (word.kind != _Kind.ident) _fail('expected a statement, found $word');
     _at += 1;
+    final shared = _shared[word.text];
+    if (shared != null) {
+      _expect('[');
+      final index = _index();
+      _expect(']');
+      final operator = _assignment();
+      var value = _expression();
+      if (operator != '=') {
+        value = _binary(
+          operator.substring(0, 1),
+          KSharedRead(shared, index),
+          value,
+          word,
+        );
+      }
+      _expect(';');
+      return KSharedWrite(
+        shared,
+        index,
+        _coerce(value, shared.element, word),
+        line,
+      );
+    }
     final binding = _bindings[word.text];
     if (binding != null) {
+      if (binding.kind == KBindingKind.uniform) {
+        _fail('the uniform block "${binding.name}" is read only', word);
+      }
       if (binding.kind != KBindingKind.buffer) {
         _fail('a ${binding.kind.name} is written with store(), not assigned');
       }
@@ -726,11 +984,14 @@ final class _Parser {
   KStmt _if() {
     final word = _next();
     final condition = _coerce(_expression(), KType.boolean, word);
+    final divergent = !_uniform(condition);
+    if (divergent) _divergent += 1;
     final then = _block();
     var otherwise = const <KStmt>[];
     if (_accept('else')) {
       otherwise = _is('if') ? <KStmt>[_if()] : _block();
     }
+    if (divergent) _divergent -= 1;
     return KIf(condition, then, otherwise, word.line);
   }
 
@@ -1097,10 +1358,34 @@ final class _Parser {
         return KBoolLiteral(name == 'true');
       case 'id':
         return const KInvocationId();
+      case 'local_id':
+        return const KLocalId();
+      case 'group_id':
+        return const KGroupId();
     }
     if (_is('(')) return _call(token);
+    final shared = _shared[name];
+    if (shared != null) {
+      _expect('[');
+      final index = _index();
+      _expect(']');
+      return KSharedRead(shared, index);
+    }
     final binding = _bindings[name];
     if (binding != null) {
+      if (binding.kind == KBindingKind.uniform) {
+        _expect('.');
+        final memberToken = _peek;
+        final memberName = _name('a member of "$name"');
+        final member = binding.member(memberName);
+        if (member == null) {
+          _fail(
+            'the uniform block "$name" has no member "$memberName"',
+            memberToken,
+          );
+        }
+        return KUniformRead(binding, member);
+      }
       if (binding.kind != KBindingKind.buffer) {
         _fail('a ${binding.kind.name} is read with load()', token);
       }
@@ -1152,6 +1437,14 @@ final class _Parser {
         );
       case 'len':
         _expect('(');
+        final sharedToken = _peek;
+        if (_shared.containsKey(sharedToken.text)) {
+          _fail(
+            '"${sharedToken.text}" is not a buffer: a shared array holds the '
+            'number it declares',
+            sharedToken,
+          );
+        }
         final binding = _bindingNamed(KBindingKind.buffer, 'a buffer');
         _expect(')');
         return KBufferLength(binding);
@@ -1160,7 +1453,9 @@ final class _Parser {
         final at = _peek;
         final bindingName = _name('a texture or an image');
         final binding = _bindings[bindingName];
-        if (binding == null || binding.kind == KBindingKind.buffer) {
+        if (binding == null ||
+            (binding.kind != KBindingKind.texture &&
+                binding.kind != KBindingKind.image)) {
           _fail('"$bindingName" is not a texture or an image', at);
         }
         _expect(')');

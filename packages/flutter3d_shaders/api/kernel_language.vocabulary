@@ -7,14 +7,14 @@ kernel other f3dmat 1
 kernel other fullscreen 1
 kernel other material 1
 kernel other param 1
-kernel other uniform 1
-kernel version 2
+kernel version 3
 kernel word abs 1
 kernel word atomic 2
 kernel word atomicAdd 2
 kernel word atomicExchange 2
 kernel word atomicLoad 2
 kernel word atomicStore 2
+kernel word barrier 3
 kernel word bool 1
 kernel word break 1
 kernel word buffer 1
@@ -28,6 +28,7 @@ kernel word f32 1
 kernel word false 1
 kernel word floor 1
 kernel word for 1
+kernel word group_id 3
 kernel word height 1
 kernel word i32 1
 kernel word id 1
@@ -38,15 +39,20 @@ kernel word kernel 1
 kernel word len 1
 kernel word let 1
 kernel word load 1
+kernel word local_id 3
 kernel word max 1
 kernel word min 1
 kernel word pow 1
+kernel word r32float 3
 kernel word read 1
 kernel word read_write 1
 kernel word return 1
+kernel word rgba16float 3
+kernel word rgba32float 3
 kernel word rgba8 1
 kernel word round 1
 kernel word select 1
+kernel word shared 3
 kernel word sin 1
 kernel word sqrt 1
 kernel word store 1
@@ -54,6 +60,7 @@ kernel word texture 1
 kernel word true 1
 kernel word trunc 1
 kernel word u32 1
+kernel word uniform 3
 kernel word var 1
 kernel word vec2 1
 kernel word vec3 1

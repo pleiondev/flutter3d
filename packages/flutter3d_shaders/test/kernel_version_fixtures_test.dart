@@ -35,6 +35,11 @@ _recorded = <String, ({int version, List<int> values, List<int>? count})>{
     values: <int>[2, 3, 4, 5, 6, 7, 8, 9],
     count: <int>[4, 4],
   ),
+  'v3/reverse.kernel': (
+    version: 3,
+    values: <int>[4, 3, 2, 1, 8, 7, 6, 5],
+    count: <int>[10, 26],
+  ),
 };
 
 ByteData _u32(List<int> values) {
