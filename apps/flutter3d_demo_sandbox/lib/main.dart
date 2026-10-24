@@ -83,33 +83,47 @@ Future<void> main() async {
 /// The application: one screen.
 class SandboxApp extends StatelessWidget {
   /// The sandbox, in a window of its own, over the world [saved] in
-  /// [storage].
-  const SandboxApp({super.key, required this.storage, this.saved});
+  /// [storage], drawn with [device] when one is given.
+  const SandboxApp({super.key, required this.storage, this.saved, this.device});
 
   /// Where the world is kept.
   final Storage storage;
 
   /// The world as it was left, or null for a new one.
   final String? saved;
+
+  /// A device the view borrows instead of opening the platform's own: the
+  /// software one, in a test.
+  final GraphicsDevice? device;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Voxel Sandbox',
     debugShowCheckedModeBanner: false,
-    home: SandboxScreen(storage: storage, saved: saved),
+    home: SandboxScreen(storage: storage, saved: saved, device: device),
   );
 }
 
-/// Opens the device and the saved world, and plays it.
+/// The saved world in a `Flutter3dView`, which opens the device and steps
+/// the loop; the blocks and the elements are laid into its engine.
 class SandboxScreen extends StatefulWidget {
-  /// The one screen, over the world [saved] in [storage].
-  const SandboxScreen({super.key, required this.storage, this.saved});
+  /// The one screen, over the world [saved] in [storage], drawn with
+  /// [device] when one is given.
+  const SandboxScreen({
+    super.key,
+    required this.storage,
+    this.saved,
+    this.device,
+  });
 
   /// Where the world is kept.
   final Storage storage;
 
   /// The world as it was left, or null for a new one.
   final String? saved;
+
+  /// A device the view borrows instead of opening the platform's own.
+  final GraphicsDevice? device;
 
   @override
   State<SandboxScreen> createState() => _SandboxScreenState();
@@ -126,11 +140,7 @@ const double _exposure = 1.1;
 /// along the sand.
 const ShadowSettings _shadows = ShadowSettings(resolution: 2048);
 
-/// What the screen holds once the device is open.
-typedef _Playing = ({Renderer renderer, Scene scene, ChunkMeshes meshes});
-
-class _SandboxScreenState extends State<SandboxScreen>
-    with SingleTickerProviderStateMixin {
+class _SandboxScreenState extends State<SandboxScreen> {
   late final Storage _storage = widget.storage;
 
   /// The world as it was left, or a new one: before the device opens, so
@@ -144,15 +154,21 @@ class _SandboxScreenState extends State<SandboxScreen>
 
   /// Nearly nothing shows this: the sky is drawn wherever no block stands.
   /// It is what is behind the first frames, before the world has loaded.
-  late final CameraView _view = CameraView(
-    camera: _camera,
-    clearColor: LinearColor.fromSrgb(0.55, 0.72, 0.9, 1.0),
-  );
+  static final LinearColor _clear = LinearColor.fromSrgb(0.55, 0.72, 0.9, 1.0);
 
   /// The sun and the moon, moved along the day by [Daylight.light] every
   /// frame. The sun first: the renderer shadows the first one that asks.
   final LightNode _sun = LightNode(name: 'sun');
   final LightNode _moon = LightNode(name: 'moon');
+
+  /// The world the blocks are laid in. The ambient's colour is the sky's:
+  /// the renderer takes it from the physical sky, so it is blue at noon and
+  /// dark at midnight with no tint typed for either.
+  late final Scene _scene = Scene()
+    ..ambientIntensity = 0.35 * LightNode.legacyUnit
+    ..add(_sun)
+    ..add(_moon)
+    ..add(_camera);
 
   /// P stops the world and hands the player a camera.
   final PhotoMode _photo = sandboxPhotoMode();
@@ -167,39 +183,24 @@ class _SandboxScreenState extends State<SandboxScreen>
   /// Saves when the window is hidden or goes, whatever is waiting.
   late final AppLifecycleListener _lifecycle;
 
-  final FrameClock _frames = FrameClock();
-  Ticker? _ticker;
-
   /// What a drag turned the eye by since the last step, handed to the loop,
   /// which spreads it over the frame's steps.
   final Vector2 _drag = Vector2.zero();
 
-  /// The run's loop: its fixed steps, phase by phase, then the frame —
-  /// the day's light, the chunks drawn again, the save. Stopped while a
-  /// photo is taken.
-  late final EngineLoop _loop = _loopFor();
+  /// The engine the view made, once the device is open.
+  Flutter3dEngine? _engine;
 
   /// The run being recorded, and the last one kept. Begun once the elements
   /// are up, since the state it starts from holds them.
-  late final SandboxRuns _runs = SandboxRuns(
-    loop: _loop,
-    run: _run,
-    file: DemoFile(appName: 'flutter3d_demo_sandbox'),
-    buildStamp: _buildStamp,
-    platform: defaultTargetPlatform.name,
-  );
+  SandboxRuns? _runs;
 
   /// What the last keep or replay came to, for the status.
   String _said = 'F5 keeps the run · F9 plays the last one back';
 
-  EngineLoop _loopFor() {
-    final loop = EngineLoop(
-      input: _input,
-      drainLook: (Vector2 out) {
-        out.add(_drag);
-        _drag.setZero();
-      },
-    );
+  /// The run's steps on the view's [loop], and the window's own after
+  /// them — the day's light, the chunks drawn again, the save. Stopped
+  /// while a photo is taken.
+  void _install(EngineLoop loop) {
     _run.install(loop, _input);
     loop
       ..addSystem('sandbox.daylight', LoopPhase.animate, (_) {
@@ -210,14 +211,13 @@ class _SandboxScreenState extends State<SandboxScreen>
       })
       ..addSystem('sandbox.chunks', LoopPhase.render, (_) {
         final stale = _run.takeStaleSurfaces();
-        if (stale.isNotEmpty) _playing?.meshes.refresh(stale);
+        if (stale.isNotEmpty) _meshes?.refresh(stale);
       })
       ..addSystem('sandbox.save', LoopPhase.ui, (frame) {
         if (!_run.unsaved) return;
         _sinceEdit += frame.realDt;
         if (_sinceEdit > 3.0) _save();
       });
-    return loop;
   }
 
   /// Seconds since the last edit was saved, counting only while one is
@@ -229,44 +229,43 @@ class _SandboxScreenState extends State<SandboxScreen>
   ({Offset at, int buttons})? _down;
   double _dragged = 0.0;
 
-  _Playing? _playing;
+  /// The chunks drawn, once the blocks' pictures are read.
+  ChunkMeshes? _meshes;
   Object? _error;
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onHide: _save, onDetach: _save);
-    _ticker = createTicker(_onTick)..start();
-    unawaited(_open());
+    _run.day.light(sun: _sun, moon: _moon);
   }
 
-  Future<void> _open() async {
+  /// The device is open: the blocks, the elements and the run are laid into
+  /// the engine.
+  void _created(Flutter3dEngine engine) {
+    _engine = engine;
+    engine.view.clearColor = _clear;
+    unawaited(_lay(engine));
+  }
+
+  Future<void> _lay(Flutter3dEngine engine) async {
     try {
-      final device = await openDevice(width: 1280, height: 720);
-      // The ambient's colour is the sky's: the renderer takes it from the
-      // physical sky, so it is blue at noon and dark at midnight with no tint
-      // typed for either.
-      _run.day.light(sun: _sun, moon: _moon);
-      final scene = Scene()
-        ..ambientIntensity = 0.35 * LightNode.legacyUnit
-        ..add(_sun)
-        ..add(_moon)
-        ..add(_camera);
+      final device = engine.device;
       // A picture a block face, from `assets/blocks/`.
       final surfaces = await BlockSurfaces.load(device, rootBundle);
+      if (!mounted) return;
       final meshes = ChunkMeshes(
         device,
-        scene,
+        engine.scene,
         _run.blocks,
         surfaces: surfaces,
       );
-      final renderer = Renderer.create(device: device);
       // Water over the blocks and fire through the planks: the physics
       // core's, drawn and heard by the effects package.
       final elements = await Elements.open(
         device: device,
-        renderer: renderer,
-        scene: scene,
+        renderer: engine.renderer,
+        scene: engine.scene,
         load: rootBundle.load,
         quality: const ElementsQuality(
           liquid: LiquidDetail.light,
@@ -284,26 +283,35 @@ class _SandboxScreenState extends State<SandboxScreen>
         setBlock: _run.setBlock,
         surfaces: surfaces,
       );
-      _runs.begin();
-      setState(
-        () => _playing = (renderer: renderer, scene: scene, meshes: meshes),
-      );
+      _install(engine.loop);
+      _runs = SandboxRuns(
+        loop: engine.loop,
+        run: _run,
+        file: DemoFile(appName: 'flutter3d_demo_sandbox'),
+        buildStamp: _buildStamp,
+        platform: defaultTargetPlatform.name,
+      )..begin();
+      setState(() => _meshes = meshes);
     } catch (error) {
       if (mounted) setState(() => _error = error);
     }
   }
 
-  void _onTick(Duration _) {
-    final dt = _frames.nextFrameSeconds();
-    if (_playing == null) return;
-    // The world is stopped while a photo is framed, the day with it: no
-    // step runs, and what the keys and the drag ask for goes to the photo
-    // camera.
-    _loop.isPaused = _photo.isActive;
-    if (_photo.isActive) _photo.fly(dt);
-    _loop.frame(dt);
-    // Not while a photo is drawn: a rebuild draws a frame on the renderer the
-    // tiles are drawn on — see `capturePhoto`.
+  /// Before the loop steps: the world is stopped while a photo is framed,
+  /// the day with it — no step runs, and what the keys and the drag ask for
+  /// goes to the photo camera.
+  void _beforeFrame(EngineFrame frame) {
+    if (_runs == null) return;
+    frame.engine.loop.isPaused = _photo.isActive;
+    if (_photo.isActive) _photo.fly(frame.seconds);
+  }
+
+  /// After the loop has stepped: the eye placed, and the screen built
+  /// again for the status, the hotbar and the day's sky.
+  void _afterFrame(EngineFrame frame) {
+    _placeCamera();
+    // Not while a photo is drawn: a rebuild draws a frame on the renderer
+    // the tiles are drawn on — see `capturePhoto`.
     if (mounted && !_photo.isBusy) setState(() {});
   }
 
@@ -328,8 +336,8 @@ class _SandboxScreenState extends State<SandboxScreen>
 
   /// Draws the photo at [scale] times the window and saves it.
   Future<void> _takePhoto(int scale) async {
-    final playing = _playing;
-    if (playing == null || _photo.isBusy) return;
+    final engine = _engine;
+    if (engine == null || _photo.isBusy) return;
     final size =
         MediaQuery.sizeOf(context) * MediaQuery.devicePixelRatioOf(context);
     setState(() => _photo.isBusy = true);
@@ -337,14 +345,14 @@ class _SandboxScreenState extends State<SandboxScreen>
     // picture is done.
     await SchedulerBinding.instance.endOfFrame;
     final taken = await savePhoto(
-      renderer: playing.renderer,
-      scene: playing.scene,
+      renderer: engine.renderer,
+      scene: engine.scene,
       camera: _camera,
       width: (size.width * scale).round(),
       height: (size.height * scale).round(),
       settings: _settings(filtered: false),
       filter: _photo.filter,
-      clearColor: _view.clearColor,
+      clearColor: _clear,
       shelf: defaultPhotoShelf('sandbox'),
       name: 'sandbox-${DateTime.now().millisecondsSinceEpoch}.png',
     );
@@ -388,7 +396,7 @@ class _SandboxScreenState extends State<SandboxScreen>
 
   /// Keeps the run so far, and says so.
   void _keep() {
-    final kept = _runs.keep();
+    final kept = _runs?.keep();
     setState(
       () => _said = kept == null
           ? 'Nothing to keep yet'
@@ -398,11 +406,12 @@ class _SandboxScreenState extends State<SandboxScreen>
 
   /// Plays the last run kept back from its start, and says how it went.
   Future<void> _replay() async {
+    final runs = _runs;
     // The world is stopped while a photo is framed; a replay would move it.
-    if (_photo.isActive) return;
+    if (runs == null || _photo.isActive) return;
     String said;
     try {
-      final replay = await _runs.replay();
+      final replay = await runs.replay();
       said = switch (replay) {
         null => 'No run kept to play back',
         DemoReplay(divergence: final d?) =>
@@ -436,137 +445,153 @@ class _SandboxScreenState extends State<SandboxScreen>
   @override
   void dispose() {
     _save();
-    _ticker?.dispose();
     _lifecycle.dispose();
     _keyboard.dispose();
     unawaited(_keys.close());
-    _runs.dispose();
+    _runs?.dispose();
     _run.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => switch ((_error, _playing)) {
-    (final Object error, _) => DidNotStart(
+  Widget build(BuildContext context) => switch (_error) {
+    final Object error => DidNotStart(
       error,
       background: const Color(0xFF14161A),
       foreground: const Color(0xFFFF8A80),
     ),
-    (_, null) => const ColoredBox(
-      color: Color(0xFF14161A),
-      child: Center(child: CircularProgressIndicator()),
-    ),
-    (_, final _Playing playing) => _game(playing),
+    null => _game(ready: _runs != null),
   };
 
-  Widget _game(_Playing playing) => Scaffold(
+  /// What the keys do: photo mode's first, then flint, the bucket and the
+  /// run file, then the walk's.
+  KeyEventResult _onKey(KeyEvent event) {
+    if (_runs == null) return KeyEventResult.ignored;
+    if (event is KeyDownEvent &&
+        !_photo.isBusy &&
+        (event.logicalKey == LogicalKeyboardKey.keyP ||
+            (_photo.isActive &&
+                event.logicalKey == LogicalKeyboardKey.escape))) {
+      _togglePhoto();
+      return KeyEventResult.handled;
+    }
+    final photoSays = _photo.key(
+      event,
+      onCapture: (int scale) => unawaited(_takePhoto(scale)),
+    );
+    if (photoSays != null) {
+      setState(() {});
+      return photoSays;
+    }
+    // Flint and a bucket: the elements' own keys, past the walk's.
+    if (event is KeyDownEvent) {
+      // As actions, taken by the next step like a dig or a place.
+      if (event.logicalKey == LogicalKeyboardKey.keyF) {
+        _input
+          ..press(SandboxActions.strike)
+          ..release(SandboxActions.strike);
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.keyR) {
+        _input
+          ..press(SandboxActions.pour)
+          ..release(SandboxActions.pour);
+        return KeyEventResult.handled;
+      }
+      // The run: kept, or played back. Not input — nothing a step
+      // reads, and nothing a tape should hold.
+      if (event.logicalKey == LogicalKeyboardKey.f5) {
+        _keep();
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.f9) {
+        _replay();
+        return KeyEventResult.handled;
+      }
+    }
+    return _keys.handleKeyEvent(event);
+  }
+
+  Widget _game({required bool ready}) => Scaffold(
     backgroundColor: const Color(0xFF14161A),
-    body: Focus(
-      focusNode: _keyboard,
-      autofocus: true,
-      onKeyEvent: (FocusNode node, KeyEvent event) {
-        if (event is KeyDownEvent &&
-            !_photo.isBusy &&
-            (event.logicalKey == LogicalKeyboardKey.keyP ||
-                (_photo.isActive &&
-                    event.logicalKey == LogicalKeyboardKey.escape))) {
-          _togglePhoto();
-          return KeyEventResult.handled;
-        }
-        final photoSays = _photo.key(
-          event,
-          onCapture: (int scale) => unawaited(_takePhoto(scale)),
-        );
-        if (photoSays != null) {
-          setState(() {});
-          return photoSays;
-        }
-        // Flint and a bucket: the elements' own keys, past the walk's.
-        if (event is KeyDownEvent) {
-          // As actions, taken by the next step like a dig or a place.
-          if (event.logicalKey == LogicalKeyboardKey.keyF) {
-            _input
-              ..press(SandboxActions.strike)
-              ..release(SandboxActions.strike);
-            return KeyEventResult.handled;
-          }
-          if (event.logicalKey == LogicalKeyboardKey.keyR) {
-            _input
-              ..press(SandboxActions.pour)
-              ..release(SandboxActions.pour);
-            return KeyEventResult.handled;
-          }
-          // The run: kept, or played back. Not input — nothing a step
-          // reads, and nothing a tape should hold.
-          if (event.logicalKey == LogicalKeyboardKey.f5) {
-            _keep();
-            return KeyEventResult.handled;
-          }
-          if (event.logicalKey == LogicalKeyboardKey.f9) {
-            _replay();
-            return KeyEventResult.handled;
-          }
-        }
-        return _keys.handleKeyEvent(event);
+    body: Listener(
+      onPointerDown: (PointerDownEvent event) {
+        _keyboard.requestFocus();
+        _down = (at: event.localPosition, buttons: event.buttons);
+        _dragged = 0.0;
       },
-      child: Listener(
-        onPointerDown: (PointerDownEvent event) {
-          _keyboard.requestFocus();
-          _down = (at: event.localPosition, buttons: event.buttons);
-          _dragged = 0.0;
-        },
-        onPointerMove: (PointerMoveEvent event) {
-          if (_down == null) return;
-          _dragged += event.delta.distance;
-          if (_photo.isActive) {
-            _photo.turn(
-              event.delta.dx,
-              event.delta.dy,
-              perPixel: _run.walk.lookSpeed,
-            );
-          } else {
-            _drag.add(Vector2(event.delta.dx, event.delta.dy));
-          }
-        },
-        onPointerUp: _onPointerUp,
-        onPointerSignal: (PointerSignalEvent event) {
-          if (event is! PointerScrollEvent || _photo.isActive) return;
-          final by = event.scrollDelta.dy > 0 ? 1 : hotbar.length - 1;
-          _input.requestSlot((_run.slot + by) % hotbar.length);
-        },
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            SceneSurface(
-              renderer: playing.renderer,
-              scene: playing.scene,
-              view: _view,
-              settings: _settings,
-              onBeforeDraw: _placeCamera,
-              presentFrame: presentFrame,
+      onPointerMove: (PointerMoveEvent event) {
+        if (_down == null) return;
+        _dragged += event.delta.distance;
+        if (_photo.isActive) {
+          _photo.turn(
+            event.delta.dx,
+            event.delta.dy,
+            perPixel: _run.walk.lookSpeed,
+          );
+        } else {
+          _drag.add(Vector2(event.delta.dx, event.delta.dy));
+        }
+      },
+      onPointerUp: _onPointerUp,
+      onPointerSignal: (PointerSignalEvent event) {
+        if (event is! PointerScrollEvent || _photo.isActive) return;
+        final by = event.scrollDelta.dy > 0 ? 1 : hotbar.length - 1;
+        _input.requestSlot((_run.slot + by) % hotbar.length);
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Flutter3dView(
+            scene: _scene,
+            camera: _camera,
+            device: DeviceSettings(device: widget.device),
+            view: ViewSettings(
+              settings: _settings(),
+              // Held still while a photo's tiles are drawn on the same
+              // renderer.
+              frames: _photo.isBusy
+                  ? FrameDemand.onRequest
+                  : FrameDemand.continuous,
+              placeholder: const ColoredBox(color: Color(0xFF14161A)),
             ),
-            // In photo mode the picture is the world, and the bar is all
-            // that is over it.
-            if (_photo.isActive)
-              PhotoBar(mode: _photo)
-            else ...<Widget>[
-              const IgnorePointer(child: Center(child: _Crosshair())),
-              Positioned(
-                left: 16,
-                top: 16,
-                child: SafeArea(
-                  child: _Status(run: _run, said: _said),
-                ),
+            loop: LoopSettings(
+              input: _input,
+              drainLook: (Vector2 out) {
+                out.add(_drag);
+                _drag.setZero();
+              },
+            ),
+            focusNode: _keyboard,
+            autofocus: true,
+            onKeyEvent: _onKey,
+            onCreated: _created,
+            onBeforeFrame: _beforeFrame,
+            onFrame: _afterFrame,
+          ),
+          if (!ready)
+            const Center(child: CircularProgressIndicator())
+          // In photo mode the picture is the world, and the bar is all
+          // that is over it.
+          else if (_photo.isActive)
+            PhotoBar(mode: _photo)
+          else ...<Widget>[
+            const IgnorePointer(child: Center(child: _Crosshair())),
+            Positioned(
+              left: 16,
+              top: 16,
+              child: SafeArea(
+                child: _Status(run: _run, said: _said),
               ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 16,
-                child: Center(child: _Hotbar(selected: _run.slot)),
-              ),
-            ],
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 16,
+              child: Center(child: _Hotbar(selected: _run.slot)),
+            ),
           ],
-        ),
+        ],
       ),
     ),
   );

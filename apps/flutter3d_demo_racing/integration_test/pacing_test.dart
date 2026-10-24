@@ -241,7 +241,7 @@ final class _CircuitReplay {
     final double lift;
     final asset = await _carModel(device);
     if (asset == null) {
-      carNode = carBox(device, Looks.rival(0), name: 'player');
+      carNode = carBox(device, RaceLooks.rival(0), name: 'player');
       scene.add(carNode);
       lift = liftFor(car);
     } else {
@@ -250,7 +250,7 @@ final class _CircuitReplay {
         name: 'player',
         shareMaterials: false,
       );
-      Looks.paint(instance.meshes, Looks.carPaint(0));
+      RaceLooks.paint(instance.meshes, RaceLooks.carPaint(0));
       carNode = instance.root;
       lift = -asset.localBounds.min.y - car.settings.rideHeight;
     }

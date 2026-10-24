@@ -81,10 +81,10 @@ final class GhostKeeper {
 Ghost carGhost(GraphicsDevice device, Scene scene, {ModelAsset? model}) =>
     Ghost.build(
       scene,
-      look: Looks.ghost(),
+      look: RaceLooks.ghost(),
       model: model,
       fallback: () {
-        final box = carBox(device, Looks.ghost(), name: 'ghost');
+        final box = carBox(device, RaceLooks.ghost(), name: 'ghost');
         scene.add(box);
         return box;
       },

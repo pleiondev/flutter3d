@@ -20,6 +20,9 @@ import 'package:flutter3d_effects/flutter3d_effects.dart';
 import 'package:flutter3d_elements/flutter3d_elements.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Portable, RigidPose;
+import 'package:flutter3d_game_physics/elements.dart'
+    show ElementCues, ElementSounds, Wader;
+import 'package:flutter3d_game_physics/wrecks.dart' show FuelCell;
 import 'package:flutter3d_game_racing/flutter3d_game_racing.dart';
 import 'package:flutter3d_particles/flutter3d_particles.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
@@ -27,41 +30,10 @@ import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'looks.dart';
 
 /// What the water, the fires and the wash of a car through water sound like:
-/// the effects package's own recordings, played through this game's mixer.
-abstract final class ElementSounds {
-  static const String _from = 'packages/flutter3d_effects/assets';
-
-  /// A wreck burning: one loop a fire, as loud as its heat.
-  static const SoundDef fire = SoundDef(
-    name: 'fire',
-    asset: '$_from/fire_loop.wav',
-    loop: true,
-    attenuation: InverseRolloff(reference: 6.0, maximum: 120.0),
-    maxInstances: 6,
-  );
-
-  /// A car's wheels throwing water: the roar of falling water, held for as
-  /// long as a car is ploughing through a ford and as loud as it is fast.
-  static const SoundDef wash = SoundDef(
-    name: 'wash',
-    asset: '$_from/falls_loop.wav',
-    loop: true,
-    attenuation: InverseRolloff(reference: 8.0, maximum: 140.0),
-    maxInstances: 4,
-  );
-
-  /// A car hitting the water, and a piece of a wreck landing in it.
-  static const SoundDef splash = SoundDef(
-    name: 'splash',
-    asset: '$_from/splash.wav',
-    priority: 3,
-    rateVariance: 0.12,
-    attenuation: InverseRolloff(reference: 8.0, maximum: 160.0),
-  );
-
-  /// Added to the game's own bank when the speakers open, in `main.dart`.
-  static const List<SoundDef> all = <SoundDef>[fire, wash, splash];
-}
+/// the effects package's own recordings heard across a circuit, played
+/// through this game's mixer. Added to the game's own bank when the speakers
+/// open, in `main.dart`.
+const ElementCues trackCues = ElementCues.circuit;
 
 /// A stretch of water on the circuit, and the square of ground it covers.
 final class _Pool {
@@ -76,13 +48,6 @@ final class _Pool {
   /// Whether ([x], [z]) is within [margin] metres of the pool's grid.
   bool near(double x, double z, double margin) =>
       x > x0 - margin && x < x1 + margin && z > z0 - margin && z < z1 + margin;
-}
-
-/// Whether a car was in water last frame, and how long until its wheels are
-/// heard hitting it again.
-final class _Wader {
-  bool wet = false;
-  double hush = 0.0;
 }
 
 /// A piece of a wrecked car.
@@ -196,7 +161,6 @@ final class TrackElements {
       _lastVelocity.add(cars[i].velocity.clone());
       _lastPosition.add(cars[i].position.clone());
       _cooldown.add(0.0);
-      _waders.add(_Wader());
       _wet.add(false);
       _follow(i);
     }
@@ -277,7 +241,6 @@ final class TrackElements {
   /// smoke goes with [Elements.dispose].
   final List<Registration> _drawn = <Registration>[];
   final List<_Pool> _pools = <_Pool>[];
-  final List<_Wader> _waders = <_Wader>[];
 
   /// Each car's four tyres in the world.
   final List<List<Follower>> _tireSet = <List<Follower>>[];
@@ -584,14 +547,17 @@ final class TrackElements {
 
   // ------------------------------------------------------------- the fires
 
-  /// How hard, m/s taken out of a car in one step, a crash has to be to
-  /// leave a wreck burning. A wall leant on at a corner throws sparks; this
-  /// is a car arriving at one.
-  static const double _wrecking = 14.0;
-
   /// How fast, m/s, a car has to have been going for a crash to wreck it:
   /// a little over seventy kilometres an hour.
   static const double _wreckingFrom = 20.0;
+
+  /// Whether a crash that took [hit] m/s out of a car going [before] m/s
+  /// leaves it a wreck, burning: one harder than the crash test its fuel
+  /// cell was built to stand whole ([FuelCell.racing]), which splits the
+  /// tank. A wall leant on at a corner throws sparks; this is a car
+  /// arriving at one.
+  static bool wrecks({required double before, required double hit}) =>
+      before >= _wreckingFrom && FuelCell.racing.breaksAt(hit);
 
   /// A car that has just left a wreck does not leave another for this long,
   /// s: a car bouncing along a wall is one crash.
@@ -637,10 +603,8 @@ final class TrackElements {
       // A car put back on the road moves metres in a step and changes its
       // speed to nothing; that is a respawn, not a crash. And a car has to
       // have been going fast to be wrecked by stopping.
-      final hit = jump < 4.0 && before >= _wreckingFrom
-          ? math.max(car.impactThisStep, lost)
-          : 0.0;
-      if (hit >= _wrecking && _cooldown[i] <= 0.0) {
+      final hit = jump < 4.0 ? math.max(car.impactThisStep, lost) : 0.0;
+      if (wrecks(before: before, hit: hit) && _cooldown[i] <= 0.0) {
         _cooldown[i] = _between;
         _wreck(i, _lastVelocity[i], car.trackDistance);
       }
@@ -696,6 +660,20 @@ final class TrackElements {
   /// it, m²: a car's floor.
   static const double _petrolBurns = 0.055, _spill = 1.5;
 
+  /// How deep the spilt petrol lies, m: a millimetre and a half, about as
+  /// deep as a spill with nothing to hold it spreads to on a sealed road.
+  static const double _spillDeep = 0.0015;
+
+  /// The petrol a split tank leaves burning, kg: the pool under the car,
+  /// as dense as the catalogue's petrol. It burns until it has gone — a
+  /// score of seconds at [_petrolBurns] — and not for as long as a timer
+  /// says.
+  static double get spiltFuel =>
+      _spill * _spillDeep * Materials.gasoline.mechanical!.density!.value;
+
+  /// How long [spiltFuel] burns, s.
+  static double get spillBurns => spiltFuel / (_petrolBurns * _spill);
+
   /// Car [index]'s wreck, thrown along [velocity] — the car's speed before
   /// it struck: a floor where it crashed, the car's tub with the fuel from
   /// its split tank burning on it, a tyre and panels of its paint thrown
@@ -747,7 +725,7 @@ final class TrackElements {
     final pieces = <_Debris>[];
     final paint = index == 0
         ? LinearColor.fromSrgb(0.82, 0.82, 0.84)
-        : Looks.carPaint(index);
+        : RaceLooks.carPaint(index);
     _Debris piece(
       DeviceMesh mesh,
       Solid solid, {
@@ -806,10 +784,12 @@ final class TrackElements {
       throwAt: 0.0,
       stays: true,
     );
-    // The fuel from its split tank burns on it, as a pool of petrol does.
+    // The fuel from its split tank burns on it, as a pool of petrol does,
+    // until it has burnt.
     _elements.fires.setBurner(
       heap.body,
       NativeBurner(fuel: _petrol, rate: _petrolBurns * _spill),
+      fuel: spiltFuel,
     );
     // What is left round the tub, in the tub's own colour, so it chars and
     // glows with it: the engine, the nose bent aside, the rear wing torn
@@ -911,15 +891,12 @@ final class TrackElements {
   /// How long a wreck is left on the circuit at most, s, burning or not.
   static const double _wreckLasts = 70.0;
 
-  /// How long a wreck burns before the marshals reach it and put it out, s.
-  static const double _burnsFor = 25.0;
-
   /// How much water a marshal's extinguisher puts on each piece, kg.
   static const double _extinguisher = 6.0;
 
-  /// [wreck]'s fires put out, as the marshals do: the fuel's flame smothered
-  /// and water onto every piece, which holds it at boiling until it has
-  /// gone.
+  /// [wreck]'s fires put out, as the marshals do once the spilt fuel has
+  /// burnt: the fuel's flame smothered and water onto every piece, which
+  /// holds it at boiling until it has gone.
   void _douse(_Wreck wreck) {
     if (wreck.doused) return;
     wreck.doused = true;
@@ -1197,7 +1174,9 @@ final class TrackElements {
     _elements.update(step, eye: eye);
     for (final wreck in _wrecks) {
       wreck.age += step;
-      if (wreck.age > _burnsFor) _douse(wreck);
+      // The spilt fuel has burnt, or the water has put it out: the elements
+      // feed the burner no longer.
+      if (_elements.fires.fuelLeft(wreck.heap.body) == null) _douse(wreck);
       wreck.pieces.removeWhere((d) {
         final at = _elements.world.localPositionOf(d.body.native);
         // Over the edge of the embankment and out of the world this layer
@@ -1226,62 +1205,31 @@ final class TrackElements {
 
   // ------------------------------------------------------------- the sound
 
-  /// A crackle held to every fire, as loud as its heat.
-  final HeldVoices _fires = HeldVoices(ElementSounds.fire);
+  /// The elements heard: a crackle held to every fire, a splash where a car
+  /// or a piece of a wreck hits the water, and the wash of a car's wheels
+  /// for as long as it ploughs through it, as a race heard across a circuit.
+  final ElementSounds _sounds = ElementSounds(cues: trackCues);
 
-  /// The wash of each car's wheels, held while it ploughs through water.
-  final HeldVoices _washes = HeldVoices(ElementSounds.wash);
-
-  /// What this frame sounds like, played on [scene]: a crackle held to every
-  /// fire, a splash where a car or a piece of a wreck hits the water, and
-  /// the wash of a car's wheels for as long as it ploughs through it.
-  /// Called before the scene is updated for the frame.
+  /// What this frame sounds like, played on [scene]. Called before the
+  /// scene is updated for the frame.
   void hear(AudioScene scene, double dt) {
-    final hearing = _elements.hearing!;
-    _fires.hold(scene, <Held>[
-      for (final f in hearing.fires)
-        Held(key: f.key, at: f.at, gain: f.loudness, rate: f.rate),
-    ]);
-    for (final s in hearing.splashes) {
-      scene.play(ElementSounds.splash, s.at)
-        ..gain = s.loudness
-        ..rate = s.rate;
-    }
-    final washing = <Held>[];
-    for (var i = 0; i < _cars.length; i++) {
-      final car = _cars[i];
-      final wader = _waders[i];
-      final p = car.position;
-      final wet = _wet[i];
-      final speed = car.speed;
-      wader.hush = math.max(0.0, wader.hush - dt);
-      // Into the water at speed: a splash as loud as the car is fast.
-      if (wet && !wader.wet && speed > 4.0 && wader.hush <= 0.0) {
-        wader.hush = 0.4;
-        scene.play(ElementSounds.splash, p)
-          ..gain = (speed / 40.0).clamp(0.3, 1.0)
-          ..rate = 0.8 + 0.2 * _random.nextDouble();
-      }
-      wader.wet = wet;
-      if (wet && speed > 3.0) {
-        washing.add(
-          Held(
+    _sounds
+      ..play(scene, _elements.hearing!)
+      ..wade(scene, <Wader>[
+        for (var i = 0; i < _cars.length; i++)
+          Wader(
             key: i,
-            at: p,
-            gain: (speed / 35.0).clamp(0.2, 1.0),
-            rate: 0.9 + 0.3 * (speed / 60.0).clamp(0.0, 1.0),
+            at: _cars[i].position,
+            wet: _wet[i],
+            speed: _cars[i].speed,
           ),
-        );
-      }
-    }
-    _washes.hold(scene, washing);
+      ], dt);
   }
 
   /// Everything let go: the sounds stopped, the particles no longer drawn,
   /// the world freed. The scene goes with the circuit.
   void dispose() {
-    _fires.silence();
-    _washes.silence();
+    _sounds.silence();
     for (final drawn in _drawn) {
       drawn.cancel();
     }

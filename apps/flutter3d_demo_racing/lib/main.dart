@@ -93,15 +93,18 @@ Future<void> main() async {
       unread.add(reported);
     },
   ).read();
-  runApp(_RacingApp(config: config, configIssue: unread.lastOrNull?.message));
+  runApp(RacingApp(config: config, configIssue: unread.lastOrNull?.message));
 }
 
 /// How this build is played — fingers or keys, a pointer that can be taken
 /// — asked of the platform once, for the whole game.
 final Playing _playing = Playing.ofPlatform();
 
-class _RacingApp extends StatelessWidget {
-  const _RacingApp({this.config, this.configIssue});
+/// The application: one screen, a season of circuits.
+class RacingApp extends StatelessWidget {
+  /// The season, with the player's [config] and why it could not be read,
+  /// drawn with [device] when one is given.
+  const RacingApp({super.key, this.config, this.configIssue, this.device});
 
   /// What the player changed, read before the first frame; defaults when
   /// null.
@@ -109,6 +112,10 @@ class _RacingApp extends StatelessWidget {
 
   /// Why [config] could not be read, if it could not.
   final String? configIssue;
+
+  /// A device the view borrows instead of opening the platform's own: the
+  /// software one, in a test.
+  final GraphicsDevice? device;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -119,31 +126,36 @@ class _RacingApp extends StatelessWidget {
       DefaultMaterialLocalizations.delegate,
       DefaultWidgetsLocalizations.delegate,
     ],
-    home: _RaceScreen(config: config, configIssue: configIssue),
+    home: _RaceScreen(config: config, configIssue: configIssue, device: device),
   );
 }
 
 class _RaceScreen extends StatefulWidget {
-  const _RaceScreen({this.config, this.configIssue});
+  const _RaceScreen({this.config, this.configIssue, this.device});
 
-  /// See [_RacingApp.config].
+  /// See [RacingApp.config].
   final GameSettings? config;
 
-  /// See [_RacingApp.configIssue].
+  /// See [RacingApp.configIssue].
   final String? configIssue;
+
+  /// See [RacingApp.device].
+  final GraphicsDevice? device;
 
   @override
   State<_RaceScreen> createState() => _RaceScreenState();
 }
 
-class _RaceScreenState extends State<_RaceScreen>
-    with SingleTickerProviderStateMixin {
-  Renderer? _renderer;
+class _RaceScreenState extends State<_RaceScreen> {
+  /// The engine the view made once the device was open: its device, which
+  /// every circuit of the season is built on, its renderer and its loop.
+  Flutter3dEngine? _engine;
+
+  Renderer? get _renderer => _engine?.renderer;
 
   /// Kept because a season has a second circuit to build, and building it means
   /// uploading meshes to the device the first one was built on.
-  GraphicsDevice? _device;
-  Ticker? _ticker;
+  GraphicsDevice? get _device => _engine?.device;
 
   /// The grid the next circuit starts on — null for the first one of a
   /// season, and for one started over, both of which start level. Computed
@@ -207,14 +219,10 @@ class _RaceScreenState extends State<_RaceScreen>
   /// `CameraView` clears to a very dark blue by default, which is right for a
   /// dungeon and wrong for anywhere outdoors. Kept in step with the sky's own
   /// horizon by [_skyColour], though it is authored in sRGB and the sky is not
-  /// — see [_skySettings].
-  late final CameraView _view = CameraView(
-    camera: _camera,
-    // Daylight from the first frame. This is `late` and so is worked out when
-    // the first frame is built, which is before any circuit has loaded — and a
-    // window that opens black and turns blue a second later reads as a fault.
-    clearColor: _skyColour(),
-  );
+  /// — see [_skySettings]. Set on the engine's view from the moment it is
+  /// made, before any circuit has loaded — a window that opens black and
+  /// turns blue a second later reads as a fault.
+  CameraView? get _view => _engine?.view;
 
   /// The air the circuit is raced under: the Earth's, as the engine's
   /// physical sky has it.
@@ -717,7 +725,9 @@ class _RaceScreenState extends State<_RaceScreen>
   /// holds, and puts the race's events on the loop's bus.
   final RacingPlugin _racing = RacingPlugin();
 
-  /// The engine's loop, which owns the frame.
+  /// The engine's loop, which owns the frame: the view's, with this game's
+  /// plugins installed by it ([PluginSettings]) and its systems by
+  /// [_installLoop].
   ///
   /// **This game drove the clock itself and got none of the loop's services**:
   /// no pause, no `beginStep`/`endStep` around a step — so `InputState.pressed`
@@ -739,14 +749,15 @@ class _RaceScreenState extends State<_RaceScreen>
   /// `_onTick` ran it: the clocks and the particles in `animate`; in `camera`
   /// the cars and the camera placed, then the water and the wrecks from that
   /// eye, then what the step said heard from the ears placed with it.
-  late final EngineLoop _loop = _buildLoop();
+  EngineLoop get _loop => _engine!.loop;
 
-  EngineLoop _buildLoop() {
-    final loop = EngineLoop(
-      input: _input,
-      plugins: <Flutter3dPlugin>[_racing, _cueSounds, _spoken],
-      registries: <PluginRegistry>[EntityKinds()],
-    );
+  /// The game's plugins: what the view's loop installs.
+  late final PluginSettings _plugins = PluginSettings(
+    plugins: <Flutter3dPlugin>[_racing, _cueSounds, _spoken],
+    registries: <PluginRegistry>[EntityKinds()],
+  );
+
+  void _installLoop(EngineLoop loop) {
     // The last ten seconds, kept as the loop's own captures.
     _rewind.attach(loop);
     // What the step said, read once at its end: see [_stepEnded].
@@ -781,7 +792,6 @@ class _RaceScreenState extends State<_RaceScreen>
         },
         settings: const SystemSettings(after: <String>['racing_app.elements']),
       );
-    return loop;
   }
 
   /// Whether the machine is keeping up, and what it cost when it was not.
@@ -812,9 +822,6 @@ class _RaceScreenState extends State<_RaceScreen>
   /// that will not start. `autofocus` only covers the first frame.
   final FocusNode _keyboard = FocusNode(debugLabel: 'drive');
   final List<CarVoice> _voices = <CarVoice>[];
-
-  /// How long since the last frame, and how long since the first.
-  final FrameClock _frames = FrameClock();
 
   /// What a frame costs, printed when `FLUTTER3D_TIMINGS` asks. This is the
   /// game the player's probe is measured in — see `kPlayerProbe`.
@@ -848,7 +855,6 @@ class _RaceScreenState extends State<_RaceScreen>
       apply: _applyConfig,
     );
     _demos = DemoFile(appName: 'racing', onIssue: printIssue);
-    unawaited(_open());
   }
 
   @override
@@ -870,7 +876,6 @@ class _RaceScreenState extends State<_RaceScreen>
     // old one listening.
     unawaited(_devices.close());
     _keyboard.dispose();
-    _ticker?.dispose();
     _timings.stop();
     for (final voice in _voices) {
       voice.stop();
@@ -901,41 +906,31 @@ class _RaceScreenState extends State<_RaceScreen>
         _system.cameraMotion;
   }
 
-  Future<void> _open() async {
-    final GraphicsDevice device;
-    try {
-      device = await openDevice(width: kRenderWidth, height: kRenderHeight);
-    } catch (error) {
-      if (mounted) _raceCubit.failed(error);
-      return;
-    }
-    if (!mounted) return;
-    _device = device;
+  /// The device is open and the engine made: the game's systems go into its
+  /// loop, its particles into its frame, and the first circuit is read.
+  ///
+  /// Drawing starts at once — see [_scene] — and there is nothing to step
+  /// until the circuit is read, so the loop is held paused until it is
+  /// ([_beforeFrame]).
+  void _created(Flutter3dEngine engine) {
+    _engine = engine;
+    final device = engine.device;
+    engine.view.clearColor = _skyColour();
     _vision = ColorVisionLook(device);
-
-    setState(() {
-      try {
-        _renderer = Renderer.create(device: device);
-      } catch (error) {
-        _raceCubit.failed(error);
-      }
+    _installLoop(engine.loop);
+    engine.renderer.renderSteps.addContributor(ParticleContributor(_particles));
+    // Redrawn once this call is over rather than inside it: the view calls
+    // this while it may be building.
+    scheduleMicrotask(() {
+      if (mounted) setState(() {});
     });
-    if (_renderer == null) return;
-
-    _renderer?.renderSteps.addContributor(ParticleContributor(_particles));
-    if (!mounted) return;
-
-    // The ticker before the circuit, not after. Drawing has to start at once —
-    // see [_scene] — and there is nothing to step until the circuit is read, so
-    // the loop simply returns early until it is.
-    _ticker = createTicker(_onTick)..start();
     _timings.start();
     // `rp-02`: harmless where the VM service is off — `registerExtension`
     // just adds an entry nothing ever asks for.
     registerTimelineExtensions(_timeline, bugReport: _remoteBugReport);
     // `P12`: the frame this game draws, pass by pass and draw by draw.
     registerRenderExtensions(() => _renderer);
-    await _loadCircuit(device);
+    unawaited(_loadCircuit(device));
   }
 
   /// Opens the sound device, or leaves the game silent.
@@ -953,7 +948,7 @@ class _RaceScreenState extends State<_RaceScreen>
     try {
       speakers = await openSpeakers(
         // The game's own sounds and the water's and the fires'.
-        bank: SoundBank(<SoundDef>[...Sounds.all, ...ElementSounds.all]),
+        bank: SoundBank(<SoundDef>[...Sounds.all, ...trackCues.all]),
         mixer: _audio.mixer,
         maxVoices: 32,
       );
@@ -1094,19 +1089,19 @@ class _RaceScreenState extends State<_RaceScreen>
       for (var i = 0; i < _cars.length; i++) {
         final SceneNode node;
         if (asset == null) {
-          node = carBox(device, Looks.rival(i), name: 'car-$i');
+          node = carBox(device, RaceLooks.rival(i), name: 'car-$i');
           scene.add(node);
           _carLift.add(liftFor(_cars[i]));
         } else {
-          // Every car asks for copies, because [Looks.paint] writes a colour
-          // into them and shared materials would paint the whole field
-          // whatever colour the last car happened to wear.
+          // Every car asks for copies, because [RaceLooks.paint] writes a
+          // colour into them and shared materials would paint the whole
+          // field whatever colour the last car happened to wear.
           final instance = asset.instantiate(
             scene,
             name: i == 0 ? 'player' : 'rival-$i',
             shareMaterials: false,
           );
-          Looks.paint(instance.meshes, Looks.carPaint(i));
+          RaceLooks.paint(instance.meshes, RaceLooks.carPaint(i));
           // `instantiate` has already put it in the scene.
           node = instance.root;
           // Put the model's lowest point on the road: the sphere's centre is a
@@ -1201,6 +1196,7 @@ class _RaceScreenState extends State<_RaceScreen>
       setState(() {
         _sky = document.sky;
         _scene = scene;
+        _engine?.scene = scene;
         _track = track;
         _race = staged.race;
         _outline = trackOutline(track);
@@ -1329,6 +1325,7 @@ class _RaceScreenState extends State<_RaceScreen>
       // through the load or Flutter GPU never learns its own pixel format —
       // see [_scene].
       _scene = Scene()..add(_stage);
+      _engine?.scene = _scene;
       _race = null;
       _simulation = null;
       _racing.simulation = null;
@@ -1366,20 +1363,20 @@ class _RaceScreenState extends State<_RaceScreen>
     }
   }
 
-  void _onTick(Duration _) {
-    // The ticker's argument is the frame's scheduled time, not the present;
-    // `FrameClock` says why the wall is measured instead.
-    final dt = _frames.nextFrameSeconds();
-
-    // Before the loop advances, so a step and the intent it is stepping with
-    // belong to the same frame — see [PadInput].
-    _pad.update(dt);
+  /// Before the view's loop steps: the pad read, so a step and the intent it
+  /// is stepping with belong to the same frame — see [PadInput] — and
+  /// whether the race is held this frame. Held until a circuit is read.
+  void _beforeFrame(EngineFrame frame) {
+    _pad.update(frame.seconds);
     _padRebinding();
 
     final race = _race;
-    if (_simulation == null || race == null) return;
+    if (_simulation == null || race == null) {
+      frame.engine.loop.isPaused = true;
+      return;
+    }
 
-    _loop.isPaused = shouldPause(
+    frame.engine.loop.isPaused = shouldPause(
       ready: _simulation != null,
       // The title card counts as a menu, and for the same reason `shouldPause`
       // gives that clause: it is a screen over the game and the clearest
@@ -1396,16 +1393,23 @@ class _RaceScreenState extends State<_RaceScreen>
       padConnected: _pad.isConnected,
       photoMode: _photo.isActive,
     );
-    // The steps, then the frame's phases: see [_loop].
-    _loop.frame(dt);
-    _pace.note(
-      dropped: _loop.lostSteps,
-      dt: dt,
-      stepSeconds: _loop.stepSeconds,
-    );
+  }
+
+  /// After the view's loop has stepped — the steps, then the frame's phases:
+  /// see [_loop] — what it cost, and the screen built again for the HUD and
+  /// the sky.
+  void _afterFrame(EngineFrame frame) {
+    if (_race != null) {
+      final loop = frame.engine.loop;
+      _pace.note(
+        dropped: loop.lostSteps,
+        dt: frame.seconds,
+        stepSeconds: loop.stepSeconds,
+      );
+    }
     // Not while a photo is drawn: a rebuild draws a frame on the renderer the
     // tiles are drawn on — see `capturePhoto`.
-    if (!_photo.isBusy) setState(() {});
+    if (mounted && !_photo.isBusy) setState(() {});
   }
 
   /// The screen's own clocks: the celebration, the refusal, the respawn
@@ -1476,7 +1480,7 @@ class _RaceScreenState extends State<_RaceScreen>
       height: (size.height * scale).round(),
       settings: _raceSettings(),
       filter: _photo.filter,
-      clearColor: _view.clearColor,
+      clearColor: _view?.clearColor,
       shelf: defaultPhotoShelf('racing'),
       name: 'racing-${DateTime.now().millisecondsSinceEpoch}.png',
     );
@@ -1714,7 +1718,7 @@ class _RaceScreenState extends State<_RaceScreen>
         ..setFrom(chase.target)
         ..sub(chase.eye);
     }
-    _view.clearColor = _skyColour();
+    _view?.clearColor = _skyColour();
 
     // `ls-x-02`'s own HUD panel — read and redrawn only when it exists
     // (flat mode never builds one) and only once a race is actually up to
@@ -1804,19 +1808,89 @@ class _RaceScreenState extends State<_RaceScreen>
     },
   );
 
-  /// Everything [build] used to return directly, once there is neither a
-  /// cubit failure to show instead nor — see the check below — a renderer to
-  /// draw this through yet.
-  Widget _screen() {
-    final renderer = _renderer;
-    if (renderer == null) {
-      return const Scaffold(
-        backgroundColor: Colors.black,
-        body: Center(child: CircularProgressIndicator()),
+  /// The view the race is drawn through: one engine either way, drawing
+  /// [_camera] on the flat screen or, under `?stereo=1`, the [_rig]'s two
+  /// eyes side by side, their frusta fitted to the size it is laid out at.
+  Widget _view3d() {
+    Flutter3dView view({
+      required CameraNode camera,
+      required ViewSettings look,
+    }) => Flutter3dView(
+      scene: _scene,
+      camera: camera,
+      device: DeviceSettings(
+        device: widget.device,
+        // A browser holds the frame to 960×540 for its fill rate; see
+        // [kRenderWidth].
+        canvasSize: fixedResolution
+            ? const CanvasSize.fixed(kRenderWidth, kRenderHeight)
+            : const CanvasSize.layout(),
+      ),
+      view: look,
+      // A race is recorded and replayed from its tape; the origin stays
+      // where the circuit puts it.
+      loop: LoopSettings(input: _input, originShift: null),
+      plugins: _plugins,
+      onCreated: _created,
+      onBeforeFrame: _beforeFrame,
+      onFrame: _afterFrame,
+    );
+
+    // Held still while a photo's tiles are drawn on the same renderer.
+    final frames = _photo.isBusy
+        ? FrameDemand.onRequest
+        : FrameDemand.continuous;
+    // Until the device is open; a device that will not open is the engine's
+    // own screen, which carries the shader-bundle sentence.
+    const waiting = ColoredBox(
+      color: Colors.black,
+      child: Center(child: CircularProgressIndicator()),
+    );
+    Widget failed(BuildContext context, Flutter3dViewFailure failure) =>
+        RendererFailure(error: failure.error);
+    if (_rig case final stereo.StereoRig rig) {
+      return LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints box) {
+          final dpr = MediaQuery.devicePixelRatioOf(context);
+          // The same speed-pumped field of view the flat camera reads
+          // through `.projection` — `chase`'s own doc comment gives the
+          // reason it changes at all, and nothing about drawing it twice
+          // needs that reason to be any different. Whether that reads well
+          // through a headset is unmeasured, the same "unverified against
+          // glass" line `LessonStereoView`'s own doc comment draws for its
+          // lens numbers.
+          rig.fitToViewport(
+            width: (box.maxWidth * dpr).round().clamp(2, 8192),
+            height: (box.maxHeight * dpr).round().clamp(1, 8192),
+            fieldOfView: _chase?.fieldOfView ?? _lens.fieldOfView,
+          );
+          return view(
+            camera: rig.camera(stereo.Eye.left),
+            look: ViewSettings(
+              views: rig.views,
+              settings: _raceSettings().forStereo(),
+              frames: frames,
+              placeholder: waiting,
+              errorBuilder: failed,
+            ),
+          );
+        },
       );
     }
-    final scene = _scene;
+    return view(
+      camera: _camera,
+      look: ViewSettings(
+        settings: _shownSettings(),
+        frames: frames,
+        placeholder: waiting,
+        errorBuilder: failed,
+      ),
+    );
+  }
 
+  /// Everything [build] used to return directly, once there is no cubit
+  /// failure to show instead.
+  Widget _screen() {
     return Scaffold(
       backgroundColor: Colors.black,
       body: Focus(
@@ -1884,31 +1958,7 @@ class _RaceScreenState extends State<_RaceScreen>
         child: Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            if (_rig case final stereo.StereoRig rig)
-              stereo.StereoSurface(
-                renderer: renderer,
-                scene: scene,
-                rig: rig,
-                // The same speed-pumped field of view the flat camera reads
-                // through `.projection` — `chase`'s own doc comment gives the
-                // reason it changes at all, and nothing about drawing it
-                // twice needs that reason to be any different. Whether that
-                // reads well through a headset is unmeasured, the same
-                // "unverified against glass" line `LessonStereoView`'s own
-                // doc comment already draws for its lens numbers.
-                fieldOfView: _chase?.fieldOfView ?? _lens.fieldOfView,
-                onBeforeDraw: () {},
-                settings: () => _raceSettings().forStereo(),
-              )
-            else
-              SceneSurface(
-                renderer: renderer,
-                scene: scene,
-                view: _view,
-                onBeforeDraw: () {},
-                settings: _shownSettings,
-                presentFrame: presentFrame,
-              ),
+            _view3d(),
             // A platform view takes the pointer events over it, so the click
             // that hands the keyboard back has to be caught above the frame
             // rather than around it. Nothing else here wants the pointer.

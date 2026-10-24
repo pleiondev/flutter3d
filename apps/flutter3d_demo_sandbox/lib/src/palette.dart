@@ -22,11 +22,11 @@ typedef BlockKind = ({
 /// **The wander is what a field of one block needs from a distance.** Seen
 /// from a hill, a metre's picture is a few pixels and its mip levels average
 /// it to one flat colour, so a meadow of grass blocks is a green sheet. With
-/// [Surface.mottle] above nought the shade drifts lighter and darker, warmer
+/// [BlockShade.mottle] above nought the shade drifts lighter and darker, warmer
 /// and cooler, in patches several blocks across, the way a meadow dries in
 /// places and a beach is wetter in others: a share of the colour, nought for
 /// what people made and lay in rows.
-typedef Surface = ({
+typedef BlockShade = ({
   Vector4 color,
   double roughness,
   double metallic,
@@ -50,7 +50,7 @@ const int gold = Voxels.firstPlaced + 2;
 /// **Grass is three of them.** Its top is turf, its sides earth under a
 /// fringe of turf, and its underside plain earth — the dirt block's own, so
 /// a chunk draws the two in one.
-final Map<String, Surface> surfaces = <String, Surface>{
+final Map<String, BlockShade> surfaces = <String, BlockShade>{
   'stone': (
     color: Vector4(0.4, 0.39, 0.36, 1.0),
     roughness: 0.9,

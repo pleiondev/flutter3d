@@ -13,7 +13,7 @@ import 'package:flutter3d_elements/flutter3d_elements.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Portable, SinCos;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
-    show NativeMaterial;
+    show NativeShape;
 
 /// Where the bonfire stands: on the sand past the pond's east shore.
 const double fireX = 23.5, fireZ = 24.0;
@@ -23,6 +23,20 @@ const double fireGround = 0.5;
 
 /// A log's radius and half its length, m: 1.4 m long, 30 cm thick.
 const double _logRadius = 0.15, _logHalf = 0.7;
+
+/// One of the bonfire's logs as it meets others: a bar along x rounded by
+/// two thirds of its radius — round enough to look it, flat enough to lie on
+/// another across it, where two round ones meet at a point and roll apart.
+/// Seasoned wood, as heavy as the catalogue's wood is dense.
+Solid bonfireLog() {
+  const round = 2 * _logRadius / 3;
+  return Solid.of(
+    NativeShape.box(
+      Vector3(_logHalf - round, _logRadius - round, _logRadius - round),
+    ),
+    Materials.wood,
+  ).rounded(round);
+}
 
 /// The bonfire: its logs, lit and doused.
 final class Bonfire {
@@ -56,22 +70,8 @@ final class Bonfire {
         )..setRotation(_turn(Vector3(0.0, 0.0, 1.0), math.pi / 2));
         final node = SceneNode(name: 'log')..add(look);
         _elements.fireView.scene.add(node);
-        // As it meets others, a bar along x rounded by two thirds of its
-        // radius: round enough to look it, flat enough to lie on another
-        // across it, where two round ones meet at a point and roll apart.
-        // Seasoned wood, 450 kg/m³.
-        const round = 2 * _logRadius / 3;
-        final bar = Vector3(
-          _logHalf - round,
-          _logRadius - round,
-          _logRadius - round,
-        );
         final log = _elements.addBody(
-          Solid.box(
-            bar,
-            material: NativeMaterial.wood(),
-            density: 450.0,
-          ).rounded(round),
+          bonfireLog(),
           at: alongX
               ? Vector3(fireX, y, fireZ + side)
               : Vector3(fireX + side, y, fireZ),

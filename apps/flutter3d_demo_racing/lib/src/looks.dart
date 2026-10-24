@@ -22,7 +22,7 @@ const String kCarModel = 'assets_src/models/car.glb';
 /// drive. The tarmac is deliberately dark and rough: a bright road washes out
 /// under a sun bright enough to light a car, and every arcade racer's tarmac is
 /// darker than the real thing for the same reason.
-abstract final class Looks {
+abstract final class RaceLooks {
   /// The tarmac: dark grey and nearly matte, a fresh material on every read.
   static RenderMaterial get road => RenderMaterial(
     // Dark, but not as dark as the first attempt: at (0.085, 0.088, 0.095)
@@ -134,7 +134,7 @@ abstract final class Looks {
   /// than a car with a livery, and a ghost with solid tyres and a solid engine
   /// inside it would read as a car somebody could hit.
   ///
-  /// **Replaces the materials rather than editing them.** [Looks.ghost] is
+  /// **Replaces the materials rather than editing them.** [RaceLooks.ghost] is
   /// unlit, blended and writes no depth, and the model's own materials are
   /// textured, opaque and lit — turning one into the other means changing more
   /// than a colour. Replacing also drops the atlas, which is the point: a
@@ -173,14 +173,14 @@ List<SceneNode> addTrackTo(
   // they meet exactly at the kerb, so which is drawn first decides nothing —
   // but the road is the thing with markings on it later, and a road drawn last
   // is a road whose markings are not fighting anything for the depth buffer.
-  put('verge-left', buildVergeMesh(track, side: -1), Looks.verge);
-  put('verge-right', buildVergeMesh(track, side: 1), Looks.verge);
-  put('road', buildRoadMesh(track), Looks.road);
+  put('verge-left', buildVergeMesh(track, side: -1), RaceLooks.verge);
+  put('verge-right', buildVergeMesh(track, side: 1), RaceLooks.verge);
+  put('road', buildRoadMesh(track), RaceLooks.road);
 
   for (final side in <int>[-1, 1]) {
     final walls = buildBarrierMeshes(track, side: side);
     for (var i = 0; i < walls.length; i++) {
-      put('barrier-$side-$i', walls[i], Looks.barrier);
+      put('barrier-$side-$i', walls[i], RaceLooks.barrier);
     }
   }
 

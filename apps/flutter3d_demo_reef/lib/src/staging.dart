@@ -12,6 +12,7 @@ import 'package:flutter3d_effects/flutter3d_effects.dart';
 import 'package:flutter3d_elements/flutter3d_elements.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:flutter3d_game_kit/world.dart' show Horizon;
+import 'package:flutter3d_matter/flutter3d_matter.dart' show standardAtmosphere;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart'
     show
@@ -21,12 +22,14 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
         BodyPose,
         ButtonPair,
         DualAxisAction,
+        EngineLoop,
         GameAction,
         InputState,
         Snapshot;
 
 import 'diver.dart';
 import 'finds.dart';
+import 'gauge.dart';
 import 'looks.dart';
 import 'reef_life.dart';
 import 'terrain.dart';
@@ -614,12 +617,17 @@ final class ReefRun {
   /// [input] in `input`, the diver's fins and the core's world in `physics`, the elements — the sea's events read, its
   /// water drawn and heard — in `elements`, the bags, the finds and the air
   /// in `rules`, and the boat, the diver and the light through the surface
-  /// drawn once a frame, in `animate`.
+  /// drawn once a frame, in `animate`. The depth gauge is a probe on the
+  /// loop, published with every step ([installDepthGauge]).
   ///
   /// **A fixed step now, at the loop's world rate.** The dive was stepped
   /// with each frame's own time; it is stepped in sixtieths whatever the
   /// display.
-  void install(LoopRegistry loop) {
+  void install(EngineLoop loop) {
+    installDepthGauge(
+      loop,
+      () => pressureAt(world, diver.depthUnder(level)) * standardAtmosphere,
+    );
     loop
       ..addSystem('reef.controls', LoopPhase.input, (step) => _steer(step.dt))
       ..addSystem('reef.world', LoopPhase.physics, (step) => _move(step.dt))

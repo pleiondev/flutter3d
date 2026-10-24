@@ -22,7 +22,8 @@ CpuDevice _device() => CpuDevice(
   shaders: CpuShaderLibrary(builtinCpuShaders()),
 );
 
-/// One node wearing a material by that name, which is all [Looks.paint] reads.
+/// One node wearing a material by that name, which is all [RaceLooks.paint]
+/// reads.
 MeshNode _part(CpuDevice device, String name) =>
     carBox(device, RenderMaterial(name: name), name: name);
 
@@ -45,19 +46,19 @@ void main() {
       // lists have to be typed out identically to keep passing, which is the
       // duplication this is here to forbid.
       for (var i = 0; i < 6; i++) {
-        expect(Looks.rival(i).baseColor, equals(Looks.carPaint(i)));
+        expect(RaceLooks.rival(i).baseColor, equals(RaceLooks.carPaint(i)));
       }
     });
 
     test('and rivals do not share one', () {
       // Mutation: drop the `% palette.length` and return palette[0] — fails.
-      expect(Looks.carPaint(1), isNot(equals(Looks.carPaint(2))));
+      expect(RaceLooks.carPaint(1), isNot(equals(RaceLooks.carPaint(2))));
     });
 
     test('and a field larger than the palette still gets a colour', () {
       // Five colours, and nothing stops a later circuit lining up more than
       // five cars. Mutation: index the palette directly — throws.
-      expect(Looks.carPaint(7), equals(Looks.carPaint(2)));
+      expect(RaceLooks.carPaint(7), equals(RaceLooks.carPaint(2)));
     });
   });
 
@@ -65,27 +66,27 @@ void main() {
     test('the paint is found by the name the model gives it', () {
       // `tool/prepare_models.py` moves the body's paint onto a material called
       // `paint`; everything else keeps the kit's atlas, `colormap`.
-      expect(Looks.isBodywork('paint'), isTrue);
+      expect(RaceLooks.isBodywork('paint'), isTrue);
     });
 
     test('and the atlas the tyres, glass and stripes are drawn from is not', () {
       // Mutation: match every material — fails here first, which is the point:
       // a rival with red tyres and a red windscreen is the failure this guards.
-      expect(Looks.isBodywork('colormap'), isFalse);
+      expect(RaceLooks.isBodywork('colormap'), isFalse);
     });
 
     test('and a material with no name is not', () {
       // glTF does not require material names.
-      expect(Looks.isBodywork(null), isFalse);
+      expect(RaceLooks.isBodywork(null), isFalse);
     });
 
     test('so painting a car leaves everything but its panels alone', () {
       final device = _device();
       final chassis = _part(device, 'paint');
       final tyre = _part(device, 'colormap');
-      final color = Looks.carPaint(1);
+      final color = RaceLooks.carPaint(1);
 
-      Looks.paint(<MeshNode>[chassis, tyre], color);
+      RaceLooks.paint(<MeshNode>[chassis, tyre], color);
 
       expect(chassis.material.baseColor, equals(color));
       // White, because `baseColor` multiplies the atlas and one is the tint
@@ -99,10 +100,10 @@ void main() {
       // against white is indistinguishable from a set.
       final device = _device();
       final chassis = _part(device, 'paint');
-      final color = Looks.carPaint(3);
+      final color = RaceLooks.carPaint(3);
 
-      Looks.paint(<MeshNode>[chassis], color);
-      Looks.paint(<MeshNode>[chassis], color);
+      RaceLooks.paint(<MeshNode>[chassis], color);
+      RaceLooks.paint(<MeshNode>[chassis], color);
 
       expect(chassis.material.baseColor, equals(color));
     });
@@ -115,7 +116,7 @@ void main() {
       final chassis = _part(device, 'paint');
       final tyre = _part(device, 'colormap');
 
-      Looks.haunt(<MeshNode>[chassis, tyre]);
+      RaceLooks.haunt(<MeshNode>[chassis, tyre]);
 
       for (final part in <MeshNode>[chassis, tyre]) {
         expect(part.material.alphaMode, equals(MaterialAlphaMode.blend));
@@ -137,7 +138,7 @@ void main() {
         RenderMaterial(name: 'car_chassis.005', albedo: _anyTexture(device)),
       );
 
-      Looks.haunt(<MeshNode>[part]);
+      RaceLooks.haunt(<MeshNode>[part]);
 
       expect(part.material.albedo, isNull);
     });
@@ -150,7 +151,7 @@ void main() {
       final mine = _part(device, 'paint');
       final theirs = _part(device, 'paint');
 
-      Looks.paint(<MeshNode>[mine], Looks.carPaint(1));
+      RaceLooks.paint(<MeshNode>[mine], RaceLooks.carPaint(1));
 
       expect(theirs.material.baseColor, equals(LinearColor.white));
     });

@@ -1,0 +1,91 @@
+/// The season as a player opens it: the application in its
+/// `Flutter3dView`, drawn through the software backend, the first circuit
+/// built on the view's device and raced through the view's loop.
+///
+///     flutter test test/view_test.dart
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter3d_app/flutter3d_app.dart' show Flutter3dView;
+import 'package:flutter3d_app/software.dart' show materialLanguageCompiler;
+import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_demo_racing/main.dart';
+import 'package:flutter3d_demo_racing/src/hud.dart' show RaceHud;
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  setUp(() {
+    // A `flutter test` calls itself Android, so the pad's and the mouse
+    // capture's channels look present; they are answered with silence.
+    for (final channel in <String>[
+      'dev.flutter3d/gamepad/events',
+      'dev.flutter3d/flutter3d_pointer_lock/events',
+    ]) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            MethodChannel(channel),
+            (MethodCall call) async => null,
+          );
+    }
+  });
+
+  testWidgets('the season opens in a Flutter3dView and its race runs', (
+    WidgetTester tester,
+  ) async {
+    // Few pixels, since every pump draws a frame in software, over a window
+    // as large as a desktop's for the HUD.
+    tester.view.physicalSize = const Size(96, 54);
+    tester.view.devicePixelRatio = 0.12;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      RacingApp(
+        device: CpuDevice(
+          width: 96,
+          height: 54,
+          shaders: CpuShaderLibrary(builtinCpuShaders()),
+          // The water's own stage, from its material source.
+          materialCompiler: materialLanguageCompiler,
+        ),
+      ),
+    );
+    // Mutation: draw through a `SceneSurface` of the screen's own — no
+    // engine is made, and the view is not found.
+    expect(find.byType(Flutter3dView), findsOneWidget);
+
+    Future<void> realTime(bool Function() until) async {
+      for (var round = 0; round < 300 && !until(); round++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    // Any key takes the title card down; the circuit is read meanwhile, on
+    // the machine's clock, onto the view's device.
+    await realTime(
+      () => find.textContaining('start the season').evaluate().isNotEmpty,
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await realTime(() => find.byType(RaceHud).evaluate().isNotEmpty);
+    // Mutation: build the circuit on a device of the screen's own — the
+    // view's engine never gets a race, and the HUD never shows.
+    expect(find.byType(RaceHud), findsOneWidget);
+
+    // The lights count down through the view's loop: the HUD is read again
+    // as it steps.
+    final first = tester.widget<RaceHud>(find.byType(RaceHud)).readout;
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final later = tester.widget<RaceHud>(find.byType(RaceHud)).readout;
+    expect((
+      later.countdown,
+      later.lapTime,
+    ), isNot((first.countdown, first.lapTime)));
+
+    await tester.pumpWidget(const SizedBox());
+  });
+}

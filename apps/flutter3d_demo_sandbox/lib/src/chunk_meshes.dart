@@ -136,7 +136,7 @@ Map<String, MeshData> shadeChunk(VoxelWorld blocks, ChunkKey chunk) {
 }
 
 /// The tint at [corner] of a surface whose colour wanders by [amount]
-/// (`Surface.mottle`): lighter or darker by up to that share, and warmer or
+/// (`BlockShade.mottle`): lighter or darker by up to that share, and warmer or
 /// cooler by half of it, each drifting over patches some seven blocks
 /// across.
 ///
@@ -189,7 +189,7 @@ List<double> _shade(
   int x,
   int y,
   int z,
-  Facing facing,
+  BlockFacing facing,
   int turns,
 ) {
   final (right, down) = pictureAxes(facing, turns: turns);
