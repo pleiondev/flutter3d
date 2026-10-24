@@ -54,10 +54,13 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:flutter/gestures.dart'
     show
         PointerDeviceKind,
+        PointerDownEvent,
+        PointerExitEvent,
+        PointerHoverEvent,
         PointerScrollEvent,
         PointerSignalEvent,
         kPrimaryButton;
@@ -74,6 +77,7 @@ import '../view/frame_info.dart';
 import '../view/view_settings.dart';
 import '../xr/xr_driver.dart' show XrSettings;
 
+part 'orbit_controller.dart';
 part 'scene_widgets_bindings.dart';
 part 'scene_widgets_features.dart';
 part 'scene_widgets_input.dart';
@@ -97,7 +101,15 @@ abstract interface class _SceneHost {
 
   /// The meshes a tap reaches, and what each does with the hit: a
   /// [Mesh3D.onTap], a [Model3D.onTap] for each of its parts.
-  Map<MeshNode, void Function(Tap3D tap)> get tappable;
+  Map<MeshNode, _Answer<Tap3D>> get tappable;
+
+  /// The meshes a hovering pointer reaches: [Mesh3D.onHover],
+  /// [Model3D.onHover].
+  Map<MeshNode, _Answer<Hover3D>> get hoverable;
+
+  /// The meshes a long press reaches: [Mesh3D.onLongPress],
+  /// [Model3D.onLongPress].
+  Map<MeshNode, _Answer<Tap3D>> get longPressable;
 
   /// The [OrbitCamera3D]s built, in order; the last is the one gestures
   /// turn.
@@ -123,7 +135,13 @@ abstract interface class _SceneHost {
   /// under a [Scene3D]; null under a mount, whose game draws when it likes.
   Flutter3dEngine? get engine;
 
-  /// Told when [tappable] or [orbits] gained their first entry or lost
+  /// The size the scene is drawn at, in logical pixels, once it is laid
+  /// out: the [Scene3D]'s own box. Null before that and under a mount,
+  /// which is drawn nowhere a widget can see.
+  Size? get viewSize;
+
+  /// Told when [tappable], [hoverable], [longPressable] or [orbits] gained
+  /// their first entry or lost
   /// their last: a [Scene3D] listens for gestures only while something
   /// answers them, so a scene with none never takes a drag from a list it
   /// sits in.
@@ -214,11 +232,17 @@ final class Scene3D extends StatefulWidget {
     this.onListenerMoved,
     this.time,
     this.xr,
+    this.gestures = const Scene3DGestures(),
   });
 
   /// The scene's contents: [Node3D], [Mesh3D], [Model3D], [Light3D] and
   /// [Camera3D], nested as the graph is.
   final List<Widget> children;
+
+  /// What the scene does with a drag beyond turning the [OrbitCamera3D]:
+  /// [Scene3DGestures.claimDrag] lets something under the finger take it
+  /// first. The default changes nothing.
+  final Scene3DGestures gestures;
 
   /// The colour behind everything, in linear light; the view's default if
   /// null.
@@ -359,6 +383,12 @@ class _Scene3DState extends State<Scene3D>
 
   @override
   Flutter3dEngine? get engine => _controller?.engine;
+
+  @override
+  Size? get viewSize => switch (mounted ? context.findRenderObject() : null) {
+    final RenderBox box when box.hasSize => box.size,
+    _ => null,
+  };
 
   /// A fraction, nought to one: the loop's own when the simulation runs
   /// in it, one otherwise.
@@ -702,6 +732,8 @@ final class Mesh3D extends Spatial3D {
     this.drawOrder = 0,
     this.name,
     this.onTap,
+    this.onHover,
+    this.onLongPress,
   }) : assert(
          shape != null || geometry != null,
          'a Mesh3D draws a shape or a geometry',
@@ -735,6 +767,16 @@ final class Mesh3D extends Spatial3D {
   /// does not listen still hides one behind that does. Null listens for
   /// nothing, and a scene where nothing listens takes no tap at all.
   final void Function(Tap3D tap)? onTap;
+
+  /// Told as a mouse or a stylus comes onto this mesh, moves over it and
+  /// leaves it ([Hover3D]); the nearest surface under the pointer answers,
+  /// as a tap's does. A hover never reaches [onTap]. Null listens for
+  /// nothing, and a scene where nothing listens tracks no hover.
+  final void Function(Hover3D hover)? onHover;
+
+  /// Called when a press held on the [Scene3D] lands on this mesh first,
+  /// with the same [Tap3D] a tap is handed; the press is not also a tap.
+  final void Function(Tap3D press)? onLongPress;
 
   @override
   State<Mesh3D> createState() => _Mesh3DState();
@@ -814,7 +856,7 @@ class _Mesh3DState extends _SpatialState<Mesh3D, MeshNode> {
     if (_node case final node?) {
       _reflector?.surfaces.remove(node);
       if (_scope case final scope?) {
-        _answerTaps(scope.host, <MeshNode>[node], null);
+        _answerPointer(scope.host, this, <MeshNode>[node]);
       }
     }
     // ignore: proper-super-calls, the node leaves the scene here before its mesh is given back.
@@ -848,9 +890,18 @@ class _Mesh3DState extends _SpatialState<Mesh3D, MeshNode> {
       ..castsShadow = widget.castsShadow
       ..drawOrder = widget.drawOrder;
     _joinMirror(node);
-    _answerTaps(scope.host, <MeshNode>[
-      node,
-    ], widget.onTap == null ? null : (Tap3D tap) => widget.onTap?.call(tap));
+    _answerPointer(
+      scope.host,
+      this,
+      <MeshNode>[node],
+      onTap: widget.onTap == null ? null : (tap) => widget.onTap?.call(tap),
+      onHover: widget.onHover == null
+          ? null
+          : (hover) => widget.onHover?.call(hover),
+      onLongPress: widget.onLongPress == null
+          ? null
+          : (press) => widget.onLongPress?.call(press),
+    );
   }
 }
 
@@ -1140,7 +1191,8 @@ final class _FrameHold {
 }
 
 /// A model loaded from where the build hook converted [source] — or from
-/// [load], when given — and instantiated into the scene.
+/// [load], or an [asset] already loaded, when given — and instantiated into
+/// the scene.
 ///
 /// [placeholder], a 3D widget, stands in until the model has loaded, and is
 /// taken out when it has; with none, nothing does. [animation] names the
@@ -1158,8 +1210,16 @@ final class _FrameHold {
 /// is another model: give it another key. The asset is the widget's, from
 /// [source] or from [load] alike, and is disposed when the widget goes, or as
 /// it arrives when the widget went while it loaded; a loader that hands out
-/// an asset something else keeps instantiates it itself, under a [Node3D].
-/// A widget gone while its [source] is read calls the read off.
+/// an asset something else keeps hands it in as [asset], which stays the
+/// caller's. A widget gone while its [source] is read calls the read off.
+///
+/// **A configurator's look, as values on every build**: [variant] dresses
+/// the model in one of the file's material variants, [parts] hides, tints
+/// or moves to another layer the parts it names, and [morphs] sets the
+/// morph targets it names. A rebuild with other values changes the instance
+/// in place; a part or a target no longer named goes back to how the file
+/// had it. [shareMaterials] false gives this instance materials of its own,
+/// so one lamp of a row glows on its own.
 ///
 /// **A model that will not load is a value in the tree**, as a Flutter
 /// `Image`'s is: [onError] is told, [errorBuilder] stands in where the
@@ -1167,8 +1227,9 @@ final class _FrameHold {
 /// `EngineLog` (Flutter's error handler under `SceneWidgets.mount`) rather
 /// than to the zone, and the placeholder goes.
 final class Model3D extends Spatial3D {
-  /// A model from [source] or [load], playing no clip at normal speed
-  /// unless said otherwise. Asserts that one of the two is given.
+  /// A model from [source], [load] or [asset], playing no clip at normal
+  /// speed, in its default look, unless said otherwise. Asserts that one of
+  /// the three is given.
   const Model3D({
     super.key,
     this.source,
@@ -1188,10 +1249,72 @@ final class Model3D extends Spatial3D {
     super.scale,
     super.visible,
     super.children,
+    this.asset,
+    this.variant,
+    this.parts = const <String, Part3D>{},
+    this.morphs = const <String, double>{},
+    this.shareMaterials = true,
+    this.onHover,
+    this.onLongPress,
   }) : assert(
-         source != null || load != null,
-         'a Model3D loads a source path or calls a loader',
+         source != null || load != null || asset != null,
+         'a Model3D loads a source path, calls a loader or is handed an asset',
        );
+
+  /// An asset already loaded on the scene's device, instantiated in place of
+  /// reading [source]: one a cache hands out to every card of a page, or
+  /// one the application loaded itself.
+  ///
+  /// **The caller's, not the widget's**: it is not disposed when the widget
+  /// goes, since other widgets may draw it; the instance this widget made of
+  /// it leaves the scene. Another asset object is another model: give the
+  /// widget another key.
+  final ModelAsset? asset;
+
+  /// The material variant to wear (`KHR_materials_variants`), as the file
+  /// names it; null wears the default look. Applied on every build where it
+  /// changed, and on the instance as it arrives. A name the model does not
+  /// have throws an [ArgumentError] listing the ones it has.
+  final String? variant;
+
+  /// What to change of the parts this names, by name: shown or hidden,
+  /// tinted, on which layers ([Part3D]).
+  ///
+  /// **A name is a node's or a mesh's, as the file names it.** A node's
+  /// entry reaches every mesh under it, so naming a group hides it whole; a
+  /// mesh's own entry wins over its node's. Applied on every build and on
+  /// the instance as it arrives; a part no longer named goes back to how the
+  /// file had it. Names the model does not have are ignored, so one map can
+  /// serve a family of models.
+  final Map<String, Part3D> parts;
+
+  /// Morph target weights by the target's name (`MorphState.setWeight`), on
+  /// every mesh that has a target of that name.
+  ///
+  /// Applied on every build, after each step of a playing clip (a clip
+  /// that drives weights would otherwise undo them), and on the instance as
+  /// it arrives; a target no longer named goes back to the file's weight.
+  /// Names no mesh has are ignored.
+  final Map<String, double> morphs;
+
+  /// Whether this instance wears the asset's materials, shared with every
+  /// other instance of it, or copies of its own (`instantiate`'s
+  /// `shareMaterials`).
+  ///
+  /// True by default, as `instantiate` has it. False is **one of many
+  /// glowing on its own**: a material changed through
+  /// `ModelInstance.materialNamed` changes this instance only. Read when
+  /// the model is instantiated; a change after that needs another key.
+  final bool shareMaterials;
+
+  /// Told as a mouse or a stylus comes onto the model, moves over it and
+  /// leaves it ([Hover3D]); moving from one part to another is a move, the
+  /// part in `hover.hit.node`. A hover never reaches [onTap].
+  final void Function(Hover3D hover)? onHover;
+
+  /// Called when a press held on the [Scene3D] lands on the model first,
+  /// with the part in `press.hit.node`, as [onTap] is.
+  final void Function(Tap3D press)? onLongPress;
 
   /// A path under `assets_src/`, read as `loadModelAsset` reads it.
   final String? source;
@@ -1275,6 +1398,47 @@ final class Model3DFailure {
   String toString() => 'Model3DFailure(${source ?? 'load'}: $error)';
 }
 
+/// What a [Model3D] changes of one of its parts ([Model3D.parts]): whether
+/// it is drawn, a tint over it, the layers it is on.
+///
+/// A value: two with the same fields are equal, so a map built fresh in
+/// `build` changes nothing it did not change.
+@immutable
+final class Part3D {
+  /// A part drawn as the file has it, unless said otherwise.
+  const Part3D({this.visible = true, this.tint, this.layerMask});
+
+  /// A part not drawn, nor hit by a tap.
+  const Part3D.hidden() : visible = false, tint = null, layerMask = null;
+
+  /// Whether the part, and what hangs below it, is drawn.
+  final bool visible;
+
+  /// A colour the part's base colour and opacity are scaled by for its
+  /// draw (`MeshNode.tint`), in linear light; null leaves the file's look.
+  /// It leaves the emissive colour alone: a part that should glow on its
+  /// own takes `Model3D.shareMaterials` false and its material's emissive.
+  final LinearColor? tint;
+
+  /// The layers the part's meshes are on (`SceneNode.layerMask`), met
+  /// against a view's mask; null leaves the file's, the default layer.
+  final int? layerMask;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Part3D &&
+      other.visible == visible &&
+      other.tint == tint &&
+      other.layerMask == layerMask;
+
+  @override
+  int get hashCode => Object.hash(visible, tint, layerMask);
+
+  @override
+  String toString() =>
+      'Part3D(visible: $visible, tint: $tint, layerMask: $layerMask)';
+}
+
 class _Model3DState extends _SpatialState<Model3D, SceneNode>
     implements _Animated {
   ModelInstance? _instance;
@@ -1286,10 +1450,11 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
     // when its file arrives — see [_loadInto].
     unawaited(_loadInto(scope, scope.host.scene.reserveTurn()));
     scope.host.animated.add(this);
-    return SceneNode(name: widget.source ?? 'model');
+    return SceneNode(name: widget.source ?? widget.asset?.name ?? 'model');
   }
 
-  /// The asset this widget loaded, disposed with it.
+  /// The asset this widget loaded, disposed with it; never a
+  /// [Model3D.asset], which is the caller's.
   ModelAsset? _asset;
 
   /// Loads the model and puts it in the scene once [turn] is ready — once
@@ -1303,7 +1468,9 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
   Future<void> _loadInto(_Scene3DScope scope, SceneTurn turn) async {
     _turns.add(turn);
     try {
+      final given = widget.asset;
       final asset = switch (widget.load) {
+        _ when given != null => given,
         final load? => await load(scope.device),
         null => await ModelAsset.fromDocument(
           await loadModelAsset(
@@ -1397,18 +1564,25 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
   final Set<SceneTurn> _turns = <SceneTurn>{};
 
   void _place(_Scene3DScope scope, ModelAsset asset) {
+    final owned = !identical(asset, widget.asset);
     if (!mounted) {
       // Arrived for a widget that went while it loaded: nothing will draw
-      // it, and nobody else holds it.
-      asset.dispose();
+      // it, and nobody else holds it — unless it was handed in.
+      if (owned) asset.dispose();
       return;
     }
-    _asset = asset;
-    final instance = asset.instantiate(scope.host.scene, parent: node);
+    if (owned) _asset = asset;
+    final instance = asset.instantiate(
+      scope.host.scene,
+      parent: node,
+      shareMaterials: widget.shareMaterials,
+    );
+    _look = _ModelLook(instance);
     setState(() => _instance = instance);
     _warn(scope, asset.warnings);
     _applyAnimation();
-    _applyTaps(scope.host);
+    _applyLook();
+    _applyPointer(scope.host);
     _followClip();
     // The model is in the scene: a view drawing on request shows it.
     scope.host.engine?.requestFrame();
@@ -1464,6 +1638,8 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
     if (player == null || !widget.playing || _playingClip == null) return;
     if (widget.respectReduceMotion && _reduceMotion(context)) return;
     player.advance(seconds);
+    // A clip that drives weights has just written over the named ones.
+    if (widget.morphs.isNotEmpty) _look?.morphs(widget.morphs);
     // A clip that does not loop stops at its end, and lets the view go.
     _followClip();
   }
@@ -1471,8 +1647,37 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
   @override
   void apply(SceneNode node, _Scene3DScope scope) {
     _applyAnimation();
-    _applyTaps(scope.host);
+    _applyLook();
+    _applyPointer(scope.host);
     _followClip();
+  }
+
+  /// What the file gave the instance, for a part or a target no longer
+  /// named to go back to; null until the model is in.
+  _ModelLook? _look;
+
+  /// [Model3D.variant], [Model3D.parts] and [Model3D.morphs] on the
+  /// instance, once it is in.
+  void _applyLook() {
+    final instance = _instance;
+    final look = _look;
+    if (instance == null || look == null) return;
+    final variant = widget.variant;
+    if (variant != look.askedVariant) {
+      look.askedVariant = variant;
+      if (!instance.selectVariant(variant)) {
+        // A name from a catalogue the model lacks: the default look, and a
+        // word where somebody will see it, rather than a scene that throws.
+        instance.selectVariant(null);
+        final has = instance.variants.isEmpty
+            ? 'none'
+            : instance.variants.join(', ');
+        _warn(_scope!, <String>['has no variant "$variant"; it has $has']);
+      }
+    }
+    look
+      ..parts(widget.parts)
+      ..morphs(widget.morphs);
   }
 
   @override
@@ -1482,14 +1687,23 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
     _followClip();
   }
 
-  /// Every part of the instance answers a tap while [Model3D.onTap] is set.
-  void _applyTaps(_SceneHost host) {
+  /// Every part of the instance answers a tap, a hover and a long press
+  /// while [Model3D.onTap], [Model3D.onHover] and [Model3D.onLongPress] are
+  /// set.
+  void _applyPointer(_SceneHost host) {
     final meshes = _instance?.meshes;
     if (meshes == null) return;
-    _answerTaps(
+    _answerPointer(
       host,
+      this,
       meshes,
-      widget.onTap == null ? null : (Tap3D tap) => widget.onTap?.call(tap),
+      onTap: widget.onTap == null ? null : (tap) => widget.onTap?.call(tap),
+      onHover: widget.onHover == null
+          ? null
+          : (hover) => widget.onHover?.call(hover),
+      onLongPress: widget.onLongPress == null
+          ? null
+          : (press) => widget.onLongPress?.call(press),
     );
   }
 
@@ -1499,7 +1713,7 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
     if (host != null) {
       host.animated.remove(this);
       if (_instance?.meshes case final meshes?) {
-        _answerTaps(host, meshes, null);
+        _answerPointer(host, this, meshes);
       }
     }
     _hold.release();
@@ -1536,4 +1750,102 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
       ...widget.children,
     ]),
   );
+}
+
+/// What the file gave one instance's parts and morph targets, kept so that
+/// a [Model3D.parts] or [Model3D.morphs] entry taken away puts back what it
+/// changed rather than leaving the last value it set.
+final class _ModelLook {
+  _ModelLook(this.instance)
+    : _tints = <LinearColor>[for (final m in instance.meshes) m.tint],
+      _layers = <int>[for (final m in instance.meshes) m.layerMask],
+      _meshShown = <bool>[for (final m in instance.meshes) m.isVisible],
+      _nodeShown = <bool>[for (final n in instance.nodes) n.isVisible],
+      _weights = <List<double>?>[
+        for (final m in instance.meshes)
+          if (m.morph case final morph?)
+            List<double>.of(morph.weights)
+          else
+            null,
+      ];
+
+  final ModelInstance instance;
+  final List<LinearColor> _tints;
+  final List<int> _layers;
+  final List<bool> _meshShown;
+  final List<bool> _nodeShown;
+  final List<List<double>?> _weights;
+
+  Map<String, Part3D> _parts = const <String, Part3D>{};
+  Map<String, double> _morphs = const <String, double>{};
+
+  /// The [Model3D.variant] last asked for, worn or refused, so a refused
+  /// name is reported once rather than on every build.
+  String? askedVariant;
+
+  /// [parts] on the instance, from the file's look; nothing when they are
+  /// the parts it has on already.
+  void parts(Map<String, Part3D> parts) {
+    if (mapEquals(parts, _parts)) return;
+    _parts = Map<String, Part3D>.of(parts);
+    final meshes = instance.meshes;
+    final nodes = instance.nodes;
+    for (final (i, mesh) in meshes.indexed) {
+      mesh
+        ..tint = _tints[i]
+        ..layerMask = _layers[i]
+        ..isVisible = _meshShown[i];
+    }
+    for (final (i, node) in nodes.indexed) {
+      if (!identical(node, instance.root)) node.isVisible = _nodeShown[i];
+    }
+    if (parts.isEmpty) return;
+    // A node named hides with everything under it; its tint and layers
+    // reach the meshes below through the walk up from each mesh.
+    for (final node in nodes) {
+      if (identical(node, instance.root)) continue;
+      if (parts[node.name] case final part?) node.isVisible = part.visible;
+    }
+    for (final (i, mesh) in meshes.indexed) {
+      final own = parts[mesh.name];
+      if (own != null) mesh.isVisible = own.visible;
+      final part = own ?? _nearest(mesh);
+      if (part == null) continue;
+      mesh
+        ..tint = part.tint ?? _tints[i]
+        ..layerMask = part.layerMask ?? _layers[i];
+    }
+  }
+
+  /// The entry of the nearest node above [mesh] that [_parts] names, up to
+  /// the instance's root.
+  Part3D? _nearest(MeshNode mesh) {
+    for (var at = mesh.parent; at != null; at = at.parent) {
+      if (identical(at, instance.root)) return null;
+      if (_parts[at.name] case final part?) return part;
+    }
+    return null;
+  }
+
+  /// [morphs] on every mesh with a target of each name; the targets of a
+  /// map that changed go back to the file's weights first.
+  void morphs(Map<String, double> morphs) {
+    if (!mapEquals(morphs, _morphs)) {
+      _morphs = Map<String, double>.of(morphs);
+      for (final (i, mesh) in instance.meshes.indexed) {
+        final weights = _weights[i];
+        final morph = mesh.morph;
+        if (weights == null || morph == null) continue;
+        morph.weights.setAll(0, weights);
+      }
+    }
+    if (morphs.isEmpty) return;
+    for (final mesh in instance.meshes) {
+      final morph = mesh.morph;
+      if (morph == null) continue;
+      for (final MapEntry(key: name, value: weight) in morphs.entries) {
+        morph.setWeight(name, weight);
+      }
+    }
+  }
 }

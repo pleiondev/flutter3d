@@ -28,6 +28,13 @@ part of 'scene_widgets.dart';
 /// second, the view draws and steps every refresh; a scroll of the wheel
 /// asks for one frame. Under `FrameDemand.continuous` this changes nothing.
 ///
+/// **Moved by the application through [controller]**: framed on a model,
+/// flown to a part, sent back to the start, turned on a turntable, held
+/// still against the hand ([OrbitCamera3DController]). The angles it may
+/// turn to are [minPitch], [maxPitch], [minYaw] and [maxYaw], applied on
+/// every build to the hand and the controller alike; with [pans] a
+/// two-finger drag slides the target across the view.
+///
 /// Only a [Scene3D] hands it gestures; under `SceneWidgets.mount` it is a
 /// camera at its starting place.
 final class OrbitCamera3D extends Spatial3D {
@@ -46,8 +53,40 @@ final class OrbitCamera3D extends Spatial3D {
     this.damping = 6.0,
     this.projection = const PerspectiveProjection(),
     this.holdsFrames = true,
+    this.controller,
+    this.minPitch,
+    this.maxPitch,
+    this.minYaw,
+    this.maxYaw,
+    this.pans = false,
     super.children,
   });
+
+  /// What the application moves the camera with, besides the hand; null
+  /// leaves it to the hand alone. Attached while this widget is built with
+  /// it, and let go when the widget goes or is given another.
+  final OrbitCamera3DController? controller;
+
+  /// The lowest the camera tilts, in radians; null is just short of
+  /// straight up from below. Nought or a little above keeps the underside
+  /// of a car, or the inside of a floor, out of view.
+  final double? minPitch;
+
+  /// The highest the camera tilts, in radians; null is just short of
+  /// straight down from above.
+  final double? maxPitch;
+
+  /// The least yaw the camera turns to, in radians; null for no limit.
+  /// With either yaw limit set the turn no longer wraps round.
+  final double? minYaw;
+
+  /// The greatest yaw the camera turns to, in radians; null for no limit.
+  final double? maxYaw;
+
+  /// Whether a drag of two fingers slides the target across the view as
+  /// well as the pinch moving the camera in. False by default: a product
+  /// viewer whose model must stay in the middle wants the pinch alone.
+  final bool pans;
 
   /// The point orbited, a place in the world; the world's origin if null.
   final Vector3? target;
@@ -101,6 +140,12 @@ final class OrbitCamera3D extends Spatial3D {
 
 /// What a [Scene3D] drives with its gestures.
 abstract interface class _Orbit {
+  /// Whether the hand moves it now: false while its controller says so.
+  bool get takesHand;
+
+  /// Whether a drag of two fingers slides its target ([OrbitCamera3D.pans]).
+  bool get pans;
+
   /// A drag or a pinch began on it.
   void grab();
 
@@ -118,6 +163,9 @@ abstract interface class _Orbit {
 
   /// The finger lifted moving at [velocity] logical pixels a second.
   void fling(Offset velocity);
+
+  /// A two-finger drag of [delta] logical pixels, sliding the target.
+  void panBy(Offset delta);
 }
 
 class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
@@ -127,6 +175,11 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
 
   /// What a fling still turns by, in logical pixels a second.
   Offset _spin = Offset.zero;
+
+  /// The floor a framing of something small lowered [_orbit]'s
+  /// `minDistance` to, kept across builds so the widget's own floor does
+  /// not push the camera back out; null until a framing needs one.
+  double? _framedFloor;
 
   @override
   CameraNode createNode(_Scene3DScope scope) {
@@ -169,12 +222,23 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
     null => WorldPosition.origin,
   };
 
+  /// The controller this orbit holds now.
+  OrbitCamera3DController? _controller;
+
   @override
   void apply(CameraNode node, _Scene3DScope scope) {
     node.projection = widget.projection;
+    final floor = switch (_framedFloor) {
+      final framed? => math.min(framed, widget.minDistance),
+      null => widget.minDistance,
+    };
     _orbit
-      ..minDistance = widget.minDistance
+      ..minDistance = floor
       ..maxDistance = widget.maxDistance
+      ..minPitch = widget.minPitch ?? -_poles
+      ..maxPitch = widget.maxPitch ?? _poles
+      ..minYaw = widget.minYaw
+      ..maxYaw = widget.maxYaw
       ..rotateSensitivity = widget.turnSpeed;
     // A target is a value: the same point in a new `Vector3` is no change,
     // and a turn of the person's is not undone by a rebuild.
@@ -184,15 +248,59 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
       _target = target?.clone();
       scope.host.scene.toScene(_world(target), _orbit.target);
     }
-    _orbit.distance = _orbit.distance.clamp(
-      widget.minDistance,
-      widget.maxDistance,
-    );
+    _orbit
+      ..distance = _orbit.distance.clamp(floor, widget.maxDistance)
+      ..pitch = _orbit.pitch.clamp(_orbit.minPitch, _orbit.maxPitch)
+      ..yaw = _orbit.yaw.clamp(
+        widget.minYaw ?? double.negativeInfinity,
+        widget.maxYaw ?? double.infinity,
+      );
     _orbit.apply();
+    if (!identical(_controller, widget.controller)) {
+      _controller?._detach(this);
+      _controller = widget.controller?.._attach(this);
+    }
     // A fling with no damping left would never stop, and a hold the widget
     // no longer wants is let go.
     if (widget.damping == null) _spin = Offset.zero;
+    _syncTurntable();
+  }
+
+  /// `OrbitController`'s own pitch limit, just short of the poles.
+  static const double _poles = math.pi / 2 - 0.01;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduce motion turned on or off: the turntable holds or turns again.
+    if (_node != null) _syncTurntable();
+  }
+
+  /// The controller's turntable handed to the orbit, held still while the
+  /// platform asks for less motion; then the frames held to match.
+  void _syncTurntable() {
+    final controller = _controller;
+    final turning =
+        mounted &&
+        controller != null &&
+        controller.autoRotate &&
+        !_reduceMotion(context);
+    // The orbit flips the sign at a yaw limit: kept, so a sweep under way
+    // is not sent back the other way by a rebuild.
+    final speed = controller?.autoRotateSpeed ?? 0.0;
+    _orbit.autoRotateSpeed = !turning
+        ? 0.0
+        : _orbit.autoRotateSpeed < 0.0
+        ? -speed
+        : speed;
     _followMotion();
+  }
+
+  /// Told by the controller that its turntable or its hold changed.
+  void _controllerChanged() {
+    if (!mounted) return;
+    _syncTurntable();
+    _moved();
   }
 
   /// Whether a drag or a pinch is on the orbit now.
@@ -201,11 +309,15 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
   /// The orbit's hold on the view while it is grabbed or spinning.
   final _FrameHold _hold = _FrameHold();
 
-  /// Holds the view while the orbit moves by the person's hand or by its
-  /// own fling, when [OrbitCamera3D.holdsFrames] says so; lets go otherwise.
+  /// Holds the view while the orbit moves by the person's hand, by its own
+  /// fling, by a move asked of the controller or on the turntable, when
+  /// [OrbitCamera3D.holdsFrames] says so; lets go otherwise.
   void _followMotion() => _hold.follow(
     _scope?.host.engine,
-    moving: mounted && widget.holdsFrames && (_grabbed || _spin != Offset.zero),
+    moving:
+        mounted &&
+        widget.holdsFrames &&
+        (_grabbed || _spin != Offset.zero || _orbit.isMoving),
   );
 
   /// The camera moved once: a frame shows it, under a view that draws on
@@ -213,8 +325,16 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
   void _moved() => _scope?.host.engine?.requestFrame();
 
   @override
+  bool get takesHand => _controller?.enabled ?? true;
+
+  @override
+  bool get pans => widget.pans;
+
+  @override
   void grab() {
     _grabbed = true;
+    // The person took the view: the turntable stops, and says so.
+    _controller?._grabbed();
     _followMotion();
   }
 
@@ -249,13 +369,98 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
   }
 
   @override
+  void panBy(Offset delta) {
+    _orbit.pan(
+      delta.dx,
+      delta.dy,
+      viewportHeight: _scope?.host.viewSize?.height ?? 600.0,
+    );
+    _moved();
+  }
+
+  /// [OrbitCamera3DController.frame]: the bounding sphere of [bounds]
+  /// filling the view from where the camera looks now.
+  void frame(
+    Aabb3 bounds, {
+    required double margin,
+    required Duration duration,
+  }) {
+    final center = (bounds.min + bounds.max)..scale(0.5);
+    final radius = math.max(
+      ((bounds.max - bounds.min)..scale(0.5)).length,
+      1e-4,
+    );
+    final fieldOfView = switch (widget.projection) {
+      final PerspectiveProjection p => p.fieldOfView,
+      _ => _orbit.framingFieldOfView,
+    };
+    // A model smaller than the floor would come out a speck: the floor
+    // drops to a tenth of it, as `OrbitController.frameBounds` drops it.
+    final floor = math.min(_orbit.minDistance, radius * 0.1);
+    _framedFloor = floor;
+    _orbit.minDistance = floor;
+    _travel(
+      target: center,
+      distance: radius / math.sin(fieldOfView * 0.5) * margin,
+      duration: duration,
+    );
+  }
+
+  /// [OrbitCamera3DController.flyTo], [target] a place in the world.
+  void flyTo({
+    required Vector3? target,
+    required double? distance,
+    required double? yaw,
+    required double? pitch,
+    required Duration duration,
+  }) => _travel(
+    target: target == null ? null : _inScene(target),
+    distance: distance,
+    yaw: yaw,
+    pitch: pitch,
+    duration: duration,
+  );
+
+  /// [OrbitCamera3DController.reset]: back to the widget's own start.
+  void reset(Duration duration) => _travel(
+    target: _inScene(widget.target ?? Vector3.zero()),
+    distance: widget.distance,
+    yaw: widget.yaw,
+    pitch: widget.pitch,
+    duration: duration,
+  );
+
+  /// One eased move, [target] in the scene's space, held drawn until it
+  /// lands.
+  void _travel({
+    Vector3? target,
+    double? distance,
+    double? yaw,
+    double? pitch,
+    required Duration duration,
+  }) {
+    _spin = Offset.zero;
+    _orbit.animateTo(
+      target: target,
+      distance: distance,
+      yaw: yaw,
+      pitch: pitch,
+      seconds: duration.inMicroseconds / Duration.microsecondsPerSecond,
+    );
+    _followMotion();
+    _moved();
+  }
+
+  @override
   void advance(double seconds) {
+    if (_orbit.isMoving) _orbit.update(seconds);
     final damping = widget.damping;
-    if (damping == null || _spin == Offset.zero) return;
-    _orbit.rotate(_spin.dx * seconds, _spin.dy * seconds);
-    _spin *= math.exp(-damping * seconds);
-    // Below a pixel a second the turn is no longer seen.
-    if (_spin.distanceSquared < 1.0) _spin = Offset.zero;
+    if (damping != null && _spin != Offset.zero) {
+      _orbit.rotate(_spin.dx * seconds, _spin.dy * seconds);
+      _spin *= math.exp(-damping * seconds);
+      // Below a pixel a second the turn is no longer seen.
+      if (_spin.distanceSquared < 1.0) _spin = Offset.zero;
+    }
     _followMotion();
   }
 
@@ -263,6 +468,7 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
   void dispose() {
     _hold.release();
     _shifts?.cancel();
+    _controller?._detach(this);
     final host = _scope?.host;
     if (host != null) {
       host.cameras.remove(_node);
@@ -313,46 +519,206 @@ final class Tap3D {
   String toString() => 'Tap3D($hit at $localPosition, $kind)';
 }
 
-/// Has [nodes] answer a tap with [handler], or no longer answer when it is
-/// null, telling [host] when the first starts listening or the last stops.
-void _answerTaps(
-  _SceneHost host,
-  Iterable<MeshNode> nodes,
-  void Function(Tap3D tap)? handler,
-) {
-  final before = host.tappable.isEmpty;
-  for (final node in nodes) {
-    if (handler == null) {
-      host.tappable.remove(node);
-    } else {
-      host.tappable[node] = handler;
-    }
-  }
-  if (before != host.tappable.isEmpty) host.gesturesChanged();
+/// A mouse or a stylus hovering over something in a [Scene3D] — what
+/// [Mesh3D.onHover] and [Model3D.onHover] are handed.
+///
+/// **Enter, move, exit, per widget.** The pointer coming onto a widget's
+/// surface is [Hover3DPhase.enter], each move over it after that
+/// [Hover3DPhase.move], and leaving it — for another widget, for empty
+/// space, or off the scene — [Hover3DPhase.exit]. A model is one widget:
+/// moving from one of its parts to another is a move, with the new part in
+/// [hit]. The nearest surface under the pointer answers, as a tap's does, so
+/// a mesh in front that does not listen hides one behind that does.
+///
+/// **Never a tap.** Hover reaches `onHover` alone, as rc.2's [Tap3D] says;
+/// a click is still `onTap`.
+final class Hover3D {
+  /// A hover in [phase] over [hit], at [localPosition], by [kind].
+  const Hover3D({
+    required this.phase,
+    required this.hit,
+    required this.localPosition,
+    required this.kind,
+  });
+
+  /// Which moment of the hover this is.
+  final Hover3DPhase phase;
+
+  /// What the ray through the pointer hit: on an exit, the last hit the
+  /// widget was handed, so the part it left is named.
+  final HitResult hit;
+
+  /// Where the pointer is, in the scene widget's own logical pixels.
+  final Offset localPosition;
+
+  /// What hovers: a mouse, a stylus, a trackpad.
+  final PointerDeviceKind kind;
+
+  @override
+  String toString() => 'Hover3D(${phase.name}, $hit at $localPosition)';
 }
 
-/// The gestures of a [Scene3D]: a tap cast into the scene, and drags,
-/// pinches and scrolls handed to the last [OrbitCamera3D]. Built around the
-/// view in every build, with no recognizer while nothing answers, so the
-/// view underneath is never made again.
+/// Which moment of a [Hover3D]: an open set of values, so a minor may add
+/// one without breaking a `switch` written against these.
+final class Hover3DPhase {
+  const Hover3DPhase._(this.name);
+
+  /// The pointer came onto the widget's surface.
+  static const Hover3DPhase enter = Hover3DPhase._('enter');
+
+  /// The pointer moved over the widget's surface.
+  static const Hover3DPhase move = Hover3DPhase._('move');
+
+  /// The pointer left the widget's surface.
+  static const Hover3DPhase exit = Hover3DPhase._('exit');
+
+  /// Every phase there is now.
+  static const List<Hover3DPhase> values = <Hover3DPhase>[enter, move, exit];
+
+  /// The phase's name, as [values] spell it.
+  final String name;
+
+  @override
+  String toString() => 'Hover3DPhase.$name';
+}
+
+/// What a [Scene3D] does with its gestures beyond the defaults — today,
+/// letting something in the scene take a drag before the orbit does.
+///
+/// **The default changes nothing**: every drag turns the [OrbitCamera3D]
+/// built last, as before.
+final class Scene3DGestures {
+  /// The defaults, with [claimDrag] when given.
+  const Scene3DGestures({this.claimDrag});
+
+  /// Asked as a drag or a pinch starts over something in the scene, with
+  /// what the ray through its first point hit, as a [Tap3D]; answers the
+  /// [Drag3D] that takes the drag, or null to leave it to the orbit.
+  ///
+  /// **A part dragged rather than the view turned**: a slider on a model, a
+  /// piece moved on a board, a door swung open. Not asked over empty space.
+  final Drag3D? Function(Tap3D start)? claimDrag;
+}
+
+/// A drag something in the scene took ([Scene3DGestures.claimDrag]): told
+/// each move and once at the end, and the orbit is not.
+final class Drag3D {
+  /// A drag told nothing unless given [onUpdate] or [onEnd].
+  const Drag3D({this.onUpdate, this.onEnd});
+
+  /// Told each time the pointer moves while the drag lasts.
+  final void Function(Drag3DUpdate update)? onUpdate;
+
+  /// Told once when the drag ends, the finger lifted or the gesture lost.
+  final VoidCallback? onEnd;
+}
+
+/// One move of a [Drag3D].
+final class Drag3DUpdate {
+  /// A move of [delta] to [localPosition].
+  const Drag3DUpdate({required this.localPosition, required this.delta});
+
+  /// Where the pointer is now, in the scene widget's own logical pixels.
+  final Offset localPosition;
+
+  /// How far it moved since the last update, in logical pixels.
+  final Offset delta;
+
+  @override
+  String toString() => 'Drag3DUpdate($localPosition, by $delta)';
+}
+
+/// Who answers a pointer on a mesh: [owner] is the widget's state, so the
+/// parts of one model are one hover, and [call] the handler.
+typedef _Answer<T> = ({Object owner, void Function(T event) call});
+
+/// Has [nodes] answer through [answers] with [handler] on behalf of
+/// [owner], or no longer answer when it is null, telling [host] when the
+/// first starts listening or the last stops.
+void _answer<T>(
+  _SceneHost host,
+  Map<MeshNode, _Answer<T>> answers,
+  Object owner,
+  Iterable<MeshNode> nodes,
+  void Function(T event)? handler,
+) {
+  final before = answers.isEmpty;
+  for (final node in nodes) {
+    if (handler == null) {
+      answers.remove(node);
+    } else {
+      answers[node] = (owner: owner, call: handler);
+    }
+  }
+  if (before != answers.isEmpty) host.gesturesChanged();
+}
+
+/// Has [nodes] answer a tap, a hover and a long press with [onTap],
+/// [onHover] and [onLongPress] on behalf of [owner]; a null handler stops
+/// that kind answering.
+void _answerPointer(
+  _SceneHost host,
+  Object owner,
+  Iterable<MeshNode> nodes, {
+  void Function(Tap3D tap)? onTap,
+  void Function(Hover3D hover)? onHover,
+  void Function(Tap3D press)? onLongPress,
+}) {
+  _answer<Tap3D>(host, host.tappable, owner, nodes, onTap);
+  _answer<Hover3D>(host, host.hoverable, owner, nodes, onHover);
+  _answer<Tap3D>(host, host.longPressable, owner, nodes, onLongPress);
+}
+
+/// The gestures of a [Scene3D]: a tap, a long press and a hover cast into
+/// the scene, and drags, pinches and scrolls handed to the last
+/// [OrbitCamera3D] unless [Scene3DGestures.claimDrag] takes them. Built
+/// around the view in every build, with no recognizer while nothing
+/// answers, so the view underneath is never made again.
 mixin _SceneGestures on State<Scene3D> implements _SceneHost {
   @override
-  final Map<MeshNode, void Function(Tap3D tap)> tappable =
-      <MeshNode, void Function(Tap3D tap)>{};
+  final Map<MeshNode, _Answer<Tap3D>> tappable = <MeshNode, _Answer<Tap3D>>{};
+
+  @override
+  final Map<MeshNode, _Answer<Hover3D>> hoverable =
+      <MeshNode, _Answer<Hover3D>>{};
+
+  @override
+  final Map<MeshNode, _Answer<Tap3D>> longPressable =
+      <MeshNode, _Answer<Tap3D>>{};
 
   @override
   final List<_Orbit> orbits = <_Orbit>[];
 
   bool _listensForTaps = false;
+  bool _listensForHover = false;
+  bool _listensForLongPress = false;
   bool _listensForDrags = false;
   bool _gesturesScheduled = false;
   double _lastScale = 1.0;
   int _pointers = 0;
 
+  /// What last pressed on the scene, for a long press, whose details do
+  /// not say.
+  PointerDeviceKind _downKind = PointerDeviceKind.touch;
+
   /// The orbit a drag or a pinch began on, let go when it ends.
   _Orbit? _grabbed;
 
+  /// The drag something in the scene claimed, while it lasts.
+  Drag3D? _claimed;
+
+  /// Who the pointer hovers over now, and the last hit it was handed.
+  _Answer<Hover3D>? _hovered;
+  HitResult? _hoveredHit;
+
   CameraNode get _drawnThrough;
+
+  /// The orbit the hand moves now: the last one built, unless its
+  /// controller holds it still.
+  _Orbit? get _handOrbit => switch (orbits.lastOrNull) {
+    final orbit? when orbit.takesHand => orbit,
+    _ => null,
+  };
 
   @override
   void gesturesChanged() {
@@ -364,78 +730,192 @@ mixin _SceneGestures on State<Scene3D> implements _SceneHost {
       _gesturesScheduled = false;
       if (!mounted) return;
       final taps = tappable.isNotEmpty;
+      final hover = hoverable.isNotEmpty;
+      final presses = longPressable.isNotEmpty;
       final drags = orbits.isNotEmpty;
-      if (taps == _listensForTaps && drags == _listensForDrags) return;
+      if (taps == _listensForTaps &&
+          hover == _listensForHover &&
+          presses == _listensForLongPress &&
+          drags == _listensForDrags) {
+        return;
+      }
       setState(() {
         _listensForTaps = taps;
+        _listensForHover = hover;
+        _listensForLongPress = presses;
         _listensForDrags = drags;
       });
     });
     WidgetsBinding.instance.scheduleFrame();
   }
 
-  void _tapped(TapUpDetails details) {
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize || box.size.isEmpty) return;
-    final hit =
-        (Raycaster()..setFromScreen(
-              _drawnThrough,
-              details.localPosition.dx,
-              details.localPosition.dy,
-              width: box.size.width,
-              height: box.size.height,
-            ))
-            .intersectScene(scene);
-    // The nearest surface answers, or nothing does: a mesh that does not
-    // listen still stands in front of one that does.
-    final node = hit?.node;
-    if (hit == null || node == null) return;
-    tappable[node]?.call(
-      Tap3D(hit: hit, localPosition: details.localPosition, kind: details.kind),
-    );
+  /// The nearest surface under [at], through the camera drawn through.
+  HitResult? _cast(Offset at) {
+    final size = viewSize;
+    if (size == null || size.isEmpty) return null;
+    return (Raycaster()..setFromScreen(
+          _drawnThrough,
+          at.dx,
+          at.dy,
+          width: size.width,
+          height: size.height,
+        ))
+        .intersectScene(scene);
   }
 
-  Widget _withGestures(Widget view) => Listener(
-    onPointerSignal: (PointerSignalEvent event) {
-      if (event is PointerScrollEvent && orbits.isNotEmpty) {
-        orbits.last.scroll(event.scrollDelta.dy);
+  /// [at] cast and handed to whoever [answers] names for the mesh hit, as
+  /// a [Tap3D]. The nearest surface answers, or nothing does: a mesh that
+  /// does not listen still stands in front of one that does.
+  void _point(
+    Map<MeshNode, _Answer<Tap3D>> answers,
+    Offset at,
+    PointerDeviceKind kind,
+  ) {
+    final hit = _cast(at);
+    final node = hit?.node;
+    if (hit == null || node == null) return;
+    answers[node]?.call(Tap3D(hit: hit, localPosition: at, kind: kind));
+  }
+
+  void _hover(PointerHoverEvent event) {
+    final hit = _cast(event.localPosition);
+    final now = switch (hit?.node) {
+      final node? => hoverable[node],
+      null => null,
+    };
+    void tell(_Answer<Hover3D> to, Hover3DPhase phase, HitResult at) => to.call(
+      Hover3D(
+        phase: phase,
+        hit: at,
+        localPosition: event.localPosition,
+        kind: event.kind,
+      ),
+    );
+    final was = _hovered;
+    if (was != null && identical(was.owner, now?.owner)) {
+      tell(now!, Hover3DPhase.move, hit!);
+    } else {
+      if (was != null && _stillAnswers(was)) {
+        tell(was, Hover3DPhase.exit, _hoveredHit!);
       }
-    },
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapUp: _listensForTaps ? _tapped : null,
-      onScaleStart: _listensForDrags
-          ? (ScaleStartDetails details) {
-              _lastScale = 1.0;
-              _pointers = details.pointerCount;
-              _grabbed?.letGo();
-              _grabbed = orbits.lastOrNull?..grab();
-            }
-          : null,
-      onScaleUpdate: _listensForDrags
-          ? (ScaleUpdateDetails details) {
-              if (orbits.isEmpty) return;
-              _pointers = details.pointerCount;
-              if (details.pointerCount < 2) {
-                orbits.last.turn(details.focalPointDelta);
-              } else if (details.scale > 0.0) {
-                // Fingers apart is closer: the distance shrinks by what the
-                // span grew since the last update.
-                orbits.last.zoom(_lastScale / details.scale);
-                _lastScale = details.scale;
-              }
-            }
-          : null,
-      onScaleEnd: _listensForDrags
-          ? (ScaleEndDetails details) {
-              if (orbits.isNotEmpty && _pointers < 2) {
-                orbits.last.fling(details.velocity.pixelsPerSecond);
-              }
-              _grabbed?.letGo();
-              _grabbed = null;
-            }
-          : null,
-      child: view,
-    ),
-  );
+      if (now != null) tell(now, Hover3DPhase.enter, hit!);
+    }
+    _hovered = now;
+    _hoveredHit = now == null ? null : hit;
+  }
+
+  void _hoverLeft(PointerExitEvent event) {
+    final was = _hovered;
+    _hovered = null;
+    if (was == null || !_stillAnswers(was)) return;
+    was.call(
+      Hover3D(
+        phase: Hover3DPhase.exit,
+        hit: _hoveredHit!,
+        localPosition: event.localPosition,
+        kind: event.kind,
+      ),
+    );
+    _hoveredHit = null;
+  }
+
+  /// Whether [answer]'s widget still listens: one gone, or no longer
+  /// hovering, is not told it was left.
+  bool _stillAnswers(_Answer<Hover3D> answer) =>
+      hoverable.values.any((it) => identical(it.owner, answer.owner));
+
+  void _scaleStart(ScaleStartDetails details) {
+    _lastScale = 1.0;
+    _pointers = details.pointerCount;
+    _grabbed?.letGo();
+    _grabbed = null;
+    _claimed = null;
+    if (widget.gestures.claimDrag case final claim?) {
+      final hit = _cast(details.localFocalPoint);
+      if (hit != null && hit.node != null) {
+        _claimed = claim(
+          Tap3D(
+            hit: hit,
+            localPosition: details.localFocalPoint,
+            kind: details.kind ?? PointerDeviceKind.touch,
+          ),
+        );
+        if (_claimed != null) return;
+      }
+    }
+    _grabbed = _handOrbit?..grab();
+  }
+
+  void _scaleUpdate(ScaleUpdateDetails details) {
+    if (_claimed case final claimed?) {
+      claimed.onUpdate?.call(
+        Drag3DUpdate(
+          localPosition: details.localFocalPoint,
+          delta: details.focalPointDelta,
+        ),
+      );
+      return;
+    }
+    final orbit = _handOrbit;
+    if (orbit == null) return;
+    _pointers = details.pointerCount;
+    if (details.pointerCount < 2) {
+      orbit.turn(details.focalPointDelta);
+      return;
+    }
+    if (details.scale > 0.0) {
+      // Fingers apart is closer: the distance shrinks by what the span grew
+      // since the last update.
+      orbit.zoom(_lastScale / details.scale);
+      _lastScale = details.scale;
+    }
+    if (orbit.pans) orbit.panBy(details.focalPointDelta);
+  }
+
+  void _scaleEnd(ScaleEndDetails details) {
+    if (_claimed case final claimed?) {
+      _claimed = null;
+      claimed.onEnd?.call();
+      return;
+    }
+    final orbit = _handOrbit;
+    if (orbit != null && _pointers < 2) {
+      orbit.fling(details.velocity.pixelsPerSecond);
+    }
+    _grabbed?.letGo();
+    _grabbed = null;
+  }
+
+  Widget _withGestures(Widget view) {
+    final drags = _listensForDrags || widget.gestures.claimDrag != null;
+    return Listener(
+      onPointerDown: (PointerDownEvent event) => _downKind = event.kind,
+      onPointerSignal: (PointerSignalEvent event) {
+        if (event is PointerScrollEvent) {
+          _handOrbit?.scroll(event.scrollDelta.dy);
+        }
+      },
+      // Opaque, as the default is: a region that is not answers false from
+      // its hit test, and the listener above it would hear no scroll.
+      child: MouseRegion(
+        onHover: _listensForHover ? _hover : null,
+        onExit: _listensForHover ? _hoverLeft : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: _listensForTaps
+              ? (TapUpDetails details) =>
+                    _point(tappable, details.localPosition, details.kind)
+              : null,
+          onLongPressStart: _listensForLongPress
+              ? (LongPressStartDetails details) =>
+                    _point(longPressable, details.localPosition, _downKind)
+              : null,
+          onScaleStart: drags ? _scaleStart : null,
+          onScaleUpdate: drags ? _scaleUpdate : null,
+          onScaleEnd: drags ? _scaleEnd : null,
+          child: view,
+        ),
+      ),
+    );
+  }
 }
