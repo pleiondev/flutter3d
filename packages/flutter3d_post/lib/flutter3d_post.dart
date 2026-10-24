@@ -3,10 +3,13 @@
 ///
 /// Each family is also a library of its own: `light.dart`, `shading.dart`,
 /// `reflections.dart`, `atmosphere.dart`, `motion.dart` and `style.dart`;
-/// `standard.dart` is the six in one list.
+/// `standard.dart` is the six in one list. `distortion.dart`, the
+/// shockwave, is a step with a stage of this package's own, outside the six
+/// and the preset.
 library;
 
 export 'atmosphere.dart';
+export 'distortion.dart';
 export 'light.dart';
 export 'motion.dart';
 export 'reflections.dart';

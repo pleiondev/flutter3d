@@ -82,3 +82,10 @@ dev_dependencies:
 
   # The foundation's value types and their crossings into `vector_math`.
   flutter3d_foundation: '>=1.0.0-rc.2 <1.1.0'
+
+  # The shockwave's and the colour-vision step's stages, held to what they
+  # draw: the recording device, the engine's GLSL headers a WebGL2 build is
+  # translated against, and the render checks of the conformance suite.
+  flutter3d_hardware: ^1.0.0-rc.2
+  flutter3d_shaders: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_conformance_render: '>=1.0.0-rc.2 <1.1.0'
