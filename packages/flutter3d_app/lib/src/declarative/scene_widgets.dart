@@ -53,8 +53,9 @@ library;
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data' show Uint8List;
 
-import 'package:flutter/foundation.dart' show listEquals, mapEquals;
+import 'package:flutter/foundation.dart' show compute, listEquals, mapEquals;
 import 'package:flutter/gestures.dart'
     show
         PointerDeviceKind,
@@ -73,6 +74,7 @@ import 'package:flutter/rendering.dart'
         PipelineOwner,
         RenderBoxContainerDefaultsMixin,
         RenderPositionedBox;
+import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d/flutter3d.dart' as engine show RenderMaterial;
@@ -92,6 +94,7 @@ import '../xr/xr_driver.dart' show XrSettings;
 part 'anchored.dart';
 part 'orbit_controller.dart';
 part 'scene_widgets_bindings.dart';
+part 'scene_widgets_environment.dart';
 part 'scene_widgets_features.dart';
 part 'scene_widgets_input.dart';
 part 'scene_widgets_mount.dart';
