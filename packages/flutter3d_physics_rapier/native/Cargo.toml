@@ -1,0 +1,29 @@
+# The Rapier backend's C surface: what `lib/src/rapier_bindings.dart` binds.
+#
+# One dynamic library per target, built by the package's hook with cargo
+# where a Rust toolchain is installed, or fetched prebuilt from the release
+# the hook pins (`tool/hook/rapier_build.dart`). `enhanced-determinism` keeps
+# the f32 maths bit for bit the same on every platform, so a tape recorded on
+# one replays on another; `serde-serialize` is the snapshot a rewind restores.
+[package]
+name = "f3d_rapier"
+version = "1.0.0-rc.3"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+rapier3d = { version = "=0.22.0", default-features = false, features = ["dim3", "f32", "enhanced-determinism", "serde-serialize"] }
+serde = { version = "1", features = ["derive"] }
+bincode = "1.3"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
