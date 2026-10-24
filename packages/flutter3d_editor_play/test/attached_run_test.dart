@@ -82,7 +82,9 @@ void main() {
       // Mutation: calling the VM's own `reloadSources` instead of the name the
       // tool registered reaches a VM that cannot compile, which answers that
       // nothing changed while the game keeps its old code.
-      final call = game.calls.last;
+      final call = game.calls.lastWhere(
+        (it) => '${it['method']}'.endsWith('reloadSources'),
+      );
       expect(call['method'], 's0.reloadSources');
       expect(call['params'], containsPair('isolateId', FakeGame.isolateId));
 
@@ -120,6 +122,55 @@ void main() {
 
     expect(said, startsWith('the tool refused to swap new code into the game'));
     expect(said, contains('Unable to reload sources'));
+  });
+
+  test('what the game\'s assets refused in the reload is said after '
+      'it', () async {
+    // Mutation: stop at the tool's answer, and a material with a mistake in
+    // it keeps its old look while the console says only that the code went
+    // in.
+    final game = FakeGame(
+      registered: FakeGame.flutterTool(),
+      extensions: const <String>['ext.flutter3d.assets.swap'],
+    );
+    game.extensionAnswers['ext.flutter3d.assets.swap'] = <String, Object?>{
+      'refused': <Object?>[
+        'assets_src/fx/paint.f3dmat:1:41: expected a value, found ";".',
+      ],
+    };
+    final run = fakeAttachedRun(game);
+    await run.start();
+    await _settle();
+
+    final said = await run.hotSwap();
+
+    // The report of the reload's own swap, not a second swap.
+    final asked = game.calls.lastWhere(
+      (it) => it['method'] == 'ext.flutter3d.assets.swap',
+    );
+    expect(asked['params'], containsPair('last', 'true'));
+    expect(
+      said,
+      'Swapped in the new code; one changed file kept the last version that '
+      'loaded',
+    );
+    expect(
+      run.console.value,
+      contains(
+        'kept the last version that loaded, '
+        'assets_src/fx/paint.f3dmat:1:41: expected a value, found ";".',
+      ),
+    );
+  });
+
+  test('a game that runs no asset swap is told nothing more', () async {
+    final (game, run) = await _attached();
+
+    expect(await run.hotSwap(), 'Swapped in the new code');
+    expect(
+      game.calls.where((it) => it['method'] == 'ext.flutter3d.assets.swap'),
+      isEmpty,
+    );
   });
 
   test('stopping lets go of the game and does not end it', () async {

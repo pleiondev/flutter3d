@@ -13,6 +13,7 @@ import 'dart:convert';
 
 import 'package:vm_service/vm_service.dart';
 
+import 'asset_swap.dart';
 import 'game_events.dart';
 import 'play_state.dart';
 import 'vm_connect.dart';
@@ -151,13 +152,26 @@ final class AttachedRun with PlayedGame {
     state.value = PlayRunning(appId: vm.name ?? 'vm', vmService: vmService);
   }
 
+  /// A hot reload through the attached tool, then what the game's own asset
+  /// swap refused in it, each file in the console and their count in the
+  /// answer.
   @override
-  Future<String?> hotSwap() => _tool(
-    swapService,
-    isolate: true,
-    doing: 'swap new code into',
-    done: 'Swapped in the new code',
-  );
+  Future<String?> hotSwap() async {
+    const done = 'Swapped in the new code';
+    final said = await _tool(
+      swapService,
+      isolate: true,
+      doing: 'swap new code into',
+      done: done,
+    );
+    final service = _service;
+    if (said == null || said != done || service == null) return said;
+    final refused = await refusedByAssetSwap(service);
+    for (final line in refused) {
+      _print('kept the last version that loaded, $line');
+    }
+    return sayRefusedAssets(said, refused);
+  }
 
   @override
   Future<String?> hotRestart() => _tool(

@@ -12,6 +12,10 @@ import 'package:flutter3d_editor_play/flutter3d_editor_play.dart';
 import 'package:flutter3d_editor_play/testing.dart';
 import 'package:test/test.dart';
 
+const String _pipelineRefused =
+    'assets_src/game.pipeline.json: a pipeline is not JSON';
+const String _levelRefused = 'assets_src/levels/yard.level.json: no floor';
+
 void main() {
   test('starts the tool in the project and follows it to running', () async {
     final it = fakeFlutterRun();
@@ -80,6 +84,58 @@ void main() {
     });
     await restart;
     expect(it.run.console.value.last, 'Reload rejected: a const changed shape');
+  });
+
+  test('after a reload that went in, what the game\'s assets refused is '
+      'said', () async {
+    // Mutation: return the tool's message alone, and an edit the game
+    // refused looks taken.
+    final game = FakeGame(
+      extensions: const <String>['ext.flutter3d.assets.swap'],
+    );
+    game.extensionAnswers['ext.flutter3d.assets.swap'] = <String, Object?>{
+      'refused': <Object?>[_pipelineRefused, _levelRefused],
+    };
+    final it = fakeFlutterRun(game: game);
+    await it.run.start();
+    it.tool.event('app.debugPort', <String, Object?>{
+      'appId': 'a1',
+      'wsUri': 'ws://x',
+    });
+    await pumpEventQueue();
+
+    final reload = it.run.hotSwap();
+    await pumpEventQueue();
+    it.tool.answer(0, <String, Object?>{
+      'code': 0,
+      'message': 'Reloaded 1 of 9 libraries',
+    });
+    expect(
+      await reload,
+      'Reloaded 1 of 9 libraries; 2 changed files kept the last version '
+      'that loaded',
+    );
+    expect(
+      it.run.console.value,
+      containsAll(<String>[
+        'kept the last version that loaded, $_pipelineRefused',
+        'kept the last version that loaded, $_levelRefused',
+      ]),
+    );
+    expect(
+      game.calls.lastWhere(
+        (it) => it['method'] == 'ext.flutter3d.assets.swap',
+      )['params'],
+      containsPair('last', 'true'),
+    );
+
+    // A reload the tool rejected asks nothing of the assets.
+    final asked = game.calls.length;
+    final rejected = it.run.hotSwap();
+    await pumpEventQueue();
+    it.tool.answer(1, <String, Object?>{'code': 1, 'message': 'rejected'});
+    expect(await rejected, 'rejected');
+    expect(game.calls, hasLength(asked));
   });
 
   test('the tool exiting stops the run and fails what was waiting', () async {
