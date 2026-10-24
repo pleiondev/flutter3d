@@ -97,6 +97,17 @@
   (`ComputeKernel.inexactOperations`), so an integer division no longer
   keeps a bit-exact workload off a GPU.
 
+- **A world streams its cells by distance.** `CellStreamer` asks a
+  `ResourceCache` for the cells within `loadRadius` of a viewer, nearest
+  first, ranks what it holds and waits for by distance, lets go of what is
+  past `unloadRadius` (telling `onLeave` first) and asks only for what
+  the memory budget has room for: with `expectedSize`, counting the loads
+  on their way and what the cache could evict, so a walk stays within its
+  limit. `stateOf` answers each cell's `AssetLoadState`. Cells are any
+  key, found and measured by two functions (`flutter3d_sim`'s `CellGrid`
+  has both). `ResourceCache.trim` evicts what nobody holds while the
+  budget is over, which a release alone does not, and `unheldBytes` says
+  how much that could free.
 - **A marker reaches whoever listens.** `AnimationPlayer.onMarker` and
   `AnimationGraph.onMarker` hand back a `Registration` and tell each
   marker in clip order, once per pass, through a loop's wrap.

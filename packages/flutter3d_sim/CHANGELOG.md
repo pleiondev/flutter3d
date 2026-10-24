@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **A level streams by cells.** `CellGrid` keys a `WorldPosition` by the
+  cell it lies in (columns, or cubes when `layered`), measures from a point
+  to a cell and lists the cells within a radius, nearest first, in the
+  shapes `CellStreamer` takes. `LevelCells.split` cuts a level into a
+  shared part (level-wide settings, the sun, a brush wider than a cell, the
+  ground) and a level per cell, each standing on its own; `join` puts them
+  back without loss. `CellRunState`, one snapshot part, keeps what a run
+  did in a cell while it is unloaded and puts it back when the cell comes
+  in, and carries every cell's state, loaded or away, in a save.
 - **Breaking: a frame-phase system that throws no longer throws out of
   `EngineLoop.frame`.** It is quarantined, listed in
   `EngineLoop.quarantinedSystems` and published as a `PluginFaulted`, as

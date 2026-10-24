@@ -379,6 +379,18 @@ final class ResourceCache<K, V> {
   /// How many handles and waiting requests are outstanding for [key].
   int referenceCount(K key) => _entries[key]?.refCount ?? 0;
 
+  /// The bytes charged to [budget] for values nobody holds, in [category]
+  /// or, with none, in all: what the cache would evict to make room, and
+  /// so what a scheduler asking whether a load fits may count as free.
+  int unheldBytes({MemoryCategory? category}) => _entries.values
+      .where(
+        (_CacheEntry<V> entry) =>
+            entry.refCount <= 0 &&
+            entry.hasValue &&
+            (category == null || entry.category == category),
+      )
+      .fold(0, (int bytes, _CacheEntry<V> entry) => bytes + entry.bytes);
+
   /// True once the value for [key] has finished loading.
   ///
   /// Borrowing waits for the load, so nothing here has to ask first. It is for a
@@ -571,6 +583,25 @@ final class ResourceCache<K, V> {
     ];
     doomed.forEach(_evict);
     return doomed.length;
+  }
+
+  /// Evicts what nobody holds, least wanted and longest released first,
+  /// while [budget] is over for its category or in all. Returns how many
+  /// were removed; none without a budget.
+  ///
+  /// **What a release does not do by itself.** The cache brings the budget
+  /// down when a value arrives; a handle released while the budget is over
+  /// leaves its value cached until the next arrival. A streaming scheduler
+  /// that releases what it walked away from calls this, so the budget is
+  /// back under before it decides whether to ask for more.
+  int trim() {
+    if (budget == null) return 0;
+    final before = _entries.length;
+    final categories = <MemoryCategory>{
+      for (final entry in _entries.values) entry.category,
+    };
+    categories.forEach(_trimFor);
+    return before - _entries.length;
   }
 
   /// Drops everything, held or not.
