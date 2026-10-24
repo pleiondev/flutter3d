@@ -17,6 +17,17 @@
   journalled at its step (`LoopVirtualTime`) and a replay makes it there.
   `timeScale` and a source's own scale multiply, and the docs now say so
   and which is journalled.
+- **Rules raise and lower inside the step.** `f3d.rule` v1 (`RuleDocument`,
+  `.f3d.rule`, in `simFormats`): a condition over probe readings in the
+  expression language, its units checked when the file opens, with an
+  optional clearing condition, a severity, a message and whether a person
+  must acknowledge it. `RuleBook.install` runs the rules in the `publish`
+  phase and posts `RuleTripped`, `RuleCleared` and `RuleAcknowledged` on
+  the step channel, so a replay trips the same rules at the same steps;
+  where each stands is the world's `RuleStates`, so a rewind puts it back.
+  An acknowledgement is input (`RuleBook.acknowledgement`, on the tape),
+  and the probe's entity carries a published `RuleIndicator` whose
+  `color` and `flash` a scene binding maps to a material.
 
 ## 1.0.0-rc.2
 
