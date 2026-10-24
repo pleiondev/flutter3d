@@ -33,11 +33,17 @@ final class PluginGrants {
   final Set<PluginPermission> granted;
 
   /// Why a plugin with [manifest] may not be loaded here, or null when every
-  /// permission it declares is granted.
+  /// permission it declares is granted. Each permission is named with the
+  /// reason its manifest gives under `permissionReasons`, when it gives one,
+  /// so the person deciding whether to grant it reads what it is for.
   String? refusalOf(PluginManifest manifest) {
     final missing = <String>[
       for (final permission in manifest.permissions)
-        if (!granted.contains(permission)) permission.name,
+        if (!granted.contains(permission))
+          switch (manifest.permissionReasons[permission.name]) {
+            final String reason => '${permission.name} ($reason)',
+            null => permission.name,
+          },
     ];
     if (missing.isEmpty) return null;
     return 'plugin "${manifest.id}" asks for ${missing.join(', ')}, which '
