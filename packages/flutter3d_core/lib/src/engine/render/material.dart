@@ -170,6 +170,7 @@ final class RenderMaterial {
     this.depthLayer = 0,
     this.effectsDepth = false,
     this.physicalMaterial,
+    this.displayReferred = false,
   }) : _baseColor = baseColor, // ignore: prefer_initializing_formals
        parameters = parameters ?? MaterialParameters(),
        textureTransforms =
@@ -604,6 +605,31 @@ final class RenderMaterial {
   /// (`SurfaceMaterial.physicalMaterial`), and a loader carries it here.
   String? physicalMaterial;
 
+  /// Whether the surface's colour reaches the screen as it is, past the
+  /// exposure, the tone curve and the grade — `A3`. False by default, which
+  /// draws it as scene light like everything else.
+  ///
+  /// **For colours somebody already chose for a screen**: a widget's
+  /// artwork on a price tag, a label, a brand swatch on a product card, an
+  /// interface panel in the world. As light, an unlit white comes out of
+  /// the curve as a grey and a saturated red loses its punch; drawn past
+  /// the curve, the colour [baseColor] and the maps give is the colour the
+  /// display shows — encoded to sRGB and nothing else.
+  ///
+  /// **How the renderer draws it.** Kept out of the scene target, the
+  /// surface is drawn after the scene pass into a layer of its own, tested
+  /// against the scene's depth — so a product in front of a label hides it
+  /// — and the composite lays the layer over the finished picture,
+  /// premultiplied over. So it adds nothing to the bloom, the exposure
+  /// meter or the screen-space effects, and the scene's own glass does not
+  /// cover it. A frame that holds one stores its depth for the layer and
+  /// draws one sample a pixel, which `FrameResult.msaaDeclined` says.
+  /// Lighting, fog and the material's own alpha apply as they would in the
+  /// scene: a display-referred surface that should show its artwork exactly
+  /// is drawn [LightingModel.unlit]. The lens's bend and dispersion are the
+  /// scene's and do not move it.
+  bool displayReferred;
+
   /// Whether the material is blended over what is behind it, and so drawn in
   /// the sorted transparent pass.
   bool get isTransparent => alphaMode == MaterialAlphaMode.blend;
@@ -669,6 +695,7 @@ final class RenderMaterial {
           depthLayer: depthLayer,
           effectsDepth: effectsDepth,
           physicalMaterial: physicalMaterial,
+          displayReferred: displayReferred,
         )
         ..lightmap = lightmap
         ..lightmapSampler = lightmapSampler;

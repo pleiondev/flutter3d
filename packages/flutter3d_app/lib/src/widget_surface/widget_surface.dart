@@ -18,7 +18,9 @@ import 'widget_surface_pipeline.dart';
 final class WidgetSurface {
   /// [child] on a plane of [width] by [height] metres, its canvas
   /// [pixelsPerMeter] pixels to the metre; a metre square at 512 pixels a
-  /// metre unless said otherwise.
+  /// metre unless said otherwise. [displayReferred] draws the widget's
+  /// colours past the exposure, the tone curve and the grade, as
+  /// `RenderMaterial.displayReferred` says; off by default.
   WidgetSurface({
     required Widget child,
     required GraphicsDevice device,
@@ -26,11 +28,13 @@ final class WidgetSurface {
     double height = 1.0,
     double pixelsPerMeter = 512.0,
     String? name,
+    bool displayReferred = false,
   }) : this._(
          device: device,
          width: width,
          height: height,
          name: name,
+         displayReferred: displayReferred,
          pipeline: WidgetSurfacePipeline(
            child: child,
            width: (width * pixelsPerMeter).round(),
@@ -49,10 +53,15 @@ final class WidgetSurface {
     required this.pipeline,
     required DeviceMesh mesh,
     String? name,
+    bool displayReferred = false,
   }) : _mesh = mesh,
        node = MeshNode(
          mesh,
-         RenderMaterial(name: name, lighting: LightingModel.unlit),
+         RenderMaterial(
+           name: name,
+           lighting: LightingModel.unlit,
+           displayReferred: displayReferred,
+         ),
          name: name,
        ) {
     // Stands the plane up and points its front — `PlaneShape`'s own normal,

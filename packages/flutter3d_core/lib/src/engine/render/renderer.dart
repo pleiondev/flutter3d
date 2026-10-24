@@ -123,6 +123,7 @@ part 'renderer_contributor_lights.dart';
 part 'renderer_debug_view.dart';
 part 'renderer_decal_pass.dart';
 part 'renderer_depth.dart';
+part 'renderer_display_pass.dart';
 part 'renderer_fog_pass.dart';
 part 'renderer_frame_nodes.dart';
 part 'renderer_irradiance_pass.dart';
@@ -1006,6 +1007,12 @@ final class Renderer with RenderServices {
   /// shadow on the surface behind it — `S4`. Set by the fog pass, and read
   /// and cleared by the composite, which then multiplies neither in again.
   bool _occlusionBeforeFog = false;
+
+  /// This frame's display-referred surfaces, drawn apart from the scene —
+  /// `A3`, `renderer_display_pass.dart`. Set by the scene pass on a frame
+  /// that holds one, read and cleared by the composite, which lays it over
+  /// the finished picture; null on every other frame.
+  TextureHandle? _displayLayer;
   final SsaoBlurInfoBlock _ssaoBlurInfo = SsaoBlurInfoBlock();
   final SsaoInfoBlock _ssaoInfo = SsaoInfoBlock();
   final vm.Vector3 _forward = vm.Vector3.zero();

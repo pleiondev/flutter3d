@@ -321,8 +321,21 @@ final class PhotoAlpha {
   /// transparent black.
   static const PhotoAlpha keep = PhotoAlpha._('keep');
 
+  /// As [keep], and light over nothing kept as well — `A3`: a product still
+  /// with its glow, to composite over a page.
+  ///
+  /// Bloom, a lens flare and an additive sprite add light where the
+  /// coverage is nought, and [keep], premultiplied, clips that light to
+  /// the coverage: the halo round a lamp is cut away with the background.
+  /// Here the alpha rises to the brightest channel instead, so the light
+  /// stays in the rows and survives a PNG, which keeps its colour straight;
+  /// laid over a page, the glow lightens it as a screen blend would. The
+  /// coverage is raised before the finish, so grain lands on the light and
+  /// raises none of its own.
+  static const PhotoAlpha glow = PhotoAlpha._('glow');
+
   /// Every value this version names, in declaration order.
-  static const List<PhotoAlpha> values = <PhotoAlpha>[opaque, keep];
+  static const List<PhotoAlpha> values = <PhotoAlpha>[opaque, keep, glow];
 
   /// The value called [name], or null for one this version does not know.
   static PhotoAlpha? byName(String name) {
@@ -494,7 +507,8 @@ PhotoPlan photoSettings(
 /// Draws [scene] through [camera] at [width] × [height] and hands it to
 /// [onRows] a row of tiles at a time, top to bottom, finished and opaque —
 /// or, with [alpha] [PhotoAlpha.keep], with the frame's alpha kept and the
-/// colour premultiplied by it, for a cut-out still.
+/// colour premultiplied by it, for a cut-out still; [PhotoAlpha.glow] keeps
+/// the light the bloom adds over the transparent background as well.
 ///
 /// Each tile is [tileWidth] × [tileHeight] of the picture drawn with [margin]
 /// pixels more on every side, as a [CameraViewSettings.window] of the whole
@@ -559,7 +573,8 @@ Future<PhotoCaptureReport> capturePhoto({
   final finish = PhotoFinish.of(chosen.look, width, height);
   final drawWidth = tileWidth + 2 * margin;
   final drawHeight = tileHeight + 2 * margin;
-  final keepAlpha = identical(alpha, PhotoAlpha.keep);
+  final keepAlpha =
+      identical(alpha, PhotoAlpha.keep) || identical(alpha, PhotoAlpha.glow);
   // A cut-out with no clear of its own clears to nothing at all.
   final clear = clearColor ?? (keepAlpha ? LinearColor.transparent : null);
 
@@ -628,6 +643,17 @@ Future<PhotoCaptureReport> capturePhoto({
       onProgress?.call((tileY * tilesX + tileX + 1) / (tilesX * tilesY));
     }
     if (keepAlpha) {
+      // `glow`: light over nothing is coverage too, raised before the finish
+      // so the grain cannot make any of its own.
+      if (identical(alpha, PhotoAlpha.glow)) {
+        for (var i = 0; i < strip.length; i += 4) {
+          final light = math.max(
+            strip[i],
+            math.max(strip[i + 1], strip[i + 2]),
+          );
+          if (light > strip[i + 3]) strip[i + 3] = light;
+        }
+      }
       finish.apply(strip, top, rows);
       // Premultiplied stays premultiplied: what the finish lifted, the
       // grain above all, is no brighter than the pixel's coverage.

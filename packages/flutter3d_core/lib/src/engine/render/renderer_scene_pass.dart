@@ -70,8 +70,11 @@ extension _ScenePasses on Renderer {
     required bool surfaceIsRead,
     bool albedoIsRead = false,
     bool split = false,
+    TextureHandle Function()? displayTarget,
   }) {
     final hdr = _hdrColor!;
+    // `A3`: nothing left over from a frame whose composite did not run.
+    _displayLayer = null;
     var culled = 0;
     final debugLines = 0;
     var lightOverflow = 0;
@@ -95,9 +98,17 @@ extension _ScenePasses on Renderer {
     // Nor on a frame split around a copy of the scene — `M3`: its second
     // pass loads the colour and the depth this one leaves, and the
     // multisampled pair is tile memory that keeps nothing past the pass.
-    final keeps = orderIndependent || split;
+    final defers = orderIndependent || split;
+    // Nor on a frame that holds a display-referred surface — `A3`: its layer
+    // is drawn after this pass against the depth it stores. Only with a
+    // node to lend the layer's target; without one they draw as light.
+    final display =
+        displayTarget != null &&
+        _DisplayPasses._holdsDisplayReferred(scene, ordered);
+    final keeps = defers || display;
     final msaa = surfaceIsRead || keeps ? null : _hdrMsaa;
     final deferred = <_DeferredTransparency>[];
+    final displayViews = <_DeferredTransparency>[];
     // The clear color is linear light, as the scene target holds, and the
     // composite pass encodes it on the way out with everything else.
     final clear = ClearColor.fromLinear(ordered.first.clearColor);
@@ -154,7 +165,8 @@ extension _ScenePasses on Renderer {
           // Clear to the far plane, nearer fragments win — one the ordinary
           // way round, nought reversed, and the encoder turns every test the
           // draws below name. Stored for the transparent layers when they are
-          // drawn apart, and for the transparent pass when the scene is split.
+          // drawn apart, for the transparent pass when the scene is split,
+          // and for the display-referred layer.
           depth: keeps
               ? DepthTarget(
                   texture: orderIndependent
@@ -447,21 +459,56 @@ extension _ScenePasses on Renderer {
 
       // `M3`: on a split frame the glass waits for the copy of what is
       // behind it, and the rest of the opaque half is drawn as always.
+      // `A3`: on a frame that holds one, the display-referred draws are kept
+      // for their layer and leave both halves; on every other frame the
+      // halves are the render list's own.
+      bool scenic(int index) => !_DisplayPasses._isDisplayReferred(
+        _renderList.itemAt(index).requireNode,
+      );
+      final sceneOpaque = display
+          ? _renderList.opaque.where(scenic).toList()
+          : _renderList.opaque;
+      final sceneTransparent = display
+          ? _renderList.transparent.where(scenic).toList()
+          : _renderList.transparent;
+      if (display) {
+        final kept = <MeshNode>[
+          for (final index in _renderList.opaque)
+            if (!scenic(index)) _renderList.itemAt(index).requireNode,
+          for (final index in _renderList.transparent)
+            if (!scenic(index)) _renderList.itemAt(index).requireNode,
+        ];
+        if (kept.isNotEmpty) {
+          displayViews.add(
+            _DeferredTransparency(
+              view: view,
+              rect: viewRect,
+              target: targetRect,
+              viewProjection: vm.Matrix4.copy(drawMatrix),
+              wireframe: wireframe,
+              clustered: _clustersActive,
+              eye: cameraPosition.clone(),
+              forward: _forward.clone(),
+              transparent: kept,
+              transmissive: const <MeshNode>[],
+            ),
+          );
+        }
+      }
+
       final List<int> transmissive;
       final List<int> opaque;
       if (split) {
         bool glass(int index) => _TransmissionPasses._transmits(
           _renderList.itemAt(index).requireNode.material,
         );
-        transmissive = _renderList.opaque.where(glass).toList();
-        opaque = _layeredLast(
-          _renderList.opaque.where((i) => !glass(i)).toList(),
-        );
+        transmissive = sceneOpaque.where(glass).toList();
+        opaque = _layeredLast(sceneOpaque.where((i) => !glass(i)).toList());
       } else {
         transmissive = const <int>[];
         // `RenderMaterial.depthLayer`: layered surfaces after the rest, so the
         // later of two coplanar faces wins where no bias separates them.
-        opaque = _layeredLast(_renderList.opaque);
+        opaque = _layeredLast(sceneOpaque);
       }
       if (settings.batchIdenticalDraws) {
         _encodeBatchedOpaque(
@@ -502,7 +549,7 @@ extension _ScenePasses on Renderer {
         state: passState,
         reversed: reversed,
       );
-      if (keeps) {
+      if (defers) {
         // Kept rather than drawn, with what the passes after this one need
         // to draw them as this view would have — `R8`, `M3`.
         // Copied into the renderer's own per-slot vectors rather than
@@ -530,7 +577,7 @@ extension _ScenePasses on Renderer {
               vm.Vector3.zero,
             )..setFrom(_forward),
             transparent: <MeshNode>[
-              for (final index in _renderList.transparent)
+              for (final index in sceneTransparent)
                 _renderList.itemAt(index).requireNode,
             ],
             transmissive: <MeshNode>[
@@ -540,7 +587,7 @@ extension _ScenePasses on Renderer {
           ),
         );
       } else {
-        encodeHalf(_renderList.transparent);
+        encodeHalf(sceneTransparent);
       }
       // After everything that writes depth and everything that blends over
       // it, because a silhouette is drawn where the depth test *fails*: the
@@ -577,7 +624,7 @@ extension _ScenePasses on Renderer {
       _contributorLights.begin(_frameLights, settings);
       // After the resolve instead, when there is one — `R8` — or in the
       // transparent pass, when the scene is split — `M3`.
-      for (final plugin in keeps ? const <PassContributor>[] : contributors) {
+      for (final plugin in defers ? const <PassContributor>[] : contributors) {
         // `A5.22`: an overlay draws on its side of the wipe, and the next
         // contributor gets the view's scissor back.
         final narrowed =
@@ -647,6 +694,20 @@ extension _ScenePasses on Renderer {
     stopwatch.stop();
     developer.Timeline.finishSync();
 
+    // `A3`: the display-referred layer, while the depth is the opaque
+    // half's and before anything after this pass loads it.
+    if (displayViews.isNotEmpty) {
+      _displayLayer = _encodeDisplayLayer(
+        target: displayTarget!(),
+        scene: scene,
+        views: displayViews,
+        settings: settings,
+        shadows: shadows,
+        probes: probes,
+        passState: passState,
+      );
+    }
+
     // A split frame's layers follow its transparent pass instead.
     if (orderIndependent && !split) {
       _encodeWeightedBlended(
@@ -693,7 +754,11 @@ extension _ScenePasses on Renderer {
                                   ? 'a transmissive draw reads a copy of the '
                                         'scene, and the multisampled targets '
                                         'keep nothing for the pass after it'
-                                  : null)))),
+                                  : (display
+                                        ? 'a display-referred surface is drawn '
+                                              'after the scene against the '
+                                              'depth it stores'
+                                        : null))))),
     );
   }
 

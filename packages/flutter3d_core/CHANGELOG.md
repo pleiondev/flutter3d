@@ -67,6 +67,18 @@
   `Renderer.drawsClipping` says whether the device's stages keep the
   `ClipInfo` block. Off by default: nothing is bound and no picture moves.
   Section caps (`ClipPlane.cap`) are a 1.x addition.
+- **A chosen colour reaches the screen as it was chosen.**
+  `RenderMaterial.displayReferred`, off by default: the surface is drawn
+  after the scene into a layer of its own, tested against the scene's
+  depth, and laid over the finished picture past the exposure, the tone
+  curve and the grade, so a label or a widget keeps its exact sRGB under
+  ACES. A frame that holds one draws one sample a pixel and says why in
+  `FrameResult.antiAliasing.msaaDeclined`.
+- **A still keeps its glow over a page.** `PhotoAlpha.glow`: as `keep`,
+  and where bloom, a flare or an additive sprite adds light over the
+  transparent background the alpha rises to the brightest channel, so the
+  halo survives a straight-alpha PNG. Raised before the finish, so grain
+  makes no coverage of its own.
 - **A marker reaches whoever listens.** `AnimationPlayer.onMarker` and
   `AnimationGraph.onMarker` hand back a `Registration` and tell each
   marker in clip order, once per pass, through a loop's wrap.

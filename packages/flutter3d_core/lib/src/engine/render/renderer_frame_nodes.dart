@@ -1002,6 +1002,15 @@ final class _SceneNode extends RenderNode {
       surfaceIsRead: surfaceIsRead,
       albedoIsRead: albedoIsRead,
       split: split,
+      // `A3`: lent from the frame's pool and given back when it ends, after
+      // the composite has laid it over the picture.
+      displayTarget: () => resources.transient(
+        RenderTargetDescriptor(
+          width: hdr.width,
+          height: hdr.height,
+          format: _renderer.hdrFormat,
+        ),
+      ),
     );
     if (pass.deferred case final views?) {
       transparent.split = _SceneSplit(
