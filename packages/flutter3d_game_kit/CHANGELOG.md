@@ -1,3 +1,20 @@
+## 1.0.0-rc.3
+
+- **`GrassField`: grass over a terrain, streamed round the eye.** Blades
+  are scattered where a `GrassGround` lets them grow, by the three rules a
+  terrain's layers blend by (the steepest slope, a band of heights, the
+  layer's painted mask), each chunk one instanced draw. A chunk grows the
+  same blades every time it is built, from the field's seed and its cell;
+  further chunks draw fewer, falling with the square of the distance past
+  `fullDensityDistance`, and the last blades of a thinned chunk shrink
+  rather than pop. Each blade hands its material its wind phase, height,
+  stiffness and fade as the instance's four numbers. `GrassGround.heightfield`
+  reads a level's `Heightfield`, and `grassBladeMesh` builds a blade.
+- **`ChunkGrid`: the pieces of an open world built by cell.** What a
+  scrolling game's streamer does along one axis, on two: `coverAround`
+  keeps the cells within a radius of the eye built, nearest first and at
+  most `budget` a call, and drops the rest; `cover` keeps a rectangle.
+
 ## 1.0.0-rc.2
 
 - **Breaking: `CueSheet.listen` is `cuesFor`.** It looks up what events

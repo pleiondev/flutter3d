@@ -81,7 +81,9 @@ final class LowPassEffect extends BusEffect {
 /// **Only a backend that mixes buses itself can play it**; the mixer has no
 /// way to fake a reverb with a gain and a pan, and does not pretend to. It
 /// is here so that a snapshot written today — a cave, a hall — names its
-/// reverb now and is heard with it on the first backend that has one.
+/// reverb and is heard with it on every backend that has one.
+/// `flutter3d_audio`'s `SoLoudBackend` is one: it plays the tail on
+/// SoLoud's freeverb, sized to [decaySeconds].
 final class ReverbEffect extends BusEffect {
   /// A reverb sent [wet] of the bus, 0.3 by default, with a tail of
   /// [decaySeconds] seconds, 1.5 by default. Asserts [wet] is from nought
