@@ -1624,6 +1624,18 @@ final class Renderer with RenderServices {
 
   final Float32List _shadowRowTangent = Float32List(shadowedLights);
 
+  /// Per row, the side of the square its faces are drawn into, in texels:
+  /// the atlas's tile unless the light's `LightShadow.resolution` asks for
+  /// fewer. See `_describeShadowRow`.
+  final Int32List _shadowRowResolution = Int32List(shadowedLights);
+
+  /// The frame's settings with the casting sun's `LightShadow` applied, the
+  /// settings they were made from and the shadow, so a still frame reuses
+  /// the object rather than making one a frame. See `_withCasterShadow`.
+  RenderSettings? _casterShadowSettings;
+  RenderSettings? _casterShadowFrom;
+  LightShadow? _casterShadowOf;
+
   /// Repacked once per draw, for scenes that hold more lights than a draw can
   /// carry, with the slot table that belongs to that packing. Hot-loop scratch,
   /// like the uniform staging beside it. See [_drawLightsFor].
@@ -5856,6 +5868,13 @@ final class Renderer with RenderServices {
       0,
     );
     final shadowCaster = _firstDirectionalIndex();
+    // 41 R4: the casting sun's own shadow, before anything reads the frame's.
+    settings = _withCasterShadow(
+      settings,
+      shadowCaster >= 0 && shadowCaster < _frameLights.packed.length
+          ? _frameLights.packed[shadowCaster]
+          : null,
+    );
 
     // Zeroed by the frame rather than by the pass, because the pass may not
     // run. `_renderShadowMap` cleared these on its way out of every early

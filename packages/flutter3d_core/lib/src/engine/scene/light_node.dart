@@ -126,6 +126,16 @@ final class LightNode extends SceneNode {
   /// changing [type] afterwards leaves it as it was.
   bool castsShadow;
 
+  /// How this light's own shadow is drawn, or null for the frame's
+  /// `ShadowSettings` — which is every light until somebody sets one, so no
+  /// picture moves for a scene that never does.
+  ///
+  /// Read only while [castsShadow] is set and the light holds a shadow: the
+  /// first casting directional light of the frame, or a point, spot or area
+  /// light the renderer gave an atlas row. See [LightShadow] for what each
+  /// field replaces for each kind of light.
+  LightShadow? shadow;
+
   /// Which channels this light shines on — `gfx-12n`'s own row.
   ///
   /// A bit mask meeting [SceneNode.lightChannels]: a light reaches an object
@@ -265,6 +275,111 @@ final class LightNode extends SceneNode {
 
   @override
   void onDetachedFromScene(Scene scene) => scene.unregisterLight(this);
+}
+
+/// One light's shadow, where it differs from the frame's `ShadowSettings`
+/// (41 R4).
+///
+/// **Every field is optional, and null is the frame's value.** A light with
+/// `LightShadow(resolution: 256)` draws its shadow at 256 texels and takes
+/// its bias, offset, reach and softness from the settings, as before. Each
+/// field replaces the setting that already governs that light's kind, in
+/// that setting's unit:
+///
+/// | field | directional light | point, spot or area light |
+/// |---|---|---|
+/// | [bias] | `bias`, normalized depth | `pointBias`, metres |
+/// | [normalOffset] | `normalOffset`, metres | `pointNormalOffset`, texels |
+/// | [resolution] | `resolution`, one cascade's tile | the face's side, at most `cubeResolution` |
+/// | [distance] | `viewDistance`, metres from the camera | how far the shadow reaches from the light, metres |
+/// | [softness] | `directionalLightRadius`, radians | `pointLightRadius`, metres |
+///
+/// **[resolution] on a lamp asks for fewer texels, never more.** The cube
+/// atlas has one tile size, `ShadowSettings.cubeResolution`, and a light
+/// with a smaller [resolution] draws into the corner of its tiles; one
+/// asking for more is held to the tile. A sharper hero lamp is a larger
+/// `cubeResolution` with the other lamps lowered, because the atlas is six
+/// tiles across and six down and raising its tile for one light raises it
+/// thirty-six times.
+///
+/// **[distance] on a lamp is where its shadow ends**, the far plane its
+/// faces are drawn to. Null is the light's own `range`, or twenty metres
+/// for an unbounded light, as the atlas has always used.
+///
+/// **[softness] is the emitter's size**, which is what widens a penumbra
+/// away from a contact: a sun of a larger apparent radius, a lamp with a
+/// wider bulb. On the sun a value above nought draws `ShadowFilter.pcss`
+/// when the settings name no filter, as `directionalLightRadius` does. An
+/// area light left null takes the radius of a disc of its own rectangle's
+/// area, so a wider panel throws a softer shadow without being told.
+///
+/// Immutable, compared by value; replace it whole on the node.
+final class LightShadow {
+  /// A shadow with the given fields replaced; the rest are the frame's.
+  const LightShadow({
+    this.bias,
+    this.normalOffset,
+    this.resolution,
+    this.distance,
+    this.softness,
+  });
+
+  /// Depth bias: normalized depth for a directional light, metres for the
+  /// others. Null is the frame's.
+  final double? bias;
+
+  /// How far along the surface normal a lookup moves before it is
+  /// projected: metres for a directional light, texels of the face it lands
+  /// on for the others. Null is the frame's.
+  final double? normalOffset;
+
+  /// The edge of one tile in texels: a cascade's for a directional light,
+  /// one face's for the others (held to the atlas's own tile). Null is the
+  /// frame's.
+  final int? resolution;
+
+  /// How far the shadow reaches, in metres: from the camera for a
+  /// directional light's cascades, from the light for the others. Null is
+  /// the frame's, or the light's range.
+  final double? distance;
+
+  /// The emitter's size: radians for a directional light, metres for the
+  /// others. Null is the frame's, or an area light's own size.
+  final double? softness;
+
+  /// A copy with the given fields replaced.
+  LightShadow copyWith({
+    double? bias,
+    double? normalOffset,
+    int? resolution,
+    double? distance,
+    double? softness,
+  }) => LightShadow(
+    bias: bias ?? this.bias,
+    normalOffset: normalOffset ?? this.normalOffset,
+    resolution: resolution ?? this.resolution,
+    distance: distance ?? this.distance,
+    softness: softness ?? this.softness,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LightShadow &&
+          other.bias == bias &&
+          other.normalOffset == normalOffset &&
+          other.resolution == resolution &&
+          other.distance == distance &&
+          other.softness == softness;
+
+  @override
+  int get hashCode =>
+      Object.hash(bias, normalOffset, resolution, distance, softness);
+
+  @override
+  String toString() =>
+      'LightShadow(bias: $bias, normalOffset: $normalOffset, '
+      'resolution: $resolution, distance: $distance, softness: $softness)';
 }
 
 /// Lumens, candela and lux — the units [LightNode.intensity] is in since 1.0

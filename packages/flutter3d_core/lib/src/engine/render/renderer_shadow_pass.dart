@@ -50,6 +50,44 @@ CullMode _casterCull(ShadowCasterFaces faces) => switch (faces) {
 /// The pass that draws what the sun cannot see, and the one that draws what a
 /// lamp cannot.
 extension _ShadowPasses on Renderer {
+  /// [settings] with the frame's casting sun's own `LightShadow` applied —
+  /// 41 R4. [caster] is the light `_firstDirectionalIndex` names, or null.
+  ///
+  /// **The directional map is drawn once a frame, for one light**, so its
+  /// per-light shadow is the frame's shadow settings with five fields
+  /// replaced, and every reader of `settings.shadows` downstream — the fit,
+  /// the cascades, the kernel, the lit draws' bias — reads the light's
+  /// without knowing it. The fields a lamp reads (`point…`) are untouched:
+  /// a lamp's own shadow goes through its atlas row instead
+  /// (`_describeShadowRow`).
+  ///
+  /// The same object comes back while neither the settings nor the shadow
+  /// changed, and [settings] itself while the sun has none: a cache keyed on
+  /// the settings' identity sees one object for a still scene.
+  RenderSettings _withCasterShadow(RenderSettings settings, LightNode? caster) {
+    final shadow = caster?.shadow;
+    if (shadow == null) return settings;
+    if (identical(settings, _casterShadowFrom) && shadow == _casterShadowOf) {
+      return _casterShadowSettings!;
+    }
+    final shadows = settings.shadows;
+    final applied = settings.copyWith(
+      shadows: shadows.copyWith(
+        bias: shadow.bias,
+        normalOffset: shadow.normalOffset,
+        resolution: shadow.resolution?.clamp(
+          ShadowSettings.minResolution,
+          ShadowSettings.maxResolution,
+        ),
+        viewDistance: shadow.distance,
+        directionalLightRadius: shadow.softness,
+      ),
+    );
+    _casterShadowFrom = settings;
+    _casterShadowOf = shadow;
+    return _casterShadowSettings = applied;
+  }
+
   /// Writes one caster's draw into [journal] — `P12`.
   ///
   /// Called only behind `if (_frameCounters?.journal case final journal?)`,
