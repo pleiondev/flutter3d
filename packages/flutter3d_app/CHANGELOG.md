@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **The device says how hot it is.** `DeviceReadings.instance.read()`
+  answers a `DeviceReading`: the `ThermalState` (nominal, fair, serious,
+  critical) on iOS, macOS and Android 11+, Android 12's ADPF `headroom`
+  forecast ten seconds ahead, Low Power Mode on iOS and macOS, and
+  `thermalPressure`, one number on the headroom's scale for a quality
+  policy on every platform. Read through `dart:ffi` from what the process
+  already loads, at most once a second; the web, Windows and Linux answer
+  `DeviceReading.unknown`. `ScriptedDeviceReadings` is a test's.
 - **A `Model3D` animates without the game layer.** `time:` is a playhead
   a scrubber sets by rebuilding. `animationGraph:` plays the state
   machine the file keeps (or `animationMachine:` one given), with its
