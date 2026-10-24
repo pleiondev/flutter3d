@@ -1,9 +1,9 @@
 /// `edu-02`'s own screen: the same `edu-00` lesson document `edu-06`'s
-/// [LessonStereoView] plays back through a headset, drawn flat and stepped
+/// `LessonStereoView` plays back through a headset, drawn flat and stepped
 /// through by the same two buttons — `flutter3d_stereo`'s version is the
-/// template this file follows line for line, swapping [StereoSurface]/
-/// [StereoRig] for [SceneSurface]/[CameraNode], since a flat screen has no
-/// stage to move, only a camera.
+/// template this file follows, with a [Flutter3dView] and a [CameraNode] in
+/// place of the rig, since a flat screen has no stage to move, only a
+/// camera.
 ///
 /// **Between steps, the camera is a turntable, not a statue.** `edu-00`
 /// gives a step a bare position and yaw, no orbit target — but a viewer that
@@ -34,33 +34,32 @@ import 'package:flutter/services.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_stereo/flutter3d_stereo.dart' show LessonPlayer;
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'check_prompt.dart';
 import 'lesson_theme.dart';
 import 'orbit_cubit.dart';
 
-/// Wraps [SceneSurface] around a [LessonPlayer], with a "Previous"/"Next"
+/// Wraps the lesson's 3D view in a [LessonPlayer], with a "Previous"/"Next"
 /// button pair driving it and the current step's `caption` shown beside
 /// them — the flat counterpart of `flutter3d_stereo`'s `LessonStereoView`.
+///
+/// **The view draws itself.** [child] is the [Flutter3dView] the screen
+/// opened the lesson in; it draws every frame, so a turn of the turntable
+/// shows on the next one without this widget rebuilding.
 class LessonView extends StatefulWidget {
-  /// A view drawing [scene] through [renderer] from [camera], stepped by
-  /// [player].
+  /// The controls of a lesson stepped by [player], over [child], the view
+  /// drawing it from [camera].
   const LessonView({
     super.key,
-    required this.renderer,
-    required this.scene,
+    required this.child,
     required this.camera,
     required this.player,
     this.nodes = const <String, SceneNode>{},
     this.restPositions = const <String, Vector3>{},
   });
 
-  /// What draws the frames; the screen opened it and disposes of it.
-  final Renderer renderer;
-
-  /// The lesson's scene, as [LessonCubit] built it.
-  final Scene scene;
+  /// The view the lesson is drawn in: the screen's [Flutter3dView].
+  final Widget child;
 
   /// The eye each step places and the turntable then orbits.
   final CameraNode camera;
@@ -292,38 +291,15 @@ class _LessonViewState extends State<LessonView> {
                                     ),
                                 ],
                               ),
-                          // Rebuilds this subtree on every `OrbitCubit` emit — the only
-                          // reason it needs to. `SceneSurface` calls `renderer.render`
-                          // from inside its own `build`
-                          // (`packages/flutter3d_app/lib/src/surface/scene_surface.dart`),
-                          // so a mutation to the turntable with no rebuild to follow
-                          // moves the camera and leaves the picture on screen exactly as
-                          // it was — found the hard way, by a drag that changed
-                          // `camera.readScenePosition()` in a widget test and changed
-                          // nothing a person watching a real browser could see.
-                          child: BlocBuilder<OrbitCubit, OrbitPose>(
-                            bloc: _orbit,
-                            builder: (BuildContext context, OrbitPose pose) {
-                              return LayoutBuilder(
-                                builder: (BuildContext context, BoxConstraints constraints) {
+                          child: LayoutBuilder(
+                            builder:
+                                (
+                                  BuildContext context,
+                                  BoxConstraints constraints,
+                                ) {
                                   _viewportHeight = constraints.maxHeight;
-                                  return SceneSurface(
-                                    renderer: widget.renderer,
-                                    scene: widget.scene,
-                                    view: CameraView(camera: widget.camera),
-                                    settings: () => const RenderSettings(),
-                                    // The turntable already wrote the camera's
-                                    // transform the moment a gesture moved it;
-                                    // `apply()` here is idempotent — it only
-                                    // replays the orbit's own last-known state — so
-                                    // calling it again on an unrelated rebuild costs
-                                    // nothing.
-                                    onBeforeDraw: () => _orbit.orbit.apply(),
-                                    presentFrame: presentFrame,
-                                  );
+                                  return widget.child;
                                 },
-                              );
-                            },
                           ),
                         ),
                       ),

@@ -23,7 +23,6 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
@@ -62,16 +61,6 @@ class LessonViewerApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     home: const LessonScreen(),
   );
-}
-
-/// A kind for a type this application has not been taught — see
-/// `flutter3d_game`'s own `OpenKind` for why every type in the document is
-/// accepted and none of them given a meaning here. A copy rather than an
-/// import, because this viewer stands on `flutter3d_app` and not on the game
-/// layer.
-final class OpenKind extends EntityKind {
-  /// A kind that accepts entities of [type] and gives them no behaviour.
-  const OpenKind(super.type);
 }
 
 /// `tour.json`'s own `view-caption` `widget_surface` — authored alongside the
@@ -241,6 +230,8 @@ class LessonCubit extends Cubit<LessonState> {
       final level = Level.fromJson(
         jsonDecode(await rootBundle.loadString(asset)) as Map<String, Object?>,
       );
+      // Every type the document names is accepted and none is given a
+      // meaning here: a viewer plays steps, it does not run the entities.
       final loaded = await LevelLoader().build(
         level,
         device: device,
@@ -315,36 +306,38 @@ class LessonCubit extends Cubit<LessonState> {
   }
 }
 
-/// The viewer's one screen: opens the device, loads [kLevel], and shows the
-/// lesson once it is ready.
+/// The viewer's one screen: a [Flutter3dView] that opens the device, the
+/// lesson [kLevel] loaded into it once it has, and the lesson's controls
+/// over it when it is ready.
 class LessonScreen extends StatefulWidget {
-  /// The screen; it takes nothing, and reads the lesson to open itself.
-  const LessonScreen({super.key});
+  /// The screen, drawing with [device]; it reads the lesson to open itself.
+  const LessonScreen({super.key, this.device = const DeviceSettings()});
+
+  /// The device the view draws with: its own by default, a test's in a test.
+  final DeviceSettings device;
 
   @override
   State<LessonScreen> createState() => _LessonScreenState();
 }
 
-class _LessonScreenState extends State<LessonScreen>
-    with SingleTickerProviderStateMixin {
-  GraphicsDevice? _device;
-  Renderer? _renderer;
-  Object? _initError;
-
+class _LessonScreenState extends State<LessonScreen> {
   final CameraNode _camera = CameraNode(name: 'eye');
   final LessonCubit _lesson = LessonCubit();
 
-  Ticker? _ticker;
+  /// Keeps the one view, and the engine under it, as the lesson's controls
+  /// come in around it once the lesson is ready.
+  final GlobalKey _viewKey = GlobalKey(debugLabel: 'lesson view');
+
+  /// The view's focus, out of the tab order: the scene's place in it, and
+  /// its keys, are [LessonView]'s.
+  final FocusNode _viewFocus = FocusNode(
+    debugLabel: 'lesson engine',
+    skipTraversal: true,
+  );
 
   /// The system's reduced-motion flag, handed to the widgets the lesson's
   /// surfaces host ([widgetRegistry]), which cannot read it themselves.
   final ValueNotifier<bool> _reduceMotion = ValueNotifier<bool>(false);
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_open());
-  }
 
   @override
   void didChangeDependencies() {
@@ -352,77 +345,78 @@ class _LessonScreenState extends State<LessonScreen>
     _reduceMotion.value = MediaQuery.disableAnimationsOf(context);
   }
 
-  Future<void> _open() async {
-    final GraphicsDevice device;
-    try {
-      device = await openDevice(width: 1280, height: 720);
-      if (!mounted) {
-        device.dispose();
-        return;
-      }
-      setState(() {
-        _device = device;
-        _renderer = Renderer.create(device: device);
-      });
-    } catch (error) {
-      if (mounted) setState(() => _initError = error);
-      return;
-    }
+  /// The device is open: the lesson is read and built on it, and its scene
+  /// becomes the one the view draws.
+  Future<void> _open(Flutter3dEngine engine) async {
     await _lesson.open(
-      device,
+      engine.device,
       camera: _camera,
       widgetRegistry: widgetRegistry(reduceMotion: _reduceMotion),
     );
-    // Gone while the lesson loaded: a ticker cannot be made for a disposed
-    // state.
-    if (!mounted) return;
-    // `widgetSurfaces.tickAll()` redraws whichever `widget_surface` this
-    // lesson named, only on the frames its own pipeline marks dirty
-    // (`wg-00`'s own rule) — driven by a ticker rather than only by the step
-    // buttons, the same "reasserted every frame" choice
-    // `packages/flutter3d_game/example`'s own tick loop already makes.
-    _ticker = createTicker((_) {
-      final state = _lesson.state;
-      if (state is LessonReady) unawaited(state.widgetSurfaces?.tickAll());
-    })..start();
+    if (_lesson.state case LessonReady(:final scene) when mounted) {
+      engine.scene = scene;
+    }
   }
 
-  /// The device and the renderer are this screen's: `SceneSurface` only
-  /// borrows them, so they are given back here — after `close`, which
-  /// disposes the lesson's widget surfaces before it awaits anything, since
-  /// those surfaces release their meshes and textures to this same device.
+  /// The surfaces' redraw that has not finished yet, or null.
+  Future<void>? _ticking;
+
+  /// `widgetSurfaces.tickAll()` redraws whichever `widget_surface` this
+  /// lesson named, only on the frames its own pipeline marks dirty (`wg-00`'s
+  /// own rule) — asked every frame the view draws rather than only by the
+  /// step buttons, and not again while the last one is still drawing.
+  void _onFrame(EngineFrame frame) {
+    if (_ticking != null) return;
+    if (_lesson.state case LessonReady(:final widgetSurfaces?)) {
+      _ticking = widgetSurfaces.tickAll().whenComplete(() => _ticking = null);
+    }
+  }
+
+  /// The device and the renderer are the view's, and go with it; the
+  /// lesson's widget surfaces release their meshes and textures to that
+  /// device, so `close` disposes them before it awaits anything — once a
+  /// redraw still going through them has finished.
   @override
   void dispose() {
-    _ticker?.dispose();
-    unawaited(_lesson.close());
-    _renderer?.dispose();
-    _device?.dispose();
+    unawaited((_ticking ?? Future<void>.value()).whenComplete(_lesson.close));
+    _viewFocus.dispose();
     _reduceMotion.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final initError = _initError;
-    if (initError != null) return _didNotStart(initError);
-
-    final renderer = _renderer;
-    if (renderer == null) return _loading();
-
+    final view = Flutter3dView(
+      key: _viewKey,
+      camera: _camera,
+      device: widget.device,
+      focusNode: _viewFocus,
+      view: ViewSettings(
+        placeholder: _loading(),
+        errorBuilder: (context, failure) => _didNotStart(failure.error),
+      ),
+      onCreated: (engine) => unawaited(_open(engine)),
+      onFrame: _onFrame,
+    );
     return BlocBuilder<LessonCubit, LessonState>(
       bloc: _lesson,
-      builder: (BuildContext context, LessonState state) => switch (state) {
-        LessonFailed(:final error) => _didNotStart(error),
-        LessonLoading() => _loading(),
-        LessonReady(:final scene, :final camera, :final player, :final nodes) =>
-          LessonView(
-            renderer: renderer,
-            scene: scene,
-            camera: camera,
-            player: player,
-            nodes: nodes,
-          ),
-      },
+      builder: (BuildContext context, LessonState state) => Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          switch (state) {
+            LessonReady(:final camera, :final player, :final nodes) =>
+              LessonView(
+                camera: camera,
+                player: player,
+                nodes: nodes,
+                child: view,
+              ),
+            _ => view,
+          },
+          if (state is LessonLoading) _loading(),
+          if (state case LessonFailed(:final error)) _didNotStart(error),
+        ],
+      ),
     );
   }
 

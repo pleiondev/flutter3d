@@ -11,7 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # The backend chooser with its software fallback — see `lib/src/backend.dart`.
+  # `Flutter3dView`, which opens the device and draws the lesson.
   flutter3d_app:
     path: ../../packages/flutter3d_app
 

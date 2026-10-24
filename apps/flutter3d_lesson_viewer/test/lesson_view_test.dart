@@ -77,10 +77,16 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: LessonView(
-            renderer: renderer,
-            scene: scene,
             camera: camera,
             player: player,
+            // The view as the screen makes it: drawing every frame on
+            // the borrowed device, out of the tab order.
+            child: Flutter3dView(
+              scene: scene,
+              camera: camera,
+              device: DeviceSettings(device: device, renderer: renderer),
+              focusNode: FocusNode(skipTraversal: true),
+            ),
           ),
         ),
       );
@@ -112,11 +118,17 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: LessonView(
-          renderer: renderer,
-          scene: scene,
           camera: camera,
           player: player,
           nodes: <String, SceneNode>{'part': part},
+          // The view as the screen makes it: drawing every frame on
+          // the borrowed device, out of the tab order.
+          child: Flutter3dView(
+            scene: scene,
+            camera: camera,
+            device: DeviceSettings(device: device, renderer: renderer),
+            focusNode: FocusNode(skipTraversal: true),
+          ),
         ),
       ),
     );
@@ -149,10 +161,16 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: LessonView(
-            renderer: renderer,
-            scene: scene,
             camera: camera,
             player: player,
+            // The view as the screen makes it: drawing every frame on
+            // the borrowed device, out of the tab order.
+            child: Flutter3dView(
+              scene: scene,
+              camera: camera,
+              device: DeviceSettings(device: device, renderer: renderer),
+              focusNode: FocusNode(skipTraversal: true),
+            ),
           ),
         ),
       );
@@ -196,10 +214,16 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: LessonView(
-            renderer: renderer,
-            scene: scene,
             camera: camera,
             player: player,
+            // The view as the screen makes it: drawing every frame on
+            // the borrowed device, out of the tab order.
+            child: Flutter3dView(
+              scene: scene,
+              camera: camera,
+              device: DeviceSettings(device: device, renderer: renderer),
+              focusNode: FocusNode(skipTraversal: true),
+            ),
           ),
         ),
       );
@@ -229,10 +253,16 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: LessonView(
-          renderer: renderer,
-          scene: scene,
           camera: camera,
           player: LessonPlayer(_steps()),
+          // The view as the screen makes it: drawing every frame on
+          // the borrowed device, out of the tab order.
+          child: Flutter3dView(
+            scene: scene,
+            camera: camera,
+            device: DeviceSettings(device: device, renderer: renderer),
+            focusNode: FocusNode(skipTraversal: true),
+          ),
         ),
       ),
     );
@@ -254,10 +284,16 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: LessonView(
-          renderer: renderer,
-          scene: scene,
           camera: camera,
           player: LessonPlayer(_steps(), start: 1),
+          // The view as the screen makes it: drawing every frame on
+          // the borrowed device, out of the tab order.
+          child: Flutter3dView(
+            scene: scene,
+            camera: camera,
+            device: DeviceSettings(device: device, renderer: renderer),
+            focusNode: FocusNode(skipTraversal: true),
+          ),
         ),
       ),
     );
@@ -281,10 +317,16 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: LessonView(
-          renderer: renderer,
-          scene: scene,
           camera: camera,
           player: LessonPlayer(const <EntityDef>[]),
+          // The view as the screen makes it: drawing every frame on
+          // the borrowed device, out of the tab order.
+          child: Flutter3dView(
+            scene: scene,
+            camera: camera,
+            device: DeviceSettings(device: device, renderer: renderer),
+            focusNode: FocusNode(skipTraversal: true),
+          ),
         ),
       ),
     );
