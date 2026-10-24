@@ -51,6 +51,13 @@
   it about +Y in radians, reflections and diffuse light together, and
   `Scene.environmentIntensity` scales its share over `ambientIntensity`.
   Nought and one by default; a reflection probe takes neither.
+- **A studio photograph keeps its sun.** `EnvironmentMap.fromHdr(device,
+  HdrImage, {size, levels})` cuts the faces from the floats, uploads them
+  as half floats and convolves them on the device through the probe's
+  `ProbePrefilter` stage into a cube of the HDR colour format, each level
+  reading a box-filtered copy at twice its size. It needs
+  `DeviceFeature.renderToMipLevel`; the eight-bit `from…` builders are
+  unchanged.
 
 ## 1.0.0-rc.2
 

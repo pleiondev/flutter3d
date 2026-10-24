@@ -6,6 +6,9 @@
   stages read them.
 - **The software device turns the environment** as the lit and
   reflection stages read `Scene.environmentRotation`.
+- **A float cube uploads.** `createCubeTextureFromPixels` measures a face
+  in its format's texels; it counted four bytes and refused every
+  half-float face.
 
 ## 1.0.0-rc.2
 

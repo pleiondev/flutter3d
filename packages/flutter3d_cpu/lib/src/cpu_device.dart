@@ -550,7 +550,9 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
     }
 
     CpuTexture read(ByteData source, int side) {
-      final need = side * side * 4;
+      // In the format's own texels: a half-float environment is eight bytes
+      // a texel, and counting four refused every one of them.
+      final need = side * side * format.bytesPerTexel;
       // **Exactly, not "at least".** The interface refuses a face that is not
       // the size its description says, and the other two backends enforce it —
       // WebGL because `texSubImage2D` would read past the level, Impeller

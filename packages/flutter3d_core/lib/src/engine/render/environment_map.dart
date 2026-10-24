@@ -7,6 +7,10 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show Flutter3dFormatException;
+// The generated uniform tables are shared by the engine and its backends,
+// released together, and are nobody else's API.
+// ignore: implementation_imports
+import 'package:flutter3d_shaders/internal.dart' show ProbeInfoBlock;
 import 'package:vector_math/vector_math.dart';
 
 import '../assets/image_decoder.dart';
@@ -53,7 +57,8 @@ final class EnvironmentCube {
 /// The cost is stated rather than discovered: this is O(faces × texels × taps)
 /// in Dart, so a 128-pixel environment is a fraction of a second and a
 /// 512-pixel one is not something to do while a level is on screen — that
-/// size wants uploading as a base level and filtering the way a probe is.
+/// size wants uploading as a base level and filtering the way a probe is,
+/// which is what [fromHdr] does, in floats.
 abstract final class EnvironmentMap {
   /// Whether [device] can hold the cube every `from…` builds — ask before
   /// building one, since a device without cubes is refused with
@@ -292,6 +297,198 @@ abstract final class EnvironmentMap {
         ));
     return _upload(device, faces, size: size, levels: levels);
   }
+
+  /// The environment a Radiance image makes, kept in a float format and
+  /// filtered on the device — so a sun four hundred times brighter than the
+  /// sky around it stays a sun.
+  ///
+  /// **The light a studio photograph holds is in its brightest pixels.**
+  /// [fromPanorama] and [fromEncoded] keep eight bits a channel, which
+  /// clamps a softbox and the sky beside it to the same white; a metal
+  /// then reflects a grey studio, and the shadowed side of a product is lit
+  /// as brightly as the side facing the light. Here the faces are cut from
+  /// [image]'s floats with `bilinear` sampling, uploaded as half floats
+  /// (up to 65 504 a channel, which a photographed sun's disc can pass; it
+  /// is kept at that), and convolved into a cube of the device's HDR colour
+  /// format.
+  ///
+  /// **Filtered on the device, as a reflection probe is**: one full-screen
+  /// pass per face per level through the `ProbePrefilter` stage, the same
+  /// fixed spiral and GGX lobe [prefilter] takes on the host, so a level
+  /// built here is the lobe the lit shaders expect at that roughness. Each
+  /// level reads a box-filtered copy of the photograph at twice its own
+  /// size rather than the base, so a small bright source contributes its
+  /// whole energy to a rough level instead of falling between the taps.
+  /// The host's share is cutting the faces and halving them, which is
+  /// linear in the texels; the convolution, which is not, is the device's.
+  ///
+  /// [size] is the base level's edge, and the sharpest reflection the cube
+  /// gives; [levels] is how many convolved levels follow it, the last the
+  /// roughest. Levels beyond what every backend allocates for [size] are
+  /// trimmed, as a probe's are, and [EnvironmentCube.levels] says how many
+  /// there are — hand it to `Scene.environmentLevels` beside the texture.
+  ///
+  /// Throws `UnsupportedCapabilityException` where the device has no cube
+  /// textures ([isSupportedOn]) or cannot draw into a mip level
+  /// (`DeviceFeature.renderToMipLevel`) — [fromPanorama] over [hdrToRgba8]
+  /// is the eight-bit way there — an [ArgumentError] for a [size] or
+  /// [levels] below one or an image whose pixels do not match its size, a
+  /// [StateError] where the device's bundle has no `ProbePrefilter` stage,
+  /// and the device's `DeviceResourceException` where an allocation
+  /// refuses. The caller owns the cube, as every `from…`'s.
+  static EnvironmentCube fromHdr(
+    GraphicsDevice device,
+    HdrImage image, {
+    int size = 128,
+    int levels = 5,
+  }) {
+    _requireCubes(device);
+    if (!device.features.has(DeviceFeature.renderToMipLevel)) {
+      throw UnsupportedCapabilityException(
+        DeviceFeature.renderToMipLevel,
+        backend: device.backendName,
+        reason:
+            'a float environment is convolved on the device, one mip level '
+            'at a time, as a reflection probe is',
+      );
+    }
+    if (size < 1) {
+      throw ArgumentError.value(size, 'size', 'must be at least one');
+    }
+    if (levels < 1) {
+      throw ArgumentError.value(levels, 'levels', 'must be at least one');
+    }
+    if (image.width < 1 ||
+        image.height < 1 ||
+        image.rgb.length != image.width * image.height * 3) {
+      throw ArgumentError.value(
+        image,
+        'image',
+        'does not hold width x height RGB pixels',
+      );
+    }
+    final vertex = device.shaders['FullscreenVertex'];
+    final convolve = device.shaders['ProbePrefilter'];
+    if (vertex == null || convolve == null) {
+      throw StateError(
+        'EnvironmentMap.fromHdr convolves through the "ProbePrefilter" and '
+        '"FullscreenVertex" stages, and the device\'s bundle lacks one. '
+        'Rebuild the backend\'s shader bundle.',
+      );
+    }
+
+    // The chain every backend allocates stops one short of one by one —
+    // `_newProbeState`'s rule, for the reason it gives.
+    final chain = math.min(levels, math.max(1, size.bitLength - 2));
+    final base = _hdrFaces(image, size);
+    // The copies each level reads: the level above it, box-filtered.
+    final halves = <List<Float32List>>[];
+    var side = size;
+    var above = base;
+    for (var level = 1; level < chain; level++) {
+      above = _halved(above, side);
+      side = math.max(1, side >> 1);
+      halves.add(above);
+    }
+    final capture = device.createCubeTextureFromPixels(
+      size: size,
+      format: TextureFormat.r16g16b16a16Float,
+      faces: <ByteData>[for (final face in base) _halfFloats(face)],
+      mipLevels: <List<ByteData>>[
+        for (final level in halves)
+          <ByteData>[for (final face in level) _halfFloats(face)],
+      ],
+    );
+    final filtered = device.createCubeRenderTarget(
+      size: size,
+      format: device.hdrColorFormat,
+      mipLevels: chain + 1,
+    );
+
+    final pipeline = device.createPipelineFrom(
+      PipelineDescriptor(vertex: vertex, fragment: convolve),
+    );
+    // The renderer's full-screen triangle: uv with v nought at row zero on
+    // either framebuffer origin.
+    final flip = device.framebufferOrigin == FramebufferOrigin.bottomLeft;
+    final top = flip ? 2.0 : -1.0;
+    final bottom = flip ? 0.0 : 1.0;
+    final triangle = device.uploadGeometry(
+      Float32List.fromList(<double>[
+        -1.0, -1.0, 0.0, bottom, //
+        3.0, -1.0, 2.0, bottom, //
+        -1.0, 3.0, 0.0, top, //
+      ]).buffer.asByteData(),
+      GeometryUsage.vertices,
+    );
+    final indices = device.uploadGeometry(
+      Uint16List.fromList(<int>[0, 1, 2]).buffer.asByteData(),
+      GeometryUsage.indices,
+    );
+    final info = ProbeInfoBlock();
+    try {
+      for (var level = 0; level <= chain; level++) {
+        final edge = math.max(1, size >> level);
+        final rect = ScreenRect(width: edge, height: edge);
+        info.params
+          ..[1] = level / chain
+          // Level n reads the copy at twice its own size; the mirror reads
+          // the base.
+          ..[2] = math.max(0, level - 1).toDouble()
+          ..[3] = level == 0 ? 1.0 : _kDeviceTaps.toDouble();
+        for (var face = 0; face < 6; face++) {
+          info.params[0] = face.toDouble();
+          final pass = device.beginRenderPass(
+            RenderPassDescriptor(
+              label: 'environment from HDR',
+              colors: <ColorTarget>[
+                ColorTarget(
+                  texture: filtered,
+                  face: face,
+                  mipLevel: level,
+                  loadAction: LoadAction.dontCare,
+                ),
+              ],
+            ),
+          );
+          pass
+            ..setState(
+              PassState(
+                primitiveType: PrimitiveType.triangle,
+                cullMode: CullMode.none,
+                depthWrite: false,
+                depthCompare: CompareFunction.always,
+                viewport: PassViewport.ofRect(rect),
+                scissor: rect,
+              ),
+            )
+            ..bindPipeline(pipeline)
+            ..bindVertexBuffer(triangle, 3)
+            ..bindIndexBuffer(indices, IndexType.int16, 3)
+            ..bindTexture(
+              convolve,
+              'capture_texture',
+              capture,
+              sampler: SamplerDescriptor.linearClamp,
+            )
+            ..bindBlock(convolve, info)
+            ..draw()
+            ..submit();
+        }
+      }
+    } finally {
+      device
+        ..releasePipeline(pipeline)
+        ..releaseGeometry(triangle)
+        ..releaseGeometry(indices)
+        ..releaseTexture(capture);
+    }
+    return EnvironmentCube(filtered, chain);
+  }
+
+  /// Taps per texel below the mirror level: what [prefilter] and a probe
+  /// take, so the three build the same lobe.
+  static const int _kDeviceTaps = 64;
 
   static void _requireCubes(GraphicsDevice device) {
     if (!isSupportedOn(device)) {
@@ -539,6 +736,104 @@ final class _EquirectTap {
     final bottom = a01 + (a11 - a01) * tx;
     return top + (bottom - top) * ty;
   }
+}
+
+/// Six faces of [size] cut from [image]'s floats, bilinear, RGBA with alpha
+/// at one: `EnvironmentMap.fromHdr`'s base level.
+List<Float32List> _hdrFaces(HdrImage image, int size) {
+  final rgb = image.rgb;
+  return <Float32List>[
+    for (var face = 0; face < 6; face++)
+      () {
+        final out = Float32List(size * size * 4);
+        for (var y = 0; y < size; y++) {
+          final v = (y + 0.5) / size * 2.0 - 1.0;
+          for (var x = 0; x < size; x++) {
+            final u = (x + 0.5) / size * 2.0 - 1.0;
+            final tap = _EquirectTap.at(
+              _directionFor(face, u, v),
+              image.width,
+              image.height,
+            );
+            final at = (y * size + x) * 4;
+            for (var c = 0; c < 3; c++) {
+              out[at + c] = tap.blend(
+                rgb[tap.i00 * 3 + c],
+                rgb[tap.i10 * 3 + c],
+                rgb[tap.i01 * 3 + c],
+                rgb[tap.i11 * 3 + c],
+              );
+            }
+            out[at + 3] = 1.0;
+          }
+        }
+        return out;
+      }(),
+  ];
+}
+
+/// [faces], [side] a side, at half the size: each texel the mean of the
+/// four it covers, so the light a level holds is the light the one above
+/// held.
+List<Float32List> _halved(List<Float32List> faces, int side) {
+  final half = math.max(1, side >> 1);
+  return <Float32List>[
+    for (final face in faces)
+      () {
+        final out = Float32List(half * half * 4);
+        for (var y = 0; y < half; y++) {
+          for (var x = 0; x < half; x++) {
+            final x0 = math.min(x * 2, side - 1);
+            final x1 = math.min(x * 2 + 1, side - 1);
+            final y0 = math.min(y * 2, side - 1);
+            final y1 = math.min(y * 2 + 1, side - 1);
+            for (var c = 0; c < 4; c++) {
+              out[(y * half + x) * 4 + c] =
+                  (face[(y0 * side + x0) * 4 + c] +
+                      face[(y0 * side + x1) * 4 + c] +
+                      face[(y1 * side + x0) * 4 + c] +
+                      face[(y1 * side + x1) * 4 + c]) *
+                  0.25;
+            }
+          }
+        }
+        return out;
+      }(),
+  ];
+}
+
+/// [floats] as the bytes of `TextureFormat.r16g16b16a16Float`, little-endian.
+ByteData _halfFloats(Float32List floats) {
+  final out = ByteData(floats.length * 2);
+  for (var i = 0; i < floats.length; i++) {
+    out.setUint16(i * 2, _toHalf(floats[i]), Endian.little);
+  }
+  return out;
+}
+
+final Float32List _halfScratch = Float32List(1);
+final Uint32List _halfScratchBits = Uint32List.view(_halfScratch.buffer);
+
+/// [value] as an IEEE half float, rounded to the nearest: nought for a
+/// negative or a NaN, which light is not, and the largest finite half for
+/// anything past it, so a photographed sun stays the brightest thing in the
+/// cube rather than becoming an infinity the filter spreads.
+int _toHalf(double value) {
+  if (!(value > 0.0)) return 0;
+  if (value >= 65504.0) return 0x7bff;
+  _halfScratch[0] = value;
+  final bits = _halfScratchBits[0];
+  final exponent = ((bits >> 23) & 0xff) - 112;
+  final mantissa = bits & 0x7fffff;
+  if (exponent <= 0) {
+    // Below the smallest normal half: a subnormal, or nothing.
+    if (exponent < -10) return 0;
+    final full = mantissa | 0x800000;
+    final shift = 14 - exponent;
+    return (full >> shift) + ((full >> (shift - 1)) & 1);
+  }
+  final half = (exponent << 10 | mantissa >> 13) + ((mantissa >> 12) & 1);
+  return math.min(half, 0x7bff);
 }
 
 /// The direction a texel of [face] at ([u], [v]) in [-1, 1] looks along.
