@@ -98225,6 +98225,7 @@ fn main(@location(0) v_line_color: vec4<f32>) -> @location(0) vec4<f32> {
       wgsl: r'''
 struct BloomInfo {
     params: vec4<f32>,
+    tint: vec4<f32>,
 }
 
 @group(1) @binding(0) 
@@ -98237,8 +98238,59 @@ var<private> v_uv_1: vec2<f32>;
 var<private> frag_color: vec4<f32>;
 
 fn Luminance_u0028_vf3_u003b(color: ptr<function, vec3<f32>>) -> f32 {
-    let _e24 = (*color);
-    return dot(_e24, vec3<f32>(0.2126f, 0.7152f, 0.0722f));
+    let _e28 = (*color);
+    return dot(_e28, vec3<f32>(0.2126f, 0.7152f, 0.0722f));
+}
+
+fn Threshold_u0028_vf3_u003b(color_1: ptr<function, vec3<f32>>) -> vec3<f32> {
+    var threshold: f32;
+    var knee: f32;
+    var brightness: f32;
+    var param: vec3<f32>;
+    var soft: f32;
+    var contribution: f32;
+    var passed: vec3<f32>;
+    var highlight: f32;
+    var rolled: f32;
+    var param_1: vec3<f32>;
+
+    let _e40 = bloom_info.params[2u];
+    threshold = _e40;
+    let _e43 = bloom_info.params[3u];
+    knee = max(_e43, 0.0001f);
+    let _e45 = (*color_1);
+    param = _e45;
+    let _e46 = Luminance_u0028_vf3_u003b((&param));
+    brightness = _e46;
+    let _e47 = brightness;
+    let _e48 = threshold;
+    let _e50 = knee;
+    let _e52 = knee;
+    soft = clamp(((_e47 - _e48) + _e50), 0f, (2f * _e52));
+    let _e55 = soft;
+    let _e56 = soft;
+    let _e58 = knee;
+    soft = ((_e55 * _e56) / (4f * _e58));
+    let _e61 = soft;
+    let _e62 = brightness;
+    let _e63 = threshold;
+    let _e66 = brightness;
+    contribution = (max(_e61, (_e62 - _e63)) / max(_e66, 0.0001f));
+    let _e69 = (*color_1);
+    let _e70 = contribution;
+    passed = (_e69 * _e70);
+    let _e74 = bloom_info.tint[1u];
+    highlight = _e74;
+    let _e75 = highlight;
+    let _e76 = highlight;
+    let _e77 = passed;
+    param_1 = _e77;
+    let _e78 = Luminance_u0028_vf3_u003b((&param_1));
+    rolled = (_e75 / (_e76 + _e78));
+    let _e81 = passed;
+    let _e82 = highlight;
+    let _e84 = rolled;
+    return (_e81 * select(1f, _e84, (_e82 > 0f)));
 }
 
 fn main_1() {
@@ -98247,95 +98299,90 @@ fn main_1() {
     var s1_: vec3<f32>;
     var s2_: vec3<f32>;
     var s3_: vec3<f32>;
-    var w0_: f32;
-    var param: vec3<f32>;
-    var w1_: f32;
-    var param_1: vec3<f32>;
-    var w2_: f32;
     var param_2: vec3<f32>;
-    var w3_: f32;
     var param_3: vec3<f32>;
-    var color_1: vec3<f32>;
-    var threshold: f32;
-    var knee: f32;
-    var brightness: f32;
     var param_4: vec3<f32>;
-    var soft: f32;
-    var contribution: f32;
+    var param_5: vec3<f32>;
+    var w0_: f32;
+    var param_6: vec3<f32>;
+    var w1_: f32;
+    var param_7: vec3<f32>;
+    var w2_: f32;
+    var param_8: vec3<f32>;
+    var w3_: f32;
+    var param_9: vec3<f32>;
+    var color_2: vec3<f32>;
+    var param_10: vec3<f32>;
 
-    let _e44 = bloom_info.params;
-    texel = _e44.xy;
-    let _e46 = v_uv_1;
-    let _e47 = texel;
-    let _e50 = textureSample(source_texture_tex, source_texture_smp, (_e46 + (_e47 * vec2<f32>(-0.5f, -0.5f))));
-    s0_ = _e50.xyz;
-    let _e52 = v_uv_1;
-    let _e53 = texel;
-    let _e56 = textureSample(source_texture_tex, source_texture_smp, (_e52 + (_e53 * vec2<f32>(0.5f, -0.5f))));
-    s1_ = _e56.xyz;
-    let _e58 = v_uv_1;
-    let _e59 = texel;
-    let _e62 = textureSample(source_texture_tex, source_texture_smp, (_e58 + (_e59 * vec2<f32>(-0.5f, 0.5f))));
-    s2_ = _e62.xyz;
-    let _e64 = v_uv_1;
-    let _e65 = texel;
-    let _e68 = textureSample(source_texture_tex, source_texture_smp, (_e64 + (_e65 * vec2<f32>(0.5f, 0.5f))));
-    s3_ = _e68.xyz;
-    let _e70 = s0_;
-    param = _e70;
-    let _e71 = Luminance_u0028_vf3_u003b((&param));
-    w0_ = (1f / (1f + _e71));
-    let _e74 = s1_;
-    param_1 = _e74;
-    let _e75 = Luminance_u0028_vf3_u003b((&param_1));
-    w1_ = (1f / (1f + _e75));
-    let _e78 = s2_;
-    param_2 = _e78;
-    let _e79 = Luminance_u0028_vf3_u003b((&param_2));
-    w2_ = (1f / (1f + _e79));
-    let _e82 = s3_;
-    param_3 = _e82;
-    let _e83 = Luminance_u0028_vf3_u003b((&param_3));
-    w3_ = (1f / (1f + _e83));
-    let _e86 = s0_;
-    let _e87 = w0_;
-    let _e89 = s1_;
-    let _e90 = w1_;
-    let _e93 = s2_;
-    let _e94 = w2_;
-    let _e97 = s3_;
-    let _e98 = w3_;
-    let _e101 = w0_;
-    let _e102 = w1_;
-    let _e104 = w2_;
-    let _e106 = w3_;
-    color_1 = (((((_e86 * _e87) + (_e89 * _e90)) + (_e93 * _e94)) + (_e97 * _e98)) / vec3((((_e101 + _e102) + _e104) + _e106)));
-    let _e112 = bloom_info.params[2u];
-    threshold = _e112;
-    let _e115 = bloom_info.params[3u];
-    knee = max(_e115, 0.0001f);
-    let _e117 = color_1;
-    param_4 = _e117;
-    let _e118 = Luminance_u0028_vf3_u003b((&param_4));
-    brightness = _e118;
-    let _e119 = brightness;
-    let _e120 = threshold;
-    let _e122 = knee;
-    let _e124 = knee;
-    soft = clamp(((_e119 - _e120) + _e122), 0f, (2f * _e124));
-    let _e127 = soft;
-    let _e128 = soft;
-    let _e130 = knee;
-    soft = ((_e127 * _e128) / (4f * _e130));
-    let _e133 = soft;
-    let _e134 = brightness;
-    let _e135 = threshold;
-    let _e138 = brightness;
-    contribution = (max(_e133, (_e134 - _e135)) / max(_e138, 0.0001f));
-    let _e141 = color_1;
-    let _e142 = contribution;
-    let _e143 = (_e141 * _e142);
-    frag_color = vec4<f32>(_e143.x, _e143.y, _e143.z, 1f);
+    let _e47 = bloom_info.params;
+    texel = _e47.xy;
+    let _e49 = v_uv_1;
+    let _e50 = texel;
+    let _e53 = textureSample(source_texture_tex, source_texture_smp, (_e49 + (_e50 * vec2<f32>(-0.5f, -0.5f))));
+    s0_ = _e53.xyz;
+    let _e55 = v_uv_1;
+    let _e56 = texel;
+    let _e59 = textureSample(source_texture_tex, source_texture_smp, (_e55 + (_e56 * vec2<f32>(0.5f, -0.5f))));
+    s1_ = _e59.xyz;
+    let _e61 = v_uv_1;
+    let _e62 = texel;
+    let _e65 = textureSample(source_texture_tex, source_texture_smp, (_e61 + (_e62 * vec2<f32>(-0.5f, 0.5f))));
+    s2_ = _e65.xyz;
+    let _e67 = v_uv_1;
+    let _e68 = texel;
+    let _e71 = textureSample(source_texture_tex, source_texture_smp, (_e67 + (_e68 * vec2<f32>(0.5f, 0.5f))));
+    s3_ = _e71.xyz;
+    let _e75 = bloom_info.tint[0u];
+    if (_e75 > 0.5f) {
+        let _e77 = s0_;
+        param_2 = _e77;
+        let _e78 = Threshold_u0028_vf3_u003b((&param_2));
+        let _e79 = s1_;
+        param_3 = _e79;
+        let _e80 = Threshold_u0028_vf3_u003b((&param_3));
+        let _e82 = s2_;
+        param_4 = _e82;
+        let _e83 = Threshold_u0028_vf3_u003b((&param_4));
+        let _e85 = s3_;
+        param_5 = _e85;
+        let _e86 = Threshold_u0028_vf3_u003b((&param_5));
+        let _e88 = ((((_e78 + _e80) + _e83) + _e86) * 0.25f);
+        frag_color = vec4<f32>(_e88.x, _e88.y, _e88.z, 1f);
+        return;
+    }
+    let _e93 = s0_;
+    param_6 = _e93;
+    let _e94 = Luminance_u0028_vf3_u003b((&param_6));
+    w0_ = (1f / (1f + _e94));
+    let _e97 = s1_;
+    param_7 = _e97;
+    let _e98 = Luminance_u0028_vf3_u003b((&param_7));
+    w1_ = (1f / (1f + _e98));
+    let _e101 = s2_;
+    param_8 = _e101;
+    let _e102 = Luminance_u0028_vf3_u003b((&param_8));
+    w2_ = (1f / (1f + _e102));
+    let _e105 = s3_;
+    param_9 = _e105;
+    let _e106 = Luminance_u0028_vf3_u003b((&param_9));
+    w3_ = (1f / (1f + _e106));
+    let _e109 = s0_;
+    let _e110 = w0_;
+    let _e112 = s1_;
+    let _e113 = w1_;
+    let _e116 = s2_;
+    let _e117 = w2_;
+    let _e120 = s3_;
+    let _e121 = w3_;
+    let _e124 = w0_;
+    let _e125 = w1_;
+    let _e127 = w2_;
+    let _e129 = w3_;
+    color_2 = (((((_e109 * _e110) + (_e112 * _e113)) + (_e116 * _e117)) + (_e120 * _e121)) / vec3((((_e124 + _e125) + _e127) + _e129)));
+    let _e133 = color_2;
+    param_10 = _e133;
+    let _e134 = Threshold_u0028_vf3_u003b((&param_10));
+    frag_color = vec4<f32>(_e134.x, _e134.y, _e134.z, 1f);
     return;
 }
 
@@ -98353,13 +98400,14 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
           name: 'BloomInfo',
           group: 1,
           binding: 0,
-          sizeInBytes: 16,
+          sizeInBytes: 32,
           members: <WebGpuBlockMember>[
             WebGpuBlockMember(
               name: 'params',
               offsetInBytes: 0,
               sizeInBytes: 16,
             ),
+            WebGpuBlockMember(name: 'tint', offsetInBytes: 16, sizeInBytes: 16),
           ],
         ),
       ],

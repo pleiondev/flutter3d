@@ -3953,6 +3953,8 @@ final class BloomSettings {
     this.halation = 0.0,
     this.scatter = 1.0,
     this.lensFlare = const LensFlareSettings(),
+    this.fireflySuppression = false,
+    this.highlight = 0.0,
   });
 
   /// Whether the bloom chain runs. On by default.
@@ -4042,6 +4044,45 @@ final class BloomSettings {
   /// level whose target is one pixel has nothing left to halve.
   final int referenceHeight;
 
+  /// Whether a bright speck glows the same wherever it lands — `A1`. Off
+  /// by default.
+  ///
+  /// **What it fixes: a speck that flashes as it moves.** The first step
+  /// of the chain halves the frame by averaging each quad of four pixels,
+  /// weighted by Karis's `1 / (1 + luma)` so one blazing pixel cannot own
+  /// the quad, and only then asks what passes the threshold. The weight is
+  /// what makes a speck's glow depend on where it falls: a two-pixel
+  /// glint filling one quad passes whole, the same glint straddling four
+  /// is weighted down in each to below the threshold, and as it crosses
+  /// the frame the glow switches on and off — a highlight sliding along a
+  /// car's chrome, a star field turning.
+  ///
+  /// On, each of the four pixels passes the threshold, and [highlight],
+  /// on its own, and the quad averages what passed without a weight. A
+  /// pixel then adds the same light to the glow whichever quad it lands
+  /// in, so a speck's glow is constant as it moves. What the Karis weight
+  /// was for — one pixel a thousand times brighter than its neighbours
+  /// blooming a thousand times as much — is what [highlight] holds down,
+  /// and the two are meant together.
+  ///
+  /// Off keeps the weighted quad every frame was drawn with.
+  final bool fireflySuppression;
+
+  /// The luminance the glow's input rolls off towards, or 0 to leave it
+  /// alone — `A1`, highlight compression. 0 by default.
+  ///
+  /// What passes the threshold is scaled by `h / (h + luma)` — a soft
+  /// curve, not a clamp, so a pixel well below `h` glows as before and
+  /// one far above it adds about `h` and no more. A sun glint, a
+  /// specular fleck on wet tarmac, a pixel of a lamp a thousand times
+  /// brighter than the room: each blooms like a bright light rather than
+  /// a flare that whites out a quarter of the frame. Applied per pixel
+  /// under [fireflySuppression] and to the quad's average without it. 4
+  /// to 16 keeps strong highlights strong.
+  ///
+  /// A negative value is read as 0.
+  final double highlight;
+
   /// Returns a copy with the given fields replaced; null leaves a field as
   /// it is.
   BloomSettings copyWith({
@@ -4055,6 +4096,8 @@ final class BloomSettings {
     double? halation,
     double? scatter,
     LensFlareSettings? lensFlare,
+    bool? fireflySuppression,
+    double? highlight,
   }) => BloomSettings(
     enabled: enabled ?? this.enabled,
     threshold: threshold ?? this.threshold,
@@ -4066,6 +4109,8 @@ final class BloomSettings {
     halation: halation ?? this.halation,
     scatter: scatter ?? this.scatter,
     lensFlare: lensFlare ?? this.lensFlare,
+    fireflySuppression: fireflySuppression ?? this.fireflySuppression,
+    highlight: highlight ?? this.highlight,
   );
 
   @override
@@ -4081,7 +4126,9 @@ final class BloomSettings {
           other.filterRadius == filterRadius &&
           other.halation == halation &&
           other.scatter == scatter &&
-          other.referenceHeight == referenceHeight;
+          other.referenceHeight == referenceHeight &&
+          other.fireflySuppression == fireflySuppression &&
+          other.highlight == highlight;
 
   @override
   int get hashCode => Object.hash(
@@ -4095,6 +4142,8 @@ final class BloomSettings {
     halation,
     scatter,
     referenceHeight,
+    fireflySuppression,
+    highlight,
   );
 }
 
