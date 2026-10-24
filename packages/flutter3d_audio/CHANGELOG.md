@@ -1,3 +1,16 @@
+## 1.0.0-rc.3
+
+- **The SoLoud backend plays a bus's reverb.** `SoLoudBackend` mixes the bus
+  tree itself (it is a `MixingBackend` now): a voice plays at its own gain
+  times its buses', as dull as the duller of its own muffle and its buses'
+  low-passes, which is what the scene folded in before, and is sent to the
+  `ReverbEffect` on its way out on SoLoud's freeverb, the tail's length a
+  room size. On native platforms each voice has its own send, so a cave on
+  the effects bus leaves the music dry; a voice already playing when the
+  first reverb arrives stays dry until it starts again. On the web, where
+  flutter_soloud sets no filter per voice, one freeverb runs over
+  everything at the strongest send.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a backend closes.** `SoLoudBackend.dispose`

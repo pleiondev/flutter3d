@@ -1,3 +1,9 @@
+## 1.0.0-rc.3
+
+- **`ReverbEffect` is heard.** Its documentation names the first backend
+  that plays it, `flutter3d_audio`'s `SoLoudBackend`; the effect itself is
+  unchanged.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the records are classes and the verbs
