@@ -91,9 +91,9 @@ final class HubEndpoint {
 /// travel (HTTP paths, headers, a mirror's layout) belongs to the client and
 /// the server; what they carry is fixed here.
 ///
-/// **No network code in this release.** The types are the contract the
-/// engine freezes; a client that implements [HubServer] over HTTP arrives
-/// as an addition.
+/// **The types are the contract the engine freezes**; `HttpHubServer`
+/// implements [HubServer] over HTTP and `HubClient` is the client on top,
+/// both additions on these types.
 abstract final class HubProtocol {
   /// The version this client speaks.
   static const HubProtocolVersion version = HubProtocolVersion(1, 0);

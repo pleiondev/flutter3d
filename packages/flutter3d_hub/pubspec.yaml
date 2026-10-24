@@ -16,9 +16,10 @@ resolution: workspace
 environment:
   sdk: ">=3.12.0 <4.0.0"
 
-# Declared rather than left to pub.dev's detector: plain Dart that reaches
-# no `dart:io`, `dart:isolate` or `dart:ffi` from its libraries, so every
-# platform, the browser included.
+# Declared rather than left to pub.dev's detector: plain Dart whose main
+# library reaches `dart:io` only behind a conditional import (the browser
+# gets `fetch` instead), so every platform, the browser included. `io.dart`
+# is the one library that names `dart:io` outright.
 platforms:
   android:
   ios:
@@ -31,10 +32,14 @@ platforms:
 # `Flutter3dException` like every exception the engine throws, and a
 # malformed reference is a `Flutter3dFormatException`; that is all this
 # package needs. No engine package, so the renderer's core can name a hub
-# reference without taking a network client with it.
+# reference; and no HTTP or hashing package either: the client reaches the
+# network through the SDK's own client and hashes with its own SHA-256, so
+# the core takes no dependency with it.
 dependencies:
   flutter3d_foundation: '>=1.0.0-rc.2 <1.1.0'
 
 dev_dependencies:
   test: ^1.25.0
+  # A second SHA-256, which the package's own is checked against.
+  crypto: ^3.0.0
   flutter_lints: ^6.0.0

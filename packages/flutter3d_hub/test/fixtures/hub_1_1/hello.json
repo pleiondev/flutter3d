@@ -1,0 +1,7 @@
+{
+  "protocol": "1.1",
+  "server": "models.pleion.dev",
+  "mirrors": [],
+  "endpoints": ["hello", "resolve", "search"],
+  "motd": "1.1 adds search; a 1.0 client never asks for it"
+}
