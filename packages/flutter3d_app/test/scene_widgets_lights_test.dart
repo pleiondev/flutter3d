@@ -143,4 +143,56 @@ void main() {
     mount.update(<Widget>[Light3D.sun(direction: Vector3(0.0, 0.0, -1.0))]);
     expect(_light(scene).readDirection().z, closeTo(-1.0, 1e-6));
   });
+
+  test('an area light is a rectangle facing down, in candela, casting when '
+      'asked', () {
+    // Mutation: leave `width` and `height` unapplied, and every panel is
+    // the engine's one metre square whatever the widget says.
+    mount.update(<Widget>[
+      Light3D.area(
+        position: Vector3(0.0, 3.0, 0.0),
+        width: 2.0,
+        height: 0.5,
+        castsShadow: true,
+      ),
+    ]);
+    final panel = _light(scene);
+    expect(panel.type, LightType.area);
+    expect(panel.width, 2.0);
+    expect(panel.height, 0.5);
+    expect(panel.castsShadow, isTrue);
+    expect(panel.readDirection().y, closeTo(-1.0, 1e-6));
+    expect(
+      Photometric.toLumens(panel.intensity, type: LightType.area),
+      closeTo(Light3D.lampLumens, 1e-9),
+    );
+    // Told a direction, it faces that way; left at the default size, it is a
+    // metre square, and it casts only when asked.
+    mount.update(<Widget>[
+      Light3D.area(
+        position: Vector3(0.0, 3.0, 0.0),
+        direction: Vector3(1.0, 0.0, 0.0),
+      ),
+    ]);
+    expect(_light(scene).readDirection().x, closeTo(1.0, 1e-6));
+    expect(_light(scene).width, 1.0);
+  });
+
+  test('a light\'s own shadow reaches its node, and goes when it goes', () {
+    // Mutation: drop `shadow` from `apply`, and the lamp casts with the
+    // view's settings whatever the widget asked.
+    const shadow = LightShadow(resolution: 256, bias: 0.05);
+    mount.update(<Widget>[
+      Light3D.lamp(
+        position: Vector3(0.0, 2.0, 0.0),
+        castsShadow: true,
+        shadow: shadow,
+      ),
+    ]);
+    expect(_light(scene).shadow, shadow);
+    mount.update(<Widget>[
+      Light3D.lamp(position: Vector3(0.0, 2.0, 0.0), castsShadow: true),
+    ]);
+    expect(_light(scene).shadow, isNull);
+  });
 }

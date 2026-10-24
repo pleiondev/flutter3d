@@ -50,6 +50,106 @@ CullMode _casterCull(ShadowCasterFaces faces) => switch (faces) {
 /// The pass that draws what the sun cannot see, and the one that draws what a
 /// lamp cannot.
 extension _ShadowPasses on Renderer {
+  /// [settings] with the frame's casting sun's own `LightShadow` applied —
+  /// 41 R4. [caster] is the light `_firstDirectionalIndex` names, or null.
+  ///
+  /// **The directional map is drawn once a frame, for one light**, so its
+  /// per-light shadow is the frame's shadow settings with five fields
+  /// replaced, and every reader of `settings.shadows` downstream — the fit,
+  /// the cascades, the kernel, the lit draws' bias — reads the light's
+  /// without knowing it. The fields a lamp reads (`point…`) are untouched:
+  /// a lamp's own shadow goes through its atlas row instead
+  /// (`_describeShadowRow`).
+  ///
+  /// The same object comes back while neither the settings nor the shadow
+  /// changed, and [settings] itself while the sun has none: a cache keyed on
+  /// the settings' identity sees one object for a still scene.
+  RenderSettings _withCasterShadow(RenderSettings settings, LightNode? caster) {
+    final shadow = caster?.shadow;
+    if (shadow == null) return settings;
+    if (identical(settings, _casterShadowFrom) && shadow == _casterShadowOf) {
+      return _casterShadowSettings!;
+    }
+    final shadows = settings.shadows;
+    final applied = settings.copyWith(
+      shadows: shadows.copyWith(
+        bias: shadow.bias,
+        normalOffset: shadow.normalOffset,
+        resolution: shadow.resolution?.clamp(
+          ShadowSettings.minResolution,
+          ShadowSettings.maxResolution,
+        ),
+        viewDistance: shadow.distance,
+        directionalLightRadius: shadow.softness,
+      ),
+    );
+    _casterShadowFrom = settings;
+    _casterShadowOf = shadow;
+    return _casterShadowSettings = applied;
+  }
+
+  /// The atlas tile [settings] make: what `_ensureCubeAtlas` allocates.
+  static int _cubeTileFor(ShadowSettings settings) => settings.cubeResolution
+      .clamp(ShadowSettings.minCubeTile, ShadowSettings.maxCubeTile);
+
+  /// How far a point, spot or area light's shadow reaches, in metres: its
+  /// own `LightShadow.distance`, else its range, else twenty.
+  static double _shadowReachOf(LightNode light) {
+    final distance = light.shadow?.distance;
+    if (distance != null && distance > 0.0) return distance;
+    return light.range > 0.0 ? light.range : 20.0;
+  }
+
+  /// The side of the square [light]'s faces are drawn into under
+  /// [settings]: its `LightShadow.resolution`, held between the smallest
+  /// tile and the atlas's own, or the atlas's tile.
+  static int _shadowResolutionOf(LightNode light, ShadowSettings settings) {
+    final tile = _cubeTileFor(settings);
+    final asked = light.shadow?.resolution;
+    return asked == null
+        ? tile
+        : asked.clamp(math.min(ShadowSettings.minCubeTile, tile), tile);
+  }
+
+  /// The radius [light] is taken to have for its penumbra, in metres: its
+  /// `LightShadow.softness`, else an area light's own size, else the frame's
+  /// `pointLightRadius`.
+  ///
+  /// **An area light's size is its softness**: the radius of a disc of its
+  /// rectangle's area, `√(w·h/π)`, so a panel twice as wide throws a shadow
+  /// that spreads faster away from its contact, with nothing set. Never
+  /// nought for a panel with any area, so its blocker search always runs.
+  static double _shadowRadiusOf(LightNode light, ShadowSettings settings) {
+    final softness = light.shadow?.softness;
+    if (softness != null) return math.max(softness, 0.0);
+    if (light.type.base == LightType.area) {
+      return math.sqrt(math.max(light.width * light.height, 0.0) / math.pi);
+    }
+    return math.max(settings.pointLightRadius, 0.0);
+  }
+
+  /// Writes atlas row [row]'s own half of the `PointShadow` block for its
+  /// owner [light] — 41 R4: the share of a tile its faces are drawn into,
+  /// its bias, its normal offset and its radius — and how far it reaches
+  /// into the light data the pass fits its faces from.
+  ///
+  /// **A light with no `LightShadow` writes the frame's values**, the very
+  /// numbers `_writePointShadowParams` puts in `params`, and a share of one:
+  /// the shader's reads of the row then compute what its reads of the frame
+  /// did, bit for bit, which is why no recorded picture moves.
+  void _describeShadowRow(int row, LightNode light, ShadowSettings settings) {
+    final shadow = light.shadow;
+    final tile = _cubeTileFor(settings);
+    final resolution = _shadowResolutionOf(light, settings);
+    _shadowRowResolution[row] = resolution;
+    _cubeLightData[row * 4 + 3] = _shadowReachOf(light);
+    final rows = _pointShadow.rows;
+    rows[row * 4] = resolution == tile ? 1.0 : resolution / tile;
+    rows[row * 4 + 1] = shadow?.bias ?? settings.pointBias;
+    rows[row * 4 + 2] = shadow?.normalOffset ?? settings.pointNormalOffset;
+    rows[row * 4 + 3] = _shadowRadiusOf(light, settings);
+  }
+
   /// Writes one caster's draw into [journal] — `P12`.
   ///
   /// Called only behind `if (_frameCounters?.journal case final journal?)`,
@@ -293,6 +393,21 @@ extension _ShadowPasses on Renderer {
       if (!casts) {
         finishTile(tileIndex, tileStart);
         continue;
+      }
+
+      // 41 R4: a light with a resolution of its own draws into the corner
+      // of its tile, the whole of which was blanked above, and the lit
+      // stages read that corner (`rows[slot].x` in `surface.glsl`).
+      final resolution = fit.resolution;
+      if (resolution != tile) {
+        final faceRect = ScreenRect(
+          x: face * tile,
+          y: slot * tile,
+          width: resolution,
+          height: resolution,
+        );
+        pass.setViewport(PassViewport.ofRect(faceRect));
+        pass.setScissor(faceRect);
       }
 
       pass.setState(casterState);
@@ -591,11 +706,14 @@ extension _ShadowPasses on Renderer {
       // matrix above.
       drawMatrices.add(toDepthRange(shader, device.depthRange));
     }
+    final resolution = _shadowRowResolution[slot];
     return _CubeFit(
       position: position,
       range: range,
       shaderMatrices: shaderMatrices,
       drawMatrices: drawMatrices,
+      // Nought only for a row no frame has described, which owns no light.
+      resolution: resolution > 0 ? resolution : _cubeShadowTile,
     );
   }
 
@@ -2698,6 +2816,7 @@ final class _CubeFit {
     required this.range,
     required this.shaderMatrices,
     required this.drawMatrices,
+    required this.resolution,
   });
 
   /// Where the light is, in world space.
@@ -2705,6 +2824,10 @@ final class _CubeFit {
 
   /// How far it reaches, in metres.
   final double range;
+
+  /// The side of the square in the corner of each tile its faces are drawn
+  /// into, in texels: the tile's own unless its light asked for fewer.
+  final int resolution;
 
   /// Each face's matrix as the lit stages read it: six for a point light,
   /// one for a spot.
@@ -2734,6 +2857,7 @@ final class _FittedCubeLights extends ListBase<ShadowCubeLight> {
               position: fit.position.clone(),
               range: fit.range,
               viewProjections: List<vm.Matrix4>.unmodifiable(fit.drawMatrices),
+              resolution: fit.resolution,
             ),
       ];
 

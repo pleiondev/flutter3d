@@ -117,7 +117,9 @@ float IndirectOcclusion(Surface s) {
 }
 
 void ApplyEmissiveMap(inout Surface s) {
-  vec3 emissive = SrgbToLinear(texture(emissive_texture, MapUv(kMapEmissive), MaterialLodBias()).rgb);
+  vec3 emissive = ColorMapToLinear(
+      texture(emissive_texture, MapUv(kMapEmissive), MaterialLodBias()).rgb,
+      kColorMapEmissive);
   s.emissive = emissive * frag_info.emissive.rgb * frag_info.material2.w;
 }
 // The end of the stretch: highp again.
@@ -180,8 +182,9 @@ void ApplyNormalMap(inout Surface s) {
   // A two-channel map (BC5, RG8) stores only x and y and samples as
   // (x, y, 0, 1); read as it stands, blue 0 is z = -1 and the normal points
   // into the surface. z is rebuilt from the unit length instead, before the
-  // scale, which glTF applies to the stored normal. `emissive.w` is the flag.
-  if (frag_info.emissive.w > 0.5) {
+  // scale, which glTF applies to the stored normal. `emissive.w`'s lowest
+  // flag is it; the colour slots' are above it.
+  if (mod(frag_info.emissive.w, 2.0) > 0.5) {
     sampled.z = sqrt(max(1.0 - dot(sampled.xy, sampled.xy), 0.0));
   }
   // normalScale attenuates the tangent-space xy, per the glTF spec.

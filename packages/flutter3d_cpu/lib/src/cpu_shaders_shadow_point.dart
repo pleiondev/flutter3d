@@ -42,12 +42,15 @@ double atlasDistance(
   double tileX,
   double tileY,
   double range,
-  double inset,
-) {
+  double inset, [
+  double scale = 1.0,
+]) {
+  // `inset` is half a texel of the row, already over its share of the tile;
+  // [scale] is that share, the corner of the tile the row's faces fill.
   final localU = (u + ox).clamp(inset, 1.0 - inset);
   final localV = (v + oy).clamp(inset, 1.0 - inset);
-  final atlasU = (localU + tileX) / 6.0;
-  final atlasV = (localV + tileY) / shadowSlots;
+  final atlasU = (localU * scale + tileX) / 6.0;
+  final atlasV = (localV * scale + tileY) / shadowSlots;
 
   final dynamicMap = b.textures['point_shadow_texture'];
   final staticMap = b.textures['point_shadow_static_texture'];
@@ -100,6 +103,19 @@ double pointShadowFactor(
   final light = b.vec4('PointShadow', 'lights', Vector4.zero(), at: slot);
   final lightPos = Vector3(light.x, light.y, light.z);
 
+  // The row's own `LightShadow` — 41 R4, `rows` in `surface.glsl`: the share
+  // of a tile its faces fill, its bias, normal offset and radius. A stage
+  // whose block has no rows reads the frame's, which is what a light with no
+  // shadow of its own writes there anyway.
+  final params2 = b.vec4('PointShadow', 'params2', Vector4.zero());
+  final row = b.vec4(
+    'PointShadow',
+    'rows',
+    Vector4(1.0, params.y, params.w, params2.y),
+    at: slot,
+  );
+  final scale = row.x > 0.0 ? row.x : 1.0;
+
   // Offset along the normal, scaled by how steeply the surface leans away.
   // A soft kernel on a tilted surface straddles a depth gradient, so a flat
   // offset that clears the surface head-on leaves acne at a grazing angle. The
@@ -119,8 +135,9 @@ double pointShadowFactor(
   // `ShadowSettings.pointNormalOffset` for what a fixed one did to the floor
   // under the golden teapot.
   final params3 = b.vec4('PointShadow', 'params3', Vector4.zero());
-  final texel = 2.0 * toLightLength * math.max(slotEntry.z, 1e-4) * params3.y;
-  final origin = world + normal * (texel * params.w * (1.0 + slope));
+  final texel =
+      2.0 * toLightLength * math.max(slotEntry.z, 1e-4) * (params3.y / scale);
+  final origin = world + normal * (texel * row.z * (1.0 + slope));
   final toFragment = origin - lightPos;
   final distance = toFragment.length;
   final range = math.max(light.w, 1e-4);
@@ -161,8 +178,8 @@ double pointShadowFactor(
   final vv = 0.5 - ndcY * 0.5;
   final tileX = face.toDouble();
   final tileY = slot.toDouble();
-  final inset = params.x;
-  final receiver = distance - params.y;
+  final inset = params.x / scale;
+  final receiver = distance - row.y;
 
   // One rotation per fragment, shared by the search and the filter, so eight
   // samples read as a soft edge rather than as eight copies of the silhouette.
@@ -173,10 +190,9 @@ double pointShadowFactor(
   final ca = math.cos(angle);
   final sa = math.sin(angle);
 
-  final params2 = b.vec4('PointShadow', 'params2', Vector4.zero());
-  final lightRadius = params2.y;
-  final minRadius = params2.x;
-  final maxRadius = params2.z;
+  final lightRadius = row.w;
+  final minRadius = params2.x / scale;
+  final maxRadius = params2.z / scale;
 
   // The tangent of half the frustum's opening angle, which turns a world width
   // into a fraction of a tile. Exactly one for a cube face — ninety degrees —
@@ -207,7 +223,7 @@ double pointShadowFactor(
       // a whole theory was once built on it.
       c.debugSurface = _penumbraDebug(
         radius,
-        atlasDistance(b, u, vv, 0.0, 0.0, tileX, tileY, range, inset),
+        atlasDistance(b, u, vv, 0.0, 0.0, tileX, tileY, range, inset, scale),
         maxRadius,
         range,
       );
@@ -232,6 +248,7 @@ double pointShadowFactor(
         tileY,
         range,
         inset,
+        scale,
       );
       if (stored >= range * 0.999) continue;
       if (stored >= receiver) continue;
@@ -262,7 +279,18 @@ double pointShadowFactor(
   }
 
   double tap(double ox, double oy) {
-    final stored = atlasDistance(b, u, vv, ox, oy, tileX, tileY, range, inset);
+    final stored = atlasDistance(
+      b,
+      u,
+      vv,
+      ox,
+      oy,
+      tileX,
+      tileY,
+      range,
+      inset,
+      scale,
+    );
     // Nothing was drawn in that direction by either map.
     if (stored >= range * 0.999) return 1.0;
     return receiver > stored ? 0.0 : 1.0;

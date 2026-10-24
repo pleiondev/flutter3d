@@ -633,6 +633,132 @@ abstract final class GoldenStages {
     );
   }
 
+  // ------------------------------------------------------------------ 41 R4
+
+  /// The floor and the two boxes the light-shadow scenes share: a pale floor
+  /// and a box held over each half of it, as `light_shadow_test.dart` holds
+  /// one under its lamp.
+  static List<SceneNode> _twoBoxes(GraphicsDevice device) => <SceneNode>[
+    _slab(
+      device,
+      Vector3(12.0, 0.2, 8.0),
+      Vector3(0.0, -0.1, 0.0),
+      RenderMaterial(
+        name: 'floor',
+        baseColor: LinearColor.fromSrgb(0.8, 0.8, 0.8, 1.0),
+      ),
+    ),
+    for (final x in const <double>[-2.0, 2.0])
+      _slab(
+        device,
+        Vector3(1.0, 0.3, 1.0),
+        Vector3(x + 0.4, 1.4, 0.0),
+        RenderMaterial(
+          name: 'box',
+          baseColor: LinearColor.fromSrgb(0.7, 0.3, 0.2, 1.0),
+        ),
+      ),
+  ];
+
+  /// `light-shadow-rows`: two lamps over the two boxes, the left one with
+  /// the frame's shadow and the right one with its own — a quarter of the
+  /// tile and a wider bulb — so one frame shows a row at its own resolution
+  /// and softness beside a row at the frame's (`light_shadow_test.dart`).
+  static Future<GoldenStaged> lightShadowRows(GoldenStage stage) async {
+    stage.sun.isVisible = false;
+    stage.scene.ambientIntensity = 0.05 * LightNode.legacyUnit;
+    LightNode lamp(double x, LightShadow? shadow) =>
+        LightNode(
+            type: LightType.point,
+            intensity: 25.0 * LightNode.legacyUnit,
+            range: 12.0,
+            castsShadow: true,
+            name: 'lamp',
+          )
+          ..setPosition(x, 3.4, 0.0)
+          ..shadow = shadow;
+    return GoldenStaged(
+      nodes: <SceneNode>[
+        ..._twoBoxes(stage.device),
+        lamp(-2.0, null),
+        lamp(2.0, const LightShadow(resolution: 128, softness: 0.25)),
+      ],
+      everyFrame: (_, _) =>
+          _look(stage.camera, Vector3(0.0, 6.5, 6.5), Vector3(0.0, 0.0, 0.3)),
+    );
+  }
+
+  /// `area-light-shadow`: a two-metre panel facing down over the two boxes,
+  /// casting from its centre with a penumbra its own size spreads — the
+  /// panel `light_shadow_test.dart` draws.
+  static Future<GoldenStaged> areaLightShadow(GoldenStage stage) async {
+    stage.sun.isVisible = false;
+    stage.scene.ambientIntensity = 0.05 * LightNode.legacyUnit;
+    return GoldenStaged(
+      nodes: <SceneNode>[
+        ..._twoBoxes(stage.device),
+        LightNode(
+            type: LightType.area,
+            intensity: 30.0 * LightNode.legacyUnit,
+            range: 12.0,
+            castsShadow: true,
+            name: 'panel',
+          )
+          ..width = 2.0
+          ..height = 1.0
+          ..setPosition(0.0, 3.4, 0.0)
+          ..setLocalForward(Vector3(0.0, -1.0, 0.0)),
+      ],
+      everyFrame: (_, _) =>
+          _look(stage.camera, Vector3(0.0, 6.5, 6.5), Vector3(0.0, 0.0, 0.3)),
+    );
+  }
+
+  // ------------------------------------------------------------------ 41 N1
+
+  /// A two-by-two picture of one grey, the three colour channels [level].
+  static Rgba8Image _grey(int level) => Rgba8Image(
+    width: 2,
+    height: 2,
+    pixels: Uint8List.fromList(<int>[
+      for (var i = 0; i < 4; i++) ...<int>[level, level, level, 255],
+    ]),
+  );
+
+  /// `texture-color-space`: three unlit panels, an sRGB grey of 128, the
+  /// same 128 uploaded as linear light, and a linear 55 that is the first
+  /// panel's light — so the outer two match and the middle one is brighter,
+  /// the decode done once on each (`texture_color_space_test.dart`).
+  static Future<GoldenStaged> textureColorSpace(GoldenStage stage) async {
+    stage.sun.isVisible = false;
+    final device = stage.device;
+    MeshNode panel(double x, TextureHandle texture) => _slab(
+      device,
+      Vector3(1.0, 1.6, 0.05),
+      Vector3(x, 0.0, 0.0),
+      RenderMaterial(
+        name: 'panel',
+        albedo: texture,
+        lighting: LightingModel.unlit,
+      ),
+    );
+    return GoldenStaged(
+      nodes: <SceneNode>[
+        panel(-1.2, uploadRgba8(device, _grey(128))),
+        panel(
+          0.0,
+          uploadRgba8(device, _grey(128), colorSpace: TextureColorSpace.linear),
+        ),
+        panel(
+          1.2,
+          uploadRgba8(device, _grey(55), colorSpace: TextureColorSpace.linear),
+        ),
+      ],
+      everyFrame: (_, _) =>
+          _look(stage.camera, Vector3(0.0, 0.0, 4.0), Vector3.zero()),
+    );
+  }
+
   // ------------------------------------------------------------------ S1
 
   /// The last frame before `cascade-walk` starts walking.

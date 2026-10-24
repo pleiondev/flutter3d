@@ -854,15 +854,15 @@ class _Mesh3DState extends _SpatialState<Mesh3D, MeshNode> {
   }
 }
 
-/// A light: directional by default, or a point or a spot.
+/// A light: directional by default, or a point, a spot or a rectangle.
 ///
 /// **Brightness in photometric units** (docs/CONTRACTS.md): [intensity] is
 /// lux for a directional light and candela for the others. Left null, it is
 /// chosen by [type], as lights the default camera (f/4, 1/60 s, ISO 100)
 /// shows well: [sunIlluminance] for a directional light, [lampIntensity] —
 /// an ordinary 800-lumen bulb — for a point, and the same [lampLumens]
-/// poured into its cone for a spot. [Light3D.sun], [Light3D.lamp] and
-/// [Light3D.spot] say which one a light is.
+/// poured into its cone for a spot. [Light3D.sun], [Light3D.lamp],
+/// [Light3D.spot] and [Light3D.area] say which one a light is.
 final class Light3D extends Spatial3D {
   /// A light of [type], directional unless said otherwise, unbounded, its
   /// colour, strength, shadow and cone left to the defaults.
@@ -876,6 +876,9 @@ final class Light3D extends Spatial3D {
     this.castsShadow,
     this.innerConeAngle,
     this.outerConeAngle,
+    this.shadow,
+    this.width,
+    this.height,
     super.position,
     super.children,
   });
@@ -887,10 +890,13 @@ final class Light3D extends Spatial3D {
     this.color,
     this.intensity,
     this.castsShadow,
+    this.shadow,
   }) : type = LightType.directional,
        range = 0.0,
        innerConeAngle = null,
        outerConeAngle = null,
+       width = null,
+       height = null,
        super(position: null);
 
   /// A light at [position] reaching [range] metres; nought is unbounded.
@@ -901,10 +907,13 @@ final class Light3D extends Spatial3D {
     this.intensity,
     this.range = 0.0,
     this.castsShadow,
+    this.shadow,
   }) : type = LightType.point,
        direction = null,
        innerConeAngle = null,
-       outerConeAngle = null;
+       outerConeAngle = null,
+       width = null,
+       height = null;
 
   /// A spot at [position], shining along [direction] in a cone of
   /// half-angle [outerConeAngle] radians, at full strength inside
@@ -926,7 +935,10 @@ final class Light3D extends Spatial3D {
     this.innerConeAngle,
     this.outerConeAngle,
     this.castsShadow,
-  }) : type = LightType.spot;
+    this.shadow,
+  }) : type = LightType.spot,
+       width = null,
+       height = null;
 
   /// The sun: a directional light shining along [direction] (null shines
   /// down and a little across, [sunDirection]), [intensity] lux on a
@@ -942,10 +954,13 @@ final class Light3D extends Spatial3D {
     this.color = sunColor,
     this.intensity = sunIlluminance,
     this.castsShadow = true,
+    this.shadow,
   }) : type = LightType.directional,
        range = 0.0,
        innerConeAngle = null,
        outerConeAngle = null,
+       width = null,
+       height = null,
        super(position: null);
 
   /// A lamp: a point light at [position], [intensity] candela in every
@@ -963,8 +978,38 @@ final class Light3D extends Spatial3D {
     this.intensity = lampIntensity,
     this.range = 0.0,
     this.castsShadow,
+    this.shadow,
   }) : type = LightType.point,
        direction = null,
+       innerConeAngle = null,
+       outerConeAngle = null,
+       width = null,
+       height = null;
+
+  /// A rectangle of light at [position], [width] by [height] metres, its
+  /// face turned along [direction] (null faces down), reaching [range]
+  /// metres; nought is unbounded. A window, a softbox, a light panel over a
+  /// product.
+  ///
+  /// [intensity] is candela along its axis; null pours [lampLumens] into
+  /// the hemisphere it faces (`Photometric.fromLumens` for an area light,
+  /// `lumens / π`). Drawn by its rectangle, so a glossy surface shows its
+  /// shape in its highlight. It casts a shadow when [castsShadow] says so,
+  /// from its centre, softened by its own size: a wider panel spreads its
+  /// shadow faster away from the contact, with nothing else set ([shadow]'s
+  /// `softness` replaces the size).
+  const Light3D.area({
+    super.key,
+    required super.position,
+    this.direction,
+    double this.width = 1.0,
+    double this.height = 1.0,
+    this.color,
+    this.intensity,
+    this.range = 0.0,
+    this.castsShadow,
+    this.shadow,
+  }) : type = LightType.area,
        innerConeAngle = null,
        outerConeAngle = null;
 
@@ -993,7 +1038,7 @@ final class Light3D extends Spatial3D {
   /// The colour of [Light3D.lamp]: a warm-white bulb (about 2 700 K).
   static const LinearColor lampColor = LinearColor(1.0, 0.72, 0.42);
 
-  /// What kind of light: directional, point or spot. It picks the default
+  /// What kind of light: directional, point, spot or area. It picks the default
   /// [intensity] and which of the other fields apply.
   final LightType type;
 
@@ -1022,6 +1067,19 @@ final class Light3D extends Spatial3D {
   /// A spot's cone, in radians from its axis; null leaves the engine's.
   final double? outerConeAngle;
 
+  /// How this light's own shadow differs from the view's `ShadowSettings`,
+  /// or null for none: its bias, offset, resolution, reach and softness
+  /// (`LightShadow`). Read while the light casts.
+  final LightShadow? shadow;
+
+  /// An area light's width along its local +X, in metres; null leaves the
+  /// engine's one metre. Ignored by the other kinds.
+  final double? width;
+
+  /// An area light's height along its local +Y, in metres; null leaves the
+  /// engine's one metre. Ignored by the other kinds.
+  final double? height;
+
   @override
   State<Light3D> createState() => _Light3DState();
 }
@@ -1032,6 +1090,10 @@ class _Light3DState extends _SpatialState<Light3D, LightNode> {
     final node = LightNode(type: widget.type, castsShadow: widget.castsShadow);
     if (widget.direction == null && widget.type == LightType.directional) {
       node.setLocalForward(Light3D.sunDirection.normalized());
+    }
+    // A panel given no direction faces the floor, as a ceiling light does.
+    if (widget.direction == null && widget.type == LightType.area) {
+      node.setLocalForward(Vector3(0.0, -1.0, 0.0));
     }
     return node;
   }
@@ -1045,6 +1107,10 @@ class _Light3DState extends _SpatialState<Light3D, LightNode> {
     if (widget.castsShadow case final casts?) node.castsShadow = casts;
     if (widget.innerConeAngle case final cone?) node.innerConeAngle = cone;
     if (widget.outerConeAngle case final cone?) node.outerConeAngle = cone;
+    node
+      ..shadow = widget.shadow
+      ..width = widget.width ?? 1.0
+      ..height = widget.height ?? 1.0;
     // After the cones: a spot's default pours its flux into the outer one.
     node.intensity =
         widget.intensity ??

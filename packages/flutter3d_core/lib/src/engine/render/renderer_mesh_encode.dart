@@ -839,11 +839,17 @@ extension _MeshEncode on Renderer {
       _emissiveData[2] = material.emissive.b;
       // A normal map with only x and y has its z rebuilt in the shader: the
       // sampler hands blue as zero, which read as it stands is a normal
-      // pointing into the surface. The flag rides in emissive's unused w.
-      _emissiveData[3] = switch (material.normal?.format) {
-        TextureFormat.bc5RGUNormInt || TextureFormat.r8g8UNormInt => 1.0,
-        _ => 0.0,
-      };
+      // pointing into the surface. The flag rides in emissive's unused w,
+      // with the colour slots' above it (41 N1): two when the base colour
+      // texture holds linear light, four when the emissive one does, which
+      // `ColorMapToLinear` then reads without decoding a second time.
+      _emissiveData[3] =
+          switch (material.normal?.format) {
+            TextureFormat.bc5RGUNormInt || TextureFormat.r8g8UNormInt => 1.0,
+            _ => 0.0,
+          } +
+          _colorSlotFlag(material.albedo, 2.0) +
+          _colorSlotFlag(material.emissiveTexture, 4.0);
 
       _materialData[0] = material.metallic;
       _materialData[1] = material.roughness;
@@ -1716,6 +1722,14 @@ extension _MeshEncode on Renderer {
     _irradianceMomentsTop = packed.momentsTop;
     return _irradianceAtlas;
   }
+
+  /// [flag] when [texture], bound to a colour slot, holds linear light
+  /// (`TextureColorSpace.of`), nought when it is sRGB or absent — the slot's
+  /// share of `FragInfo.emissive.w`.
+  static double _colorSlotFlag(TextureHandle? texture, double flag) =>
+      texture != null && TextureColorSpace.of(texture).readAsLinear
+      ? flag
+      : 0.0;
 
   /// The frame's half of the `PointShadow` block: everything in it but the
   /// slot table, which is each draw's own packing.
