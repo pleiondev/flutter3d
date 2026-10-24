@@ -582,6 +582,7 @@ export 'package:flutter3d/flutter3d.dart'
         OpticalProperties,
         OrbitController,
         OriginShifted,
+        OrthographicFit,
         OrthographicProjection,
         OutputTransform,
         OverlayBatch,
