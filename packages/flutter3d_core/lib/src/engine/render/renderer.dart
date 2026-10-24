@@ -5809,8 +5809,11 @@ final class Renderer with RenderServices {
 
     // Rotates whatever the backend keeps per frame — on one of them, the ring
     // of uniform allocators. Before anything is encoded, and never in the
-    // middle of one.
-    device.beginFrame();
+    // middle of one. Told the frame's number, which a backend that matches
+    // fences or submissions to frames keys on; one that does not inherits
+    // a default that calls `beginFrame`. Matched by `endFrame` below and in
+    // `_abandonFrame`.
+    device.beginFrameWith(DeviceFrameInfo(frameId: _frameIndex));
 
     // **This slot's textures were handed back a full ring ago**, so the GPU is
     // done with them; the same reasoning that governs the backend's own ring.
@@ -6571,8 +6574,10 @@ final class Renderer with RenderServices {
       );
     }
 
-    // The frame is encoded and submitted: everything it released is in this
-    // slot, and the next two frames must not touch it.
+    // The frame is encoded and submitted: the device hears that nothing more
+    // is coming, and everything it released is in this slot, which the next
+    // two frames must not touch.
+    device.endFrame();
     _frameIndex++;
 
     // And the picture goes back into rotation when the work that read it is
@@ -6765,8 +6770,11 @@ final class Renderer with RenderServices {
   /// top, and a frame that failed without returning it left it in
   /// `_ldrFrames` for ever, so every failed frame grew the ring by one
   /// full-screen texture. **And the timeline block closes**, or every later
-  /// frame's markers nest inside one that never ends.
+  /// frame's markers nest inside one that never ends. **The device hears
+  /// the frame end**, as it would have, so its `beginFrameWith` and
+  /// `endFrame` stay paired.
   void _abandonFrame() {
+    device.endFrame();
     _frameIndex++;
     _recycleLdrFrame();
     developer.Timeline.finishSync();
