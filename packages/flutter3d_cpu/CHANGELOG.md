@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The subsurface, cloth and hair models draw here too**, as
+  `SubsurfaceShader`, `ClothShader` and `HairShader`, through
+  `accumulateLightsBothSides`, the loop that answers a light from either
+  side of the surface.
 - **The software device draws what the shaders gained.** Each lamp's
   shadow row (its share of a tile, bias, normal offset and radius), an
   area light's shadow and a colour slot's linear flags read as the GPU

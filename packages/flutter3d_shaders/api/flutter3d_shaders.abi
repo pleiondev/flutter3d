@@ -12,6 +12,8 @@ entry CameraVelocity fragment
 entry CausticPhoton fragment
 entry CausticPhotonVertex vertex
 entry CausticSurface fragment
+entry Cloth fragment
+entry ClothDebug fragment
 entry Composite fragment
 entry ContactShadow fragment
 entry ContactShadowResolve fragment
@@ -27,6 +29,8 @@ entry EvsmFilter fragment
 entry FieldDecay fragment
 entry FullscreenVertex vertex
 entry Fxaa fragment
+entry Hair fragment
+entry HairDebug fragment
 entry HighContrast fragment
 entry Impostor fragment
 entry ImpostorDebug fragment
@@ -100,6 +104,8 @@ entry SplatSortScan compute
 entry SplatSortScatter compute
 entry Ssao fragment
 entry SsaoBlur fragment
+entry Subsurface fragment
+entry SubsurfaceDebug fragment
 entry TemporalAccumulate fragment
 entry TemporalResolve fragment
 entry Toon fragment
@@ -177,6 +183,24 @@ fragment CausticSurface in 3 vec4 v_tangent
 fragment CausticSurface in 4 vec4 v_color
 fragment CausticSurface in 5 vec2 v_lightmap_uv
 fragment CausticSurface out 0 vec4 frag_color
+fragment Cloth in 0 vec3 v_world_position
+fragment Cloth in 1 vec3 v_normal
+fragment Cloth in 2 vec2 v_texcoord
+fragment Cloth in 3 vec4 v_tangent
+fragment Cloth in 4 vec4 v_color
+fragment Cloth in 5 vec2 v_lightmap_uv
+fragment Cloth out 0 vec4 frag_color
+fragment Cloth out 1 vec4 frag_surface
+fragment Cloth out 2 vec4 frag_albedo
+fragment ClothDebug in 0 vec3 v_world_position
+fragment ClothDebug in 1 vec3 v_normal
+fragment ClothDebug in 2 vec2 v_texcoord
+fragment ClothDebug in 3 vec4 v_tangent
+fragment ClothDebug in 4 vec4 v_color
+fragment ClothDebug in 5 vec2 v_lightmap_uv
+fragment ClothDebug out 0 vec4 frag_color
+fragment ClothDebug out 1 vec4 frag_surface
+fragment ClothDebug out 2 vec4 frag_albedo
 fragment Composite in 0 vec2 v_uv
 fragment Composite out 0 vec4 frag_color
 fragment ContactShadow in 0 vec2 v_uv
@@ -208,6 +232,24 @@ fragment FieldDecay in 0 vec2 v_uv
 fragment FieldDecay out 0 vec4 frag_color
 fragment Fxaa in 0 vec2 v_uv
 fragment Fxaa out 0 vec4 frag_color
+fragment Hair in 0 vec3 v_world_position
+fragment Hair in 1 vec3 v_normal
+fragment Hair in 2 vec2 v_texcoord
+fragment Hair in 3 vec4 v_tangent
+fragment Hair in 4 vec4 v_color
+fragment Hair in 5 vec2 v_lightmap_uv
+fragment Hair out 0 vec4 frag_color
+fragment Hair out 1 vec4 frag_surface
+fragment Hair out 2 vec4 frag_albedo
+fragment HairDebug in 0 vec3 v_world_position
+fragment HairDebug in 1 vec3 v_normal
+fragment HairDebug in 2 vec2 v_texcoord
+fragment HairDebug in 3 vec4 v_tangent
+fragment HairDebug in 4 vec4 v_color
+fragment HairDebug in 5 vec2 v_lightmap_uv
+fragment HairDebug out 0 vec4 frag_color
+fragment HairDebug out 1 vec4 frag_surface
+fragment HairDebug out 2 vec4 frag_albedo
 fragment HighContrast in 0 vec2 v_uv
 fragment HighContrast out 0 vec4 frag_color
 fragment Impostor in 0 vec3 v_world_position
@@ -500,6 +542,24 @@ fragment Ssao in 0 vec2 v_uv
 fragment Ssao out 0 vec4 frag_color
 fragment SsaoBlur in 0 vec2 v_uv
 fragment SsaoBlur out 0 vec4 frag_color
+fragment Subsurface in 0 vec3 v_world_position
+fragment Subsurface in 1 vec3 v_normal
+fragment Subsurface in 2 vec2 v_texcoord
+fragment Subsurface in 3 vec4 v_tangent
+fragment Subsurface in 4 vec4 v_color
+fragment Subsurface in 5 vec2 v_lightmap_uv
+fragment Subsurface out 0 vec4 frag_color
+fragment Subsurface out 1 vec4 frag_surface
+fragment Subsurface out 2 vec4 frag_albedo
+fragment SubsurfaceDebug in 0 vec3 v_world_position
+fragment SubsurfaceDebug in 1 vec3 v_normal
+fragment SubsurfaceDebug in 2 vec2 v_texcoord
+fragment SubsurfaceDebug in 3 vec4 v_tangent
+fragment SubsurfaceDebug in 4 vec4 v_color
+fragment SubsurfaceDebug in 5 vec2 v_lightmap_uv
+fragment SubsurfaceDebug out 0 vec4 frag_color
+fragment SubsurfaceDebug out 1 vec4 frag_surface
+fragment SubsurfaceDebug out 2 vec4 frag_albedo
 fragment TemporalAccumulate in 0 vec2 v_uv
 fragment TemporalAccumulate out 0 vec4 frag_color
 fragment TemporalResolve in 0 vec2 v_uv
@@ -866,6 +926,136 @@ stage CausticPhotonVertex block CausticInfo member world_to_tile 128 64 1 Matrix
 stage CausticPhotonVertex sampler caustic_back sampler2D
 stage CausticPhotonVertex sampler caustic_depth sampler2D
 stage CausticPhotonVertex sampler caustic_front sampler2D
+stage Cloth block Cloth
+stage Cloth block Cloth member sheenColor 0 12 1 Vector3
+stage Cloth block Cloth member sheenFromAlbedo 12 4 1 Scalar
+stage Cloth block Cloth member subsurfaceColor 16 12 1 Vector3
+stage Cloth block FogInfo
+stage Cloth block FogInfo member eye 16 16 1 Vector4
+stage Cloth block FogInfo member fog 0 16 1 Vector4
+stage Cloth block FogInfo member forward 32 16 1 Vector4
+stage Cloth block FogInfo member projection 48 16 1 Vector4
+stage Cloth block FragInfo
+stage Cloth block FragInfo member ambient_ground 848 16 1 Vector4
+stage Cloth block FragInfo member ambient_sky 832 16 1 Vector4
+stage Cloth block FragInfo member base_color 512 16 1 Vector4
+stage Cloth block FragInfo member camera_position 544 16 1 Vector4
+stage Cloth block FragInfo member debug_view 896 16 1 Vector4
+stage Cloth block FragInfo member emissive 528 16 1 Vector4
+stage Cloth block FragInfo member frame_params 592 16 1 Vector4
+stage Cloth block FragInfo member light_color 128 128 8 Vector4
+stage Cloth block FragInfo member light_cone 384 128 8 Vector4
+stage Cloth block FragInfo member light_direction 256 128 8 Vector4
+stage Cloth block FragInfo member light_position 0 128 8 Vector4
+stage Cloth block FragInfo member material 560 16 1 Vector4
+stage Cloth block FragInfo member material2 576 16 1 Vector4
+stage Cloth block FragInfo member shadow_bias 864 16 1 Vector4
+stage Cloth block FragInfo member shadow_cascades 816 16 1 Vector4
+stage Cloth block FragInfo member shadow_matrix 624 64 1 Matrix
+stage Cloth block FragInfo member shadow_matrix_far 688 64 1 Matrix
+stage Cloth block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
+stage Cloth block FragInfo member shadow_params 608 16 1 Vector4
+stage Cloth block FragInfo member target_origin 880 16 1 Vector4
+stage Cloth block IrradianceInfo
+stage Cloth block IrradianceInfo member atlas 64 16 1 Vector4
+stage Cloth block IrradianceInfo member counts 32 16 1 Vector4
+stage Cloth block IrradianceInfo member origin 0 16 1 Vector4
+stage Cloth block IrradianceInfo member spacing 16 16 1 Vector4
+stage Cloth block IrradianceInfo member tiles 48 16 1 Vector4
+stage Cloth block LightListInfo
+stage Cloth block LightListInfo member cluster_depth 288 16 1 Vector4
+stage Cloth block LightListInfo member cluster_grid 272 16 1 Vector4
+stage Cloth block LightListInfo member cluster_view_projection 208 64 1 Matrix
+stage Cloth block LightListInfo member indices 16 96 6 Vector4
+stage Cloth block LightListInfo member list 0 16 1 Vector4
+stage Cloth block LightListInfo member scales 112 96 6 Vector4
+stage Cloth block LightListInfo member slot_rows 304 32 2 Vector4
+stage Cloth block PointShadow
+stage Cloth block PointShadow member faces 0 2304 36 Matrix
+stage Cloth block PointShadow member lights 2304 96 6 Vector4
+stage Cloth block PointShadow member params 2528 16 1 Vector4
+stage Cloth block PointShadow member params2 2544 16 1 Vector4
+stage Cloth block PointShadow member params3 2560 16 1 Vector4
+stage Cloth block PointShadow member rows 2576 96 6 Vector4
+stage Cloth block PointShadow member slots 2400 128 8 Vector4
+stage Cloth sampler base_color_texture sampler2D
+stage Cloth sampler emissive_texture sampler2D
+stage Cloth sampler environment_texture samplerCube
+stage Cloth sampler irradiance_texture sampler2D
+stage Cloth sampler light_list_texture sampler2D
+stage Cloth sampler lightmap_texture sampler2D
+stage Cloth sampler ltc_texture sampler2D
+stage Cloth sampler metallic_roughness_texture sampler2D
+stage Cloth sampler normal_texture sampler2D
+stage Cloth sampler occlusion_texture sampler2D
+stage Cloth sampler point_shadow_static_texture sampler2D
+stage Cloth sampler point_shadow_texture sampler2D
+stage Cloth sampler shadow_texture sampler2D
+stage ClothDebug block Cloth
+stage ClothDebug block Cloth member sheenColor 0 12 1 Vector3
+stage ClothDebug block Cloth member sheenFromAlbedo 12 4 1 Scalar
+stage ClothDebug block Cloth member subsurfaceColor 16 12 1 Vector3
+stage ClothDebug block FogInfo
+stage ClothDebug block FogInfo member eye 16 16 1 Vector4
+stage ClothDebug block FogInfo member fog 0 16 1 Vector4
+stage ClothDebug block FogInfo member forward 32 16 1 Vector4
+stage ClothDebug block FogInfo member projection 48 16 1 Vector4
+stage ClothDebug block FragInfo
+stage ClothDebug block FragInfo member ambient_ground 848 16 1 Vector4
+stage ClothDebug block FragInfo member ambient_sky 832 16 1 Vector4
+stage ClothDebug block FragInfo member base_color 512 16 1 Vector4
+stage ClothDebug block FragInfo member camera_position 544 16 1 Vector4
+stage ClothDebug block FragInfo member debug_view 896 16 1 Vector4
+stage ClothDebug block FragInfo member emissive 528 16 1 Vector4
+stage ClothDebug block FragInfo member frame_params 592 16 1 Vector4
+stage ClothDebug block FragInfo member light_color 128 128 8 Vector4
+stage ClothDebug block FragInfo member light_cone 384 128 8 Vector4
+stage ClothDebug block FragInfo member light_direction 256 128 8 Vector4
+stage ClothDebug block FragInfo member light_position 0 128 8 Vector4
+stage ClothDebug block FragInfo member material 560 16 1 Vector4
+stage ClothDebug block FragInfo member material2 576 16 1 Vector4
+stage ClothDebug block FragInfo member shadow_bias 864 16 1 Vector4
+stage ClothDebug block FragInfo member shadow_cascades 816 16 1 Vector4
+stage ClothDebug block FragInfo member shadow_matrix 624 64 1 Matrix
+stage ClothDebug block FragInfo member shadow_matrix_far 688 64 1 Matrix
+stage ClothDebug block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
+stage ClothDebug block FragInfo member shadow_params 608 16 1 Vector4
+stage ClothDebug block FragInfo member target_origin 880 16 1 Vector4
+stage ClothDebug block IrradianceInfo
+stage ClothDebug block IrradianceInfo member atlas 64 16 1 Vector4
+stage ClothDebug block IrradianceInfo member counts 32 16 1 Vector4
+stage ClothDebug block IrradianceInfo member origin 0 16 1 Vector4
+stage ClothDebug block IrradianceInfo member spacing 16 16 1 Vector4
+stage ClothDebug block IrradianceInfo member tiles 48 16 1 Vector4
+stage ClothDebug block LightListInfo
+stage ClothDebug block LightListInfo member cluster_depth 288 16 1 Vector4
+stage ClothDebug block LightListInfo member cluster_grid 272 16 1 Vector4
+stage ClothDebug block LightListInfo member cluster_view_projection 208 64 1 Matrix
+stage ClothDebug block LightListInfo member indices 16 96 6 Vector4
+stage ClothDebug block LightListInfo member list 0 16 1 Vector4
+stage ClothDebug block LightListInfo member scales 112 96 6 Vector4
+stage ClothDebug block LightListInfo member slot_rows 304 32 2 Vector4
+stage ClothDebug block PointShadow
+stage ClothDebug block PointShadow member faces 0 2304 36 Matrix
+stage ClothDebug block PointShadow member lights 2304 96 6 Vector4
+stage ClothDebug block PointShadow member params 2528 16 1 Vector4
+stage ClothDebug block PointShadow member params2 2544 16 1 Vector4
+stage ClothDebug block PointShadow member params3 2560 16 1 Vector4
+stage ClothDebug block PointShadow member rows 2576 96 6 Vector4
+stage ClothDebug block PointShadow member slots 2400 128 8 Vector4
+stage ClothDebug sampler base_color_texture sampler2D
+stage ClothDebug sampler emissive_texture sampler2D
+stage ClothDebug sampler environment_texture samplerCube
+stage ClothDebug sampler irradiance_texture sampler2D
+stage ClothDebug sampler light_list_texture sampler2D
+stage ClothDebug sampler lightmap_texture sampler2D
+stage ClothDebug sampler ltc_texture sampler2D
+stage ClothDebug sampler metallic_roughness_texture sampler2D
+stage ClothDebug sampler normal_texture sampler2D
+stage ClothDebug sampler occlusion_texture sampler2D
+stage ClothDebug sampler point_shadow_static_texture sampler2D
+stage ClothDebug sampler point_shadow_texture sampler2D
+stage ClothDebug sampler shadow_texture sampler2D
 stage Composite block CompositeInfo
 stage Composite block CompositeInfo member ao_texel 16 16 1 Vector4
 stage Composite block CompositeInfo member contact 128 16 1 Vector4
@@ -963,6 +1153,142 @@ stage Fxaa block FxaaInfo
 stage Fxaa block FxaaInfo member params 0 16 1 Vector4
 stage Fxaa block FxaaInfo member sharpen 16 16 1 Vector4
 stage Fxaa sampler source_texture sampler2D
+stage Hair block FogInfo
+stage Hair block FogInfo member eye 16 16 1 Vector4
+stage Hair block FogInfo member fog 0 16 1 Vector4
+stage Hair block FogInfo member forward 32 16 1 Vector4
+stage Hair block FogInfo member projection 48 16 1 Vector4
+stage Hair block FragInfo
+stage Hair block FragInfo member ambient_ground 848 16 1 Vector4
+stage Hair block FragInfo member ambient_sky 832 16 1 Vector4
+stage Hair block FragInfo member base_color 512 16 1 Vector4
+stage Hair block FragInfo member camera_position 544 16 1 Vector4
+stage Hair block FragInfo member debug_view 896 16 1 Vector4
+stage Hair block FragInfo member emissive 528 16 1 Vector4
+stage Hair block FragInfo member frame_params 592 16 1 Vector4
+stage Hair block FragInfo member light_color 128 128 8 Vector4
+stage Hair block FragInfo member light_cone 384 128 8 Vector4
+stage Hair block FragInfo member light_direction 256 128 8 Vector4
+stage Hair block FragInfo member light_position 0 128 8 Vector4
+stage Hair block FragInfo member material 560 16 1 Vector4
+stage Hair block FragInfo member material2 576 16 1 Vector4
+stage Hair block FragInfo member shadow_bias 864 16 1 Vector4
+stage Hair block FragInfo member shadow_cascades 816 16 1 Vector4
+stage Hair block FragInfo member shadow_matrix 624 64 1 Matrix
+stage Hair block FragInfo member shadow_matrix_far 688 64 1 Matrix
+stage Hair block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
+stage Hair block FragInfo member shadow_params 608 16 1 Vector4
+stage Hair block FragInfo member target_origin 880 16 1 Vector4
+stage Hair block Hair
+stage Hair block Hair member alongBitangent 36 4 1 Scalar
+stage Hair block Hair member primaryShift 12 4 1 Scalar
+stage Hair block Hair member primaryTint 0 12 1 Vector3
+stage Hair block Hair member secondaryShift 28 4 1 Scalar
+stage Hair block Hair member secondaryTint 16 12 1 Vector3
+stage Hair block Hair member transmission 32 4 1 Scalar
+stage Hair block IrradianceInfo
+stage Hair block IrradianceInfo member atlas 64 16 1 Vector4
+stage Hair block IrradianceInfo member counts 32 16 1 Vector4
+stage Hair block IrradianceInfo member origin 0 16 1 Vector4
+stage Hair block IrradianceInfo member spacing 16 16 1 Vector4
+stage Hair block IrradianceInfo member tiles 48 16 1 Vector4
+stage Hair block LightListInfo
+stage Hair block LightListInfo member cluster_depth 288 16 1 Vector4
+stage Hair block LightListInfo member cluster_grid 272 16 1 Vector4
+stage Hair block LightListInfo member cluster_view_projection 208 64 1 Matrix
+stage Hair block LightListInfo member indices 16 96 6 Vector4
+stage Hair block LightListInfo member list 0 16 1 Vector4
+stage Hair block LightListInfo member scales 112 96 6 Vector4
+stage Hair block LightListInfo member slot_rows 304 32 2 Vector4
+stage Hair block PointShadow
+stage Hair block PointShadow member faces 0 2304 36 Matrix
+stage Hair block PointShadow member lights 2304 96 6 Vector4
+stage Hair block PointShadow member params 2528 16 1 Vector4
+stage Hair block PointShadow member params2 2544 16 1 Vector4
+stage Hair block PointShadow member params3 2560 16 1 Vector4
+stage Hair block PointShadow member rows 2576 96 6 Vector4
+stage Hair block PointShadow member slots 2400 128 8 Vector4
+stage Hair sampler base_color_texture sampler2D
+stage Hair sampler emissive_texture sampler2D
+stage Hair sampler environment_texture samplerCube
+stage Hair sampler irradiance_texture sampler2D
+stage Hair sampler light_list_texture sampler2D
+stage Hair sampler lightmap_texture sampler2D
+stage Hair sampler ltc_texture sampler2D
+stage Hair sampler metallic_roughness_texture sampler2D
+stage Hair sampler normal_texture sampler2D
+stage Hair sampler occlusion_texture sampler2D
+stage Hair sampler point_shadow_static_texture sampler2D
+stage Hair sampler point_shadow_texture sampler2D
+stage Hair sampler shadow_texture sampler2D
+stage HairDebug block FogInfo
+stage HairDebug block FogInfo member eye 16 16 1 Vector4
+stage HairDebug block FogInfo member fog 0 16 1 Vector4
+stage HairDebug block FogInfo member forward 32 16 1 Vector4
+stage HairDebug block FogInfo member projection 48 16 1 Vector4
+stage HairDebug block FragInfo
+stage HairDebug block FragInfo member ambient_ground 848 16 1 Vector4
+stage HairDebug block FragInfo member ambient_sky 832 16 1 Vector4
+stage HairDebug block FragInfo member base_color 512 16 1 Vector4
+stage HairDebug block FragInfo member camera_position 544 16 1 Vector4
+stage HairDebug block FragInfo member debug_view 896 16 1 Vector4
+stage HairDebug block FragInfo member emissive 528 16 1 Vector4
+stage HairDebug block FragInfo member frame_params 592 16 1 Vector4
+stage HairDebug block FragInfo member light_color 128 128 8 Vector4
+stage HairDebug block FragInfo member light_cone 384 128 8 Vector4
+stage HairDebug block FragInfo member light_direction 256 128 8 Vector4
+stage HairDebug block FragInfo member light_position 0 128 8 Vector4
+stage HairDebug block FragInfo member material 560 16 1 Vector4
+stage HairDebug block FragInfo member material2 576 16 1 Vector4
+stage HairDebug block FragInfo member shadow_bias 864 16 1 Vector4
+stage HairDebug block FragInfo member shadow_cascades 816 16 1 Vector4
+stage HairDebug block FragInfo member shadow_matrix 624 64 1 Matrix
+stage HairDebug block FragInfo member shadow_matrix_far 688 64 1 Matrix
+stage HairDebug block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
+stage HairDebug block FragInfo member shadow_params 608 16 1 Vector4
+stage HairDebug block FragInfo member target_origin 880 16 1 Vector4
+stage HairDebug block Hair
+stage HairDebug block Hair member alongBitangent 36 4 1 Scalar
+stage HairDebug block Hair member primaryShift 12 4 1 Scalar
+stage HairDebug block Hair member primaryTint 0 12 1 Vector3
+stage HairDebug block Hair member secondaryShift 28 4 1 Scalar
+stage HairDebug block Hair member secondaryTint 16 12 1 Vector3
+stage HairDebug block Hair member transmission 32 4 1 Scalar
+stage HairDebug block IrradianceInfo
+stage HairDebug block IrradianceInfo member atlas 64 16 1 Vector4
+stage HairDebug block IrradianceInfo member counts 32 16 1 Vector4
+stage HairDebug block IrradianceInfo member origin 0 16 1 Vector4
+stage HairDebug block IrradianceInfo member spacing 16 16 1 Vector4
+stage HairDebug block IrradianceInfo member tiles 48 16 1 Vector4
+stage HairDebug block LightListInfo
+stage HairDebug block LightListInfo member cluster_depth 288 16 1 Vector4
+stage HairDebug block LightListInfo member cluster_grid 272 16 1 Vector4
+stage HairDebug block LightListInfo member cluster_view_projection 208 64 1 Matrix
+stage HairDebug block LightListInfo member indices 16 96 6 Vector4
+stage HairDebug block LightListInfo member list 0 16 1 Vector4
+stage HairDebug block LightListInfo member scales 112 96 6 Vector4
+stage HairDebug block LightListInfo member slot_rows 304 32 2 Vector4
+stage HairDebug block PointShadow
+stage HairDebug block PointShadow member faces 0 2304 36 Matrix
+stage HairDebug block PointShadow member lights 2304 96 6 Vector4
+stage HairDebug block PointShadow member params 2528 16 1 Vector4
+stage HairDebug block PointShadow member params2 2544 16 1 Vector4
+stage HairDebug block PointShadow member params3 2560 16 1 Vector4
+stage HairDebug block PointShadow member rows 2576 96 6 Vector4
+stage HairDebug block PointShadow member slots 2400 128 8 Vector4
+stage HairDebug sampler base_color_texture sampler2D
+stage HairDebug sampler emissive_texture sampler2D
+stage HairDebug sampler environment_texture samplerCube
+stage HairDebug sampler irradiance_texture sampler2D
+stage HairDebug sampler light_list_texture sampler2D
+stage HairDebug sampler lightmap_texture sampler2D
+stage HairDebug sampler ltc_texture sampler2D
+stage HairDebug sampler metallic_roughness_texture sampler2D
+stage HairDebug sampler normal_texture sampler2D
+stage HairDebug sampler occlusion_texture sampler2D
+stage HairDebug sampler point_shadow_static_texture sampler2D
+stage HairDebug sampler point_shadow_texture sampler2D
+stage HairDebug sampler shadow_texture sampler2D
 stage HighContrast block HighContrastInfo
 stage HighContrast block HighContrastInfo member edges 16 16 1 Vector4
 stage HighContrast block HighContrastInfo member line 32 16 1 Vector4
@@ -2179,6 +2505,138 @@ stage SsaoBlur block SsaoBlurInfo
 stage SsaoBlur block SsaoBlurInfo member params 0 16 1 Vector4
 stage SsaoBlur sampler ao_texture sampler2D
 stage SsaoBlur sampler surface_texture sampler2D
+stage Subsurface block FogInfo
+stage Subsurface block FogInfo member eye 16 16 1 Vector4
+stage Subsurface block FogInfo member fog 0 16 1 Vector4
+stage Subsurface block FogInfo member forward 32 16 1 Vector4
+stage Subsurface block FogInfo member projection 48 16 1 Vector4
+stage Subsurface block FragInfo
+stage Subsurface block FragInfo member ambient_ground 848 16 1 Vector4
+stage Subsurface block FragInfo member ambient_sky 832 16 1 Vector4
+stage Subsurface block FragInfo member base_color 512 16 1 Vector4
+stage Subsurface block FragInfo member camera_position 544 16 1 Vector4
+stage Subsurface block FragInfo member debug_view 896 16 1 Vector4
+stage Subsurface block FragInfo member emissive 528 16 1 Vector4
+stage Subsurface block FragInfo member frame_params 592 16 1 Vector4
+stage Subsurface block FragInfo member light_color 128 128 8 Vector4
+stage Subsurface block FragInfo member light_cone 384 128 8 Vector4
+stage Subsurface block FragInfo member light_direction 256 128 8 Vector4
+stage Subsurface block FragInfo member light_position 0 128 8 Vector4
+stage Subsurface block FragInfo member material 560 16 1 Vector4
+stage Subsurface block FragInfo member material2 576 16 1 Vector4
+stage Subsurface block FragInfo member shadow_bias 864 16 1 Vector4
+stage Subsurface block FragInfo member shadow_cascades 816 16 1 Vector4
+stage Subsurface block FragInfo member shadow_matrix 624 64 1 Matrix
+stage Subsurface block FragInfo member shadow_matrix_far 688 64 1 Matrix
+stage Subsurface block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
+stage Subsurface block FragInfo member shadow_params 608 16 1 Vector4
+stage Subsurface block FragInfo member target_origin 880 16 1 Vector4
+stage Subsurface block IrradianceInfo
+stage Subsurface block IrradianceInfo member atlas 64 16 1 Vector4
+stage Subsurface block IrradianceInfo member counts 32 16 1 Vector4
+stage Subsurface block IrradianceInfo member origin 0 16 1 Vector4
+stage Subsurface block IrradianceInfo member spacing 16 16 1 Vector4
+stage Subsurface block IrradianceInfo member tiles 48 16 1 Vector4
+stage Subsurface block LightListInfo
+stage Subsurface block LightListInfo member cluster_depth 288 16 1 Vector4
+stage Subsurface block LightListInfo member cluster_grid 272 16 1 Vector4
+stage Subsurface block LightListInfo member cluster_view_projection 208 64 1 Matrix
+stage Subsurface block LightListInfo member indices 16 96 6 Vector4
+stage Subsurface block LightListInfo member list 0 16 1 Vector4
+stage Subsurface block LightListInfo member scales 112 96 6 Vector4
+stage Subsurface block LightListInfo member slot_rows 304 32 2 Vector4
+stage Subsurface block PointShadow
+stage Subsurface block PointShadow member faces 0 2304 36 Matrix
+stage Subsurface block PointShadow member lights 2304 96 6 Vector4
+stage Subsurface block PointShadow member params 2528 16 1 Vector4
+stage Subsurface block PointShadow member params2 2544 16 1 Vector4
+stage Subsurface block PointShadow member params3 2560 16 1 Vector4
+stage Subsurface block PointShadow member rows 2576 96 6 Vector4
+stage Subsurface block PointShadow member slots 2400 128 8 Vector4
+stage Subsurface block Subsurface
+stage Subsurface block Subsurface member scatterPower 16 4 1 Scalar
+stage Subsurface block Subsurface member subsurfaceColor 0 12 1 Vector3
+stage Subsurface block Subsurface member thickness 12 4 1 Scalar
+stage Subsurface sampler base_color_texture sampler2D
+stage Subsurface sampler emissive_texture sampler2D
+stage Subsurface sampler environment_texture samplerCube
+stage Subsurface sampler irradiance_texture sampler2D
+stage Subsurface sampler light_list_texture sampler2D
+stage Subsurface sampler lightmap_texture sampler2D
+stage Subsurface sampler ltc_texture sampler2D
+stage Subsurface sampler material_thickness sampler2D
+stage Subsurface sampler metallic_roughness_texture sampler2D
+stage Subsurface sampler normal_texture sampler2D
+stage Subsurface sampler occlusion_texture sampler2D
+stage Subsurface sampler point_shadow_static_texture sampler2D
+stage Subsurface sampler point_shadow_texture sampler2D
+stage Subsurface sampler shadow_texture sampler2D
+stage SubsurfaceDebug block FogInfo
+stage SubsurfaceDebug block FogInfo member eye 16 16 1 Vector4
+stage SubsurfaceDebug block FogInfo member fog 0 16 1 Vector4
+stage SubsurfaceDebug block FogInfo member forward 32 16 1 Vector4
+stage SubsurfaceDebug block FogInfo member projection 48 16 1 Vector4
+stage SubsurfaceDebug block FragInfo
+stage SubsurfaceDebug block FragInfo member ambient_ground 848 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member ambient_sky 832 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member base_color 512 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member camera_position 544 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member debug_view 896 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member emissive 528 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member frame_params 592 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member light_color 128 128 8 Vector4
+stage SubsurfaceDebug block FragInfo member light_cone 384 128 8 Vector4
+stage SubsurfaceDebug block FragInfo member light_direction 256 128 8 Vector4
+stage SubsurfaceDebug block FragInfo member light_position 0 128 8 Vector4
+stage SubsurfaceDebug block FragInfo member material 560 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member material2 576 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member shadow_bias 864 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member shadow_cascades 816 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member shadow_matrix 624 64 1 Matrix
+stage SubsurfaceDebug block FragInfo member shadow_matrix_far 688 64 1 Matrix
+stage SubsurfaceDebug block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
+stage SubsurfaceDebug block FragInfo member shadow_params 608 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member target_origin 880 16 1 Vector4
+stage SubsurfaceDebug block IrradianceInfo
+stage SubsurfaceDebug block IrradianceInfo member atlas 64 16 1 Vector4
+stage SubsurfaceDebug block IrradianceInfo member counts 32 16 1 Vector4
+stage SubsurfaceDebug block IrradianceInfo member origin 0 16 1 Vector4
+stage SubsurfaceDebug block IrradianceInfo member spacing 16 16 1 Vector4
+stage SubsurfaceDebug block IrradianceInfo member tiles 48 16 1 Vector4
+stage SubsurfaceDebug block LightListInfo
+stage SubsurfaceDebug block LightListInfo member cluster_depth 288 16 1 Vector4
+stage SubsurfaceDebug block LightListInfo member cluster_grid 272 16 1 Vector4
+stage SubsurfaceDebug block LightListInfo member cluster_view_projection 208 64 1 Matrix
+stage SubsurfaceDebug block LightListInfo member indices 16 96 6 Vector4
+stage SubsurfaceDebug block LightListInfo member list 0 16 1 Vector4
+stage SubsurfaceDebug block LightListInfo member scales 112 96 6 Vector4
+stage SubsurfaceDebug block LightListInfo member slot_rows 304 32 2 Vector4
+stage SubsurfaceDebug block PointShadow
+stage SubsurfaceDebug block PointShadow member faces 0 2304 36 Matrix
+stage SubsurfaceDebug block PointShadow member lights 2304 96 6 Vector4
+stage SubsurfaceDebug block PointShadow member params 2528 16 1 Vector4
+stage SubsurfaceDebug block PointShadow member params2 2544 16 1 Vector4
+stage SubsurfaceDebug block PointShadow member params3 2560 16 1 Vector4
+stage SubsurfaceDebug block PointShadow member rows 2576 96 6 Vector4
+stage SubsurfaceDebug block PointShadow member slots 2400 128 8 Vector4
+stage SubsurfaceDebug block Subsurface
+stage SubsurfaceDebug block Subsurface member scatterPower 16 4 1 Scalar
+stage SubsurfaceDebug block Subsurface member subsurfaceColor 0 12 1 Vector3
+stage SubsurfaceDebug block Subsurface member thickness 12 4 1 Scalar
+stage SubsurfaceDebug sampler base_color_texture sampler2D
+stage SubsurfaceDebug sampler emissive_texture sampler2D
+stage SubsurfaceDebug sampler environment_texture samplerCube
+stage SubsurfaceDebug sampler irradiance_texture sampler2D
+stage SubsurfaceDebug sampler light_list_texture sampler2D
+stage SubsurfaceDebug sampler lightmap_texture sampler2D
+stage SubsurfaceDebug sampler ltc_texture sampler2D
+stage SubsurfaceDebug sampler material_thickness sampler2D
+stage SubsurfaceDebug sampler metallic_roughness_texture sampler2D
+stage SubsurfaceDebug sampler normal_texture sampler2D
+stage SubsurfaceDebug sampler occlusion_texture sampler2D
+stage SubsurfaceDebug sampler point_shadow_static_texture sampler2D
+stage SubsurfaceDebug sampler point_shadow_texture sampler2D
+stage SubsurfaceDebug sampler shadow_texture sampler2D
 stage TemporalAccumulate block AccumulateInfo
 stage TemporalAccumulate block AccumulateInfo member params 0 16 1 Vector4
 stage TemporalAccumulate sampler current_texture sampler2D

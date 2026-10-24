@@ -119,6 +119,29 @@ final class CausticInfoBlock extends UniformBlock {
   };
 }
 
+/// `Cloth`.
+final class ClothBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `Cloth`.
+  ClothBlock() : super('Cloth');
+
+  /// `sheenColor`: Vector3, at byte 0.
+  final Float32List sheenColor = Float32List(3);
+
+  /// `sheenFromAlbedo`: Scalar, at byte 12.
+  final Float32List sheenFromAlbedo = Float32List(1);
+
+  /// `subsurfaceColor`: Vector3, at byte 16.
+  final Float32List subsurfaceColor = Float32List(3);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'sheenColor': sheenColor,
+    'sheenFromAlbedo': sheenFromAlbedo,
+    'subsurfaceColor': subsurfaceColor,
+  };
+}
+
 /// `CompositeInfo`.
 final class CompositeInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name
@@ -646,6 +669,41 @@ final class FxaaInfoBlock extends UniformBlock {
   late final Map<String, Float32List> members = <String, Float32List>{
     'params': params,
     'sharpen': sharpen,
+  };
+}
+
+/// `Hair`.
+final class HairBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `Hair`.
+  HairBlock() : super('Hair');
+
+  /// `primaryTint`: Vector3, at byte 0.
+  final Float32List primaryTint = Float32List(3);
+
+  /// `primaryShift`: Scalar, at byte 12.
+  final Float32List primaryShift = Float32List(1);
+
+  /// `secondaryTint`: Vector3, at byte 16.
+  final Float32List secondaryTint = Float32List(3);
+
+  /// `secondaryShift`: Scalar, at byte 28.
+  final Float32List secondaryShift = Float32List(1);
+
+  /// `transmission`: Scalar, at byte 32.
+  final Float32List transmission = Float32List(1);
+
+  /// `alongBitangent`: Scalar, at byte 36.
+  final Float32List alongBitangent = Float32List(1);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'primaryTint': primaryTint,
+    'primaryShift': primaryShift,
+    'secondaryTint': secondaryTint,
+    'secondaryShift': secondaryShift,
+    'transmission': transmission,
+    'alongBitangent': alongBitangent,
   };
 }
 
@@ -1562,6 +1620,29 @@ final class SsaoInfoBlock extends UniformBlock {
     'screen': screen,
     'camera': camera,
     'forward': forward,
+  };
+}
+
+/// `Subsurface`.
+final class SubsurfaceBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `Subsurface`.
+  SubsurfaceBlock() : super('Subsurface');
+
+  /// `subsurfaceColor`: Vector3, at byte 0.
+  final Float32List subsurfaceColor = Float32List(3);
+
+  /// `thickness`: Scalar, at byte 12.
+  final Float32List thickness = Float32List(1);
+
+  /// `scatterPower`: Scalar, at byte 16.
+  final Float32List scatterPower = Float32List(1);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'subsurfaceColor': subsurfaceColor,
+    'thickness': thickness,
+    'scatterPower': scatterPower,
   };
 }
 

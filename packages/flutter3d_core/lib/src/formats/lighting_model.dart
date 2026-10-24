@@ -1,3 +1,5 @@
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show ExpressionType;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show
         NameTakenException,
@@ -238,6 +240,169 @@ final class LightingModel {
     usesMaterialParameters: false,
   );
 
+  /// Light that goes into the material and comes out again — D49: skin,
+  /// wax, jade, soap, a leaf. The metal-rough lobes in front, and under them
+  /// the light scattered back and carried through to the far side, in its
+  /// own colour, strongest looking into a light behind it.
+  ///
+  /// **Its numbers are its slot table's** (D21): a `Subsurface` block —
+  /// `subsurfaceColor` (white), `thickness` (0.5: nought a sheet of paper,
+  /// one solid stone) and `scatterPower` (12.234, how narrow the light
+  /// carried straight through is) — set through `RenderMaterial.parameters`,
+  /// each at its default where the material sets none; and a texture of its
+  /// own, `material_thickness`, whose red channel multiplies the thickness,
+  /// given through `RenderMaterial.extraTextures`.
+  ///
+  /// Absent from [builtIn], so the goldens and the pickers that walk it are
+  /// as they were; [LightingModels.named] reads its name in any document.
+  /// Its stages are the `subsurface` shader need (`ShaderStageNeed`), which
+  /// a project's bundle carries when the project declares it.
+  static const LightingModel subsurface = LightingModel(
+    'Subsurface',
+    'Subsurface',
+    usesMetallic: true,
+    usesEnvironment: true,
+    slots: MaterialSlotTable(
+      blocks: <MaterialBlockSlot>[
+        MaterialBlockSlot(
+          name: 'Subsurface',
+          members: <MaterialBlockMember>[
+            MaterialBlockMember(
+              name: 'subsurfaceColor',
+              type: ExpressionType.vec3,
+              offset: 0,
+              defaultValue: <double>[1.0, 1.0, 1.0],
+            ),
+            MaterialBlockMember(
+              name: 'thickness',
+              type: ExpressionType.float,
+              offset: 12,
+              defaultValue: <double>[0.5],
+            ),
+            MaterialBlockMember(
+              name: 'scatterPower',
+              type: ExpressionType.float,
+              offset: 16,
+              defaultValue: <double>[12.234],
+            ),
+          ],
+        ),
+      ],
+      textures: <MaterialTextureSlotEntry>[
+        MaterialTextureSlotEntry(
+          name: 'thickness',
+          binding: 'material_thickness',
+        ),
+      ],
+    ),
+  );
+
+  /// Fabric — D49: velvet, felt, canvas, a sofa's weave. A Charlie sheen of
+  /// the material's roughness over a Lambert base, no metal and no GGX
+  /// highlight; with a subsurface colour the base wraps past the terminator
+  /// and takes that colour there.
+  ///
+  /// Its `Cloth` block (D21): `sheenColor` (white), `sheenFromAlbedo` (one:
+  /// the sheen is `sheenColor` times the base colour's square root, so a red
+  /// velvet shines a paler red; nought takes `sheenColor` as it is) and
+  /// `subsurfaceColor` (black, no wrap). For [subsurface]'s reason not in
+  /// [builtIn]; the `cloth` shader need.
+  static const LightingModel cloth = LightingModel(
+    'Cloth',
+    'Cloth',
+    usesEnvironment: true,
+    slots: MaterialSlotTable(
+      blocks: <MaterialBlockSlot>[
+        MaterialBlockSlot(
+          name: 'Cloth',
+          members: <MaterialBlockMember>[
+            MaterialBlockMember(
+              name: 'sheenColor',
+              type: ExpressionType.vec3,
+              offset: 0,
+              defaultValue: <double>[1.0, 1.0, 1.0],
+            ),
+            MaterialBlockMember(
+              name: 'sheenFromAlbedo',
+              type: ExpressionType.float,
+              offset: 12,
+              defaultValue: <double>[1.0],
+            ),
+            MaterialBlockMember(
+              name: 'subsurfaceColor',
+              type: ExpressionType.vec3,
+              offset: 16,
+              defaultValue: <double>[0.0, 0.0, 0.0],
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  /// Strands — D49: hair cards, fur shells, bristles. Kajiya and Kay's
+  /// strand lighting with two highlights shifted along the normal, a white
+  /// one off the cuticle and one in the hair's colour, a wrapped diffuse and
+  /// a light behind shining through. The strand runs along the mesh's
+  /// tangent, so the mesh needs tangents; the highlights' width is the
+  /// material's roughness.
+  ///
+  /// Its `Hair` block (D21): `primaryTint` (white), `primaryShift` (0.05),
+  /// `secondaryTint` (white, over the hair's colour), `secondaryShift`
+  /// (−0.1), `transmission` (0.5) and `alongBitangent` (nought; one where
+  /// the cards run along the bitangent). For [subsurface]'s reason not in
+  /// [builtIn]; the `hair` shader need.
+  static const LightingModel hair = LightingModel(
+    'Hair',
+    'Hair',
+    usesEnvironment: true,
+    slots: MaterialSlotTable(
+      blocks: <MaterialBlockSlot>[
+        MaterialBlockSlot(
+          name: 'Hair',
+          members: <MaterialBlockMember>[
+            MaterialBlockMember(
+              name: 'primaryTint',
+              type: ExpressionType.vec3,
+              offset: 0,
+              defaultValue: <double>[1.0, 1.0, 1.0],
+            ),
+            MaterialBlockMember(
+              name: 'primaryShift',
+              type: ExpressionType.float,
+              offset: 12,
+              defaultValue: <double>[0.05],
+            ),
+            MaterialBlockMember(
+              name: 'secondaryTint',
+              type: ExpressionType.vec3,
+              offset: 16,
+              defaultValue: <double>[1.0, 1.0, 1.0],
+            ),
+            MaterialBlockMember(
+              name: 'secondaryShift',
+              type: ExpressionType.float,
+              offset: 28,
+              defaultValue: <double>[-0.1],
+            ),
+            MaterialBlockMember(
+              name: 'transmission',
+              type: ExpressionType.float,
+              offset: 32,
+              defaultValue: <double>[0.5],
+            ),
+            MaterialBlockMember(
+              name: 'alongBitangent',
+              type: ExpressionType.float,
+              offset: 36,
+              defaultValue: <double>[0.0],
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
   /// Every value this version names, in declaration order. A later
   /// version appends; nothing is removed or renamed within a major.
   static const List<LightingModel> values = <LightingModel>[
@@ -252,6 +417,18 @@ final class LightingModel {
     pbrLayered,
     toon,
     normals,
+    subsurface,
+    cloth,
+    hair,
+  ];
+
+  /// The models a document names by word that are not in [builtIn]: the
+  /// ones D49 and D50 add, which [LightingModels.named] reads as it reads a
+  /// built-in one, in any case.
+  static const List<LightingModel> _namedBeyondBuiltIn = <LightingModel>[
+    subsurface,
+    cloth,
+    hair,
   ];
 
   /// The built-in model a document calls [name], or null for a name this
@@ -677,6 +854,11 @@ final class LightingModels extends PluginRegistry {
     for (final model in LightingModel.builtIn) {
       if (model.shaderName.toLowerCase() == lower) return model;
     }
+    // D49, D50: the engine's models beyond the picker's list, read the same
+    // way, so a file says `"lighting": "cloth"` as it says `"pbr"`.
+    for (final model in LightingModel._namedBeyondBuiltIn) {
+      if (model.shaderName.toLowerCase() == lower) return model;
+    }
     final registered =
         _store.registered[LightingModel.shaderNameOf(name)]?.model;
     if (registered != null) return registered;
@@ -705,7 +887,10 @@ final class LightingModels extends PluginRegistry {
       );
     }
     final name = model.shaderName;
-    for (final built in LightingModel.builtIn) {
+    for (final built in <LightingModel>[
+      ...LightingModel.builtIn,
+      ...LightingModel._namedBeyondBuiltIn,
+    ]) {
       if (built.shaderName == name && !identical(built, model)) {
         throw NameTakenException(
           name,

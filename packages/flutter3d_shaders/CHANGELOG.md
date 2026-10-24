@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **Three surfaces the metal-rough model could not draw.** `Subsurface`
+  (skin, wax, jade: light scattered back and carried through to the far
+  side), `Cloth` (a Charlie sheen over a Lambert base that can wrap in a
+  subsurface colour) and `Hair` (Kajiya and Kay's strands with two shifted
+  highlights), each with a debug twin and a block of its own, and each its
+  own stage need (`subsurface`, `cloth`, `hair`), so a project that does
+  not declare one carries nothing more. `lib/lit_models.glsl` holds their
+  shared loop, which hands a model the light behind the surface as well as
+  the light in front of it.
 - **PointShadow gains `rows`**: each atlas row's own share of a tile,
   bias, normal offset and radius. `FragInfo.emissive.w` carries the
   colour slots' linear flags.

@@ -214,4 +214,11 @@ const List<RequiredShader> requiredShaders = <RequiredShader>[
   RequiredShader(name: 'ImpostorVertex', fragment: false),
   RequiredShader(name: 'Impostor', fragment: true),
   RequiredShader(name: 'ImpostorDebug', fragment: true),
+  // D49: the subsurface, cloth and hair models, each its own need.
+  RequiredShader(name: 'Subsurface', fragment: true),
+  RequiredShader(name: 'SubsurfaceDebug', fragment: true),
+  RequiredShader(name: 'Cloth', fragment: true),
+  RequiredShader(name: 'ClothDebug', fragment: true),
+  RequiredShader(name: 'Hair', fragment: true),
+  RequiredShader(name: 'HairDebug', fragment: true),
 ];
