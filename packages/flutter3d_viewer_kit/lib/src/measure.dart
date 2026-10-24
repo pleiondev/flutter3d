@@ -276,7 +276,7 @@ enum MeasureMode {
 /// takes the radius) or when [finishArea] is called.
 final class MeasureTool {
   /// A tool taking [mode] measurements.
-  MeasureTool({MeasureMode mode = MeasureMode.distance}) : _mode = mode;
+  MeasureTool({this._mode = MeasureMode.distance});
 
   /// What the next measurement will be. Changing it drops the points so far.
   MeasureMode get mode => _mode;
@@ -389,7 +389,7 @@ final class MeasureTool {
 double _hoverSize(SnapKind kind) => switch (kind) {
   SnapKind.vertex => 11,
   SnapKind.edgeMidpoint => 9,
-  _ => 7,
+  SnapKind.edge || SnapKind.face || SnapKind.grid => 7,
 };
 
 Vector3 _slerp(Vector3 u, Vector3 v, double t) {

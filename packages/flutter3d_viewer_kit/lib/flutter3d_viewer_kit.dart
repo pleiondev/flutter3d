@@ -15,6 +15,7 @@ export 'src/bookmarks.dart';
 export 'src/element_tree.dart';
 export 'src/exploded_view.dart';
 export 'src/measure.dart';
+export 'src/nav_cube.dart';
 export 'src/sections.dart';
 export 'src/snapper.dart';
 export 'src/transform_gizmo.dart';
