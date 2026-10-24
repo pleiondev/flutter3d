@@ -210,6 +210,37 @@ void main() {
     expect(_clock(tester), isNull);
   });
 
+  playing('the view it opens is the view it draws the level in', (
+    WidgetTester tester,
+  ) async {
+    // The screen's root changed type when the run arrived — the bare screen,
+    // then the same screen inside a `BlocConsumer` — and Flutter remounted
+    // everything under it, the view included: a second engine on a second
+    // device, while the level was built on the first. A borrowed device is
+    // the same object both times, so nothing here noticed; in a browser each
+    // device is a context of its own, and the site's platformer drew a black
+    // frame and a screenful of "object does not belong to this context".
+    // Mutation: take the key off the `Flutter3dView` in `main.dart`.
+    tester.view.physicalSize = const Size(96, 54);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(PlatformerApp(device: _cpuDevice()));
+    final first = tester.state(find.byType(Flutter3dView));
+    await _realTime(tester, rounds: 2);
+    expect(
+      find.byWidgetPredicate(
+        (Widget w) => w.runtimeType.toString().startsWith('BlocConsumer'),
+      ),
+      findsOneWidget,
+      reason: 'the run has arrived, which is what changed the tree',
+    );
+    expect(
+      identical(tester.state(find.byType(Flutter3dView)), first),
+      isTrue,
+      reason: 'the view was mounted again, with a device of its own',
+    );
+  });
+
   // **Still skipped, and two of the guesses in the previous note were wrong.**
   //
   // Everything up to the level loads: the application mounts, the device opens,

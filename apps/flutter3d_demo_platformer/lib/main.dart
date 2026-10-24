@@ -31,7 +31,7 @@ import 'package:flutter3d_game_platformer/flutter3d_game_platformer.dart';
 import 'package:flutter3d_game_ui/flutter3d_game_ui.dart';
 import 'package:flutter3d_particles/flutter3d_particles.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
-    show NativeWorld, usePhysics;
+    show NativePhysics, NativeWorld, preparePhysics, usePhysics;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -928,6 +928,15 @@ class _GameScreenState extends State<_GameScreen> {
       final phone =
           defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS;
+      // **The core first.** This runs beside the first level's load rather
+      // than after it, and in a browser the core is a module fetched by
+      // `preparePhysics` — which the level's load awaits and this did not.
+      // So the web build always got here first, `NativeWorld()` threw "the
+      // physics core is not loaded", and the site's platformer went out with
+      // no water and no fire. Natively there is nothing to fetch and the race
+      // was never visible. A run on the Dart reference has no core world to
+      // copy, and draws none.
+      if ((await preparePhysics()).backend is! NativePhysics) return;
       // The run steps the elements of each level in a world of its own;
       // what is drawn is a copy of it, in this world, never stepped.
       final drawn = NativeWorld();
@@ -1711,6 +1720,19 @@ class _GameScreenState extends State<_GameScreen> {
     super.dispose();
   }
 
+  /// The view's key, global so that the view survives [build] changing what
+  /// holds it.
+  ///
+  /// **The root changes type when the run arrives** — the bare screen, then
+  /// the same screen inside a `BlocConsumer` — and without this Flutter
+  /// mounted everything under it again: a second engine on a second device,
+  /// with the level already built on the first. Natively that went unseen; in
+  /// a browser every device is a context of its own, and the site's
+  /// platformer drew a black frame over "object does not belong to this
+  /// context" while the run went on underneath. A global key moves the view
+  /// to its new parent with its engine.
+  final GlobalKey _view = GlobalKey(debugLabel: 'platformer view');
+
   @override
   Widget build(BuildContext context) {
     final run = _runOrNull;
@@ -1787,6 +1809,7 @@ class _GameScreenState extends State<_GameScreen> {
             TickerMode(
               enabled: !_photo.isBusy,
               child: Flutter3dView(
+                key: _view,
                 scene: _empty,
                 camera: _camera,
                 device: DeviceSettings(device: widget.device),

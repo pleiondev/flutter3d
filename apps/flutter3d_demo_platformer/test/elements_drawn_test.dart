@@ -123,4 +123,24 @@ void main() {
       }
     },
   );
+
+  test('the drawn world waits for the physics core', () {
+    // A scan, because the failure is the browser's alone: natively the core
+    // needs no loading, and in a browser a core world made before the module
+    // is fetched throws. `_openElements` runs beside the first level's load,
+    // so it has to await the core itself — the site's platformer had no water
+    // and no fire until it did. Mutation: drop its `preparePhysics()`.
+    final main = File('lib/main.dart').readAsStringSync();
+    final open = main.indexOf('Future<void> _openElements(');
+    expect(open, isNot(-1));
+    final prepared = main.indexOf('await preparePhysics()', open);
+    final world = main.indexOf('final drawn = NativeWorld()', open);
+    expect(world, isNot(-1));
+    expect(prepared, isNot(-1), reason: '_openElements loads the core');
+    expect(
+      prepared,
+      lessThan(world),
+      reason: 'the core is loaded before the first core world is made',
+    );
+  });
 }
