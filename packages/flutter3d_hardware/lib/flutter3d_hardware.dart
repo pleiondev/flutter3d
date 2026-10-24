@@ -61,6 +61,10 @@ export 'src/compute_workload.dart';
 /// frame from one — both as a backend registers into, not a list this
 /// package or an assembly layer has to already know every entry of.
 export 'src/device_exceptions.dart';
+
+/// What one backend offers beyond the HAL, reached by type through any
+/// wrapper.
+export 'src/device_extension.dart';
 export 'src/device_registry.dart';
 
 /// An encoded image decoded and uploaded by the device itself, and the

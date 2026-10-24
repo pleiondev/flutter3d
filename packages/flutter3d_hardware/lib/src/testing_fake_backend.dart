@@ -173,6 +173,7 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
     this.refusingPipelines = const <String>{},
     this.refusedBuilds,
     bool compute = false,
+    this.extensions = const <DeviceExtension>[],
   }) : assert(
          !extraFeatures.contains(DeviceFeature.compute),
          'compute is the constructor\'s compute: true, which records it',
@@ -375,6 +376,12 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
   /// links; null for every build. One is the driver that refused once and
   /// links at the rebuild.
   final int? refusedBuilds;
+
+  /// What the fake offers beyond the HAL, as the constructor was handed
+  /// it — since 1.0.0-rc.3, for a test of a caller that asks
+  /// `extension<T>()`.
+  @override
+  final Iterable<DeviceExtension> extensions;
 
   /// How many times each pipeline in [refusingPipelines] was built at a
   /// draw, refused or not: what a test holds the rebuild bound to.

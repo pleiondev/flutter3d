@@ -17,6 +17,7 @@ import 'capabilities.dart';
 import 'command_encoder.dart';
 import 'compute.dart';
 import 'device_exceptions.dart';
+import 'device_extension.dart';
 import 'format_info.dart';
 import 'formats.dart';
 import 'geometry_buffer.dart';
@@ -1281,6 +1282,21 @@ abstract base class GraphicsDevice with TextureAllocator {
     } finally {
       releaseStorageBuffer(staging);
     }
+  }
+
+  /// What this device offers beyond the HAL, each a [DeviceExtension] —
+  /// since 1.0.0-rc.3. Empty by default; a backend lists its own, and a
+  /// wrapper (a mask, a recorder, a validator) its inner device's.
+  Iterable<DeviceExtension> get extensions => const <DeviceExtension>[];
+
+  /// The first of [extensions] that is a [T], or null where this device
+  /// offers none — since 1.0.0-rc.3. Answers through a wrapper, where a
+  /// cast to the backend's class would not.
+  T? extension<T extends DeviceExtension>() {
+    for (final extension in extensions) {
+      if (extension is T) return extension;
+    }
+    return null;
   }
 }
 

@@ -48,6 +48,7 @@ import 'capabilities.dart';
 import 'command_encoder.dart';
 import 'compute.dart';
 import 'compute_checks.dart';
+import 'device_extension.dart';
 import 'format_info.dart';
 import 'formats.dart';
 import 'geometry_buffer.dart';
@@ -194,6 +195,10 @@ final class MaskedDevice extends GraphicsDevice {
 
   @override
   String? labelOf(Object resource) => inner.labelOf(resource);
+
+  /// [inner]'s: what a backend offers beyond the HAL no feature gates.
+  @override
+  Iterable<DeviceExtension> get extensions => inner.extensions;
 
   // ---------------------------------------------------------------- report
 
