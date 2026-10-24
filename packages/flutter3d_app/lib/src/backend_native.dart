@@ -15,6 +15,7 @@ import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_impeller/flutter3d_impeller.dart';
 
+import 'backend_report.dart';
 import 'cpu_frame_presenter.dart';
 import 'materials/material_language_stage.dart';
 import 'surface/scene_surface.dart';
@@ -113,6 +114,7 @@ Future<GraphicsDevice> openDevice({
     onIssue: (issue) => debugPrint('flutter3d_app: $issue'),
   );
   _openedFrom[device] = from;
+  reportBackendChoice(device);
   return device;
 }
 

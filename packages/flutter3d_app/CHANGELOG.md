@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **`openDevice` says what it passed over.** When the device it opened is
+  not the first backend or adapter it tried, it prints one line with the
+  choice and every refusal, with why (`drew on cpu (the software
+  rasteriser); backends passed over: impeller: …`), and the same answer
+  stays on the device as `BackendChoice.of(device)`.
 - **A `Model3D` animates without the game layer.** `time:` is a playhead
   a scrubber sets by rebuilding. `animationGraph:` plays the state
   machine the file keeps (or `animationMachine:` one given), with its

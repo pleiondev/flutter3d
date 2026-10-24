@@ -34,6 +34,10 @@
 /// file appears in the new backend, and that is all.
 library;
 
+/// Why a device is the one it is: what a registry passed over before it.
+export 'src/backend_choice.dart'
+    hide recordBackendChoice, recordComputePassedOver;
+
 /// The name a backend is matched by, and the engine's five.
 export 'src/backend_id.dart';
 

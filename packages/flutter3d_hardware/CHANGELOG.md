@@ -43,6 +43,14 @@
 - **A Linux frame's memory has its kinds.** `NativeHandleKind.dmaBuf` and
   `eglImage` are named for a zero-copy Linux presenter; no backend takes
   them yet.
+- **A device says why it is the one it is.** `BackendChoice.of(device)`
+  answers, for a device a `DeviceRegistry` opened, the backends tried and
+  passed over before it (`passedOver`), the compute devices that would not
+  start beside it (`computePassedOver`, filled in as frames ask), and the
+  adapters its own backend skipped (`adaptersPassedOver`, from an
+  `AdaptersPassedOver` extension the backend publishes), each a
+  `BackendPassedOver` with its reason; `describe()` is the one line a bug
+  report wants.
 
 ## 1.0.0-rc.2
 

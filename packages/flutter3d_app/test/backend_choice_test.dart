@@ -21,6 +21,7 @@
 @TestOn('vm')
 library;
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +40,29 @@ void main() {
       device.shaders['MeshVertex'],
       isNotNull,
       reason: 'a device with no shader library cannot draw a frame',
+    );
+    device.dispose();
+  });
+
+  test('and says what it passed over to get there, in one line', () async {
+    // Mutation: drop `reportBackendChoice` from `openDevice`, and a tester's
+    // log says which backend refused but never which one was drawn on.
+    final printed = <String>[];
+    final saved = debugPrint;
+    debugPrint = (String? message, {int? wrapWidth}) => printed.add('$message');
+    final GraphicsDevice device;
+    try {
+      device = await openDevice(width: 32, height: 24);
+    } finally {
+      debugPrint = saved;
+    }
+    final choice = BackendChoice.of(device)!;
+    expect(choice.device, same(device));
+    expect(
+      printed.where((line) => line.contains('drew on')),
+      choice.isFallback
+          ? <String>['flutter3d_app: ${choice.describe()}']
+          : isEmpty,
     );
     device.dispose();
   });
