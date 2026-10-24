@@ -13,6 +13,7 @@ import 'package:vector_math/vector_math.dart';
 
 import 'editing.dart' show Picked;
 import 'editor_command.dart';
+import 'editor_events.dart';
 import 'editor_hints.dart';
 import 'editor_menus.dart';
 import 'gizmos.dart';
@@ -188,8 +189,10 @@ abstract base class EditorRegistry extends PluginRegistry {
 /// namespace as a command is; and [hints], the [EditorHints] a plugin finds
 /// with `host.maybeRegistry<EditorHintRegistry>()` without depending on this
 /// package, which an inspector section, a palette row and a material
-/// panel's controls are built from. Panels and docks are widgets, and so
-/// `flutter3d_editor_widgets`' `EditorPanels`.
+/// panel's controls are built from; and [events], the [EditorEvents] a
+/// plugin hears the selection, a save or a play through, found the same way
+/// with `host.maybeRegistry<EditorEventRegistry>()`. Panels and docks are
+/// widgets, and so `flutter3d_editor_widgets`' `EditorPanels`.
 final class EditorPieces extends EditorRegistry {
   /// An editor's registry, empty.
   EditorPieces() : _store = _PieceStore(), _scope = null;
@@ -208,10 +211,23 @@ final class EditorPieces extends EditorRegistry {
     null => _store.hints,
   };
 
-  /// [hints], so a host handed this registry finds the hint slot as well:
-  /// `host.maybeRegistry<EditorHintRegistry>()`.
+  /// What happens to the document, said to the application and the
+  /// plugins: through a plugin's view, that plugin's view of it, whose
+  /// listeners are withdrawn with the plugin.
+  late final EditorEvents events = switch (_scope) {
+    final PluginScope scope => _store.events.forPlugin(scope),
+    null => _store.events,
+  };
+
+  /// [hints] and [events], so a host handed this registry finds the hint
+  /// slot and the event slot as well:
+  /// `host.maybeRegistry<EditorHintRegistry>()` and
+  /// `host.maybeRegistry<EditorEventRegistry>()`.
   @override
-  Iterable<PluginRegistry> get companions => <PluginRegistry>[_store.hints];
+  Iterable<PluginRegistry> get companions => <PluginRegistry>[
+    _store.hints,
+    _store.events,
+  ];
 
   /// Calls [onChange] whenever anything is added or withdrawn, hints
   /// included, until the registration it returns is cancelled. What a tool
@@ -1006,6 +1022,7 @@ final class _PieceStore {
   final List<_Mode> toolModes = <_Mode>[];
   final List<_Listener> listeners = <_Listener>[];
   final EditorHints hints = EditorHints();
+  final EditorEvents events = EditorEvents();
   int sequence = 0;
 
   Registration add<T extends _Added>(
