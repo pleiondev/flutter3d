@@ -413,4 +413,26 @@ void main() {
     expect(standing, greaterThan(whole));
     expect(RunElements.fluxOnto(staged.runner, world), closeTo(standing, 1e-6));
   });
+
+  test('the run publishes its world once a step, and a copy of it is the '
+      'world', () {
+    // What `LevelElements` draws from instead of the run's world itself.
+    //
+    // Mutation: take a fresh snapshot each time `published` is asked, or
+    // keep the last one past a step.
+    final (:staged, input: _) = _stage(at: Vector3(0.0, 0.0, -10.0));
+    final run = staged.elements!;
+    staged.step(_dt);
+    final first = run.published;
+
+    expect(run.published, same(first), reason: 'one picture between steps');
+    final copy = NativeWorld();
+    addTearDown(copy.dispose);
+    copy.restore(first);
+    expect(copy.snapshot(), run.world.snapshot());
+
+    staged.step(_dt);
+    expect(run.published, isNot(same(first)), reason: 'a step publishes anew');
+    expect(run.published, run.world.snapshot());
+  });
 }

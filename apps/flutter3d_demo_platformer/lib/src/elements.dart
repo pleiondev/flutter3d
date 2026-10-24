@@ -14,9 +14,10 @@
 /// fires is bound to one world for the session, because the renderer keeps
 /// what it adds for good, and each level has a world of its own. So the
 /// drawing holds one world of its own, and each frame the run has stepped
-/// since the last, the run's world is copied into it whole by snapshot:
-/// handles and all, so what the run's world calls a pool or a raft, this
-/// one calls the same. Nothing is ever stepped here.
+/// since the last, what the run published of its world
+/// (`RunElements.published`) is copied into it whole: handles and all, so
+/// what the run's world calls a pool or a raft, this one calls the same.
+/// Nothing is ever stepped here, and the run's own world is never read.
 library;
 
 import 'dart:math' as math;
@@ -170,10 +171,11 @@ final class LevelElements {
     }
   }
 
-  /// The run's world copied into the drawing's, when it has stepped.
+  /// What the run published of its world copied into the drawing's, when it
+  /// has stepped.
   void _copy(RunElements run) {
     if (run.steps == _copied) return;
-    world.restore(run.world.snapshot());
+    world.restore(run.published);
     _copied = run.steps;
   }
 
