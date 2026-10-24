@@ -214,6 +214,70 @@ sdks:
     );
   });
 
+  test('a table opened the day its release goes up, with no entries yet, '
+      'is read by every reader', () {
+    // The table that starts at a tagged release is opened before any break
+    // lands in it: `to: unchosen`, `entries:` empty.
+    const opened = '''
+format: 1
+from: 1.0.0-rc.2
+to: unchosen
+date: 2026-11-02
+guide: https://example.dev/guide/
+packages:
+  constraint: ^1.0.0-rc.2
+  versions:
+  renamed:
+  removed:
+
+entries:
+''';
+    final c = MigrationTable.parse(opened, source: 'c');
+    expect(c.entries, isEmpty);
+    expect(c.toName, 'the release after 1.0.0-rc.2');
+    final chain = MigrationTable.chain(<MigrationTable>[c, _b, _a]);
+    expect(chain.last, c);
+    // A project on rc.2 crosses it and is moved to nothing new.
+    expect(MigrationTable.after('1.0.0-rc.2', chain), <MigrationTable>[c]);
+    expect(MigrationTable.merge(<MigrationTable>[c]).entries, isEmpty);
+    // The guide says the table is there and that nothing in it breaks yet.
+    // Mutation: write its line as a table with entries, and the guide
+    // reads "0 entries …, 0 by hand: ."
+    final guide = generateGuideTable(<MigrationTable>[_a, _b, c]);
+    expect(guide, isNot(contains('by hand: .')));
+    expect(
+      guide,
+      contains(
+        'no entries yet from 1.0.0-rc.2 to the release after 1.0.0-rc.2',
+      ),
+    );
+    expect(
+      guide.indexOf('from 1.0.0-rc.2'),
+      lessThan(guide.indexOf('from 1.0.0-rc.1 to 1.0.0-rc.2')),
+    );
+    // The structure scan reads it the same and holds it to an unchosen
+    // number, and it is the open table once rc.2 is tagged.
+    final tables = <String, String>{
+      '1.0.0-rc.1_to_rc.2.yaml': _second,
+      '1.0.0-rc.2_to_rc.3.yaml': opened,
+    };
+    final lines = structure.readMigrationTable(opened);
+    expect(lines.entries, isEmpty);
+    expect(structure.migrationTableProblems(lines), isEmpty);
+    expect(
+      structure.openMigrationTable(tables, tags: const <String>{'v1.0.0-rc.2'}),
+      '1.0.0-rc.2_to_rc.3.yaml',
+    );
+    expect(
+      structure.unchosenTableProblem(
+        tables,
+        tags: const <String>{'v1.0.0-rc.2'},
+        next: null,
+      ),
+      isNull,
+    );
+  });
+
   test('the generator folds both tables into one fix_data.yaml for the '
       'package', () {
     // Mutation: write a file per table, and the second one's transforms

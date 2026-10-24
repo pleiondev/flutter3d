@@ -233,6 +233,8 @@ carried out:
 
 <!-- migration-table:start -->
 
+*Generated from `flutter3d_build/lib/migrations/` — no entries yet from 1.0.0-rc.2 to the release after 1.0.0-rc.2: code written against 1.0.0-rc.2 needs no change so far.*
+
 *Generated from `flutter3d_build/lib/migrations/` — 1136 entries from 1.0.0-rc.1 to 1.0.0-rc.2, 78 by hand: 491 `dart fix`, 306 `migrate`, 78 by hand, 241 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
 ### `flame_flutter3d`

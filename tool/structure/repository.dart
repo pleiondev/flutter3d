@@ -14,12 +14,12 @@ library;
 import 'dart:io';
 
 /// The number the next publication of the release line goes out under, as
-/// `1.0.0-rc.2`; null while it is not chosen.
+/// `1.0.0-rc.3`; null while it is not chosen.
 ///
-/// **Chosen when it is published, not before** (decided 2026-10-18). 45
-/// packages went to pub.dev as `1.0.0-rc.1` on 2026-10-14, and the
-/// candidate is finished in the tree first under that same number, so
-/// nothing in the tree says yet what the finished candidate is called. While
+/// **Chosen when it is published, not before** (decided 2026-10-18). 61
+/// packages went to pub.dev as `1.0.0-rc.2` on 2026-10-24 (tag
+/// `v1.0.0-rc.2`), and the next candidate is built in the tree under that
+/// same number, so nothing in the tree says yet what it is called. While
 /// this is null, `a break in a published API is labelled and versioned` and
 /// its twin for the tools still hold every change since the tag to its
 /// CHANGELOG label, but skip the comparison of a version with the published
@@ -27,9 +27,10 @@ import 'dart:io';
 /// says `to: unchosen`. Set on the day of the publication, and both rules
 /// ask again for a version past the tag, held against this number, and the
 /// table for `to:` this number.
-// Null again once the number is published; the type is for that day.
+// Null until the number is chosen; the type is for the day it is set, when
+// `tool/bump_version.dart` writes the number in.
 // ignore: unnecessary_nullable_for_final_variable_declarations
-const String? nextPublication = '1.0.0-rc.2';
+const String? nextPublication = null;
 
 /// Lines of the shader ABI a release candidate may drop from the base
 /// recorded at a tag, by that tag, each list with the reason it may.

@@ -160,13 +160,18 @@ String generateGuideTable(List<MigrationTable> tables) {
       final how = howCarriedOut(e);
       counts[how] = (counts[how] ?? 0) + 1;
     }
+    // A table opened the day its release goes up has nothing in it yet.
     out
       ..writeln()
       ..writeln(
-        '*Generated from `flutter3d_build/lib/migrations/` — '
-        '${table.entries.length} entries from ${table.from} to '
-        '${table.toName}, ${counts['by hand'] ?? 0} by hand: '
-        '${counts.entries.map((MapEntry<String, int> c) => '${c.value} ${c.key}').join(', ')}.*',
+        table.entries.isEmpty
+            ? '*Generated from `flutter3d_build/lib/migrations/` — no '
+                  'entries yet from ${table.from} to ${table.toName}: code '
+                  'written against ${table.from} needs no change so far.*'
+            : '*Generated from `flutter3d_build/lib/migrations/` — '
+                  '${table.entries.length} entries from ${table.from} to '
+                  '${table.toName}, ${counts['by hand'] ?? 0} by hand: '
+                  '${counts.entries.map((MapEntry<String, int> c) => '${c.value} ${c.key}').join(', ')}.*',
       );
     for (final package in byPackage.keys.toList()..sort()) {
       out
