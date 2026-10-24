@@ -1,3 +1,18 @@
+## 1.0.0-rc.3
+
+- **A manifest reads the four keys rc.2 reserved, and names a native
+  API.** `optionalDependsOn` (installed first when present, nothing when
+  absent), `conflicts` (the plugin naming the conflict is left off, the
+  key named), `requires` (a `PluginRequirement`: a device feature by name
+  or a limit, `maxColorAttachments>=4`) and `permissionReasons` (a
+  sentence beside each permission) are read where rc.2 refused them, and
+  `nativeApis` names the API under the backend (`vulkan`, `metal`,
+  `dx12`) without new backend names. `PluginManager(device:)` takes a
+  `PluginDevice` to hold `requires` and `nativeApis` to; without one
+  neither is checked. `PluginStatus.refusedBy` names the key that left a
+  plugin off, and `PluginManifest.summary` is the lines `doctor` and
+  `plugin.report` show. `PluginManifest.reservedKeys` is empty.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a plugin can drive a render step and be

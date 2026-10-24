@@ -7,6 +7,7 @@ import 'loop.dart';
 import 'manifest.dart';
 import 'order.dart';
 import 'plugin_group.dart';
+import 'plugin_version.dart';
 import 'registration.dart';
 import 'simulation_profile.dart';
 import 'version.dart';
@@ -20,6 +21,7 @@ final class PluginStatus {
     required this.enabled,
     this.reason,
     this.error,
+    this.refusedBy,
   });
 
   /// The plugin's manifest, as it declared it.
@@ -38,6 +40,16 @@ final class PluginStatus {
   /// What its `install`, `ready` or `uninstall` threw, when [reason] says
   /// so; null otherwise.
   final Object? error;
+
+  /// The manifest key whose declaration left the plugin off — `backends`,
+  /// `nativeApis`, `requires` or `conflicts` — when that is why [reason]
+  /// says it is off; null otherwise.
+  ///
+  /// **An open word, not a closed set**: a later minor that reads another
+  /// key names it here, and a tool shows the word it does not know as it
+  /// shows the reason, so a plugin list can point at the line of the
+  /// manifest to read without parsing a sentence.
+  final String? refusedBy;
 
   /// The plugin's id, from its [manifest].
   String get id => manifest.id;
@@ -87,7 +99,9 @@ final class PluginManager {
   /// names; any other is read through [BackendId.normalize], so a device's
   /// name (`WebGL2`) is the id it stands for. [apiVersion]
   /// is the plugin API this engine provides, and every plugin is held to it;
-  /// [profile] is handed to each plugin as `PluginHost.profile`.
+  /// [profile] is handed to each plugin as `PluginHost.profile`. [device],
+  /// when given, holds each manifest's `requires` and `nativeApis` to what
+  /// the device reports; without it neither is checked.
   PluginManager({
     required this.loop,
     required this.events,
@@ -95,6 +109,7 @@ final class PluginManager {
     String? backend,
     this.apiVersion = PluginApiVersion.current,
     this.profile = SimulationProfile.deterministic,
+    this.device,
   }) : backend = backend == null ? null : BackendId.normalize(backend),
        _registries = List<PluginRegistry>.unmodifiable(registries);
 
@@ -119,6 +134,11 @@ final class PluginManager {
 
   /// The API this engine provides.
   final PluginApiVersion apiVersion;
+
+  /// What the engine's device reports, by the names a manifest's
+  /// `requires` and `nativeApis` use; null when the host names no device,
+  /// and then neither key is checked.
+  final PluginDevice? device;
 
   final Map<String, _Entry> _entries = <String, _Entry>{};
 
@@ -232,7 +252,11 @@ final class PluginManager {
     _order = _sorted(_preferred);
     for (final id in _order) {
       final manifest = _entries[id]!.plugin.manifest;
-      for (final dependency in manifest.dependencies) {
+      for (final dependency in <PluginDependency>[
+        ...manifest.dependencies,
+        for (final optional in manifest.optionalDependencies)
+          if (_entries.containsKey(optional.id)) optional,
+      ]) {
         final refusal = dependency.refusalOf(
           _entries[dependency.id]!.plugin.manifest.version,
         );
@@ -241,17 +265,67 @@ final class PluginManager {
         }
       }
     }
+    // What each plugin's own manifest refuses on this engine, before any
+    // install, so a conflict is judged against the plugins that can run
+    // rather than against the order they came in.
     for (final id in _order) {
       final entry = _entries[id]!;
       final manifest = entry.plugin.manifest;
       if (!manifest.runsOn(backend)) {
-        entry.reason =
-            'it runs on ${manifest.backends.join(', ')} and this engine '
-            'draws with $backend';
-        continue;
+        entry.refuse(
+          'backends',
+          'it runs on ${manifest.backends.join(', ')} and this engine '
+              'draws with $backend',
+        );
+      } else if (manifest.deviceRefusal(device) case final String why) {
+        entry.refuse(_deviceKey(manifest), why);
       }
+    }
+    final runnable = <String>[
+      for (final id in _order)
+        if (_entries[id]!.refusedBy == null) id,
+    ];
+    for (final id in runnable) {
+      final entry = _entries[id]!;
+      final other = runnable.where(
+        (o) =>
+            o != id &&
+            entry.plugin.manifest.conflictsWith(_entries[o]!.plugin.manifest),
+      );
+      if (other.isNotEmpty) {
+        entry.refuse('conflicts', _conflictReason(id, other));
+      }
+    }
+    for (final id in _order) {
+      final entry = _entries[id]!;
+      if (entry.refusedBy != null) continue;
       _installUnlessBroken(entry);
     }
+  }
+
+  /// The key of [manifest] that [PluginManifest.deviceRefusal] refuses it
+  /// by: `requires` when a requirement is unmet, `nativeApis` otherwise.
+  String _deviceKey(PluginManifest manifest) =>
+      manifest.requires.any((r) => r.refusalOn(device!) != null)
+      ? 'requires'
+      : 'nativeApis';
+
+  static String _conflictReason(String id, Iterable<String> others) =>
+      'its manifest\'s "conflicts" names ${_quoted(others)}, which '
+      '${others.length == 1 ? 'is' : 'are'} installed beside it';
+
+  /// The plugins that will be on and conflict with [id], whichever of the
+  /// two names the other under `conflicts`.
+  List<String> _conflictsOf(String id, {required bool Function(String) on}) {
+    final manifest = _entries[id]!.plugin.manifest;
+    return <String>[
+      for (final other in _order)
+        if (other != id &&
+            on(other) &&
+            (manifest.conflictsWith(_entries[other]!.plugin.manifest) ||
+                _entries[other]!.plugin.manifest.conflictsWith(manifest)))
+          other,
+    ];
   }
 
   /// Installs [entry] unless a dependency of it is off, and leaves it off
@@ -265,7 +339,20 @@ final class PluginManager {
     if (off.isNotEmpty) {
       entry
         ..reason = 'it depends on ${_quoted(off)}, which is off'
-        ..error = null;
+        ..error = null
+        ..refusedBy = null;
+      return;
+    }
+    if (manifest.deviceRefusal(device) case final String why) {
+      entry.refuse(_deviceKey(manifest), why);
+      return;
+    }
+    final conflicting = _conflictsOf(
+      manifest.id,
+      on: (id) => _entries[id]!.enabled,
+    );
+    if (conflicting.isNotEmpty) {
+      entry.refuse('conflicts', _conflictReason(manifest.id, conflicting));
       return;
     }
     try {
@@ -273,7 +360,8 @@ final class PluginManager {
     } on Object catch (error) {
       entry
         ..reason = 'its install threw: $error'
-        ..error = error;
+        ..error = error
+        ..refusedBy = null;
     }
   }
 
@@ -339,7 +427,10 @@ final class PluginManager {
   /// Switches [id] on at the next step boundary.
   ///
   /// Throws a [PluginException] now when it cannot be: an unknown id, a
-  /// backend it does not run on, a dependency that is off.
+  /// backend it does not run on, a device that does not meet its
+  /// `requires` or `nativeApis`, a dependency that is off, a plugin that is
+  /// on and that it conflicts with, either naming the other under
+  /// `conflicts`. Each message names the manifest key.
   void enable(String id) {
     final entry = _entry(id);
     if (_willBeOn(id)) return;
@@ -350,11 +441,22 @@ final class PluginManager {
         'engine draws with $backend',
       );
     }
+    if (manifest.deviceRefusal(device) case final String why) {
+      throw PluginException('plugin "$id" cannot be switched on: $why');
+    }
     final off = manifest.dependencyIds.where((d) => !_willBeOn(d)).toList();
     if (off.isNotEmpty) {
       throw PluginException(
         'plugin "$id" depends on ${_quoted(off)}, which is off; enable '
         '${off.length == 1 ? 'it' : 'them'} first',
+      );
+    }
+    final conflicting = _conflictsOf(id, on: _willBeOn);
+    if (conflicting.isNotEmpty) {
+      throw PluginException(
+        'plugin "$id" cannot be switched on beside ${_quoted(conflicting)}: '
+        'one of them names the other under its manifest\'s "conflicts"; '
+        'switch ${conflicting.length == 1 ? 'that' : 'those'} off first',
       );
     }
     _requests.add(
@@ -518,7 +620,15 @@ final class PluginManager {
   List<String> _sorted(List<String> preferred) => orderByConstraints<String>(
     preferred,
     nameOf: (id) => id,
-    after: (id) => _entries[id]!.plugin.manifest.dependencyIds,
+    after: (id) {
+      final manifest = _entries[id]!.plugin.manifest;
+      return <String>[
+        ...manifest.dependencyIds,
+        // Present ones only: a missing optional dependency orders nothing.
+        for (final optional in manifest.optionalDependencyIds)
+          if (_entries.containsKey(optional)) optional,
+      ];
+    },
     what: 'plugins',
     onUnknown: (id, missing) => throw PluginException(
       'plugin "$id" depends on "$missing", which is not among the plugins '
@@ -586,6 +696,7 @@ final class _Entry {
   bool enabled = false;
   String? reason;
   Object? error;
+  String? refusedBy;
   _Installation? _installation;
 
   PluginStatus get status => PluginStatus(
@@ -593,7 +704,16 @@ final class _Entry {
     enabled: enabled,
     reason: reason,
     error: error,
+    refusedBy: refusedBy,
   );
+
+  /// Leaves the plugin off because its manifest's [key] says it cannot run
+  /// here, for the reason [why].
+  void refuse(String key, String why) {
+    refusedBy = key;
+    reason = why;
+    error = null;
+  }
 
   /// Installs the plugin, then starts its `ready`. Throws what `install`
   /// throws, with everything it registered withdrawn.
@@ -610,6 +730,7 @@ final class _Entry {
     enabled = true;
     reason = null;
     error = null;
+    refusedBy = null;
     final Future<void> ready;
     try {
       ready = plugin.ready(host);

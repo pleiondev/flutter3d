@@ -161,6 +161,129 @@ final class PluginPermission {
   String toString() => name;
 }
 
+/// Something a plugin needs of the device beyond a backend that runs it: a
+/// feature the device reports, or one of its limits at least so high.
+///
+/// **Names, not the hardware's types.** The plugin API sees nothing of
+/// `flutter3d_hardware`, so a feature is named as `DeviceFeature.name`
+/// spells it (`compute`, `3d-textures`) and a limit as `DeviceLimits`
+/// writes it (`maxColorAttachments`), the words a device report and a
+/// refusal already use. A manifest writes a feature by its name and a limit
+/// as `maxColorAttachments>=4`.
+///
+/// Read by the host before `install` runs, against the [PluginDevice] it
+/// was handed: a plugin whose requirement the device does not meet is
+/// installed switched off, with the requirement named in its status. A
+/// host that names no device (a server, a test) holds nobody to one.
+final class PluginRequirement {
+  /// The device reports the feature [name] (`DeviceFeature.name`).
+  const PluginRequirement.feature(this.name) : minimum = null;
+
+  /// The device's limit [name] (a `DeviceLimits` key) is at least
+  /// [minimum].
+  const PluginRequirement.limit(this.name, int this.minimum);
+
+  /// At least [count] colour targets in one pass: `maxColorAttachments`,
+  /// what a deferred plugin's G-buffer needs.
+  const PluginRequirement.colorAttachments(int count)
+    : name = 'maxColorAttachments',
+      minimum = count;
+
+  /// Reads `name` or `name>=n`, as a manifest's `requires` writes it. Throws
+  /// a [PluginFormatException] for anything else.
+  factory PluginRequirement.parse(String text) {
+    final match = _pattern.firstMatch(text.trim());
+    if (match == null) {
+      throw PluginFormatException(
+        '"$text" is not a requirement: a device feature by name '
+        '("compute") or a limit with its least value '
+        '("maxColorAttachments>=4")',
+      );
+    }
+    final least = match.group(2);
+    return least == null
+        ? PluginRequirement.feature(match.group(1)!)
+        : PluginRequirement.limit(match.group(1)!, int.parse(least));
+  }
+
+  static final RegExp _pattern = RegExp(
+    r'^([A-Za-z0-9][A-Za-z0-9_-]*)(?:\s*>=\s*([0-9]+))?$',
+  );
+
+  /// Compute passes: `DeviceFeature.compute`.
+  static const PluginRequirement compute = PluginRequirement.feature('compute');
+
+  /// Three-dimensional textures: `DeviceFeature.texture3D`.
+  static const PluginRequirement texture3D = PluginRequirement.feature(
+    '3d-textures',
+  );
+
+  /// The feature's or the limit's name, as the device reports it.
+  final String name;
+
+  /// The least value of the limit [name]; null for a feature.
+  final int? minimum;
+
+  /// Whether this is a limit rather than a feature.
+  bool get isLimit => minimum != null;
+
+  /// Why [device] does not meet this, or null when it does. A limit the
+  /// device does not report is not met.
+  String? refusalOn(PluginDevice device) {
+    final least = minimum;
+    if (least == null) {
+      return device.features.contains(name)
+          ? null
+          : 'the device does not report $name';
+    }
+    final has = device.limits[name];
+    if (has != null && has >= least) return null;
+    return has == null
+        ? 'the device reports no $name'
+        : 'the device\'s $name is $has, fewer than $least';
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is PluginRequirement &&
+      other.name == name &&
+      other.minimum == minimum;
+
+  @override
+  int get hashCode => Object.hash(name, minimum);
+
+  /// As a manifest's `requires` writes it: `compute`,
+  /// `maxColorAttachments>=4`.
+  @override
+  String toString() => minimum == null ? name : '$name>=$minimum';
+}
+
+/// What the host knows of the device the engine draws with, by the names a
+/// [PluginRequirement] and a manifest's `nativeApis` use.
+///
+/// Handed to the `PluginManager` by whoever opened the device; a manager
+/// without one checks no requirement and no native API.
+final class PluginDevice {
+  /// A device reporting [features] and [limits], over [nativeApi] when it
+  /// says which.
+  const PluginDevice({
+    this.features = const <String>{},
+    this.limits = const <String, int>{},
+    this.nativeApi,
+  });
+
+  /// The features it reports, by `DeviceFeature.name`.
+  final Set<String> features;
+
+  /// Its limits, by the keys `DeviceLimits` writes.
+  final Map<String, int> limits;
+
+  /// The API under the backend, lower case — `vulkan`, `metal`, `dx12`,
+  /// `gles` — when the backend says; null when it does not, which every
+  /// plugin's `nativeApis` accepts.
+  final String? nativeApi;
+}
+
 /// What a plugin says about itself before it is installed.
 ///
 /// Read by the host before `install` runs: the version is checked, the
@@ -203,6 +326,11 @@ final class PluginManifest {
     this.permissions = const <PluginPermission>{},
     this.description,
     this.extra = const <String, Object?>{},
+    this.optionalDependsOn = const <String>[],
+    this.conflicts = const <String>[],
+    this.requires = const <PluginRequirement>[],
+    this.permissionReasons = const <String, String>{},
+    this.nativeApis = const <String>{},
   }) : backends = backends as Set<BackendId>;
 
   /// Reads a manifest, or throws a [PluginFormatException] saying why not. Keys
@@ -252,6 +380,42 @@ final class PluginManifest {
         json,
       );
     }
+    final permissions = names('permissions');
+    final reasons = switch (json['permissionReasons']) {
+      null => const <String, String>{},
+      final Map<Object?, Object?> map
+          when map.entries.every((e) => e.key is String && e.value is String) =>
+        Map<String, String>.unmodifiable(map.cast<String, String>()),
+      _ => throw PluginFormatException(
+        'the manifest of "$id" gives "permissionReasons" as something other '
+        'than a permission\'s name to a sentence',
+        json,
+      ),
+    };
+    for (final permission in reasons.keys) {
+      if (!permissions.contains(permission)) {
+        throw PluginFormatException(
+          'the manifest of "$id" gives a reason under "permissionReasons" for '
+          '$permission, which its "permissions" do not ask for',
+          json,
+        );
+      }
+    }
+    final requiresText = names('requires');
+    final List<PluginRequirement> requires;
+    try {
+      requires = List<PluginRequirement>.unmodifiable(<PluginRequirement>[
+        for (final text in requiresText) PluginRequirement.parse(text),
+      ]);
+    } on PluginFormatException catch (refused, stack) {
+      Error.throwWithStackTrace(
+        PluginFormatException(
+          'the manifest of "$id" has under "requires" ${refused.message}',
+          json,
+        ),
+        stack,
+      );
+    }
     final manifest = PluginManifest(
       id: id,
       apiVersion: PluginApiVersion.parse(version),
@@ -270,16 +434,29 @@ final class PluginManifest {
           ? PluginTouches.named(touches)
           : PluginTouches.simulation,
       permissions: <PluginPermission>{
-        for (final name in names('permissions')) PluginPermission(name),
+        for (final name in permissions) PluginPermission(name),
       },
       description: description is String ? description : null,
       extra: Map<String, Object?>.unmodifiable(<String, Object?>{
         for (final entry in json.entries)
           if (!_known.contains(entry.key)) entry.key: entry.value,
       }),
+      optionalDependsOn: List<String>.unmodifiable(<String>[
+        for (final entry in names('optionalDependsOn'))
+          liftPluginDependency(entry),
+      ]),
+      conflicts: names('conflicts'),
+      requires: requires,
+      permissionReasons: reasons,
+      nativeApis: Set<String>.unmodifiable(<String>{
+        for (final name in names('nativeApis')) name.toLowerCase(),
+      }),
     );
     // Read now, so a range that is not one is refused with the manifest.
-    manifest.dependencies;
+    manifest
+      ..dependencies
+      ..optionalDependencies
+      ..conflictingPlugins;
     return manifest;
   }
 
@@ -342,6 +519,51 @@ final class PluginManifest {
 
   /// Keys this build does not know, kept as they were read.
   final Map<String, Object?> extra;
+
+  /// The plugins this one works with when they are there, written as
+  /// [dependsOn] writes them (`'heat'`, `'heat ^1.2.0'`).
+  ///
+  /// **Installed first when present, and nothing when absent.** One that is
+  /// among the plugins is installed before this one, and held to its range
+  /// as a dependency is (the set is refused with both numbers named); one
+  /// that is missing, or switched off, leaves this plugin installed, and
+  /// switching it off later strands nothing. Whether it is on is the
+  /// plugin's to ask, through what that plugin registers. Since
+  /// 1.0.0-rc.3, where 1.0.0-rc.2 refused the key.
+  final List<String> optionalDependsOn;
+
+  /// The plugins this one cannot run beside, as `'id'` or `'id <range>'`.
+  ///
+  /// **The plugin that names the conflict is the one refused.** Installed
+  /// together, it is left switched off with `PluginStatus.refusedBy`
+  /// `conflicts` and a reason naming the other plugin, whichever came first
+  /// in the list, and the other installs; switching it on while the other
+  /// is on, or the other on while it is, throws naming the key. A version
+  /// outside the range is no conflict. Since 1.0.0-rc.3.
+  final List<String> conflicts;
+
+  /// What the plugin needs of the device beyond [backends]: a feature or a
+  /// limit (see [PluginRequirement]). A plugin whose requirement the
+  /// host's device does not meet is installed switched off, the
+  /// requirement named. Since 1.0.0-rc.3.
+  final List<PluginRequirement> requires;
+
+  /// Why the plugin asks for each of its [permissions], by the permission's
+  /// name: one sentence a person installing it reads beside the name ("to
+  /// fetch the palette of the day"). A reason for a permission the plugin
+  /// does not ask for is refused by [fromJson]. Since 1.0.0-rc.3.
+  final Map<String, String> permissionReasons;
+
+  /// The APIs under the backend this plugin runs on, lower case — `vulkan`,
+  /// `metal`, `dx12`, `gles` — or empty for any of them.
+  ///
+  /// **Beside [backends], not new backend names.** `wgpu` is one backend
+  /// over three native APIs, and a plugin that reaches past it (a Vulkan
+  /// extension, a Metal capture) names the API here while [backends] keeps
+  /// saying `wgpu`. Checked against `PluginDevice.nativeApi` when the host
+  /// knows it; a device that does not say runs every plugin. Since
+  /// 1.0.0-rc.3.
+  final Set<String> nativeApis;
 
   static final RegExp _idPattern = RegExp(r'^[a-z][a-z0-9_.]*$');
 
@@ -481,15 +703,14 @@ final class PluginManifest {
   /// **Why refuse what is only kept elsewhere.** A key kept in [extra] by a
   /// 1.0 reader and given a meaning by 1.x would change what an installed
   /// plugin does the day the engine is upgraded: a `conflicts` list that
-  /// meant nothing would start switching plugins off. Refusing it now keeps
-  /// the meaning for the minor that brings it, which takes the key out of
+  /// meant nothing would start switching plugins off. Refusing it keeps the
+  /// meaning for the version that brings it, which takes the key out of
   /// this set as it starts reading it.
-  static const Set<String> reservedKeys = <String>{
-    'optionalDependsOn',
-    'conflicts',
-    'requires',
-    'permissionReasons',
-  };
+  ///
+  /// **Empty since 1.0.0-rc.3**, which reads the four keys 1.0.0-rc.2
+  /// reserved: [optionalDependsOn], [conflicts], [requires] and
+  /// [permissionReasons].
+  static const Set<String> reservedKeys = <String>{};
 
   static const Set<String> _known = <String>{
     'id',
@@ -501,6 +722,11 @@ final class PluginManifest {
     'touches',
     'permissions',
     'description',
+    'optionalDependsOn',
+    'conflicts',
+    'requires',
+    'permissionReasons',
+    'nativeApis',
   };
 
   /// [dependsOn], read. Throws a [PluginFormatException] for an entry whose
@@ -512,6 +738,81 @@ final class PluginManifest {
   /// The ids [dependsOn] names, without their ranges.
   List<String> get dependencyIds => <String>[
     for (final dependency in dependencies) dependency.id,
+  ];
+
+  /// [optionalDependsOn], read. Throws a [PluginFormatException] for an
+  /// entry whose range is not one.
+  List<PluginDependency> get optionalDependencies => <PluginDependency>[
+    for (final entry in optionalDependsOn) PluginDependency.parse(entry),
+  ];
+
+  /// The ids [optionalDependsOn] names, without their ranges.
+  List<String> get optionalDependencyIds => <String>[
+    for (final dependency in optionalDependencies) dependency.id,
+  ];
+
+  /// [conflicts], read: each a plugin id and the versions of it this plugin
+  /// cannot run beside. Throws a [PluginFormatException] for an entry whose
+  /// range is not one.
+  List<PluginDependency> get conflictingPlugins => <PluginDependency>[
+    for (final entry in conflicts) PluginDependency.parse(entry),
+  ];
+
+  /// Whether [conflicts] names [other] at its version.
+  bool conflictsWith(PluginManifest other) => conflictingPlugins.any(
+    (PluginDependency c) =>
+        c.id == other.id && c.refusalOf(other.version) == null,
+  );
+
+  /// Why this plugin cannot run on [device] — a sentence naming `requires`
+  /// or `nativeApis` and what is missing — or null when it can, or when
+  /// [device] is null.
+  String? deviceRefusal(PluginDevice? device) {
+    if (device == null) return null;
+    final unmet = <String>[
+      for (final requirement in requires) ?requirement.refusalOn(device),
+    ];
+    if (unmet.isNotEmpty) {
+      return 'its manifest\'s "requires" names '
+          '${requires.join(', ')}, and ${unmet.join('; ')}';
+    }
+    if (!runsOnNativeApi(device.nativeApi)) {
+      return 'its manifest\'s "nativeApis" names ${nativeApis.join(', ')}, '
+          'and the device draws through ${device.nativeApi}';
+    }
+    return null;
+  }
+
+  /// Whether this plugin runs over the native API [api]; null asks about no
+  /// API in particular, which every plugin answers yes to. Compared in
+  /// lower case.
+  bool runsOnNativeApi(String? api) =>
+      api == null ||
+      nativeApis.isEmpty ||
+      nativeApis.any(
+        (String named) => named.toLowerCase() == api.toLowerCase(),
+      );
+
+  /// What the manifest declares, one line a key, as `doctor` and
+  /// `plugin.report` show it: the backends, the native APIs, the device's
+  /// requirements, the dependencies, optional ones and conflicts, and each
+  /// permission with its reason. A key at its default says so in words
+  /// ("every backend"), so the lines read the same for every plugin.
+  List<String> get summary => <String>[
+    'backends: ${backends.isEmpty ? 'every backend' : backends.join(', ')}',
+    if (nativeApis.isNotEmpty) 'native APIs: ${nativeApis.join(', ')}',
+    if (requires.isNotEmpty) 'requires: ${requires.join(', ')}',
+    if (dependsOn.isNotEmpty) 'depends on: ${dependsOn.join(', ')}',
+    if (optionalDependsOn.isNotEmpty)
+      'works with, when present: ${optionalDependsOn.join(', ')}',
+    if (conflicts.isNotEmpty) 'conflicts with: ${conflicts.join(', ')}',
+    if (permissions.isEmpty)
+      'permissions: none'
+    else
+      'permissions: ${<String>[for (final p in permissions) switch (permissionReasons[p.name]) {
+          final String reason => '${p.name} ($reason)',
+          null => '${p.name} (no reason given)',
+        }].join(', ')}',
   ];
 
   /// Whether this plugin runs on [backend]; null asks about no backend in
@@ -642,6 +943,12 @@ final class PluginManifest {
     if (permissions.isNotEmpty)
       'permissions': <String>[for (final p in permissions) p.name],
     if (description != null) 'description': description,
+    if (optionalDependsOn.isNotEmpty) 'optionalDependsOn': optionalDependsOn,
+    if (conflicts.isNotEmpty) 'conflicts': conflicts,
+    if (requires.isNotEmpty)
+      'requires': <String>[for (final r in requires) '$r'],
+    if (permissionReasons.isNotEmpty) 'permissionReasons': permissionReasons,
+    if (nativeApis.isNotEmpty) 'nativeApis': nativeApis.toList(),
   };
 
   @override
