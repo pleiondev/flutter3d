@@ -214,7 +214,7 @@ double _localLitAt(ShaderBindings b, Vector3 world, Vector4 cone) {
     slot.toDouble(),
     range,
     params.x / scale,
-    scale,
+    scale: scale,
   );
   // Nothing was drawn in that direction by either map.
   if (stored >= range * 0.999) return 1.0;

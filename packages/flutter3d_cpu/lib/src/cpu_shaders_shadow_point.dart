@@ -43,9 +43,11 @@ double atlasDistance(
   double tileX,
   double tileY,
   double range,
-  double inset,
-  double scale,
-) {
+  double inset, {
+
+  /// The share of a tile the row's faces fill, a fraction.
+  double scale = 1.0,
+}) {
   // `inset` is half a texel of the row, already over its share of the tile;
   // [scale] is that share, the corner of the tile the row's faces fill.
   final localU = (u + ox).clamp(inset, 1.0 - inset);
@@ -224,7 +226,18 @@ double pointShadowFactor(
       // a whole theory was once built on it.
       c.debugSurface = _penumbraDebug(
         radius,
-        atlasDistance(b, u, vv, 0.0, 0.0, tileX, tileY, range, inset, scale),
+        atlasDistance(
+          b,
+          u,
+          vv,
+          0.0,
+          0.0,
+          tileX,
+          tileY,
+          range,
+          inset,
+          scale: scale,
+        ),
         maxRadius,
         range,
       );
@@ -249,7 +262,7 @@ double pointShadowFactor(
         tileY,
         range,
         inset,
-        scale,
+        scale: scale,
       );
       if (stored >= range * 0.999) continue;
       if (stored >= receiver) continue;
@@ -290,7 +303,7 @@ double pointShadowFactor(
       tileY,
       range,
       inset,
-      scale,
+      scale: scale,
     );
     // Nothing was drawn in that direction by either map.
     if (stored >= range * 0.999) return 1.0;

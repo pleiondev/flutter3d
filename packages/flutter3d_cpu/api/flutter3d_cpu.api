@@ -545,7 +545,7 @@ void applyNormalMap(Surface s, Float32List v, ShaderBindings b, FragmentContext 
 
 void applyOcclusionMap(Surface s, Float32List v, ShaderBindings b, FragmentContext c, {bool transformed = false})
 
-double atlasDistance(ShaderBindings b, double u, double v, double ox, double oy, double tileX, double tileY, double range, double inset, double scale)
+double atlasDistance(ShaderBindings b, double u, double v, double ox, double oy, double tileX, double tileY, double range, double inset, {double scale = 1.0})
 
 double attenuation(double distance, double range)
 
