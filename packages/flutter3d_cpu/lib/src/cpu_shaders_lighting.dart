@@ -541,6 +541,76 @@ Vector3 accumulateLights(
   return total;
 }
 
+/// `ShadeBothSides` in `lib/lit_models.glsl`, as a callback: one light as
+/// the subsurface, cloth, hair, terrain and grass models answer it — D49,
+/// D50. [front] is the light sampled on the surface's normal and [back] on
+/// the normal turned round, either null where it gives that side nothing;
+/// [cosine] is the signed cosine to the light, [toLight] the direction to
+/// it, and [visibility] the shadow the light in front would cast, which the
+/// model applies itself. What it returns [accumulateLightsBothSides]
+/// multiplies by the light's radiance alone.
+typedef BothSidesShade =
+    Vector3 Function(
+      Surface s,
+      LightSample? front,
+      LightSample? back,
+      double cosine,
+      Vector3 toLight,
+      double visibility,
+    );
+
+/// `AccumulateLightsBothSides` from `lib/lit_models.glsl`: every light in
+/// front of the surface and behind it, through [shade], which is handed the
+/// shadow rather than multiplied by it.
+Vector3 accumulateLightsBothSides(
+  Surface s,
+  ShaderBindings b,
+  FragmentContext c, {
+  required BothSidesShade shade,
+}) {
+  var total = Vector3.zero();
+  final count = lightCount(b, s.scenePosition);
+  final turned = Surface(
+    s.albedo,
+    s.alpha,
+    -s.normal,
+    s.scenePosition,
+    s.ambient,
+    s.metallic,
+    s.roughness,
+    s.view,
+    s.nDotV,
+    s.tangent,
+  );
+  for (var i = 0; i < count; i++) {
+    final front = sampleLight(b, i, s);
+    final back = sampleLight(b, i, turned);
+    final light = front ?? back;
+    if (light == null) continue;
+    var visibility = 1.0;
+    shadowTransmittance.setValues(1.0, 1.0, 1.0);
+    if (i < kMaxLights) {
+      visibility = shadowFactor(s, b, i, front?.nDotL ?? 0.0, c);
+      visibility *= pointShadowFactor(b, s.scenePosition, s.normal, i, c);
+    }
+    final cosine = front != null ? front.nDotL : -back!.nDotL;
+    final response = shade(
+      s,
+      front,
+      back,
+      cosine,
+      light.direction,
+      visibility,
+    );
+    total += Vector3(
+      response.x * light.radiance.x * shadowTransmittance.x,
+      response.y * light.radiance.y * shadowTransmittance.y,
+      response.z * light.radiance.z * shadowTransmittance.z,
+    );
+  }
+  return total;
+}
+
 /// `ContributorLightCount` from `lib/contributor_lights.glsl` — `N6`: the
 /// slots a contributor's draw holds, and the list's tail or the cell's.
 int contributorLightCount(ShaderBindings bindings, Vector3 world) {

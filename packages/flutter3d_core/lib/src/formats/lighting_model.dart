@@ -1,3 +1,5 @@
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show ExpressionType;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show
         NameTakenException,
@@ -238,6 +240,363 @@ final class LightingModel {
     usesMaterialParameters: false,
   );
 
+  /// Light that goes into the material and comes out again — D49: skin,
+  /// wax, jade, soap, a leaf. The metal-rough lobes in front, and under them
+  /// the light scattered back and carried through to the far side, in its
+  /// own colour, strongest looking into a light behind it.
+  ///
+  /// **Its numbers are its slot table's** (D21): a `Subsurface` block —
+  /// `subsurfaceColor` (white), `thickness` (0.5: nought a sheet of paper,
+  /// one solid stone) and `scatterPower` (12.234, how narrow the light
+  /// carried straight through is) — set through `RenderMaterial.parameters`,
+  /// each at its default where the material sets none; and a texture of its
+  /// own, `material_thickness`, whose red channel multiplies the thickness,
+  /// given through `RenderMaterial.extraTextures`.
+  ///
+  /// Absent from [builtIn], so the goldens and the pickers that walk it are
+  /// as they were; [LightingModels.named] reads its name in any document.
+  /// Its stages are the `subsurface` shader need (`ShaderStageNeed`), which
+  /// a project's bundle carries when the project declares it.
+  static const LightingModel subsurface = LightingModel(
+    'Subsurface',
+    'Subsurface',
+    usesMetallic: true,
+    usesEnvironment: true,
+    slots: MaterialSlotTable(
+      blocks: <MaterialBlockSlot>[
+        MaterialBlockSlot(
+          name: 'Subsurface',
+          members: <MaterialBlockMember>[
+            MaterialBlockMember(
+              name: 'subsurfaceColor',
+              type: ExpressionType.vec3,
+              offset: 0,
+              defaultValue: <double>[1.0, 1.0, 1.0],
+            ),
+            MaterialBlockMember(
+              name: 'thickness',
+              type: ExpressionType.float,
+              offset: 12,
+              defaultValue: <double>[0.5],
+            ),
+            MaterialBlockMember(
+              name: 'scatterPower',
+              type: ExpressionType.float,
+              offset: 16,
+              defaultValue: <double>[12.234],
+            ),
+          ],
+        ),
+      ],
+      textures: <MaterialTextureSlotEntry>[
+        MaterialTextureSlotEntry(
+          name: 'thickness',
+          binding: 'material_thickness',
+        ),
+      ],
+    ),
+  );
+
+  /// Fabric — D49: velvet, felt, canvas, a sofa's weave. A Charlie sheen of
+  /// the material's roughness over a Lambert base, no metal and no GGX
+  /// highlight; with a subsurface colour the base wraps past the terminator
+  /// and takes that colour there.
+  ///
+  /// Its `Cloth` block (D21): `sheenColor` (white), `sheenFromAlbedo` (one:
+  /// the sheen is `sheenColor` times the base colour's square root, so a red
+  /// velvet shines a paler red; nought takes `sheenColor` as it is) and
+  /// `subsurfaceColor` (black, no wrap). For [subsurface]'s reason not in
+  /// [builtIn]; the `cloth` shader need.
+  static const LightingModel cloth = LightingModel(
+    'Cloth',
+    'Cloth',
+    usesEnvironment: true,
+    slots: MaterialSlotTable(
+      blocks: <MaterialBlockSlot>[
+        MaterialBlockSlot(
+          name: 'Cloth',
+          members: <MaterialBlockMember>[
+            MaterialBlockMember(
+              name: 'sheenColor',
+              type: ExpressionType.vec3,
+              offset: 0,
+              defaultValue: <double>[1.0, 1.0, 1.0],
+            ),
+            MaterialBlockMember(
+              name: 'sheenFromAlbedo',
+              type: ExpressionType.float,
+              offset: 12,
+              defaultValue: <double>[1.0],
+            ),
+            MaterialBlockMember(
+              name: 'subsurfaceColor',
+              type: ExpressionType.vec3,
+              offset: 16,
+              defaultValue: <double>[0.0, 0.0, 0.0],
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  /// Strands — D49: hair cards, fur shells, bristles. Kajiya and Kay's
+  /// strand lighting with two highlights shifted along the normal, a white
+  /// one off the cuticle and one in the hair's colour, a wrapped diffuse and
+  /// a light behind shining through. The strand runs along the mesh's
+  /// tangent, so the mesh needs tangents; the highlights' width is the
+  /// material's roughness.
+  ///
+  /// Its `Hair` block (D21): `primaryTint` (white), `primaryShift` (0.05),
+  /// `secondaryTint` (white, over the hair's colour), `secondaryShift`
+  /// (−0.1), `transmission` (0.5) and `alongBitangent` (nought; one where
+  /// the cards run along the bitangent). For [subsurface]'s reason not in
+  /// [builtIn]; the `hair` shader need.
+  static const LightingModel hair = LightingModel(
+    'Hair',
+    'Hair',
+    usesEnvironment: true,
+    slots: MaterialSlotTable(
+      blocks: <MaterialBlockSlot>[
+        MaterialBlockSlot(
+          name: 'Hair',
+          members: <MaterialBlockMember>[
+            MaterialBlockMember(
+              name: 'primaryTint',
+              type: ExpressionType.vec3,
+              offset: 0,
+              defaultValue: <double>[1.0, 1.0, 1.0],
+            ),
+            MaterialBlockMember(
+              name: 'primaryShift',
+              type: ExpressionType.float,
+              offset: 12,
+              defaultValue: <double>[0.05],
+            ),
+            MaterialBlockMember(
+              name: 'secondaryTint',
+              type: ExpressionType.vec3,
+              offset: 16,
+              defaultValue: <double>[1.0, 1.0, 1.0],
+            ),
+            MaterialBlockMember(
+              name: 'secondaryShift',
+              type: ExpressionType.float,
+              offset: 28,
+              defaultValue: <double>[-0.1],
+            ),
+            MaterialBlockMember(
+              name: 'transmission',
+              type: ExpressionType.float,
+              offset: 32,
+              defaultValue: <double>[0.5],
+            ),
+            MaterialBlockMember(
+              name: 'alongBitangent',
+              type: ExpressionType.float,
+              offset: 36,
+              defaultValue: <double>[0.0],
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  /// Ground painted in layers — D50: four layers, each a tint and a
+  /// roughness over one tile of a two-by-two atlas, the first the ground
+  /// everywhere and each of the others laid over it by a band of heights
+  /// and a band of slopes, or by a painted mask. Out of the box: grass, rock
+  /// on what is steeper than about 25°, snow above 60 m, and a fourth layer
+  /// (sand) off.
+  ///
+  /// Its `TerrainLayers` block (D21): `layer0` to `layer3` (rgb the tint, a
+  /// the roughness), `rule1` to `rule3` (heights from x to y, slopes —
+  /// nought flat, one a wall — from z to w), `soften` (x metres of height
+  /// and y of slope each band's edge is softened over; z nought for the
+  /// rules alone, one for the mask alone), `atlas` (x metres a tile covers,
+  /// y a tile's width in texels) and `heightOffset`, added to the scene's
+  /// height: an application that moves `Scene.origin` sets it to the
+  /// origin's height. Its own textures, through `extraTextures`:
+  /// `material_layers`, the atlas (layer nought top left, one top right,
+  /// two bottom left, three bottom right), and `material_layer_mask`, a
+  /// splat map at the mesh's coordinate (red layer one, green two, blue
+  /// three). For [subsurface]'s reason not in [builtIn]; the
+  /// `terrainLayers` shader need.
+  static const LightingModel terrainLayers = LightingModel(
+    'Terrain layers',
+    'TerrainLayers',
+    usesEnvironment: true,
+    slots: MaterialSlotTable(
+      blocks: <MaterialBlockSlot>[
+        MaterialBlockSlot(
+          name: 'TerrainLayers',
+          members: <MaterialBlockMember>[
+            MaterialBlockMember(
+              name: 'layer0',
+              type: ExpressionType.vec4,
+              offset: 0,
+              defaultValue: <double>[0.32, 0.45, 0.18, 0.9],
+            ),
+            MaterialBlockMember(
+              name: 'layer1',
+              type: ExpressionType.vec4,
+              offset: 16,
+              defaultValue: <double>[0.45, 0.42, 0.38, 0.75],
+            ),
+            MaterialBlockMember(
+              name: 'layer2',
+              type: ExpressionType.vec4,
+              offset: 32,
+              defaultValue: <double>[0.95, 0.95, 0.97, 0.5],
+            ),
+            MaterialBlockMember(
+              name: 'layer3',
+              type: ExpressionType.vec4,
+              offset: 48,
+              defaultValue: <double>[0.76, 0.7, 0.5, 0.9],
+            ),
+            MaterialBlockMember(
+              name: 'rule1',
+              type: ExpressionType.vec4,
+              offset: 64,
+              defaultValue: <double>[-1.0e6, 1.0e6, 0.45, 1.0],
+            ),
+            MaterialBlockMember(
+              name: 'rule2',
+              type: ExpressionType.vec4,
+              offset: 80,
+              defaultValue: <double>[60.0, 1.0e6, 0.0, 0.5],
+            ),
+            MaterialBlockMember(
+              name: 'rule3',
+              type: ExpressionType.vec4,
+              offset: 96,
+              defaultValue: <double>[1.0e6, 1.0e6, 0.0, 1.0],
+            ),
+            MaterialBlockMember(
+              name: 'soften',
+              type: ExpressionType.vec4,
+              offset: 112,
+              defaultValue: <double>[2.0, 0.08, 0.0, 0.0],
+            ),
+            MaterialBlockMember(
+              name: 'atlas',
+              type: ExpressionType.vec4,
+              offset: 128,
+              defaultValue: <double>[4.0, 512.0, 0.0, 0.0],
+            ),
+            MaterialBlockMember(
+              name: 'heightOffset',
+              type: ExpressionType.float,
+              offset: 144,
+              defaultValue: <double>[0.0],
+            ),
+          ],
+        ),
+      ],
+      textures: <MaterialTextureSlotEntry>[
+        MaterialTextureSlotEntry(name: 'layers', binding: 'material_layers'),
+        MaterialTextureSlotEntry(
+          name: 'layerMask',
+          binding: 'material_layer_mask',
+        ),
+      ],
+    ),
+  );
+
+  /// Grass — D50: blades bent by the wind and thinned out with distance in
+  /// a vertex stage of its own (`GrassVertex`, and `GrassVertexInstanced`
+  /// for blades drawn one an instance), and lit as thin leaves, the light
+  /// behind a blade coming through it. The depth and shadow passes draw
+  /// through the same vertex stage, so a blade casts the shadow of where it
+  /// sways.
+  ///
+  /// A blade mesh stands on its root at the mesh's own y of nought, up to
+  /// `bladeHeight`, with the texture coordinate's v nought at the root and
+  /// one at the tip. Its `Grass` block (D21), read by both stages:
+  /// `rootColor` and `tipColor` over the base colour, `translucency` (0.6),
+  /// `bladeHeight` (one), `wind` (xy its direction across x and z, z how
+  /// far it pushes a tip in metres, w how fast its ripples run in radians a
+  /// second), `gust` (x the ripples per metre along the wind, y how much a
+  /// gust adds, z how wide a gust is in metres), `eye` and `time`, which the
+  /// application sets every frame, and `lod` (blades thin out and shrink
+  /// from x metres from the eye to y; off while y is not beyond x). Only
+  /// instanced blades thin out one by one: a mesh of many blades drawn as
+  /// one shrinks. For [subsurface]'s reason not in [builtIn]; the `grass`
+  /// shader need.
+  static const LightingModel grass = LightingModel(
+    'Grass',
+    'Grass',
+    vertexShaderName: 'GrassVertex',
+    vertexStageInDepthPasses: true,
+    vertexVariants: <VertexStageVariant>{VertexStageVariant.instanced},
+    usesEnvironment: true,
+    slots: MaterialSlotTable(
+      blocks: <MaterialBlockSlot>[
+        MaterialBlockSlot(
+          name: 'Grass',
+          members: <MaterialBlockMember>[
+            MaterialBlockMember(
+              name: 'rootColor',
+              type: ExpressionType.vec3,
+              offset: 0,
+              defaultValue: <double>[0.45, 0.55, 0.35],
+            ),
+            MaterialBlockMember(
+              name: 'translucency',
+              type: ExpressionType.float,
+              offset: 12,
+              defaultValue: <double>[0.6],
+            ),
+            MaterialBlockMember(
+              name: 'tipColor',
+              type: ExpressionType.vec3,
+              offset: 16,
+              defaultValue: <double>[1.0, 1.0, 1.0],
+            ),
+            MaterialBlockMember(
+              name: 'bladeHeight',
+              type: ExpressionType.float,
+              offset: 28,
+              defaultValue: <double>[1.0],
+            ),
+            MaterialBlockMember(
+              name: 'wind',
+              type: ExpressionType.vec4,
+              offset: 32,
+              defaultValue: <double>[1.0, 0.0, 0.15, 1.5],
+            ),
+            MaterialBlockMember(
+              name: 'gust',
+              type: ExpressionType.vec4,
+              offset: 48,
+              defaultValue: <double>[0.35, 0.5, 12.0, 0.0],
+            ),
+            MaterialBlockMember(
+              name: 'eye',
+              type: ExpressionType.vec3,
+              offset: 64,
+              defaultValue: <double>[0.0, 0.0, 0.0],
+            ),
+            MaterialBlockMember(
+              name: 'time',
+              type: ExpressionType.float,
+              offset: 76,
+              defaultValue: <double>[0.0],
+            ),
+            MaterialBlockMember(
+              name: 'lod',
+              type: ExpressionType.vec4,
+              offset: 80,
+              defaultValue: <double>[0.0, 0.0, 0.0, 0.0],
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
   /// Every value this version names, in declaration order. A later
   /// version appends; nothing is removed or renamed within a major.
   static const List<LightingModel> values = <LightingModel>[
@@ -252,6 +611,22 @@ final class LightingModel {
     pbrLayered,
     toon,
     normals,
+    subsurface,
+    cloth,
+    hair,
+    terrainLayers,
+    grass,
+  ];
+
+  /// The models a document names by word that are not in [builtIn]: the
+  /// ones D49 and D50 add, which [LightingModels.named] reads as it reads a
+  /// built-in one, in any case.
+  static const List<LightingModel> _namedBeyondBuiltIn = <LightingModel>[
+    subsurface,
+    cloth,
+    hair,
+    terrainLayers,
+    grass,
   ];
 
   /// The built-in model a document calls [name], or null for a name this
@@ -677,6 +1052,11 @@ final class LightingModels extends PluginRegistry {
     for (final model in LightingModel.builtIn) {
       if (model.shaderName.toLowerCase() == lower) return model;
     }
+    // D49, D50: the engine's models beyond the picker's list, read the same
+    // way, so a file says `"lighting": "cloth"` as it says `"pbr"`.
+    for (final model in LightingModel._namedBeyondBuiltIn) {
+      if (model.shaderName.toLowerCase() == lower) return model;
+    }
     final registered =
         _store.registered[LightingModel.shaderNameOf(name)]?.model;
     if (registered != null) return registered;
@@ -705,7 +1085,10 @@ final class LightingModels extends PluginRegistry {
       );
     }
     final name = model.shaderName;
-    for (final built in LightingModel.builtIn) {
+    for (final built in <LightingModel>[
+      ...LightingModel.builtIn,
+      ...LightingModel._namedBeyondBuiltIn,
+    ]) {
       if (built.shaderName == name && !identical(built, model)) {
         throw NameTakenException(
           name,

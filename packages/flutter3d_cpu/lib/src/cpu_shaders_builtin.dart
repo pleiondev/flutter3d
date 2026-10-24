@@ -62,6 +62,7 @@ import 'cpu_shaders_irradiance.dart';
 import 'cpu_shaders_lens.dart';
 import 'cpu_shaders_lit.dart';
 import 'cpu_shaders_mesh_vertex.dart';
+import 'cpu_shaders_models.dart';
 import 'cpu_shaders_motion_blur.dart';
 import 'cpu_shaders_particles.dart';
 import 'cpu_shaders_planar.dart';
@@ -91,6 +92,7 @@ export 'cpu_shaders_lens.dart';
 export 'cpu_shaders_lighting.dart';
 export 'cpu_shaders_lit.dart';
 export 'cpu_shaders_mesh_vertex.dart';
+export 'cpu_shaders_models.dart';
 export 'cpu_shaders_motion_blur.dart';
 export 'cpu_shaders_particles.dart';
 export 'cpu_shaders_planar.dart';
@@ -201,6 +203,20 @@ Map<String, CpuStage> builtinCpuShaders() {
     'PbrOpaqueDebug': const CpuStage.fragment(PbrShader()),
     'PbrLayeredOpaqueDebug': const CpuStage.fragment(PbrShader.layered()),
     'ToonOpaqueDebug': const CpuStage.fragment(ToonShader()),
+    // D49: the subsurface, cloth and hair models, and their debug twins.
+    'Subsurface': const CpuStage.fragment(SubsurfaceShader()),
+    'SubsurfaceDebug': const CpuStage.fragment(SubsurfaceShader()),
+    'Cloth': const CpuStage.fragment(ClothShader()),
+    'ClothDebug': const CpuStage.fragment(ClothShader()),
+    'Hair': const CpuStage.fragment(HairShader()),
+    'HairDebug': const CpuStage.fragment(HairShader()),
+    // D50: the terrain's layers and the grass stage.
+    'TerrainLayers': const CpuStage.fragment(TerrainLayersShader()),
+    'TerrainLayersDebug': const CpuStage.fragment(TerrainLayersShader()),
+    'Grass': const CpuStage.fragment(GrassShader()),
+    'GrassDebug': const CpuStage.fragment(GrassShader()),
+    'GrassVertex': const CpuStage.vertex(GrassVertexShader()),
+    'GrassVertexInstanced': const CpuStage.vertex(GrassInstancedVertexShader()),
     'DepthPredraw': const CpuStage.fragment(DepthPredrawShader()),
     'Normals': const CpuStage.fragment(NormalsShader()),
     'ObjectId': const CpuStage.fragment(ObjectIdShader()),

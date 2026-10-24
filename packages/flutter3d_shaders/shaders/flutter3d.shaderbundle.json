@@ -470,5 +470,53 @@
   "ImpostorDebug": {
     "type": "fragment",
     "file": "shaders/lighting/impostor_debug.frag"
+  },
+  "Subsurface": {
+    "type": "fragment",
+    "file": "shaders/lighting/subsurface.frag"
+  },
+  "SubsurfaceDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/subsurface_debug.frag"
+  },
+  "Cloth": {
+    "type": "fragment",
+    "file": "shaders/lighting/cloth.frag"
+  },
+  "ClothDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/cloth_debug.frag"
+  },
+  "Hair": {
+    "type": "fragment",
+    "file": "shaders/lighting/hair.frag"
+  },
+  "HairDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/hair_debug.frag"
+  },
+  "TerrainLayers": {
+    "type": "fragment",
+    "file": "shaders/lighting/terrain_layers.frag"
+  },
+  "TerrainLayersDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/terrain_layers_debug.frag"
+  },
+  "Grass": {
+    "type": "fragment",
+    "file": "shaders/lighting/grass.frag"
+  },
+  "GrassDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/grass_debug.frag"
+  },
+  "GrassVertex": {
+    "type": "vertex",
+    "file": "shaders/grass.vert"
+  },
+  "GrassVertexInstanced": {
+    "type": "vertex",
+    "file": "shaders/grass_instanced.vert"
   }
 }

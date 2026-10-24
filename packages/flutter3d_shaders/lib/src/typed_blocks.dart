@@ -119,6 +119,29 @@ final class CausticInfoBlock extends UniformBlock {
   };
 }
 
+/// `Cloth`.
+final class ClothBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `Cloth`.
+  ClothBlock() : super('Cloth');
+
+  /// `sheenColor`: Vector3, at byte 0.
+  final Float32List sheenColor = Float32List(3);
+
+  /// `sheenFromAlbedo`: Scalar, at byte 12.
+  final Float32List sheenFromAlbedo = Float32List(1);
+
+  /// `subsurfaceColor`: Vector3, at byte 16.
+  final Float32List subsurfaceColor = Float32List(3);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'sheenColor': sheenColor,
+    'sheenFromAlbedo': sheenFromAlbedo,
+    'subsurfaceColor': subsurfaceColor,
+  };
+}
+
 /// `CompositeInfo`.
 final class CompositeInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name
@@ -653,6 +676,88 @@ final class FxaaInfoBlock extends UniformBlock {
   };
 }
 
+/// `Grass`.
+final class GrassBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `Grass`.
+  GrassBlock() : super('Grass');
+
+  /// `rootColor`: Vector3, at byte 0.
+  final Float32List rootColor = Float32List(3);
+
+  /// `translucency`: Scalar, at byte 12.
+  final Float32List translucency = Float32List(1);
+
+  /// `tipColor`: Vector3, at byte 16.
+  final Float32List tipColor = Float32List(3);
+
+  /// `bladeHeight`: Scalar, at byte 28.
+  final Float32List bladeHeight = Float32List(1);
+
+  /// `wind`: Vector4, at byte 32.
+  final Float32List wind = Float32List(4);
+
+  /// `gust`: Vector4, at byte 48.
+  final Float32List gust = Float32List(4);
+
+  /// `eye`: Vector3, at byte 64.
+  final Float32List eye = Float32List(3);
+
+  /// `time`: Scalar, at byte 76.
+  final Float32List time = Float32List(1);
+
+  /// `lod`: Vector4, at byte 80.
+  final Float32List lod = Float32List(4);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'rootColor': rootColor,
+    'translucency': translucency,
+    'tipColor': tipColor,
+    'bladeHeight': bladeHeight,
+    'wind': wind,
+    'gust': gust,
+    'eye': eye,
+    'time': time,
+    'lod': lod,
+  };
+}
+
+/// `Hair`.
+final class HairBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `Hair`.
+  HairBlock() : super('Hair');
+
+  /// `primaryTint`: Vector3, at byte 0.
+  final Float32List primaryTint = Float32List(3);
+
+  /// `primaryShift`: Scalar, at byte 12.
+  final Float32List primaryShift = Float32List(1);
+
+  /// `secondaryTint`: Vector3, at byte 16.
+  final Float32List secondaryTint = Float32List(3);
+
+  /// `secondaryShift`: Scalar, at byte 28.
+  final Float32List secondaryShift = Float32List(1);
+
+  /// `transmission`: Scalar, at byte 32.
+  final Float32List transmission = Float32List(1);
+
+  /// `alongBitangent`: Scalar, at byte 36.
+  final Float32List alongBitangent = Float32List(1);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'primaryTint': primaryTint,
+    'primaryShift': primaryShift,
+    'secondaryTint': secondaryTint,
+    'secondaryShift': secondaryShift,
+    'transmission': transmission,
+    'alongBitangent': alongBitangent,
+  };
+}
+
 /// `HighContrastInfo`.
 final class HighContrastInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name
@@ -942,6 +1047,21 @@ final class MaterialParamsBlock extends UniformBlock {
   @override
   late final Map<String, Float32List> members = <String, Float32List>{
     'viewport': viewport,
+  };
+}
+
+/// `MaterialVertexInfo`.
+final class MaterialVertexInfoBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `MaterialVertexInfo`.
+  MaterialVertexInfoBlock() : super('MaterialVertexInfo');
+
+  /// `view_projection`: Matrix, at byte 0.
+  final Float32List viewProjection = Float32List(16);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'view_projection': viewProjection,
   };
 }
 
@@ -1573,6 +1693,29 @@ final class SsaoInfoBlock extends UniformBlock {
   };
 }
 
+/// `Subsurface`.
+final class SubsurfaceBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `Subsurface`.
+  SubsurfaceBlock() : super('Subsurface');
+
+  /// `subsurfaceColor`: Vector3, at byte 0.
+  final Float32List subsurfaceColor = Float32List(3);
+
+  /// `thickness`: Scalar, at byte 12.
+  final Float32List thickness = Float32List(1);
+
+  /// `scatterPower`: Scalar, at byte 16.
+  final Float32List scatterPower = Float32List(1);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'subsurfaceColor': subsurfaceColor,
+    'thickness': thickness,
+    'scatterPower': scatterPower,
+  };
+}
+
 /// `TemporalInfo`.
 final class TemporalInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name
@@ -1601,6 +1744,57 @@ final class TemporalInfoBlock extends UniformBlock {
     'params': params,
     'clip': clip,
     'clip_axes': clipAxes,
+  };
+}
+
+/// `TerrainLayers`.
+final class TerrainLayersBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `TerrainLayers`.
+  TerrainLayersBlock() : super('TerrainLayers');
+
+  /// `layer0`: Vector4, at byte 0.
+  final Float32List layer0 = Float32List(4);
+
+  /// `layer1`: Vector4, at byte 16.
+  final Float32List layer1 = Float32List(4);
+
+  /// `layer2`: Vector4, at byte 32.
+  final Float32List layer2 = Float32List(4);
+
+  /// `layer3`: Vector4, at byte 48.
+  final Float32List layer3 = Float32List(4);
+
+  /// `rule1`: Vector4, at byte 64.
+  final Float32List rule1 = Float32List(4);
+
+  /// `rule2`: Vector4, at byte 80.
+  final Float32List rule2 = Float32List(4);
+
+  /// `rule3`: Vector4, at byte 96.
+  final Float32List rule3 = Float32List(4);
+
+  /// `soften`: Vector4, at byte 112.
+  final Float32List soften = Float32List(4);
+
+  /// `atlas`: Vector4, at byte 128.
+  final Float32List atlas = Float32List(4);
+
+  /// `heightOffset`: Scalar, at byte 144.
+  final Float32List heightOffset = Float32List(1);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'layer0': layer0,
+    'layer1': layer1,
+    'layer2': layer2,
+    'layer3': layer3,
+    'rule1': rule1,
+    'rule2': rule2,
+    'rule3': rule3,
+    'soften': soften,
+    'atlas': atlas,
+    'heightOffset': heightOffset,
   };
 }
 

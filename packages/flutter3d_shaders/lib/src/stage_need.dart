@@ -88,6 +88,35 @@ final class ShaderStageNeed {
     'Impostor',
   ]);
 
+  /// `LightingModel.subsurface`: skin, wax, jade — D49.
+  static const ShaderStageNeed subsurface = ShaderStageNeed(
+    'subsurface',
+    <String>['Subsurface'],
+  );
+
+  /// `LightingModel.cloth`: velvet, felt, a sofa's weave — D49.
+  static const ShaderStageNeed cloth = ShaderStageNeed('cloth', <String>[
+    'Cloth',
+  ]);
+
+  /// `LightingModel.hair`: hair cards and fur — D49.
+  static const ShaderStageNeed hair = ShaderStageNeed('hair', <String>['Hair']);
+
+  /// `LightingModel.terrainLayers`: ground painted by height, slope and a
+  /// mask — D50.
+  static const ShaderStageNeed terrainLayers = ShaderStageNeed(
+    'terrainLayers',
+    <String>['TerrainLayers'],
+  );
+
+  /// `LightingModel.grass`: blades swayed by the wind and thinned with
+  /// distance — D50.
+  static const ShaderStageNeed grass = ShaderStageNeed('grass', <String>[
+    'Grass',
+    'GrassVertex',
+    'GrassVertexInstanced',
+  ]);
+
   /// Every value this version names, in declaration order. A later
   /// version appends; nothing is removed or renamed within a major.
   static const List<ShaderStageNeed> values = <ShaderStageNeed>[
@@ -96,6 +125,11 @@ final class ShaderStageNeed {
     lambert,
     toon,
     impostor,
+    subsurface,
+    cloth,
+    hair,
+    terrainLayers,
+    grass,
   ];
 
   /// The engine's needs a project may declare, [base] not among them.
@@ -109,6 +143,11 @@ final class ShaderStageNeed {
     lambert,
     toon,
     impostor,
+    subsurface,
+    cloth,
+    hair,
+    terrainLayers,
+    grass,
   ];
 
   // The optional models' twins with them, so [base] does not carry the

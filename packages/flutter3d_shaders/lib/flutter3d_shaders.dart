@@ -214,4 +214,18 @@ const List<RequiredShader> requiredShaders = <RequiredShader>[
   RequiredShader(name: 'ImpostorVertex', fragment: false),
   RequiredShader(name: 'Impostor', fragment: true),
   RequiredShader(name: 'ImpostorDebug', fragment: true),
+  // D49: the subsurface, cloth and hair models, each its own need.
+  RequiredShader(name: 'Subsurface', fragment: true),
+  RequiredShader(name: 'SubsurfaceDebug', fragment: true),
+  RequiredShader(name: 'Cloth', fragment: true),
+  RequiredShader(name: 'ClothDebug', fragment: true),
+  RequiredShader(name: 'Hair', fragment: true),
+  RequiredShader(name: 'HairDebug', fragment: true),
+  // D50: the terrain's layers and the grass stage.
+  RequiredShader(name: 'TerrainLayers', fragment: true),
+  RequiredShader(name: 'TerrainLayersDebug', fragment: true),
+  RequiredShader(name: 'Grass', fragment: true),
+  RequiredShader(name: 'GrassDebug', fragment: true),
+  RequiredShader(name: 'GrassVertex', fragment: false),
+  RequiredShader(name: 'GrassVertexInstanced', fragment: false),
 ];
