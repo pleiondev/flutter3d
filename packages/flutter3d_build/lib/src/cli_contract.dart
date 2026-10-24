@@ -86,6 +86,9 @@ const Map<String, String> cliJsonBodies = <String, String>{
       'class}], warnings}',
   'shaders':
       '{ran, written, bytes, full, needs, stages, totalStages, materials}',
+  'render':
+      '{output, models: [{input, outcome, error?, written, warnings, '
+      'milliseconds?}]}',
 };
 
 /// The subcommands, in the order `flutter3d help` lists them.
@@ -99,6 +102,7 @@ const List<String> cliCommands = <String>[
   'lights',
   'lightmap',
   'visibility',
+  'render',
   'decode-worker',
   'doctor',
   'help',
@@ -202,6 +206,18 @@ const Map<String, CliOptionSet> cliOptions = <String, CliOptionSet>{
     valued: <String>{'--density', '--bounces', '--samples'},
   ),
   'visibility': CliOptionSet(valued: <String>{'--cell'}),
+  'render': CliOptionSet(
+    flags: <String>{'--turntable', '--frames', '--shadows', '--json'},
+    valued: <String>{
+      '-o',
+      '--output',
+      '--size',
+      '--yaw',
+      '--pitch',
+      '--frame-ms',
+      '--background',
+    },
+  ),
   'decode-worker': CliOptionSet(),
   'doctor': CliOptionSet(flags: <String>{'--json'}),
   'help': CliOptionSet(flags: <String>{'--surface'}),
@@ -232,6 +248,7 @@ Commands:
   lightmap  Bake the light a level's walls throw on each other, beside it.
   visibility
             Bake which cells of a level see which, beside it.
+  render    A model's thumbnail and turntable, drawn with no GPU.
   decode-worker
             Compile the browser's decode worker for a web build.
   doctor    Check the SDKs and the optional tools.
@@ -408,6 +425,35 @@ bake is a level nobody re-baked.
 Exit codes: 0 every level baked; 1 one could not be read; 2 usage.
 ''';
 
+/// What `flutter3d help render` prints.
+const String renderUsage = '''
+Usage: flutter3d render <model...> [-o <dir>] [options]
+
+Draws each model on the software rasteriser, with no GPU, lit as a studio
+lights a product, over a transparent background: <name>.png, a still from
+three-quarters above, and with --turntable <name>.turntable.png, one
+animated PNG of the model turning once round, which a browser plays in an
+<img>. The same model gives the same bytes on every machine, so a
+catalogue can be rebuilt in CI and compared. A model is a glTF, GLB, OBJ,
+STL or PLY file, or a directory of them.
+
+  -o, --output <dir>      Where to write (default: the current directory).
+  --size <n>|<w>x<h>      Pixels; default 512, at most 4096 a side.
+  --yaw <degrees>         Round from the front, towards the model's right;
+                          default 45. Where a turntable starts.
+  --pitch <degrees>       Up from level; default 30.
+  --turntable[=<frames>]  Also write the turn, 36 frames unless given.
+  --frames                With --turntable, also write each frame as
+                          <name>_000.png and on.
+  --frame-ms <ms>         How long each frame of the turn shows; default 83.
+  --background <colour>   #rrggbb, or transparent (the default).
+  --shadows               The key light casts a shadow.
+  --json                  Print the report as JSON (format f3d.cli).
+
+Exit codes: 0 every model drawn; 1 a model could not be read or drawn;
+2 usage.
+''';
+
 /// What `flutter3d help decode-worker` prints.
 const String decodeWorkerUsage = '''
 usage: dart run flutter3d_build:decode_worker [<output>]
@@ -518,6 +564,7 @@ String cliSurface() {
     'lights': lightsUsage,
     'lightmap': lightmapUsage,
     'visibility': visibilityUsage,
+    'render': renderUsage,
     'decode-worker': decodeWorkerUsage,
     'doctor': doctorUsage,
     'help': helpUsage,

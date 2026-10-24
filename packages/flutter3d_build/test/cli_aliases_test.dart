@@ -37,6 +37,7 @@ void main() {
       'migrate',
       'plugin_mcp',
       'plugins',
+      'render',
       'shaders',
       'visibility',
     ]);

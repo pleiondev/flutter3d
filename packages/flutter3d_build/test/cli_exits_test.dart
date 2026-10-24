@@ -32,6 +32,7 @@ void main() {
     'lights': () => <String>['lights', '--optimize', missing('a.json')],
     'lightmap': () => <String>['lightmap', missing('a.json')],
     'visibility': () => <String>['visibility', missing('a.json')],
+    'render': () => <String>['render', missing('a.glb'), '-o', scratch.path],
     'decode-worker': null,
     'doctor': null,
     'help': null,

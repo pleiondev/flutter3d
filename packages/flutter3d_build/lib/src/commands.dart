@@ -28,6 +28,7 @@ import 'plugin_author_server.dart' show PluginWorkshop;
 import 'plugin_discovery.dart';
 import 'plugin_template.dart' show PluginKind;
 import 'project_template.dart' show ProjectKind, createProject;
+import 'render_command.dart' show runRender;
 import 'shader_build.dart';
 import 'visibility_command.dart' show runVisibility;
 
@@ -61,6 +62,8 @@ Future<int> runFlutter3d(List<String> arguments) async {
       return runLightmap(rest);
     case 'visibility':
       return runVisibility(rest);
+    case 'render':
+      return runRender(rest);
     case 'decode-worker':
       return runDecodeWorker(rest);
     case 'help' || '-h' || '--help':

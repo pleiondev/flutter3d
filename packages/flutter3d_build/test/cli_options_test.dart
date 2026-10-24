@@ -80,6 +80,10 @@ void main() {
     'visibility': <(String, String)>[
       ('visibility_command.dart', 'int runVisibility('),
     ],
+    'render': <(String, String)>[
+      ('render_command.dart', 'Future<int> runRender('),
+      ('render_command.dart', 'static _RenderSettings parse('),
+    ],
     'decode-worker': <(String, String)>[
       ('decode_worker_command.dart', 'Future<int> runDecodeWorker('),
     ],

@@ -29,6 +29,7 @@ void main() {
       'doctor',
       'plugins',
       'shaders',
+      'render',
     });
   });
 
@@ -65,6 +66,23 @@ void main() {
     _holds(
       await _json(const <String>['shaders', '--json'], project),
       'shaders',
+    );
+  });
+
+  test('render', () async {
+    final obj = File('${project.path}/tri.obj')
+      ..writeAsStringSync('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n');
+    _holds(
+      await _json(<String>[
+        'render',
+        obj.path,
+        '--size',
+        '8',
+        '-o',
+        '${project.path}/out',
+        '--json',
+      ], project),
+      'render',
     );
   });
 }
