@@ -206,6 +206,114 @@ final class EventDecodeContext {
   final int version;
 }
 
+/// What a [PluginFaulted] says failed: a render node, or a loop system.
+///
+/// An open value class rather than an enum (ARCHITECTURE.md §13.1): a later
+/// minor may report another kind — a subscriber, an assimilation — and a
+/// `switch` written against two values would break on it.
+final class PluginFaultKind {
+  const PluginFaultKind._(this.name);
+
+  /// A node placed in the renderer's frame (`RendererSteps.addNode`).
+  static const PluginFaultKind node = PluginFaultKind._('node');
+
+  /// A system added to the loop (`LoopRegistry.addSystem`).
+  static const PluginFaultKind system = PluginFaultKind._('system');
+
+  /// Every value this version names, in declaration order. A later
+  /// version appends; nothing is removed or renamed within a major.
+  static const List<PluginFaultKind> values = <PluginFaultKind>[node, system];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static PluginFaultKind? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The kind's name, `node` or `system`.
+  final String name;
+
+  @override
+  String toString() => name;
+}
+
+/// Something a plugin, or the application, added threw: published on the
+/// frame channel, once for each failure.
+///
+/// **What a crash reporter, a debug overlay and a plugin manager listen
+/// to.** The engine goes on without what failed rather than losing the
+/// frame: a render node that throws is left out of the frames after it, a
+/// frame-phase system that throws is left out of the frames after it
+/// ([quarantined] true). A step-phase system that throws fails the step,
+/// and the error goes on to whoever ran it ([quarantined] false): the
+/// simulation cannot go on without a system that decides it.
+///
+/// **On the frame channel, never the step channel.** A failure is a fact
+/// about this run on this machine, and a replay must not differ by it.
+final class PluginFaulted extends BusEvent {
+  /// A failure of [subject], a [kind], added by [plugin], which threw
+  /// [error].
+  const PluginFaulted({
+    required this.plugin,
+    required this.subject,
+    required this.kind,
+    required this.error,
+    this.stackTrace,
+    this.quarantined = true,
+  });
+
+  /// The name it is published under.
+  static const String eventName = 'plugin.faulted';
+
+  /// The id of the plugin that added what failed, or null for the
+  /// application's own.
+  final String? plugin;
+
+  /// The name of what failed: the node's or the system's.
+  final String subject;
+
+  /// Whether [subject] is a node or a system.
+  final PluginFaultKind kind;
+
+  /// What it threw.
+  final Object error;
+
+  /// Where, when it is known.
+  final StackTrace? stackTrace;
+
+  /// Whether what failed is left out from now on while the rest goes on,
+  /// rather than the failure stopping what ran it. Adding it again — the
+  /// plugin switched off and on — lets it run again.
+  final bool quarantined;
+
+  @override
+  String get name => eventName;
+
+  @override
+  String toString() =>
+      '$eventName: ${kind.name} "$subject" of '
+      '${plugin == null ? 'the application' : 'plugin "$plugin"'} threw '
+      '$error';
+}
+
+/// A registry that reports what was added to it and failed: the renderer's
+/// render steps, whose nodes are quarantined when they throw.
+///
+/// **How a failure outside the loop reaches the bus.** The engine's loop
+/// listens to every registry it is handed that is one of these, and
+/// publishes each [PluginFaulted] it hears on the frame channel, so a
+/// subscriber hears a node's failure as it hears a system's.
+///
+/// `base`, so a member added later arrives with a default.
+base mixin PluginFaultSource on PluginRegistry {
+  /// Calls [listener] with every failure from now on, until the result is
+  /// cancelled.
+  Registration onFault(void Function(PluginFaulted fault) listener);
+}
+
 /// An event type, declared so tools can list what a game says.
 final class EventDeclaration {
   /// One declared event type; made by [EventRegistry.declare], not by a

@@ -9,7 +9,8 @@
 /// Mutation: drop the `_restoreNodes` call from `Renderer.recoverFromLoss`
 /// and the first test finds the node's texture spent; drop it from
 /// `Renderer.create` and the second does; let a throw out of the loop in
-/// `RendererSteps._restoreNodes` and the third loses the recovery.
+/// `RendererSteps._restoreNodes` and the third loses the recovery; report
+/// nothing from `_AnchoredNode.fail` and it hears no fault.
 library;
 
 import 'package:flutter3d_core/flutter3d_core.dart';
@@ -19,6 +20,8 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show
         Flutter3dPlugin,
         PluginApiVersion,
+        PluginFaultKind,
+        PluginFaulted,
         PluginHost,
         PluginManifest,
         PluginRegistry,
@@ -139,11 +142,19 @@ void main() {
       registries: <PluginRegistry>[renderer.renderSteps],
     ).install(<Flutter3dPlugin>[_Acme(broken)]);
     renderer.renderSteps.addNode(after);
+    final faults = <PluginFaulted>[];
+    renderer.renderSteps.onFault(faults.add);
 
     _lose(device);
     renderer.recoverFromLoss();
     expect(after.heard, hasLength(1));
     expect(broken.heard, hasLength(1));
+    // Reported once, to whoever listens: the engine's loop publishes it.
+    final fault = faults.single;
+    expect(fault.subject, 'acme.holds');
+    expect(fault.plugin, 'acme');
+    expect(fault.kind, PluginFaultKind.node);
+    expect(fault.quarantined, isTrue);
 
     final camera = CameraNode();
     final frame = renderer.render(
@@ -162,5 +173,6 @@ void main() {
     renderer.recoverFromLoss();
     expect(broken.heard, hasLength(1));
     expect(after.heard, hasLength(2));
+    expect(faults, hasLength(1));
   });
 }

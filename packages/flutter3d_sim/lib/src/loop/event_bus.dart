@@ -259,6 +259,14 @@ final class EventBus extends EventRegistry {
     _stepEvents.clear();
   }
 
+  // Closes a step a system threw in, delivering nothing: its events were
+  // never finished, and what is published from here goes on the frame
+  // channel.
+  void _abortStep() {
+    _inStep = false;
+    _stepEvents.clear();
+  }
+
   // Closes the step: hands its events to the step subscribers, digests
   // them, and queues them for the frame channel.
   StepEventSummary _endStep() {

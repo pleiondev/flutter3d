@@ -61,7 +61,13 @@ part of 'renderer.dart';
 ///
 /// A node given a `step` runs only while the step is on: switched off, the
 /// node is inactive, and the frame reports its pass as switched off.
-final class RendererSteps extends RenderStepRegistry {
+///
+/// ## Faults
+///
+/// A node that throws is quarantined (see [addNode]) and reported to every
+/// [onFault] listener as a [PluginFaulted], once. The engine's loop, handed
+/// this registry, publishes each on its frame channel.
+final class RendererSteps extends RenderStepRegistry with PluginFaultSource {
   RendererSteps._() : _store = _StepStore(), _scope = null {
     _store.hooks.skinningPlacer = (SkinningHook hook, PluginScope? scope) =>
         (scope == null ? this : forPlugin(scope))._placeSkinningHook(hook);
@@ -350,7 +356,18 @@ final class RendererSteps extends RenderStepRegistry {
       _scope,
       _owner,
       _store.sequence++,
+      _store.reportFault,
     );
+  }
+
+  /// Calls [listener] with every node of this renderer's, through any
+  /// plugin's view or the application's, that is quarantined from now on:
+  /// once, when it first throws — in `execute`, at the frame's compile, in
+  /// its placement or in `RenderNode.restored`.
+  @override
+  Registration onFault(void Function(PluginFaulted fault) listener) {
+    _store.faultListeners.add(listener);
+    return Registration(() => _store.faultListeners.remove(listener));
   }
 
   /// The device this renderer draws on, whose compute the hardware layer
@@ -1007,6 +1024,17 @@ final class _StepStore {
   /// placer's. `RendererSteps.whenPlaced` waits on them.
   final Set<Future<void>> placing = <Future<void>>{};
 
+  /// Who hears a node quarantined (`RendererSteps.onFault`).
+  final List<void Function(PluginFaulted fault)> faultListeners =
+      <void Function(PluginFaulted fault)>[];
+
+  /// Hands [fault] to every listener, in the order they asked.
+  void reportFault(PluginFaulted fault) {
+    for (final listener in List.of(faultListeners)) {
+      listener(fault);
+    }
+  }
+
   /// [node], taken out of the frame, disposed once no frame in flight can
   /// still be using what it holds — at once with no renderer.
   void disposeNode(FrameGraphNode node) {
@@ -1154,6 +1182,7 @@ final class _AnchoredNode {
     this.scope,
     this.owner,
     this.sequence,
+    this._report,
   );
 
   final RenderNode node;
@@ -1171,15 +1200,30 @@ final class _AnchoredNode {
   NodeFailure? get failure => _failure;
   NodeFailure? _failure;
 
+  final void Function(PluginFaulted fault) _report;
+
   /// Quarantines the node for [error], thrown at [stack]; the first failure
-  /// is the one kept.
-  NodeFailure fail(Object error, StackTrace stack) => _failure ??= NodeFailure(
-    node: node.name,
-    owner: owner,
-    plugin: scope?.manifest.id,
-    error: error,
-    stackTrace: stack,
-  );
+  /// is the one kept, and the one reported.
+  NodeFailure fail(Object error, StackTrace stack) {
+    if (_failure case final failed?) return failed;
+    final failure = _failure = NodeFailure(
+      node: node.name,
+      owner: owner,
+      plugin: scope?.manifest.id,
+      error: error,
+      stackTrace: stack,
+    );
+    _report(
+      PluginFaulted(
+        plugin: failure.plugin,
+        subject: failure.node,
+        kind: PluginFaultKind.node,
+        error: error,
+        stackTrace: stack,
+      ),
+    );
+    return failure;
+  }
 
   int get rank => scope?.rank ?? -1;
 

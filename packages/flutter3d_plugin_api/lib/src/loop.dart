@@ -359,6 +359,16 @@ final class SystemSettings {
 ///
 /// A constraint naming a system that is not registered is ignored: "before
 /// fire" from a plugin that works with or without the fire plugin.
+///
+/// ## A system that throws
+///
+/// **In a frame phase it is quarantined**: the engine's loop leaves it out
+/// of every frame after, runs the rest, and publishes a [PluginFaulted] on
+/// the frame channel naming it and its plugin. **In a step phase it fails
+/// the step**: the error reaches whoever ran the step, after the same event
+/// (with `quarantined` false), since a simulation that skipped a system
+/// would be another simulation. Adding the system again — its plugin
+/// switched off and on — lets it run again.
 abstract base class LoopRegistry extends PluginRegistry {
   /// For the engine's loop, which extends this; a plugin is handed one
   /// through its host.

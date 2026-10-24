@@ -175,6 +175,7 @@ final class EngineLoop extends LoopRegistry {
       codec: OriginShifted.codec,
     );
     _snapshots = Snapshots(world: this.world);
+    _hearFaults(registries);
     _plugins = PluginManager(
       loop: this,
       events: events,
@@ -192,6 +193,29 @@ final class EngineLoop extends LoopRegistry {
       backend: backend,
       profile: profile,
     )..installAll(plugins);
+  }
+
+  /// Publishes on the frame channel what every [PluginFaultSource] among
+  /// [registries] reports: a renderer's quarantined nodes beside this
+  /// loop's own quarantined systems.
+  ///
+  /// **Held weakly.** A renderer outlives the loops it is lent to — a page
+  /// of product cards over one — and a listener that held the bus would
+  /// keep every loop it ever served; one whose bus is gone takes itself
+  /// off at the next fault.
+  void _hearFaults(Iterable<PluginRegistry> registries) {
+    final bus = WeakReference<EventBus>(events);
+    for (final source in registries.whereType<PluginFaultSource>()) {
+      late final Registration listening;
+      listening = source.onFault((PluginFaulted fault) {
+        final target = bus.target;
+        if (target == null) {
+          listening.cancel();
+          return;
+        }
+        target.publishFrame(fault);
+      });
+    }
   }
 
   static List<String> _builtInAfter(List<LoopPhase> chain, LoopPhase phase) {
@@ -986,12 +1010,63 @@ final class EngineLoop extends LoopRegistry {
     for (final run in _stepRuns) {
       _context.phase = run.phase;
       for (final system in run.systems) {
-        system.system(_context);
+        try {
+          system.system(_context);
+        } on Object catch (error, stack) {
+          _stepFailed(system, error, stack);
+          rethrow;
+        }
         if (digest != null) trace!.add(digest());
       }
       world.applyCommands();
     }
   }
+
+  /// A step-phase [system] threw [error]: **the step fails, loudly.** The
+  /// error goes on to whoever ran the step, as it always did, since the
+  /// simulation cannot go on without a system that decides it and a
+  /// replay that skipped one would be another run. Before it goes, the
+  /// failure is published on the frame channel ([PluginFaulted], not
+  /// quarantined), and the step is closed on the bus, so whatever is
+  /// published after it is not filed under a step that never ended.
+  void _stepFailed(_System system, Object error, StackTrace stack) {
+    events
+      .._abortStep()
+      ..publishFrame(
+        PluginFaulted(
+          plugin: system.scope?.manifest.id,
+          subject: system.name,
+          kind: PluginFaultKind.system,
+          error: error,
+          stackTrace: stack,
+          quarantined: false,
+        ),
+      );
+  }
+
+  /// A frame-phase [system] threw [error]: **it is quarantined, and the
+  /// frame goes on.** Left out of every frame after this one, reported on
+  /// the frame channel ([PluginFaulted]) and in [quarantinedSystems]. A frame
+  /// phase is the view's — what is drawn, heard, shown — and one broken
+  /// overlay is not a reason to stop drawing the rest. Adding it again, or
+  /// switching its plugin off and on, lets it run again.
+  void _quarantine(_System system, Object error, StackTrace stack) {
+    final fault = system.fault = PluginFaulted(
+      plugin: system.scope?.manifest.id,
+      subject: system.name,
+      kind: PluginFaultKind.system,
+      error: error,
+      stackTrace: stack,
+    );
+    events.publishFrame(fault);
+  }
+
+  /// The frame-phase systems that threw and are left out of the frames since,
+  /// each with what it threw, in the order they were added. Empty while every
+  /// system runs.
+  List<PluginFaulted> get quarantinedSystems => <PluginFaulted>[
+    for (final system in _systems) ?system.fault,
+  ];
 
   /// One step run twice from the same state — see [DeterminismCheck]. The
   /// second run is the real one; the first is put back before it.
@@ -1163,7 +1238,12 @@ final class EngineLoop extends LoopRegistry {
     for (final run in _frameRuns) {
       _context.phase = run.phase;
       for (final system in run.systems) {
-        system.system(_context);
+        if (system.fault != null) continue;
+        try {
+          system.system(_context);
+        } on Object catch (error, stack) {
+          _quarantine(system, error, stack);
+        }
       }
     }
     // What the frame phases published goes out with the next post-step.
@@ -1613,6 +1693,10 @@ final class _System extends _Entry {
   final List<String> before;
   final List<String> reads;
   final List<String> writes;
+
+  /// What it threw in a frame phase, once it threw: from then on it is
+  /// quarantined. State of the entry, so adding the system again runs it.
+  PluginFaulted? fault;
 }
 
 final class _PhaseRun {
