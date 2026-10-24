@@ -1,3 +1,14 @@
+## 1.0.0-rc.3
+
+- **A model draws to stills and turntables with no window.**
+  `ModelStudio.open(document, device:, width:, height:)` uploads a decoded
+  model once, textures included, decoded in pure Dart, and lights it as
+  the modeller lights a project; `shoot(yaw:, pitch:)` answers RGBA with
+  straight alpha over a transparent page, `turntable(frames:)` a turn at
+  one distance, and `encodeTurntable` writes the turn as one looping
+  animated PNG. What a still cannot draw (an image no decoder reads, a
+  skinned or morphed surface, a texture transform) is in `warnings`.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a project keeps what it does not know.**
