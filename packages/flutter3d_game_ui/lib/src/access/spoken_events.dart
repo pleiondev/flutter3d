@@ -3,6 +3,9 @@ import 'dart:ui' show FlutterView;
 import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter/widgets.dart'
     show BuildContext, Directionality, TextDirection, View, WidgetsBinding;
+import 'package:flutter3d_audio_core/flutter3d_audio_core.dart' show Heard;
+import 'package:flutter3d_game/flutter3d_game.dart'
+    show CaptionLog, CaptionTable;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 
 /// Where a sentence goes to be read out.
@@ -17,6 +20,16 @@ typedef Announce = void Function(String sentence);
 final class Spoken<T extends BusEvent> {
   /// A row for events of type `T`, put into words by [say].
   const Spoken(this.say);
+
+  /// A row that says what an event of type `T` sounds like: the sounds
+  /// [heard] makes of it — a cue sheet's `cuesFor` — put into words by
+  /// [captions], or nothing when none of them has a caption.
+  ///
+  /// **Gameplay captions from the sound cues**, so a footstep a hearing
+  /// player hears is `[Footsteps]` to one who cannot, with no second table
+  /// of events beside the cue sheet.
+  Spoken.sounds(Iterable<Heard> Function(T event) heard, CaptionTable captions)
+    : say = ((T event) => captions.sentenceFor(heard(event)));
 
   /// The sentence for one event, or null to say nothing for it.
   final String? Function(T event) say;
@@ -52,6 +65,12 @@ final class Spoken<T extends BusEvent> {
 /// sentence is said at once. Steps rather than seconds, so the limit is the
 /// same on a replay and needs no clock.
 ///
+/// **On screen as well, with [captions].** Every sentence is also a line of
+/// that `CaptionLog`, which `GameplayCaptions` draws over the game: a
+/// repeat inside the quiet steps is not said again but holds its line up
+/// longer. With [speak] false the table only captions, for a player who
+/// reads rather than listens.
+///
 /// ```dart
 /// final loop = EngineLoop(
 ///   input: input,
@@ -67,12 +86,15 @@ final class Spoken<T extends BusEvent> {
 final class SpokenEvents extends Flutter3dPlugin {
   /// A plugin that speaks the rows of [table] through [announce], the
   /// application's implicit view when not given, keeping a repeated sentence
-  /// quiet for [quietSteps] steps. [table] is copied.
+  /// quiet for [quietSteps] steps, and shows each in [captions] when given;
+  /// with [speak] false it only shows them. [table] is copied.
   SpokenEvents(
     List<Spoken<BusEvent>> table, {
     Announce? announce,
     this.quietSteps = 60,
     this.id = 'flutter3d_game_ui.spoken_events',
+    this.captions,
+    this.speak = true,
   }) : table = List<Spoken<BusEvent>>.unmodifiable(table),
        _announce = announce ?? announceToImplicitView();
 
@@ -85,6 +107,12 @@ final class SpokenEvents extends Flutter3dPlugin {
   /// The plugin's id: the default, or another for a second table in one
   /// engine.
   final String id;
+
+  /// Where each sentence is shown as a caption, or null to show none.
+  final CaptionLog? captions;
+
+  /// Whether sentences are said to the screen reader; false only captions.
+  final bool speak;
 
   final Announce _announce;
 
@@ -110,6 +138,8 @@ final class SpokenEvents extends Flutter3dPlugin {
 
   void _heard(String? sentence, int step) {
     if (sentence == null || sentence.isEmpty) return;
+    captions?.add(sentence, step: step);
+    if (!speak) return;
     final last = _lastSaid[sentence];
     if (last != null && step >= last && step - last < quietSteps) return;
     _lastSaid[sentence] = step;

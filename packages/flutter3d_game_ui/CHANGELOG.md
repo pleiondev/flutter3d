@@ -6,6 +6,11 @@
   hidden while a surface is in the way: the game's skin over `Anchored3D`,
   which does the anchoring. `ActorHealthBar` is one, told to a screen
   reader as "Health" and a percentage (`Flutter3dGameLocalizations.health`).
+- **A footstep shows a caption.** `Spoken.sounds` makes a `SpokenEvents`
+  row of the sounds a cue sheet decides, put into words by a
+  `CaptionTable`; `SpokenEvents(captions:)` writes each sentence into a
+  `CaptionLog` as well as saying it (`speak: false` only captions), and
+  `GameplayCaptions` draws the log's lines over the game.
 
 ## 1.0.0-rc.2
 

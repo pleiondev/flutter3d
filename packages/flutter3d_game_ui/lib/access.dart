@@ -8,7 +8,11 @@
 /// - [RolesApart]: which palette colour each colliding role should take, so
 ///   the roles seen together stay apart for the player's deficiency.
 /// - [SpokenEvents]: a view plugin that says the events of a table aloud
-///   through Flutter's semantics, once each, rate-limited by step.
+///   through Flutter's semantics, once each, rate-limited by step; with its
+///   `captions:` each sentence is also a line of a `CaptionLog`, and
+///   `Spoken.sounds` makes a row of the sounds a cue sheet decides.
+/// - [GameplayCaptions]: the lines a `CaptionLog` holds, as a strip over the
+///   game.
 /// - [FlashLimit]: a full-screen brightness held to three flashes in any
 ///   second, the gate a fade, a hit or lightning goes through.
 ///
@@ -19,6 +23,7 @@
 library;
 
 export 'src/access/flash_limit.dart';
+export 'src/access/gameplay_captions.dart';
 export 'src/access/role_rings.dart';
 export 'src/access/roles_apart.dart';
 export 'src/access/spoken_events.dart';
