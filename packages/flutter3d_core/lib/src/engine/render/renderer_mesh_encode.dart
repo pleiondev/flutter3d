@@ -802,6 +802,10 @@ extension _MeshEncode on Renderer {
     final drawLights = draw.lights;
     final drawShadowSlots = draw.shadowSlots;
 
+    // The section cut, before the material's blocks: a stage that keeps it
+    // is handed it on every draw, cut or not. See `renderer_clip.dart`.
+    _bindClip(encoder, fragmentShader, node, settings);
+
     // **What the compiled stage kept decides, not what the model says —
     // `gfx-92n`.** Each gate below asks `ShaderHandle.kept`, which the
     // device fills from the bundle's own table for every stage of the
@@ -1537,6 +1541,9 @@ extension _MeshEncode on Renderer {
       ..[2] = node.lodFade
       // `MaterialLodBias`: what the scene pass set for the lit draws.
       ..[3] = _targetOrigin[1];
+    // The pre-draw cuts where the lit draw does, or the depth it leaves
+    // hides what the cut opened.
+    _bindClip(encoder, stage, node, settings);
     encoder
       ..bindBlock(stage, _predrawInfo)
       ..bindTexture(

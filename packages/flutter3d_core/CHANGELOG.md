@@ -37,6 +37,36 @@
   and the subsurface model a thickness map through `extraTextures`.
   `LightingModels.named` reads `"subsurface"`, `"cloth"` and `"hair"` in
   any document; `LightingModel.builtIn` is unchanged, so no golden moves.
+- **Point clouds, from a file or a sensor.** `decodePointPly` (ASCII and
+  binary, colour or intensity) and `decodeLas` (1.0 to 1.4, point formats
+  0 to 10) read a `PointCloud` measured from its own origin.
+  `PointCloudNode` stands at that origin, keeps a `PointOctree` and draws
+  under a `budget`, each visible cell thinned by an even stride;
+  `PointCloudNode.live(capacity)` takes `write(positions, {colors,
+  offset})` as frames arrive. `PointCloudContributor` draws the points as
+  squares turned to the eye on every backend, `pointSize` pixels or metres
+  across, and takes away what `RenderSettings.clipping` cuts.
+- **Cards turn to the eye, and text stands in the scene.**
+  `BillboardNode` turns a card to each view before its list is built
+  (`BillboardMode.screen`, `axial`, `fixed`) and can hold a height in
+  pixels (`screenHeight`); `SpriteNode` draws a frame of a sheet on one.
+  `TextNode` draws a label from a signed distance field in a shared
+  `TextAtlas`, cut sharp at any size by the alpha cut every stage has; a
+  `TextRasterizer` (the platform's text engine, injected) lays the run
+  out, and `TextDirection3D.auto` reads right-to-left text from its first
+  strong letter. A rasteriser that answers later fills the atlas through
+  `TextAtlas.load`, `TextNode.load` and `TextNode.setText`.
+  `Scene.billboards` lists the cards.
+- **A model can be cut open.** `RenderSettings.clipping` takes a
+  `ClippingSettings` of up to six `ClipPlane`s and a `ClipBox` that keeps
+  its inside or cuts it away; `MeshNode.clippable` keeps a node whole.
+  The cut is discarded where the surface is read, so the depth pre-draw
+  and the pick follow it, and `Raycaster.clipping` passes a ray through
+  what is cut. `ClipPlane.ofNode` and `ClipBox.ofNode` read a cut from a
+  node a gizmo drags; `DebugDraw.addClipping` draws it.
+  `Renderer.drawsClipping` says whether the device's stages keep the
+  `ClipInfo` block. Off by default: nothing is bound and no picture moves.
+  Section caps (`ClipPlane.cap`) are a 1.x addition.
 - **A marker reaches whoever listens.** `AnimationPlayer.onMarker` and
   `AnimationGraph.onMarker` hand back a `Registration` and tell each
   marker in clip order, once per pass, through a loop's wrap.

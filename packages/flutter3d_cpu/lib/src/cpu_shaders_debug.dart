@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:vector_math/vector_math.dart';
 
 import 'cpu_shader.dart';
+import 'cpu_shaders_clip.dart';
 import 'cpu_shaders_color.dart';
 import 'cpu_shaders_layout.dart';
 import 'cpu_shaders_surface.dart' show uvFootprint;
@@ -57,6 +58,8 @@ final class ObjectIdShader extends CpuFragmentShader {
 
   @override
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {
+    // A tap through a section cut finds what the cut opened.
+    if (clippedAway(v, b)) return null;
     final mask = b.vec4('IdInfo', 'mask', Vector4(-1.0, 1.0, 0.0, 0.0));
     if (mask.x >= 0.0) {
       final uv = uvFootprint(c);

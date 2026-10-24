@@ -5,6 +5,7 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show WorldPosition;
 import 'package:vector_math/vector_math.dart';
 
+import '../render/clipping.dart';
 import '../render/render_view.dart' show RenderLayers;
 import 'bvh.dart';
 import 'camera_node.dart';
@@ -211,6 +212,29 @@ final class Raycaster {
   /// The posed copy, reused across casts and across nodes.
   final PosedMesh _posed = PosedMesh();
 
+  /// The section cuts a hit must survive: a surface where the frame's
+  /// `RenderSettings.clipping` takes it away is passed through, so a tap on
+  /// the cut-away half of a model reaches what the cut opened. Null — the
+  /// default — cuts nothing; hand the frame's settings in to pick what the
+  /// screen shows. A node whose `MeshNode.clippable` is false is hit whole.
+  ClippingSettings? clipping;
+
+  /// The origin of the scene being cast into, for [clipping]'s world
+  /// positions.
+  WorldPosition _clipOrigin = WorldPosition.origin;
+
+  final Vector3 _clipPoint = Vector3.zero();
+
+  /// Whether the point [t] metres along [ray] is cut away for [node].
+  bool _clipped(MeshNode node, double t) {
+    final cut = clipping;
+    if (cut == null || !cut.enabled || !node.clippable) return false;
+    ray.pointAt(t, _clipPoint);
+    return cut.clips(
+      _clipOrigin.translated(_clipPoint.x, _clipPoint.y, _clipPoint.z),
+    );
+  }
+
   /// Optional spatial index, normally the render list's.
   ///
   /// Shared rather than owned: the renderer already rebuilds a tree over the
@@ -305,6 +329,7 @@ final class Raycaster {
     bool visibleOnly = true,
   }) {
     _hit._reset();
+    _clipOrigin = scene.origin;
     var best = maxDistance;
 
     final meshes = scene.meshes;

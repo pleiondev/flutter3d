@@ -1,0 +1,390 @@
+/// Drawing a [PointCloudNode]: squares turned to the eye, built on the host
+/// for the points a view chose, through stages every backend already has.
+///
+/// **Quads, not points, on every backend.** A point primitive is one pixel
+/// on WebGPU whatever size is asked, and its size is capped differently on
+/// every other API; two triangles a point are the same everywhere. They are
+/// built here rather than in a vertex stage for the reason `particle.vert`
+/// gives — flutter_gpu has no geometry stage — and drawn through that stage
+/// and the splat's fragment stage with every texture coordinate at the
+/// centre, where the splat's falloff is one: an opaque square of the
+/// point's colour, depth written, fogged as the splats are.
+///
+/// **Rebuilt only when something moved**: the camera, the node, the points
+/// or the cut. A still view of a still cloud costs one draw.
+library;
+
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter3d_hardware/flutter3d_hardware.dart';
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show WorldPosition;
+// The generated uniform tables are shared by the engine and its backends,
+// released together, and are nobody else's API since 1.0.
+// ignore: implementation_imports
+import 'package:flutter3d_shaders/internal.dart';
+import 'package:vector_math/vector_math.dart';
+
+import '../../formats/srgb.dart';
+import '../scene/point_cloud_node.dart';
+import '../scene/projection.dart' show isOrthographic;
+import 'pass_contributor.dart';
+import 'render_node.dart' show FrameContextInternals;
+import 'render_settings.dart';
+import 'splat_contributor.dart' show SplatLens;
+
+/// Floats a vertex in `VertexLayout.positionColorTexcoord`: xyz, rgba, uv.
+const int _floatsPerVertex = 9;
+
+/// Draws one [PointCloudNode] in the scene pass — added with
+/// `Renderer.renderSteps.addContributor`, as a splat cloud is.
+final class PointCloudContributor extends PassContributor {
+  /// Draws [node].
+  PointCloudContributor(this.node);
+
+  /// The cloud drawn.
+  final PointCloudNode node;
+
+  final ParticleInfoBlock _particleInfo = ParticleInfoBlock();
+  final Float32List _fog = Float32List(4);
+  final Float32List _eye = Float32List(4);
+  final Float32List _forward = Float32List(4);
+  final Float32List _projection = Float32List(4);
+  final ClipUniforms _clip = ClipUniforms();
+
+  final List<PointRun> _runs = <PointRun>[];
+  Float32List _vertices = Float32List(0);
+  int _points = 0;
+
+  PipelineHandle? _pipeline;
+  final _QuadIndices _indices = _QuadIndices();
+
+  // What the last build was made for, so a still frame reuses it.
+  final Matrix4 _builtFor = Matrix4.zero();
+  int _builtVersion = -1;
+  int _builtMatrix = -1;
+  ClippingSettings? _builtClip;
+  WorldPosition? _builtOrigin;
+  double _builtHeight = -1.0;
+  double _builtSize = -1.0;
+  int _builtBudget = -1;
+
+  /// How many points the last frame drew.
+  int get drawnPoints => _points;
+
+  static const PassState _state = PassState(
+    primitiveType: PrimitiveType.triangle,
+    polygonMode: PolygonMode.fill,
+    cullMode: CullMode.none,
+    blend: null,
+    depthWrite: true,
+  );
+
+  /// Opaque, so with the opaque half of the scene.
+  @override
+  int get order => 0;
+
+  @override
+  bool get isActive => node.count > 0 && node.isVisibleInHierarchy;
+
+  @override
+  Aabb3? boundsFor(ContributorBoundsContext context) {
+    final own = node.ownBounds;
+    if (own == null) return null;
+    return Aabb3.copy(own)..transform(node.sceneMatrix);
+  }
+
+  @override
+  void relinkShaders() => _pipeline = null;
+
+  @override
+  void encode(ContributorFrame frame) {
+    final viewProjection = frame.viewProjection;
+    final view = frame.view;
+    if (viewProjection == null || view == null) return;
+    final vertexShader = frame.device.shaders['ParticleVertex'];
+    final fragmentShader = frame.device.shaders['Splat'];
+    if (vertexShader == null || fragmentShader == null) return;
+
+    final camera = view.camera;
+    final m = camera.sceneMatrix.storage;
+    final right = Vector3(m[0], m[1], m[2])..normalize();
+    final up = Vector3(m[4], m[5], m[6])..normalize();
+    final forward = Vector3(-m[8], -m[9], -m[10])..normalize();
+    final eye = camera.readViewOrigin();
+    final height = frame.height * view.viewportFraction.height;
+
+    _build(
+      frame.settings,
+      viewProjection,
+      camera.sceneMatrix,
+      frame.origin,
+      height,
+      right,
+      up,
+      forward,
+      eye,
+    );
+    if (_points == 0) return;
+
+    final device = frame.device;
+    frame.encoder
+      ..clearBindings()
+      ..bindPipeline(
+        _pipeline ??= device.createPipelineFrom(
+          PipelineDescriptor(vertex: vertexShader, fragment: fragmentShader),
+        ),
+      );
+    frame.state.invalidatePipeline();
+    final vertexCount = _points * 4;
+    _particleInfo.viewProjection.setAll(0, viewProjection.storage);
+    frame.encoder
+      ..setState(_state)
+      ..bindVertexData(
+        ByteData.view(
+          _vertices.buffer,
+          _vertices.offsetInBytes,
+          vertexCount * _floatsPerVertex * 4,
+        ),
+        vertexCount,
+      )
+      ..bindIndexBuffer(
+        _indices.view(device, _points),
+        _QuadIndices.typeFor(vertexCount),
+        _points * 6,
+      )
+      ..bindBlock(vertexShader, _particleInfo);
+
+    // The splat stage's fog, bound as the splats bind it.
+    final fog = frame.settings.fog;
+    final color = fog.resolvedColor;
+    _fog
+      ..[0] = color.r
+      ..[1] = color.g
+      ..[2] = color.b
+      ..[3] = fog.densityAt(eye.y);
+    _eye
+      ..[0] = eye.x
+      ..[1] = eye.y
+      ..[2] = eye.z
+      ..[3] = fog.resolvedHeightFalloff;
+    _forward
+      ..[0] = forward.x
+      ..[1] = forward.y
+      ..[2] = forward.z;
+    _projection[0] = isOrthographic(viewProjection) ? 1.0 : 0.0;
+    frame.encoder.bindUniformBlock(
+      fragmentShader,
+      'FogInfo',
+      <String, Float32List>{
+        'fog': _fog,
+        'eye': _eye,
+        'forward': _forward,
+        'projection': _projection,
+      },
+    );
+    frame.encoder.draw();
+    frame.state.drawCalls++;
+  }
+
+  void _build(
+    RenderSettings settings,
+    Matrix4 viewProjection,
+    Matrix4 cameraMatrix,
+    WorldPosition origin,
+    double height,
+    Vector3 right,
+    Vector3 up,
+    Vector3 forward,
+    Vector3 eye,
+  ) {
+    final clipping = node.clippable && settings.clipping.enabled
+        ? settings.clipping
+        : null;
+    if (_builtVersion == node.version &&
+        _builtMatrix == node.matrixVersion &&
+        identical(_builtClip, clipping) &&
+        _builtOrigin == origin &&
+        _builtHeight == height &&
+        _builtSize == node.pointSize &&
+        _builtBudget == node.budget &&
+        _sameMatrix(_builtFor, viewProjection)) {
+      return;
+    }
+    _builtVersion = node.version;
+    _builtMatrix = node.matrixVersion;
+    _builtClip = clipping;
+    _builtOrigin = origin;
+    _builtHeight = height;
+    _builtSize = node.pointSize;
+    _builtBudget = node.budget;
+    _builtFor.setFrom(viewProjection);
+
+    final most = node.selectRuns(viewProjection, height, _runs);
+    final need = most * 4 * _floatsPerVertex;
+    if (_vertices.length < need) {
+      _vertices = Float32List(math.max(need, _vertices.length * 2));
+    }
+    if (clipping != null) _clip.write(clipping, origin);
+    final planes = clipping == null ? 0 : _clip.params[0].toInt();
+    final boxMode = clipping == null ? 0.0 : _clip.params[1];
+    final box = Matrix4.fromFloat32List(_clip.box);
+
+    final projection = viewProjection.multiplied(cameraMatrix);
+    final lens = SplatLens.of(projection, forward, height);
+    final model = node.sceneMatrix.storage;
+    final positions = node.positions;
+    final colors = node.colors;
+    final fallback = node.defaultColor;
+    final pixels = node.sizing == PointSizing.pixels;
+    final half = node.pointSize * 0.5;
+    final out = _vertices;
+    final probe = Vector3.zero();
+    var o = 0;
+    var drawn = 0;
+    for (final run in _runs) {
+      final end = run.start + run.count;
+      for (var k = run.start; k < end; k += run.stride) {
+        final i = node.pointAt(k);
+        final lx = positions[i * 3];
+        final ly = positions[i * 3 + 1];
+        final lz = positions[i * 3 + 2];
+        final x = model[0] * lx + model[4] * ly + model[8] * lz + model[12];
+        final y = model[1] * lx + model[5] * ly + model[9] * lz + model[13];
+        final z = model[2] * lx + model[6] * ly + model[10] * lz + model[14];
+        if (planes > 0 || boxMode != 0.0) {
+          if (_clipTest(x, y, z, planes, boxMode, box, probe)) continue;
+        }
+        final double s;
+        if (pixels) {
+          final depth =
+              (x - eye.x) * forward.x +
+              (y - eye.y) * forward.y +
+              (z - eye.z) * forward.z;
+          final w = lens.depthWeight * depth + lens.depthOffset;
+          if (w <= 0.0) continue;
+          s = half * w / lens.focal;
+        } else {
+          s = half;
+        }
+        final double r, g, b;
+        if (colors != null) {
+          r = _linear[colors[i * 4]];
+          g = _linear[colors[i * 4 + 1]];
+          b = _linear[colors[i * 4 + 2]];
+        } else {
+          r = _linear[fallback[0]];
+          g = _linear[fallback[1]];
+          b = _linear[fallback[2]];
+        }
+        final rx = right.x * s, ry = right.y * s, rz = right.z * s;
+        final ux = up.x * s, uy = up.y * s, uz = up.z * s;
+        for (var c = 0; c < 4; c++) {
+          final sx = (c == 1 || c == 2) ? 1.0 : -1.0;
+          final sy = c >= 2 ? 1.0 : -1.0;
+          out[o] = x + rx * sx + ux * sy;
+          out[o + 1] = y + ry * sx + uy * sy;
+          out[o + 2] = z + rz * sx + uz * sy;
+          out[o + 3] = r;
+          out[o + 4] = g;
+          out[o + 5] = b;
+          out[o + 6] = 1.0;
+          out[o + 7] = 0.0;
+          out[o + 8] = 0.0;
+          o += _floatsPerVertex;
+        }
+        drawn++;
+      }
+    }
+    _points = drawn;
+  }
+
+  bool _clipTest(
+    double x,
+    double y,
+    double z,
+    int planes,
+    double boxMode,
+    Matrix4 box,
+    Vector3 probe,
+  ) {
+    final p = _clip.planes;
+    for (var i = 0; i < planes; i++) {
+      if (p[i * 4] * x + p[i * 4 + 1] * y + p[i * 4 + 2] * z + p[i * 4 + 3] <
+          0.0) {
+        return true;
+      }
+    }
+    if (boxMode == 0.0) return false;
+    probe.setValues(x, y, z);
+    box.transform3(probe);
+    final inside =
+        probe.x.abs() <= 1.0 && probe.y.abs() <= 1.0 && probe.z.abs() <= 1.0;
+    return inside != (boxMode > 0.0);
+  }
+
+  static bool _sameMatrix(Matrix4 a, Matrix4 b) {
+    final x = a.storage, y = b.storage;
+    for (var i = 0; i < 16; i++) {
+      if (x[i] != y[i]) return false;
+    }
+    return true;
+  }
+
+  /// sRGB bytes to linear light, once.
+  static final Float32List _linear = Float32List.fromList(<double>[
+    for (var i = 0; i < 256; i++) srgbToLinear(i / 255.0),
+  ]);
+}
+
+/// The index pattern of quads — 0 1 2, 0 2 3, then the same four on — in a
+/// buffer that only grows, sixteen-bit while the vertices fit.
+final class _QuadIndices {
+  static IndexType typeFor(int vertices) =>
+      vertices <= 0xFFFF ? IndexType.int16 : IndexType.int32;
+
+  GeometryBuffer? _short;
+  int _shortQuads = 0;
+  GeometryBuffer? _wide;
+  int _wideQuads = 0;
+
+  GeometryBuffer view(GraphicsDevice device, int quads) {
+    final wide = quads * 4 > 0xFFFF;
+    final have = wide ? _wideQuads : _shortQuads;
+    if (quads > have) {
+      var capacity = math.max(have * 2, 1024);
+      while (capacity < quads) {
+        capacity *= 2;
+      }
+      if (!wide) capacity = math.min(capacity, 0xFFFF ~/ 4);
+      final TypedData data = wide
+          ? Uint32List(capacity * 6)
+          : Uint16List(capacity * 6);
+      final list = data as List<int>;
+      for (var q = 0; q < capacity; q++) {
+        final v = q * 4;
+        list
+          ..[q * 6] = v
+          ..[q * 6 + 1] = v + 1
+          ..[q * 6 + 2] = v + 2
+          ..[q * 6 + 3] = v
+          ..[q * 6 + 4] = v + 2
+          ..[q * 6 + 5] = v + 3;
+      }
+      final buffer = device.uploadGeometry(
+        data.buffer.asByteData(),
+        GeometryUsage.indices,
+      );
+      if (wide) {
+        _wide = buffer;
+        _wideQuads = capacity;
+      } else {
+        _short = buffer;
+        _shortQuads = capacity;
+      }
+    }
+    final buffer = wide ? _wide! : _short!;
+    return buffer.slice(length: quads * 6 * (wide ? 4 : 2));
+  }
+}

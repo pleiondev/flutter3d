@@ -12,6 +12,9 @@
   `SubsurfaceShader`, `ClothShader` and `HairShader`, through
   `accumulateLightsBothSides`, the loop that answers a light from either
   side of the surface.
+- **The software device draws a section cut.** The lit stages, the
+  depth pre-draw and the id stage read `ClipInfo` and discard what
+  `RenderSettings.clipping` cuts away.
 - **The software device draws what the shaders gained.** Each lamp's
   shadow row (its share of a tile, bias, normal offset and radius), an
   area light's shadow and a colour slot's linear flags read as the GPU

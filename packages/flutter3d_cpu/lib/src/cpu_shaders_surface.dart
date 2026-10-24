@@ -14,6 +14,7 @@ import 'dart:typed_data';
 import 'package:vector_math/vector_math.dart';
 
 import 'cpu_shader.dart';
+import 'cpu_shaders_clip.dart';
 import 'cpu_shaders_color.dart';
 import 'cpu_shaders_irradiance.dart';
 import 'cpu_shaders_layout.dart';
@@ -331,6 +332,9 @@ Surface? readSurface(
   FragmentContext c, {
   bool transformed = false,
 }) {
+  // The section cut first, before a texel is fetched: what it takes away is
+  // gone from the colour, the surface buffer and the lights alike.
+  if (clippedAway(v, bindings)) return null;
   final MappedUv(u: mapU, v: mapV, footprint: uv) = mapUv(
     kMapBaseColor,
     v,

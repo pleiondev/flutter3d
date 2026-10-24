@@ -9,6 +9,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import '../scene/occlusion/occlusion_test.dart';
 import '../scene/scene_node.dart';
 import 'auto_exposure.dart';
+import 'clipping.dart';
 import 'debug_draw.dart';
 import 'debug_view.dart';
 import 'frame_graph.dart' show PassSkip;
@@ -23,6 +24,7 @@ import 'telemetry.dart';
 // Re-exported so that `render_settings.dart` stays the one import an
 // application needs: what moved out is still part of the same vocabulary.
 export 'auto_exposure.dart';
+export 'clipping.dart';
 export 'debug_view.dart';
 export 'frame_result.dart';
 export 'render_step.dart';
@@ -2177,6 +2179,7 @@ final class RenderSettings {
     this.physicalCamera = true,
     this.extensions = const SettingsExtensions(),
     this.telemetry = TelemetryLevel.timings,
+    this.clipping = const ClippingSettings(),
   }) : assert(anisotropy >= 1, 'anisotropy is a count of taps, one or more'),
        assert(lightFadeBand >= 0.0, 'a fade band is a width, not a direction');
 
@@ -2681,6 +2684,11 @@ final class RenderSettings {
   /// [TelemetryLevel] for what each costs.
   final TelemetryLevel telemetry;
 
+  /// The section cuts: planes and a box that take away part of every node
+  /// whose `MeshNode.clippable` is true. None by default, which binds
+  /// nothing and draws every frame as it was; see [ClippingSettings].
+  final ClippingSettings clipping;
+
   /// The value of [slot]: its field for a built-in slot, what
   /// [withExtension] wrote for any other, and [SettingsSlot.defaults] when
   /// nothing was.
@@ -2885,6 +2893,7 @@ final class RenderSettings {
     bool? physicalCamera,
     SettingsExtensions? extensions,
     TelemetryLevel? telemetry,
+    ClippingSettings? clipping,
     bool clearCamera = false,
   }) => RenderSettings(
     specular: specular ?? this.specular,
@@ -2945,6 +2954,7 @@ final class RenderSettings {
     physicalCamera: physicalCamera ?? this.physicalCamera,
     extensions: extensions ?? this.extensions,
     telemetry: telemetry ?? this.telemetry,
+    clipping: clipping ?? this.clipping,
   );
 
   /// These settings with the effects a stereo pair cannot have taken out.
@@ -3252,6 +3262,7 @@ final class RenderSettings {
           other.physicalCamera == physicalCamera &&
           other.extensions == extensions &&
           other.telemetry == telemetry &&
+          other.clipping == clipping &&
           other.showShadowMap == showShadowMap &&
           other.showStaticShadowMap == showStaticShadowMap &&
           other.showVelocity == showVelocity &&
@@ -3312,6 +3323,7 @@ final class RenderSettings {
     physicalCamera,
     extensions,
     telemetry,
+    clipping,
     showShadowMap,
     showStaticShadowMap,
     showVelocity,

@@ -82,6 +82,7 @@ import 'cpu_shaders_vertex_probe.dart';
 import 'cpu_shaders_volumetric_fog.dart';
 
 export 'cpu_shaders_bloom.dart';
+export 'cpu_shaders_clip.dart';
 export 'cpu_shaders_color.dart';
 export 'cpu_shaders_contact_shadow.dart';
 export 'cpu_shaders_debug.dart';
