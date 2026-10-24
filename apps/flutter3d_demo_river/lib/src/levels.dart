@@ -79,10 +79,10 @@ final class Mix {
 
 /// One level: a name, a line of briefing, how many bridges long it is, and
 /// the task that unshields its last one.
-final class Level {
+final class Mission {
   /// A level called [name], briefed with [briefing], [bridges] long and
   /// populated by [mix], its last bridge shielded until [task] is done.
-  const Level({
+  const Mission({
     required this.name,
     required this.briefing,
     required this.bridges,
@@ -112,8 +112,8 @@ final class Level {
 
 /// The levels in order. After the last, the river goes on as the last one
 /// for ever.
-const List<Level> campaign = <Level>[
-  Level(
+const List<Mission> campaign = <Mission>[
+  Mission(
     name: 'Shakedown',
     briefing: 'Bring down both bridges.',
     bridges: 2,
@@ -128,14 +128,14 @@ const List<Level> campaign = <Level>[
       spacing: (11.0, 16.0),
     ),
   ),
-  Level(
+  Mission(
     name: 'Supply Line',
     briefing: 'Sink six tankers before the last bridge.',
     bridges: 3,
     task: <TargetKind, int>{TargetKind.tanker: 6},
     mix: Mix(tanker: 0.55, helicopter: 0.15, depot: 0.25, moving: 0.7),
   ),
-  Level(
+  Mission(
     name: 'Rotor Alley',
     briefing: 'Down five helicopters. Some of them shoot back.',
     bridges: 3,
@@ -150,7 +150,7 @@ const List<Level> campaign = <Level>[
       gunners: 0.4,
     ),
   ),
-  Level(
+  Mission(
     name: 'Jet Stream',
     briefing: 'Shoot down three jets as they cross.',
     bridges: 3,
@@ -168,7 +168,7 @@ const List<Level> campaign = <Level>[
       spacing: (8.0, 12.0),
     ),
   ),
-  Level(
+  Mission(
     name: 'Long Haul',
     briefing: 'Sink eight tankers and down four helicopters. Fuel is scarce.',
     bridges: 4,
@@ -186,7 +186,7 @@ const List<Level> campaign = <Level>[
       spacing: (8.0, 12.0),
     ),
   ),
-  Level(
+  Mission(
     name: 'Open River',
     briefing: 'No more orders. See how far the fuel goes.',
     bridges: 1 << 20,
@@ -215,7 +215,7 @@ final class Stage {
   final int index;
 
   /// The level placed here.
-  final Level level;
+  final Mission level;
 
   /// Its first section, and its last: the one whose bridge ends it.
   final int first;

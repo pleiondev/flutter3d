@@ -100,7 +100,7 @@ extension RiverGameStaging on RiverGame {
   /// if every level before it had been flown: for looking at a later level
   /// without playing up to it.
   void startOnLevel(int index) {
-    run = RunState()..checkpoint = firstSectionOf(index);
+    run = RiverRun()..checkpoint = firstSectionOf(index);
     if (built) _restart();
   }
 

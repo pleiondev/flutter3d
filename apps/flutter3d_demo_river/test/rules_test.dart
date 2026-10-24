@@ -14,41 +14,41 @@ void main() {
   });
 
   test('every ten thousand points puts another jet in reserve', () {
-    final run = RunState()..award(9990);
-    expect(run.reserve, RunState.startingReserve);
+    final run = RiverRun()..award(9990);
+    expect(run.reserve, RiverRun.startingReserve);
     run.award(30);
-    expect(run.reserve, RunState.startingReserve + 1);
+    expect(run.reserve, RiverRun.startingReserve + 1);
     // One award that crosses two thresholds pays for both.
     run.award(20000);
-    expect(run.reserve, RunState.startingReserve + 3);
+    expect(run.reserve, RiverRun.startingReserve + 3);
   });
 
   test('a full tank lasts its time, and a depot fills it', () {
-    final run = RunState();
-    for (var i = 0; i < 60 * (RunState.tankSeconds ~/ 2); i++) {
+    final run = RiverRun();
+    for (var i = 0; i < 60 * (RiverRun.tankSeconds ~/ 2); i++) {
       run.burn(1 / 60);
     }
     expect(run.fuel, closeTo(0.5, 0.01));
     expect(run.outOfFuel, isFalse);
 
-    run.refuel(RunState.refillSeconds);
+    run.refuel(RiverRun.refillSeconds);
     expect(run.fuel, 1.0);
 
-    run.burn(RunState.tankSeconds + 1.0);
+    run.burn(RiverRun.tankSeconds + 1.0);
     expect(run.fuel, 0.0);
     expect(run.outOfFuel, isTrue);
   });
 
   test('the checkpoint only ever moves up the river', () {
-    final run = RunState()..bridgeDown(2);
+    final run = RiverRun()..bridgeDown(2);
     expect(run.checkpoint, 3);
     run.bridgeDown(0);
     expect(run.checkpoint, 3);
   });
 
   test('a lost jet is replaced from reserve until there is none', () {
-    final run = RunState()..fuel = 0.2;
-    for (var i = 0; i < RunState.startingReserve; i++) {
+    final run = RiverRun()..fuel = 0.2;
+    for (var i = 0; i < RiverRun.startingReserve; i++) {
       expect(run.nextJet(), isTrue);
       expect(run.fuel, 1.0);
     }

@@ -98,7 +98,7 @@ void main() {
       ..release(GameAction.moveLeft);
     await _run(game, (RiverGame.crashPause * 60).ceil() + 2);
     expect(game.phase, Phase.ready);
-    expect(game.run.reserve, RunState.startingReserve - 1);
+    expect(game.run.reserve, RiverRun.startingReserve - 1);
     expect(
       game.course.rowAt(game.distance).isWater(game.jet.position.x),
       isTrue,
@@ -410,7 +410,7 @@ void main() {
         ..press(RiverGame.fire);
       await _run(game, 1);
       expect(game.phase, Phase.ready);
-      expect(game.run.reserve, RunState.startingReserve);
+      expect(game.run.reserve, RiverRun.startingReserve);
       expect(game.run.score, 0);
     },
   );

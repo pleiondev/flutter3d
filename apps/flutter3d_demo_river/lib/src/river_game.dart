@@ -31,7 +31,6 @@ import 'package:flutter/painting.dart'
     show EdgeInsets, FontWeight, Shadow, TextStyle;
 import 'package:flutter/services.dart' show KeyEvent, LogicalKeyboardKey;
 import 'package:flutter/widgets.dart' show KeyEventResult;
-// The river's own `Level` (levels.dart) is a course, not a level document.
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d/flutter3d.dart' as engine show RenderMaterial;
 import 'package:flutter3d_audio/flutter3d_audio.dart';
@@ -260,7 +259,7 @@ final class RiverGame extends FlameGame
   final Course course;
 
   /// The run's score, jets, fuel and checkpoint; a fresh one each new game.
-  RunState run = RunState();
+  RiverRun run = RiverRun();
 
   /// Where the run is: waiting, flying, down or over.
   Phase phase = Phase.ready;
@@ -535,7 +534,7 @@ final class RiverGame extends FlameGame
   }
 
   /// What the task still wants, as the panel and the shield say it.
-  String stillWanted(Level level) => <String>[
+  String stillWanted(Mission level) => <String>[
     for (final kind in level.task.keys)
       if (run.stillWanted(level, kind) > 0)
         '${run.stillWanted(level, kind)} ${_plural(kind)}',
@@ -789,7 +788,7 @@ final class RiverGame extends FlameGame
     Sounds.lowFuel,
     isPlaying: false,
   );
-  int _reserveHeard = RunState.startingReserve;
+  int _reserveHeard = RiverRun.startingReserve;
 
   /// Called once, the first time the jet takes off.
   ///
@@ -903,7 +902,7 @@ final class RiverGame extends FlameGame
         }
       case Phase.over:
         if (input.pressed(fire)) {
-          run = RunState();
+          run = RiverRun();
           _restart();
         }
     }
