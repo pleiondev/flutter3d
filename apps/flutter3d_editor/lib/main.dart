@@ -36,7 +36,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart' show XTypeGroup;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart'
     show PointerScrollEvent, PointerSignalEvent;
 import 'package:flutter/material.dart';
@@ -1463,18 +1463,34 @@ class _EditorScreenState extends State<EditorScreen>
   ///
   /// **The editor installs the project's plugins**: the `.f3dplugin`
   /// documents under its `assets/plugins`, whose `editor:` sections hint
-  /// its inspectors and whose entity kinds fill its palette.
-  Future<void> _installProjectPlugins(String? root) async {
-    if (root == null || root == _pluginsRoot) return;
+  /// its inspectors and whose entity kinds fill its palette, and their Wasm
+  /// modules. **No build**: the released editor reads them as files, and
+  /// [again] reads them afresh for the same project, so a plugin being
+  /// written is installed again without a restart. A Dart plugin the
+  /// project installs is said in the console with the commands that build
+  /// an editor with it.
+  Future<void> _installProjectPlugins(
+    String? root, {
+    bool again = false,
+  }) async {
+    if (root == null || (root == _pluginsRoot && !again)) return;
     final installed = await EditorPlugins.forProject(
       root,
       listFiles: editorDisk.filesUnder,
       readBytes: editorDisk.readBytes,
       plugins: widget.plugins,
+      platform: kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase(),
     );
     if (!mounted) return;
-    _plugins = installed;
-    _documentEvents.plugins = installed;
+    if (again) {
+      // The same document stays open: the old set hears it close, the
+      // new one hears it open, and the screen shows what the new one brought.
+      setState(() => _plugins = installed);
+      _documentEvents.reinstall(installed);
+    } else {
+      _plugins = installed;
+      _documentEvents.plugins = installed;
+    }
     _pluginsRoot = root;
     _mainPanel = null;
     _sayPlugins();
@@ -1594,6 +1610,13 @@ class _EditorScreenState extends State<EditorScreen>
         title: 'Open a level',
         shortcut: '⌘O',
         run: () => unawaited(_chooseAndOpen()),
+      ),
+      PaletteCommand(
+        id: 'reloadPlugins',
+        title: 'Reload the project\'s plugins',
+        enabled: state.assetRoot != null,
+        run: () =>
+            unawaited(_installProjectPlugins(state.assetRoot, again: true)),
       ),
       PaletteCommand(
         id: 'undo',
