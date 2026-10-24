@@ -580,9 +580,9 @@ class _Flutter3dViewState extends State<Flutter3dView>
   /// What the view says it did, under this source in the engine's log.
   static const String _source = 'flutter3d_app.view';
 
-  /// The devices live views show; on the web, where a device is one canvas,
-  /// a second live view on one is refused with a
-  /// `DeviceUnavailableException` saying so.
+  /// The devices live views show, and the refusal of a second live view
+  /// on one where a device shows in one widget only — nowhere since the web
+  /// presenters own a canvas a placement.
   static final ShownDevices _showing = ShownDevices(
     oneWidgetPerDevice: presentsInOneWidget,
   );
