@@ -189,6 +189,9 @@ and sheen, and `delegateFor` adds a language. `RenderView` is `CameraView`,
   widget of the engine's names its creation callback `onCreated`, as
   `Flutter3dView` does; it is still handed the scene's controller. `dart
   fix` renames the argument.
+
+## 1.0.0-rc.1
+
 - **The facade exports the stock implementations of what it exports**:
   the particle emitters and affectors with their curves and gradients,
   `ManualTime`, `LogTime`, `IsolateSimulation`, `ContactEvent` and the

@@ -1,5 +1,10 @@
 ## 1.0.0-rc.2
 
+**Nothing in this package changed since 1.0.0-rc.1.** This version
+goes up with the rest of the engine.
+
+## 1.0.0-rc.1
+
 - **The crypt is furnished the same on the web.** `CryptWorld.seedOf`
   multiplies in 16-bit halves, so a JavaScript build no longer rounds the
   hash and seeds other crates and barrels than the VM.

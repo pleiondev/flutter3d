@@ -38,6 +38,9 @@ results that were records are final classes, and `PlacedMesh.turn` is
   to. The fields keep their names, with `==` and `hashCode` (a
   `DisplacementMap`'s `heights` and a `UvSpan`'s `weights` compare by
   identity, as the buffers they are); a record literal names the class.
+
+## 1.0.0-rc.1
+
 - **Breaking: `MeshBrush` is a `final class`**, so it can gain a setting
   in a minor.
 - **Breaking: `MeshHit` and `SimplifiedMesh` are classes** with the same

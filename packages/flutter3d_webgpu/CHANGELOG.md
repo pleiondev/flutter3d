@@ -115,6 +115,9 @@ refusals reach `errors`. GPU timings are a stream and a backend is a `BackendId`
   `pipelineRefusals`, naming the limit, and its draws are skipped. The
   refusal was kept with the pipeline, so a pair made and given back every
   second was refused, and thrown from `beginFrame`, every second.
+
+## 1.0.0-rc.1
+
 - **An axis clamped to the border is refused by `samplerBorderColor`**;
   a border colour no axis uses is not refused.
 - **`texture1D` and `depthBiasClamp` are listed**, and a depth bias is

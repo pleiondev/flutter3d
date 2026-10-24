@@ -49,13 +49,16 @@ and `RenderView` is `CameraView`, which `migrate` and `dart fix` rewrite.
   of a render tree, so a file importing both had to hide one.
   `RenderViewSettings` is `CameraViewSettings` and `FrameView.ofRenderView`
   is `FrameView.ofCameraView`; `dart fix` renames them.
-- **Breaking: `QualityMeasurement` is a class** with the same `setting`,
-  `cost` and `flip`, so a row can later carry more measures.
 - **Breaking: a quality scene builds a `QualityShot`.** `QualityScene`
   returns a `QualityShot(scene:, view:, settings:)` (new), where it
   returned a record, and `qualityTablesSource` takes a
   `Map<DeviceClass, DeviceQualityRows>` (new) of `rows` and `measured`.
   The fields read as before; a record could not have grown.
+
+## 1.0.0-rc.1
+
+- **Breaking: `QualityMeasurement` is a class** with the same `setting`,
+  `cost` and `flip`, so a row can later carry more measures.
 - **Breaking: `FrameSubject` and `RenderedFrame` are classes.** A replay
   subject and a frame builder return `FrameSubject(scene:, camera:)`;
   `RenderedFrame` keeps `pixels`, `width`, `height` and `drawCalls`. Read

@@ -89,6 +89,9 @@
   sends only as far as this frame or the last drew it rather than all of
   its capacity, and a bubble cloud's size settles without building a
   matrix per try. What is drawn is the same, vertex for vertex.
+
+## 1.0.0-rc.1
+
 - **Breaking: the effects' colours are `LinearColor`s.** `Elements.sun`'s
   and `LiquidLook.sun`'s `light`, `SeabedLook.sun`'s, `sky`'s `zenith` and
   `horizon`, `LiquidLook.glow` and `Liquid.glow`. The generated
@@ -397,4 +400,3 @@
   the core's leaning axis, lit smoke at the plume's speed, embers,
   firelight, and the watched bodies charring as they burn. Plain Dart, with
   the material shipped compiled as `LiquidLook.asset`.
-

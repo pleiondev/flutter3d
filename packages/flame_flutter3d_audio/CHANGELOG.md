@@ -9,6 +9,9 @@ is `close`, the word every handle that holds no GPU memory ends with now.
   `Future<void> close()`: a `Future` from `dispose` was left unawaited by
   every caller that wrote it in a widget's own `dispose`. `dart fix` renames
   the calls and the overrides.
+
+## 1.0.0-rc.1
+
 - **Breaking: `AudioSceneComponent` and `SoundEmitterComponent` are
   `base class`es.** A subclass says `base`, `final` or `sealed`, which
   `migrate` writes, and a member they gain in a minor breaks nobody.

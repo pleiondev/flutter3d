@@ -15,6 +15,9 @@ each change, `gravity: 9.81` included.
 - **Breaking: `PendulumSimulation.lengthMeters` is `length`**, in metres as
   every length is; `dart fix` renames the argument, the getter and the
   setter.
+
+## 1.0.0-rc.1
+
 - **Breaking: `lti.dart` is a package of its own,
   `flutter3d_education_lti`.** The LTI 1.3 launch, the AGS and xAPI
   clients and `CheckReporter` keep their names there, and this package

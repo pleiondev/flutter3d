@@ -131,6 +131,9 @@ report, and `PluginBudget.stepLimit` is a `Duration`. `dart fix` and
   two to the same pixels.
 - **The blend constant's alpha pair** reaches the blend where it is listed
   and is refused by its own feature where it is not.
+
+## 1.0.0-rc.1
+
 - **The honesty check asks two more questions**: cubes are probed (a
   device without `cubeTextures` refuses `createCubeTextureFromPixels` by
   name since 1.0), and a `preferredSampleCount` above one without

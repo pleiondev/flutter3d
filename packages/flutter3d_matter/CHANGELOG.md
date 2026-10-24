@@ -18,6 +18,9 @@ before. Nothing that went up on 2026-10-14 broke.
   about 10°, and the catalogue gains water on PTFE (about 110°) and on a
   phenolic bench top (`f3d.bakelite`, about 75°, holding over 25°), each
   with its source and marked an estimate where it is one.
+
+## 1.0.0-rc.1
+
 - **A state that saves is one that loads.** `MatterState.withQuantity`
   and `MatterState.at(also:)` refuse an id that is not
   `<namespace>.<name>` with the `MaterialFormatException` `fromJson` gives
@@ -172,4 +175,3 @@ before. Nothing that went up on 2026-10-14 broke.
   is stepped is the loop's (`WorldTiming`, `EngineLoop.stepSeconds` in
   `flutter3d_sim`). `standardStepRate` moved to `flutter3d_sim` with it. A
   document that still carries a `stepRate` key reads, the key passed over.
-

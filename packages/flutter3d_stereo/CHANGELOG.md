@@ -31,6 +31,9 @@ renames.
   render tree, so a file importing both had to hide one.
   `RenderViewSettings` is `CameraViewSettings` and `FrameView.ofRenderView`
   is `FrameView.ofCameraView`; `dart fix` renames them.
+
+## 1.0.0-rc.1
+
 - **Breaking: `HeadPose` is `flutter3d_foundation`'s `RigidPose`.** Its
   turn is `orientation` where it said `rotation`, and
   `RigidPose.identity()` is `HeadPose.still()`.

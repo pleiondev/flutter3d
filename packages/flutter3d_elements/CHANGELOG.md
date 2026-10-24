@@ -46,6 +46,9 @@
   `CollisionFilter` (new) with the same `layer` and `mask`, where it was a
   record, which can never gain a field: write `CollisionFilter(layer: …,
   mask: …)` where `(layer: …, mask: …)` was.
+
+## 1.0.0-rc.1
+
 - **`radiantFluxOn` stands a flame by `FireExposure.standingMiddleOf`**,
   the core package's one rule for a flame under a ceiling, which the
   platformer's runner now burns by too.
@@ -134,4 +137,3 @@
 - **`SmokePlume`**: the plume's virtual origin, width, centreline speed and
   optical depth, which `seenThroughSmoke` reads and `FireView.plumeDepth`
   draws with. The numbers are the ones `FireView` had.
-

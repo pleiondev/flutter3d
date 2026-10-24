@@ -26,6 +26,9 @@ one. `dart fix` renames every use.
 - **Breaking: a time in a `double` says seconds in its name.**
   `ImpulseShake.time` is `ImpulseShake.timeSeconds`; the value and its unit
   are what they were. `dart fix` carries each rename out.
+
+## 1.0.0-rc.1
+
 - **A cutscene's picture is read here.** `SequenceView` (new) is made once
   for a `Sequence` and turns its keys into what a frame shows: `cameraOf`
   puts the eye and the point it looks at, in metres, on curves through the
@@ -96,4 +99,3 @@ one. `dart fix` renames every use.
   into private fields, not private parameters (`this._pitch`), which put a
   private name in the API and needed the newest language version to call.
   Callers pass them as before.
-

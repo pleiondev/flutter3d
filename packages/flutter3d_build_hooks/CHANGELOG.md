@@ -22,6 +22,9 @@ code. Nothing that went up on 2026-10-14 broke.
   stage `<namespace>__Hair` (`materialStageIn`), every stage and the source
   the bundle carries renamed to match, so the plugin's lighting model finds
   it; a name in another plugin's namespace is refused.
+
+## 1.0.0-rc.1
+
 - **A material over the binding budget does not build, on any backend.**
   Each stage is counted from its GLSL before the sections are written, where
   only the WebGPU section counted, and only with glslang and naga installed.
@@ -53,4 +56,3 @@ code. Nothing that went up on 2026-10-14 broke.
   materials in its build hook, as `flutter3d_effects` does, depends on this
   and no longer resolves `flutter3d_build`'s converters, MCP servers and
   `dart_mcp` into every game that depends on it.
-

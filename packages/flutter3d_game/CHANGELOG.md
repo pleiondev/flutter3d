@@ -159,6 +159,9 @@ demo's answer is by hand, with a TODO.
   `ComputeExecutor`, `ComputeExecutors` and `ComputePlacement` are the
   hardware layer's and the backends' own, as in `flutter3d`; `ComputeSite`
   is re-exported in their place.
+
+## 1.0.0-rc.1
+
 - **The plugin and matter exceptions, `Materials` and `ExternalIdSpace`**
   are re-exported from `flutter3d`.
 - **The facade exports what fills the bases it exports.** The variants

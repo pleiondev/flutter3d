@@ -100,6 +100,9 @@
   tool/wasm_vocabulary.dart` writes it, a test keeps it current, and a
   structure rule holds it to the base recorded at the tag, so an import
   added under an ABI a 1.0 host already runs is caught.
+
+## 1.0.0-rc.1
+
 - **A Wasm system orders itself against another of its plugin's by the
   name the document gives it.** `wasm[].after` and `wasm[].before` naming a
   system of the same document are filed under `<id>.`, as its phases are;
@@ -345,4 +348,3 @@
 - **Interpreted Dart is an interface.** `ScriptRuntime` is what a script
   runtime implements, held to a Wasm module's rules. None ships: `dart_eval`
   was evaluated and not adopted, for the reasons in `tasks/0.9-plugins.md`.
-

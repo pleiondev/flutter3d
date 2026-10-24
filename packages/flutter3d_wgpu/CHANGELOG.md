@@ -61,6 +61,9 @@ that went up on 2026-10-14 broke.
 - **What it cannot draw is refused in the HAL's words**: a render pass,
   pipeline or geometry is a `DeviceResourceException`, where it was an
   `UnsupportedError`. Its registration takes the HAL's `DeviceRequest`.
+
+## 1.0.0-rc.1
+
 - **Breaking: `wgpu_native_hook.dart` is no library of this package.** The
   fetch of the pinned wgpu-native is the build hook's own file,
   `hook/wgpu_native.dart`; nothing an application imports changes.
@@ -85,4 +88,3 @@ that went up on 2026-10-14 broke.
   `MTLTexture` behind a sidecar texture on Metal. The sidecar does not report
   `DeviceFeature.sharedTextures`, since it cannot import one back, so a
   `SharedTexture` between it and Impeller copies through host memory.
-

@@ -33,6 +33,9 @@ set once. `dart fix` renames every use.
   `FirstPersonCamera.virtualCamera` is a getter over a private field: the
   setter they had worked once and threw the second time, and every read
   compiles as it did.
+
+## 1.0.0-rc.1
+
 - **Breaking: the shooter's hooks take the engine's contexts.**
   `ChaseBrain.onHurt` and `onNoise`, `Player.applyDamage`, the plugin's
   `stepSimulation`, `publishEvents` and `restoreSimulation` take the one

@@ -716,6 +716,9 @@ default and the placement hooks are by hand, each with a TODO.
   `FrameResourceIds.computedVertices` (new) while one is in the frame, so
   each runs before the draws; a step taken out lets go of its buffers once
   no frame in flight uses them.
+
+## 1.0.0-rc.1
+
 - **A plan asks a step's switch what a frame would ask it.**
   `Renderer.planFrame` hands `RenderStepContext.views` the views it plans,
   at the size of the last frame drawn, so a step on only for a stereo pair

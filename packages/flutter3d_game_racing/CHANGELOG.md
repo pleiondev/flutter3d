@@ -58,6 +58,9 @@ and a preset written in code is converted by hand, with a TODO. `rpm` is
 - **Breaking: no public `late final` setter.** `ChaseCamera.virtualCamera`
   is a getter over a private field: the setter they had worked once and
   threw the second time, and every read compiles as it did.
+
+## 1.0.0-rc.1
+
 - **Breaking: the racing genre's hooks take the engine's contexts.** The
   plugin's `stepSimulation`, `publishEvents` and `restoreSimulation` take
   a `GenreStepContext`, `GenrePublishContext` and `GenreRestoreContext`,

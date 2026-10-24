@@ -73,6 +73,9 @@ rewrite the rest.
   record typedefs a minor could never add a field to. The fields keep their
   names and compare by value with `==`; `(kind: …, index: …)` is
   `Picked(kind: …, index: …)`, and a record no longer equals one.
+
+## 1.0.0-rc.1
+
 - **Breaking: the editor's tints are `LinearColor`s.** `Handle.tint`,
   `Placeable.tint`, `PaletteEntry.tint`, `Look.tint`, `Part.color`,
   `tintFor`, `Looks.tintFor` and `atLeast`.

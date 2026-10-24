@@ -199,6 +199,9 @@ hand; `dart fix` and `migrate` rewrite the rest.
   went from sixty frames a second to one. `ParticleFluid.retired` counts
   what was taken out, and `FluidWorld.volume` still includes it. Additive:
   nothing that worked against 1.0.0-rc.1 changes.
+
+## 1.0.0-rc.1
+
 - **A contact's ids read back.** `CollisionWorld.colliderOf(id)` is
   `idOf` the other way, null once the collider has left, and
   `RigidDynamics.bodyOfId(id)` (a member with a default body, so every

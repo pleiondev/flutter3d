@@ -45,6 +45,8 @@ it runs as it did, and `dart fix` renames the rest.
   the game names its simulation. Turns and the feed run on a `PeerRoom`
   channel, behind the room's hello.
 
+## 1.0.0-rc.1
+
 **The version jumps from 0.1.0 to 1.0.0-rc.1.** This package now stands on
 `flutter3d_net`, which is on the engine's 1.0 line, and pub asks a package
 that depends on a pre-release to be one itself. It also joins the engine's

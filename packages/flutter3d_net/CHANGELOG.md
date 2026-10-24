@@ -72,6 +72,9 @@ rewrite the Dart.
   misread.
 - **`WireHello.engineOnly`**: the hello of a game that names no
   simulation, for a default parameter.
+
+## 1.0.0-rc.1
+
 - **Breaking: a rollback step is handed a `RollbackStep`.**
   `RollbackSession.applyAndStep` and `EngineRollback.applyFrames` take one
   `RollbackStep` (new): the `step`, every slot's `frames`, `statusOf(slot)`
