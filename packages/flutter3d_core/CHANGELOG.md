@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **Point clouds, from a file or a sensor.** `decodePointPly` (ASCII and
+  binary, colour or intensity) and `decodeLas` (1.0 to 1.4, point formats
+  0 to 10) read a `PointCloud` measured from its own origin.
+  `PointCloudNode` stands at that origin, keeps a `PointOctree` and draws
+  under a `budget`, each visible cell thinned by an even stride;
+  `PointCloudNode.live(capacity)` takes `write(positions, {colors,
+  offset})` as frames arrive. `PointCloudContributor` draws the points as
+  squares turned to the eye on every backend, `pointSize` pixels or metres
+  across, and takes away what `RenderSettings.clipping` cuts.
 - **Cards turn to the eye, and text stands in the scene.**
   `BillboardNode` turns a card to each view before its list is built
   (`BillboardMode.screen`, `axial`, `fixed`) and can hold a height in

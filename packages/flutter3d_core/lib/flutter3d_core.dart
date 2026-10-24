@@ -129,6 +129,7 @@ export 'src/engine/render/pass_contributor.dart'
 export 'src/engine/render/photo_capture.dart';
 export 'src/engine/render/physical_sky.dart' show PhysicalSky, PhysicalSkyRay;
 export 'src/engine/render/pipeline_nodes.dart';
+export 'src/engine/render/point_cloud_pass.dart';
 export 'src/engine/render/probe_faces.dart';
 export 'src/engine/render/procedural_texture.dart';
 export 'src/engine/render/quality_table.dart';
@@ -170,6 +171,7 @@ export 'src/engine/scene/occlusion/occlusion_test.dart'
 export 'src/engine/scene/occlusion/software_occlusion.dart';
 export 'src/engine/scene/orbit_controller.dart';
 export 'src/engine/scene/planar_reflector_node.dart';
+export 'src/engine/scene/point_cloud_node.dart';
 export 'src/engine/scene/posed_mesh.dart';
 export 'src/engine/scene/projection.dart';
 export 'src/engine/scene/raycaster.dart';
