@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:isolate';
 import 'dart:typed_data';
 
@@ -8,6 +9,37 @@ import 'package:test/test.dart';
 const _uuid = '0f8b5c2e-7a41-4d3b-9c6e-2a1f8e4d7b90';
 const _hash =
     'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+
+/// A model's bytes, `abc`, and their SHA-256 (FIPS 180-4's first vector).
+final Uint8List _abc = Uint8List.fromList(<int>[0x61, 0x62, 0x63]);
+const _abcHash =
+    'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+
+/// Puts the model `$_uuid@3`, whose bytes are [_abc], on the hub at [hub],
+/// in the layout `HttpHubServer` reads.
+void _serveAbc(MemoryHubTransport transport, Uri hub) {
+  Uint8List json(Map<String, Object?> value) =>
+      Uint8List.fromList(utf8.encode(jsonEncode(value)));
+  transport
+    ..serve(
+      hub.resolve('hello.json'),
+      json(<String, Object?>{'protocol': '1.0', 'server': 'test'}),
+    )
+    ..serve(
+      hub.resolve('models/$_uuid/3.json'),
+      json(<String, Object?>{
+        'protocol': '1.0',
+        'uuid': _uuid,
+        'version': 3,
+        'sha256': _abcHash,
+        'bytes': 3,
+        'format': 'glb',
+        'url': 'abc.glb',
+        'license': 'CC0-1.0',
+      }),
+    )
+    ..serve(hub.resolve('models/$_uuid/abc.glb'), _abc);
+}
 
 /// A source written outside the engine, against 1.0: it owes [key], [read]
 /// and [resolveUri] and nothing else.
@@ -89,20 +121,77 @@ void main() {
       expect(HubAssetSource(reference.withoutChecksum).contentHash, isNull);
     });
 
-    test('reading refuses with offline: this release has no client', () async {
-      await expectLater(
-        HubAssetSource(reference).read(AssetRead.whole),
-        throwsA(
-          isA<HubRefusedException>()
-              .having((e) => e.reason, 'reason', HubRefusal.offline)
-              .having((e) => e.reference, 'reference', reference)
-              .having(
-                (e) => e.message,
-                'message',
-                contains('Vendor the model'),
+    group('reading, through HubClient.shared', () {
+      final hub = Uri.parse('https://models.test/');
+      late MemoryHubTransport transport;
+
+      setUp(() {
+        transport = MemoryHubTransport();
+        HubClient.shared = HubClient(
+          server: HttpHubServer(hub, transport: transport),
+          mirrors: const <HubServer>[],
+          transport: transport,
+          cache: MemoryHubCache(),
+        );
+      });
+
+      test('reads the model the hub serves, telling its progress', () async {
+        _serveAbc(transport, hub);
+        final seen = <AssetProgress>[];
+        final bytes = await HubAssetSource(
+          HubReference.parse('$_uuid@3#sha256=$_abcHash'),
+        ).read(AssetRead(onProgress: seen.add));
+        expect(bytes, _abc);
+        expect(seen.last.received, _abc.length);
+      });
+
+      test('refuses with offline when nothing answers and nothing is '
+          'cached', () async {
+        transport.offline = true;
+        await expectLater(
+          HubAssetSource(reference).read(AssetRead.whole),
+          throwsA(
+            isA<HubRefusedException>()
+                .having((e) => e.reason, 'reason', HubRefusal.offline)
+                .having((e) => e.reference, 'reference', reference),
+          ),
+        );
+      });
+
+      test(
+        'a reference whose checksum the hub contradicts is refused',
+        () async {
+          _serveAbc(transport, hub);
+          await expectLater(
+            HubAssetSource(reference).read(AssetRead.whole),
+            throwsA(
+              isA<HubRefusedException>().having(
+                (e) => e.reason,
+                'reason',
+                HubRefusal.hashMismatch,
               ),
-        ),
+            ),
+          );
+        },
       );
+
+      test('the source\'s cache policy reaches the client', () async {
+        _serveAbc(transport, hub);
+        await expectLater(
+          HubAssetSource(
+            HubReference.parse('$_uuid@3'),
+            cache: HubCachePolicy.offline,
+          ).read(AssetRead.whole),
+          throwsA(
+            isA<HubRefusedException>().having(
+              (e) => e.reason,
+              'reason',
+              HubRefusal.offline,
+            ),
+          ),
+        );
+        expect(transport.requests, isEmpty);
+      });
     });
 
     test(
