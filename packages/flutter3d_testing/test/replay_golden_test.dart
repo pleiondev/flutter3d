@@ -60,6 +60,8 @@ void main() {
       height: 16,
       frame: _emptyScene,
       goldenPath: '${dir.path}/frame.png',
+      // Recorded into a directory of its own, on a CI runner as well.
+      recordMissing: true,
     );
 
     expect(calls, 6, reason: 'six steps asked for, six steps taken');
@@ -104,6 +106,7 @@ void main() {
         height: 16,
         frame: _emptyScene,
         goldenPath: goldenPath,
+        recordMissing: true,
       );
 
       await once(); // records

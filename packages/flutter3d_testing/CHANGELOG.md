@@ -28,11 +28,12 @@ and `RenderView` is `CameraView`, which `migrate` and `dart fix` rewrite.
   both. A run whose core would not load fell back to the reference without
   a word and failed as a divergence at the first checkpoint.
 - **A missing golden fails on CI.** `expectMatchesGolden`, and with it
-  `testReplay` and `expectReplayMatches`, read `CI` from the process's
-  environment, which every runner sets, where they read a compile-time
-  define nobody passed, so a mistyped or gitignored golden was recorded on
-  CI and passed. A suite that passed that way fails now, naming the file;
-  `recordMissing:` still decides it either way.
+  `testReplay`, `expectReplayMatches` and `replayGolden`, read `CI` from
+  the process's environment, which every runner sets, where they read a
+  compile-time define nobody passed, so a mistyped or gitignored golden was
+  recorded on CI and passed. A suite that passed that way fails now, naming
+  the file; `recordMissing:` still decides it either way, and
+  `replayGolden` takes it too.
 - **How long a picture holds is written down.** The software rasteriser's
   picture may change in a minor, under a `**Picture:**` label naming the
   cause, and never in a patch; `channel: 8` is frozen for 1.x.

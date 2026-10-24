@@ -90,6 +90,9 @@ void main() {
     expect(twice.pixels, equals(once.pixels));
   });
 
+  // Every recording below says `recordMissing: true`: the default refuses to
+  // record where `CI` is set, as every runner sets it, and these tests record
+  // into a scratch directory of their own on purpose.
   group('a reference image', () {
     test('is recorded when there is none, rather than failed', () async {
       // A new test has nothing to compare against. Refusing would mean every one
@@ -105,7 +108,7 @@ void main() {
         height: _height,
         build: _wall(Vector4(0.9, 0.1, 0.1, 1.0)),
       );
-      await expectMatchesGolden(frame, path);
+      await expectMatchesGolden(frame, path, recordMissing: true);
 
       expect(
         File(path).existsSync(),
@@ -113,6 +116,36 @@ void main() {
         reason: 'the first run should leave a reference behind',
       );
     });
+
+    test(
+      'is refused, and none written, where recording is not asked for',
+      () async {
+        // What a CI run gets by default: a missing file is the test writing
+        // its own answer, so it fails naming the file and leaves nothing.
+        //
+        // Mutation: record whatever `recordMissing` says — fails here.
+        final dir = _scratch();
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final path = '${dir.path}/wall.png';
+
+        final frame = await renderFrame(
+          width: _width,
+          height: _height,
+          build: _wall(Vector4(0.9, 0.1, 0.1, 1.0)),
+        );
+        await expectLater(
+          expectMatchesGolden(frame, path, recordMissing: false),
+          throwsA(
+            isA<TestFailure>().having(
+              (TestFailure f) => f.message,
+              'message',
+              contains(path),
+            ),
+          ),
+        );
+        expect(File(path).existsSync(), isFalse);
+      },
+    );
 
     test('and then holds the picture to it', () async {
       // Recorded once, compared twice: the same scene passes against its own
@@ -126,7 +159,7 @@ void main() {
         height: _height,
         build: _wall(Vector4(0.9, 0.1, 0.1, 1.0)),
       );
-      await expectMatchesGolden(first, path);
+      await expectMatchesGolden(first, path, recordMissing: true);
 
       final again = await renderFrame(
         width: _width,
@@ -152,7 +185,7 @@ void main() {
         height: _height,
         build: _wall(Vector4(0.9, 0.1, 0.1, 1.0)),
       );
-      await expectMatchesGolden(red, path);
+      await expectMatchesGolden(red, path, recordMissing: true);
 
       final green = await renderFrame(
         width: _width,
@@ -178,7 +211,7 @@ void main() {
         height: _height,
         build: _wall(Vector4(0.9, 0.1, 0.1, 1.0)),
       );
-      await expectMatchesGolden(small, path);
+      await expectMatchesGolden(small, path, recordMissing: true);
 
       final large = await renderFrame(
         width: _width * 2,
@@ -204,7 +237,7 @@ void main() {
         height: _height,
         build: _wall(Vector4(0.9, 0.1, 0.1, 1.0)),
       );
-      await expectMatchesGolden(red, path);
+      await expectMatchesGolden(red, path, recordMissing: true);
 
       final darker = await renderFrame(
         width: _width,

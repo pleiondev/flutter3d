@@ -52,6 +52,10 @@ Future<void> replayGolden({
   double tolerance = 0.0,
   String? reason,
 
+  /// As [expectMatchesGolden]'s: whether a missing golden is recorded or
+  /// fails. Null records it, except where `CI` is set.
+  bool? recordMissing,
+
   /// The simulation [onStep] runs, `EngineLoop.simulationVersion` or a
   /// genre's constant: given, a tape recorded on another is refused with
   /// `ReplayException` before a step is played. Null plays the tape as it
@@ -83,5 +87,6 @@ Future<void> replayGolden({
     goldenPath,
     tolerance: tolerance,
     reason: reason,
+    recordMissing: recordMissing,
   );
 }
