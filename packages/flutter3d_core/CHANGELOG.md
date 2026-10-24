@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **A chosen colour reaches the screen as it was chosen.**
+  `RenderMaterial.displayReferred`, off by default: the surface is drawn
+  after the scene into a layer of its own, tested against the scene's
+  depth, and laid over the finished picture past the exposure, the tone
+  curve and the grade, so a label or a widget keeps its exact sRGB under
+  ACES. A frame that holds one draws one sample a pixel and says why in
+  `FrameResult.antiAliasing.msaaDeclined`.
 - **A marker reaches whoever listens.** `AnimationPlayer.onMarker` and
   `AnimationGraph.onMarker` hand back a `Registration` and tell each
   marker in clip order, once per pass, through a loop's wrap.

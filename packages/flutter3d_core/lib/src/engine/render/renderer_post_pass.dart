@@ -1936,6 +1936,15 @@ extension _PostPasses on Renderer {
         ..setScissor(full);
     }
 
+    // `A3`: the display-referred layer over the finished picture, when the
+    // picture is the scene's — a debug buffer in its place shows no labels.
+    // Read and cleared here, as the fog's flag is.
+    final layer = _displayLayer;
+    _displayLayer = null;
+    if (layer != null && mix.view == CompositeView.scene) {
+      draws += _encodeDisplayOverlay(pass, layer);
+    }
+
     if (!settings.debug.anyEnabled &&
         settings.highlighted.isEmpty &&
         _debugLines.isEmpty) {
