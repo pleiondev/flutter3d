@@ -53,6 +53,13 @@
   `alpha: PhotoAlpha.keep`; the PNG keeps the transparent background.
 - **One device shows in many views on the web.** The second live view on
   a device is no longer refused.
+- **An XR session casts a ray into the room.** `XrSession.hitTest` takes
+  an `XrHitTestRequest` (from the eyes straight ahead by default) and
+  answers `XrHit`s nearest first, each a pose on the surface with its
+  normal along +y and an `anchor` request for the spot. It sits on the
+  base with a body that refuses `XrCapability.hitTest` by name, so a
+  session written against rc.2 compiles and says it cannot look.
+  `FakeXrSession` answers against the floor, or with what a test scripts.
 
 ## 1.0.0-rc.2
 

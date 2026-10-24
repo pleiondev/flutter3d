@@ -510,7 +510,7 @@ void main() {
         ..vibrate(const XrHaptic(hand: XrHand.right));
       expect(buzzing.pulses.single.hand, XrHand.right);
       expect(XrCapability.byName('anchors'), XrCapability.anchors);
-      expect(XrCapability.values, hasLength(14));
+      expect(XrCapability.values, hasLength(15));
     });
   });
 
