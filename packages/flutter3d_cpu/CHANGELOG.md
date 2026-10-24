@@ -4,6 +4,8 @@
   shadow row (its share of a tile, bias, normal offset and radius), an
   area light's shadow and a colour slot's linear flags read as the GPU
   stages read them.
+- **The depth of field reads the iris.** `DepthOfFieldShader.apertureReach`
+  is the shader's polygon, public so a test holds it against its geometry.
 
 ## 1.0.0-rc.2
 

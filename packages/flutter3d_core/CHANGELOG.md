@@ -43,6 +43,11 @@
 - **`capturePhoto(alpha:)`.** An open `PhotoAlpha`, `opaque` by default;
   `keep` hands the frame's coverage on, premultiplied, marked on
   `PhotoRows.alpha`.
+- **A highlight out of focus takes the shape of the iris.**
+  `DepthOfFieldSettings.blades`, `bladeRotation` and `bladeCurvature`
+  draw the polygon of a stopped-down lens; nought blades, the default, is
+  the round aperture to the bit. `DepthOfFieldQuality` (`low`, `medium`,
+  `high`, `ultra`) and `withQuality` set the taps and the largest circle.
 
 ## 1.0.0-rc.2
 

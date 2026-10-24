@@ -940,11 +940,49 @@ final class DepthOfFieldSettings {
     this.samples = 24,
     this.maxRadius = 16.0,
     this.sensorWidth = 0.036,
+    this.blades = 0,
+    this.bladeRotation = 0.0,
+    this.bladeCurvature = 0.0,
   });
 
   /// Off by default: it is a full-screen gather of two dozen taps, and a scene
   /// either wants a lens or wants everything sharp.
   final bool enabled;
+
+  /// How many blades the iris has, three to sixteen, or nought (the default)
+  /// for a round aperture.
+  ///
+  /// **The shape of an out-of-focus highlight is the shape of the iris.** A
+  /// lens stopped down from wide open closes its blades into a polygon, and
+  /// every point of light behind the subject images to that polygon: six
+  /// blades turn the lights of a street into hexagons, which is what a
+  /// product shot against a window is recognised by. The gather reads its
+  /// taps inside the polygon and asks whether the polygon around each tap
+  /// reaches here, so the shape comes out right way round for an odd count
+  /// as well as an even one.
+  ///
+  /// Nought, one and two are the round aperture, and so is anything the
+  /// shader cannot draw as a polygon: the same arithmetic to the bit as
+  /// before blades existed, which is what keeps every recorded frame.
+  final int blades;
+
+  /// How far the iris is turned, in radians. Nought puts a corner of the
+  /// polygon on the picture's positive x axis, to the right of the centre.
+  final double bladeRotation;
+
+  /// How round the blades are, nought to one: nought draws a polygon with
+  /// straight sides, one a circle, and between them the curved blades of a
+  /// modern lens, whose corners soften as they are stopped down less.
+  final double bladeCurvature;
+
+  /// A copy taking [quality]'s taps and largest circle, the rest as it is.
+  ///
+  /// The tier says how much the gather may spend, not what the lens is: the
+  /// circle of confusion is the same at every tier until it reaches the
+  /// tier's bound, and only the grain of the disc and how far it may spread
+  /// change.
+  DepthOfFieldSettings withQuality(DepthOfFieldQuality quality) =>
+      copyWith(samples: quality.samples, maxRadius: quality.maxRadius);
 
   /// What the lens is focused on, in world metres. Things at this distance
   /// image to a point; everything either side of it spreads.
@@ -1040,6 +1078,9 @@ final class DepthOfFieldSettings {
     int? samples,
     double? maxRadius,
     double? sensorWidth,
+    int? blades,
+    double? bladeRotation,
+    double? bladeCurvature,
     bool clearFocalLength = false,
   }) => DepthOfFieldSettings(
     enabled: enabled ?? this.enabled,
@@ -1049,6 +1090,9 @@ final class DepthOfFieldSettings {
     samples: samples ?? this.samples,
     maxRadius: maxRadius ?? this.maxRadius,
     sensorWidth: sensorWidth ?? this.sensorWidth,
+    blades: blades ?? this.blades,
+    bladeRotation: bladeRotation ?? this.bladeRotation,
+    bladeCurvature: bladeCurvature ?? this.bladeCurvature,
   );
 
   @override
@@ -1061,7 +1105,10 @@ final class DepthOfFieldSettings {
           other.aperture == aperture &&
           other.samples == samples &&
           other.maxRadius == maxRadius &&
-          other.sensorWidth == sensorWidth;
+          other.sensorWidth == sensorWidth &&
+          other.blades == blades &&
+          other.bladeRotation == bladeRotation &&
+          other.bladeCurvature == bladeCurvature;
 
   @override
   int get hashCode => Object.hash(
@@ -1072,7 +1119,78 @@ final class DepthOfFieldSettings {
     samples,
     maxRadius,
     sensorWidth,
+    blades,
+    bladeRotation,
+    bladeCurvature,
   );
+}
+
+/// How much a depth-of-field gather may spend: its taps and the largest
+/// circle it draws. [DepthOfFieldSettings.withQuality] takes one.
+///
+/// A final class with const instances, like [AmbientOcclusionMethod], so a
+/// tier a later release adds is a new constant rather than a new case in a
+/// closed set.
+final class DepthOfFieldQuality {
+  /// A tier of [samples] taps reaching at most [maxRadius] texels.
+  const DepthOfFieldQuality({
+    required this.name,
+    required this.samples,
+    required this.maxRadius,
+  });
+
+  /// Twelve taps to eight texels: a phone's background softened, grainy
+  /// where it is wide.
+  static const DepthOfFieldQuality low = DepthOfFieldQuality(
+    name: 'low',
+    samples: 12,
+    maxRadius: 8.0,
+  );
+
+  /// Twenty-four taps to sixteen texels, what [DepthOfFieldSettings] is by
+  /// default.
+  static const DepthOfFieldQuality medium = DepthOfFieldQuality(
+    name: 'medium',
+    samples: 24,
+    maxRadius: 16.0,
+  );
+
+  /// Forty-eight taps to twenty-four texels: a highlight's polygon reads with
+  /// its sides straight.
+  static const DepthOfFieldQuality high = DepthOfFieldQuality(
+    name: 'high',
+    samples: 48,
+    maxRadius: 24.0,
+  );
+
+  /// Every tap the shader has, sixty-four, to thirty-two texels: a still.
+  static const DepthOfFieldQuality ultra = DepthOfFieldQuality(
+    name: 'ultra',
+    samples: 64,
+    maxRadius: 32.0,
+  );
+
+  /// The tier's lower-case name.
+  final String name;
+
+  /// Taps in the gather, as [DepthOfFieldSettings.samples].
+  final int samples;
+
+  /// The largest circle, in texels, as [DepthOfFieldSettings.maxRadius].
+  final double maxRadius;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DepthOfFieldQuality &&
+      other.name == name &&
+      other.samples == samples &&
+      other.maxRadius == maxRadius;
+
+  @override
+  int get hashCode => Object.hash(name, samples, maxRadius);
+
+  @override
+  String toString() => 'DepthOfFieldQuality.$name';
 }
 
 /// `R6`'s motion blur: what moved during the exposure, smeared along the way

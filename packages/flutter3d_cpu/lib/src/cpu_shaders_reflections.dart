@@ -401,6 +401,29 @@ final class DepthOfFieldShader extends CpuFragmentShader {
     return math.min(diameter * 0.5 * texelsPerMeter, math.max(maxRadius, 0.0));
   }
 
+  /// `ApertureReach` from the shader: how far an iris of [blades] turned by
+  /// [rotation] radians and [curvature] round reaches in the direction
+  /// [angle], as a share of the circle that holds it. One for fewer than
+  /// three blades.
+  ///
+  /// Public for [circleOfConfusion]'s reason: a test holds the polygon
+  /// against its geometry rather than against a picture.
+  static double apertureReach(
+    double angle, {
+    required double blades,
+    required double rotation,
+    required double curvature,
+  }) {
+    if (blades < 2.5) return 1.0;
+    final sector = 6.2831853 / blades;
+    // GLSL's `mod`, which is never negative for a positive divisor.
+    final turned = angle - rotation;
+    final local =
+        turned - sector * (turned / sector).floorToDouble() - 0.5 * sector;
+    final polygon = math.cos(0.5 * sector) / math.cos(local);
+    return polygon + (1.0 - polygon) * curvature.clamp(0.0, 1.0);
+  }
+
   @override
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {
     final sceneTexture = b.textures['scene_texture'];
@@ -449,10 +472,28 @@ final class DepthOfFieldShader extends CpuFragmentShader {
     final centreFar = centreDepth <= 0.0 ? 1e9 : centreDepth;
     final turn = 6.2831853 * bayerCell(c.coord.x, c.coord.y);
 
+    final shape = b.vec4('DofInfo', 'shape', Vector4.zero());
+
     for (var i = 1; i <= samples && i <= 64; i++) {
       final t = (i - 0.5) / samples;
-      final r = math.sqrt(t) * gather;
       final angle = i * _golden + turn;
+      // Inside the iris, and the iris around the tap looking back; see the
+      // GLSL.
+      final backReach = apertureReach(
+        angle + 3.14159265,
+        blades: shape.x,
+        rotation: shape.y,
+        curvature: shape.z,
+      );
+      final r =
+          math.sqrt(t) *
+          gather *
+          apertureReach(
+            angle,
+            blades: shape.x,
+            rotation: shape.y,
+            curvature: shape.z,
+          );
       final atU = v[0] + math.cos(angle) * r * params.x;
       final atV = v[1] + math.sin(angle) * r * params.y;
 
@@ -465,7 +506,7 @@ final class DepthOfFieldShader extends CpuFragmentShader {
       final tapReach = tapFar > centreFar
           ? math.min(tapRadius, radius)
           : tapRadius;
-      final reach = (tapReach - r + 0.5).clamp(0.0, 1.0);
+      final reach = (tapReach * backReach - r + 0.5).clamp(0.0, 1.0);
 
       if (tapFar < centreFar && tapRadius > radius) {
         // In front and more blurred: the share of this pixel its disc

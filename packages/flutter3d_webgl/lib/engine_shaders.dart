@@ -93498,6 +93498,10 @@ layout(std140) uniform DofInfo {
   // w: texels per metre across the sensor, which is the frame's width in
   // texels over the sensor's width in metres.
   vec4 params;
+
+  // The iris. x: how many blades, below three for a round aperture. y: how
+  // far it is turned, in radians. z: how round the blades are, nought to one.
+  vec4 shape;
 }
 dof_info;
 
@@ -93530,6 +93534,19 @@ float BayerCell(vec2 at) {
 // The circle of confusion at [depth], as a radius in texels.
 float CircleAt(float depth) {
   return CircleOfConfusion(depth, dof_info.lens, dof_info.params);
+}
+
+// How far the iris reaches in the direction [angle], as a share of the circle
+// that holds it: one everywhere for a round aperture, and down to the cosine
+// of half a sector across the middle of a straight blade. `mod` rather than a
+// remainder so a negative angle lands in the same sector on every backend.
+float ApertureReach(float angle) {
+  float blades = dof_info.shape.x;
+  if (blades < 2.5) return 1.0;
+  float sector = 6.2831853 / blades;
+  float local = mod(angle - dof_info.shape.y, sector) - 0.5 * sector;
+  float polygon = cos(0.5 * sector) / cos(local);
+  return mix(polygon, 1.0, clamp(dof_info.shape.z, 0.0, 1.0));
 }
 
 void main() {
@@ -93586,6 +93603,13 @@ void main() {
     // bunching at the middle, which would leave the rim of a bokeh thin.
     float r = sqrt(t) * gather;
     float angle = float(i) * kGolden + turn;
+    // Inside the iris: the tap moved in to its edge in this direction, and
+    // the reach below asked of the iris around the tap, which looks back at
+    // here the opposite way. Both are one for a round aperture, so its
+    // arithmetic is what it was.
+    float outReach = ApertureReach(angle);
+    float backReach = ApertureReach(angle + 3.14159265);
+    r *= outReach;
     vec2 at = v_uv + vec2(cos(angle), sin(angle)) * r * dof_info.params.xy;
 
     vec4 tap = textureLod(scene_texture, at, 0.0);
@@ -93600,7 +93624,7 @@ void main() {
     // reaches no further than this pixel's own disc either. Half a texel of
     // soft edge, so the reach does not step.
     float tapReach = tapFar > centreFar ? min(tapRadius, radius) : tapRadius;
-    float reach = clamp(tapReach - r + 0.5, 0.0, 1.0);
+    float reach = clamp(tapReach * backReach - r + 0.5, 0.0, 1.0);
 
     if (tapFar < centreFar && tapRadius > radius) {
       // In front and more blurred: a disc spread over this pixel. Each

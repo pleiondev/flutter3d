@@ -956,6 +956,14 @@ extension _PostPasses on Renderer {
     // spend less on the same photograph, not to take a different one.
     _dofParams[3] = rect.width / math.max(lens.sensorWidth, 1e-4);
 
+    // The iris. Below three blades is the round aperture, which the shader
+    // reads as nought; above sixteen a polygon is a circle to the pixel.
+    final blades = settings.blades;
+    _dofInfo.shape
+      ..[0] = blades < 3 ? 0.0 : math.min(blades, 16).toDouble()
+      ..[1] = settings.bladeRotation
+      ..[2] = settings.bladeCurvature.clamp(0.0, 1.0);
+
     final tiles = _encodeCircleTiles(
       surface: surface,
       width: scene.width,

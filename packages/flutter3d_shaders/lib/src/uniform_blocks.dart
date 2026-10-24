@@ -1462,6 +1462,12 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'shape': UniformMemberLayout(
+            offset: 32,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'FragCoordInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(

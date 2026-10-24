@@ -928,6 +928,7 @@ stage Decal sampler surface_texture sampler2D
 stage DepthOfField block DofInfo
 stage DepthOfField block DofInfo member lens 0 16 1 Vector4
 stage DepthOfField block DofInfo member params 16 16 1 Vector4
+stage DepthOfField block DofInfo member shape 32 16 1 Vector4
 stage DepthOfField block FragCoordInfo
 stage DepthOfField block FragCoordInfo member origin 0 16 1 Vector4
 stage DepthOfField sampler coc_tile_texture sampler2D

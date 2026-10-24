@@ -3,6 +3,8 @@
 - **PointShadow gains `rows`**: each atlas row's own share of a tile,
   bias, normal offset and radius. `FragInfo.emissive.w` carries the
   colour slots' linear flags.
+- **DofInfo gains `shape`**: the iris's blade count, rotation and
+  curvature.
 
 ## 1.0.0-rc.2
 
