@@ -1,3 +1,32 @@
+## 1.0.0-rc.3
+
+- **The client: a reference becomes checked bytes.** `HubClient.fetch`
+  reads the cache first (a file kept under its SHA-256, found through the
+  reference's checksum or the `resolve` answer kept for it), and otherwise
+  asks the hub, then each mirror while the one before does not answer:
+  `hello`, `resolve`, the file. The bytes are hashed against the answer and
+  the reference; a mismatch is refused with `hashMismatch` and nothing is
+  kept. A file past `HubCachePolicy.maxBytes` is refused before it is
+  downloaded where its size is known, and as it streams where not.
+  `HubClient.shared` is the client `HubAssetSource` reads through, with
+  models.pleion.dev and its mirror's address (`HubClient.defaultServer`,
+  `defaultMirrors`) built in; an application or a test sets another.
+- **The protocol over HTTP, in a layout a bucket can serve.**
+  `HttpHubServer` asks `hello.json` and `models/<uuid>/<n>.json` under its
+  address with the protocol in the query, reads a JSON refusal whatever its
+  status, a bare 404 as `notFound` and a 5xx or silence as `offline`, and
+  resolves a relative file address against the answer's own, so a mirror is
+  a copy of the server's files. A server of the next minor is read, its new
+  fields ignored.
+- **The seams under it, each with its stand-in.** `HubTransport` (the
+  platform's: `dart:io`'s client, or the browser's `fetch`) with
+  `MemoryHubTransport`, which serves a table and takes a host or the whole
+  network down; `HubCache` (the device's: a directory under the system's
+  temporary one, or memory on the web) with `MemoryHubCache`, and
+  `DirectoryHubCache` in `package:flutter3d_hub/io.dart` for a directory of
+  the application's choosing. No new dependency: SHA-256 is the package's
+  own, checked against a second implementation.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, nothing in the API moved.** A resolve

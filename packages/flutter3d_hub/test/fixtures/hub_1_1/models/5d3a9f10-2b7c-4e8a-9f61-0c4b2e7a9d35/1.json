@@ -1,0 +1,15 @@
+{
+  "protocol": "1.1",
+  "uuid": "5d3a9f10-2b7c-4e8a-9f61-0c4b2e7a9d35",
+  "version": 1,
+  "sha256": "d8988a38a7c912d1f82e6edf2480dd0f6c390339f5200de1ee1a08243964b3e5",
+  "bytes": 44,
+  "format": "glb",
+  "url": "../../blobs/lamp.glb",
+  "license": "CC0-1.0",
+  "author": "flutter3d",
+  "name": "Desk lamp",
+  "thumbnail": "../../blobs/lamp.webp",
+  "tags": ["lamp", "interior"],
+  "variants": {"lod1": {"url": "../../blobs/lamp-lod1.glb", "bytes": 20}}
+}

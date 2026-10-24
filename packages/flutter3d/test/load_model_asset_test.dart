@@ -16,12 +16,15 @@
 /// a single, already-tested seam this package does not re-test here.
 library;
 
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart'
     show AssetNotFoundException, BundleAssetSource, Flutter3dException;
 import 'package:flutter3d/src/engine/assets/load_model_asset.dart';
 import 'package:flutter3d_core/flutter3d_core.dart';
+import 'package:flutter3d_hub/flutter3d_hub.dart';
 import 'package:flutter3d_samples/flutter3d_samples.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -278,6 +281,79 @@ void main() {
         deviceClass: DeviceClass.desktop,
       );
       expect(asked, <String>['flutter3d_generated/chair.desktop.f3d']);
+    });
+  });
+
+  group('a hub: path', () {
+    const uuid = '0f8b5c2e-7a41-4d3b-9c6e-2a1f8e4d7b90';
+    // The SHA-256 of the samples' Box.glb.
+    const boxHash =
+        'ed52f7192b8311d700ac0ce80644e3852cd01537e4d62241b9acba023da3d54e';
+    final hub = Uri.parse('https://models.test/');
+    late MemoryHubTransport transport;
+
+    setUp(() {
+      final box = File('$kSamples/Box.glb').readAsBytesSync();
+      transport = MemoryHubTransport(<Uri, Uint8List>{
+        hub.resolve('hello.json'): utf8.encode(
+          jsonEncode(<String, Object?>{'protocol': '1.0', 'server': 'test'}),
+        ),
+        hub.resolve('models/$uuid/1.json'): utf8.encode(
+          jsonEncode(<String, Object?>{
+            'protocol': '1.0',
+            'uuid': uuid,
+            'version': 1,
+            'sha256': boxHash,
+            'bytes': box.length,
+            'format': 'glb',
+            'url': 'box.glb',
+            'license': 'CC-BY-4.0',
+          }),
+        ),
+        hub.resolve('models/$uuid/box.glb'): box,
+      });
+      HubClient.shared = HubClient(
+        server: HttpHubServer(hub, transport: transport),
+        mirrors: const <HubServer>[],
+        transport: transport,
+        cache: MemoryHubCache(),
+      );
+    });
+
+    test('loadModelAsset reads it from the hub, not the bundle', () async {
+      // Mutation: drop the scheme test, and the bundle is asked for
+      // `flutter3d_generated/hub:….f3d`.
+      final asked = <String>[];
+      final progress = <AssetProgress>[];
+      final document = await loadModelAsset(
+        'hub:$uuid@1#sha256=$boxHash',
+        generatedSource: (path) {
+          asked.add(path);
+          return const FileAssetSource('/nonexistent/x.f3d');
+        },
+        read: AssetRead(onProgress: progress.add),
+      );
+      expect(asked, isEmpty);
+      expect(document.surfaces, isNotEmpty);
+      expect(progress.last.received, progress.last.total);
+    });
+
+    test(
+      'loadModelByPath reads a level\'s hub reference the same way',
+      () async {
+        final document = await loadModelByPath(
+          'hub:$uuid@1',
+          bundleSource: (path) => fail('the bundle was asked for $path'),
+        );
+        expect(document.surfaces, isNotEmpty);
+      },
+    );
+
+    test('a path that is no reference is refused with a sentence', () async {
+      await expectLater(
+        loadModelAsset('hub:chair@1'),
+        throwsA(isA<HubReferenceFormatException>()),
+      );
     });
   });
 }

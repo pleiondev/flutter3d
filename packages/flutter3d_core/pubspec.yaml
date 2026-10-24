@@ -36,9 +36,10 @@ dependencies:
   # fills (`RendererSteps`). Only the foundation beneath it, which this
   # package depends on anyway.
   flutter3d_plugin_api: '>=1.0.0-rc.2 <1.1.0'
-  # The hub's client contract, for `HubAssetSource`: the reference, the
-  # refusals and the cache policy. Types only, over the foundation; the
-  # client that reaches the network is not this package's dependency.
+  # The hub, for `HubAssetSource`: the reference, the refusals, the cache
+  # policy and the client it reads through. Over the foundation alone: the
+  # client reaches the network through the SDK's own, so no HTTP package
+  # comes with it.
   flutter3d_hub: '>=1.0.0-rc.2 <1.1.0'
   # The fields the frame carries: a field's declaration and its host values,
   # which a node holds on a device under the field's id. Plain Dart over the

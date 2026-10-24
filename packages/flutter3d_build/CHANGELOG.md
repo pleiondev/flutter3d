@@ -25,6 +25,16 @@
   `--background`, `--shadows`, `--frames` (each frame as its own PNG) and
   `--json` (`{output, models}`); a model that cannot be read fails alone
   and the run exits 1.
+- **`doctor vendor <reference>` takes a model off the hub and into the
+  project.** The file is fetched and hashed as every hub load is, copied to
+  `assets_src/hub/<uuid>-<n>.<format>` where the build hook converts it,
+  and its licence, author and pinned reference written into
+  `assets_src/hub/ATTRIBUTION.md`. Under `lib/`, `test/` and `assets/` a
+  `hub:<reference>` path becomes the copy's path and a
+  `HubAssetSource(HubReference.parse(...))` a `BundleAssetSource` of the
+  converted file; another version of the model is left alone. `--dry-run`
+  writes nothing, `--json` prints what was done (`vendorHubModel` from
+  `package:flutter3d_build/cli.dart` does the same from code).
 - **`doctor` and `plugin.report` show a plugin's manifest.** Its backends
   by `BackendId`, the native APIs it names, what it requires of the
   device, its dependencies, optional ones and conflicts, and each

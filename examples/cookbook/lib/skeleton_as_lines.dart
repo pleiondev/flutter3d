@@ -9,7 +9,7 @@ import 'package:flutter3d_app/flutter3d_app.dart';
 void main() => runApp(const MaterialApp(home: SkeletonAsLines()));
 
 /// The model; its skin is the skeleton drawn.
-const String walker = 'assets_src/models/RobotExpressive.glb';
+const String walker = 'hub:78dc9583-8811-4f31-b9de-33c49f928f92@1';
 
 /// The scene the lines go into, once the view has opened.
 Scene3DController? view;

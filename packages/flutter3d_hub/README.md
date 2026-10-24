@@ -43,13 +43,34 @@ The exchanges and their JSON Schemas are `HubProtocol.endpoints`, and
 `api/flutter3d_hub.hub` snapshots them, so a change to what a server
 answers is a version decision the structure rules check.
 
-## What this release does not do
+## The client
 
-There is no network code here yet. The client that downloads a model,
-checks its hash and keeps an on-device cache keyed by it arrives as an
-addition on these types. In the engine, `HubAssetSource` (in
-`flutter3d_core`) names a hub model as an asset source today and refuses
-to read it with `HubRefusal.offline` until then.
+`HubClient.fetch` turns a reference into the bytes of its file. It reads
+the on-device cache first, where files are kept under their SHA-256 and
+`resolve` answers under their reference, so a warm cache answers with the
+network off. Otherwise it asks the hub, and each mirror in turn while the
+one before does not answer. Every file is hashed against the hub's answer
+and the reference's checksum, and a mismatch is refused with
+`hashMismatch`.
+
+```dart
+final bytes = await HubClient.shared.fetch(chair);
+```
+
+In the engine, `HubAssetSource` (in `flutter3d_core`) reads through
+`HubClient.shared`. To keep the cache somewhere of your own, or to serve a
+test from memory, set it before the first load:
+
+```dart
+import 'package:flutter3d_hub/io.dart';
+
+HubClient.shared = HubClient(cache: DirectoryHubCache('$support/hub'));
+```
+
+Over HTTP, a server and its mirrors share one layout of plain files:
+`hello.json`, `models/<uuid>/<n>.json`, and each answer's `url`, read
+relative to the answer. A bucket can serve it.
 
 Hub references are for examples and prototypes. An app in production
-vendors its models.
+vendors its models: `flutter3d doctor vendor <reference>` copies one into
+`assets/` and rewrites the code that named it.

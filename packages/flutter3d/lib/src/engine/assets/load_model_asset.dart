@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show AssetNotFoundException;
+import 'package:flutter3d_hub/flutter3d_hub.dart' show HubReference;
 
 import 'bundle_asset_source.dart';
 
@@ -61,6 +62,14 @@ String generatedMaterialPathFor(String sourcePath) {
 String pluginMaterialAssetFor(String material) =>
     'flutter3d_generated/shaders/$material.f3dshaders';
 
+/// The hub model [path] names when it is `hub:<reference>`, or null for any
+/// other path. `hub` is one of `AssetSources.reservedSchemes`, so no plugin
+/// takes it first; a text after it that is no reference is refused by
+/// `HubReference.parse` with a sentence.
+HubAssetSource? _hubSource(String path) => AssetSources.schemeOf(path) == 'hub'
+    ? HubAssetSource(HubReference.parse(path.substring('hub:'.length)))
+    : null;
+
 /// Every [sourcePath] this isolate has already warned about — so a control
 /// that calls [loadModelAsset] once per frame (a hot-reload preview, a level
 /// that streams models in) prints the missing-hook warning once for the
@@ -103,6 +112,12 @@ final Set<String> _warnedMissingGenerated = <String>{};
 /// wrote none for it, so a class picked before a project's manifest names any
 /// costs one missed read and nothing else.
 ///
+/// **`hub:<reference>` is a model on the hub**
+/// (`hub:0f8b5c2e-7a41-4d3b-9c6e-2a1f8e4d7b90@3`): read as a
+/// [HubAssetSource] through `HubClient.shared`, with no generated file and
+/// no fallback, so `Model3D(source: 'hub:…')` and a level's `asset` name one
+/// the same way.
+///
 /// [decoders] — the engine's [ModelDecoders], or `Decoders` — is what the
 /// installed plugins added, as [loadModelByPath] takes it: a path with a
 /// scheme one of them registered is read through that source and nothing
@@ -138,6 +153,9 @@ Future<ModelDocument> loadModelAsset(
     return decoders?.withDecoders(plain) ?? plain;
   }
 
+  if (_hubSource(sourcePath) case final HubAssetSource hub) {
+    return decodeModelInIsolate(request(hub), read: read);
+  }
   if (decoders != null && decoders.sources.handles(sourcePath)) {
     return decodeModelInIsolate(
       request(decoders.sourceFor(sourcePath, fallback: generatedSource)),
@@ -206,6 +224,14 @@ Future<ModelDocument> loadModelByPath(
   AssetRead read = AssetRead.whole,
   LightingModels? lightingModels,
 }) {
+  if (_hubSource(path) != null) {
+    return loadModelAsset(
+      path,
+      decoders: decoders,
+      read: read,
+      lightingModels: lightingModels,
+    );
+  }
   if (decoders != null && decoders.sources.handles(path)) {
     return decodeModelInIsolate(
       decoders.withDecoders(

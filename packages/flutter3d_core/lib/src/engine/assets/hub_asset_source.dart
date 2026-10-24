@@ -20,11 +20,11 @@ import 'package:flutter3d_hub/flutter3d_hub.dart';
 /// **Sendable**: the reference and the policy are plain data, so the source
 /// travels with a `ModelLoadRequest` to the decoding isolate like any other.
 ///
-/// **No client in this release.** [read] refuses with
-/// `HubRefusal.offline` and says so; the client that downloads, checks the
-/// hash and caches arrives as an addition in `flutter3d_hub`, and a program
-/// written against this source then loads the model with no change. Until
-/// then a model is vendored into `assets/` and loaded from the bundle.
+/// **Read through `HubClient.shared`** (in `flutter3d_hub`): the device's
+/// cache, then the hub and its mirrors, every file hashed against the hub's
+/// answer and the reference's checksum, by [cache]. A refusal is a
+/// `HubRefusedException`. The read happens on the isolate that asked for
+/// the load, so the client an application sets there is the one used.
 final class HubAssetSource extends AssetSource {
   /// The hub model [reference], fetched and kept as [cache] allows.
   const HubAssetSource(this.reference, {this.cache = HubCachePolicy.standard});
@@ -46,12 +46,11 @@ final class HubAssetSource extends AssetSource {
   int get version => reference.version;
 
   @override
-  Future<Uint8List> read(AssetRead request) async => throw HubRefusedException(
-    HubRefusal.offline,
-    reference: reference,
-    detail:
-        'this release of flutter3d has no hub client yet. Vendor the model '
-        'into assets/ and load it with BundleAssetSource.',
+  Future<Uint8List> read(AssetRead request) => HubClient.shared.fetch(
+    reference,
+    policy: cache,
+    onProgress: (int received, int? total) =>
+        request.progress(received, total: total),
   );
 
   /// **A hub model is one self-contained file** (a `.glb` or an `.f3d`), so

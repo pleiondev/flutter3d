@@ -20,7 +20,7 @@ class PlaceholderWhileLoading extends StatelessWidget {
       const OrbitCamera3D(distance: 6.0),
       const Light3D.sun(),
       Model3D(
-        source: 'assets_src/models/RobotExpressive.glb',
+        source: 'hub:78dc9583-8811-4f31-b9de-33c49f928f92@1',
         // A 3D widget, taken out when the model is in the scene.
         placeholder: Material3D(
           baseColor: LinearColor.fromSrgb(0.6, 0.6, 0.6),

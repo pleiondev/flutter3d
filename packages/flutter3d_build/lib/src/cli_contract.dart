@@ -80,6 +80,9 @@ const Map<String, String> cliJsonBodies = <String, String>{
       '{output, dryRun, reports: [{input, format, outcome, error?, author?, '
       'license?, copyright?, written, mapped, dropped, warnings}]}',
   'doctor': '{checks: [{name, status, detail, fix?}]}',
+  'doctor vendor':
+      '{reference, pinned, file, generated, bytes, license, author?, name?, '
+      'rewritten: [{file, references}], notes}',
   'plugins':
       '{check, path, current? (with --check), written? (without), '
       'plugins: [{package, import, class}], excluded: [{package, import, '
@@ -231,6 +234,7 @@ const Map<String, CliOptionSet> cliOptions = <String, CliOptionSet>{
   ),
   'decode-worker': CliOptionSet(),
   'doctor': CliOptionSet(flags: <String>{'--json'}),
+  'doctor vendor': CliOptionSet(flags: <String>{'--dry-run', '--json'}),
   'help': CliOptionSet(flags: <String>{'--surface'}),
 };
 
@@ -586,7 +590,8 @@ pubspec.yaml, or a step failed; 2 usage.
 
 /// What `flutter3d help doctor` prints.
 const String doctorUsage =
-    'Usage: flutter3d doctor [--json]\n\n'
+    'Usage: flutter3d doctor [--json]\n'
+    '       flutter3d doctor vendor <reference> [--dry-run] [--json]\n\n'
     'Checks the Dart and Flutter SDKs against the versions SUPPORT.md '
     'promises, and finds the optional programs: impellerc, glslangValidator '
     'and naga for building materials, FBX2glTF, Blender and usdcat for '
@@ -596,7 +601,16 @@ const String doctorUsage =
     'files below the version this build writes, which `flutter3d migrate '
     '--data` lifts. Exits 1 when a required SDK is too old or a project '
     'check finds a problem.\n\n'
-    '  --json   Print the checks as JSON (format f3d.cli): {"checks": [...]}.';
+    '  --json   Print the checks as JSON (format f3d.cli): {"checks": [...]}.\n\n'
+    'doctor vendor copies a model on the hub (<uuid>@<n>, with an optional '
+    '#sha256= and an optional hub: in front) into assets_src/hub/, its hash '
+    'checked, and its licence into assets_src/hub/ATTRIBUTION.md; under '
+    'lib/, test/ and assets/ it rewrites a hub:<reference> path to the '
+    "copy's and a HubAssetSource of the reference to a BundleAssetSource of "
+    'the converted file. Exits 1 when the hub refuses the model.\n\n'
+    '  --dry-run   Fetch and check the model, write nothing, and say what '
+    'would be rewritten.\n'
+    '  --json      Print what was done as JSON (format f3d.cli).';
 
 /// The whole surface, as `flutter3d help --surface` prints it and
 /// `api/flutter3d_build.cli` commits it: the top-level usage, then each

@@ -11,7 +11,7 @@ void main() => runApp(const MaterialApp(home: ClothingOnABody()));
 /// Where both come from. The robot is the body, and a second copy of it
 /// stands in for a garment's file: its skinned hands are a pair of gloves
 /// exported with their own copy of the body's joints, as a garment is.
-const String robot = 'assets_src/models/RobotExpressive.glb';
+const String robot = 'hub:78dc9583-8811-4f31-b9de-33c49f928f92@1';
 
 /// What the gloves are made of.
 final RenderMaterial cloth = RenderMaterial(baseColor: LinearColor(0, 0.1, 1));

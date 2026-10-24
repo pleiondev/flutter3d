@@ -20,6 +20,7 @@ import 'cli_contract.dart';
 import 'convert/command.dart' show runConvertCommand;
 import 'decode_worker_command.dart' show runDecodeWorker;
 import 'doctor.dart' show runDoctor;
+import 'doctor_vendor.dart' show runDoctorVendor;
 import 'init.dart' show runInit;
 import 'lightmap_command.dart' show runLightmap;
 import 'lights.dart' show runLights;
@@ -45,6 +46,8 @@ Future<int> runFlutter3d(List<String> arguments) async {
   switch (command) {
     case 'convert':
       return runConvertCommand(rest);
+    case 'doctor' when rest.firstOrNull == 'vendor':
+      return runDoctorVendor(rest.sublist(1));
     case 'doctor':
       return runDoctor(rest);
     case 'create':
