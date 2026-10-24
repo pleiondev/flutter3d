@@ -253,12 +253,14 @@ extension _PostPasses on Renderer {
   /// a pixel a fraction of a texel and how the table interpolates between
   /// the square roots of two distances.
   ///
-  /// The thresholds are SMAA's own presets, not settings: a luma step of a
-  /// tenth, and a step half the largest beside it.
+  /// The thresholds and the reach are [settings]', whose default is SMAA's
+  /// ultra preset: a luma step of a tenth, a step half the largest beside
+  /// it, and thirty-two pixels of search.
   void _encodeSmaa({
     required TextureHandle target,
     required TextureHandle source,
     required FrameResources resources,
+    SmaaSettings settings = const SmaaSettings(),
   }) {
     TextureHandle scratch() => resources.transient(
       RenderTargetDescriptor(
@@ -270,8 +272,9 @@ extension _PostPasses on Renderer {
     _smaaInfo.params
       ..[0] = 1.0 / math.max(source.width, 1)
       ..[1] = 1.0 / math.max(source.height, 1)
-      ..[2] = 0.1
-      ..[3] = 2.0;
+      ..[2] = settings.threshold.clamp(0.0, 1.0)
+      ..[3] = math.max(settings.localContrast, 1.0);
+    _smaaInfo.search[0] = settings.searchSteps.clamp(1, 64).toDouble();
     final uniforms = <String, Map<String, Float32List>>{
       _smaaInfo.name: _smaaInfo.members,
     };

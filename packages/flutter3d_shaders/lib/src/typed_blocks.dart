@@ -1467,9 +1467,13 @@ final class SmaaInfoBlock extends UniformBlock {
   /// `params`: Vector4, at byte 0.
   final Float32List params = Float32List(4);
 
+  /// `search`: Vector4, at byte 16.
+  final Float32List search = Float32List(4);
+
   @override
   late final Map<String, Float32List> members = <String, Float32List>{
     'params': params,
+    'search': search,
   };
 }
 

@@ -2139,13 +2139,16 @@ stage ShadowTransmittance sampler base_color_texture sampler2D
 stage SkyCube sampler sky_texture samplerCube
 stage SmaaBlend block SmaaInfo
 stage SmaaBlend block SmaaInfo member params 0 16 1 Vector4
+stage SmaaBlend block SmaaInfo member search 16 16 1 Vector4
 stage SmaaBlend sampler blend_texture sampler2D
 stage SmaaBlend sampler source_texture sampler2D
 stage SmaaEdges block SmaaInfo
 stage SmaaEdges block SmaaInfo member params 0 16 1 Vector4
+stage SmaaEdges block SmaaInfo member search 16 16 1 Vector4
 stage SmaaEdges sampler source_texture sampler2D
 stage SmaaWeights block SmaaInfo
 stage SmaaWeights block SmaaInfo member params 0 16 1 Vector4
+stage SmaaWeights block SmaaInfo member search 16 16 1 Vector4
 stage SmaaWeights sampler area_texture sampler2D
 stage SmaaWeights sampler edges_texture sampler2D
 stage Splat block FogInfo

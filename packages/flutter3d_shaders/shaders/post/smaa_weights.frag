@@ -36,11 +36,22 @@ uniform sampler2D area_texture;
 uniform SmaaInfo {
   /// x, y: one texel. z, w: the first pass's, unread here.
   vec4 params;
+  /// x: the most pixels the second pass's search walks either way, one to
+  /// sixty-four, nought for thirty-two. yzw: unclaimed.
+  vec4 search;
 }
 smaa_info;
 
-/// The most pixels a search walks from the one it starts at, either way.
-const int kSmaaMaxSearch = 32;
+/// The most pixels a search may walk from the one it starts at, either way:
+/// the loops' constant bound, which `search.x` stops short of.
+const int kSmaaSearchBound = 64;
+
+/// How far this frame's searches walk: `search.x`, or thirty-two, SMAA's
+/// ultra preset and what this pass always walked, when it is nought.
+int MaxSearch() {
+  float steps = smaa_info.search.x;
+  return steps < 0.5 ? 32 : clamp(int(steps + 0.5), 1, kSmaaSearchBound);
+}
 
 vec4 Edges(vec2 offset) {
   return textureLod(edges_texture, v_uv + offset * smaa_info.params.xy, 0.0);
@@ -57,20 +68,23 @@ vec2 Area(float first, float last, float codeFirst, float codeLast) {
 void main() {
   vec4 here = Edges(vec2(0.0));
   vec4 weights = vec4(0.0);
+  int maxSearch = MaxSearch();
 
   if (here.g > 0.5) {
     // Along a top edge, to the left: an end where this pixel's own left
     // side is crossed, or where the next one has no top edge.
-    int first = kSmaaMaxSearch;
-    for (int i = 0; i < kSmaaMaxSearch; i++) {
+    int first = maxSearch;
+    for (int i = 0; i < kSmaaSearchBound; i++) {
+      if (i >= maxSearch) break;
       if (Edges(vec2(-float(i), 0.0)).r > 0.5 ||
           Edges(vec2(-float(i) - 1.0, 0.0)).g < 0.5) {
         first = i;
         break;
       }
     }
-    int last = kSmaaMaxSearch;
-    for (int i = 0; i < kSmaaMaxSearch; i++) {
+    int last = maxSearch;
+    for (int i = 0; i < kSmaaSearchBound; i++) {
+      if (i >= maxSearch) break;
       vec4 next = Edges(vec2(float(i) + 1.0, 0.0));
       if (next.r > 0.5 || next.g < 0.5) {
         last = i;
@@ -81,11 +95,11 @@ void main() {
     // side one: the codes the bilinear fetch of the reference gives.
     float f = float(first);
     float l = float(last);
-    float codeFirst = first == kSmaaMaxSearch
+    float codeFirst = first == maxSearch
                           ? 0.0
                           : 3.0 * Edges(vec2(-f, 0.0)).r +
                                 Edges(vec2(-f, -1.0)).r;
-    float codeLast = last == kSmaaMaxSearch
+    float codeLast = last == maxSearch
                          ? 0.0
                          : 3.0 * Edges(vec2(l + 1.0, 0.0)).r +
                                Edges(vec2(l + 1.0, -1.0)).r;
@@ -94,16 +108,18 @@ void main() {
 
   if (here.r > 0.5) {
     // Along a left edge, upwards and then down.
-    int first = kSmaaMaxSearch;
-    for (int i = 0; i < kSmaaMaxSearch; i++) {
+    int first = maxSearch;
+    for (int i = 0; i < kSmaaSearchBound; i++) {
+      if (i >= maxSearch) break;
       if (Edges(vec2(0.0, -float(i))).g > 0.5 ||
           Edges(vec2(0.0, -float(i) - 1.0)).r < 0.5) {
         first = i;
         break;
       }
     }
-    int last = kSmaaMaxSearch;
-    for (int i = 0; i < kSmaaMaxSearch; i++) {
+    int last = maxSearch;
+    for (int i = 0; i < kSmaaSearchBound; i++) {
+      if (i >= maxSearch) break;
       vec4 next = Edges(vec2(0.0, float(i) + 1.0));
       if (next.g > 0.5 || next.r < 0.5) {
         last = i;
@@ -112,11 +128,11 @@ void main() {
     }
     float f = float(first);
     float l = float(last);
-    float codeFirst = first == kSmaaMaxSearch
+    float codeFirst = first == maxSearch
                           ? 0.0
                           : 3.0 * Edges(vec2(0.0, -f)).g +
                                 Edges(vec2(-1.0, -f)).g;
-    float codeLast = last == kSmaaMaxSearch
+    float codeLast = last == maxSearch
                          ? 0.0
                          : 3.0 * Edges(vec2(0.0, l + 1.0)).g +
                                Edges(vec2(-1.0, l + 1.0)).g;

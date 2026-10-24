@@ -100970,6 +100970,7 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
       wgsl: r'''
 struct SmaaInfo {
     params: vec4<f32>,
+    search: vec4<f32>,
 }
 
 @group(1) @binding(1) 
@@ -101096,11 +101097,16 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
           name: 'SmaaInfo',
           group: 1,
           binding: 0,
-          sizeInBytes: 16,
+          sizeInBytes: 32,
           members: <WebGpuBlockMember>[
             WebGpuBlockMember(
               name: 'params',
               offsetInBytes: 0,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'search',
+              offsetInBytes: 16,
               sizeInBytes: 16,
             ),
           ],
@@ -101120,15 +101126,16 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
       wgsl: r'''
 struct SmaaInfo {
     params: vec4<f32>,
+    search: vec4<f32>,
 }
 
+@group(1) @binding(0) 
+var<uniform> smaa_info: SmaaInfo;
 @group(1) @binding(3) 
 var edges_texture_tex: texture_2d<f32>;
 @group(1) @binding(4) 
 var edges_texture_smp: sampler;
 var<private> v_uv_1: vec2<f32>;
-@group(1) @binding(0) 
-var<uniform> smaa_info: SmaaInfo;
 @group(1) @binding(1) 
 var area_texture_tex: texture_2d<f32>;
 @group(1) @binding(2) 
@@ -101138,28 +101145,46 @@ var<private> frag_color: vec4<f32>;
 fn Area_u0028_f1_u003b_f1_u003b_f1_u003b_f1_u003b(first: ptr<function, f32>, last: ptr<function, f32>, codeFirst: ptr<function, f32>, codeLast: ptr<function, f32>) -> vec2<f32> {
     var at: vec2<f32>;
 
-    let _e28 = (*codeFirst);
-    let _e29 = (*codeLast);
-    let _e32 = (*first);
-    let _e33 = (*last);
-    at = ((((vec2<f32>(_e28, _e29) * 16f) + sqrt(vec2<f32>(_e32, _e33))) + vec2(0.5f)) / vec2(80f));
-    let _e41 = at;
-    let _e42 = textureSampleLevel(area_texture_tex, area_texture_smp, _e41, 0f);
-    return _e42.xy;
+    let _e29 = (*codeFirst);
+    let _e30 = (*codeLast);
+    let _e33 = (*first);
+    let _e34 = (*last);
+    at = ((((vec2<f32>(_e29, _e30) * 16f) + sqrt(vec2<f32>(_e33, _e34))) + vec2(0.5f)) / vec2(80f));
+    let _e42 = at;
+    let _e43 = textureSampleLevel(area_texture_tex, area_texture_smp, _e42, 0f);
+    return _e43.xy;
+}
+
+fn MaxSearch_u0028_() -> i32 {
+    var steps: f32;
+    var local: i32;
+
+    let _e28 = smaa_info.search[0u];
+    steps = _e28;
+    let _e29 = steps;
+    if (_e29 < 0.5f) {
+        local = 32i;
+    } else {
+        let _e31 = steps;
+        local = clamp(i32((_e31 + 0.5f)), 1i, 64i);
+    }
+    let _e35 = local;
+    return _e35;
 }
 
 fn Edges_u0028_vf2_u003b(offset: ptr<function, vec2<f32>>) -> vec4<f32> {
-    let _e24 = v_uv_1;
-    let _e25 = (*offset);
-    let _e27 = smaa_info.params;
-    let _e31 = textureSampleLevel(edges_texture_tex, edges_texture_smp, (_e24 + (_e25 * _e27.xy)), 0f);
-    return _e31;
+    let _e25 = v_uv_1;
+    let _e26 = (*offset);
+    let _e28 = smaa_info.params;
+    let _e32 = textureSampleLevel(edges_texture_tex, edges_texture_smp, (_e25 + (_e26 * _e28.xy)), 0f);
+    return _e32;
 }
 
 fn main_1() {
     var here: vec4<f32>;
     var param: vec2<f32>;
     var weights: vec4<f32>;
+    var maxSearch: i32;
     var first_1: i32;
     var i: i32;
     var param_1: vec2<f32>;
@@ -101171,11 +101196,11 @@ fn main_1() {
     var f: f32;
     var l: f32;
     var codeFirst_1: f32;
-    var local: f32;
+    var local_1: f32;
     var param_4: vec2<f32>;
     var param_5: vec2<f32>;
     var codeLast_1: f32;
-    var local_1: f32;
+    var local_2: f32;
     var param_6: vec2<f32>;
     var param_7: vec2<f32>;
     var param_8: f32;
@@ -101193,48 +101218,56 @@ fn main_1() {
     var f_1: f32;
     var l_1: f32;
     var codeFirst_2: f32;
-    var local_2: f32;
+    var local_3: f32;
     var param_15: vec2<f32>;
     var param_16: vec2<f32>;
     var codeLast_2: f32;
-    var local_3: f32;
+    var local_4: f32;
     var param_17: vec2<f32>;
     var param_18: vec2<f32>;
     var param_19: f32;
     var param_20: f32;
     var param_21: f32;
     var param_22: f32;
-    var phi_126_: bool;
-    var phi_159_: bool;
-    var phi_265_: bool;
-    var phi_297_: bool;
+    var phi_157_: bool;
+    var phi_196_: bool;
+    var phi_311_: bool;
+    var phi_350_: bool;
 
     param = vec2<f32>(0f, 0f);
-    let _e70 = Edges_u0028_vf2_u003b((&param));
-    here = _e70;
+    let _e72 = Edges_u0028_vf2_u003b((&param));
+    here = _e72;
     weights = vec4<f32>(0f, 0f, 0f, 0f);
-    let _e72 = here[1u];
-    if (_e72 > 0.5f) {
-        first_1 = 32i;
+    let _e73 = MaxSearch_u0028_();
+    maxSearch = _e73;
+    let _e75 = here[1u];
+    if (_e75 > 0.5f) {
+        let _e77 = maxSearch;
+        first_1 = _e77;
         i = 0i;
         loop {
-            let _e74 = i;
-            if (_e74 < 32i) {
-                let _e76 = i;
-                param_1 = vec2<f32>(-(f32(_e76)), 0f);
-                let _e80 = Edges_u0028_vf2_u003b((&param_1));
-                let _e82 = (_e80.x > 0.5f);
-                phi_126_ = _e82;
-                if !(_e82) {
-                    let _e84 = i;
-                    param_2 = vec2<f32>((-(f32(_e84)) - 1f), 0f);
-                    let _e89 = Edges_u0028_vf2_u003b((&param_2));
-                    phi_126_ = (_e89.y < 0.5f);
+            let _e78 = i;
+            if (_e78 < 64i) {
+                let _e80 = i;
+                let _e81 = maxSearch;
+                if (_e80 >= _e81) {
+                    break;
                 }
-                let _e93 = phi_126_;
-                if _e93 {
-                    let _e94 = i;
-                    first_1 = _e94;
+                let _e83 = i;
+                param_1 = vec2<f32>(-(f32(_e83)), 0f);
+                let _e87 = Edges_u0028_vf2_u003b((&param_1));
+                let _e89 = (_e87.x > 0.5f);
+                phi_157_ = _e89;
+                if !(_e89) {
+                    let _e91 = i;
+                    param_2 = vec2<f32>((-(f32(_e91)) - 1f), 0f);
+                    let _e96 = Edges_u0028_vf2_u003b((&param_2));
+                    phi_157_ = (_e96.y < 0.5f);
+                }
+                let _e100 = phi_157_;
+                if _e100 {
+                    let _e101 = i;
+                    first_1 = _e101;
                     break;
                 }
                 continue;
@@ -101242,30 +101275,36 @@ fn main_1() {
                 break;
             }
             continuing {
-                let _e95 = i;
-                i = (_e95 + 1i);
+                let _e102 = i;
+                i = (_e102 + 1i);
             }
         }
-        last_1 = 32i;
+        let _e104 = maxSearch;
+        last_1 = _e104;
         i_1 = 0i;
         loop {
-            let _e97 = i_1;
-            if (_e97 < 32i) {
-                let _e99 = i_1;
-                param_3 = vec2<f32>((f32(_e99) + 1f), 0f);
-                let _e103 = Edges_u0028_vf2_u003b((&param_3));
-                next = _e103;
-                let _e105 = next[0u];
-                let _e106 = (_e105 > 0.5f);
-                phi_159_ = _e106;
-                if !(_e106) {
-                    let _e109 = next[1u];
-                    phi_159_ = (_e109 < 0.5f);
+            let _e105 = i_1;
+            if (_e105 < 64i) {
+                let _e107 = i_1;
+                let _e108 = maxSearch;
+                if (_e107 >= _e108) {
+                    break;
                 }
-                let _e112 = phi_159_;
-                if _e112 {
-                    let _e113 = i_1;
-                    last_1 = _e113;
+                let _e110 = i_1;
+                param_3 = vec2<f32>((f32(_e110) + 1f), 0f);
+                let _e114 = Edges_u0028_vf2_u003b((&param_3));
+                next = _e114;
+                let _e116 = next[0u];
+                let _e117 = (_e116 > 0.5f);
+                phi_196_ = _e117;
+                if !(_e117) {
+                    let _e120 = next[1u];
+                    phi_196_ = (_e120 < 0.5f);
+                }
+                let _e123 = phi_196_;
+                if _e123 {
+                    let _e124 = i_1;
+                    last_1 = _e124;
                     break;
                 }
                 continue;
@@ -101273,164 +101312,180 @@ fn main_1() {
                 break;
             }
             continuing {
-                let _e114 = i_1;
-                i_1 = (_e114 + 1i);
+                let _e125 = i_1;
+                i_1 = (_e125 + 1i);
             }
         }
-        let _e116 = first_1;
-        f = f32(_e116);
-        let _e118 = last_1;
-        l = f32(_e118);
-        let _e120 = first_1;
-        if (_e120 == 32i) {
-            local = 0f;
-        } else {
-            let _e122 = f;
-            param_4 = vec2<f32>(-(_e122), 0f);
-            let _e125 = Edges_u0028_vf2_u003b((&param_4));
-            let _e128 = f;
-            param_5 = vec2<f32>(-(_e128), -1f);
-            let _e131 = Edges_u0028_vf2_u003b((&param_5));
-            local = ((3f * _e125.x) + _e131.x);
-        }
-        let _e134 = local;
-        codeFirst_1 = _e134;
-        let _e135 = last_1;
-        if (_e135 == 32i) {
+        let _e127 = first_1;
+        f = f32(_e127);
+        let _e129 = last_1;
+        l = f32(_e129);
+        let _e131 = first_1;
+        let _e132 = maxSearch;
+        if (_e131 == _e132) {
             local_1 = 0f;
         } else {
-            let _e137 = l;
-            param_6 = vec2<f32>((_e137 + 1f), 0f);
-            let _e140 = Edges_u0028_vf2_u003b((&param_6));
-            let _e143 = l;
-            param_7 = vec2<f32>((_e143 + 1f), -1f);
-            let _e146 = Edges_u0028_vf2_u003b((&param_7));
-            local_1 = ((3f * _e140.x) + _e146.x);
+            let _e134 = f;
+            param_4 = vec2<f32>(-(_e134), 0f);
+            let _e137 = Edges_u0028_vf2_u003b((&param_4));
+            let _e140 = f;
+            param_5 = vec2<f32>(-(_e140), -1f);
+            let _e143 = Edges_u0028_vf2_u003b((&param_5));
+            local_1 = ((3f * _e137.x) + _e143.x);
         }
-        let _e149 = local_1;
-        codeLast_1 = _e149;
-        let _e150 = f;
-        param_8 = _e150;
-        let _e151 = l;
-        param_9 = _e151;
-        let _e152 = codeFirst_1;
-        param_10 = _e152;
-        let _e153 = codeLast_1;
-        param_11 = _e153;
-        let _e154 = Area_u0028_f1_u003b_f1_u003b_f1_u003b_f1_u003b((&param_8), (&param_9), (&param_10), (&param_11));
-        weights[0u] = _e154.x;
-        weights[1u] = _e154.y;
-    }
-    let _e160 = here[0u];
-    if (_e160 > 0.5f) {
-        first_2 = 32i;
-        i_2 = 0i;
-        loop {
-            let _e162 = i_2;
-            if (_e162 < 32i) {
-                let _e164 = i_2;
-                param_12 = vec2<f32>(0f, -(f32(_e164)));
-                let _e168 = Edges_u0028_vf2_u003b((&param_12));
-                let _e170 = (_e168.y > 0.5f);
-                phi_265_ = _e170;
-                if !(_e170) {
-                    let _e172 = i_2;
-                    param_13 = vec2<f32>(0f, (-(f32(_e172)) - 1f));
-                    let _e177 = Edges_u0028_vf2_u003b((&param_13));
-                    phi_265_ = (_e177.x < 0.5f);
-                }
-                let _e181 = phi_265_;
-                if _e181 {
-                    let _e182 = i_2;
-                    first_2 = _e182;
-                    break;
-                }
-                continue;
-            } else {
-                break;
-            }
-            continuing {
-                let _e183 = i_2;
-                i_2 = (_e183 + 1i);
-            }
-        }
-        last_2 = 32i;
-        i_3 = 0i;
-        loop {
-            let _e185 = i_3;
-            if (_e185 < 32i) {
-                let _e187 = i_3;
-                param_14 = vec2<f32>(0f, (f32(_e187) + 1f));
-                let _e191 = Edges_u0028_vf2_u003b((&param_14));
-                next_1 = _e191;
-                let _e193 = next_1[1u];
-                let _e194 = (_e193 > 0.5f);
-                phi_297_ = _e194;
-                if !(_e194) {
-                    let _e197 = next_1[0u];
-                    phi_297_ = (_e197 < 0.5f);
-                }
-                let _e200 = phi_297_;
-                if _e200 {
-                    let _e201 = i_3;
-                    last_2 = _e201;
-                    break;
-                }
-                continue;
-            } else {
-                break;
-            }
-            continuing {
-                let _e202 = i_3;
-                i_3 = (_e202 + 1i);
-            }
-        }
-        let _e204 = first_2;
-        f_1 = f32(_e204);
-        let _e206 = last_2;
-        l_1 = f32(_e206);
-        let _e208 = first_2;
-        if (_e208 == 32i) {
+        let _e146 = local_1;
+        codeFirst_1 = _e146;
+        let _e147 = last_1;
+        let _e148 = maxSearch;
+        if (_e147 == _e148) {
             local_2 = 0f;
         } else {
-            let _e210 = f_1;
-            param_15 = vec2<f32>(0f, -(_e210));
-            let _e213 = Edges_u0028_vf2_u003b((&param_15));
-            let _e216 = f_1;
-            param_16 = vec2<f32>(-1f, -(_e216));
-            let _e219 = Edges_u0028_vf2_u003b((&param_16));
-            local_2 = ((3f * _e213.y) + _e219.y);
+            let _e150 = l;
+            param_6 = vec2<f32>((_e150 + 1f), 0f);
+            let _e153 = Edges_u0028_vf2_u003b((&param_6));
+            let _e156 = l;
+            param_7 = vec2<f32>((_e156 + 1f), -1f);
+            let _e159 = Edges_u0028_vf2_u003b((&param_7));
+            local_2 = ((3f * _e153.x) + _e159.x);
         }
-        let _e222 = local_2;
-        codeFirst_2 = _e222;
-        let _e223 = last_2;
-        if (_e223 == 32i) {
+        let _e162 = local_2;
+        codeLast_1 = _e162;
+        let _e163 = f;
+        param_8 = _e163;
+        let _e164 = l;
+        param_9 = _e164;
+        let _e165 = codeFirst_1;
+        param_10 = _e165;
+        let _e166 = codeLast_1;
+        param_11 = _e166;
+        let _e167 = Area_u0028_f1_u003b_f1_u003b_f1_u003b_f1_u003b((&param_8), (&param_9), (&param_10), (&param_11));
+        weights[0u] = _e167.x;
+        weights[1u] = _e167.y;
+    }
+    let _e173 = here[0u];
+    if (_e173 > 0.5f) {
+        let _e175 = maxSearch;
+        first_2 = _e175;
+        i_2 = 0i;
+        loop {
+            let _e176 = i_2;
+            if (_e176 < 64i) {
+                let _e178 = i_2;
+                let _e179 = maxSearch;
+                if (_e178 >= _e179) {
+                    break;
+                }
+                let _e181 = i_2;
+                param_12 = vec2<f32>(0f, -(f32(_e181)));
+                let _e185 = Edges_u0028_vf2_u003b((&param_12));
+                let _e187 = (_e185.y > 0.5f);
+                phi_311_ = _e187;
+                if !(_e187) {
+                    let _e189 = i_2;
+                    param_13 = vec2<f32>(0f, (-(f32(_e189)) - 1f));
+                    let _e194 = Edges_u0028_vf2_u003b((&param_13));
+                    phi_311_ = (_e194.x < 0.5f);
+                }
+                let _e198 = phi_311_;
+                if _e198 {
+                    let _e199 = i_2;
+                    first_2 = _e199;
+                    break;
+                }
+                continue;
+            } else {
+                break;
+            }
+            continuing {
+                let _e200 = i_2;
+                i_2 = (_e200 + 1i);
+            }
+        }
+        let _e202 = maxSearch;
+        last_2 = _e202;
+        i_3 = 0i;
+        loop {
+            let _e203 = i_3;
+            if (_e203 < 64i) {
+                let _e205 = i_3;
+                let _e206 = maxSearch;
+                if (_e205 >= _e206) {
+                    break;
+                }
+                let _e208 = i_3;
+                param_14 = vec2<f32>(0f, (f32(_e208) + 1f));
+                let _e212 = Edges_u0028_vf2_u003b((&param_14));
+                next_1 = _e212;
+                let _e214 = next_1[1u];
+                let _e215 = (_e214 > 0.5f);
+                phi_350_ = _e215;
+                if !(_e215) {
+                    let _e218 = next_1[0u];
+                    phi_350_ = (_e218 < 0.5f);
+                }
+                let _e221 = phi_350_;
+                if _e221 {
+                    let _e222 = i_3;
+                    last_2 = _e222;
+                    break;
+                }
+                continue;
+            } else {
+                break;
+            }
+            continuing {
+                let _e223 = i_3;
+                i_3 = (_e223 + 1i);
+            }
+        }
+        let _e225 = first_2;
+        f_1 = f32(_e225);
+        let _e227 = last_2;
+        l_1 = f32(_e227);
+        let _e229 = first_2;
+        let _e230 = maxSearch;
+        if (_e229 == _e230) {
             local_3 = 0f;
         } else {
-            let _e225 = l_1;
-            param_17 = vec2<f32>(0f, (_e225 + 1f));
-            let _e228 = Edges_u0028_vf2_u003b((&param_17));
-            let _e231 = l_1;
-            param_18 = vec2<f32>(-1f, (_e231 + 1f));
-            let _e234 = Edges_u0028_vf2_u003b((&param_18));
-            local_3 = ((3f * _e228.y) + _e234.y);
+            let _e232 = f_1;
+            param_15 = vec2<f32>(0f, -(_e232));
+            let _e235 = Edges_u0028_vf2_u003b((&param_15));
+            let _e238 = f_1;
+            param_16 = vec2<f32>(-1f, -(_e238));
+            let _e241 = Edges_u0028_vf2_u003b((&param_16));
+            local_3 = ((3f * _e235.y) + _e241.y);
         }
-        let _e237 = local_3;
-        codeLast_2 = _e237;
-        let _e238 = f_1;
-        param_19 = _e238;
-        let _e239 = l_1;
-        param_20 = _e239;
-        let _e240 = codeFirst_2;
-        param_21 = _e240;
-        let _e241 = codeLast_2;
-        param_22 = _e241;
-        let _e242 = Area_u0028_f1_u003b_f1_u003b_f1_u003b_f1_u003b((&param_19), (&param_20), (&param_21), (&param_22));
-        weights[2u] = _e242.x;
-        weights[3u] = _e242.y;
+        let _e244 = local_3;
+        codeFirst_2 = _e244;
+        let _e245 = last_2;
+        let _e246 = maxSearch;
+        if (_e245 == _e246) {
+            local_4 = 0f;
+        } else {
+            let _e248 = l_1;
+            param_17 = vec2<f32>(0f, (_e248 + 1f));
+            let _e251 = Edges_u0028_vf2_u003b((&param_17));
+            let _e254 = l_1;
+            param_18 = vec2<f32>(-1f, (_e254 + 1f));
+            let _e257 = Edges_u0028_vf2_u003b((&param_18));
+            local_4 = ((3f * _e251.y) + _e257.y);
+        }
+        let _e260 = local_4;
+        codeLast_2 = _e260;
+        let _e261 = f_1;
+        param_19 = _e261;
+        let _e262 = l_1;
+        param_20 = _e262;
+        let _e263 = codeFirst_2;
+        param_21 = _e263;
+        let _e264 = codeLast_2;
+        param_22 = _e264;
+        let _e265 = Area_u0028_f1_u003b_f1_u003b_f1_u003b_f1_u003b((&param_19), (&param_20), (&param_21), (&param_22));
+        weights[2u] = _e265.x;
+        weights[3u] = _e265.y;
     }
-    let _e247 = weights;
-    frag_color = _e247;
+    let _e270 = weights;
+    frag_color = _e270;
     return;
 }
 
@@ -101448,11 +101503,16 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
           name: 'SmaaInfo',
           group: 1,
           binding: 0,
-          sizeInBytes: 16,
+          sizeInBytes: 32,
           members: <WebGpuBlockMember>[
             WebGpuBlockMember(
               name: 'params',
               offsetInBytes: 0,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'search',
+              offsetInBytes: 16,
               sizeInBytes: 16,
             ),
           ],
@@ -101479,6 +101539,7 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
       wgsl: r'''
 struct SmaaInfo {
     params: vec4<f32>,
+    search: vec4<f32>,
 }
 
 @group(1) @binding(0) 
@@ -101597,11 +101658,16 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
           name: 'SmaaInfo',
           group: 1,
           binding: 0,
-          sizeInBytes: 16,
+          sizeInBytes: 32,
           members: <WebGpuBlockMember>[
             WebGpuBlockMember(
               name: 'params',
               offsetInBytes: 0,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'search',
+              offsetInBytes: 16,
               sizeInBytes: 16,
             ),
           ],

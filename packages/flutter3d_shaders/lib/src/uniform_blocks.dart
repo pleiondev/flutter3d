@@ -6880,6 +6880,12 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'search': UniformMemberLayout(
+            offset: 16,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
       },
       'SmaaEdges': <String, Map<String, UniformMemberLayout>>{
@@ -6890,12 +6896,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'search': UniformMemberLayout(
+            offset: 16,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
       },
       'SmaaWeights': <String, Map<String, UniformMemberLayout>>{
         'SmaaInfo': <String, UniformMemberLayout>{
           'params': UniformMemberLayout(
             offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'search': UniformMemberLayout(
+            offset: 16,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',

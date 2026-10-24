@@ -3766,6 +3766,7 @@ final class AntiAliasSettings {
     this.blend = 0.75,
     this.sharpen = 0.0,
     this.temporal = const TemporalSettings(),
+    this.smaa = const SmaaSettings(),
   });
 
   /// Whether the edge-smoothing pass runs. Off by default.
@@ -3819,6 +3820,10 @@ final class AntiAliasSettings {
   /// offers.
   final double sharpen;
 
+  /// How [EdgeSmoothing.smaa] finds and follows its edges, read only when
+  /// [method] is SMAA. Its default is the ultra preset the pass always ran.
+  final SmaaSettings smaa;
+
   /// Returns a copy with the given fields replaced; null leaves a field as
   /// it is.
   AntiAliasSettings copyWith({
@@ -3828,6 +3833,7 @@ final class AntiAliasSettings {
     double? blend,
     double? sharpen,
     TemporalSettings? temporal,
+    SmaaSettings? smaa,
   }) => AntiAliasSettings(
     enabled: enabled ?? this.enabled,
     method: method ?? this.method,
@@ -3835,6 +3841,7 @@ final class AntiAliasSettings {
     blend: blend ?? this.blend,
     sharpen: sharpen ?? this.sharpen,
     temporal: temporal ?? this.temporal,
+    smaa: smaa ?? this.smaa,
   );
 
   @override
@@ -3846,11 +3853,86 @@ final class AntiAliasSettings {
           other.temporal == temporal &&
           other.contrastThreshold == contrastThreshold &&
           other.blend == blend &&
-          other.sharpen == sharpen;
+          other.sharpen == sharpen &&
+          other.smaa == smaa;
 
   @override
-  int get hashCode =>
-      Object.hash(enabled, method, temporal, contrastThreshold, blend, sharpen);
+  int get hashCode => Object.hash(
+    enabled,
+    method,
+    temporal,
+    contrastThreshold,
+    blend,
+    sharpen,
+    smaa,
+  );
+}
+
+/// SMAA's thresholds and reach, tuned at run time — [AntiAliasSettings.smaa].
+///
+/// The presets are the method's own: [low], [medium], [high] and [ultra],
+/// the last the default and what the pass ran before these were settings. A
+/// lower threshold finds fainter edges and smooths more texture with them; a
+/// shorter search reaches the end of fewer long shallow edges, which then
+/// stay a little stepped in the middle.
+final class SmaaSettings {
+  /// The ultra preset unless given otherwise: a luma step of a tenth, a step
+  /// half the largest beside it, and thirty-two pixels of search each way.
+  const SmaaSettings({
+    this.threshold = 0.1,
+    this.localContrast = 2.0,
+    this.searchSteps = 32,
+  });
+
+  /// A luma step of 0.15, searched four pixels each way.
+  static const SmaaSettings low = SmaaSettings(threshold: 0.15, searchSteps: 4);
+
+  /// A luma step of 0.1, searched eight pixels each way.
+  static const SmaaSettings medium = SmaaSettings(searchSteps: 8);
+
+  /// A luma step of 0.1, searched sixteen pixels each way.
+  static const SmaaSettings high = SmaaSettings(searchSteps: 16);
+
+  /// A luma step of 0.1, searched thirty-two pixels each way: the default.
+  static const SmaaSettings ultra = SmaaSettings();
+
+  /// The smallest step in luma, nought to one on the encoded picture, that
+  /// is an edge.
+  final double threshold;
+
+  /// How many times smaller than the largest step beside it a step may be
+  /// and still count: what keeps the pass off the inside of a high-contrast
+  /// texture. Two is the method's own; higher lets more of a texture's inner
+  /// steps through.
+  final double localContrast;
+
+  /// The most pixels the search along an edge walks either way, one to
+  /// sixty-four. An edge longer than twice this is smoothed as though it
+  /// ended there.
+  final int searchSteps;
+
+  /// Returns a copy with the given fields replaced; null leaves a field as
+  /// it is.
+  SmaaSettings copyWith({
+    double? threshold,
+    double? localContrast,
+    int? searchSteps,
+  }) => SmaaSettings(
+    threshold: threshold ?? this.threshold,
+    localContrast: localContrast ?? this.localContrast,
+    searchSteps: searchSteps ?? this.searchSteps,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SmaaSettings &&
+          other.threshold == threshold &&
+          other.localContrast == localContrast &&
+          other.searchSteps == searchSteps;
+
+  @override
+  int get hashCode => Object.hash(threshold, localContrast, searchSteps);
 }
 
 /// How [AntiAliasSettings] finds and smooths an edge — `P1`.

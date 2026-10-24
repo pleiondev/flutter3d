@@ -56,6 +56,10 @@
 - **Grain can move.** `LookSettings.animatedGrain`, off by default,
   changes the grain's pattern every frame, pinned to `Renderer.frameIndex`
   so a frame is the same on every run; it comes round every 61 frames.
+- **SMAA is tuned at run time.** `AntiAliasSettings.smaa` takes a
+  `SmaaSettings` (threshold, local contrast, search steps) with the
+  method's presets `low`, `medium`, `high` and `ultra`; the default is
+  ultra, what the pass always ran.
 
 ## 1.0.0-rc.2
 

@@ -9,6 +9,8 @@
 - **The reflections read the fade, the gloss and the debug views** as the
   GPU stage does.
 - **The composite and the upscale read the grain's frame.**
+- **SMAA's search reads its length from the frame**; `kSmaaMaxSearch` is
+  what nought means.
 
 ## 1.0.0-rc.2
 

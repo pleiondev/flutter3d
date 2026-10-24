@@ -21,8 +21,9 @@ import 'package:vector_math/vector_math.dart';
 
 import 'cpu_shader.dart';
 
-/// `kSmaaMaxSearch` in the GLSL: the most pixels a search walks from the one
-/// it starts at, either way.
+/// How far a search walks from the one pixel it starts at, either way, when
+/// the frame does not say: `MaxSearch` in the GLSL reads nought as this.
+/// `SmaaSettings.searchSteps` says otherwise, one to sixty-four.
 const int kSmaaMaxSearch = 32;
 
 /// `Luma` in `smaa_edges.frag`: Rec. 709 weights on the encoded picture.
@@ -83,6 +84,10 @@ final class SmaaWeightsShader extends CpuFragmentShader {
     final area = b.textures['area_texture'];
     if (edges == null || area == null) return Vector4.zero();
     final params = b.vec4('SmaaInfo', 'params', Vector4.zero());
+    // `MaxSearch` in the GLSL: thirty-two when nought, else one to
+    // sixty-four.
+    final steps = b.vec4('SmaaInfo', 'search', Vector4.zero()).x;
+    final maxSearch = steps < 0.5 ? kSmaaMaxSearch : (steps + 0.5).floor().clamp(1, 64);
     // Red: an edge across the left side. Green: across the top.
     Vector4 e(int dx, int dy) =>
         edges.sample(v[0] + dx * params.x, v[1] + dy * params.y);
@@ -93,15 +98,15 @@ final class SmaaWeightsShader extends CpuFragmentShader {
     if (here.y > 0.5) {
       // Along a top edge, to the left: an end where this pixel's own left
       // side is crossed, or where the next one has no top edge.
-      var first = kSmaaMaxSearch;
-      for (var i = 0; i < kSmaaMaxSearch; i++) {
+      var first = maxSearch;
+      for (var i = 0; i < maxSearch; i++) {
         if (e(-i, 0).x > 0.5 || e(-i - 1, 0).y < 0.5) {
           first = i;
           break;
         }
       }
-      var last = kSmaaMaxSearch;
-      for (var i = 0; i < kSmaaMaxSearch; i++) {
+      var last = maxSearch;
+      for (var i = 0; i < maxSearch; i++) {
         final next = e(i + 1, 0);
         if (next.x > 0.5 || next.y < 0.5) {
           last = i;
@@ -110,10 +115,10 @@ final class SmaaWeightsShader extends CpuFragmentShader {
       }
       // A crossing on the near side of the edge counts three, on the far
       // side one: the codes the bilinear fetch of the reference gives.
-      final codeFirst = first == kSmaaMaxSearch
+      final codeFirst = first == maxSearch
           ? 0.0
           : 3.0 * e(-first, 0).x + e(-first, -1).x;
-      final codeLast = last == kSmaaMaxSearch
+      final codeLast = last == maxSearch
           ? 0.0
           : 3.0 * e(last + 1, 0).x + e(last + 1, -1).x;
       final share = _area(area, first, last, codeFirst, codeLast);
@@ -124,25 +129,25 @@ final class SmaaWeightsShader extends CpuFragmentShader {
 
     if (here.x > 0.5) {
       // Along a left edge, upwards and then down.
-      var first = kSmaaMaxSearch;
-      for (var i = 0; i < kSmaaMaxSearch; i++) {
+      var first = maxSearch;
+      for (var i = 0; i < maxSearch; i++) {
         if (e(0, -i).y > 0.5 || e(0, -i - 1).x < 0.5) {
           first = i;
           break;
         }
       }
-      var last = kSmaaMaxSearch;
-      for (var i = 0; i < kSmaaMaxSearch; i++) {
+      var last = maxSearch;
+      for (var i = 0; i < maxSearch; i++) {
         final next = e(0, i + 1);
         if (next.y > 0.5 || next.x < 0.5) {
           last = i;
           break;
         }
       }
-      final codeFirst = first == kSmaaMaxSearch
+      final codeFirst = first == maxSearch
           ? 0.0
           : 3.0 * e(0, -first).y + e(-1, -first).y;
-      final codeLast = last == kSmaaMaxSearch
+      final codeLast = last == maxSearch
           ? 0.0
           : 3.0 * e(0, last + 1).y + e(-1, last + 1).y;
       final share = _area(area, first, last, codeFirst, codeLast);
