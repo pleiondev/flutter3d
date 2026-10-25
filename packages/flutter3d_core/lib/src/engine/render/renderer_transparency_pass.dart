@@ -100,6 +100,17 @@ final class _WeightedBlendedTargets {
 }
 
 extension _TransparencyPasses on Renderer {
+  /// What the accumulation target is blended with: both terms added in every
+  /// channel, alpha included. The resolve divides the summed colour by the
+  /// summed weighted alpha, so the alpha has to add up here — which
+  /// [BlendState.additive], keeping the destination's alpha, no longer does.
+  static const BlendState _accumulationBlend = BlendState(
+    sourceColorFactor: BlendFactor.one,
+    destinationColorFactor: BlendFactor.one,
+    sourceAlphaFactor: BlendFactor.one,
+    destinationAlphaFactor: BlendFactor.one,
+  );
+
   /// What the revealage target is blended with: the destination times one
   /// minus the source, which the stage writes as the layer's alpha in every
   /// channel. Cleared to one, it ends as the product of one minus every
@@ -296,7 +307,7 @@ extension _TransparencyPasses on Renderer {
         colors: <ColorTarget>[accumulation, revealage],
         mode: 3.0,
         blend: const _OrderIndependentBlend(
-          first: BlendState.additive,
+          first: _accumulationBlend,
           second: _revealageBlend,
         ),
       );
@@ -304,7 +315,7 @@ extension _TransparencyPasses on Renderer {
       drawLayers(
         colors: <ColorTarget>[accumulation],
         mode: 1.0,
-        blend: const _OrderIndependentBlend(first: BlendState.additive),
+        blend: const _OrderIndependentBlend(first: _accumulationBlend),
       );
       drawLayers(
         colors: <ColorTarget>[revealage],
