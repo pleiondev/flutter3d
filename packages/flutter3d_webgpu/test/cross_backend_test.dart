@@ -273,6 +273,10 @@ const Map<String, double> _budgets = <String, double>{
   'hair-strands': 0.01,
   'terrain-layers': 0.01,
   'ribbon-trail': 0.01,
+  // 0 of 172800 each measured against Impeller on 2026-10-25, once the pair
+  // stopped being refused; see [_refused].
+  'grass-blades': 0.01,
+  'grass-field': 0.01,
 };
 
 /// Scenes this set holds no picture of, and why the picture was refused.
@@ -310,7 +314,7 @@ const Map<String, double> _budgets = <String, double>{
 ///
 /// Every reason below is a measurement from the recording run or from the
 /// repeats that followed it, not a reading of the source.
-/// **Empty, and it took four entries leaving to make it so.** The pair built
+/// **Empty, and it took six entries leaving to make it so.** The pair built
 /// around the shadow atlas went unrecorded because the backend drew one of two
 /// layouts and a reference would have been one toss of that coin; the race
 /// behind it was found in the demo rather than in this backend, and both were
@@ -319,15 +323,12 @@ const Map<String, double> _budgets = <String, double>{
 /// `loaded-shader` never reached a frame, because the packers wrote an
 /// `impeller` section and a `webgl` section and no third one; they write WGSL
 /// now.
-const Map<String, String> _refused = <String, String>{
-  'grass-blades':
-      'no verdict in ninety seconds on 2026-10-25, again after the grass '
-      'stage stopped declaring the LTC table WebGL2 refused it for; WebGL2 '
-      'draws it now, and why WebGPU stalls is not yet found',
-  'grass-field':
-      'no verdict in ninety seconds on 2026-10-25, for grass-blades\' '
-      'reason: the instanced grass stage',
-};
+///
+/// The grass pair left last. It stalled because the two stages each declare
+/// `GrassInfo` in their own group and the pipeline refused the pair, and
+/// once it paired it drew no blades, because twelve blocks with a dynamic
+/// offset are over this adapter's ten; see `webgpuStaticBindings`.
+const Map<String, String> _refused = <String, String>{};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **Grass draws.** A block both stages declare, each in its own group and
+  laid out alike, now pairs: the grass stage's `GrassInfo` used to throw
+  from every draw. And a pair with more uniform blocks than the device
+  takes with a dynamic offset binds the ones over it at a fixed offset
+  instead of being refused: the instanced grass pair binds twelve where
+  Chrome on an M3 takes ten, and drew nothing. Both grass scenes are
+  recorded, at 0 of 172800 pixels from Impeller.
 - **The engine's stages cut by `RenderSettings.clipping`.** The
   generated table carries `lib/clip.glsl` in every stage that reads a
   surface, the depth pre-draw and the id stage.
