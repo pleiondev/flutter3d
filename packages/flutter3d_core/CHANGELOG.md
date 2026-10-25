@@ -227,9 +227,10 @@
   and the pick follow it, and `Raycaster.clipping` passes a ray through
   what is cut. `ClipPlane.ofNode` and `ClipBox.ofNode` read a cut from a
   node a gizmo drags; `DebugDraw.addClipping` draws it.
-  `Renderer.drawsClipping` says whether the device's stages keep the
-  `ClipInfo` block. Off by default: the block bound cuts nothing and no
-  picture moves.
+  `Renderer.drawsClipping` says whether the device's lit stages carry
+  the cut. A lit draw writes it into FragInfo's last members, the depth
+  pre-draw and the pick bind it as `ClipInfo`. Off by default: what is
+  written cuts nothing and no picture moves.
   Section caps (`ClipPlane.cap`) are a 1.x addition.
 - **A cut node draws through the stage that discards.** While
   `RenderSettings.clipping` reaches a node, its opaque material is drawn

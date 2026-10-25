@@ -850,10 +850,6 @@ extension _MeshEncode on Renderer {
     final drawLights = draw.lights;
     final drawShadowSlots = draw.shadowSlots;
 
-    // The section cut, before the material's blocks: a stage that keeps it
-    // is handed it on every draw, cut or not. See `renderer_clip.dart`.
-    _bindClip(encoder, fragmentShader, node, settings);
-
     // **What the compiled stage kept decides, not what the model says —
     // `gfx-92n`.** Each gate below asks `ShaderHandle.kept`, which the
     // device fills from the bundle's own table for every stage of the
@@ -1138,6 +1134,10 @@ extension _MeshEncode on Renderer {
       // `A5.21`: the frame's debug views, or this subtree's own, and this
       // draw's identity for the views that colour by it.
       _writeDebugViewFor(node, material);
+      // The section cut, on every draw, cut or not: FragInfo carries it for
+      // the stages that discard, and the opaque ones leave it unread. See
+      // `renderer_clip.dart`.
+      _writeClip(node, settings);
       encoder.bindBlock(fragmentShader, _fragInfo);
     }
 

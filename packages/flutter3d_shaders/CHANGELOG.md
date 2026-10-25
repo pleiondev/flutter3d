@@ -51,12 +51,18 @@
   sums two switches (`EnergyCompensation()` reads one, mod two). The
   block's layout is unchanged; the engine writes two by default, so
   polished curved surfaces draw slightly differently.
-- **A section cut is drawn on the GPU.** `lib/clip.glsl` declares the
-  `ClipInfo` block (`clip_params`, six `clip_planes`, `clip_box`, laid out
-  as `ClipUniforms` in flutter3d_core) and `ClippedAway`. `ReadSurface`
-  discards what it cuts in every stage that reads a surface, and so do
-  `DepthPredraw` and `ObjectId`, so a tap through the cut reaches what is
-  behind it. The opaque variants leave it out, keeping their early depth.
+- **A section cut is drawn on the GPU.** `clip_params`, six
+  `clip_planes` and `clip_box`, laid out as `ClipUniforms` in
+  flutter3d_core, are FragInfo's last members, after `probe_box_half`, so
+  every earlier offset stays and a lit stage binds no block more: with the
+  mesh vertex stage's two, every lit pipeline stays within the eight
+  dynamic uniform buffers WebGPU promises. `lib/clip.glsl` has
+  `ClippedAway`, reading them from the block its includer names
+  (`F3D_CLIP_BLOCK`), and `ReadSurface` discards what it cuts in every
+  stage that reads a surface. `DepthPredraw` and `ObjectId`, which have no
+  FragInfo, read them from a `ClipInfo` block of their own, so a tap
+  through the cut reaches what is behind it. The opaque variants keep the
+  members unread and never discard, keeping their early depth.
   `ClipInfoBlock` joins the typed blocks.
 - **The bloom threshold reads a `tint`.** `bloom_threshold.frag`
   declares the second `BloomInfo` member the step up already had: x

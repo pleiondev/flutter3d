@@ -21,9 +21,6 @@
 
 #include <lib/color.glsl>
 #include <lib/frag_coord.glsl>
-#ifndef F3D_OPAQUE
-#include <lib/clip.glsl>
-#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -199,8 +196,27 @@ uniform FragInfo {
 
   /// xyz: half the box's size along its own axes, in metres. w: unused.
   vec4 probe_box_half;
+
+  /// The section cut, `RenderSettings.clipping`: `ClipUniforms`' three
+  /// members, read by `ClippedAway` in `clip.glsl`, which says what each
+  /// holds.
+  ///
+  /// **Here and not in a block of their own**, appended for the reason
+  /// `ambient_sky` was. A block of its own made a lit stage's tenth uniform
+  /// buffer with the mesh vertex stage's two, and WebGPU promises a pipeline
+  /// eight; inside FragInfo they cost no binding. Declared in every variant,
+  /// the opaque ones too, so the block's layout stays one; only the stages
+  /// that may discard read them.
+  vec4 clip_params;
+  vec4 clip_planes[6];
+  mat4 clip_box;
 }
 frag_info;
+
+#ifndef F3D_OPAQUE
+#define F3D_CLIP_BLOCK frag_info
+#include <lib/clip.glsl>
+#endif
 
 /// [d] corrected for the parallax of the bound probe's box — `F1`.
 ///

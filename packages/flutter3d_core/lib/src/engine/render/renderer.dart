@@ -1133,9 +1133,10 @@ final class Renderer with RenderServices {
   /// What the pre-draw is told: the cut, the alpha, the share, the bias.
   final PredrawInfoBlock _predrawInfo = PredrawInfoBlock();
 
-  /// The `ClipInfo` block for a cut node, written when the cut or the
-  /// scene's origin moved; and the one that cuts nothing, for every other
-  /// draw of a stage that keeps the block. See `renderer_clip.dart`.
+  /// The cut for a cut node, written when the cut or the scene's origin
+  /// moved; and the one that cuts nothing, for every other draw of a stage
+  /// that reads it. FragInfo's clip members are copied from one of these, and
+  /// the `ClipInfo` block is bound from one. See `renderer_clip.dart`.
   final ClipUniforms _clipCut = ClipUniforms();
   final ClipUniforms _clipNone = ClipUniforms()
     ..write(const ClippingSettings(), WorldPosition.origin);
@@ -1144,7 +1145,7 @@ final class Renderer with RenderServices {
 
   /// Whether this device's lit stages cut by `RenderSettings.clipping`.
   ///
-  /// False where the stages were compiled without the `ClipInfo` block: the
+  /// False where the stages were compiled without the cut's members: the
   /// cut is then not drawn, and a viewer that depends on it says so rather
   /// than showing a whole model as if it were cut. The host's answer
   /// (`Raycaster.clipping`) does not depend on this.

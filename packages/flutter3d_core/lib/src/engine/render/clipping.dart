@@ -11,8 +11,8 @@
 /// mask's alpha cut happens, so a cut fragment is gone from the colour, the
 /// depth pre-draw and the pick pass alike: a tap through the cut-away half
 /// reaches what is behind it, and `Raycaster.clipping` answers the same on
-/// the host. A device whose stages do not keep the `ClipInfo` block draws
-/// the whole model; `Renderer.drawsClipping` says which kind it is.
+/// the host. A device whose stages do not keep the cut's members draws the
+/// whole model; `Renderer.drawsClipping` says which kind it is.
 ///
 /// **Shadows are not cut.** The cut model keeps the shadow it had whole,
 /// which is what a section view of a part on a table wants and what a cut
@@ -252,8 +252,9 @@ final class ClippingSettings {
   }
 }
 
-/// The `ClipInfo` block a stage reads, written for a scene whose space
-/// starts at a given origin.
+/// The cut a stage reads, written for a scene whose space starts at a given
+/// origin: the members a lit stage keeps at the end of FragInfo, and the
+/// `ClipInfo` block the depth pre-draw and the pick pass keep.
 ///
 /// `clip_params.x` is the plane count, `clip_params.y` the box: nought for
 /// none, one to keep its inside, minus one to cut it away. Each of

@@ -724,10 +724,6 @@ fragment Xray in 3 vec4 v_tangent
 fragment Xray in 4 vec4 v_color
 fragment Xray in 5 vec2 v_lightmap_uv
 fragment Xray out 0 vec4 frag_color
-stage BlinnPhong block ClipInfo
-stage BlinnPhong block ClipInfo member clip_box 112 64 1 Matrix
-stage BlinnPhong block ClipInfo member clip_params 0 16 1 Vector4
-stage BlinnPhong block ClipInfo member clip_planes 16 96 6 Vector4
 stage BlinnPhong block FogInfo
 stage BlinnPhong block FogInfo member eye 16 16 1 Vector4
 stage BlinnPhong block FogInfo member fog 0 16 1 Vector4
@@ -738,6 +734,9 @@ stage BlinnPhong block FragInfo member ambient_ground 848 16 1 Vector4
 stage BlinnPhong block FragInfo member ambient_sky 832 16 1 Vector4
 stage BlinnPhong block FragInfo member base_color 512 16 1 Vector4
 stage BlinnPhong block FragInfo member camera_position 544 16 1 Vector4
+stage BlinnPhong block FragInfo member clip_box 1072 64 1 Matrix
+stage BlinnPhong block FragInfo member clip_params 960 16 1 Vector4
+stage BlinnPhong block FragInfo member clip_planes 976 96 6 Vector4
 stage BlinnPhong block FragInfo member debug_view 896 16 1 Vector4
 stage BlinnPhong block FragInfo member emissive 528 16 1 Vector4
 stage BlinnPhong block FragInfo member frame_params 592 16 1 Vector4
@@ -790,10 +789,6 @@ stage BlinnPhong sampler occlusion_texture sampler2D
 stage BlinnPhong sampler point_shadow_static_texture sampler2D
 stage BlinnPhong sampler point_shadow_texture sampler2D
 stage BlinnPhong sampler shadow_texture sampler2D
-stage BlinnPhongDebug block ClipInfo
-stage BlinnPhongDebug block ClipInfo member clip_box 112 64 1 Matrix
-stage BlinnPhongDebug block ClipInfo member clip_params 0 16 1 Vector4
-stage BlinnPhongDebug block ClipInfo member clip_planes 16 96 6 Vector4
 stage BlinnPhongDebug block FogInfo
 stage BlinnPhongDebug block FogInfo member eye 16 16 1 Vector4
 stage BlinnPhongDebug block FogInfo member fog 0 16 1 Vector4
@@ -804,6 +799,9 @@ stage BlinnPhongDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage BlinnPhongDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage BlinnPhongDebug block FragInfo member base_color 512 16 1 Vector4
 stage BlinnPhongDebug block FragInfo member camera_position 544 16 1 Vector4
+stage BlinnPhongDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage BlinnPhongDebug block FragInfo member clip_params 960 16 1 Vector4
+stage BlinnPhongDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage BlinnPhongDebug block FragInfo member debug_view 896 16 1 Vector4
 stage BlinnPhongDebug block FragInfo member emissive 528 16 1 Vector4
 stage BlinnPhongDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -866,6 +864,9 @@ stage BlinnPhongOpaque block FragInfo member ambient_ground 848 16 1 Vector4
 stage BlinnPhongOpaque block FragInfo member ambient_sky 832 16 1 Vector4
 stage BlinnPhongOpaque block FragInfo member base_color 512 16 1 Vector4
 stage BlinnPhongOpaque block FragInfo member camera_position 544 16 1 Vector4
+stage BlinnPhongOpaque block FragInfo member clip_box 1072 64 1 Matrix
+stage BlinnPhongOpaque block FragInfo member clip_params 960 16 1 Vector4
+stage BlinnPhongOpaque block FragInfo member clip_planes 976 96 6 Vector4
 stage BlinnPhongOpaque block FragInfo member debug_view 896 16 1 Vector4
 stage BlinnPhongOpaque block FragInfo member emissive 528 16 1 Vector4
 stage BlinnPhongOpaque block FragInfo member frame_params 592 16 1 Vector4
@@ -928,6 +929,9 @@ stage BlinnPhongOpaqueDebug block FragInfo member ambient_ground 848 16 1 Vector
 stage BlinnPhongOpaqueDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage BlinnPhongOpaqueDebug block FragInfo member base_color 512 16 1 Vector4
 stage BlinnPhongOpaqueDebug block FragInfo member camera_position 544 16 1 Vector4
+stage BlinnPhongOpaqueDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage BlinnPhongOpaqueDebug block FragInfo member clip_params 960 16 1 Vector4
+stage BlinnPhongOpaqueDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage BlinnPhongOpaqueDebug block FragInfo member debug_view 896 16 1 Vector4
 stage BlinnPhongOpaqueDebug block FragInfo member emissive 528 16 1 Vector4
 stage BlinnPhongOpaqueDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -1010,10 +1014,6 @@ stage CausticPhotonVertex block CausticInfo member world_to_tile 128 64 1 Matrix
 stage CausticPhotonVertex sampler caustic_back sampler2D
 stage CausticPhotonVertex sampler caustic_depth sampler2D
 stage CausticPhotonVertex sampler caustic_front sampler2D
-stage Cloth block ClipInfo
-stage Cloth block ClipInfo member clip_box 112 64 1 Matrix
-stage Cloth block ClipInfo member clip_params 0 16 1 Vector4
-stage Cloth block ClipInfo member clip_planes 16 96 6 Vector4
 stage Cloth block ClothInfo
 stage Cloth block ClothInfo member sheenColor 0 12 1 Vector3
 stage Cloth block ClothInfo member sheenFromAlbedo 12 4 1 Scalar
@@ -1028,6 +1028,9 @@ stage Cloth block FragInfo member ambient_ground 848 16 1 Vector4
 stage Cloth block FragInfo member ambient_sky 832 16 1 Vector4
 stage Cloth block FragInfo member base_color 512 16 1 Vector4
 stage Cloth block FragInfo member camera_position 544 16 1 Vector4
+stage Cloth block FragInfo member clip_box 1072 64 1 Matrix
+stage Cloth block FragInfo member clip_params 960 16 1 Vector4
+stage Cloth block FragInfo member clip_planes 976 96 6 Vector4
 stage Cloth block FragInfo member debug_view 896 16 1 Vector4
 stage Cloth block FragInfo member emissive 528 16 1 Vector4
 stage Cloth block FragInfo member frame_params 592 16 1 Vector4
@@ -1082,10 +1085,6 @@ stage Cloth sampler occlusion_texture sampler2D
 stage Cloth sampler point_shadow_static_texture sampler2D
 stage Cloth sampler point_shadow_texture sampler2D
 stage Cloth sampler shadow_texture sampler2D
-stage ClothDebug block ClipInfo
-stage ClothDebug block ClipInfo member clip_box 112 64 1 Matrix
-stage ClothDebug block ClipInfo member clip_params 0 16 1 Vector4
-stage ClothDebug block ClipInfo member clip_planes 16 96 6 Vector4
 stage ClothDebug block ClothInfo
 stage ClothDebug block ClothInfo member sheenColor 0 12 1 Vector3
 stage ClothDebug block ClothInfo member sheenFromAlbedo 12 4 1 Scalar
@@ -1100,6 +1099,9 @@ stage ClothDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage ClothDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage ClothDebug block FragInfo member base_color 512 16 1 Vector4
 stage ClothDebug block FragInfo member camera_position 544 16 1 Vector4
+stage ClothDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage ClothDebug block FragInfo member clip_params 960 16 1 Vector4
+stage ClothDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage ClothDebug block FragInfo member debug_view 896 16 1 Vector4
 stage ClothDebug block FragInfo member emissive 528 16 1 Vector4
 stage ClothDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -1256,10 +1258,6 @@ stage Fxaa block FxaaInfo
 stage Fxaa block FxaaInfo member params 0 16 1 Vector4
 stage Fxaa block FxaaInfo member sharpen 16 16 1 Vector4
 stage Fxaa sampler source_texture sampler2D
-stage Grass block ClipInfo
-stage Grass block ClipInfo member clip_box 112 64 1 Matrix
-stage Grass block ClipInfo member clip_params 0 16 1 Vector4
-stage Grass block ClipInfo member clip_planes 16 96 6 Vector4
 stage Grass block FogInfo
 stage Grass block FogInfo member eye 16 16 1 Vector4
 stage Grass block FogInfo member fog 0 16 1 Vector4
@@ -1270,6 +1268,9 @@ stage Grass block FragInfo member ambient_ground 848 16 1 Vector4
 stage Grass block FragInfo member ambient_sky 832 16 1 Vector4
 stage Grass block FragInfo member base_color 512 16 1 Vector4
 stage Grass block FragInfo member camera_position 544 16 1 Vector4
+stage Grass block FragInfo member clip_box 1072 64 1 Matrix
+stage Grass block FragInfo member clip_params 960 16 1 Vector4
+stage Grass block FragInfo member clip_planes 976 96 6 Vector4
 stage Grass block FragInfo member debug_view 896 16 1 Vector4
 stage Grass block FragInfo member emissive 528 16 1 Vector4
 stage Grass block FragInfo member frame_params 592 16 1 Vector4
@@ -1333,10 +1334,6 @@ stage Grass sampler occlusion_texture sampler2D
 stage Grass sampler point_shadow_static_texture sampler2D
 stage Grass sampler point_shadow_texture sampler2D
 stage Grass sampler shadow_texture sampler2D
-stage GrassDebug block ClipInfo
-stage GrassDebug block ClipInfo member clip_box 112 64 1 Matrix
-stage GrassDebug block ClipInfo member clip_params 0 16 1 Vector4
-stage GrassDebug block ClipInfo member clip_planes 16 96 6 Vector4
 stage GrassDebug block FogInfo
 stage GrassDebug block FogInfo member eye 16 16 1 Vector4
 stage GrassDebug block FogInfo member fog 0 16 1 Vector4
@@ -1347,6 +1344,9 @@ stage GrassDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage GrassDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage GrassDebug block FragInfo member base_color 512 16 1 Vector4
 stage GrassDebug block FragInfo member camera_position 544 16 1 Vector4
+stage GrassDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage GrassDebug block FragInfo member clip_params 960 16 1 Vector4
+stage GrassDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage GrassDebug block FragInfo member debug_view 896 16 1 Vector4
 stage GrassDebug block FragInfo member emissive 528 16 1 Vector4
 stage GrassDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -1453,10 +1453,6 @@ stage GrassVertexInstanced block MorphInstanceInfo
 stage GrassVertexInstanced block MorphInstanceInfo member instance_params 0 16 1 Vector4
 stage GrassVertexInstanced sampler morph_instance_weights sampler2D
 stage GrassVertexInstanced sampler morph_texture sampler2D
-stage Hair block ClipInfo
-stage Hair block ClipInfo member clip_box 112 64 1 Matrix
-stage Hair block ClipInfo member clip_params 0 16 1 Vector4
-stage Hair block ClipInfo member clip_planes 16 96 6 Vector4
 stage Hair block FogInfo
 stage Hair block FogInfo member eye 16 16 1 Vector4
 stage Hair block FogInfo member fog 0 16 1 Vector4
@@ -1467,6 +1463,9 @@ stage Hair block FragInfo member ambient_ground 848 16 1 Vector4
 stage Hair block FragInfo member ambient_sky 832 16 1 Vector4
 stage Hair block FragInfo member base_color 512 16 1 Vector4
 stage Hair block FragInfo member camera_position 544 16 1 Vector4
+stage Hair block FragInfo member clip_box 1072 64 1 Matrix
+stage Hair block FragInfo member clip_params 960 16 1 Vector4
+stage Hair block FragInfo member clip_planes 976 96 6 Vector4
 stage Hair block FragInfo member debug_view 896 16 1 Vector4
 stage Hair block FragInfo member emissive 528 16 1 Vector4
 stage Hair block FragInfo member frame_params 592 16 1 Vector4
@@ -1528,10 +1527,6 @@ stage Hair sampler occlusion_texture sampler2D
 stage Hair sampler point_shadow_static_texture sampler2D
 stage Hair sampler point_shadow_texture sampler2D
 stage Hair sampler shadow_texture sampler2D
-stage HairDebug block ClipInfo
-stage HairDebug block ClipInfo member clip_box 112 64 1 Matrix
-stage HairDebug block ClipInfo member clip_params 0 16 1 Vector4
-stage HairDebug block ClipInfo member clip_planes 16 96 6 Vector4
 stage HairDebug block FogInfo
 stage HairDebug block FogInfo member eye 16 16 1 Vector4
 stage HairDebug block FogInfo member fog 0 16 1 Vector4
@@ -1542,6 +1537,9 @@ stage HairDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage HairDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage HairDebug block FragInfo member base_color 512 16 1 Vector4
 stage HairDebug block FragInfo member camera_position 544 16 1 Vector4
+stage HairDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage HairDebug block FragInfo member clip_params 960 16 1 Vector4
+stage HairDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage HairDebug block FragInfo member debug_view 896 16 1 Vector4
 stage HairDebug block FragInfo member emissive 528 16 1 Vector4
 stage HairDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -1611,10 +1609,6 @@ stage HighContrast block HighContrastInfo member screen 48 16 1 Vector4
 stage HighContrast sampler mask_texture sampler2D
 stage HighContrast sampler scene_texture sampler2D
 stage HighContrast sampler surface_texture sampler2D
-stage Impostor block ClipInfo
-stage Impostor block ClipInfo member clip_box 112 64 1 Matrix
-stage Impostor block ClipInfo member clip_params 0 16 1 Vector4
-stage Impostor block ClipInfo member clip_planes 16 96 6 Vector4
 stage Impostor block FogInfo
 stage Impostor block FogInfo member eye 16 16 1 Vector4
 stage Impostor block FogInfo member fog 0 16 1 Vector4
@@ -1625,6 +1619,9 @@ stage Impostor block FragInfo member ambient_ground 848 16 1 Vector4
 stage Impostor block FragInfo member ambient_sky 832 16 1 Vector4
 stage Impostor block FragInfo member base_color 512 16 1 Vector4
 stage Impostor block FragInfo member camera_position 544 16 1 Vector4
+stage Impostor block FragInfo member clip_box 1072 64 1 Matrix
+stage Impostor block FragInfo member clip_params 960 16 1 Vector4
+stage Impostor block FragInfo member clip_planes 976 96 6 Vector4
 stage Impostor block FragInfo member debug_view 896 16 1 Vector4
 stage Impostor block FragInfo member emissive 528 16 1 Vector4
 stage Impostor block FragInfo member frame_params 592 16 1 Vector4
@@ -1666,10 +1663,6 @@ stage Impostor sampler normal_texture sampler2D
 stage Impostor sampler point_shadow_static_texture sampler2D
 stage Impostor sampler point_shadow_texture sampler2D
 stage Impostor sampler shadow_texture sampler2D
-stage ImpostorDebug block ClipInfo
-stage ImpostorDebug block ClipInfo member clip_box 112 64 1 Matrix
-stage ImpostorDebug block ClipInfo member clip_params 0 16 1 Vector4
-stage ImpostorDebug block ClipInfo member clip_planes 16 96 6 Vector4
 stage ImpostorDebug block FogInfo
 stage ImpostorDebug block FogInfo member eye 16 16 1 Vector4
 stage ImpostorDebug block FogInfo member fog 0 16 1 Vector4
@@ -1680,6 +1673,9 @@ stage ImpostorDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage ImpostorDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage ImpostorDebug block FragInfo member base_color 512 16 1 Vector4
 stage ImpostorDebug block FragInfo member camera_position 544 16 1 Vector4
+stage ImpostorDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage ImpostorDebug block FragInfo member clip_params 960 16 1 Vector4
+stage ImpostorDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage ImpostorDebug block FragInfo member debug_view 896 16 1 Vector4
 stage ImpostorDebug block FragInfo member emissive 528 16 1 Vector4
 stage ImpostorDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -1733,10 +1729,6 @@ stage IrradianceConvolve sampler field_texture sampler2D
 stage IrradianceConvolve sampler radiance_texture samplerCube
 stage IrradianceConvolve sampler seed_texture sampler2D
 stage IrradianceConvolve sampler surface_texture samplerCube
-stage Lambert block ClipInfo
-stage Lambert block ClipInfo member clip_box 112 64 1 Matrix
-stage Lambert block ClipInfo member clip_params 0 16 1 Vector4
-stage Lambert block ClipInfo member clip_planes 16 96 6 Vector4
 stage Lambert block FogInfo
 stage Lambert block FogInfo member eye 16 16 1 Vector4
 stage Lambert block FogInfo member fog 0 16 1 Vector4
@@ -1747,6 +1739,9 @@ stage Lambert block FragInfo member ambient_ground 848 16 1 Vector4
 stage Lambert block FragInfo member ambient_sky 832 16 1 Vector4
 stage Lambert block FragInfo member base_color 512 16 1 Vector4
 stage Lambert block FragInfo member camera_position 544 16 1 Vector4
+stage Lambert block FragInfo member clip_box 1072 64 1 Matrix
+stage Lambert block FragInfo member clip_params 960 16 1 Vector4
+stage Lambert block FragInfo member clip_planes 976 96 6 Vector4
 stage Lambert block FragInfo member debug_view 896 16 1 Vector4
 stage Lambert block FragInfo member emissive 528 16 1 Vector4
 stage Lambert block FragInfo member frame_params 592 16 1 Vector4
@@ -1798,10 +1793,6 @@ stage Lambert sampler occlusion_texture sampler2D
 stage Lambert sampler point_shadow_static_texture sampler2D
 stage Lambert sampler point_shadow_texture sampler2D
 stage Lambert sampler shadow_texture sampler2D
-stage LambertDebug block ClipInfo
-stage LambertDebug block ClipInfo member clip_box 112 64 1 Matrix
-stage LambertDebug block ClipInfo member clip_params 0 16 1 Vector4
-stage LambertDebug block ClipInfo member clip_planes 16 96 6 Vector4
 stage LambertDebug block FogInfo
 stage LambertDebug block FogInfo member eye 16 16 1 Vector4
 stage LambertDebug block FogInfo member fog 0 16 1 Vector4
@@ -1812,6 +1803,9 @@ stage LambertDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage LambertDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage LambertDebug block FragInfo member base_color 512 16 1 Vector4
 stage LambertDebug block FragInfo member camera_position 544 16 1 Vector4
+stage LambertDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage LambertDebug block FragInfo member clip_params 960 16 1 Vector4
+stage LambertDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage LambertDebug block FragInfo member debug_view 896 16 1 Vector4
 stage LambertDebug block FragInfo member emissive 528 16 1 Vector4
 stage LambertDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -1873,6 +1867,9 @@ stage LambertOpaque block FragInfo member ambient_ground 848 16 1 Vector4
 stage LambertOpaque block FragInfo member ambient_sky 832 16 1 Vector4
 stage LambertOpaque block FragInfo member base_color 512 16 1 Vector4
 stage LambertOpaque block FragInfo member camera_position 544 16 1 Vector4
+stage LambertOpaque block FragInfo member clip_box 1072 64 1 Matrix
+stage LambertOpaque block FragInfo member clip_params 960 16 1 Vector4
+stage LambertOpaque block FragInfo member clip_planes 976 96 6 Vector4
 stage LambertOpaque block FragInfo member debug_view 896 16 1 Vector4
 stage LambertOpaque block FragInfo member emissive 528 16 1 Vector4
 stage LambertOpaque block FragInfo member frame_params 592 16 1 Vector4
@@ -1934,6 +1931,9 @@ stage LambertOpaqueDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage LambertOpaqueDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage LambertOpaqueDebug block FragInfo member base_color 512 16 1 Vector4
 stage LambertOpaqueDebug block FragInfo member camera_position 544 16 1 Vector4
+stage LambertOpaqueDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage LambertOpaqueDebug block FragInfo member clip_params 960 16 1 Vector4
+stage LambertOpaqueDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage LambertOpaqueDebug block FragInfo member debug_view 896 16 1 Vector4
 stage LambertOpaqueDebug block FragInfo member emissive 528 16 1 Vector4
 stage LambertOpaqueDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -2188,10 +2188,6 @@ stage ParticleTexturedSoft sampler particle_texture sampler2D
 stage ParticleTexturedSoft sampler scene_depth_texture sampler2D
 stage ParticleVertex block ParticleInfo
 stage ParticleVertex block ParticleInfo member view_projection 0 64 1 Matrix
-stage Pbr block ClipInfo
-stage Pbr block ClipInfo member clip_box 112 64 1 Matrix
-stage Pbr block ClipInfo member clip_params 0 16 1 Vector4
-stage Pbr block ClipInfo member clip_planes 16 96 6 Vector4
 stage Pbr block FogInfo
 stage Pbr block FogInfo member eye 16 16 1 Vector4
 stage Pbr block FogInfo member fog 0 16 1 Vector4
@@ -2202,6 +2198,9 @@ stage Pbr block FragInfo member ambient_ground 848 16 1 Vector4
 stage Pbr block FragInfo member ambient_sky 832 16 1 Vector4
 stage Pbr block FragInfo member base_color 512 16 1 Vector4
 stage Pbr block FragInfo member camera_position 544 16 1 Vector4
+stage Pbr block FragInfo member clip_box 1072 64 1 Matrix
+stage Pbr block FragInfo member clip_params 960 16 1 Vector4
+stage Pbr block FragInfo member clip_planes 976 96 6 Vector4
 stage Pbr block FragInfo member debug_view 896 16 1 Vector4
 stage Pbr block FragInfo member emissive 528 16 1 Vector4
 stage Pbr block FragInfo member frame_params 592 16 1 Vector4
@@ -2256,10 +2255,6 @@ stage Pbr sampler occlusion_texture sampler2D
 stage Pbr sampler point_shadow_static_texture sampler2D
 stage Pbr sampler point_shadow_texture sampler2D
 stage Pbr sampler shadow_texture sampler2D
-stage PbrDebug block ClipInfo
-stage PbrDebug block ClipInfo member clip_box 112 64 1 Matrix
-stage PbrDebug block ClipInfo member clip_params 0 16 1 Vector4
-stage PbrDebug block ClipInfo member clip_planes 16 96 6 Vector4
 stage PbrDebug block FogInfo
 stage PbrDebug block FogInfo member eye 16 16 1 Vector4
 stage PbrDebug block FogInfo member fog 0 16 1 Vector4
@@ -2270,6 +2265,9 @@ stage PbrDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage PbrDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage PbrDebug block FragInfo member base_color 512 16 1 Vector4
 stage PbrDebug block FragInfo member camera_position 544 16 1 Vector4
+stage PbrDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage PbrDebug block FragInfo member clip_params 960 16 1 Vector4
+stage PbrDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage PbrDebug block FragInfo member debug_view 896 16 1 Vector4
 stage PbrDebug block FragInfo member emissive 528 16 1 Vector4
 stage PbrDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -2324,10 +2322,6 @@ stage PbrDebug sampler occlusion_texture sampler2D
 stage PbrDebug sampler point_shadow_static_texture sampler2D
 stage PbrDebug sampler point_shadow_texture sampler2D
 stage PbrDebug sampler shadow_texture sampler2D
-stage PbrLayered block ClipInfo
-stage PbrLayered block ClipInfo member clip_box 112 64 1 Matrix
-stage PbrLayered block ClipInfo member clip_params 0 16 1 Vector4
-stage PbrLayered block ClipInfo member clip_planes 16 96 6 Vector4
 stage PbrLayered block FogInfo
 stage PbrLayered block FogInfo member eye 16 16 1 Vector4
 stage PbrLayered block FogInfo member fog 0 16 1 Vector4
@@ -2338,6 +2332,9 @@ stage PbrLayered block FragInfo member ambient_ground 848 16 1 Vector4
 stage PbrLayered block FragInfo member ambient_sky 832 16 1 Vector4
 stage PbrLayered block FragInfo member base_color 512 16 1 Vector4
 stage PbrLayered block FragInfo member camera_position 544 16 1 Vector4
+stage PbrLayered block FragInfo member clip_box 1072 64 1 Matrix
+stage PbrLayered block FragInfo member clip_params 960 16 1 Vector4
+stage PbrLayered block FragInfo member clip_planes 976 96 6 Vector4
 stage PbrLayered block FragInfo member debug_view 896 16 1 Vector4
 stage PbrLayered block FragInfo member emissive 528 16 1 Vector4
 stage PbrLayered block FragInfo member frame_params 592 16 1 Vector4
@@ -2408,10 +2405,6 @@ stage PbrLayered sampler point_shadow_texture sampler2D
 stage PbrLayered sampler scene_color_texture sampler2D
 stage PbrLayered sampler shadow_texture sampler2D
 stage PbrLayered sampler sheen_texture sampler2D
-stage PbrLayeredDebug block ClipInfo
-stage PbrLayeredDebug block ClipInfo member clip_box 112 64 1 Matrix
-stage PbrLayeredDebug block ClipInfo member clip_params 0 16 1 Vector4
-stage PbrLayeredDebug block ClipInfo member clip_planes 16 96 6 Vector4
 stage PbrLayeredDebug block FogInfo
 stage PbrLayeredDebug block FogInfo member eye 16 16 1 Vector4
 stage PbrLayeredDebug block FogInfo member fog 0 16 1 Vector4
@@ -2422,6 +2415,9 @@ stage PbrLayeredDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage PbrLayeredDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage PbrLayeredDebug block FragInfo member base_color 512 16 1 Vector4
 stage PbrLayeredDebug block FragInfo member camera_position 544 16 1 Vector4
+stage PbrLayeredDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage PbrLayeredDebug block FragInfo member clip_params 960 16 1 Vector4
+stage PbrLayeredDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage PbrLayeredDebug block FragInfo member debug_view 896 16 1 Vector4
 stage PbrLayeredDebug block FragInfo member emissive 528 16 1 Vector4
 stage PbrLayeredDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -2502,6 +2498,9 @@ stage PbrLayeredOpaque block FragInfo member ambient_ground 848 16 1 Vector4
 stage PbrLayeredOpaque block FragInfo member ambient_sky 832 16 1 Vector4
 stage PbrLayeredOpaque block FragInfo member base_color 512 16 1 Vector4
 stage PbrLayeredOpaque block FragInfo member camera_position 544 16 1 Vector4
+stage PbrLayeredOpaque block FragInfo member clip_box 1072 64 1 Matrix
+stage PbrLayeredOpaque block FragInfo member clip_params 960 16 1 Vector4
+stage PbrLayeredOpaque block FragInfo member clip_planes 976 96 6 Vector4
 stage PbrLayeredOpaque block FragInfo member debug_view 896 16 1 Vector4
 stage PbrLayeredOpaque block FragInfo member emissive 528 16 1 Vector4
 stage PbrLayeredOpaque block FragInfo member frame_params 592 16 1 Vector4
@@ -2582,6 +2581,9 @@ stage PbrLayeredOpaqueDebug block FragInfo member ambient_ground 848 16 1 Vector
 stage PbrLayeredOpaqueDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage PbrLayeredOpaqueDebug block FragInfo member base_color 512 16 1 Vector4
 stage PbrLayeredOpaqueDebug block FragInfo member camera_position 544 16 1 Vector4
+stage PbrLayeredOpaqueDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage PbrLayeredOpaqueDebug block FragInfo member clip_params 960 16 1 Vector4
+stage PbrLayeredOpaqueDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage PbrLayeredOpaqueDebug block FragInfo member debug_view 896 16 1 Vector4
 stage PbrLayeredOpaqueDebug block FragInfo member emissive 528 16 1 Vector4
 stage PbrLayeredOpaqueDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -2662,6 +2664,9 @@ stage PbrOpaque block FragInfo member ambient_ground 848 16 1 Vector4
 stage PbrOpaque block FragInfo member ambient_sky 832 16 1 Vector4
 stage PbrOpaque block FragInfo member base_color 512 16 1 Vector4
 stage PbrOpaque block FragInfo member camera_position 544 16 1 Vector4
+stage PbrOpaque block FragInfo member clip_box 1072 64 1 Matrix
+stage PbrOpaque block FragInfo member clip_params 960 16 1 Vector4
+stage PbrOpaque block FragInfo member clip_planes 976 96 6 Vector4
 stage PbrOpaque block FragInfo member debug_view 896 16 1 Vector4
 stage PbrOpaque block FragInfo member emissive 528 16 1 Vector4
 stage PbrOpaque block FragInfo member frame_params 592 16 1 Vector4
@@ -2726,6 +2731,9 @@ stage PbrOpaqueDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage PbrOpaqueDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage PbrOpaqueDebug block FragInfo member base_color 512 16 1 Vector4
 stage PbrOpaqueDebug block FragInfo member camera_position 544 16 1 Vector4
+stage PbrOpaqueDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage PbrOpaqueDebug block FragInfo member clip_params 960 16 1 Vector4
+stage PbrOpaqueDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage PbrOpaqueDebug block FragInfo member debug_view 896 16 1 Vector4
 stage PbrOpaqueDebug block FragInfo member emissive 528 16 1 Vector4
 stage PbrOpaqueDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -2838,10 +2846,6 @@ stage RenderTextureEncode sampler source_texture sampler2D
 stage SceneColorCopy block SceneCopyInfo
 stage SceneColorCopy block SceneCopyInfo member params 0 16 1 Vector4
 stage SceneColorCopy sampler source_texture sampler2D
-stage ShadowCatcher block ClipInfo
-stage ShadowCatcher block ClipInfo member clip_box 112 64 1 Matrix
-stage ShadowCatcher block ClipInfo member clip_params 0 16 1 Vector4
-stage ShadowCatcher block ClipInfo member clip_planes 16 96 6 Vector4
 stage ShadowCatcher block FogInfo
 stage ShadowCatcher block FogInfo member eye 16 16 1 Vector4
 stage ShadowCatcher block FogInfo member fog 0 16 1 Vector4
@@ -2852,6 +2856,9 @@ stage ShadowCatcher block FragInfo member ambient_ground 848 16 1 Vector4
 stage ShadowCatcher block FragInfo member ambient_sky 832 16 1 Vector4
 stage ShadowCatcher block FragInfo member base_color 512 16 1 Vector4
 stage ShadowCatcher block FragInfo member camera_position 544 16 1 Vector4
+stage ShadowCatcher block FragInfo member clip_box 1072 64 1 Matrix
+stage ShadowCatcher block FragInfo member clip_params 960 16 1 Vector4
+stage ShadowCatcher block FragInfo member clip_planes 976 96 6 Vector4
 stage ShadowCatcher block FragInfo member debug_view 896 16 1 Vector4
 stage ShadowCatcher block FragInfo member emissive 528 16 1 Vector4
 stage ShadowCatcher block FragInfo member frame_params 592 16 1 Vector4
@@ -2959,10 +2966,6 @@ stage SsaoBlur block SsaoBlurInfo
 stage SsaoBlur block SsaoBlurInfo member params 0 16 1 Vector4
 stage SsaoBlur sampler ao_texture sampler2D
 stage SsaoBlur sampler surface_texture sampler2D
-stage Subsurface block ClipInfo
-stage Subsurface block ClipInfo member clip_box 112 64 1 Matrix
-stage Subsurface block ClipInfo member clip_params 0 16 1 Vector4
-stage Subsurface block ClipInfo member clip_planes 16 96 6 Vector4
 stage Subsurface block FogInfo
 stage Subsurface block FogInfo member eye 16 16 1 Vector4
 stage Subsurface block FogInfo member fog 0 16 1 Vector4
@@ -2973,6 +2976,9 @@ stage Subsurface block FragInfo member ambient_ground 848 16 1 Vector4
 stage Subsurface block FragInfo member ambient_sky 832 16 1 Vector4
 stage Subsurface block FragInfo member base_color 512 16 1 Vector4
 stage Subsurface block FragInfo member camera_position 544 16 1 Vector4
+stage Subsurface block FragInfo member clip_box 1072 64 1 Matrix
+stage Subsurface block FragInfo member clip_params 960 16 1 Vector4
+stage Subsurface block FragInfo member clip_planes 976 96 6 Vector4
 stage Subsurface block FragInfo member debug_view 896 16 1 Vector4
 stage Subsurface block FragInfo member emissive 528 16 1 Vector4
 stage Subsurface block FragInfo member frame_params 592 16 1 Vector4
@@ -3032,10 +3038,6 @@ stage Subsurface sampler occlusion_texture sampler2D
 stage Subsurface sampler point_shadow_static_texture sampler2D
 stage Subsurface sampler point_shadow_texture sampler2D
 stage Subsurface sampler shadow_texture sampler2D
-stage SubsurfaceDebug block ClipInfo
-stage SubsurfaceDebug block ClipInfo member clip_box 112 64 1 Matrix
-stage SubsurfaceDebug block ClipInfo member clip_params 0 16 1 Vector4
-stage SubsurfaceDebug block ClipInfo member clip_planes 16 96 6 Vector4
 stage SubsurfaceDebug block FogInfo
 stage SubsurfaceDebug block FogInfo member eye 16 16 1 Vector4
 stage SubsurfaceDebug block FogInfo member fog 0 16 1 Vector4
@@ -3046,6 +3048,9 @@ stage SubsurfaceDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage SubsurfaceDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage SubsurfaceDebug block FragInfo member base_color 512 16 1 Vector4
 stage SubsurfaceDebug block FragInfo member camera_position 544 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage SubsurfaceDebug block FragInfo member clip_params 960 16 1 Vector4
+stage SubsurfaceDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage SubsurfaceDebug block FragInfo member debug_view 896 16 1 Vector4
 stage SubsurfaceDebug block FragInfo member emissive 528 16 1 Vector4
 stage SubsurfaceDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -3120,10 +3125,6 @@ stage TemporalResolve sampler history_texture sampler2D
 stage TemporalResolve sampler scene_texture sampler2D
 stage TemporalResolve sampler surface_texture sampler2D
 stage TemporalResolve sampler velocity_texture sampler2D
-stage TerrainLayers block ClipInfo
-stage TerrainLayers block ClipInfo member clip_box 112 64 1 Matrix
-stage TerrainLayers block ClipInfo member clip_params 0 16 1 Vector4
-stage TerrainLayers block ClipInfo member clip_planes 16 96 6 Vector4
 stage TerrainLayers block FogInfo
 stage TerrainLayers block FogInfo member eye 16 16 1 Vector4
 stage TerrainLayers block FogInfo member fog 0 16 1 Vector4
@@ -3134,6 +3135,9 @@ stage TerrainLayers block FragInfo member ambient_ground 848 16 1 Vector4
 stage TerrainLayers block FragInfo member ambient_sky 832 16 1 Vector4
 stage TerrainLayers block FragInfo member base_color 512 16 1 Vector4
 stage TerrainLayers block FragInfo member camera_position 544 16 1 Vector4
+stage TerrainLayers block FragInfo member clip_box 1072 64 1 Matrix
+stage TerrainLayers block FragInfo member clip_params 960 16 1 Vector4
+stage TerrainLayers block FragInfo member clip_planes 976 96 6 Vector4
 stage TerrainLayers block FragInfo member debug_view 896 16 1 Vector4
 stage TerrainLayers block FragInfo member emissive 528 16 1 Vector4
 stage TerrainLayers block FragInfo member frame_params 592 16 1 Vector4
@@ -3201,10 +3205,6 @@ stage TerrainLayers sampler occlusion_texture sampler2D
 stage TerrainLayers sampler point_shadow_static_texture sampler2D
 stage TerrainLayers sampler point_shadow_texture sampler2D
 stage TerrainLayers sampler shadow_texture sampler2D
-stage TerrainLayersDebug block ClipInfo
-stage TerrainLayersDebug block ClipInfo member clip_box 112 64 1 Matrix
-stage TerrainLayersDebug block ClipInfo member clip_params 0 16 1 Vector4
-stage TerrainLayersDebug block ClipInfo member clip_planes 16 96 6 Vector4
 stage TerrainLayersDebug block FogInfo
 stage TerrainLayersDebug block FogInfo member eye 16 16 1 Vector4
 stage TerrainLayersDebug block FogInfo member fog 0 16 1 Vector4
@@ -3215,6 +3215,9 @@ stage TerrainLayersDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage TerrainLayersDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage TerrainLayersDebug block FragInfo member base_color 512 16 1 Vector4
 stage TerrainLayersDebug block FragInfo member camera_position 544 16 1 Vector4
+stage TerrainLayersDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage TerrainLayersDebug block FragInfo member clip_params 960 16 1 Vector4
+stage TerrainLayersDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage TerrainLayersDebug block FragInfo member debug_view 896 16 1 Vector4
 stage TerrainLayersDebug block FragInfo member emissive 528 16 1 Vector4
 stage TerrainLayersDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -3282,10 +3285,6 @@ stage TerrainLayersDebug sampler occlusion_texture sampler2D
 stage TerrainLayersDebug sampler point_shadow_static_texture sampler2D
 stage TerrainLayersDebug sampler point_shadow_texture sampler2D
 stage TerrainLayersDebug sampler shadow_texture sampler2D
-stage Toon block ClipInfo
-stage Toon block ClipInfo member clip_box 112 64 1 Matrix
-stage Toon block ClipInfo member clip_params 0 16 1 Vector4
-stage Toon block ClipInfo member clip_planes 16 96 6 Vector4
 stage Toon block FogInfo
 stage Toon block FogInfo member eye 16 16 1 Vector4
 stage Toon block FogInfo member fog 0 16 1 Vector4
@@ -3296,6 +3295,9 @@ stage Toon block FragInfo member ambient_ground 848 16 1 Vector4
 stage Toon block FragInfo member ambient_sky 832 16 1 Vector4
 stage Toon block FragInfo member base_color 512 16 1 Vector4
 stage Toon block FragInfo member camera_position 544 16 1 Vector4
+stage Toon block FragInfo member clip_box 1072 64 1 Matrix
+stage Toon block FragInfo member clip_params 960 16 1 Vector4
+stage Toon block FragInfo member clip_planes 976 96 6 Vector4
 stage Toon block FragInfo member debug_view 896 16 1 Vector4
 stage Toon block FragInfo member emissive 528 16 1 Vector4
 stage Toon block FragInfo member frame_params 592 16 1 Vector4
@@ -3348,10 +3350,6 @@ stage Toon sampler occlusion_texture sampler2D
 stage Toon sampler point_shadow_static_texture sampler2D
 stage Toon sampler point_shadow_texture sampler2D
 stage Toon sampler shadow_texture sampler2D
-stage ToonDebug block ClipInfo
-stage ToonDebug block ClipInfo member clip_box 112 64 1 Matrix
-stage ToonDebug block ClipInfo member clip_params 0 16 1 Vector4
-stage ToonDebug block ClipInfo member clip_planes 16 96 6 Vector4
 stage ToonDebug block FogInfo
 stage ToonDebug block FogInfo member eye 16 16 1 Vector4
 stage ToonDebug block FogInfo member fog 0 16 1 Vector4
@@ -3362,6 +3360,9 @@ stage ToonDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage ToonDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage ToonDebug block FragInfo member base_color 512 16 1 Vector4
 stage ToonDebug block FragInfo member camera_position 544 16 1 Vector4
+stage ToonDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage ToonDebug block FragInfo member clip_params 960 16 1 Vector4
+stage ToonDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage ToonDebug block FragInfo member debug_view 896 16 1 Vector4
 stage ToonDebug block FragInfo member emissive 528 16 1 Vector4
 stage ToonDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -3424,6 +3425,9 @@ stage ToonOpaque block FragInfo member ambient_ground 848 16 1 Vector4
 stage ToonOpaque block FragInfo member ambient_sky 832 16 1 Vector4
 stage ToonOpaque block FragInfo member base_color 512 16 1 Vector4
 stage ToonOpaque block FragInfo member camera_position 544 16 1 Vector4
+stage ToonOpaque block FragInfo member clip_box 1072 64 1 Matrix
+stage ToonOpaque block FragInfo member clip_params 960 16 1 Vector4
+stage ToonOpaque block FragInfo member clip_planes 976 96 6 Vector4
 stage ToonOpaque block FragInfo member debug_view 896 16 1 Vector4
 stage ToonOpaque block FragInfo member emissive 528 16 1 Vector4
 stage ToonOpaque block FragInfo member frame_params 592 16 1 Vector4
@@ -3486,6 +3490,9 @@ stage ToonOpaqueDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage ToonOpaqueDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage ToonOpaqueDebug block FragInfo member base_color 512 16 1 Vector4
 stage ToonOpaqueDebug block FragInfo member camera_position 544 16 1 Vector4
+stage ToonOpaqueDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage ToonOpaqueDebug block FragInfo member clip_params 960 16 1 Vector4
+stage ToonOpaqueDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage ToonOpaqueDebug block FragInfo member debug_view 896 16 1 Vector4
 stage ToonOpaqueDebug block FragInfo member emissive 528 16 1 Vector4
 stage ToonOpaqueDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -3538,10 +3545,6 @@ stage ToonOpaqueDebug sampler occlusion_texture sampler2D
 stage ToonOpaqueDebug sampler point_shadow_static_texture sampler2D
 stage ToonOpaqueDebug sampler point_shadow_texture sampler2D
 stage ToonOpaqueDebug sampler shadow_texture sampler2D
-stage Unlit block ClipInfo
-stage Unlit block ClipInfo member clip_box 112 64 1 Matrix
-stage Unlit block ClipInfo member clip_params 0 16 1 Vector4
-stage Unlit block ClipInfo member clip_planes 16 96 6 Vector4
 stage Unlit block FogInfo
 stage Unlit block FogInfo member eye 16 16 1 Vector4
 stage Unlit block FogInfo member fog 0 16 1 Vector4
@@ -3552,6 +3555,9 @@ stage Unlit block FragInfo member ambient_ground 848 16 1 Vector4
 stage Unlit block FragInfo member ambient_sky 832 16 1 Vector4
 stage Unlit block FragInfo member base_color 512 16 1 Vector4
 stage Unlit block FragInfo member camera_position 544 16 1 Vector4
+stage Unlit block FragInfo member clip_box 1072 64 1 Matrix
+stage Unlit block FragInfo member clip_params 960 16 1 Vector4
+stage Unlit block FragInfo member clip_planes 976 96 6 Vector4
 stage Unlit block FragInfo member debug_view 896 16 1 Vector4
 stage Unlit block FragInfo member emissive 528 16 1 Vector4
 stage Unlit block FragInfo member frame_params 592 16 1 Vector4
@@ -3572,10 +3578,6 @@ stage Unlit block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
 stage Unlit block FragInfo member shadow_params 608 16 1 Vector4
 stage Unlit block FragInfo member target_origin 880 16 1 Vector4
 stage Unlit sampler base_color_texture sampler2D
-stage UnlitDebug block ClipInfo
-stage UnlitDebug block ClipInfo member clip_box 112 64 1 Matrix
-stage UnlitDebug block ClipInfo member clip_params 0 16 1 Vector4
-stage UnlitDebug block ClipInfo member clip_planes 16 96 6 Vector4
 stage UnlitDebug block FogInfo
 stage UnlitDebug block FogInfo member eye 16 16 1 Vector4
 stage UnlitDebug block FogInfo member fog 0 16 1 Vector4
@@ -3586,6 +3588,9 @@ stage UnlitDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage UnlitDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage UnlitDebug block FragInfo member base_color 512 16 1 Vector4
 stage UnlitDebug block FragInfo member camera_position 544 16 1 Vector4
+stage UnlitDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage UnlitDebug block FragInfo member clip_params 960 16 1 Vector4
+stage UnlitDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage UnlitDebug block FragInfo member debug_view 896 16 1 Vector4
 stage UnlitDebug block FragInfo member emissive 528 16 1 Vector4
 stage UnlitDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -3616,6 +3621,9 @@ stage UnlitOpaque block FragInfo member ambient_ground 848 16 1 Vector4
 stage UnlitOpaque block FragInfo member ambient_sky 832 16 1 Vector4
 stage UnlitOpaque block FragInfo member base_color 512 16 1 Vector4
 stage UnlitOpaque block FragInfo member camera_position 544 16 1 Vector4
+stage UnlitOpaque block FragInfo member clip_box 1072 64 1 Matrix
+stage UnlitOpaque block FragInfo member clip_params 960 16 1 Vector4
+stage UnlitOpaque block FragInfo member clip_planes 976 96 6 Vector4
 stage UnlitOpaque block FragInfo member debug_view 896 16 1 Vector4
 stage UnlitOpaque block FragInfo member emissive 528 16 1 Vector4
 stage UnlitOpaque block FragInfo member frame_params 592 16 1 Vector4
@@ -3646,6 +3654,9 @@ stage UnlitOpaqueDebug block FragInfo member ambient_ground 848 16 1 Vector4
 stage UnlitOpaqueDebug block FragInfo member ambient_sky 832 16 1 Vector4
 stage UnlitOpaqueDebug block FragInfo member base_color 512 16 1 Vector4
 stage UnlitOpaqueDebug block FragInfo member camera_position 544 16 1 Vector4
+stage UnlitOpaqueDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage UnlitOpaqueDebug block FragInfo member clip_params 960 16 1 Vector4
+stage UnlitOpaqueDebug block FragInfo member clip_planes 976 96 6 Vector4
 stage UnlitOpaqueDebug block FragInfo member debug_view 896 16 1 Vector4
 stage UnlitOpaqueDebug block FragInfo member emissive 528 16 1 Vector4
 stage UnlitOpaqueDebug block FragInfo member frame_params 592 16 1 Vector4
@@ -3784,10 +3795,6 @@ stage VolumetricFogUpsample sampler scene_texture sampler2D
 stage VolumetricFogUpsample sampler surface_texture sampler2D
 stage WboitResolve sampler accumulation_texture sampler2D
 stage WboitResolve sampler revealage_texture sampler2D
-stage Xray block ClipInfo
-stage Xray block ClipInfo member clip_box 112 64 1 Matrix
-stage Xray block ClipInfo member clip_params 0 16 1 Vector4
-stage Xray block ClipInfo member clip_planes 16 96 6 Vector4
 stage Xray block FogInfo
 stage Xray block FogInfo member eye 16 16 1 Vector4
 stage Xray block FogInfo member fog 0 16 1 Vector4
@@ -3798,6 +3805,9 @@ stage Xray block FragInfo member ambient_ground 848 16 1 Vector4
 stage Xray block FragInfo member ambient_sky 832 16 1 Vector4
 stage Xray block FragInfo member base_color 512 16 1 Vector4
 stage Xray block FragInfo member camera_position 544 16 1 Vector4
+stage Xray block FragInfo member clip_box 1072 64 1 Matrix
+stage Xray block FragInfo member clip_params 960 16 1 Vector4
+stage Xray block FragInfo member clip_planes 976 96 6 Vector4
 stage Xray block FragInfo member debug_view 896 16 1 Vector4
 stage Xray block FragInfo member emissive 528 16 1 Vector4
 stage Xray block FragInfo member frame_params 592 16 1 Vector4

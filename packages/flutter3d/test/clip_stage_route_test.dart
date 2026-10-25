@@ -8,9 +8,13 @@
 /// stage that discards, bind the cut there, and go back to the opaque variant
 /// for a node the cut does not reach and for every node once it is off.
 ///
-/// Held on `FakeBackend` with the committed `stageBindings`, read off the
-/// compiled Metal, so a stage that dropped the block, or a bind to a stage
-/// that has no slot for it, fails here.
+/// A lit stage reads the cut out of FragInfo's last members, the depth
+/// pre-draw and the id stage out of a `ClipInfo` block of their own; see
+/// `clip.glsl` for why.
+///
+/// Held on `FakeBackend` with the committed `stageBindings` and
+/// `uniformBlocks`, read off the compiled Metal, so a stage that dropped the
+/// cut, or a bind to a stage that has no slot for it, fails here.
 library;
 
 import 'dart:typed_data';
@@ -75,16 +79,18 @@ Set<String> _litStages(FakeBackend device) => {
         shader.name,
 };
 
-/// Each `ClipInfo` bind of the last frame: the stage and the plane count.
+/// Each bind of the cut in the last frame, in FragInfo or in `ClipInfo`: the
+/// stage and the plane count.
 List<({String stage, double planes})> _clipBinds(FakeBackend device) => [
   for (final pass in device.passes)
     for (final command in pass.commands)
       if (command case RecordedUniformBlock(
         :final shader,
-        block: 'ClipInfo',
+        block: 'FragInfo' || 'ClipInfo',
         :final members,
       ))
-        (stage: shader.name, planes: members['clip_params']![0]),
+        if (members['clip_params'] case final params?)
+          (stage: shader.name, planes: params[0]),
 ];
 
 void main() {
@@ -133,8 +139,9 @@ void main() {
   );
 
   test('the compiled stages keep the cut where a surface is read', () {
-    // Mutation: drop `#include <lib/clip.glsl>` from `surface.glsl`, or the
-    // call, and regenerate; every lit entry here loses the block.
+    // Mutation: drop the clip members from FragInfo in `surface.glsl` and
+    // regenerate; every lit entry here loses them. Or give them back a block
+    // of their own, and every lit entry keeps `ClipInfo` again.
     for (final stage in <String>[
       'Unlit',
       'Lambert',
@@ -144,17 +151,28 @@ void main() {
       'Toon',
       'Xray',
       'Impostor',
-      'DepthPredraw',
-      'ObjectId',
     ]) {
+      expect(
+        uniformBlocks[stage]!['FragInfo']!.keys,
+        containsAll(<String>['clip_params', 'clip_planes', 'clip_box']),
+        reason: stage,
+      );
+      expect(
+        stageBindings[stage]!.blocks,
+        isNot(contains('ClipInfo')),
+        reason: stage,
+      );
+    }
+    for (final stage in <String>['DepthPredraw', 'ObjectId']) {
       expect(stageBindings[stage]!.blocks, contains('ClipInfo'), reason: stage);
     }
     expect(renderer.drawsClipping, isTrue);
   });
 
-  test('the opaque variants are compiled without it', () {
-    // Mutation: include `clip.glsl` with `F3D_OPAQUE` defined; the variant
-    // then discards and loses its early depth on every draw.
+  test('the opaque variants are compiled without a block of their own', () {
+    // They keep FragInfo's clip members, which they never read, so the block
+    // is laid out once; that they never discard is held on the WGSL by
+    // `dynamic_blocks_test.dart` in flutter3d_webgpu.
     for (final stage in <String>[
       'UnlitOpaque',
       'LambertOpaque',
@@ -174,7 +192,7 @@ void main() {
   test('with no cut, the opaque box draws through its variant', () {
     frame(off);
     expect(_litStages(device), <String>{'PbrOpaque', 'Lambert', 'ToonOpaque'});
-    // Bound where a stage keeps it, and cutting nothing.
+    // Bound on every draw of a stage that keeps it, and cutting nothing.
     expect(_clipBinds(device).map((b) => b.planes).toSet(), <double>{0.0});
     expect(device.bindingViolations, isEmpty);
   });
@@ -189,8 +207,9 @@ void main() {
       for (final b in binds)
         if (b.planes == 1.0) b.stage,
     };
-    // The card's pre-draw makes its cut; its lit half follows it `equal`.
-    expect(cutStages, <String>{'Pbr', 'Lambert', 'DepthPredraw'});
+    // The card's pre-draw makes its cut; its lit half follows it `equal`,
+    // through the opaque variant, whose FragInfo carries the cut unread.
+    expect(cutStages, <String>{'Pbr', 'Lambert', 'DepthPredraw', 'ToonOpaque'});
     expect(device.bindingViolations, isEmpty);
   });
 

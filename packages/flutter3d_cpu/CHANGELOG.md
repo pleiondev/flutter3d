@@ -30,12 +30,12 @@
   `SubsurfaceShader`, `ClothShader` and `HairShader`, through
   `accumulateLightsBothSides`, the loop that answers a light from either
   side of the surface.
-- **The software device draws a section cut.** The lit stages, the
-  depth pre-draw and the id stage read `ClipInfo` and discard what
-  `RenderSettings.clipping` cuts away. The stages keep the block as the
-  GPU's tables say; `clipStages` lists the opaque variants, which keep it
-  here alone so that a draw through one reads the block that cuts nothing
-  and not the planes a cut node left.
+- **The software device draws a section cut.** The lit stages read the
+  cut from FragInfo's clip members (`fragInfoClipBlock`), the depth
+  pre-draw and the id stage from `ClipInfo`, and each discards what
+  `RenderSettings.clipping` cuts away. `clippedAway` takes the block to
+  read. FragInfo is written on every draw, so an opaque variant reads
+  that draw's cut and never the planes a cut node before it left.
 - **`PrefixSum` is the engine kernel.** The built-in stage is the
   kernel-language source translated to Dart, where it was a scan written
   a second time by hand; a kernel stage packs its uniform blocks by the
