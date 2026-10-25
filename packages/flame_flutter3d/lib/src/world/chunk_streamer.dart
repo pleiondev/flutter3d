@@ -31,6 +31,25 @@ final class ChunkStreamer<C> {
     );
   }
 
+  /// A streamer whose [build] is handed a [ChunkBuild] rather than a bare
+  /// index — since 1.0.0-rc.3.
+  ///
+  /// **The form to write new code in.** The request says which piece to
+  /// make and the one built before it, and a minor can tell it more
+  /// without a new constructor. [ChunkStreamer.build] still reads as the
+  /// index form, so code that calls it is unchanged.
+  factory ChunkStreamer.withContext({
+    required C Function(ChunkBuild<C> request) build,
+    required void Function(ChunkDrop<C> dropped) drop,
+  }) {
+    late final ChunkStreamer<C> streamer;
+    return streamer = ChunkStreamer<C>(
+      build: (int index) =>
+          build(ChunkBuild<C>(index: index, before: streamer[index - 1])),
+      drop: drop,
+    );
+  }
+
   /// Makes the piece at an index, adding whatever it holds to the game.
   final C Function(int index) build;
 
@@ -57,6 +76,24 @@ final class ChunkStreamer<C> {
 
   /// Drops every piece: for a restart, which [cover] then builds afresh.
   void clear() => _grid.clear();
+}
+
+/// What a [ChunkStreamer.withContext] build is handed: the index to make a
+/// piece at, and the piece before it — since 1.0.0-rc.3.
+///
+/// **One object, so a minor can say more** (the window being covered, why
+/// the piece is built again) without breaking a game written against 1.0.
+final class ChunkBuild<C> {
+  /// The piece at [index], with [before] built at `index - 1`.
+  const ChunkBuild({required this.index, this.before});
+
+  /// The index to build the piece at.
+  final int index;
+
+  /// The piece at `index - 1` when it is built — what a stretch of river
+  /// continues from; null at the start of a window or after a
+  /// [ChunkStreamer.clear].
+  final C? before;
 }
 
 /// What [ChunkStreamer.drop] is handed: the piece let go, and its index.
