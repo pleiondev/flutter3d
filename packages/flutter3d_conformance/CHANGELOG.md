@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A fifth kernel check, in kernel language 3.** `a kernel with a uniform
+  block and a shared tile gives the same bytes` binds a uniform block whose
+  `vec4` sits past two scalars on its 16-byte boundary, with an `i32`
+  after it, and reads a neighbour's share of a workgroup tile across a
+  barrier, against an answer worked out in the check. A placement that
+  lays the block out its own way, or reads the tile before it is written,
+  differs at the element. It passes on the CPU and the wgpu sidecar, and
+  declines on a device without compute.
 - **The format check asks a compressed format for one of its own blocks.**
   `every format answer is honest` made every format at 4 by 4, half a
   block of ASTC 8x8, so a backend that holds compressed textures to whole
