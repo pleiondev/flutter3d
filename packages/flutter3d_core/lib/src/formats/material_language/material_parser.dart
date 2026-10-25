@@ -544,6 +544,10 @@ final class _Parser extends ExpressionParser {
 
   final List<MaterialParameter> parameters = <MaterialParameter>[];
   final Map<String, String> lightTypes = <String, String>{};
+
+  /// Each `globals` declaration — version 5: the name a body reads to the
+  /// member the renderer fills.
+  final Map<String, MaterialParameter> globals = <String, MaterialParameter>{};
   final List<MaterialTextureSlot> textures = <MaterialTextureSlot>[];
   final Map<String, ExpressionType> locals = <String, ExpressionType>{};
 
@@ -731,6 +735,7 @@ final class _Parser extends ExpressionParser {
     ExpressionToken? workgroupAt;
     ExpressionToken? lightingAt;
     ExpressionToken? fragmentAt;
+    ExpressionToken? globalsAt;
 
     /// The body a word opens, read once.
     List<MaterialStatement> once(
@@ -868,6 +873,20 @@ final class _Parser extends ExpressionParser {
         }
         workgroupAt = where;
         workgroup = parseWorkgroup();
+      } else if (word == 'globals' &&
+          kind != MaterialStageKind.compute &&
+          version < materialLanguageFrameVersion) {
+        fail(
+          '"globals" is material language version 5: open the file with '
+          '"f3dmat 5".',
+        );
+      } else if (word == 'globals' && kind != MaterialStageKind.compute) {
+        position++;
+        if (globalsAt != null) {
+          fail('a material has one globals block.', where: where);
+        }
+        globalsAt = where;
+        parseGlobals();
       } else if (word == 'updates' &&
           version < materialLanguageUpdatesVersion) {
         fail(
@@ -1498,6 +1517,37 @@ final class _Parser extends ExpressionParser {
     );
   }
 
+  /// `globals { float wind = 0.0; vec3 tint = vec3(1.0); }` — version 5:
+  /// values every material reads alike, which the application sets once a
+  /// frame (`MaterialGlobals`), each with the default a material that is
+  /// handed none reads.
+  void parseGlobals() {
+    expectToken('{', '"{" after globals');
+    while (!skipIf('}')) {
+      if (current.kind == 'end') {
+        fail('the globals block is never closed with "}".');
+      }
+      final type = parseType();
+      final nameToken = expectToken('name', 'the global\'s name');
+      checkFreeName(nameToken);
+      expectToken(
+        '=',
+        '"=" and a default value — what a material reads where the frame '
+            'sets none',
+      );
+      final value = parseConstant(type);
+      expectToken(';', '";" after the global');
+      final member = MaterialParameter(
+        '$materialGlobalPrefix${nameToken.text}',
+        type,
+        value,
+        uniform: true,
+      );
+      parameters.add(member);
+      globals[nameToken.text] = member;
+    }
+  }
+
   void parseTexture() {
     final nameToken = expectToken('name', 'the slot\'s name');
     checkFreeName(nameToken);
@@ -1674,6 +1724,9 @@ final class _Parser extends ExpressionParser {
     }
     for (final slot in textures) {
       if (slot.name == name) fail('"$name" is declared twice.', where: token);
+    }
+    if (globals.containsKey(name)) {
+      fail('"$name" is declared twice.', where: token);
     }
     if (locals.containsKey(name)) {
       fail('"$name" is already bound in this body.', where: token);
@@ -1867,6 +1920,8 @@ final class _Parser extends ExpressionParser {
     // Carried as a reference and folded by `specializeMaterial`, so that one
     // parse serves every variant.
     if (parameter != null) return MaterialParamRef(parameter);
+    // Version 5: a global, read as the member the renderer fills.
+    if (globals[name] case final global?) return MaterialParamRef(global);
     // Outside a body — a parameter's default — names resolve as the main
     // body's would, and `parseConstant` then says a default is a constant.
     final body =

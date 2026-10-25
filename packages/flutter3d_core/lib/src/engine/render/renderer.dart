@@ -85,6 +85,7 @@ import 'identity_indices.dart';
 import 'light_clusters.dart';
 import 'light_types.dart';
 import 'material.dart';
+import 'material_globals.dart';
 import 'material_time.dart';
 import 'memory_report.dart';
 import 'mirror_view.dart';
@@ -114,6 +115,7 @@ import 'static_bake_key.dart';
 //
 // What `Renderer.captureObjectIds` answers with, for the same reason.
 export 'frame_pacing.dart';
+export 'material_globals.dart';
 export 'material_time.dart';
 export 'object_id_frame.dart';
 export 'physical_camera.dart';
@@ -5928,16 +5930,20 @@ final class Renderer with RenderServices {
     _evictIdleViewStates();
     _followOrigin(scene);
     _viewState = _stateFor(views.first);
-    // Version 5 of the material language: the frame's time, from the view's
-    // own settings when they hold one and the frame's otherwise.
+    // Version 5 of the material language: the frame's time and globals,
+    // from the view's own settings when they hold them and the frame's
+    // otherwise.
     final clock = settings.extension(MaterialTime.slot);
+    final globals = settings.extension(MaterialGlobals.slot);
     settings = views.first.settings.settings ?? settings;
     final viewClock = settings.extension(MaterialTime.slot);
+    final viewGlobals = settings.extension(MaterialGlobals.slot);
     _beginMaterialFrame(
       viewClock.isRendererClock ? clock : viewClock,
       views.first,
       width,
       height,
+      globals: viewGlobals.values.isEmpty ? globals : viewGlobals,
     );
     // Without the steps whose addon was switched off, and those the first
     // view's pipeline switches off; the same object while none was. See

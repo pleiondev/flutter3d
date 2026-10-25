@@ -442,4 +442,96 @@ fullscreen Scan {
       expect(wgsl, contains('f3d_material_params.m_f3d_frame.x'));
     });
   });
+
+  group('globals', () {
+    const grass = '''
+f3dmat 5
+material Grass {
+  uniform vec3 tint = vec3(0.3, 0.6, 0.2);
+  globals {
+    float wind = 0.25;
+    vec3 season = vec3(1.0, 0.9, 0.8);
+  }
+  vertex { out world = world + vec3(wind * position.y, 0.0, 0.0); }
+  fragment { return vec4(albedo * tint * season, alpha); }
+}
+''';
+
+    test('each is a member the renderer fills, at its default', () {
+      final program = parseMaterial(grass);
+      // Mutation: declare a global as a uniform of the author's, and its
+      // typed accessor offers a value the frame then overwrites.
+      expect(program.globals.keys, <String>['wind', 'season']);
+      expect(program.globals['wind']!.name, '${materialGlobalPrefix}wind');
+      expect(program.globals['wind']!.defaultValue, <double>[0.25]);
+      expect(program.globals['season']!.block, materialParametersBlock);
+      final variant = specializeMaterial(program, const MaterialVariant('G'));
+      expect(emitMaterialFragment(variant), contains('  vec3 f3d_global_season;'));
+      expect(
+        emitMaterialVertex(variant),
+        contains('(material_params.f3d_global_wind * f3d_position.y)'),
+      );
+      // The software backend reads the bound member, its default unbound.
+      final values = _fragment();
+      List<double> run(Map<String, List<double>> uniforms) => evaluateMaterial(
+        variant,
+        MaterialSurfaceValues(
+          inputs: values.inputs,
+          uniforms: uniforms,
+          sample: values.sample,
+        ),
+      );
+      expect(run(const <String, List<double>>{}), _near(<double>[
+        0.5 * 0.3 * 1.0,
+        0.5 * 0.6 * 0.9,
+        0.5 * 0.2 * 0.8,
+        1,
+      ]));
+      expect(
+        run(const <String, List<double>>{
+          'f3d_global_season': <double>[0.5, 0.5, 0.5],
+        })[0],
+        closeTo(0.5 * 0.3 * 0.5, 1e-12),
+      );
+    });
+
+    test('are version 5, one block, and take no name twice', () {
+      expect(
+        () => parseMaterial(grass.replaceFirst('f3dmat 5', 'f3dmat 4')),
+        throwsA(
+          isA<MaterialSyntaxException>().having(
+            (e) => e.message,
+            'message',
+            contains('"f3dmat 5"'),
+          ),
+        ),
+      );
+      for (final bad in <String>[
+        grass.replaceFirst('vec3 season', 'vec3 tint'),
+        grass.replaceFirst('float wind = 0.25;', 'float wind = 0.25; float wind = 1.0;'),
+        grass.replaceFirst('globals {', 'globals { float time = 0.0;'),
+        grass.replaceFirst(
+          'vertex {',
+          'globals { float rain = 0.0; } vertex {',
+        ),
+      ]) {
+        // Mutation: let a global take a uniform's or a built-in's name, and
+        // a body reads one where its author meant the other.
+        expect(
+          () => parseMaterial(bad),
+          throwsA(isA<MaterialSyntaxException>()),
+        );
+      }
+      expect(
+        () => parseMaterial('''
+f3dmat 5
+compute Waves {
+  globals { float wind = 0.0; }
+  kernel { return vec4(wind); }
+}
+'''),
+        throwsA(isA<MaterialSyntaxException>()),
+      );
+    });
+  });
 }

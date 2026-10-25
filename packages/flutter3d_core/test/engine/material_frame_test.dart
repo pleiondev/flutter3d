@@ -195,4 +195,68 @@ void main() {
     expect(bound, isNotEmpty);
     expect(bound.first.take(3), <double>[9.5, 0, 2]);
   });
+
+  test("a global is the frame's value, its default where the frame sets "
+      'none', () {
+    const source = '''
+f3dmat 5
+material acme_grass_Grass {
+  globals {
+    float wind = 0.25;
+    vec2 gust = vec2(1.0, 0.0);
+  }
+  fragment { return vec4(albedo * wind * gust.x, alpha); }
+}
+''';
+    final grass = parseMaterial(source);
+    scene.add(
+      MeshNode(
+        DeviceMesh.upload(device, const PlaneShape().build()),
+        RenderMaterial(
+          lighting: describeMaterial(grass).lightingModel(
+            label: 'Grass',
+            shaderName: 'acme_grass_Grass',
+          ),
+          parameters: MaterialParameters(schema: grass.schema),
+        ),
+      ),
+    );
+    draw();
+    // Mutation: bind the frame's globals whatever they hold, and a material
+    // in a world that sets no wind reads nought rather than its default.
+    expect(_bound(device, 'acme_grass_Grass')!['f3d_global_wind'], <double>[
+      0.25,
+    ]);
+    draw(
+      const RenderSettings().withExtension(
+        MaterialGlobals.slot,
+        const MaterialGlobals(<String, List<double>>{
+          'wind': <double>[0.75],
+          // Of another width than the global: not bound.
+          'gust': <double>[2.0, 0.0, 0.0],
+        }),
+      ),
+    );
+    final bound = _bound(device, 'acme_grass_Grass')!;
+    expect(bound['f3d_global_wind'], <double>[0.75]);
+    expect(bound['f3d_global_gust'], <double>[1, 0]);
+  });
+
+  test('the globals travel in a level as numbers under their names', () {
+    const globals = MaterialGlobals(<String, List<double>>{
+      'wind': <double>[0.5],
+      'season': <double>[1, 0.9, 0.8],
+    });
+    final json = MaterialGlobals.slot.encode(globals);
+    expect(json, <String, Object?>{
+      'wind': <double>[0.5],
+      'season': <double>[1, 0.9, 0.8],
+    });
+    expect(MaterialGlobals.slot.decode(json), globals);
+    expect(
+      () => MaterialGlobals.slot.decode(<String, Object?>{'wind': 'strong'}),
+      throwsFormatException,
+    );
+    expect(globals.withValue('wind', <double>[1]).values['wind'], <double>[1]);
+  });
 }

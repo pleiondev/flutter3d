@@ -22,13 +22,21 @@ final class _MaterialFrameValues {
   /// `deltaTime`; null before the first.
   double? lastSeconds;
 
+  /// The frame's `MaterialGlobals`, and each of its values by the member a
+  /// `globals` declaration reads it through: made again only when the
+  /// globals change.
+  MaterialGlobals globals = MaterialGlobals.none;
+  Map<String, Float32List> globalMembers = const <String, Float32List>{};
+
   Float32List? valueOf(String member) => switch (member) {
     materialFrameMember => frame,
     'f3d_camera_position' => cameraPosition,
     'f3d_camera_right' => cameraRight,
     'f3d_camera_up' => cameraUp,
     'f3d_viewport' => viewport,
-    _ => null,
+    _ => member.startsWith(materialGlobalPrefix)
+        ? globalMembers[member]
+        : null,
   };
 }
 
@@ -37,11 +45,11 @@ final class _MaterialFrameValues {
 final Expando<_MaterialFrameValues> _materialFrames =
     Expando<_MaterialFrameValues>('material frame');
 
-/// The frame members each lighting model's own blocks declare, worked out
-/// once per model: none for every model the engine ships.
-final Expando<List<String>> _frameMembersOfModels = Expando<List<String>>(
-  'material frame members',
-);
+/// The frame members each lighting model's own blocks declare, with each
+/// one's width, worked out once per model: none for every model the engine
+/// ships.
+final Expando<Map<String, int>> _frameMembersOfModels =
+    Expando<Map<String, int>>('material frame members');
 
 /// Every member a version 5 stage may declare for the renderer to fill.
 const List<String> _materialFrameMembers = <String>[
@@ -64,9 +72,18 @@ extension _MaterialFrame on Renderer {
     MaterialTime clock,
     CameraView first,
     int width,
-    int height,
-  ) {
+    int height, {
+    MaterialGlobals globals = MaterialGlobals.none,
+  }) {
     final values = _materialFrame;
+    if (values.globals != globals) {
+      values
+        ..globals = globals
+        ..globalMembers = <String, Float32List>{
+          for (final MapEntry(:key, :value) in globals.values.entries)
+            '$materialGlobalPrefix$key': Float32List.fromList(value),
+        };
+    }
     if (clock.isRendererClock) {
       final seconds = _seconds;
       values.frame
@@ -114,33 +131,46 @@ extension _MaterialFrame on Renderer {
   }
 
   /// [given] with every frame member [lighting]'s blocks declare, or
-  /// [given] names, written over with this frame's value — the time, and
-  /// [rows] as the target's rows from the bottom for `fragCoord`. [given]
-  /// itself when there is none, which is every material before version 5.
+  /// [given] names, written over with this frame's value — the time, the
+  /// camera, a global the frame's `MaterialGlobals` sets, and [rows] as the
+  /// target's rows from the bottom for `fragCoord`. [given] itself when
+  /// there is none, which is every material before version 5.
+  ///
+  /// A global the frame does not set, or sets at another width than the
+  /// member's, keeps what [given] holds: the default its material declared.
   Map<String, Float32List> _withMaterialFrame(
     LightingModel? lighting,
     Map<String, Float32List> given, {
     required double rows,
   }) {
     final declared = lighting == null
-        ? const <String>[]
-        : _frameMembersOfModels[lighting] ??= <String>[
+        ? <String, int>{
+            for (final MapEntry(:key, :value) in given.entries)
+              if (_isFrameMember(key)) key: value.length,
+          }
+        : _frameMembersOfModels[lighting] ??= <String, int>{
             for (final block in lighting.slots.blocks)
               for (final member in block.members)
-                if (_materialFrameMembers.contains(member.name)) member.name,
-          ];
-    if (declared.isEmpty && !_materialFrameMembers.any(given.containsKey)) {
-      return given;
-    }
+                if (_isFrameMember(member.name))
+                  member.name: member.type.components,
+          };
+    if (declared.isEmpty) return given;
     final values = _materialFrame..frame[3] = rows;
     return <String, Float32List>{
       ...given,
-      for (final member in _materialFrameMembers)
-        if (declared.contains(member) || given.containsKey(member))
-          member: values.valueOf(member)!,
+      for (final MapEntry(key: member, value: components) in declared.entries)
+        if (values.valueOf(member) case final value?
+            when value.length == components)
+          member: value,
     };
   }
 }
+
+/// Whether [member] is one the renderer fills: the frame's, the camera's,
+/// or a global's.
+bool _isFrameMember(String member) =>
+    _materialFrameMembers.contains(member) ||
+    member.startsWith(materialGlobalPrefix);
 
 void _unit(Float32List out, double x, double y, double z) {
   final length = math.sqrt(x * x + y * y + z * z);

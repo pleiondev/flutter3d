@@ -506,6 +506,7 @@ f3dmat word environment 2
 f3dmat word f3dmat 1
 f3dmat word fragment 1
 f3dmat word fullscreen 2
+f3dmat word globals 5
 f3dmat word kernel 2
 f3dmat word let 1
 f3dmat word light 1

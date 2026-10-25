@@ -19,8 +19,9 @@ import 'package:flutter3d_shaders/compile.dart';
 import 'package:test/test.dart';
 
 /// The version 5 fixtures: every builtin version 5 adds and the frame's
-/// time, in a material that lights itself; and a card the vertex block
-/// turns to the camera, with scan lines counted by `fragCoord`.
+/// time, in a material that lights itself; a card the vertex block turns to
+/// the camera, with scan lines counted by `fragCoord`; and grass that sways
+/// with a global wind.
 String _fixture(String name) =>
     File('../flutter3d_core/test/fixtures/v5/$name.f3dmat').readAsStringSync();
 
@@ -28,6 +29,7 @@ void main() {
   for (final (name, stage) in <(String, String)>[
     ('rim_glow', 'RimGlow'),
     ('card', 'Card'),
+    ('grass', 'Grass'),
   ]) {
     test('version 5 compiles on Impeller, WebGL2 and WebGPU: $name', () {
       // Mutation: write `atan2` into the GLSL as the language names it,

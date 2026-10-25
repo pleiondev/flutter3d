@@ -384,6 +384,13 @@ const List<MaterialInput> materialComputeInputs = <MaterialInput>[
 /// clock. A typed accessor leaves it out, as it leaves every `f3d_` member.
 const String materialFrameMember = 'f3d_frame';
 
+/// What the `MaterialParams` member of a `globals` declaration starts with
+/// — version 5: `globals { float wind = 0.0; }` is the member
+/// `f3d_global_wind`, at the default the declaration gives, which the
+/// renderer writes over with the frame's `MaterialGlobals` value for `wind`
+/// where it has one.
+const String materialGlobalPrefix = 'f3d_global_';
+
 /// The `MaterialParams` members a version 5 `vertex` block reads the camera
 /// from, by the input each answers: `cameraPosition`, `cameraRight` and
 /// `cameraUp` in scene space, and `viewport` in pixels. Declared by the
@@ -1260,6 +1267,15 @@ final class MaterialProgram {
 
   /// Whether the material is lit by the engine's standard model.
   bool get isStandard => lighting == materialStandardLighting;
+
+  /// What the `globals` block declares — version 5: each global's
+  /// `MaterialParams` member ([materialGlobalPrefix] and its name), by the
+  /// name the block gives it.
+  Map<String, MaterialParameter> get globals => <String, MaterialParameter>{
+    for (final parameter in parameters)
+      if (parameter.name.startsWith(materialGlobalPrefix))
+        parameter.name.substring(materialGlobalPrefix.length): parameter,
+  };
 
   /// The `surface` block — version 4, beside `lighting standard`: `let`s
   /// and [MaterialOutput]s of [materialSurfaceOutputs], run once per

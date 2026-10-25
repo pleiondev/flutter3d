@@ -46,6 +46,7 @@ const Map<String, int> materialWordVersions = <String, int>{
   'kernel': 2,
   'updates': 3,
   'surface': 4,
+  'globals': 5,
   // Statements.
   'let': 1,
   'return': 1,
