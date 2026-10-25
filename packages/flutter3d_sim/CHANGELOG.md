@@ -37,10 +37,6 @@
 - **Breaking: `EngineLoop.time` is a getter and a setter.** It was a field
   of the same type; every read and write compiles as it did, and a
   `VirtualTime` set there is journalled.
-- **Breaking: `simFormats` lists the rule format.** The const list gains
-  `ruleFormat` (`f3d.rule`, `.f3d.rule`) at its end; every format before
-  keeps its place. Code that reads the list by index or expects its length
-  counts one more.
 - **Sets and conditions run.** `configureSet` and `setSettings`; a
   system's `runIf` and its sets' conditions are asked before it runs, and
   the unordered-pair check reads sets.
@@ -83,9 +79,6 @@
   time to reach it, `Steering.flock` adds separation, alignment and
   cohesion by `FlockWeights`; each answers the velocity a body wants in
   plan, the preferred velocity `Avoidance.velocity` takes.
-- **Breaking: `simFormats` gains the rule document's format** at its end,
-  so a `FormatRegistry` built from it knows `.f3d.rule` files; the eight
-  formats before keep their order.
 
 ## 1.0.0-rc.2
 

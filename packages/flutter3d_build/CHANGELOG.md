@@ -25,9 +25,6 @@
 - **Breaking: `TextureFamily.values` gains `astc`,** after `etc2`. Every
   family before keeps its name, and `auto` never picks it; a `switch`
   that names each family adds it.
-- **Breaking: `cliCommands` gains `pipeline` and `render`** after
-  `visibility`; the commands after them move two places. Every name
-  before keeps its place, and code that indexed the list reads the names.
 - **Breaking: `cliCommands` gains `pipeline` and `render`**, after
   `visibility`, in help's order; `decode-worker`, `doctor` and `help` move
   two places on. Code that matches a command by name reads as before.
