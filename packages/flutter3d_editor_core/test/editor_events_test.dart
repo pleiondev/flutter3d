@@ -298,6 +298,24 @@ void main() {
     );
   });
 
+  // Mutation: `EditorSelectedPiece.index` a required `int` again, so a
+  // brush face has to invent a row; or `toJson` writing `index: null`.
+  test('a piece that is no row is named by its id alone', () {
+    const face = EditorSelectedPiece(kind: 'face', id: 'wall-3.face-2');
+    expect(face.index, isNull);
+    expect(face.toJson(), <String, Object?>{
+      'kind': 'face',
+      'id': 'wall-3.face-2',
+    });
+    expect('$face', 'face (wall-3.face-2)');
+    expect(
+      face,
+      isNot(
+        const EditorSelectedPiece(kind: 'face', index: 0, id: 'wall-3.face-2'),
+      ),
+    );
+  });
+
   // Mutation: `EditorEvent.path` a `String` again, so an event about the
   // project has to invent a document; or `toJson` writing `path: null`.
   test('an event about no one document carries no path', () {

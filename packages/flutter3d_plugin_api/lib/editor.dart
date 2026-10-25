@@ -846,24 +846,31 @@ abstract base class EditorEvent {
 
 /// One thing selected in an editor's document: which of its lists, where in
 /// it, and its stable id where it has one.
+///
+/// **Not every selection is a row.** A brush face, a terrain region or a
+/// child of a prefab sits in no list of the document, so it has no [index]
+/// and is named by its [id] alone; a reader that keys on the index skips a
+/// piece without one.
 final class EditorSelectedPiece {
-  /// The [kind] list's row [index], with [id] when the row has one.
-  const EditorSelectedPiece({required this.kind, required this.index, this.id});
+  /// The [kind] list's row [index], with [id] when the row has one; or,
+  /// for a piece that is no row, [id] alone. One of the two is given.
+  const EditorSelectedPiece({required this.kind, this.index, this.id})
+    : assert(index != null || id != null, 'a piece needs an index or an id');
 
   /// Which list: `brush`, `light` or `entity` for a level.
   final String kind;
 
-  /// Where in the list it sits now.
-  final int index;
+  /// Where in the list it sits now; null for a piece that sits in no list.
+  final int? index;
 
   /// Its id, which names the same row after the list is edited; null for a
   /// row without one.
   final String? id;
 
-  /// As JSON writes it: `kind`, `index`, and `id` when there is one.
+  /// As JSON writes it: `kind`, and `index` and `id` when there are.
   Map<String, Object?> toJson() => <String, Object?>{
     'kind': kind,
-    'index': index,
+    if (index != null) 'index': index,
     if (id != null) 'id': id,
   };
 
@@ -878,7 +885,11 @@ final class EditorSelectedPiece {
   int get hashCode => Object.hash(kind, index, id);
 
   @override
-  String toString() => '$kind $index${id == null ? '' : ' ($id)'}';
+  String toString() => switch ((index, id)) {
+    (final int index, null) => '$kind $index',
+    (null, final String id) => '$kind ($id)',
+    (final index, final id) => '$kind $index ($id)',
+  };
 }
 
 /// What is selected changed: [selection] is what is selected now, the
