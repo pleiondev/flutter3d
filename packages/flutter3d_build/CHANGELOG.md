@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A streamed world is built into its files.** `writeLevelCells` cuts
+  a level along a `WorldCellGrid` and writes the shared part, one file
+  per cell and the `<level>.cells.json` manifest naming them, each file
+  renamed into place whole and the manifest last; a cell file an earlier
+  cut left behind is deleted.
 - **`migrate --data` and `doctor` know the rule document.** A project's
   `.f3d.rule` files are counted and lifted with the simulation's other
   formats.
