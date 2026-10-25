@@ -120,6 +120,7 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         BakedPoses,
         BillboardMode,
         BillboardNode,
+        BillboardView,
         BlendPoint,
         BloomSettings,
         BoolCondition,

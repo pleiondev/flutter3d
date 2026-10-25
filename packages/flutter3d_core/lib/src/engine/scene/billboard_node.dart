@@ -106,6 +106,31 @@ MeshData billboardQuad({
   );
 }
 
+/// The view a [BillboardNode] is turned to: the [camera] it is seen through
+/// and the pixels it is drawn into.
+///
+/// The one argument of [BillboardNode.faceView], so what a later minor
+/// tells a card about its view (the eye of a stereo pair, the view itself)
+/// arrives as a member and no subclass that overrides it breaks.
+final class BillboardView {
+  /// [camera], drawn into a view [viewportWidth] by [viewportHeight]
+  /// pixels.
+  const BillboardView({
+    required this.camera,
+    required this.viewportWidth,
+    required this.viewportHeight,
+  });
+
+  /// The camera the card is seen through.
+  final CameraNode camera;
+
+  /// The view's width, in pixels.
+  final double viewportWidth;
+
+  /// The view's height, in pixels.
+  final double viewportHeight;
+}
+
 /// A card that turns to the camera as [mode] says, and can keep one size on
 /// the screen whatever its distance ([screenHeight]).
 ///
@@ -143,17 +168,14 @@ base class BillboardNode extends MeshNode {
   final Quaternion _parentQ = Quaternion.identity();
   final Vector3 _parentS = Vector3(1.0, 1.0, 1.0);
 
-  /// Turns the card to [camera], drawn into a view [viewportWidth] by
-  /// [viewportHeight] pixels, and scales it to [screenHeight] if set.
+  /// Turns the card to [view]'s camera and scales it to [screenHeight] if
+  /// set, as it is drawn into the view's pixels.
   ///
   /// The renderer calls this for every card of the scene before each view's
-  /// list is built; a caller that casts rays before the first frame calls it
-  /// once itself.
-  void faceView(
-    CameraNode camera, {
-    required double viewportWidth,
-    required double viewportHeight,
-  }) {
+  /// list is built, with one [BillboardView] for every card of that view; a
+  /// caller that casts rays before the first frame calls it once itself.
+  void faceView(BillboardView view) {
+    final BillboardView(:camera, :viewportWidth, :viewportHeight) = view;
     if (mode == BillboardMode.fixed && screenHeight == null) return;
     camera.sceneMatrix.decompose(_camT, _camQ, _camS);
     sceneMatrix.decompose(_t, _q, _s);

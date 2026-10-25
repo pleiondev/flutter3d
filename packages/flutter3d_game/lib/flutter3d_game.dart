@@ -120,6 +120,7 @@ export 'package:flutter3d/flutter3d.dart'
         BakedPoses,
         BillboardMode,
         BillboardNode,
+        BillboardView,
         BindUniformBlockObject,
         BindingInterpolation,
         BindingLifetime,

@@ -42,6 +42,7 @@ import '../assets/texture_color_space.dart';
 import '../debug/shader_reflection.dart';
 import '../debug/value_trace.dart';
 import '../geometry/device_mesh.dart';
+import '../scene/billboard_node.dart' show BillboardView;
 import '../scene/camera_node.dart';
 import '../scene/decal_node.dart';
 import '../scene/instanced_mesh_node.dart';

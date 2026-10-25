@@ -314,12 +314,13 @@ extension _ScenePasses on Renderer {
       // and the whole thing was decoration.
       // Cards turned to this view before anything measures them: the LOD
       // groups below, the culling, the list. See `billboard_node.dart`.
+      final cardView = BillboardView(
+        camera: camera,
+        viewportWidth: viewRect.width.toDouble(),
+        viewportHeight: viewRect.height.toDouble(),
+      );
       for (final card in scene.billboards) {
-        card.faceView(
-          camera,
-          viewportWidth: viewRect.width.toDouble(),
-          viewportHeight: viewRect.height.toDouble(),
-        );
+        card.faceView(cardView);
       }
 
       developer.Timeline.startSync('LodGroup.select');
