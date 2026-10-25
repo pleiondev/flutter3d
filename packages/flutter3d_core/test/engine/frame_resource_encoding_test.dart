@@ -8,8 +8,16 @@ import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('every engine resource has an encoding revision of 1 in 1.0', () {
-    // Mutation: drop `f3d.object_ids` from the table — it answers null,
+  test('the object ids are at revision 2, numbering a batch by copy', () {
+    // rc.3 gave each copy of an instanced batch an id of its own, which
+    // changes what the texels hold. Mutation: leave the table at 1 — a node
+    // written against rc.2's layout would read a batch's copies as other
+    // meshes.
+    expect(FrameResourceIds.encodingOf(FrameResourceIds.objectIds), 2);
+  });
+
+  test('every other engine resource has an encoding revision of 1', () {
+    // Mutation: drop `f3d.outline_mask` from the table — it answers null,
     // and a node cannot tell the engine's resource from a plugin's.
     for (final id in <ResourceId>[
       FrameResourceIds.hdrColor,
@@ -29,7 +37,6 @@ void main() {
       FrameResourceIds.luminance,
       FrameResourceIds.depthPyramid,
       FrameResourceIds.sceneColor,
-      FrameResourceIds.objectIds,
       FrameResourceIds.outlineMask,
       FrameResourceIds.frame,
       FrameResourceIds.skinnedVertices,

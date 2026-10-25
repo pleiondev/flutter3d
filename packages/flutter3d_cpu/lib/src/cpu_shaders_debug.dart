@@ -51,6 +51,10 @@ final class DebugLineShader extends CpuFragmentShader {
 /// [readSurface] computes — texel, tint, vertex colour — held against the
 /// cutoff in `IdInfo.mask.x`, and a fragment under it is discarded before the
 /// id is written, so a click through the hole answers with what is behind it.
+///
+/// An instanced batch whose copies are numbered (`IdInfo.mask.z` one) writes
+/// its first id plus the instance's index, read from the `v_instance`
+/// varying, as the GLSL stage does.
 final class ObjectIdShader extends CpuFragmentShader {
   /// Keeps no state, so one const instance serves every draw;
   /// `builtinCpuShaders` files it under `ObjectId`.
@@ -70,7 +74,21 @@ final class ObjectIdShader extends CpuFragmentShader {
       if (texel * mask.y * v[kVColour + 3] < mask.x) return null;
     }
     final id = b.vec4('IdInfo', 'id', Vector4.zero());
-    return Vector4(id.x, id.y, id.z, 1.0);
+    if (mask.z < 0.5) return Vector4(id.x, id.y, id.z, 1.0);
+    // A batch whose copies are numbered: the instance's index, which the
+    // renderer put in the record's own four numbers for this pass, added to
+    // the batch's first id — revision 2 of `f3d.object_ids`.
+    final first =
+        (id.x * 255.0).round() |
+        ((id.y * 255.0).round() << 8) |
+        ((id.z * 255.0).round() << 16);
+    final numbered = first + v[kVInstance].round();
+    return Vector4(
+      (numbered & 0xFF) / 255.0,
+      ((numbered >> 8) & 0xFF) / 255.0,
+      ((numbered >> 16) & 0xFF) / 255.0,
+      1.0,
+    );
   }
 }
 

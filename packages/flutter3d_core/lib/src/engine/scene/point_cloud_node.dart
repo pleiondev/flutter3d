@@ -226,6 +226,9 @@ final class PointSizing {
 /// every backend — unlit, in the colours the file gave, with the frame's
 /// fog. Section cuts (`RenderSettings.clipping`) take points away on the
 /// host, one test a point, unless [clippable] is false.
+///
+/// A tap names a point as it names a copy of a batch:
+/// `Raycaster.intersectPoints` answers the point's index in [positions].
 final class PointCloudNode extends SceneNode {
   /// [cloud], placed at its origin, drawn [pointSize] pixels across under a
   /// [budget].

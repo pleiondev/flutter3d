@@ -19,6 +19,10 @@
   reflection and the coat's through it. With `probe_position.w` nought,
   as every draw without a boxed probe writes, a direction comes back as
   it went in.
+- **The id stage numbers a batch's copies.** `object_id.frag` adds the
+  instance's index, which the renderer hands it in `v_instance.x` for the
+  pick pass alone, to the batch's first id when `IdInfo.mask.z` is one:
+  revision 2 of `f3d.object_ids`. No vertex stage changes.
 - **Breaking: the open lists grow, and the kernel language is at 3.**
   `ShaderStageNeed.values` and `ShaderStageNeed.engine` gain `subsurface`,
   `cloth`, `hair`, `terrainLayers` and `grass` at their end;

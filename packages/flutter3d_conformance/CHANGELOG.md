@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A batch's copies each write their own object id.** A check draws two
+  copies through `MeshInstancedVertex` and `ObjectId` with their index in
+  the record's own four numbers and asks for the batch's first id and the
+  next, across a carry out of the red byte: the instanced layout and
+  revision 2 of `f3d.object_ids`, on every backend.
 - **`frameChecks`, in `conformanceChecks`.** Five checks: a frame begun
   with its number and ended keeps what it wrote; error scopes nest, answer
   once each and refuse an extra pop; a mip level and an array layer read

@@ -3,6 +3,8 @@
 - **The engine's stages cut by `RenderSettings.clipping`.** The
   generated table carries `lib/clip.glsl` in every stage that reads a
   surface, the depth pre-draw and the id stage.
+- **The id stage numbers a batch's copies**, regenerated from
+  `object_id.frag`, so a pick in the browser names the instance.
 - **A canvas per placement.** `WebGlFramePresenter` copies the frame onto
   a canvas of its own, so one device and one context show in any number
   of widgets, and the picture is kept out of Flutter's focus traversal.

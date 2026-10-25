@@ -46,6 +46,30 @@
   when none is left. `stepsShed` names them, `apply` draws without them,
   and they come back, last first, once there is room. Without `passes`
   the controller behaves as before.
+- **A tap names the copy it hit.** `PickResult.instance` says which
+  instance of an `InstancedMeshNode` is under the point, and
+  `ObjectIdFrame.instances` and `instanceAt(x, y)` say it for every pixel
+  of `captureObjectIds`, so one atom of fifty thousand drawn as one batch
+  can be selected. `f3d.object_ids` moves to encoding revision 2
+  (`FrameResourceIds.encodingOf`): ids are runs handed out in the order
+  drawn, one for a mesh and one a copy for a batch, its instance `i` at
+  its first id plus `i`, where revision 1 gave a batch one id for all its
+  copies. A node that reads the texels checks the number.
+- **A ray finds the copy it hit.** `Raycaster` tests an instanced batch a
+  copy at a time, the mesh under each copy's `readTransform` inside the
+  node's, on its triangles, and `HitResult.instanceIndex` names the copy.
+  It hit the batch's box before, approximate: a ray through the gap
+  between two copies now misses, as the picture and the pick pass say.
+- **A ray finds the point it passed.** `Raycaster.intersectPoints(cloud,
+  radius:)` answers a `PointHit` naming the point of a `PointCloudNode`
+  nearest the eye among those within `radius` metres of the ray, by its
+  index in `positions`, a cloud's instance; a file's cloud walks its
+  octree, a live one its points.
+- **A selected copy is outlined, not its batch.**
+  `RenderSettings.highlightedInstances` takes `InstanceRef`s (a batch and
+  an index, a value) and draws a box round each copy as `highlighted`
+  draws one round a node; `InstanceRef.sceneBounds` is that box. Empty by
+  default.
 - **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that

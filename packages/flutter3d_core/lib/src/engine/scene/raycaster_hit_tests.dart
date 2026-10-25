@@ -19,16 +19,15 @@ extension _RaycasterHitTests on Raycaster {
     // non-unit, which is exactly right — it keeps t measured in world units.
     ray.transformInto(node.inverseSceneMatrix, _localRay);
 
+    // A batch is tested a copy at a time, each where its own transform puts
+    // the mesh: the triangles below are the mesh once, at the node, which is
+    // where no instance of the batch need be.
+    if (node is InstancedMeshNode) return _intersectInstances(node, best);
+
     final source = node.mesh.source;
-    if (source == null || node is InstancedMeshNode) {
+    if (source == null) {
       // No CPU geometry: the bounding box is the best answer available, and
       // saying so beats reporting nothing or pretending it is exact.
-      //
-      // An instanced batch lands here too, and against its own bounds rather
-      // than its mesh's: the triangles below are the mesh once, at the node,
-      // which is where no instance of the batch need be. `localBounds` is the
-      // union of the instances, so the batch is picked as the box its own doc
-      // comment promises instead of as a copy of the mesh nobody drew.
       final t = rayAabb(_localRay, node.localBounds);
       if (t == noHit || t >= best || _clipped(node, t)) return false;
       _writeApproximateHit(node, t);
@@ -59,6 +58,82 @@ extension _RaycasterHitTests on Raycaster {
     return _intersectTriangles(node, source, best, skinned);
   }
 
+  /// Tests every drawn instance of [batch], writing the nearest into [_hit]
+  /// with its index when one beats [best].
+  ///
+  /// **Each copy is the mesh under the copy's transform**, read back with
+  /// `readTransform`: the ray is first held against a sphere round the
+  /// copy, in the node's space where [_localRay] already is, so a field of
+  /// fifty thousand inverts a matrix only for the few copies near the ray;
+  /// then it is brought into the mesh's own space through the copy's
+  /// inverse and tested against the mesh's box and its triangles — or the
+  /// box alone, approximate, when the mesh kept no CPU geometry. A distance
+  /// stays in the scene's metres throughout, for the reason [_intersectNode]
+  /// gives.
+  bool _intersectInstances(InstancedMeshNode batch, double best) {
+    final source = batch.mesh.source;
+    final box = batch.mesh.bounds;
+    final meshCenter = box.center;
+    final meshRadius = (box.max - box.min).length * 0.5;
+    final nodeRay = _nodeRay
+      ..setFrom(_localRay.origin, _localRay.direction);
+
+    var nearest = best;
+    var found = -1;
+    for (var i = 0; i < batch.count; i++) {
+      batch.readTransform(i, _instance);
+      final s = _instance.storage;
+      final scale = math.sqrt(
+        math.max(
+          s[0] * s[0] + s[1] * s[1] + s[2] * s[2],
+          math.max(
+            s[4] * s[4] + s[5] * s[5] + s[6] * s[6],
+            s[8] * s[8] + s[9] * s[9] + s[10] * s[10],
+          ),
+        ),
+      );
+      _instanceCenter.setFrom(meshCenter);
+      _instance.transform3(_instanceCenter);
+      final reach = raySphere(nodeRay, _instanceCenter, meshRadius * scale);
+      if (reach == noHit || reach > nearest) continue;
+
+      _instanceScene
+        ..setFrom(batch.sceneMatrix)
+        ..multiply(_instance);
+      // A copy scaled to nothing has no inverse and nothing to hit.
+      if (_instanceInverse.copyInverse(_instanceScene) == 0.0) continue;
+      ray.transformInto(_instanceInverse, _localRay);
+      if (rayAabb(_localRay, box) == noHit) continue;
+
+      if (source == null) {
+        final t = rayAabb(_localRay, box);
+        if (t >= nearest || _clipped(batch, t)) continue;
+        _writeApproximateHit(batch, t);
+      } else {
+        _instanceNormal
+          ..setFrom(_instanceInverse)
+          ..transpose();
+        if (!_intersectTriangles(
+          batch,
+          source,
+          nearest,
+          null,
+          normalMatrix: _instanceNormal,
+        )) {
+          continue;
+        }
+      }
+      nearest = _hit.distance;
+      found = i;
+    }
+    if (found < 0) return false;
+    _hit.instanceIndex = found;
+    return true;
+  }
+
+  /// [normalMatrix] turns a normal from the mesh's space into the scene's:
+  /// the node's own unless an instance's is handed in.
+  ///
   /// [skinned] is [PosedMesh]'s three-floats-a-vertex array when the node is
   /// posed, and null when this is the bind-pose loop it has always been. In
   /// the mesh's own space either way, which is the space the ray is already
@@ -68,8 +143,9 @@ extension _RaycasterHitTests on Raycaster {
     MeshNode node,
     MeshData mesh,
     double best,
-    Float32List? skinned,
-  ) {
+    Float32List? skinned, {
+    Matrix4? normalMatrix,
+  }) {
     final indices = mesh.indices;
     final stride = skinned != null ? 3 : mesh.layout.floatsPerVertex;
     final vertices = skinned ?? mesh.vertices;
@@ -108,7 +184,15 @@ extension _RaycasterHitTests on Raycaster {
 
     if (nearestTriangle < 0) return false;
 
-    _writeTriangleHit(node, mesh, nearestTriangle, nearest, nearestU, nearestV);
+    _writeTriangleHit(
+      node,
+      mesh,
+      nearestTriangle,
+      nearest,
+      nearestU,
+      nearestV,
+      normalMatrix ?? node.sceneNormalMatrix,
+    );
     return true;
   }
 
@@ -135,6 +219,7 @@ extension _RaycasterHitTests on Raycaster {
     double t,
     double u,
     double v,
+    Matrix4 normalMatrix,
   ) {
     _hit
       ..node = node
@@ -178,7 +263,7 @@ extension _RaycasterHitTests on Raycaster {
 
     // The inverse transpose, not the world matrix: under non-uniform scale the
     // two differ, and using the wrong one tilts every normal the pick reports.
-    node.sceneNormalMatrix.rotate3(_hit.normal);
+    normalMatrix.rotate3(_hit.normal);
     if (_hit.normal.length2 > 0.0) {
       _hit.normal.normalize();
     } else {

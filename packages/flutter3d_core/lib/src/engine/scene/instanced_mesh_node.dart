@@ -51,7 +51,9 @@ import 'mesh_node.dart';
 /// * **Sorted as one.** A translucent batch sorts by the node, not by each
 ///   instance, so overlapping translucent instances may draw in the wrong
 ///   order within the batch.
-/// * **Picked as a box.** A ray hits the batch's bounds, not the instances.
+///
+/// A ray and a tap find the copy they hit: `HitResult.instanceIndex` and
+/// `PickResult.instance` name it by its index here.
 final class InstancedMeshNode extends MeshNode {
   /// A batch of [capacity] instances of [mesh] drawn with [material], each
   /// slot starting at the node's own transform with a white tint.
@@ -586,4 +588,46 @@ final class InstanceHandle {
   /// Gives the instance four numbers of the game's own — see
   /// [InstancedMeshNode.setInstanceData].
   void setData(Vector4 data) => _batch.setInstanceData(index, data);
+}
+
+/// One instance of an [InstancedMeshNode], named by its index — what a
+/// selection holds after a tap answered `PickResult.instance`, and what
+/// `RenderSettings.highlightedInstances` outlines.
+///
+/// A value: two refs to the same slot of the same batch are equal. It
+/// names the slot, not a copy that moves with releases — an
+/// [InstanceHandle] does that — so a selection made by a pick is redone
+/// after the batch is rewritten.
+final class InstanceRef {
+  /// Instance [index] of [batch].
+  const InstanceRef(this.batch, this.index);
+
+  /// The batch the instance is in.
+  final InstancedMeshNode batch;
+
+  /// Its index in [batch], the one [InstancedMeshNode.readTransform] takes.
+  final int index;
+
+  /// The box round the instance in the scene's space: the mesh's box under
+  /// the instance's transform inside the node's. Null when [index] is past
+  /// the drawn instances, which a selection outlives when its batch shrinks.
+  Aabb3? get sceneBounds {
+    if (index < 0 || index >= batch.count) return null;
+    final placed = Matrix4.identity();
+    batch.readTransform(index, placed);
+    return Aabb3.copy(batch.mesh.bounds)
+      ..transform(batch.sceneMatrix.multiplied(placed));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is InstanceRef &&
+      identical(other.batch, batch) &&
+      other.index == index;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(batch), index);
+
+  @override
+  String toString() => 'InstanceRef(${batch.name ?? 'batch'}, $index)';
 }

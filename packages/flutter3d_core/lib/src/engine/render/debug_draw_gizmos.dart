@@ -5,6 +5,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:vector_math/vector_math.dart';
 
 import '../scene/camera_node.dart';
+import '../scene/instanced_mesh_node.dart' show InstanceRef;
 import '../scene/light_node.dart';
 import '../scene/mesh_node.dart';
 import '../scene/projection.dart';
@@ -425,12 +426,17 @@ extension DebugDrawGizmos on DebugDraw {
     CameraNode? activeCamera,
     double aspect = 1.0,
     Iterable<SceneNode> highlighted = const <SceneNode>[],
+    Iterable<InstanceRef> highlightedInstances = const <InstanceRef>[],
   }) {
     clear();
     // Before anything returns: a game's own lines are added after this, and
     // a world line among them is measured from the scene drawn now.
     origin = scene.origin;
-    if (!settings.anyEnabled && highlighted.isEmpty) return;
+    if (!settings.anyEnabled &&
+        highlighted.isEmpty &&
+        highlightedInstances.isEmpty) {
+      return;
+    }
 
     final sceneBounds = scene.computeBounds();
     final sceneSize = sceneBounds.min.x.isFinite
@@ -523,6 +529,14 @@ extension DebugDrawGizmos on DebugDraw {
         // Axes are the only thing a transform on its own can be shown as.
         addAxes(node.sceneMatrix, size: math.max(sceneSize * 0.1, 0.1));
       }
+    }
+
+    // One copy of a batch, outlined as a node is: its own box rather than
+    // the batch's, which is the whole field.
+    for (final instance in highlightedInstances) {
+      if (!instance.batch.isVisibleInHierarchy) continue;
+      final bounds = instance.sceneBounds;
+      if (bounds != null) addBox(bounds, DebugColors.selection);
     }
   }
 }

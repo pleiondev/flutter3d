@@ -6,6 +6,7 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show Issue, IssueSink, LinearColor;
 import 'package:vector_math/vector_math.dart' as vm;
 
+import '../scene/instanced_mesh_node.dart' show InstanceRef;
 import '../scene/occlusion/occlusion_test.dart';
 import '../scene/scene_node.dart';
 import 'auto_exposure.dart';
@@ -2164,6 +2165,7 @@ final class RenderSettings {
     this.batchIdenticalDraws = false,
     this.debug = const DebugDrawSettings(),
     this.highlighted = const <SceneNode>[],
+    this.highlightedInstances = const <InstanceRef>[],
     this.tonemap = true,
     this.tonemapCurve = TonemapCurve.neutral,
     this.antiAlias = const AntiAliasSettings(),
@@ -2364,6 +2366,13 @@ final class RenderSettings {
 
   /// Nodes to outline, typically whatever picking last selected.
   final List<SceneNode> highlighted;
+
+  /// Instances to outline, one copy of a batch each — what a pick that
+  /// answered `PickResult.instance` selected, where [highlighted] would
+  /// outline the whole batch. Each is drawn as [highlighted] draws a node,
+  /// a box round it in the selection colour; one past its batch's drawn
+  /// instances is skipped. Empty by default.
+  final List<InstanceRef> highlightedInstances;
 
   /// Whether the composite pass applies the tone curve.
   ///
@@ -2878,6 +2887,7 @@ final class RenderSettings {
     bool? batchIdenticalDraws,
     DebugDrawSettings? debug,
     List<SceneNode>? highlighted,
+    List<InstanceRef>? highlightedInstances,
     bool? tonemap,
     TonemapCurve? tonemapCurve,
     AntiAliasSettings? antiAlias,
@@ -2939,6 +2949,7 @@ final class RenderSettings {
     batchIdenticalDraws: batchIdenticalDraws ?? this.batchIdenticalDraws,
     debug: debug ?? this.debug,
     highlighted: highlighted ?? this.highlighted,
+    highlightedInstances: highlightedInstances ?? this.highlightedInstances,
     tonemap: tonemap ?? this.tonemap,
     tonemapCurve: tonemapCurve ?? this.tonemapCurve,
     antiAlias: antiAlias ?? this.antiAlias,
@@ -3254,6 +3265,7 @@ final class RenderSettings {
           other.batchIdenticalDraws == batchIdenticalDraws &&
           other.debug == debug &&
           _sameList(other.highlighted, highlighted) &&
+          _sameList(other.highlightedInstances, highlightedInstances) &&
           other.tonemap == tonemap &&
           other.tonemapCurve == tonemapCurve &&
           other.antiAlias == antiAlias &&
@@ -3316,6 +3328,7 @@ final class RenderSettings {
     batchIdenticalDraws,
     debug,
     Object.hashAll(highlighted),
+    Object.hashAll(highlightedInstances),
     tonemap,
     tonemapCurve,
     antiAlias,

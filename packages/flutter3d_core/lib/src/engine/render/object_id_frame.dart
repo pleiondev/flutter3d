@@ -8,7 +8,8 @@ import '../scene/mesh_node.dart';
 /// **The pick pass read back whole.** `Renderer.pickPixel` asks the id
 /// target for one pixel; this is the same target, the same ids and the same
 /// rules — a masked hole is a hole, a blended surface counts as a surface, an
-/// instanced batch is one id — kept for the whole frame, so a tool with no
+/// instanced batch is one id with its instance beside it in [instances] —
+/// kept for the whole frame, so a tool with no
 /// pointer can ask what is on the screen everywhere at once: how many pixels
 /// a wall owns, where on the screen it is, and what stands in front of it.
 ///
@@ -22,12 +23,14 @@ import '../scene/mesh_node.dart';
 ///
 /// Rows run from the top, like every picture this engine reads back.
 final class ObjectIdFrame {
-  /// A [width] by [height] frame of [ids], with the [nodes] they name.
+  /// A [width] by [height] frame of [ids], with the [nodes] they name and,
+  /// optionally, the [instances] of the batches among them.
   const ObjectIdFrame({
     required this.width,
     required this.height,
     required this.ids,
     required this.nodes,
+    this.instances,
   });
 
   /// Width of the frame in pixels.
@@ -44,6 +47,14 @@ final class ObjectIdFrame {
   /// `nodes[n - 1]`.
   final List<MeshNode> nodes;
 
+  /// One instance index per pixel, row-major from the top, beside [ids]:
+  /// which copy of an instanced batch drew the pixel, and -1 where the mesh
+  /// there is not instanced or nothing was drawn. Null for a frame built
+  /// without them, which answers every pixel's instance as null.
+  ///
+  /// `Renderer.captureObjectIds` always fills it.
+  final Int32List? instances;
+
   /// The id at ([x], [y]), zero for nothing.
   int idAt(int x, int y) => ids[y * width + x];
 
@@ -51,6 +62,14 @@ final class ObjectIdFrame {
   MeshNode? nodeAt(int x, int y) {
     final id = idAt(x, y);
     return id == 0 ? null : nodes[id - 1];
+  }
+
+  /// Which instance of the batch at ([x], [y]) drew the pixel — its index
+  /// in the batch, as `PickResult.instance` answers it — or null where the
+  /// mesh there is not instanced, or nothing was drawn.
+  int? instanceAt(int x, int y) {
+    final instance = instances?[y * width + x] ?? -1;
+    return instance < 0 ? null : instance;
   }
 
   /// How many pixels each id owns, indexed by id; entry zero is the pixels
