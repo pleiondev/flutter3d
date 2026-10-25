@@ -7,6 +7,8 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show LightType, WorldPosition;
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show FormatDocument, FormatSpec;
 
 import 'cell_grid.dart';
 import 'heightfield.dart';
@@ -330,7 +332,13 @@ final class LevelCells {
 /// and each cell `<level>@<cell>.json` ([fileOf]), the names
 /// [LevelCells] already gives its levels, beside the manifest wherever it
 /// was put; the reader joins them to its own folder or asset prefix.
-final class LevelCellManifest {
+///
+/// **A format of the engine's**, `f3d.levelCells` ([format]), in the
+/// envelope every document carries. A key this reader does not take, at
+/// the top or inside `grid`, is kept ([unknown], [gridUnknown]) and written
+/// back after the ones it does, so a tool of this version that rewrites a
+/// later version's manifest loses nothing.
+final class LevelCellManifest extends FormatDocument {
   /// The parts of [level] cut along [grid]: [cells], each a file of its
   /// own, the ground among them when [streamsGround].
   LevelCellManifest({
@@ -338,20 +346,26 @@ final class LevelCellManifest {
     required this.grid,
     required List<CellKey> cells,
     this.streamsGround = false,
-  }) : cells = List<CellKey>.unmodifiable(cells);
+    super.unknown,
+    Map<String, Object?> gridUnknown = const <String, Object?>{},
+  }) : cells = List<CellKey>.unmodifiable(cells),
+       gridUnknown = Map<String, Object?>.unmodifiable(gridUnknown);
 
   /// The manifest [json] holds; a [LevelFormatException] for anything
   /// else.
+  ///
+  /// The envelope is checked first: another format's document, or a
+  /// manifest from a newer build, is refused with both version numbers.
   factory LevelCellManifest.fromJson(Map<String, Object?> json) {
-    final level = json['level'];
-    final grid = json['grid'];
-    final cells = json['cells'];
-    if (json['format'] != format ||
-        level is! String ||
+    final document = format.read(json, refuse: LevelFormatException.new);
+    final level = document['level'];
+    final grid = document['grid'];
+    final cells = document['cells'];
+    if (level is! String ||
         grid is! Map<String, Object?> ||
         cells is! List<Object?>) {
-      throw LevelFormatException(
-        'a cell manifest is {"format": "$format", "level", "grid", "cells"}',
+      throw const LevelFormatException(
+        'a cell manifest is {"level", "grid", "cells"} in its envelope',
       );
     }
     final size = grid['size'];
@@ -387,12 +401,41 @@ final class LevelCellManifest {
           else
             throw LevelFormatException('a cell is named by text, not $name'),
       ],
-      streamsGround: json['streamsGround'] == true,
+      streamsGround: document['streamsGround'] == true,
+      unknown: FormatDocument.unknownIn(document, known: _known, spec: format),
+      gridUnknown: FormatDocument.nestedUnknownIn(grid, known: _gridKnown),
     );
   }
 
-  /// The value of the manifest's `format` key.
-  static const String format = 'flutter3d.levelCells';
+  /// Bumped when an existing field changes meaning.
+  static const int formatVersion = 1;
+
+  /// The manifest as a format: `f3d.levelCells`, a file named
+  /// `<level>.cells.json` beside the parts it names.
+  static const FormatSpec format = FormatSpec(
+    id: 'f3d.levelCells',
+    version: formatVersion,
+    suffixes: <String>['.cells.json'],
+    fixture: 'test/fixtures/v<N>/world.cells.json',
+  );
+
+  /// The keys this reader takes; anything else is kept in [unknown].
+  static const Set<String> _known = <String>{
+    'level',
+    'grid',
+    'cells',
+    'streamsGround',
+  };
+
+  /// The keys of `grid` this reader takes; anything else is kept in
+  /// [gridUnknown].
+  static const Set<String> _gridKnown = <String>{'size', 'origin', 'layered'};
+
+  @override
+  FormatSpec get spec => format;
+
+  /// The keys of `grid` this reader did not understand, as they were.
+  final Map<String, Object?> gridUnknown;
 
   /// The level's name, which every file is named from.
   final String level;
@@ -415,17 +458,17 @@ final class LevelCellManifest {
   /// The manifest's own file, beside the parts.
   String get file => '$level.cells.json';
 
-  /// The manifest as its file holds it.
-  Map<String, Object?> toJson() => <String, Object?>{
-    'format': format,
+  /// The manifest as its file holds it, in its envelope, with the keys it
+  /// did not understand after its own.
+  Map<String, Object?> toJson() => write(<String, Object?>{
     'level': level,
-    'grid': <String, Object?>{
+    'grid': FormatDocument.writeNested(<String, Object?>{
       'size': grid.size,
       if (grid.origin != WorldPosition.origin)
         'origin': <double>[grid.origin.x, grid.origin.y, grid.origin.z],
       if (grid.layered) 'layered': true,
-    },
+    }, gridUnknown),
     if (streamsGround) 'streamsGround': true,
     'cells': <String>[for (final cell in cells) cell.name],
-  };
+  });
 }

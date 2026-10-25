@@ -7,7 +7,13 @@
   neighbours, and `join` lays the pieces back into the one field.
   `LevelCellManifest` (`LevelCells.manifest`) names the parts' files,
   `<level>.json` and `<level>@<cell>.json`, and the grid they were cut
-  along, as `<level>.cells.json` holds it.
+  along, as `<level>.cells.json` holds it: `f3d.levelCells` v1
+  (`LevelCellManifest.format`), in the envelope, keeping the keys it does
+  not know at the top and inside `grid` and writing them back.
+- **Breaking: `simFormats` gains two formats at its end,** `ruleFormat`
+  (`f3d.rule`) and `LevelCellManifest.format` (`f3d.levelCells`). Every
+  format before keeps its place; code that registers the list as a whole
+  reads them as it reads the others.
 - **A reading from outside crosses to an isolate.**
   `IsolateSimulation.feedExternal` hands an `ExternalStateInput` to the
   isolate's loop for its next step, as `InputState.feedExternal` does here,
