@@ -34,6 +34,10 @@
   one-channel texture and a two-channel one at half size) drawn into RGB
   through three affine rows in `VideoPlanesInfo`, NV21's order by a switch;
   read at the nearest texel, as the host conversion reads them.
+- **`post/reflections.frag` draws in three parts.** The spare
+  `ReflectionInfo.environment.w` names the part: the whole picture (nought,
+  as before), only the reflection's signed change, or that change, read
+  filtered from the surface slot, added to the picture. No binding moves.
 - **Breaking: the open lists grow, and the kernel language is at 3.**
   `ShaderStageNeed.values` and `ShaderStageNeed.engine` gain `subsurface`,
   `cloth`, `hair`, `terrainLayers` and `grass` at their end;

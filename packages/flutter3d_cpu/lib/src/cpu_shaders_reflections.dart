@@ -72,16 +72,35 @@ final class ReflectionsShader extends CpuFragmentShader {
     final u = v[0];
     final w = v[1];
 
-    final surface = surfaceMap.sample(u, w);
-    final sampled = sceneMap.sample(u, w);
-    final scene = Vector3(sampled.x, sampled.y, sampled.z);
-
+    final environment = b.vec4('ReflectionInfo', 'environment', Vector4.zero());
+    // The draw's part, `DrawPart` in the GLSL: whole, delta or apply.
+    final part = (environment.w + 0.5).floorToDouble();
     final screen = b.vec4('ReflectionInfo', 'screen', Vector4.zero());
     final debugView = screen.w;
     final debugOnly = debugView > 0.5;
-    final background = debugOnly ? Vector3.zero() : scene;
 
     Vector4 done(Vector3 rgb) => Vector4(rgb.x, rgb.y, rgb.z, 1.0);
+
+    final sampled = sceneMap.sample(u, w);
+    final scene = Vector3(sampled.x, sampled.y, sampled.z);
+    if (part == _reflectionApply) {
+      // The smaller draw's change, filtered up from the surface slot.
+      final changed = surfaceMap.sample(u, w);
+      final change = Vector3(changed.x, changed.y, changed.z);
+      if (debugOnly) return done(change);
+      final sum = scene + change;
+      return done(
+        Vector3(
+          math.max(sum.x, 0.0),
+          math.max(sum.y, 0.0),
+          math.max(sum.z, 0.0),
+        ),
+      );
+    }
+    final delta = part == _reflectionDelta;
+
+    final surface = surfaceMap.sample(u, w);
+    final background = debugOnly || delta ? Vector3.zero() : scene;
 
     if (surface.w <= 0.0) return done(background);
 
@@ -252,10 +271,10 @@ final class ReflectionsShader extends CpuFragmentShader {
     // A hit takes the place of the environment's reflection the lit pass
     // already added, read along the same ray at the same roughness, in the
     // share the hit is trusted. See the end of the GLSL's `main`.
-    final environment = b.vec4('ReflectionInfo', 'environment', Vector4.zero());
     final levels = environment.x;
     final cube = b.textures['environment_texture'];
     final Vector3 composed;
+    final Vector3 replaced;
     if (levels > 0.0 && cube != null) {
       // Turned back as the lit pass read it — `TurnedBack` in the GLSL.
       final turn = environment.z;
@@ -267,7 +286,7 @@ final class ReflectionsShader extends CpuFragmentShader {
         sine * ray.x + cosine * ray.z,
         roughness * levels,
       );
-      final replaced =
+      replaced =
           Vector3(texel.x, texel.y, texel.z) *
           (environment.y * confidence * fresnel);
       final sum = scene + reflection - replaced;
@@ -277,6 +296,7 @@ final class ReflectionsShader extends CpuFragmentShader {
         math.max(sum.z, 0.0),
       );
     } else {
+      replaced = Vector3.zero();
       composed = scene + reflection;
     }
     if (debugView > 2.5) {
@@ -284,9 +304,20 @@ final class ReflectionsShader extends CpuFragmentShader {
       return done(Vector3.all(hit > 0.0 ? travelled / reach : 0.0));
     }
     if (debugView > 1.5) return done(Vector3.all(confidence));
-    return done(debugOnly ? reflection : composed);
+    if (debugOnly) return done(reflection);
+    // A delta draw's change, unclamped, as the GLSL.
+    return done(delta ? reflection - replaced : composed);
   }
 }
+
+/// `environment.w` of `ReflectionInfo` for the smaller draw under
+/// `ReflectionSettings.resolutionScale`: only the change the reflection
+/// makes — `kDelta` in reflections.frag.
+const double _reflectionDelta = 1.0;
+
+/// `environment.w` for the draw that adds a smaller draw's change to the
+/// picture, read from the surface slot — `kApply` in reflections.frag.
+const double _reflectionApply = 2.0;
 
 /// `light_shafts.frag`: volumetric shafts marched through the shadow map —
 /// `gfx-33n`.

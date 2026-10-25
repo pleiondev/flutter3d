@@ -16,6 +16,11 @@
 /// by [name] in `FrameResult.passes` and in `skipped`, with the same
 /// `PassSkip` reasons, beside the engine's own, and [enabled] is the switch
 /// the step it is added with throws.
+///
+/// **An effect may read what it drew last frame** — `history: true`, since
+/// 1.0.0-rc.3. A trail, an afterimage, a feedback blur or an accumulating
+/// paint needs its own previous output, and the engine's history is the
+/// temporal resolve's, which a caller cannot name.
 library;
 
 import 'dart:typed_data';
@@ -58,6 +63,9 @@ final class FullscreenEffect extends RenderNode {
     this.sampler = SamplerDescriptor.linearClamp,
     this.readsSurface = false,
     this.parameters,
+    this.history = false,
+    this.historySlot = defaultHistorySlot,
+    this.readsNodeMask = false,
   }) : defaultAnchor = RenderAnchor.afterScene,
        _target = FrameResourceIds.hdrColor;
 
@@ -77,6 +85,9 @@ final class FullscreenEffect extends RenderNode {
     this.sampler = SamplerDescriptor.linearClamp,
     this.readsSurface = false,
     this.parameters,
+    this.history = false,
+    this.historySlot = defaultHistorySlot,
+    this.readsNodeMask = false,
   }) : defaultAnchor = RenderAnchor.beforePresent,
        _target = FrameResourceIds.frame;
 
@@ -107,6 +118,8 @@ final class FullscreenEffect extends RenderNode {
     Map<String, TextureHandle> textures = const <String, TextureHandle>{},
     MaterialParameters? parameters,
     SamplerDescriptor sampler = SamplerDescriptor.linearClamp,
+    bool history = false,
+    bool readsNodeMask = false,
   }) {
     final bindings = materials.stages[stage];
     if (bindings == null || bindings.kind != MaterialStageKind.fullscreen) {
@@ -120,7 +133,10 @@ final class FullscreenEffect extends RenderNode {
     }
     final unnamed = <String>[
       for (final binding in bindings.textureBindings)
-        if (binding != 'scene_texture' && !textures.containsKey(binding))
+        if (binding != 'scene_texture' &&
+            !(history && binding == defaultHistorySlot) &&
+            !(readsNodeMask && binding == nodeMaskSlot) &&
+            !textures.containsKey(binding))
           binding,
     ];
     if (unnamed.isNotEmpty) {
@@ -141,6 +157,8 @@ final class FullscreenEffect extends RenderNode {
             sampler: sampler,
             readsSurface: bindings.readsSurfaceBuffer,
             parameters: values,
+            history: history,
+            readsNodeMask: readsNodeMask,
           )
         : FullscreenEffect.overlay(
             name: name,
@@ -150,6 +168,8 @@ final class FullscreenEffect extends RenderNode {
             sampler: sampler,
             readsSurface: bindings.readsSurfaceBuffer,
             parameters: values,
+            history: history,
+            readsNodeMask: readsNodeMask,
           );
   }
 
@@ -216,6 +236,71 @@ final class FullscreenEffect extends RenderNode {
   /// the engine's own passes that read it.
   final bool readsSurface;
 
+  /// Whether the stage reads its own output from the frame before, bound
+  /// as [historySlot] — since 1.0.0-rc.3. Off by default, and off costs
+  /// nothing: no texture is kept.
+  ///
+  /// **Its own output, as it left this pass**, not the picture as later
+  /// passes drew over it: an overlay drawn after the effect does not feed
+  /// back into it. The node keeps a texture of the picture's shape for it
+  /// and refreshes it with a copy after each draw; on a device without
+  /// `DeviceFeature.textureCopy` it draws the stage a second time into a
+  /// pair of its own instead, from the same inputs and so to the same
+  /// pixels, which costs that draw.
+  ///
+  /// **The first frame has no history**, nor does the first after
+  /// [resetHistory] or after the picture changes size or format: there
+  /// the picture itself is bound as the history, so a blend of the two is
+  /// the picture. One node keeps one history, so an effect placed on two
+  /// renderers, or on one renderer drawing two pictures of different
+  /// sizes, starts over at each change; a node for each is the answer.
+  final bool history;
+
+  /// The sampler slot the previous output is bound to while [history] is
+  /// on: [defaultHistorySlot] unless given.
+  final String historySlot;
+
+  /// What [historySlot] is when nobody names it, and the name a stage in
+  /// the material language samples its history under.
+  static const String defaultHistorySlot = 'history_texture';
+
+  // What [history] keeps: the last output, and on a device without copies
+  // the texture the next one is drawn into.
+  TextureHandle? _history;
+  TextureHandle? _spare;
+  GraphicsDevice? _historyDevice;
+
+  /// How many frames the kept history spans: nought before the first draw
+  /// and after [resetHistory], then one more each frame the effect runs.
+  /// What a stage that averages its frames divides by, set as a uniform
+  /// by its owner.
+  int get historyFrames => _historyFrames;
+  int _historyFrames = 0;
+
+  /// Forgets the kept history, so the next frame starts from the picture
+  /// alone — what a camera cut, a teleport or a new model in a viewer
+  /// calls. The textures stay, for the next frame to draw into.
+  void resetHistory() => _historyFrames = 0;
+
+  /// Whether the stage reads the node mask — each node's
+  /// `MeshNode.maskColor` where the scene shows it, transparent black
+  /// elsewhere — as [nodeMaskSlot], nearest-sampled. Since 1.0.0-rc.3.
+  ///
+  /// What a configurator's glow round the part a shopper picked, or a
+  /// scanner's tint over the enemies, reads to tell the marked pixels from
+  /// the rest. **A read the pass runs without**: on a frame with nothing
+  /// marked, or a device that cannot attach the surface buffer the mask is
+  /// drawn against, a transparent texel is bound in its place.
+  final bool readsNodeMask;
+
+  /// The sampler slot the node mask is bound to while [readsNodeMask] is
+  /// on.
+  static const String nodeMaskSlot = 'node_mask_texture';
+
+  // A transparent texel, for a frame whose node mask was not drawn.
+  TextureHandle? _blankMask;
+  GraphicsDevice? _blankMaskDevice;
+
   /// Where this belongs in the frame — see the two constructors.
   @override
   final RenderAnchor defaultAnchor;
@@ -237,6 +322,11 @@ final class FullscreenEffect extends RenderNode {
   ];
 
   @override
+  List<ResourceId> get optionalReads => <ResourceId>[
+    if (readsNodeMask) FrameResourceIds.nodeMask,
+  ];
+
+  @override
   List<ResourceId> get writes => <ResourceId>[_target];
 
   @override
@@ -254,33 +344,131 @@ final class FullscreenEffect extends RenderNode {
       ),
     );
 
-    frame.services.drawFullscreen(
-      FullscreenDraw(
-        target: target,
-        fragment: shader,
-        textures: <String, TextureHandle>{
-          sourceSlot: source,
-          if (readsSurface)
-            'surface_texture': frame.resources.texture(
-              FrameResourceIds.surfaceBuffer,
-            ),
-          ...textures,
+    final copies =
+        history && frame.device.features.has(DeviceFeature.textureCopy);
+    final previous = history ? _historyFor(frame.device, source) : null;
+    FullscreenDraw drawInto(TextureHandle into) => FullscreenDraw(
+      target: into,
+      fragment: shader,
+      textures: <String, TextureHandle>{
+        sourceSlot: source,
+        if (readsSurface)
+          'surface_texture': frame.resources.texture(
+            FrameResourceIds.surfaceBuffer,
+          ),
+        if (readsNodeMask)
+          nodeMaskSlot:
+              frame.resources.tryTexture(FrameResourceIds.nodeMask) ??
+              _blankMaskFor(frame.device),
+        ...textures,
+        historySlot: ?previous,
+      },
+      uniforms: switch (parameters) {
+        null => uniforms,
+        final own => <String, Map<String, Float32List>>{
+          ...uniforms,
+          materialParametersBlock: own.uniforms,
         },
-        uniforms: switch (parameters) {
-          null => uniforms,
-          final own => <String, Map<String, Float32List>>{
-            ...uniforms,
-            materialParametersBlock: own.uniforms,
-          },
-        },
-        sampler: sampler,
-      ),
+      },
+      sampler: sampler,
+      samplers: <String, SamplerDescriptor>{
+        // A mask is read texel for texel: a filtered edge would be a
+        // colour no node was given.
+        if (readsNodeMask) nodeMaskSlot: SamplerDescriptor.nearestClamp,
+      },
     );
+
+    frame.services.drawFullscreen(drawInto(target));
+
+    if (history) {
+      if (copies) {
+        frame.device.beginTransferPass(label: '$name history')
+          ..copyTextureToTexture(
+            TextureCopyLocation(target),
+            TextureCopyLocation(_history!),
+            width: target.width,
+            height: target.height,
+          )
+          ..submit();
+      } else {
+        // No copies: the same draw again into the spare, which then takes
+        // the history's place. The texture just sampled as the history
+        // becomes the next frame's spare, never drawn while it is read.
+        final spare = _spare ??= frame.device.createTexture(
+          RenderTargetDescriptor.of(_history!),
+        );
+        frame.services.drawFullscreen(drawInto(spare));
+        _spare = _history;
+        _history = spare;
+      }
+      _historyFrames++;
+    }
 
     // The new version, under the old name. Without this the pass would have
     // drawn into a texture nothing reads — a frame that costs its time and
     // shows nothing, which is the failure that looks exactly like an effect
     // whose shader is wrong.
     frame.resources.provide(_target, target);
+  }
+
+  /// What the stage reads as its history this frame: the kept output, or
+  /// [source] when there is none yet. Makes the kept texture at [source]'s
+  /// shape first, giving back the old pair when the shape or the device
+  /// changed — and a change is a fresh start.
+  TextureHandle _historyFor(GraphicsDevice device, TextureHandle source) {
+    final kept = _history;
+    if (kept == null ||
+        !identical(device, _historyDevice) ||
+        kept.width != source.width ||
+        kept.height != source.height ||
+        kept.format != source.format) {
+      _releaseHistory();
+      _historyDevice = device;
+      _history = device.createTexture(
+        RenderTargetDescriptor(
+          width: source.width,
+          height: source.height,
+          format: source.format,
+        ),
+      );
+      _historyFrames = 0;
+    }
+    return _historyFrames > 0 ? _history! : source;
+  }
+
+  TextureHandle _blankMaskFor(GraphicsDevice device) {
+    final kept = _blankMask;
+    if (kept != null && identical(device, _blankMaskDevice)) return kept;
+    _blankMaskDevice = device;
+    return _blankMask = device.createTextureFromPixels(
+      width: 1,
+      height: 1,
+      format: TextureFormat.r8g8b8a8UNormInt,
+      pixels: ByteData(4),
+    );
+  }
+
+  void _releaseHistory() {
+    final device = _historyDevice;
+    if (device != null) {
+      for (final texture in <TextureHandle?>[_history, _spare]) {
+        if (texture != null) device.releaseTexture(texture);
+      }
+    }
+    _history = null;
+    _spare = null;
+    _historyDevice = null;
+  }
+
+  /// The kept history went with the device: dropped, not given back, and
+  /// made again by the next frame, which starts from the picture alone.
+  @override
+  void restored(RestoredContext context) {
+    _history = null;
+    _spare = null;
+    _historyDevice = null;
+    _historyFrames = 0;
+    _blankMask = null;
+    _blankMaskDevice = null;
   }
 }

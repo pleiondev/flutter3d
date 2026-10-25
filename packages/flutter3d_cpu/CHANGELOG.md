@@ -16,6 +16,8 @@
 - **The software polyline stage takes a width, metres and points**, the
   same arithmetic as `PolylineVertex`'s.
 - **`VideoPlanesShader`**, the video planes' stage.
+- **`ReflectionsShader` follows the reflection's three parts**, so a split
+  march under `ReflectionSettings.resolutionScale` draws here as on the GPU.
 - **The software device widens a highlight where the normal turns.** The
   metal-rough stage applies the same specular anti-aliasing as the GPU
   stages, from the normal's gradient across each triangle, which the

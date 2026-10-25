@@ -218,6 +218,19 @@ base class MeshNode extends SceneNode {
   /// parents: a model is marked by walking it.
   LinearColor? outlineColor;
 
+  /// What this mesh writes into the node mask, `FrameResourceIds.nodeMask`,
+  /// where the scene shows it, or null — the default — for nothing. Since
+  /// 1.0.0-rc.3.
+  ///
+  /// **Data for a pass of the application's own**, read with
+  /// `FullscreenEffect(readsNodeMask: true)`: the part of a configurator a
+  /// shopper picked, to glow or outline; the enemies a scanner shows. The
+  /// channels are written as given, clamped to nought and one, not encoded
+  /// for a display, so a pass may use them as weights or as an id. Hidden
+  /// parts write nothing. Per mesh, as [outlineColor] is, and as free: no
+  /// node reads the mask, nothing draws it.
+  LinearColor? maskColor;
+
   /// The skeleton deforming this mesh, when it is skinned.
   ///
   /// Null for the overwhelming majority of meshes, and the renderer branches on

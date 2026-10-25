@@ -63,10 +63,25 @@ uniform ReflectionInfo {
   /// — see the end of [main]. x: its levels, nought when the lit pass read
   /// none. y: the strength it was read at, `Scene.ambientIntensity` times
   /// `Scene.environmentIntensity`. z: its turn about +Y in radians,
-  /// `Scene.environmentRotation`. w: unused.
+  /// `Scene.environmentRotation`. w: the draw's part — see [kWhole].
   vec4 environment;
 }
 reflection_info;
+
+/// What `environment.w` asks of a draw. **Whole**, nought: the picture with
+/// its reflection, at the picture's size, as this pass always drew it.
+/// Under `ReflectionSettings.resolutionScale` the march runs smaller and
+/// the pass is two draws: **delta**, one, marches at the smaller size and
+/// writes only what the reflection changes — signed, since a hit takes the
+/// environment's share away — and **apply**, two, at the picture's size,
+/// adds that change, read filtered from `surface_texture`, where the
+/// renderer binds it for this draw, to the picture.
+const float kWhole = 0.0;
+const float kDelta = 1.0;
+const float kApply = 2.0;
+
+/// Which part [kWhole] names this draw is, rounded.
+float DrawPart() { return floor(reflection_info.environment.w + 0.5); }
 
 /// [d] turned back by [turn] radians about +Y: where the environment, turned
 /// by [turn], keeps what arrives along [d]. `EnvironmentDirection` in
@@ -150,14 +165,28 @@ vec2 UvOf(vec3 at) {
 }
 
 void main() {
+  float part = DrawPart();
+  float debugView = reflection_info.screen.w;
+  bool debugOnly = debugView > 0.5;
+  if (part == kApply) {
+    // The smaller draw's change, filtered up: a debug view's value as it
+    // stands, or added to the picture. The clamp at nought is the whole
+    // draw's, which takes the environment away only as far as there is.
+    vec3 change = texture(surface_texture, v_uv).rgb;
+    vec3 picture = texture(scene_texture, v_uv).rgb;
+    frag_color =
+        vec4(debugOnly ? change : max(picture + change, vec3(0.0)), 1.0);
+    return;
+  }
+  bool delta = part == kDelta;
+
   vec4 surface = texture(surface_texture, v_uv);
   vec3 scene = texture(scene_texture, v_uv).rgb;
 
   // Nothing was drawn here: the buffer is cleared to zero and a zero alpha is
-  // the sky, not a surface at the near plane.
-  float debugView = reflection_info.screen.w;
-  bool debugOnly = debugView > 0.5;
-  vec3 background = debugOnly ? vec3(0.0) : scene;
+  // the sky, not a surface at the near plane. A delta draw changes nothing
+  // wherever the whole draw would show the picture as it was.
+  vec3 background = debugOnly || delta ? vec3(0.0) : scene;
 
   if (surface.a <= 0.0) {
     frag_color = vec4(background, 1.0);
@@ -384,7 +413,9 @@ void main() {
   vec3 replaced = environment * confidence * fresnel;
   vec3 composed = levels > 0.0 ? max(scene + reflection - replaced, vec3(0.0))
                                : scene + reflection;
-  vec3 shown = composed;
+  // A delta draw's change, unclamped: the apply draw clamps against the
+  // picture at its own size. [replaced] is nought where no levels were read.
+  vec3 shown = delta ? reflection - replaced : composed;
   if (debugView > 2.5) {
     // How far the ray went before it hit, a share of the march's reach;
     // black where it found nothing.

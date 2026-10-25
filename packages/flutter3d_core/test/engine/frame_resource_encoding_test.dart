@@ -38,6 +38,7 @@ void main() {
       FrameResourceIds.depthPyramid,
       FrameResourceIds.sceneColor,
       FrameResourceIds.outlineMask,
+      FrameResourceIds.nodeMask,
       FrameResourceIds.frame,
       FrameResourceIds.skinnedVertices,
       FrameResourceIds.computedVertices,

@@ -21,6 +21,11 @@ extension _OutlinePass on Renderer {
   /// blended node wrote no depth, so it is tested against what is behind it
   /// and passes — it is in front of everything the buffer knows about, which
   /// is where it is.
+  ///
+  /// [colorOf] picks the colour, `MeshNode.outlineColor` unless given:
+  /// the node mask's `MeshNode.maskColor` draws through the same pass.
+  /// [display] encodes it for the screen, as a ring's colour is; the
+  /// node mask writes its values as they are.
   int _encodeOutlineMask({
     required TextureHandle target,
     required TextureHandle surface,
@@ -29,6 +34,8 @@ extension _OutlinePass on Renderer {
     required RenderSettings settings,
     required int width,
     required int height,
+    LinearColor? Function(MeshNode node) colorOf = _outlineColorOf,
+    bool display = true,
   }) {
     developer.Timeline.startSync('Renderer.outlineMask');
     final pass = device.beginRenderPass(
@@ -73,7 +80,7 @@ extension _OutlinePass on Renderer {
           ..._renderList.transparent,
         ])
           if (_renderList.itemAt(index).requireNode case final node
-              when node.outlineColor != null && node.mesh is DrawableGeometry)
+              when colorOf(node) != null && node.mesh is DrawableGeometry)
             node,
       ];
       if (marked.isEmpty) continue;
@@ -107,11 +114,13 @@ extension _OutlinePass on Renderer {
           settings: settings,
         );
         if (stage == null) continue;
-        final color = node.outlineColor!;
+        final color = colorOf(node)!;
+        double channel(double value) =>
+            (display ? LinearColor.linearToSrgb(value) : value).clamp(0.0, 1.0);
         _outlineMaskInfo.color
-          ..[0] = LinearColor.linearToSrgb(color.r).clamp(0.0, 1.0)
-          ..[1] = LinearColor.linearToSrgb(color.g).clamp(0.0, 1.0)
-          ..[2] = LinearColor.linearToSrgb(color.b).clamp(0.0, 1.0)
+          ..[0] = channel(color.r)
+          ..[1] = channel(color.g)
+          ..[2] = channel(color.b)
           ..[3] = 1.0;
         pass
           ..bindBlock(_outlineMaskShader, _outlineMaskInfo)
@@ -204,3 +213,9 @@ extension _OutlinePass on Renderer {
     return target;
   }
 }
+
+/// `MeshNode.outlineColor`, the ring's colour: what the outline mask draws.
+LinearColor? _outlineColorOf(MeshNode node) => node.outlineColor;
+
+/// `MeshNode.maskColor`: what the node mask draws.
+LinearColor? _maskColorOf(MeshNode node) => node.maskColor;

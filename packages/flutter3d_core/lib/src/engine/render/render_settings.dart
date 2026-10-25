@@ -79,6 +79,7 @@ final class ReflectionSettings {
     this.fadeEnd = 0.0,
     this.glossyRoughness = 0.0,
     this.debugView = ReflectionDebugView.none,
+    this.resolutionScale = 1.0,
   });
 
   /// Whether the screen-space reflection pass runs. Off by default.
@@ -154,6 +155,28 @@ final class ReflectionSettings {
       ? ReflectionDebugView.reflection
       : debugView;
 
+  /// The share of the picture's size the march runs at, a quarter to one —
+  /// since 1.0.0-rc.3. One, the default, is the single draw this pass has
+  /// always been.
+  ///
+  /// Below one the march, which is nearly all of the pass's cost, runs on
+  /// a target that much smaller on each side, and only the change the
+  /// reflection makes is written there; a second draw at the picture's
+  /// size adds it, filtered up. Half costs about a quarter of the march, the
+  /// trade a phone or a browser drawing a showroom floor wants: the
+  /// reflection softens a little and the picture under it does not. The
+  /// change is filtered without regard to depth, so at a quarter a
+  /// reflection may bleed a pixel or two past a silhouette.
+  final double resolutionScale;
+
+  /// [resolutionScale] held between a quarter and one.
+  double get resolvedResolutionScale => resolutionScale.isNaN
+      ? 1.0
+      : resolutionScale.clamp(minResolutionScale, 1.0);
+
+  /// The smallest [resolutionScale] the pass runs at.
+  static const double minResolutionScale = 0.25;
+
   /// Returns a copy with the given fields replaced; null leaves a field as
   /// it is.
   ReflectionSettings copyWith({
@@ -167,6 +190,7 @@ final class ReflectionSettings {
     double? fadeEnd,
     double? glossyRoughness,
     ReflectionDebugView? debugView,
+    double? resolutionScale,
   }) => ReflectionSettings(
     enabled: enabled ?? this.enabled,
     steps: steps ?? this.steps,
@@ -178,6 +202,7 @@ final class ReflectionSettings {
     fadeEnd: fadeEnd ?? this.fadeEnd,
     glossyRoughness: glossyRoughness ?? this.glossyRoughness,
     debugView: debugView ?? this.debugView,
+    resolutionScale: resolutionScale ?? this.resolutionScale,
   );
 
   @override
@@ -193,7 +218,8 @@ final class ReflectionSettings {
           other.fadeStart == fadeStart &&
           other.fadeEnd == fadeEnd &&
           other.glossyRoughness == glossyRoughness &&
-          other.debugView == debugView;
+          other.debugView == debugView &&
+          other.resolutionScale == resolutionScale;
 
   @override
   int get hashCode => Object.hash(
@@ -207,6 +233,7 @@ final class ReflectionSettings {
     fadeEnd,
     glossyRoughness,
     debugView,
+    resolutionScale,
   );
 }
 

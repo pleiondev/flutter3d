@@ -95,6 +95,27 @@
   an instanced node, and `shadow` gives the shadow maps a window of their
   own: a cut-away still casts the whole model. Null, the default, draws
   everything as before.
+- **A pass of an application's own can tell marked parts from the rest.**
+  `MeshNode.maskColor` writes its values, as data, into the new frame
+  resource `FrameResourceIds.nodeMask` where the scene shows the node,
+  and `FullscreenEffect(readsNodeMask: true)` reads it as
+  `node_mask_texture`: a configurator's glow round the picked part, a
+  scanner's tint over enemies. The mask is registered only on a frame
+  where a placed node reads it and drawn only when something is marked;
+  otherwise the reader gets a transparent texel.
+- **Reflections can march at half the picture's size.**
+  `ReflectionSettings.resolutionScale` (a quarter to one, default one)
+  runs the march on a smaller target that holds only the change the
+  reflection makes, then adds it at full size, so a showroom floor on a
+  phone or in a browser costs about a quarter of the march at half while
+  the picture under it stays sharp. One draws as before.
+- **A caller's effect can read its own last frame.**
+  `FullscreenEffect(history: true)` binds what the effect drew the frame
+  before as `history_texture` (`historySlot` renames it), kept by the
+  node at the picture's shape, so trails, afterimages and accumulating
+  effects need no engine change. `resetHistory()` starts over after a
+  cut; `historyFrames` says how many frames the history spans. A device
+  without texture copies draws the stage twice instead. Off by default.
 - **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that
