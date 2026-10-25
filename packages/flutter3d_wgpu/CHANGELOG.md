@@ -48,7 +48,7 @@
   draw, uniform blocks in a frame arena bound with dynamic offsets, a
   `sampler2D` as two bindings. It passes the contract suite on Metal with
   everything it does not list declined by name: no compute
-  (the sidecar computes), no storage in render stages, no indirect draws
+  (the sidecar computes), no storage in render stages, no multi-draw-indirect,
   queries or render bundles yet. `registerWgpuDrawingBackend` adds it to
   a registry under `BackendId.wgpu`; its frame is shown by copy.
 - **A refused submit no longer ends the process.** wgpu-native aborts on
