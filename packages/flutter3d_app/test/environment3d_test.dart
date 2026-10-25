@@ -100,7 +100,7 @@ void main() {
           intensity: 1.5,
           size: 16,
           levels: 3,
-          onLoaded: (cube) => loaded = cube,
+          onCubeLoaded: (cube) => loaded = cube,
         ),
       ], onCreated: (c) => controller = c),
     );
@@ -172,7 +172,7 @@ void main() {
           source: EnvironmentSource.bytes(_radianceFile()),
           size: 8,
           levels: 2,
-          onLoaded: (cube) => loaded = cube,
+          onCubeLoaded: (cube) => loaded = cube,
         ),
       ], onCreated: (c) => controller = c),
     );
@@ -210,11 +210,9 @@ void main() {
       'strength following the widget', (tester) async {
     final device = _device();
     Scene3DController? controller;
-    Widget at(double opacity) => _scene(
-      device,
-      <Widget>[ShadowCatcher3D(size: 3.0, opacity: opacity, name: 'catcher')],
-      onCreated: (c) => controller = c,
-    );
+    Widget at(double opacity) => _scene(device, <Widget>[
+      ShadowCatcher3D(size: 3.0, opacity: opacity, name: 'catcher'),
+    ], onCreated: (c) => controller = c);
     await tester.pumpWidget(at(0.8));
     await tester.pump();
     await tester.pump();
@@ -271,18 +269,14 @@ void main() {
       ),
     );
     await tester.pumpWidget(
-      _scene(
-        device,
-        <Widget>[
-          Environment3D(
-            source: EnvironmentSource.model(document),
-            rotation: 0.5,
-            intensity: 1.5,
-            onLoaded: (cube) => loaded = cube,
-          ),
-        ],
-        onCreated: (c) => controller = c,
-      ),
+      _scene(device, <Widget>[
+        Environment3D(
+          source: EnvironmentSource.model(document),
+          rotation: 0.5,
+          intensity: 1.5,
+          onCubeLoaded: (cube) => loaded = cube,
+        ),
+      ], onCreated: (c) => controller = c),
     );
     // The faces are decoded by the engine's image decoder, off the frame.
     for (var i = 0; i < 100 && loaded == null; i++) {

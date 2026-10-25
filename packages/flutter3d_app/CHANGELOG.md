@@ -121,7 +121,7 @@
   wheel scrolls rather than zooms. Under a `Flutter3dScope` a page of
   viewers reads a model once.
 - **A model reads over the network.** `NetworkAssetSource`, registered under
-  a scheme of the application's choosing (`NetworkAssetSource.factory`),
+  a scheme of the application's choosing (`NetworkAssetSource.sourceFactory`),
   reads a file and the files beside it with progress, byte ranges, a
   cancel that aborts, and a `NetworkAssetCache` that revalidates by `ETag`.
 - **A video or a camera on a surface.** `VideoTexture` is one texture a

@@ -82,7 +82,7 @@ final class HttpHubServer extends HubServer {
     Uri uri, {
     required HubResolveRequest? request,
   }) async {
-    final response = await transport.get(HubTransportRequest(uri));
+    final response = await transport.load(HubTransportRequest(uri));
     final reference = request?.reference;
     Object? json;
     try {
@@ -107,7 +107,7 @@ final class HttpHubServer extends HubServer {
         detail: '${uri.host} has nothing at ${uri.path}.',
       );
     }
-    if (!response.ok || json is! Map<String, Object?>) {
+    if (!response.isOk || json is! Map<String, Object?>) {
       throw HubRefusedException(
         HubRefusal.protocol,
         reference: reference,

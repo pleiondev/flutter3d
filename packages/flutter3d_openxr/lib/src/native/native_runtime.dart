@@ -38,7 +38,7 @@ final Map<String, int> _formatBits = <String, int>{
 ///
 /// `xrWaitFrame` blocks for the headset's pace, so the shim calls it on a
 /// thread of its own and [waitFrame] completes when that thread says so.
-final class NativeOpenXrRuntime implements OpenXrRuntime {
+final class NativeOpenXrRuntime extends OpenXrRuntime {
   /// A runtime over the platform's loader; [loaderPath] names another.
   NativeOpenXrRuntime({this.loaderPath});
 
@@ -70,7 +70,7 @@ final class NativeOpenXrRuntime implements OpenXrRuntime {
   }
 
   @override
-  OpenXrSystemInfo open(OpenXrOpenRequest request) {
+  OpenXrSystemInfo create(OpenXrOpenRequest request) {
     if (_xr != nullptr) return _system!;
     final int abi;
     try {
@@ -80,7 +80,7 @@ final class NativeOpenXrRuntime implements OpenXrRuntime {
         OpenXrException(
           'f3d_xr_create',
           OpenXrException.runtimeUnavailable,
-          'the OpenXR shim was not built for this platform: $error',
+          detail: 'the OpenXR shim was not built for this platform: $error',
         ),
         stack,
       );
@@ -89,7 +89,7 @@ final class NativeOpenXrRuntime implements OpenXrRuntime {
       throw OpenXrException(
         'f3d_xr_abi_version',
         OpenXrException.runtimeUnavailable,
-        'the shim is ABI $abi, these bindings $openXrAbiVersion',
+        detail: 'the shim is ABI $abi, these bindings $openXrAbiVersion',
       );
     }
     final path = loaderPath;
@@ -103,7 +103,7 @@ final class NativeOpenXrRuntime implements OpenXrRuntime {
       throw const OpenXrException(
         'f3d_xr_create',
         OpenXrException.runtimeUnavailable,
-        'there is no OpenXR loader or no Vulkan on this machine',
+        detail: 'there is no OpenXR loader or no Vulkan on this machine',
       );
     }
     final names = request.extensions.toList();
@@ -218,7 +218,7 @@ final class NativeOpenXrRuntime implements OpenXrRuntime {
       throw OpenXrException(
         'xrCreateReferenceSpace',
         OpenXrException.referenceSpaceUnsupported,
-        'the shim names no ${create.space.name} space',
+        detail: 'the shim names no ${create.space.name} space',
       );
     }
     final facts = calloc<F3dXrSystem>();
@@ -449,7 +449,7 @@ final class NativeOpenXrRuntime implements OpenXrRuntime {
       throw OpenXrException(
         'xrCreateSwapchain',
         OpenXrException.swapchainFormatUnsupported,
-        'the shim names no ${create.format} format',
+        detail: 'the shim names no ${create.format} format',
       );
     }
     final images = calloc<Int32>();
@@ -527,7 +527,7 @@ final class NativeOpenXrRuntime implements OpenXrRuntime {
   }
 
   @override
-  void destroy() {
+  void dispose() {
     final xr = _xr;
     _xr = nullptr;
     if (xr != nullptr) f3d_xr_destroy(xr);

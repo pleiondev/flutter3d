@@ -18,7 +18,7 @@ final class PlatformHubTransport extends HubTransport {
   final HttpClient _client;
 
   @override
-  Future<HubTransportResponse> get(HubTransportRequest request) async {
+  Future<HubTransportResponse> load(HubTransportRequest request) async {
     final uri = request.uri;
     final HttpClientResponse response;
     try {

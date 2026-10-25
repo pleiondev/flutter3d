@@ -235,7 +235,7 @@ final class EnvironmentSource {
 /// where the device can draw into mip levels, so the softboxes of a studio
 /// photograph stay brighter than white in a metal's reflection; any other
 /// image, and a device that cannot, go through eight bits. Until it is
-/// ready the scene keeps the light it had, and [onLoaded] is told once it
+/// ready the scene keeps the light it had, and [onCubeLoaded] is told once it
 /// is drawn. A device lost and recovered builds it again.
 ///
 /// **[rotation] and [intensity] follow every build** without building
@@ -256,7 +256,7 @@ final class Environment3D extends StatefulWidget {
     this.intensity = 1.0,
     this.size = 128,
     this.levels = 5,
-    this.onLoaded,
+    this.onCubeLoaded,
     this.onError,
   });
 
@@ -280,7 +280,7 @@ final class Environment3D extends StatefulWidget {
   final int levels;
 
   /// Told with the cube once it lights the scene.
-  final void Function(EnvironmentCube cube)? onLoaded;
+  final void Function(EnvironmentCube cube)? onCubeLoaded;
 
   /// Told when the cube could not be built: a file neither reader takes, a
   /// device without cubes. Null reports it in the view's log, and the scene
@@ -370,7 +370,7 @@ class _Environment3DState extends State<Environment3D> {
       ..environmentLevels = cube.levels;
     _applyKnobs(scope);
     if (previous != null) scope.device.releaseTexture(previous.texture);
-    widget.onLoaded?.call(cube);
+    widget.onCubeLoaded?.call(cube);
   }
 
   void _failed(

@@ -18,8 +18,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
-import 'package:flutter3d_core/flutter3d_core.dart'
-    show DepthConflictProbe, DepthPrecision, ValueTracer;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart' show encodePng;
 
 /// What a refusal looks like, so the registration can tell one apart.

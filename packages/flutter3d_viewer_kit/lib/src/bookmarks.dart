@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter3d_core/flutter3d_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show DocumentFormatException;
 import 'package:vector_math/vector_math.dart';
 
 import 'element_tree.dart';
@@ -236,21 +238,23 @@ final class BookmarkApplied {
 /// version newer than it reads rather than dropping what it cannot see.
 final class BookmarkShelf {
   /// A shelf holding [bookmarks].
-  BookmarkShelf([Iterable<ViewBookmark> bookmarks = const <ViewBookmark>[]])
+  BookmarkShelf({Iterable<ViewBookmark> bookmarks = const <ViewBookmark>[]})
     : _bookmarks = List<ViewBookmark>.of(bookmarks);
 
   /// Read back from [toJson]'s map.
   factory BookmarkShelf.fromJson(Map<String, Object?> json) {
     final version = (json['version'] as num?)?.toInt() ?? 1;
     if (version > formatVersion) {
-      throw FormatException(
+      throw DocumentFormatException(
         'bookmarks written by format $version; this reads up to $formatVersion',
       );
     }
-    return BookmarkShelf(<ViewBookmark>[
-      for (final entry in (json['bookmarks'] as List<Object?>?) ?? const [])
-        ViewBookmark.fromJson((entry! as Map).cast<String, Object?>()),
-    ]);
+    return BookmarkShelf(
+      bookmarks: <ViewBookmark>[
+        for (final entry in (json['bookmarks'] as List<Object?>?) ?? const [])
+          ViewBookmark.fromJson((entry! as Map).cast<String, Object?>()),
+      ],
+    );
   }
 
   /// The version [toJson] writes.

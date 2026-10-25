@@ -216,7 +216,7 @@ void main() {
           ),
         ),
       );
-      expect(runtime.destroyed, isTrue);
+      expect(runtime.isDisposed, isTrue);
     });
 
     test('a runtime that stops the session is ended in its order', () async {
@@ -241,7 +241,7 @@ void main() {
       ]);
       await session.end();
       expect(session.state, XrSessionState.ended);
-      expect(runtime.destroyed, isTrue);
+      expect(runtime.isDisposed, isTrue);
     });
 
     test('a lost runtime loses the session', () async {
@@ -251,7 +251,7 @@ void main() {
       runtime.moveTo(OpenXrSessionStates.lossPending);
       await expectLater(session.waitFrame(), throwsStateError);
       expect(session.state, XrSessionState.lost);
-      expect(runtime.destroyed, isTrue);
+      expect(runtime.isDisposed, isTrue);
     });
 
     test(
@@ -370,7 +370,7 @@ void main() {
           const XrSessionRequest(mode: XrCapability.immersiveAr),
         );
         expect(overLayer.blendMode, OpenXrBlendMode.opaque);
-        expect(overLayer.passthrough, isTrue);
+        expect(overLayer.usesPassthrough, isTrue);
         expect(layered.created!.passthrough, isTrue);
         final frame = await overLayer.waitFrame();
         overLayer.endFrame(
@@ -413,7 +413,7 @@ void main() {
         );
         // Mutation: prefer the passthrough layer to the runtime's own blend.
         expect(overAlpha.blendMode, OpenXrBlendMode.alphaBlend);
-        expect(overAlpha.passthrough, isFalse);
+        expect(overAlpha.usesPassthrough, isFalse);
         expect(blended.created!.blendMode, OpenXrBlendMode.alphaBlend);
       },
     );
@@ -481,7 +481,12 @@ void main() {
       final chain = runtime.swapchains[cylinder.swapchain];
       // The panel's bytes, in the sRGB twin of its format.
       expect(chain.create.format, TextureFormat.r8g8b8a8UNormIntSRGB.name);
-      expect(chain.written.values.single.sublist(0, 4), <int>[9, 8, 7, 255]);
+      expect(chain.writtenLayers.single.bytes.sublist(0, 4), <int>[
+        9,
+        8,
+        7,
+        255,
+      ]);
     });
 
     test('a pulse reaches the runtime in nanoseconds', () async {
@@ -550,8 +555,8 @@ void main() {
       }
       await swapchain.release();
       // Mutation: copy layer 0 into both and the right eye sees the left's.
-      expect(made.written[(0, 0)], eyes[0]);
-      expect(made.written[(0, 1)], eyes[1]);
+      expect(made.writtenAt(0, 0), eyes[0]);
+      expect(made.writtenAt(0, 1), eyes[1]);
       expect(made.held, isNull);
       expect(made.releases, <int>[0]);
       // The next frame takes the next image of the ring.

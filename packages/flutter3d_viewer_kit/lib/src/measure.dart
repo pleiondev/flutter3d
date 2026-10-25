@@ -9,40 +9,67 @@ import 'snapper.dart';
 
 /// The unit a length is read out in.
 ///
-/// The scene is in metres; this is only what the label says. Adding a unit
-/// is adding a case, so a `switch` over it in an application has a default.
-enum LengthUnit {
+/// The scene is in metres; this is only what the label says. An open set:
+/// an application makes a unit of its own with the public constructor, and
+/// a `switch` over it has a default.
+final class LengthUnit {
+  /// A unit written [symbol], [perMeter] of which make a metre.
+  const LengthUnit(this.name, this.symbol, this.perMeter);
+
   /// Metres, `m`.
-  metres('m', 1.0),
+  static const LengthUnit meters = LengthUnit('meters', 'm', 1.0);
 
   /// Centimetres, `cm`.
-  centimetres('cm', 100.0),
+  static const LengthUnit centimeters = LengthUnit('centimeters', 'cm', 100.0);
 
   /// Millimetres, `mm`.
-  millimetres('mm', 1000.0),
+  static const LengthUnit millimeters = LengthUnit('millimeters', 'mm', 1000.0);
 
   /// Inches, `in`.
-  inches('in', 1.0 / 0.0254),
+  static const LengthUnit inches = LengthUnit('inches', 'in', 1.0 / 0.0254);
 
   /// Feet, `ft`.
-  feet('ft', 1.0 / 0.3048);
+  static const LengthUnit feet = LengthUnit('feet', 'ft', 1.0 / 0.3048);
 
-  const LengthUnit(this.symbol, this.perMetre);
+  /// The units this version names, in declaration order; a later version
+  /// appends.
+  static const List<LengthUnit> values = <LengthUnit>[
+    meters,
+    centimeters,
+    millimeters,
+    inches,
+    feet,
+  ];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static LengthUnit? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The unit's name.
+  final String name;
 
   /// What follows the number.
   final String symbol;
 
   /// How many of this unit make a metre.
-  final double perMetre;
+  final double perMeter;
 
-  /// [metres] in this unit with [digits] after the point.
-  String length(double metres, {int digits = 2}) =>
-      '${(metres * perMetre).toStringAsFixed(digits)} $symbol';
+  /// [distance], in meters, in this unit with [digits] after the point.
+  String length(double distance, {int digits = 2}) =>
+      '${(distance * perMeter).toStringAsFixed(digits)} $symbol';
 
-  /// [squareMetres] in this unit squared.
-  String area(double squareMetres, {int digits = 2}) =>
-      '${(squareMetres * perMetre * perMetre).toStringAsFixed(digits)} '
+  /// [area], in square meters, in this unit squared.
+  String area(double area, {int digits = 2}) =>
+      '${(area * perMeter * perMeter).toStringAsFixed(digits)} '
       '$symbol²';
+
+  @override
+  String toString() => 'LengthUnit.$name';
 }
 
 /// A finished measurement: the points it was taken between and what it
@@ -63,7 +90,7 @@ abstract final class Measurement {
   double get value;
 
   /// The reading as a label, lengths in [unit].
-  String describe({LengthUnit unit = LengthUnit.metres});
+  String describe({LengthUnit unit = LengthUnit.meters});
 
   /// Where a label for this measurement goes, in scene space.
   Vector3 get labelAt;
@@ -73,12 +100,12 @@ abstract final class Measurement {
   /// Through the model, as a ghost where something covers it: a dimension
   /// hidden behind the part it measures is a dimension nobody can read, the
   /// same reason `MeshOverlay.throughGeometry` exists for a gizmo.
-  void drawInto(MeshOverlay overlay, {LinearColor color = kMeasureColor});
+  void drawInto(MeshOverlay overlay, {LinearColor color = measureColor});
 }
 
 /// The colour measurements are drawn in: a warm yellow that reads against
 /// both the grey of an unlit model and the blue of a selection.
-const LinearColor kMeasureColor = LinearColor(1.0, 0.78, 0.1);
+const LinearColor measureColor = LinearColor(1.0, 0.78, 0.1);
 
 /// The straight distance between two points, with its run along each axis.
 final class DistanceMeasurement extends Measurement {
@@ -86,10 +113,10 @@ final class DistanceMeasurement extends Measurement {
   DistanceMeasurement(Vector3 from, Vector3 to) : super._(<Vector3>[from, to]);
 
   /// The first point.
-  Vector3 get from => points[0];
+  Vector3 get from => points[0].clone();
 
   /// The second point.
-  Vector3 get to => points[1];
+  Vector3 get to => points[1].clone();
 
   /// In metres.
   @override
@@ -102,10 +129,10 @@ final class DistanceMeasurement extends Measurement {
   Vector3 get labelAt => (from + to)..scale(0.5);
 
   @override
-  String describe({LengthUnit unit = LengthUnit.metres}) => unit.length(value);
+  String describe({LengthUnit unit = LengthUnit.meters}) => unit.length(value);
 
   @override
-  void drawInto(MeshOverlay overlay, {LinearColor color = kMeasureColor}) {
+  void drawInto(MeshOverlay overlay, {LinearColor color = measureColor}) {
     overlay.throughGeometry(() {
       overlay
         ..ribbon(from, to, color, width: 2)
@@ -122,13 +149,13 @@ final class AngleMeasurement extends Measurement {
     : super._(<Vector3>[a, vertex, b]);
 
   /// The end of the first arm.
-  Vector3 get a => points[0];
+  Vector3 get a => points[0].clone();
 
   /// Where the arms meet.
-  Vector3 get vertex => points[1];
+  Vector3 get vertex => points[1].clone();
 
   /// The end of the second arm.
-  Vector3 get b => points[2];
+  Vector3 get b => points[2].clone();
 
   /// In radians, from nought to pi; nought when an arm has no length.
   @override
@@ -144,14 +171,14 @@ final class AngleMeasurement extends Measurement {
   double get degrees => value * 180.0 / math.pi;
 
   @override
-  Vector3 get labelAt => vertex;
+  Vector3 get labelAt => points[1].clone();
 
   @override
-  String describe({LengthUnit unit = LengthUnit.metres}) =>
+  String describe({LengthUnit unit = LengthUnit.meters}) =>
       '${degrees.toStringAsFixed(1)}°';
 
   @override
-  void drawInto(MeshOverlay overlay, {LinearColor color = kMeasureColor}) {
+  void drawInto(MeshOverlay overlay, {LinearColor color = measureColor}) {
     overlay.throughGeometry(() {
       overlay
         ..ribbon(vertex, a, color, width: 2)
@@ -227,10 +254,10 @@ final class AreaMeasurement extends Measurement {
   }
 
   @override
-  String describe({LengthUnit unit = LengthUnit.metres}) => unit.area(value);
+  String describe({LengthUnit unit = LengthUnit.meters}) => unit.area(value);
 
   @override
-  void drawInto(MeshOverlay overlay, {LinearColor color = kMeasureColor}) {
+  void drawInto(MeshOverlay overlay, {LinearColor color = measureColor}) {
     final centre = labelAt;
     for (var i = 0; i < points.length; i++) {
       overlay.wash(centre, points[i], points[(i + 1) % points.length], color);
@@ -254,15 +281,36 @@ final class AreaMeasurement extends Measurement {
 }
 
 /// Which measurement [MeasureTool] is taking.
-enum MeasureMode {
+final class MeasureMode {
+  const MeasureMode._(this.name);
+
   /// Two points, a distance.
-  distance,
+  static const MeasureMode distance = MeasureMode._('distance');
 
   /// Three points, the angle at the second.
-  angle,
+  static const MeasureMode angle = MeasureMode._('angle');
 
   /// Three points or more, closed on the first, an area.
-  area,
+  static const MeasureMode area = MeasureMode._('area');
+
+  /// Every mode this version knows, in declaration order; a later version
+  /// appends.
+  static const List<MeasureMode> values = <MeasureMode>[distance, angle, area];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static MeasureMode? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The mode's name, as it is declared.
+  final String name;
+
+  @override
+  String toString() => 'MeasureMode.$name';
 }
 
 /// Picks points one at a time and turns them into measurements.
@@ -324,6 +372,8 @@ final class MeasureTool {
         _pending.add(Vector3.copy(point));
         return null;
     }
+    // The three are every mode there is; the set is open for a later one.
+    throw StateError('a MeasureTool cannot take ${_mode.name} measurements');
   }
 
   /// Closes the area being taken; null when it has fewer than three points.
@@ -354,7 +404,7 @@ final class MeasureTool {
   void drawInto(
     MeshOverlay overlay, {
     SnapResult? hover,
-    LinearColor color = kMeasureColor,
+    LinearColor color = measureColor,
   }) {
     for (final measurement in _done) {
       measurement.drawInto(overlay, color: color);
@@ -389,7 +439,7 @@ final class MeasureTool {
 double _hoverSize(SnapKind kind) => switch (kind) {
   SnapKind.vertex => 11,
   SnapKind.edgeMidpoint => 9,
-  SnapKind.edge || SnapKind.face || SnapKind.grid => 7,
+  _ => 7,
 };
 
 Vector3 _slerp(Vector3 u, Vector3 v, double t) {

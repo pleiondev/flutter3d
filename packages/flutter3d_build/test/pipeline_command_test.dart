@@ -174,12 +174,16 @@ void main() {
         stepsOffWhen: _frame.stepsOffWhen,
       );
       final diff = diffPipelines(_frame, narrower);
-      expect(diff.moved, <(String, String, String)>[
-        ('acme.sheen', 'f3d.after_scene', 'f3d.after_bloom'),
+      expect(diff.moved, <PipelineNodeMove>[
+        const PipelineNodeMove(
+          node: 'acme.sheen',
+          from: 'f3d.after_scene',
+          to: 'f3d.after_bloom',
+        ),
       ]);
       expect(diff.changed, hasLength(1));
-      expect(diff.changed.single.$1, 'acme.cheap_glow');
-      expect(diff.changed.single.$2, <String>['when']);
+      expect(diff.changed.single.node, 'acme.cheap_glow');
+      expect(diff.changed.single.fields, <String>['when']);
       expect(diff.offWhenChanged, isFalse);
     });
   });

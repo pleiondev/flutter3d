@@ -95,10 +95,10 @@ final class NavCubeView {
   /// [yaw] and [pitch], in radians.
   const NavCubeView({required this.yaw, required this.pitch});
 
-  /// The turn about the vertical axis.
+  /// The turn about the vertical axis, in radians.
   final double yaw;
 
-  /// The elevation.
+  /// The elevation, in radians.
   final double pitch;
 
   /// Swings [orbit] to this view over [seconds], at once when zero.
@@ -140,10 +140,12 @@ final class NavCubeFace {
   /// across the cube's [NavCube.extent].
   final List<Vector2> corners;
 
-  /// How far the face's centre is from the viewer; paint the greatest first.
+  /// How far the face's centre is from the viewer, in units of the cube's
+  /// [NavCube.extent]; paint the greatest first.
   final double depth;
 
-  /// How squarely the face looks at the viewer, from 0 (edge on) to 1.
+  /// How squarely the face looks at the viewer, a cosine from 0 (edge on)
+  /// to 1, unitless.
   /// A painter shades by it, and skips a face at or below zero.
   final double facing;
 }

@@ -8,7 +8,7 @@ import 'hub_transport_stub.dart'
 /// One `GET` the hub's client asks a transport for: [uri], and what to do
 /// as its bytes arrive.
 ///
-/// **One request object per call**, as [HubTransport.get] takes it, so a
+/// **One request object per call**, as [HubTransport.load] takes it, so a
 /// field a later minor adds reaches a transport without changing a
 /// signature.
 final class HubTransportRequest {
@@ -40,7 +40,7 @@ final class HubTransportResponse {
   final Uint8List body;
 
   /// Whether [status] is a success (2xx).
-  bool get ok => status >= 200 && status < 300;
+  bool get isOk => status >= 200 && status < 300;
 }
 
 /// How the hub's client reaches an address: the one place it touches the
@@ -66,7 +66,7 @@ abstract base class HubTransport {
   factory HubTransport.platform() = PlatformHubTransport;
 
   /// Asks for [request]'s address.
-  Future<HubTransportResponse> get(HubTransportRequest request);
+  Future<HubTransportResponse> load(HubTransportRequest request);
 }
 
 /// A transport answering from a table of addresses, with no network.
@@ -77,7 +77,7 @@ abstract base class HubTransport {
 final class MemoryHubTransport extends HubTransport {
   /// A transport serving [files], each address answered with status 200
   /// and its bytes; any other address is answered with 404.
-  MemoryHubTransport([Map<Uri, Uint8List> files = const <Uri, Uint8List>{}])
+  MemoryHubTransport({Map<Uri, Uint8List> files = const <Uri, Uint8List>{}})
     : _files = <Uri, Uint8List>{...files};
 
   final Map<Uri, Uint8List> _files;
@@ -110,7 +110,7 @@ final class MemoryHubTransport extends HubTransport {
   void up(String host) => _down.remove(host);
 
   @override
-  Future<HubTransportResponse> get(HubTransportRequest request) async {
+  Future<HubTransportResponse> load(HubTransportRequest request) async {
     final uri = request.uri;
     _requests.add(uri);
     if (offline || _down.contains(uri.host)) {

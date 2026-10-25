@@ -113,7 +113,7 @@ final class TransformGizmoDemo extends ShowcaseDemo {
     ChoiceControl(
       'Handles',
       options: const <String>['Move', 'Turn', 'Scale'],
-      index: () => _gizmo.mode.index,
+      index: () => TransformGizmoMode.values.indexOf(_gizmo.mode),
       onChanged: (int index) => _gizmo.mode = TransformGizmoMode.values[index],
     ),
     SliderControl(

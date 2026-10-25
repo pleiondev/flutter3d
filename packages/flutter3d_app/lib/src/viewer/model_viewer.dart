@@ -426,10 +426,10 @@ final class ModelViewerTap {
   final Tap3D tap;
 
   /// The point of the surface, in the model's space.
-  Vector3 get position => tap.hit.point;
+  Vector3 get position => tap.hit.point.clone();
 
   /// The surface's direction there.
-  Vector3 get normal => tap.hit.normal;
+  Vector3 get normal => tap.hit.normal.clone();
 
   /// The part tapped, named as the file names it.
   MeshNode? get part => tap.hit.node;

@@ -50,7 +50,7 @@ void main() {
   test(
     'a walk across a streamed level stays in budget and keeps the run',
     () async {
-      final cells = LevelCells.split(_road(), CellGrid(20));
+      final cells = LevelCells.split(_road(), WorldCellGrid(20));
       final budget = MemoryBudget(limits: {MemoryCategory.meshes: 600});
       final cache = ResourceCache<CellKey, _Loaded>(
         load: (CellKey cell) async => _Loaded(cells.cells[cell] ?? Level()),

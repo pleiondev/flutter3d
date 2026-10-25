@@ -24,7 +24,7 @@ void main() {
     final d = DistanceMeasurement(Vector3(0, 0, 0), Vector3(3, 4, 0));
     expect(d.value, closeTo(5, 1e-9));
     expect(d.delta, Vector3(3, 4, 0));
-    expect(d.describe(unit: LengthUnit.millimetres), '5000.00 mm');
+    expect(d.describe(unit: LengthUnit.millimeters), '5000.00 mm');
     expect(LengthUnit.inches.length(0.0254), '1.00 in');
   });
 
@@ -57,7 +57,7 @@ void main() {
     expect(area.value, closeTo(6, 1e-5));
     expect(area.perimeter, closeTo(10, 1e-5));
     expect(area.normal.z, closeTo(math.cos(math.pi / 6), 1e-6));
-    expect(area.describe(unit: LengthUnit.centimetres), '60000.00 cm²');
+    expect(area.describe(unit: LengthUnit.centimeters), '60000.00 cm²');
     expect(
       () => AreaMeasurement(outline.take(2).toList()),
       throwsArgumentError,

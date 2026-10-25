@@ -73,7 +73,7 @@ void main() {
       expect(layer.views, hasLength(2));
     }
     // Mutation: release without writing and the runtime shows nothing.
-    expect(chain.written.keys.map((k) => k.$2).toSet(), <int>{0, 1});
+    expect(chain.writtenLayers.map((l) => l.layer).toSet(), <int>{0, 1});
     expect(chain.held, isNull);
     // The frames' display times are the runtime's, in order.
     final times = <int>[for (final end in ended) end.displayTimeNanos];

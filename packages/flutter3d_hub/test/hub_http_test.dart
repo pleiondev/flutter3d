@@ -120,7 +120,7 @@ void main() {
       final address = _base(gone);
       await gone.close();
       await expectLater(
-        HubTransport.platform().get(HubTransportRequest(address)),
+        HubTransport.platform().load(HubTransportRequest(address)),
         throwsA(
           isA<HubRefusedException>().having(
             (e) => e.reason,
@@ -145,7 +145,7 @@ void main() {
       await request.response.close().catchError((Object _) {});
     });
     await expectLater(
-      HubTransport.platform().get(
+      HubTransport.platform().load(
         HubTransportRequest(_base(big), maxBytes: 4096),
       ),
       throwsA(

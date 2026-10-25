@@ -40,9 +40,9 @@ final class ExplodedView {
   final List<Vector3> _step = <Vector3>[];
   double _factor = 0.0;
 
-  /// How far apart the parts are: zero assembled, one with every part twice
-  /// as far from the centre as it was. Negative values are refused; there is
-  /// no sensible picture of an assembly pulled inside out.
+  /// How far apart the parts are, a factor: zero assembled, one with every
+  /// part twice as far from the centre as it was. Negative values are
+  /// refused; there is no sensible picture of an assembly pulled inside out.
   double get factor => _factor;
 
   set factor(double value) {

@@ -65,10 +65,9 @@ void main() {
     late MemoryHubCache cache;
 
     setUp(() {
-      transport = MemoryHubTransport(<Uri, Uint8List>{
-        ..._files(_hub),
-        ..._files(_mirror),
-      });
+      transport = MemoryHubTransport(
+        files: <Uri, Uint8List>{..._files(_hub), ..._files(_mirror)},
+      );
       cache = MemoryHubCache();
     });
 
@@ -264,7 +263,7 @@ void main() {
     });
 
     test('a server of another major is refused, not misread', () async {
-      transport = MemoryHubTransport(_files(_hub, protocol: '2.0'));
+      transport = MemoryHubTransport(files: _files(_hub, protocol: '2.0'));
       await expectLater(
         _client(transport, cache).fetch(_loose),
         throwsA(
@@ -279,10 +278,12 @@ void main() {
       'the mirrors a hello announces are asked when the hub is not',
       () async {
         final announced = Uri.parse('https://bucket.test/hub/');
-        transport = MemoryHubTransport(<Uri, Uint8List>{
-          ..._files(_hub, mirrors: <String>['$announced']),
-          ..._files(announced),
-        });
+        transport = MemoryHubTransport(
+          files: <Uri, Uint8List>{
+            ..._files(_hub, mirrors: <String>['$announced']),
+            ..._files(announced),
+          },
+        );
         final client = HubClient(
           server: HttpHubServer(_hub, transport: transport),
           mirrors: const <HubServer>[],
@@ -299,7 +300,7 @@ void main() {
 
   group('HubClient.resolve', () {
     test('answers from the cache, then from the hub, keeping it', () async {
-      final transport = MemoryHubTransport(_files(_hub));
+      final transport = MemoryHubTransport(files: _files(_hub));
       final cache = MemoryHubCache();
       final model = await _client(transport, cache).resolve(_loose);
       expect(model.sha256, _chairHash);

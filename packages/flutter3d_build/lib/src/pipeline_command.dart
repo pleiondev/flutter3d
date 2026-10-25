@@ -259,7 +259,7 @@ CompiledFrameGraph _plan(
 
 /// The engine's own pipeline as a renderer on [profile] describes it — the
 /// file a pipeline of one's own is an edit of.
-PipelineDocument standardPipeline([PipelineProfile? profile]) {
+PipelineDocument standardPipeline({PipelineProfile? profile}) {
   final renderer = Renderer.create(
     device: (profile ?? pipelineProfiles.first).device(),
   );
@@ -275,14 +275,78 @@ PipelineDocument standardPipeline([PipelineProfile? profile]) {
   }
 }
 
+/// A node of a pipeline standing at another anchor in the second.
+final class PipelineNodeMove {
+  /// [node], moved from the anchor [from] to [to].
+  const PipelineNodeMove({
+    required this.node,
+    required this.from,
+    required this.to,
+  });
+
+  /// The node's name.
+  final String node;
+
+  /// The anchor it stood at.
+  final String from;
+
+  /// The anchor it stands at.
+  final String to;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PipelineNodeMove &&
+      other.node == node &&
+      other.from == from &&
+      other.to == to;
+
+  @override
+  int get hashCode => Object.hash(node, from, to);
+
+  @override
+  String toString() => 'PipelineNodeMove($node: $from -> $to)';
+}
+
+/// A node of a pipeline whose other fields differ in the second.
+final class PipelineNodeChange {
+  /// [node], whose [fields] differ.
+  const PipelineNodeChange({required this.node, required this.fields});
+
+  /// The node's name.
+  final String node;
+
+  /// The fields that differ, by their key in the document.
+  final List<String> fields;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PipelineNodeChange &&
+      other.node == node &&
+      _sameList(other.fields, fields);
+
+  @override
+  int get hashCode => Object.hash(node, Object.hashAll(fields));
+
+  @override
+  String toString() => 'PipelineNodeChange($node: ${fields.join(', ')})';
+}
+
+bool _sameList(List<String> a, List<String> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
 /// What changed from one pipeline to another: [diffPipelines]'s answer.
 final class PipelineDiff {
   /// A difference; nothing changed unless given.
   const PipelineDiff({
     this.added = const <String>[],
     this.removed = const <String>[],
-    this.moved = const <(String, String, String)>[],
-    this.changed = const <(String, List<String>)>[],
+    this.moved = const <PipelineNodeMove>[],
+    this.changed = const <PipelineNodeChange>[],
     this.anchorsAdded = const <String>[],
     this.anchorsRemoved = const <String>[],
     this.offAdded = const <String>[],
@@ -296,11 +360,11 @@ final class PipelineDiff {
   /// The nodes only the first has.
   final List<String> removed;
 
-  /// The nodes standing at another anchor: the node, from, to.
-  final List<(String, String, String)> moved;
+  /// The nodes standing at another anchor.
+  final List<PipelineNodeMove> moved;
 
   /// The nodes whose other fields differ, with the fields.
-  final List<(String, List<String>)> changed;
+  final List<PipelineNodeChange> changed;
 
   /// The anchors only the second adds.
   final List<String> anchorsAdded;
@@ -335,8 +399,8 @@ final class PipelineDiff {
     for (final name in anchorsRemoved) '- anchor $name',
     for (final name in added) '+ node $name',
     for (final name in removed) '- node $name',
-    for (final (name, from, to) in moved) '~ node $name: $from -> $to',
-    for (final (name, fields) in changed) '~ node $name: ${fields.join(', ')}',
+    for (final m in moved) '~ node ${m.node}: ${m.from} -> ${m.to}',
+    for (final c in changed) '~ node ${c.node}: ${c.fields.join(', ')}',
     for (final name in offAdded) '+ off $name',
     for (final name in offRemoved) '- off $name',
     if (offWhenChanged) '~ offWhen',
@@ -347,12 +411,12 @@ final class PipelineDiff {
     'added': added,
     'removed': removed,
     'moved': <Object?>[
-      for (final (node, from, to) in moved)
-        <String, Object?>{'node': node, 'from': from, 'to': to},
+      for (final m in moved)
+        <String, Object?>{'node': m.node, 'from': m.from, 'to': m.to},
     ],
     'changed': <Object?>[
-      for (final (node, fields) in changed)
-        <String, Object?>{'node': node, 'fields': fields},
+      for (final c in changed)
+        <String, Object?>{'node': c.node, 'fields': c.fields},
     ],
     'anchorsAdded': anchorsAdded,
     'anchorsRemoved': anchorsRemoved,
@@ -395,16 +459,16 @@ PipelineDiff diffPipelines(PipelineDocument from, PipelineDocument to) {
       for (final name in before.keys)
         if (!after.containsKey(name)) name,
     ],
-    moved: <(String, String, String)>[
+    moved: <PipelineNodeMove>[
       for (final MapEntry(key: name, value: a) in before.entries)
         if (after[name] case final b? when a.anchor != b.anchor)
-          (name, a.anchor, b.anchor),
+          PipelineNodeMove(node: name, from: a.anchor, to: b.anchor),
     ],
-    changed: <(String, List<String>)>[
+    changed: <PipelineNodeChange>[
       for (final MapEntry(key: name, value: a) in before.entries)
         if (after[name] case final b?)
           if (fields(a, b) case final differ when differ.isNotEmpty)
-            (name, differ),
+            PipelineNodeChange(node: name, fields: differ),
     ],
     anchorsAdded: anchorNames(to).difference(anchorNames(from)).toList(),
     anchorsRemoved: anchorNames(from).difference(anchorNames(to)).toList(),
@@ -589,7 +653,9 @@ int runPipeline(List<String> arguments, {IOSink? out, IOSink? err}) {
 
   PipelineDocument? read(String path) {
     if (path == 'standard') {
-      return standardPipeline(profiles.firstOrNull ?? pipelineProfiles.first);
+      return standardPipeline(
+        profile: profiles.firstOrNull ?? pipelineProfiles.first,
+      );
     }
     final file = File(path);
     if (!file.existsSync()) {

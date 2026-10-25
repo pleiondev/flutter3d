@@ -51,6 +51,46 @@ final class OpenXrSettings {
 
   /// How often the runtime's events are read while waiting for one.
   final Duration pollInterval;
+
+  /// A copy with the given fields replaced; null leaves a field as it is, and a `clear…` flag sets a field back to null.
+  OpenXrSettings copyWith({
+    String? applicationName,
+    OpenXrBlendMode? blendMode,
+    double? refreshRate,
+    SharingMode? sharing,
+    Duration? startTimeout,
+    Duration? pollInterval,
+    bool clearBlendMode = false,
+    bool clearRefreshRate = false,
+    bool clearSharing = false,
+  }) => OpenXrSettings(
+    applicationName: applicationName ?? this.applicationName,
+    blendMode: clearBlendMode ? null : blendMode ?? this.blendMode,
+    refreshRate: clearRefreshRate ? null : refreshRate ?? this.refreshRate,
+    sharing: clearSharing ? null : sharing ?? this.sharing,
+    startTimeout: startTimeout ?? this.startTimeout,
+    pollInterval: pollInterval ?? this.pollInterval,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is OpenXrSettings &&
+      other.applicationName == applicationName &&
+      other.blendMode == blendMode &&
+      other.refreshRate == refreshRate &&
+      other.sharing == sharing &&
+      other.startTimeout == startTimeout &&
+      other.pollInterval == pollInterval;
+
+  @override
+  int get hashCode => Object.hash(
+    applicationName,
+    blendMode,
+    refreshRate,
+    sharing,
+    startTimeout,
+    pollInterval,
+  );
 }
 
 /// An [XrSession] over the OpenXR loader.
@@ -103,7 +143,7 @@ final class OpenXrSession extends XrSession {
 
   /// The runtime, opened on the first ask: its name, its system and what
   /// it enabled.
-  OpenXrSystemInfo get system => _system ??= runtime.open(
+  OpenXrSystemInfo get system => _system ??= runtime.create(
     OpenXrOpenRequest(
       applicationName: settings.applicationName,
       extensions: OpenXrExtensions.requested,
@@ -128,7 +168,7 @@ final class OpenXrSession extends XrSession {
   OpenXrBlendMode get blendMode => _blendMode;
 
   /// Whether the cameras' passthrough layer is under the projection.
-  bool get passthrough => _passthrough;
+  bool get usesPassthrough => _passthrough;
 
   void _moveTo(XrSessionState state) {
     if (_state == state) return;
@@ -162,7 +202,7 @@ final class OpenXrSession extends XrSession {
     } on OpenXrException catch (e, stack) {
       final name = runtimeName;
       _created = false;
-      runtime.destroy();
+      runtime.dispose();
       _system = null;
       _capabilities = null;
       if (e.result == OpenXrException.referenceSpaceUnsupported) {
@@ -276,7 +316,7 @@ final class OpenXrSession extends XrSession {
       swapchain.dispose();
     }
     _swapchains.clear();
-    runtime.destroy();
+    runtime.dispose();
   }
 
   /// OpenXR's own state, as its number (`OpenXrSessionStates`): what

@@ -58,6 +58,9 @@ final class ModelStudio {
   /// floats on nothing for its shadow to fall on, and on the software
   /// rasteriser the cascades are most of a frame's time.
   ///
+  /// [codecs] are the texture codecs a caller's plugins brought, so an image
+  /// in a plugin's format reads as itself and not as missing.
+  ///
   /// **What it cannot draw it says, in [warnings], and draws the rest**: an
   /// image no pure-Dart decoder reads leaves its material on its factors; a
   /// skinned surface stands in its bind pose; a morphed one in its base
@@ -71,6 +74,7 @@ final class ModelStudio {
     required int height,
     LinearColor background = LinearColor.transparent,
     bool shadows = false,
+    TextureCodecs? codecs,
   }) async {
     if (width < 1 || height < 1) {
       throw ArgumentError(
@@ -94,6 +98,7 @@ final class ModelStudio {
           decodeImage: decodeImagePure,
           sampling: binding.sampling,
           platformDecode: false,
+          codecs: codecs,
           onIssue: (issue) => warnings.add('images[$index]: ${issue.message}'),
         );
         textures.add(uploaded);

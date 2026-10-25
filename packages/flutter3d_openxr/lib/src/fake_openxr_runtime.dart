@@ -38,8 +38,21 @@ final class FakeOpenXrSwapchain {
   /// The image acquired and not released, or null.
   int? held;
 
-  /// The bytes last written into each image's layer, by `(image, layer)`.
-  final Map<(int, int), Uint8List> written = <(int, int), Uint8List>{};
+  /// The bytes last written into [layer] of [image], or null for a layer
+  /// nothing was written into.
+  Uint8List? writtenAt(int image, int layer) => _written[(image, layer)];
+
+  /// Every layer written so far, as [FakeOpenXrLayer]s.
+  Iterable<FakeOpenXrLayer> get writtenLayers => <FakeOpenXrLayer>[
+    for (final (image, layer) in _written.keys)
+      FakeOpenXrLayer(
+        image: image,
+        layer: layer,
+        bytes: _written[(image, layer)]!,
+      ),
+  ];
+
+  final Map<(int, int), Uint8List> _written = <(int, int), Uint8List>{};
 
   /// Whether it was destroyed.
   bool destroyed = false;
@@ -56,7 +69,7 @@ final class FakeOpenXrSwapchain {
 /// system menu's `VISIBLE`, a headset taken off). Frame `n` is [frameAt]'s,
 /// shown at 100 s plus `n` periods of 1/90 s by default. Every call lands
 /// in [calls], in order, so a test reads the order OpenXR asks for.
-final class FakeOpenXrRuntime implements OpenXrRuntime {
+final class FakeOpenXrRuntime extends OpenXrRuntime {
   /// A runtime describing [system], whose frames [frameAt] makes.
   FakeOpenXrRuntime({
     OpenXrSystemInfo? system,
@@ -66,7 +79,7 @@ final class FakeOpenXrRuntime implements OpenXrRuntime {
   }) : system = system ?? quest(),
        frameAt = frameAt ?? standardFrame;
 
-  /// What [open] answers.
+  /// What [create] answers.
   final OpenXrSystemInfo system;
 
   /// What frame `index` is.
@@ -76,13 +89,13 @@ final class FakeOpenXrRuntime implements OpenXrRuntime {
   /// image, as a runtime port with a zero-copy path would.
   final bool zeroCopyImages;
 
-  /// When set, [open] throws it: no runtime, no headset.
+  /// When set, [create] throws it: no runtime, no headset.
   final OpenXrException? failOpen;
 
   /// Every call, by its OpenXR name, in order.
   final List<String> calls = <String>[];
 
-  /// What [open] was asked.
+  /// What [create] was asked.
   OpenXrOpenRequest? opened;
 
   /// What [createSession] was asked.
@@ -101,8 +114,8 @@ final class FakeOpenXrRuntime implements OpenXrRuntime {
   bool _begun = false;
   int _frames = 0;
 
-  /// Whether [destroy] has run.
-  bool get destroyed => _destroyed;
+  /// Whether [dispose] has run.
+  bool get isDisposed => _destroyed;
   bool _destroyed = false;
 
   /// How many frames [waitFrame] has handed out.
@@ -115,7 +128,7 @@ final class FakeOpenXrRuntime implements OpenXrRuntime {
   void moveTo(int state) => push(OpenXrEvent.state(state));
 
   @override
-  OpenXrSystemInfo open(OpenXrOpenRequest request) {
+  OpenXrSystemInfo create(OpenXrOpenRequest request) {
     calls.add('xrCreateInstance');
     final failure = failOpen;
     if (failure != null) throw failure;
@@ -211,7 +224,11 @@ final class FakeOpenXrRuntime implements OpenXrRuntime {
   int acquireImage(int swapchain) {
     final chain = swapchains[swapchain];
     if (chain.held != null) {
-      throw const OpenXrException('xrAcquireSwapchainImage', -1, 'held');
+      throw const OpenXrException(
+        'xrAcquireSwapchainImage',
+        -1,
+        detail: 'held',
+      );
     }
     chain.acquired++;
     final index = chain._next;
@@ -236,7 +253,7 @@ final class FakeOpenXrRuntime implements OpenXrRuntime {
     if (chain.held != image) {
       throw StateError('image $image of swapchain $swapchain is not held');
     }
-    chain.written[(image, layer)] = Uint8List.fromList(
+    chain._written[(image, layer)] = Uint8List.fromList(
       Uint8List.sublistView(texels),
     );
   }
@@ -245,7 +262,11 @@ final class FakeOpenXrRuntime implements OpenXrRuntime {
   void releaseImage(int swapchain, {int fenceValue = 0}) {
     final chain = swapchains[swapchain];
     if (chain.held == null) {
-      throw const OpenXrException('xrReleaseSwapchainImage', -1, 'not held');
+      throw const OpenXrException(
+        'xrReleaseSwapchainImage',
+        -1,
+        detail: 'not held',
+      );
     }
     chain
       ..held = null
@@ -265,7 +286,7 @@ final class FakeOpenXrRuntime implements OpenXrRuntime {
   }
 
   @override
-  void destroy() {
+  void dispose() {
     calls.add('xrDestroyInstance');
     _destroyed = true;
     _begun = false;
@@ -347,4 +368,24 @@ final class FakeOpenXrRuntime implements OpenXrRuntime {
       ],
     );
   }
+}
+
+/// One layer of a [FakeOpenXrSwapchain]'s image, with the bytes last
+/// written into it.
+final class FakeOpenXrLayer {
+  /// [layer] of [image], holding [bytes].
+  const FakeOpenXrLayer({
+    required this.image,
+    required this.layer,
+    required this.bytes,
+  });
+
+  /// The image's index in the swapchain.
+  final int image;
+
+  /// The layer: the eye, for a projection's array image.
+  final int layer;
+
+  /// The bytes last written.
+  final Uint8List bytes;
 }

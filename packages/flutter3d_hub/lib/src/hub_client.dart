@@ -204,14 +204,14 @@ final class HubClient {
         detail: 'the file has ${model.bytes} bytes, past the limit of $limit.',
       );
     }
-    final response = await transport.get(
+    final response = await transport.load(
       HubTransportRequest(
         model.url,
         maxBytes: policy.maxBytes,
         onProgress: onProgress,
       ),
     );
-    if (!response.ok) {
+    if (!response.isOk) {
       throw HubRefusedException(
         response.status >= 500 ? HubRefusal.offline : HubRefusal.notFound,
         reference: reference,

@@ -8,16 +8,41 @@ import 'package:vector_math/vector_math.dart';
 import 'view_scale.dart';
 
 /// What dragging a [TransformGizmo] does to its node.
-enum TransformGizmoMode {
+final class TransformGizmoMode {
+  const TransformGizmoMode._(this.name);
+
   /// Arrows that move it along an axis.
-  translate,
+  static const TransformGizmoMode translate = TransformGizmoMode._('translate');
 
   /// Rings that turn it about an axis.
-  rotate,
+  static const TransformGizmoMode rotate = TransformGizmoMode._('rotate');
 
   /// Arms that stretch it along an axis, and a box in the middle that scales
   /// it evenly.
-  scale,
+  static const TransformGizmoMode scale = TransformGizmoMode._('scale');
+
+  /// Every mode this version knows, in declaration order; a later version
+  /// appends.
+  static const List<TransformGizmoMode> values = <TransformGizmoMode>[
+    translate,
+    rotate,
+    scale,
+  ];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static TransformGizmoMode? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The mode's name, as it is declared.
+  final String name;
+
+  @override
+  String toString() => 'TransformGizmoMode.$name';
 }
 
 /// Which axes a [TransformGizmo] runs along.
@@ -71,6 +96,28 @@ final class TransformGizmoSnapping {
 
   /// A stretch snaps the factor to whole multiples of this.
   final double scale;
+}
+
+/// Where a ray takes hold of a [TransformGizmo]: which handle, and how far
+/// along the ray.
+final class TransformGizmoHit {
+  /// [handle], hit [distance] along the ray.
+  const TransformGizmoHit({required this.handle, required this.distance});
+
+  /// The handle taken hold of.
+  final TransformGizmoHandle handle;
+
+  /// How far along the ray it was met, in the ray's units.
+  final double distance;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TransformGizmoHit &&
+      other.handle == handle &&
+      other.distance == distance;
+
+  @override
+  int get hashCode => Object.hash(handle, distance);
 }
 
 /// A handle as drawn and as grabbed: both come from the same numbers, so a
@@ -237,19 +284,16 @@ final class TransformGizmo {
   /// arm pointing at the camera covers the middle on screen, and is nearer
   /// along the ray, so nearest-first would leave the box ungrabbable from
   /// any view straight down an axis.
-  ({TransformGizmoHandle handle, double distance})? hitTest(
-    LocalRay ray,
-    ViewScale view,
-  ) {
-    ({TransformGizmoHandle handle, double distance})? best;
+  TransformGizmoHit? hitTest(LocalRay ray, ViewScale view) {
+    TransformGizmoHit? best;
     for (final handle in handles(view)) {
       final distance = _hit(handle, ray);
       if (distance == null) continue;
       if (handle.axis == TransformGizmoAxis.uniform) {
-        return (handle: handle, distance: distance);
+        return TransformGizmoHit(handle: handle, distance: distance);
       }
       if (best == null || distance < best.distance) {
-        best = (handle: handle, distance: distance);
+        best = TransformGizmoHit(handle: handle, distance: distance);
       }
     }
     return best;
@@ -384,7 +428,7 @@ final class TransformGizmo {
     final all = handles(view);
     overlay.throughGeometry(() {
       for (final handle in all) {
-        final color = handle.axis == lit ? kGizmoHighlight : _tint(handle.axis);
+        final color = handle.axis == lit ? gizmoHighlight : _tint(handle.axis);
         switch (mode) {
           case TransformGizmoMode.translate:
             overlay.ribbon(handle.from, handle.to, color, width: 3);
@@ -453,27 +497,27 @@ final class TransformGizmo {
 }
 
 /// The colour a hovered or dragged handle is drawn in.
-const LinearColor kGizmoHighlight = LinearColor(1.0, 0.85, 0.2);
+const LinearColor gizmoHighlight = LinearColor(1.0, 0.85, 0.2);
 
 /// The X handle's colour.
-const LinearColor kGizmoX = LinearColor(0.93, 0.25, 0.33);
+const LinearColor gizmoX = LinearColor(0.93, 0.25, 0.33);
 
 /// The Y handle's colour.
-const LinearColor kGizmoY = LinearColor(0.35, 0.82, 0.35);
+const LinearColor gizmoY = LinearColor(0.35, 0.82, 0.35);
 
 /// The Z handle's colour.
-const LinearColor kGizmoZ = LinearColor(0.25, 0.5, 1.0);
+const LinearColor gizmoZ = LinearColor(0.25, 0.5, 1.0);
 
 /// The middle box's colour.
-const LinearColor kGizmoUniform = LinearColor(0.8, 0.82, 0.84);
+const LinearColor gizmoUniform = LinearColor(0.8, 0.82, 0.84);
 
 const double _kMinFactor = 1e-3;
 
 LinearColor _tint(TransformGizmoAxis axis) => switch (axis) {
-  TransformGizmoAxis.x => kGizmoX,
-  TransformGizmoAxis.y => kGizmoY,
-  TransformGizmoAxis.z => kGizmoZ,
-  TransformGizmoAxis.uniform => kGizmoUniform,
+  TransformGizmoAxis.x => gizmoX,
+  TransformGizmoAxis.y => gizmoY,
+  TransformGizmoAxis.z => gizmoZ,
+  TransformGizmoAxis.uniform => gizmoUniform,
 };
 
 final class _Drag {

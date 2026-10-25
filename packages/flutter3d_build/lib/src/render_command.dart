@@ -235,7 +235,11 @@ final class _RenderSettings {
   final String output;
   final int width;
   final int height;
+
+  /// Round from the front, in degrees.
   final double yaw;
+
+  /// Up from level, in degrees.
   final double pitch;
   final int? turntable;
   final bool frames;

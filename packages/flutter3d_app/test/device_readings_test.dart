@@ -11,6 +11,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_app/src/device/android_readings.dart';
 import 'package:flutter3d_app/src/device/darwin_readings.dart';
+import 'package:flutter3d_app/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _Counting extends DeviceReadings {

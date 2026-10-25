@@ -32,8 +32,8 @@ final class SectionPlane {
   /// The unit normal, facing the half that is kept.
   final Vector3 normal;
 
-  /// The plane's constant: `dot(normal, p) + distance` is zero on it and
-  /// positive on the kept side.
+  /// The plane's constant, in the scene's units: `dot(normal, p) +
+  /// distance` is zero on it and positive on the kept side.
   double get distance => -normal.dot(point);
 
   /// How far [p] is in front of the plane: positive on the kept side.

@@ -63,7 +63,7 @@ final class VideoTexture {
     required this.height,
     this.colorSpace = TextureColorSpace.srgb,
   }) : _rgba = Uint8List(_checked(width, height) * 4) {
-    texture = TextureColorSpace.assign(
+    _texture = TextureColorSpace.assign(
       device.createTextureFromPixels(
         width: width,
         height: height,
@@ -96,7 +96,8 @@ final class VideoTexture {
   final TextureColorSpace colorSpace;
 
   /// The texture a material samples, the same handle for every frame.
-  late final TextureHandle texture;
+  TextureHandle get texture => _texture;
+  late final TextureHandle _texture;
 
   /// The converted frame, reused for every write.
   final Uint8List _rgba;

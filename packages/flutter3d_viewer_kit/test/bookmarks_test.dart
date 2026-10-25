@@ -82,7 +82,9 @@ void main() {
       ),
       explode: 0.75,
     );
-    final text = jsonEncode(BookmarkShelf(<ViewBookmark>[bookmark]).toJson());
+    final text = jsonEncode(
+      BookmarkShelf(bookmarks: <ViewBookmark>[bookmark]).toJson(),
+    );
     final back = BookmarkShelf.fromJson(
       (jsonDecode(text) as Map).cast<String, Object?>(),
     );

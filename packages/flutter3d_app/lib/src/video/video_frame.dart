@@ -44,6 +44,19 @@ final class YuvMatrix {
   /// Ultra high definition (BT.2020).
   static const YuvMatrix bt2020 = YuvMatrix._('bt2020', 0.2627, 0.0593);
 
+  /// Every value this version names, in declaration order; a later
+  /// version appends.
+  static const List<YuvMatrix> values = <YuvMatrix>[bt601, bt709, bt2020];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static YuvMatrix? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
   /// The name it is written down as.
   final String name;
 
@@ -166,6 +179,25 @@ final class VideoLayout {
 
   /// Luma, then U, then V, each at half size.
   static const VideoLayout i420 = VideoLayout._('i420');
+
+  /// Every value this version names, in declaration order; a later
+  /// version appends.
+  static const List<VideoLayout> values = <VideoLayout>[
+    rgba,
+    bgra,
+    nv12,
+    nv21,
+    i420,
+  ];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static VideoLayout? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
 
   /// The name it is written down as.
   final String name;

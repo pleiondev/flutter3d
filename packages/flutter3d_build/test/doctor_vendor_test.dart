@@ -21,25 +21,27 @@ Uint8List _json(Object? value) =>
 /// A client of a hub serving `$_uuid@3` as [served] (the right bytes by
 /// default), caching in memory.
 HubClient _client({Uint8List? served}) {
-  final transport = MemoryHubTransport(<Uri, Uint8List>{
-    _hub.resolve('hello.json'): _json(<String, Object?>{
-      'protocol': '1.0',
-      'server': 'test',
-    }),
-    _hub.resolve('models/$_uuid/3.json'): _json(<String, Object?>{
-      'protocol': '1.0',
-      'uuid': _uuid,
-      'version': 3,
-      'sha256': _abcHash,
-      'bytes': 3,
-      'format': 'glb',
-      'url': 'chair.glb',
-      'license': 'CC-BY-4.0',
-      'author': 'A. Maker',
-      'name': 'Chair',
-    }),
-    _hub.resolve('models/$_uuid/chair.glb'): served ?? _abc,
-  });
+  final transport = MemoryHubTransport(
+    files: <Uri, Uint8List>{
+      _hub.resolve('hello.json'): _json(<String, Object?>{
+        'protocol': '1.0',
+        'server': 'test',
+      }),
+      _hub.resolve('models/$_uuid/3.json'): _json(<String, Object?>{
+        'protocol': '1.0',
+        'uuid': _uuid,
+        'version': 3,
+        'sha256': _abcHash,
+        'bytes': 3,
+        'format': 'glb',
+        'url': 'chair.glb',
+        'license': 'CC-BY-4.0',
+        'author': 'A. Maker',
+        'name': 'Chair',
+      }),
+      _hub.resolve('models/$_uuid/chair.glb'): served ?? _abc,
+    },
+  );
   return HubClient(
     server: HttpHubServer(_hub, transport: transport),
     mirrors: const <HubServer>[],

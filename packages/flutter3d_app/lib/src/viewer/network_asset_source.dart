@@ -14,17 +14,17 @@ import 'network_reply.dart';
 /// A model and the files it names, read over `http:` or `https:`.
 ///
 ///     final decoders = ModelDecoders()
-///       ..addSource('https', NetworkAssetSource.factory());
+///       ..addSource('https', NetworkAssetSource.sourceFactory());
 ///     ...
 ///     Model3D(source: 'https://example.com/chair.glb', onProgress: ...)
 ///
 /// **Registered by the application, under the scheme it chooses.** The
 /// engine registers no source for `http` or `https` in the shared
 /// [ModelDecoders] table; an application that wants every path with a
-/// scheme read over the network adds this one ([factory]) under the scheme
-/// it likes: `https` itself, or a short name of its own resolved against a
-/// [factory] `base` (`cdn:chair.glb`). `ModelViewer3D` reads a URL with its
-/// own instance and registers nothing.
+/// scheme read over the network adds this one ([sourceFactory]) under the
+/// scheme it likes: `https` itself, or a short name of its own resolved
+/// against a [sourceFactory] `base` (`cdn:chair.glb`). `ModelViewer3D` reads
+/// a URL with its own instance and registers nothing.
 ///
 /// **What a read asks, it does** ([AssetRead]): progress per chunk with the
 /// length the server sends, a cancel that aborts the request in flight, and
@@ -72,13 +72,13 @@ final class NetworkAssetSource extends AssetSource {
   /// What to register under a scheme: a source for each path with it.
   ///
   /// With no [base], the path after the scheme is read as a [scheme] URL,
-  /// so `addSource('https', NetworkAssetSource.factory())` reads
+  /// so `addSource('https', NetworkAssetSource.sourceFactory())` reads
   /// `https://host/a.glb` as it is. With [base], the path is resolved
-  /// against it: `addSource('cdn', NetworkAssetSource.factory(base:
+  /// against it: `addSource('cdn', NetworkAssetSource.sourceFactory(base:
   /// Uri.parse('https://cdn.example.com/models/')))` reads `cdn:chair.glb`
   /// from `https://cdn.example.com/models/chair.glb`. Every source made
   /// carries [headers] and [cache].
-  static AssetSourceFactory factory({
+  static AssetSourceFactory sourceFactory({
     String scheme = 'https',
     Uri? base,
     Map<String, String> headers = const <String, String>{},

@@ -5,7 +5,8 @@ library;
 import 'dart:typed_data';
 
 import 'package:flutter3d_app/flutter3d_app.dart' show XrSpace, XrView;
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show RigidPose;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show CapabilityException, RigidPose;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart' show NativeHandle;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
     show XrControl, XrControlReading, XrHand;
@@ -37,6 +38,15 @@ final class OpenXrBlendMode {
     additive,
     alphaBlend,
   ];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static OpenXrBlendMode? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
 
   /// The value OpenXR numbers [code], or null for one this version does not
   /// know.
@@ -266,6 +276,15 @@ final class OpenXrEventKind {
     refreshRateChanged,
     other,
   ];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static OpenXrEventKind? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
 
   /// The stable name.
   final String name;
@@ -550,9 +569,9 @@ final class OpenXrVibration {
 }
 
 /// An OpenXR call that failed, with its `XrResult`.
-final class OpenXrException implements Exception {
+final class OpenXrException extends CapabilityException {
   /// [call] returned [result].
-  const OpenXrException(this.call, this.result, [this.detail]);
+  const OpenXrException(this.call, this.result, {this.detail});
 
   /// The OpenXR function, `xrCreateInstance`.
   final String call;
@@ -563,7 +582,8 @@ final class OpenXrException implements Exception {
   /// What the port could add.
   final String? detail;
 
-  /// `XR_ERROR_FORM_FACTOR_UNAVAILABLE`: no headset is connected.
+  /// `XR_ERROR_FORM_FACTOR_UNAVAILABLE`: no headset is connected; a caller
+  /// compares [result] with it to ask the person to plug one in.
   static const int formFactorUnavailable = -34;
 
   /// `XR_ERROR_RUNTIME_UNAVAILABLE`: no runtime is installed.
@@ -579,9 +599,11 @@ final class OpenXrException implements Exception {
   static const int sessionLost = -17;
 
   @override
-  String toString() =>
-      'OpenXrException: $call returned $result'
-      '${detail == null ? '' : ' ($detail)'}';
+  String get message =>
+      '$call returned $result${detail == null ? '' : ' ($detail)'}';
+
+  @override
+  String toString() => 'OpenXrException: $message';
 }
 
 /// The OpenXR loader, one call per step of OpenXR's lifecycle.
@@ -593,26 +615,29 @@ final class OpenXrException implements Exception {
 /// runtime (`FakeOpenXrRuntime`) with no headset, and the native port
 /// (`OpenXrRuntime.native`) is the C calls and nothing more.
 ///
-/// The order a session calls these in is OpenXR's: [open]; [createSession];
+/// The order a session calls these in is OpenXR's: [create]; [createSession];
 /// [pollEvents] until the state is ready, then [beginSession]; each frame
 /// [waitFrame] and [endFrame]; [requestExit], [endSession] once stopping,
-/// and [destroy] once exiting.
-abstract interface class OpenXrRuntime {
+/// and [dispose] once exiting.
+abstract base class OpenXrRuntime {
+  /// A runtime; a subclass is the native port or a scripted one.
+  const OpenXrRuntime();
+
   /// The loader of this platform, through the package's native library:
   /// the one bundled with the app on Android and Windows, the system's on
-  /// Linux. Opens nothing until [open]; there it throws an
+  /// Linux. Opens nothing until [create]; there it throws an
   /// [OpenXrException] where the library or a runtime is missing.
   factory OpenXrRuntime.native() = NativeOpenXrRuntime;
 
   /// `xrCreateInstance` and `xrGetSystem` for a head-mounted display, as
   /// [request] asks. Throws an [OpenXrException] where there is no runtime
   /// or no headset.
-  OpenXrSystemInfo open(OpenXrOpenRequest request);
+  OpenXrSystemInfo create(OpenXrOpenRequest request);
 
   /// `xrCreateSession`, its reference space, its action set bound to every
   /// interaction profile the port knows, and what [create] turns on.
   ///
-  /// Answers what [open] said with what only a session can ask filled in:
+  /// Answers what [create] said with what only a session can ask filled in:
   /// [OpenXrSystemInfo.swapchainFormats], [OpenXrSystemInfo.spaces] and
   /// [OpenXrSystemInfo.refreshRates]. Throws an [OpenXrException] with
   /// [OpenXrException.referenceSpaceUnsupported] when the runtime makes no
@@ -673,5 +698,5 @@ abstract interface class OpenXrRuntime {
 
   /// `xrDestroySession` and `xrDestroyInstance`, and everything made under
   /// them.
-  void destroy();
+  void dispose();
 }

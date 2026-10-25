@@ -294,24 +294,26 @@ void main() {
 
     setUp(() {
       final box = File('$kSamples/Box.glb').readAsBytesSync();
-      transport = MemoryHubTransport(<Uri, Uint8List>{
-        hub.resolve('hello.json'): utf8.encode(
-          jsonEncode(<String, Object?>{'protocol': '1.0', 'server': 'test'}),
-        ),
-        hub.resolve('models/$uuid/1.json'): utf8.encode(
-          jsonEncode(<String, Object?>{
-            'protocol': '1.0',
-            'uuid': uuid,
-            'version': 1,
-            'sha256': boxHash,
-            'bytes': box.length,
-            'format': 'glb',
-            'url': 'box.glb',
-            'license': 'CC-BY-4.0',
-          }),
-        ),
-        hub.resolve('models/$uuid/box.glb'): box,
-      });
+      transport = MemoryHubTransport(
+        files: <Uri, Uint8List>{
+          hub.resolve('hello.json'): utf8.encode(
+            jsonEncode(<String, Object?>{'protocol': '1.0', 'server': 'test'}),
+          ),
+          hub.resolve('models/$uuid/1.json'): utf8.encode(
+            jsonEncode(<String, Object?>{
+              'protocol': '1.0',
+              'uuid': uuid,
+              'version': 1,
+              'sha256': boxHash,
+              'bytes': box.length,
+              'format': 'glb',
+              'url': 'box.glb',
+              'license': 'CC-BY-4.0',
+            }),
+          ),
+          hub.resolve('models/$uuid/box.glb'): box,
+        },
+      );
       HubClient.shared = HubClient(
         server: HttpHubServer(hub, transport: transport),
         mirrors: const <HubServer>[],

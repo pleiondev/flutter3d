@@ -148,7 +148,7 @@ void main() {
       'reports its bytes as they arrive', () async {
     // Mutation: drop the scheme's factory, and the path goes to the bundle.
     final decoders = ModelDecoders()
-      ..addSource('http', NetworkAssetSource.factory(scheme: 'http'));
+      ..addSource('http', NetworkAssetSource.sourceFactory(scheme: 'http'));
     final heard = <AssetProgress>[];
     final document = await loadModelByPath(
       server.base.resolve('models/tri.gltf').toString(),
@@ -167,7 +167,7 @@ void main() {
     final decoders = ModelDecoders()
       ..addSource(
         'cdn',
-        NetworkAssetSource.factory(base: server.base.resolve('models/')),
+        NetworkAssetSource.sourceFactory(base: server.base.resolve('models/')),
       );
     final document = await loadModelByPath('cdn:tri.gltf', decoders: decoders);
     expect(document.surfaces, hasLength(1));

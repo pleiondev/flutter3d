@@ -8,7 +8,7 @@ final class PlatformHubTransport extends HubTransport {
   PlatformHubTransport();
 
   @override
-  Future<HubTransportResponse> get(HubTransportRequest request) async =>
+  Future<HubTransportResponse> load(HubTransportRequest request) async =>
       throw HubRefusedException(
         HubRefusal.offline,
         detail: 'this platform has no network client the hub can use.',

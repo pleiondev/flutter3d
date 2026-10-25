@@ -12,23 +12,50 @@ import 'view_scale.dart';
 /// **In order of preference.** A corner within reach beats the middle of an
 /// edge, which beats the edge, which beats the face: a person measuring
 /// between two corners wants the corners exactly, and lands a pixel off them
-/// every time. Adding a kind is adding a case, so a `switch` over this enum
-/// in an application is written with a default.
-enum SnapKind {
+/// every time. An open set: a later version adds kinds, so a `switch` over
+/// it in an application is written with a default.
+final class SnapKind {
+  const SnapKind._(this.name);
+
   /// A vertex of the mesh.
-  vertex,
+  static const SnapKind vertex = SnapKind._('vertex');
 
   /// The midpoint of an edge.
-  edgeMidpoint,
+  static const SnapKind edgeMidpoint = SnapKind._('edgeMidpoint');
 
   /// The nearest point on an edge.
-  edge,
+  static const SnapKind edge = SnapKind._('edge');
 
   /// The surface where the ray met it.
-  face,
+  static const SnapKind face = SnapKind._('face');
 
   /// A point of the grid [Snapper.gridStep] lays over the scene.
-  grid,
+  static const SnapKind grid = SnapKind._('grid');
+
+  /// Every kind this version knows, in declaration order; a later version
+  /// appends.
+  static const List<SnapKind> values = <SnapKind>[
+    vertex,
+    edgeMidpoint,
+    edge,
+    face,
+    grid,
+  ];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static SnapKind? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The kind's name, as it is declared.
+  final String name;
+
+  @override
+  String toString() => 'SnapKind.$name';
 }
 
 /// A point a pointer meant, after snapping.

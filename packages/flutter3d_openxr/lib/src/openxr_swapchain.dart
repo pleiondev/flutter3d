@@ -68,7 +68,8 @@ final class OpenXrSwapchain extends XrSwapchain {
   /// The device that drew into the images, once one has.
   GraphicsDevice? get device => _device;
 
-  /// The image acquired and not yet released, or null.
+  /// The image acquired and not yet released, or null; for a tool or a
+  /// debugger following the frame.
   int? get acquiredImage => _image;
 
   /// The sharing mode [device] and the runtime's [image] allow: zero copy

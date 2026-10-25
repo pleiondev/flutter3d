@@ -158,27 +158,29 @@ MemoryHubTransport hubOnDisk() {
   final robot = File('assets_src/models/RobotExpressive.glb').readAsBytesSync();
   Uint8List json(Object value) =>
       Uint8List.fromList(utf8.encode(jsonEncode(value)));
-  return MemoryHubTransport(<Uri, Uint8List>{
-    hub.resolve('hello.json'): json(<String, Object?>{
-      'protocol': '1.0',
-      'server': 'models.pleion.dev',
-    }),
-    hub.resolve(
-      'models/${reference.uuid}/${reference.version}.json',
-    ): json(<String, Object?>{
-      'protocol': '1.0',
-      'uuid': reference.uuid,
-      'version': reference.version,
-      'sha256': robotHash,
-      'bytes': robot.length,
-      'format': 'glb',
-      'url': '../../files/$robotHash.glb',
-      'license': 'CC0-1.0',
-      'author': 'Tomás Laulhé, morph targets by Don McCurdy',
-      'name': 'RobotExpressive',
-    }),
-    hub.resolve('files/$robotHash.glb'): robot,
-  });
+  return MemoryHubTransport(
+    files: <Uri, Uint8List>{
+      hub.resolve('hello.json'): json(<String, Object?>{
+        'protocol': '1.0',
+        'server': 'models.pleion.dev',
+      }),
+      hub.resolve(
+        'models/${reference.uuid}/${reference.version}.json',
+      ): json(<String, Object?>{
+        'protocol': '1.0',
+        'uuid': reference.uuid,
+        'version': reference.version,
+        'sha256': robotHash,
+        'bytes': robot.length,
+        'format': 'glb',
+        'url': '../../files/$robotHash.glb',
+        'license': 'CC0-1.0',
+        'author': 'Tomás Laulhé, morph targets by Don McCurdy',
+        'name': 'RobotExpressive',
+      }),
+      hub.resolve('files/$robotHash.glb'): robot,
+    },
+  );
 }
 
 /// A client of [transport]'s hub, with no mirror, keeping files in [cache].

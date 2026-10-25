@@ -107,7 +107,7 @@ void main() {
       // Mutation: hand back a null instance and the session's first call
       // crashes in C instead of saying why.
       expect(
-        () => runtime.open(
+        () => runtime.create(
           const OpenXrOpenRequest(applicationName: 'native test'),
         ),
         throwsA(
