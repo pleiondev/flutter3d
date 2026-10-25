@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **The format check asks a compressed format for one of its own blocks.**
+  `every format answer is honest` made every format at 4 by 4, half a
+  block of ASTC 8x8, so a backend that holds compressed textures to whole
+  blocks had to answer `none` for a family it samples. It now asks 8 by 8
+  for that family and 4 by 4 for the rest.
 - **`frameChecks`, in `conformanceChecks`.** Five checks: a frame begun
   with its number and ended keeps what it wrote; error scopes nest, answer
   once each and refuse an extra pop; a mip level and an array layer read

@@ -8,6 +8,8 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter3d_conformance/flutter3d_conformance.dart'
+    show capabilityChecks;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_hardware/testing.dart' show MaskedDevice;
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart';
@@ -151,6 +153,30 @@ void main() {
     final pixels = Uint8List.sublistView(await device.readback(target));
     expect(pixels.sublist(4 * 36, 4 * 36 + 4), <int>[0, 255, 0, 255]);
     expect(device.pipelineRefusals.drain(), isEmpty);
+    device.dispose();
+  });
+
+  test('ASTC 8x8 is sampled where the adapter has ASTC', () async {
+    // Mutation: answer none for the 8x8 family again, and an adapter that
+    // holds it never offers it to a KTX2 transcoder.
+    final device = await _open();
+    if (device == null) return;
+    if (device.textureFormatSupport(TextureFormat.astc4x4LDR) ==
+        TextureFormatSupport.none) {
+      device.dispose();
+      markTestSkipped('this adapter has no ASTC');
+      return;
+    }
+    for (final format in const <TextureFormat>[
+      TextureFormat.astc8x8LDR,
+      TextureFormat.astc8x8LDRSRGB,
+    ]) {
+      expect(device.textureFormatSupport(format).sampled, isTrue);
+    }
+    // The format check asks one block of each format's own size.
+    await capabilityChecks
+        .firstWhere((c) => c.name == 'every format answer is honest')
+        .run(device);
     device.dispose();
   });
 

@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **ASTC 8x8 is sampled on the drawing device.** An adapter with ASTC
+  answers `sampled` and `filterable` for `astc8x8LDR` and its sRGB twin,
+  as for the 4x4 family; a size that is not whole 8x8 blocks is refused at
+  allocation.
 - **The sidecar runs the engine's compute stages.** Its built-in library
   answers `PrefixSum` and the splat sort's passes from the engine kernels,
   compiled on first ask, so the conformance scan runs on it. A kernel

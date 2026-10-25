@@ -1145,7 +1145,8 @@ Future<void> checkIndexBufferAliasing(GraphicsDevice device) async {
 /// answered `none` for has a table nobody can branch on.
 ///
 /// **Allocation, not pixels.** Each claimed usage is asked through
-/// `createTexture` at 4 by 4 (one block of every compressed family):
+/// `createTexture` at 4 by 4, or one block of a compressed format's own
+/// footprint (8 by 8 for the ASTC 8x8 family; since 1.0.0-rc.3):
 /// `renderable` and `depthStencil` as a render target, `multisample` as a
 /// render target of several samples where the device has
 /// `offscreenMultisample`, `sampled` and `storage` as a general texture
@@ -1165,10 +1166,19 @@ Future<void> checkFormatAnswersAreHonest(GraphicsDevice device) async {
 
   for (final format in TextureFormat.values) {
     final support = device.textureFormatSupport(format);
-    final target = RenderTargetDescriptor(width: 4, height: 4, format: format);
+    // One whole block of a compressed format: an API may hold an 8x8
+    // family to whole blocks, and 4 by 4 is half of one.
+    final (width, height) = format.isCompressed
+        ? (format.blockLayout.blockWidth, format.blockLayout.blockHeight)
+        : (4, 4);
+    final target = RenderTargetDescriptor(
+      width: width,
+      height: height,
+      format: format,
+    );
     final sampled = TextureDescriptor(
-      width: 4,
-      height: 4,
+      width: width,
+      height: height,
       format: format,
       usage: TextureUsage.sampled | TextureUsage.copyDestination,
     );

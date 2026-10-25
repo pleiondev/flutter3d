@@ -435,14 +435,8 @@ TextureFormatSupport wgpuTextureFormatSupport(
   if (wgpuTextureFormat(format) == null || (family != null && !has(family))) {
     return TextureFormatSupport.none;
   }
-  // Answered none, and so refused: wgpu holds an ASTC 8x8 texture to whole
-  // blocks, eight texels a side, and the contract promises a compressed
-  // format at four by four, one block of every family the HAL named before
-  // it had these two.
-  if (format == TextureFormat.astc8x8LDR ||
-      format == TextureFormat.astc8x8LDRSRGB) {
-    return TextureFormatSupport.none;
-  }
+  // wgpu holds a compressed texture to whole blocks (eight texels a side for
+  // the ASTC 8x8 family); a size that is not is refused at allocation.
   if (format.isCompressed) {
     return const TextureFormatSupport(sampled: true, filterable: true);
   }
