@@ -175,10 +175,69 @@ void main() {
       F3dWriter(asset).warnings.where((w) => w.contains('line or point')),
       hasLength(1),
     );
-    expect(
-      GltfWriter(asset).warnings.where((w) => w.contains('line or point')),
-      hasLength(1),
-    );
+  });
+
+  group('a .glb written from it carries the lines back', () {
+    Future<GltfAsset> again(GltfAsset asset) async {
+      final writer = GltfWriter(asset);
+      final bytes = writer.writeGlb();
+      expect(writer.warnings, isEmpty);
+      // Bounds on every position accessor, indices the validator accepts.
+      expect(await validateGltfExport(bytes), isEmpty);
+      return GltfLoader().load(bytes);
+    }
+
+    test('beside the triangles, with their colours and indices', () async {
+      // Mutation: write no line primitives — the written file has no lines.
+      final asset = await GltfLoader().load(_gltf(<int>[4, 1], colored: true));
+      final written = await again(asset);
+      expect(written.surfaces, hasLength(1));
+      final lines = written.lines.single;
+      expect(lines.points, isFalse);
+      expect(lines.node, 0);
+      expect(lines.indices, <int>[0, 1]);
+      expect(lines.positions, asset.lines.single.positions);
+      expect(lines.colors, asset.lines.single.colors);
+    });
+
+    test('indexed as they were', () async {
+      final written = await again(
+        await GltfLoader().load(_gltf(<int>[1], indices: <int>[2, 0, 1, 2])),
+      );
+      expect(written.lines.single.indices, <int>[2, 0, 1, 2]);
+    });
+
+    test('on a node that draws nothing else, strips and loops as the '
+        'segments they draw', () async {
+      // Mutation: give a node a mesh only for its surfaces — the lines of a
+      // wireframe with no triangles are lost.
+      final asset = await GltfLoader().load(_gltf(<int>[3, 2]));
+      expect(asset.surfaces, isEmpty);
+      final written = await again(asset);
+      expect(written.lines.map((l) => l.indices.toList()), <List<int>>[
+        <int>[0, 1, 1, 2],
+        <int>[0, 1, 1, 2, 2, 0],
+      ]);
+      expect(written.lines.map((l) => l.node), <int>[0, 0]);
+    });
+
+    test('points as points', () async {
+      // Mutation: write every set as LINES — the points come back as one
+      // segment.
+      final written = await again(await GltfLoader().load(_gltf(<int>[0])));
+      final points = written.lines.single;
+      expect(points.points, isTrue);
+      expect(points.indices, <int>[0, 1, 2]);
+    });
+
+    test('where the node puts them', () async {
+      final written = await again(
+        await GltfLoader().load(
+          _gltf(<int>[1], translation: <double>[0, 5, 0]),
+        ),
+      );
+      expect(written.lines.single.transform.getTranslation().y, 5.0);
+    });
   });
 
   test('a document with no lines says so by default', () {

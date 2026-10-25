@@ -127,6 +127,11 @@ final class GltfWriter {
   final Map<MeshData, _EncodedMesh> _meshAccessorCache =
       <MeshData, _EncodedMesh>{};
 
+  /// Accessors already written for a line set's positions, indices or
+  /// colours, keyed by the list's identity — two nodes drawing one mesh share
+  /// its lists, and write them once.
+  final Map<TypedData, int> _lineAccessorCache = Map<TypedData, int>.identity();
+
   /// Extension names a material actually used, so `extensionsUsed` lists only
   /// what the file needs rather than every extension this writer knows about.
   final Set<String> _extensionsUsed = <String>{};
@@ -147,8 +152,8 @@ final class GltfWriter {
   /// best this writer can do for it — but a plain reader has no
   /// `KHR_texture_basisu` transcoder to fall back on either, so it is
   /// warned about rather than silently written as if it were PNG or JPEG.
-  /// The other is a document's `lines`, which the loader reads and this
-  /// writer does not yet write back.
+  /// A document's `lines` are written back as `LINES` and `POINTS`
+  /// primitives on their nodes' meshes, so they warn about nothing.
   List<String> get warnings {
     final nonBasisKtx2 = document.images
         .where(
@@ -162,12 +167,7 @@ final class GltfWriter {
         '(vkFormat names a real format, not VK_FORMAT_UNDEFINED); written '
         'as the core image, which core glTF has no room to say is KTX2 at '
         'all';
-    return <String>[
-      if (nonBasisKtx2 > 0) ktx2,
-      // Read since rc.3 and not yet written back.
-      if (document.lines.isNotEmpty)
-        '${document.lines.length} line or point primitive(s) not written',
-    ];
+    return <String>[if (nonBasisKtx2 > 0) ktx2];
   }
 
   /// Encodes the document. The result is a complete `.glb` file.
@@ -178,7 +178,13 @@ final class GltfWriter {
     final primitives = <Map<String, Object?>>[
       for (var i = 0; i < document.surfaces.length; i++) _primitiveFor(i),
     ];
-    final _WrittenScene(:meshes, :nodes, :scenes) = _writeScene(primitives);
+    final linePrimitives = <_LinePrimitive>[
+      for (final set in document.lines) _linePrimitiveFor(set),
+    ];
+    final _WrittenScene(:meshes, :nodes, :scenes) = _writeScene(
+      primitives,
+      linePrimitives,
+    );
     final skins = _writeSkins();
     final animations = _writeAnimations();
     final lights = _writeLights();

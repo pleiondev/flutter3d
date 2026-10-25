@@ -79,7 +79,10 @@
   a wireframe frames by its edges. They were left out with a warning
   before. `lines` is a getter with an empty default, as `splats` is, so a
   document written against rc.2 compiles as it was; `MeshData` stays
-  triangles.
+  triangles. `GltfWriter` writes them back on their nodes' meshes as
+  `LINES` (strips and loops as the segments they were read as) or
+  `POINTS`, with `COLOR_0` and the material, so an import and export keeps
+  a CAD model's edges; it no longer warns about them.
 - **Edges, wireframes and rays draw as lines, in one draw.**
   `LineSetNode` draws separate segments (pairs of points, or the pairs an
   index list names) or points as squares, coloured per point, `width`
