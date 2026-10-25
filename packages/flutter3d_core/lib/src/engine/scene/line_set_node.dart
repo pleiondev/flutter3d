@@ -221,6 +221,27 @@ final class LineSetNode extends MeshNode {
       ..sizing = sizing;
   }
 
+  /// Another node drawing [other]'s lines from the same buffer, uploaded
+  /// once: a model's edges in every instance of it. Its own width and sizing,
+  /// starting at [other]'s; not live, whatever [other] is, since the buffer
+  /// is [other]'s to write.
+  factory LineSetNode.sharing(LineSetNode other, {String? name}) =>
+      LineSetNode._(
+          other._device,
+          other.mesh as DeviceMesh,
+          RenderMaterial.polyline(name: name ?? other.material.name),
+          other._positions,
+          other._colors,
+          capacity: other.capacity,
+          points: other.points,
+          live: false,
+          color: other.color,
+          count: other.count,
+          name: name ?? other.name,
+        )
+        ..width = other.width
+        ..sizing = other.sizing;
+
   final GraphicsDevice _device;
 
   /// How many segments (or points) the set holds room for.

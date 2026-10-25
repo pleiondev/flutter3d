@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`DrawRange`, `LineSetNode` and `ModelLines` are exported**, as the
+  engine's other nodes and document types are.
 - **The facade shows the rc.3 additions a game reaches for.**
   `OrthographicFit`, `DepthOfFieldQuality`, `ReflectionDebugView`,
   `SmaaSettings`, the spring and look goals (`SpringBoneGoal`,

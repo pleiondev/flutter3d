@@ -56,6 +56,7 @@ final class ModelInstance {
     required this.skeletons,
     required this.player,
     this.variants = const <String>[],
+    this.lines = const <LineSetNode>[],
     List<DrawnPart> drawn = const <DrawnPart>[],
     this._slots = const <String, int>{},
     this._nodeExtras = const <Map<String, Object?>?>[],
@@ -246,6 +247,12 @@ final class ModelInstance {
   /// walked, including the levels of a node drawn through an `LodGroup`.
   final List<MeshNode> meshes;
 
+  /// The model's lines and points (glTF's `LINES` … `POINTS`), one node each,
+  /// drawn from the asset's buffers: a CAD model's edges. One pixel across as
+  /// loaded; set a node's `width`, or `sizing` to metres, to draw them
+  /// otherwise. Not among [meshes], which are the surfaces.
+  final List<LineSetNode> lines;
+
   /// Skeletons bound to this instance's own nodes, so two copies of a rigged
   /// model pose independently.
   final List<Skeleton> skeletons;
@@ -366,6 +373,7 @@ extension ModelAssetInstantiate on ModelAsset {
 
     final created = List<SceneNode?>.filled(nodes.length, null);
     final meshNodes = <MeshNode>[];
+    final lineNodes = <LineSetNode>[];
     final drawn = <DrawnPart>[];
     final slots = <String, int>{};
     final materials = <RenderMaterial, RenderMaterial>{};
@@ -406,6 +414,12 @@ extension ModelAssetInstantiate on ModelAsset {
       node.setScale(model.scale.x, model.scale.y, model.scale.z);
       parentNode.add(node);
       created[index] = node;
+      for (final (carrier, lines) in _lineSets) {
+        if (carrier != index) continue;
+        final shared = LineSetNode.sharing(lines, name: model.name);
+        node.add(shared);
+        lineNodes.add(shared);
+      }
 
       MeshNode? addSurface(int surfaceIndex, String slot) {
         if (surfaceIndex < 0 || surfaceIndex >= parts.length) return null;
@@ -529,6 +543,7 @@ extension ModelAssetInstantiate on ModelAsset {
         for (var i = 0; i < created.length; i++) created[i] ?? root,
       ],
       meshes: meshNodes,
+      lines: lineNodes,
       skeletons: skeletons,
       player: clips.isEmpty
           ? null
