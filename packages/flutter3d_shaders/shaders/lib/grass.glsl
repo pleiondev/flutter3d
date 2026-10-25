@@ -13,6 +13,8 @@
 #ifndef GRASS_GLSL_
 #define GRASS_GLSL_
 
+// No environment reflection and no panel integral here: see lit_models.
+#define F3D_NO_LTC
 #include <lib/lit_models.glsl>
 #include <lib/grass_block.glsl>
 

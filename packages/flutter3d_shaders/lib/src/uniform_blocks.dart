@@ -9847,38 +9847,6 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             type: 'Vector4',
           ),
         },
-        'IrradianceInfo': <String, UniformMemberLayout>{
-          'origin': UniformMemberLayout(
-            offset: 0,
-            byteLength: 16,
-            elements: 1,
-            type: 'Vector4',
-          ),
-          'spacing': UniformMemberLayout(
-            offset: 16,
-            byteLength: 16,
-            elements: 1,
-            type: 'Vector4',
-          ),
-          'counts': UniformMemberLayout(
-            offset: 32,
-            byteLength: 16,
-            elements: 1,
-            type: 'Vector4',
-          ),
-          'tiles': UniformMemberLayout(
-            offset: 48,
-            byteLength: 16,
-            elements: 1,
-            type: 'Vector4',
-          ),
-          'atlas': UniformMemberLayout(
-            offset: 64,
-            byteLength: 16,
-            elements: 1,
-            type: 'Vector4',
-          ),
-        },
         'LightListInfo': <String, UniformMemberLayout>{
           'list': UniformMemberLayout(
             offset: 0,

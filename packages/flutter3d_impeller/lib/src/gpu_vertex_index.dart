@@ -73,6 +73,7 @@ const Map<String, IndexUse> engineIndexUse = <String, IndexUse>{
   'MeshSkinnedVertex': IndexUse(vertex: true, instance: false),
   'MeshLightmappedVertex': IndexUse(vertex: true, instance: false),
   'MeshInstancedVertex': IndexUse(vertex: true, instance: true),
+  'GrassVertexInstanced': IndexUse(vertex: true, instance: true),
   'VelocityVertex': IndexUse(vertex: true, instance: false),
   'VelocitySkinnedVertex': IndexUse(vertex: true, instance: false),
   'VelocityInstancedVertex': IndexUse(vertex: true, instance: false),

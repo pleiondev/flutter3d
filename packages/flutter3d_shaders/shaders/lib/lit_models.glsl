@@ -19,7 +19,13 @@
 //
 // The metal-rough model's split-sum table is read here too (`F3D_LTC`), so
 // these models reflect the environment with the same numbers `pbr.glsl` does.
+// A model that reflects no environment and integrates no panel (grass)
+// defines `F3D_NO_LTC` first: declared and unread, the table is dropped from
+// the Metal function while the reflection still lists it, and a browser's
+// program still declares it with nothing bound.
+#ifndef F3D_NO_LTC
 #define F3D_LTC
+#endif
 #ifndef LIT_MODELS_GLSL_
 #define LIT_MODELS_GLSL_
 
@@ -120,6 +126,7 @@ float LmNeubelt(float n_dot_v, float n_dot_l) {
   return 1.0 / max(4.0 * (n_dot_l + n_dot_v - n_dot_l * n_dot_v), 1e-4);
 }
 
+#ifdef F3D_LTC
 /// The split-sum scale and bias for GGX at [roughness] and [n_dot_v], read
 /// from the LTC table's second half — `pbr.glsl`'s `EnvBrdf`.
 vec2 LmEnvBrdf(float roughness, float n_dot_v) {
@@ -140,6 +147,8 @@ float LmSheenAlbedo(float roughness, float n_dot_v) {
                     0.0)
       .z;
 }
+
+#endif  // F3D_LTC
 
 /// The environment's level count; nought when the scene has none.
 float LmLevels() { return frag_info.frame_params.w; }
@@ -167,12 +176,14 @@ vec3 LmPrefiltered(vec3 direction, float roughness) {
                       : vec3(0.0);
 }
 
+#ifdef F3D_LTC
 /// A dielectric's or a metal's reflection of the environment by the split
 /// sum: [f0] at normal incidence, through [roughness].
 vec3 LmSpecularAmbient(Surface s, vec3 f0, float roughness) {
   vec2 ab = LmEnvBrdf(roughness, s.n_dot_v);
   return LmPrefiltered(reflect(-s.v, s.n), roughness) * (f0 * ab.x + ab.y);
 }
+#endif  // F3D_LTC
 
 /// The unit direction along the surface a strand or a blade runs in: the
 /// interpolated tangent, or the bitangent when [along_bitangent], made

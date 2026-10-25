@@ -21,7 +21,9 @@
 // **Drawn blended**: the coverage is alpha, so a material in this model
 // takes `MaterialAlphaMode.blend`, and the colour is premultiplied by it as
 // every blended stage's is. Drawn opaque it is a floor of the shadow colour.
-#include <lib/material_maps.glsl>
+// Not material_maps.glsl: the catcher reads no map but the base colour, and
+// a map declared and unread is dropped from the Metal function while the
+// reflection still lists it.
 #include <lib/shadow.glsl>
 
 float LightVisibility(Surface s, LightSample light, int index) {

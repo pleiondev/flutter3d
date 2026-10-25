@@ -12855,24 +12855,153 @@ precision highp samplerCube;
 // **Drawn blended**: the coverage is alpha, so a material in this model
 // takes `MaterialAlphaMode.blend`, and the colour is premultiplied by it as
 // every blended stage's is. Drawn opaque it is a floor of the shadow colour.
-// --- lib/material_maps.glsl ---
-// The texture maps a lit material can carry, beyond base colour.
+// Not material_maps.glsl: the catcher reads no map but the base colour, and
+// a map declared and unread is dropped from the Metal function while the
+// reflection still lists it.
+// --- lib/shadow.glsl ---
+// Sampling the directional light's shadow map.
 //
-// A separate header from surface.glsl on purpose. Declaring a sampler a shader
-// never reads is the same trap as declaring an unused uniform block: the
-// compiled function has no such slot, while the Dart side still has metadata
-// saying it does. Unlit and the debug models include surface.glsl (or only
-// color.glsl) and get none of this; the lit models include both, and
-// LightingModel.usesMaterialTextures says which is which.
-//
-// Every map has a *neutral* fallback texture bound when the material has none,
-// so there are no "has this map" flags to keep in sync — a white ORM texture
-// multiplies the factors by one, and a flat normal map perturbs nothing. Flags
-// would have to be right in two places; a neutral texel is right by
-// construction.
+// A separate header for the same reason material_maps.glsl is one: the sampler
+// must only be declared by shaders that actually read it, or the compiler drops
+// the slot while the engine still tries to bind it.
 
-#ifndef MATERIAL_MAPS_GLSL_
-#define MATERIAL_MAPS_GLSL_
+#ifndef SHADOW_GLSL_
+#define SHADOW_GLSL_
+
+// --- lib/evsm.glsl ---
+// Exponential variance shadow maps — `S2`.
+//
+// Shared by the pass that turns the directional depth atlas into moments
+// (`evsm_filter.frag`) and by `ShadowFactor`, which reads them back: the two
+// halves must warp depth with the same two exponents, or every comparison is
+// between numbers on different scales.
+//
+// A header of its own rather than a section of `shadow.glsl`, because that
+// one declares the lit stages' shadow sampler and the filter pass has no
+// business declaring it.
+
+#ifndef EVSM_GLSL_
+#define EVSM_GLSL_
+
+precision highp float;
+
+// The two exponents depth is warped by. **Forty and five, and the ceiling is
+// the format.** The moments are stored squared, so the positive side reaches
+// e^80 at the far plane, about 5.5e34 — inside a 32-bit float with three
+// orders of magnitude to spare, and far outside a half float, which is why
+// the moments live in an rgba32f atlas and the depth atlas does not. The
+// negative side only has to catch what the positive side lets through at a
+// receiver just behind a caster, and five is the usual answer.
+const float kEvsmPositive = 40.0;
+const float kEvsmNegative = 5.0;
+
+/// [depth], in [0, 1], warped onto both exponentials: x positive, y negative.
+///
+/// Depth is first spread to [-1, 1] so the two sides share the range evenly
+/// rather than the negative one flattening to nothing at the far end.
+vec2 EvsmWarp(float depth) {
+  float d = 2.0 * clamp(depth, 0.0, 1.0) - 1.0;
+  return vec2(exp(kEvsmPositive * d), -exp(-kEvsmNegative * d));
+}
+
+/// What one texel of the depth atlas stores in the moments atlas: each warp
+/// and its square, which a blur then averages into a mean and a variance.
+vec4 EvsmMoments(float depth) {
+  vec2 warped = EvsmWarp(depth);
+  return vec4(warped.x, warped.x * warped.x, warped.y, warped.y * warped.y);
+}
+
+/// Chebyshev's upper bound on the share of [moments]'s distribution at or
+/// beyond [t], with the light-bleeding cut [bleed] taken off the bottom.
+///
+/// A select at the end rather than an early return of one, because a phi of
+/// constants is what SPIRV-Cross refuses when it writes the WGSL.
+float EvsmChebyshev(vec2 moments, float t, float minVariance, float bleed) {
+  float variance = max(moments.y - moments.x * moments.x, minVariance);
+  float d = t - moments.x;
+  float pMax = variance / (variance + d * d);
+  // Light bleeding: where two casters overlap, the bound admits light the
+  // nearer one should block. Everything under [bleed] is called shadow and
+  // the rest stretched back over [0, 1].
+  float reduced = clamp((pMax - bleed) / max(1.0 - bleed, 1e-4), 0.0, 1.0);
+  return t <= moments.x ? 1.0 : reduced;
+}
+
+/// How much light reaches a receiver at [depth] past filtered [moments].
+///
+/// The smaller of the two bounds: each exponential lets through a different
+/// kind of error, and neither lets through what the other stops.
+float EvsmVisibility(vec4 moments, float depth, float bleed) {
+  vec2 warped = EvsmWarp(depth);
+  // A floor on the variance proportional to the warped depth's own slope,
+  // so a flat receiver compared against its own texel does not divide
+  // nought by nought — the variance of one depth is zero.
+  vec2 scale = 0.0001 * vec2(kEvsmPositive, kEvsmNegative) * warped;
+  float positive = EvsmChebyshev(moments.xy, warped.x, scale.x * scale.x, bleed);
+  float negative = EvsmChebyshev(moments.zw, warped.y, scale.y * scale.y, bleed);
+  return min(positive, negative);
+}
+
+#endif  // EVSM_GLSL_
+
+// --- lib/shadow_storage.glsl ---
+// How the sun's shadow map keeps its depth — `A2.8`.
+//
+// One header for every stage that reads the map, because the reading is one
+// decision and four stages make it: the lit models (`lib/shadow.glsl`), the
+// light shafts, the volumetric fog and the moments filter. Each is handed the
+// storage mode in a lane of its own block and turns what it reads into the
+// depth along the light it has always compared with — nought at the light,
+// one at the far end of the cascade.
+//
+// **Why the map would keep it any other way.** It is a colour target, since
+// flutter_gpu cannot sample a depth one, and on most devices a half-float one.
+// A half float keeps eleven significant bits, so its steps are finest near
+// nought and 1/2048 apart between a half and one — and the far half of a
+// cascade, where the ground the shadows fall on usually lies, is exactly
+// where they were coarsest. Every surface comparing against its own stored
+// depth needed a bias of that step, which in a near cascade a few hundred
+// metres deep along the light is 0.18 m: a box a hand tall cast nothing.
+// Stored the other way round — one at the light, nought at the far end — the
+// ground sits where the steps are finest, and the bias a fragment needs is
+// the step at its own depth rather than the coarsest one the map has.
+//
+// The modes, in the lane each block names:
+//
+//   0  as drawn: nought at the light. Every release before 1.0, and
+//      `RenderSettings.reversedDepth` false.
+//   1  turned round, in half floats: the bias's floor is [ShadowStoredStep]
+//      at the fragment's own depth.
+//   2  turned round, in 32-bit floats: finer than any bias, so no floor.
+//
+// The pass draws the map through a reversed matrix into a depth buffer
+// cleared to nought, so `gl_FragCoord.z` is already what is stored and the
+// stages that write it — `shadow_depth.frag` and its masked twin — need not
+// know. "Nothing drawn here" is then nought, which [ShadowStored] turns back
+// into the one every reader already treats as "nothing between here and the
+// light".
+
+#ifndef SHADOW_STORAGE_GLSL_
+#define SHADOW_STORAGE_GLSL_
+
+/// The depth along the light [stored] stands for, in the map's [mode].
+float ShadowStored(float stored, float mode) {
+  return mode > 0.5 ? 1.0 - stored : stored;
+}
+
+/// The step between two neighbouring half floats near what a depth of
+/// [depth] is stored as in mode 1: the least a bias can be for a surface to
+/// clear its own stored depth there.
+///
+/// The full step rather than half of it, as the renderer's floor for mode 0
+/// always was. Below a half float's smallest normal the steps stop shrinking,
+/// which is where the clamp holds the exponent.
+float ShadowStoredStep(float depth) {
+  float stored = max(1.0 - depth, 6.103515625e-05);
+  return exp2(floor(log2(stored)) - 10.0);
+}
+
+#endif  // SHADOW_STORAGE_GLSL_
 
 // --- lib/surface.glsl ---
 // Shared material and lighting interface for the lighting models.
@@ -15245,505 +15374,6 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #endif  // F3D_DEBUG_VIEWS
 
 #endif  // SURFACE_GLSL_
-
-// --- lib/irradiance.glsl ---
-// The irradiance field, read per pixel — `L3`.
-//
-// **Per pixel where it was per object.** The field used to be sampled once
-// per draw at the node's centre, twice (up and down), and handed to the shader
-// as the hemisphere ambient. A floor that runs from a red wall to a blue one
-// then took one colour, whichever its middle saw. Read here, at each point,
-// the red bleeds onto the floor near the red wall and fades across it.
-//
-// The field arrives as one float texture: every probe's irradiance tile (rgb,
-// with the probe's "active" flag in alpha) in a grid of `columns` × `rows`
-// tiles at the top, and every probe's depth-moment tile (mean and mean
-// square) in the same grid below. Each tile carries a one-texel gutter, so a
-// bilinear read inside it never needs to know where the tile ends. The read
-// is done here, four nearest taps at a time, rather than by a filtered
-// sampler: a filtered float texture is a capability three backends answer
-// differently, and four taps are the same on all of them.
-//
-// Weights per probe, as `IrradianceField.sample` on the host: trilinear by
-// the point's place in its cell, the square of a half-cosine towards the
-// probe, and Chebyshev's bound from the depth moments, the last two floored
-// and crushed so no active probe's weight reaches nought. The point is moved
-// off its surface along the normal and towards the eye first, so a surface
-// does not read the probe's own view of it as a wall.
-//
-// Included by the lit models only, through `material_maps.glsl`.
-
-#ifndef IRRADIANCE_GLSL_
-#define IRRADIANCE_GLSL_
-
-uniform sampler2D irradiance_texture;
-
-layout(std140) uniform IrradianceInfo {
-  /// xyz: where probe (0, 0, 0) stands. w: one when the field is read,
-  /// nought when the hemisphere ambient stands.
-  vec4 origin;
-
-  /// xyz: the spacing between probes per axis. w: how far the point is
-  /// moved along the normal, in metres.
-  vec4 spacing;
-
-  /// xyz: probes per axis. w: how far the point is moved towards the eye.
-  vec4 counts;
-
-  /// x: an irradiance tile's interior, y: a moment tile's, in texels.
-  /// z: tiles per row of the atlas. w: the row the moment tiles start at.
-  vec4 tiles;
-
-  /// xy: one over the atlas's size. zw unused.
-  vec4 atlas;
-}
-irradiance_info;
-
-bool IrradianceEnabled() { return irradiance_info.origin.w > 0.5; }
-
-/// `encodeOctahedral` in `irradiance_field.dart`.
-vec2 ProbeOctahedral(vec3 direction) {
-  float sum = abs(direction.x) + abs(direction.y) + abs(direction.z);
-  if (sum <= 0.0) return vec2(0.5);
-  vec3 n = direction / sum;
-  vec2 xy = n.xy;
-  if (n.z < 0.0) {
-    xy = vec2((1.0 - abs(n.y)) * (n.x >= 0.0 ? 1.0 : -1.0),
-              (1.0 - abs(n.x)) * (n.y >= 0.0 ? 1.0 : -1.0));
-  }
-  return xy * 0.5 + 0.5;
-}
-
-vec4 AtlasTexel(vec2 texel) {
-  return textureLod(irradiance_texture, (texel + 0.5) * irradiance_info.atlas.xy,
-                    0.0);
-}
-
-/// A bilinear read of the tile whose top-left stored texel is [corner],
-/// [interior] wide, at the octahedral [uv].
-vec4 TileBilinear(vec2 corner, float interior, vec2 uv) {
-  vec2 at = 1.0 + uv * interior - 0.5;
-  vec2 low = floor(at);
-  vec2 f = at - low;
-  vec4 a = AtlasTexel(corner + low);
-  vec4 b = AtlasTexel(corner + low + vec2(1.0, 0.0));
-  vec4 c = AtlasTexel(corner + low + vec2(0.0, 1.0));
-  vec4 d = AtlasTexel(corner + low + vec2(1.0, 1.0));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-
-/// The irradiance arriving at [world] on a surface facing [normal], seen
-/// from the direction [view] (a unit vector towards the eye).
-vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
-  vec3 origin = irradiance_info.origin.xyz;
-  vec3 spacing = irradiance_info.spacing.xyz;
-  vec3 counts = irradiance_info.counts.xyz;
-  float irradianceTile = irradiance_info.tiles.x;
-  float depthTile = irradiance_info.tiles.y;
-  float columns = irradiance_info.tiles.z;
-  float momentsTop = irradiance_info.tiles.w;
-  vec3 unit = normalize(normal);
-
-  vec3 biased = world + unit * irradiance_info.spacing.w +
-                view * irradiance_info.counts.w;
-  vec3 grid = (biased - origin) / spacing;
-  vec3 base = clamp(floor(grid), vec3(0.0), counts - 2.0);
-  vec3 f = clamp(grid - base, vec3(0.0), vec3(1.0));
-
-  vec3 total = vec3(0.0);
-  float weights = 0.0;
-  for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
-    vec3 cell = base + offset;
-    float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
-    vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
-
-    vec2 irradianceCorner = tile * (irradianceTile + 2.0);
-    vec2 momentCorner = vec2(tile.x * (depthTile + 2.0),
-                             momentsTop + tile.y * (depthTile + 2.0));
-
-    // The probe's own flag, on the tile's first interior texel.
-    if (AtlasTexel(irradianceCorner + 1.0).a < 0.5) continue;
-
-    vec3 trilinear = mix(vec3(1.0) - f, f, offset);
-    float weight = max(trilinear.x * trilinear.y * trilinear.z, 0.001);
-
-    vec3 probePosition = origin + spacing * cell;
-    vec3 toProbe = probePosition - biased;
-    float distance = length(toProbe);
-    if (distance > 1e-6) {
-      vec3 direction = toProbe / distance;
-      // Facing and visibility are floored, then crushed, rather than let
-      // fall to nought (Majercik et al. 2019): a probe behind the surface or
-      // past a wall counts for almost nothing but never for nothing, so a
-      // point every probe of its cell is cut off from still reads a blend of
-      // them rather than black.
-      float facing = dot(unit, normalize(probePosition - world)) * 0.5 + 0.5;
-      float probeWeight = facing * facing + 0.2;
-
-      vec2 moments = TileBilinear(momentCorner, depthTile,
-                                  ProbeOctahedral(-direction)).xy;
-      float chebyshev = 1.0;
-      if (distance > moments.x) {
-        float variance = max(moments.y - moments.x * moments.x, 1e-6);
-        float difference = distance - moments.x;
-        chebyshev = variance / (variance + difference * difference);
-        chebyshev = chebyshev * chebyshev * chebyshev;
-      }
-      probeWeight = max(probeWeight * max(chebyshev, 0.05), 1e-6);
-      if (probeWeight < 0.2) probeWeight *= probeWeight * probeWeight * 25.0;
-      weight *= probeWeight;
-    }
-
-    total += TileBilinear(irradianceCorner, irradianceTile,
-                          ProbeOctahedral(unit)).rgb *
-             weight;
-    weights += weight;
-  }
-  return weights > 0.0 ? total / weights : vec3(0.0);
-}
-
-#endif  // IRRADIANCE_GLSL_
-
-
-/// Tangent-space normal map. Neutral is (0.5, 0.5, 1.0).
-uniform sampler2D normal_texture;
-
-/// glTF's ORM packing: g is roughness, b is metallic. Neutral is white.
-///
-/// Left out under `F3D_NO_METALLIC_ROUGHNESS_MAP`, for a model that never
-/// reads it: declared and unread, the compiler drops it from the Metal
-/// function while the reflection still lists it, and binding that slot is a
-/// crash in the driver.
-#ifndef F3D_NO_METALLIC_ROUGHNESS_MAP
-uniform sampler2D metallic_roughness_texture;
-#endif
-
-/// Ambient occlusion in r. Neutral is white.
-uniform sampler2D occlusion_texture;
-
-/// Emitted colour, multiplied by the emissive factor. Neutral is white, and the
-/// factor defaults to black, so a material with neither emits nothing.
-uniform sampler2D emissive_texture;
-
-/// The level's baked lightmap, RGBM: colour over a shared multiplier, decoded
-/// as `rgb × a × 8`. Sampled at the second coordinate, which every vertex
-/// stage but the lightmapped one leaves at the atlas corner; neutral is
-/// black, so a material without a map adds nothing.
-uniform sampler2D lightmap_texture;
-
-/// The irradiance the lightmap holds at this fragment, in the units a light's
-/// `colour × intensity × attenuation × cos` arrives in.
-vec3 SampleLightmap() {
-  vec4 texel = texture(lightmap_texture, v_lightmap_uv);
-  return texel.rgb * texel.a * 8.0;
-}
-
-/// One function per map, rather than one that applies all four.
-///
-/// Not a style choice. The compiler drops a sampler whose result never reaches
-/// the output, so a model that samples the ORM map and then ignores metallic and
-/// roughness — Lambert does exactly that — ends up with no
-/// `metallic_roughness_texture` in its compiled signature at all, while the Dart
-/// side still thinks there is one to bind. That is the phantom-binding trap
-/// again, and binding a slot Metal does not have is a native crash.
-///
-/// Splitting them means a model calls only what it genuinely uses, so the
-/// compiled signature matches the source, and `LightingModel` can declare the
-/// same set truthfully. `tool/build_shaders.sh` prints the compiled slots so
-/// the two cannot drift apart unnoticed.
-
-/// The three maps whose numbers are factors — metallic, roughness, occlusion
-/// and an emissive texel before its strength — are read at mediump in a
-/// material stage. The coordinate each is read at is the highp varying, and
-/// the emissive light itself is made of highp uniforms, so nothing that can
-/// run past a half float's range is mediump here.
-// `A1.1`: a mediump stretch in a material stage — `shaders/PRECISION.md`.
-#ifdef F3D_MEDIUMP
-precision mediump float;
-#endif
-
-/// glTF's ORM packing: roughness in g, metallic in b, both multiplying the
-/// material factors.
-#ifndef F3D_NO_METALLIC_ROUGHNESS_MAP
-void ApplyMetallicRoughnessMap(inout Surface s) {
-  vec3 orm = texture(metallic_roughness_texture, MapUv(kMapMetallicRoughness), MaterialLodBias()).rgb;
-  s.metallic = clamp(s.metallic * orm.b, 0.0, 1.0);
-  s.roughness = clamp(s.roughness * orm.g, 0.02, 1.0);
-}
-#endif
-
-/// Which light the occlusion darkens — `RenderMaterial.occlusionAffects`:
-/// 0 both, 1 direct only, 2 indirect only. `material2.z` is the strength in
-/// [0, 1] plus twice this, packed by the renderer beside the strength because
-/// the block has no member to spare.
-float OcclusionTarget() {
-  return floor(frag_info.material2.z * 0.5);
-}
-
-void ApplyOcclusionMap(inout Surface s) {
-  float occlusion = texture(occlusion_texture, MapUv(kMapOcclusion), MaterialLodBias()).r;
-  // glTF's occlusionStrength lerps between "ignore the map" and "apply it in
-  // full", which is why it is a mix and not a multiply.
-  float strength = frag_info.material2.z - 2.0 * OcclusionTarget();
-  s.occlusion = mix(1.0, occlusion, clamp(strength, 0.0, 1.0));
-}
-
-/// The occlusion the lights are darkened by: `s.occlusion`, or none when the
-/// material keeps its occlusion for indirect light.
-float DirectOcclusion(Surface s) {
-  return OcclusionTarget() > 1.5 ? 1.0 : s.occlusion;
-}
-
-/// The occlusion the ambient, the environment and the lightmap are darkened
-/// by: `s.occlusion`, or none when the material keeps its occlusion for
-/// direct light.
-float IndirectOcclusion(Surface s) {
-  float target = OcclusionTarget();
-  return target > 0.5 && target < 1.5 ? 1.0 : s.occlusion;
-}
-
-void ApplyEmissiveMap(inout Surface s) {
-  vec3 emissive = ColorMapToLinear(
-      texture(emissive_texture, MapUv(kMapEmissive), MaterialLodBias()).rgb,
-      kColorMapEmissive);
-  s.emissive = emissive * frag_info.emissive.rgb * frag_info.material2.w;
-}
-// The end of the stretch: highp again.
-precision highp float;
-
-/// Perturbs the surface normal by the tangent-space normal map.
-void ApplyNormalMap(inout Surface s) {
-  // **Sampled before the frame is tested, and that order is load-bearing.**
-  // The test below is a branch on interpolated data, so the four invocations of
-  // a quad can take different sides of it; a WGSL backend then refuses a
-  // `texture` call underneath, because the mip level it derives is only defined
-  // where the whole quad agrees. Unlike the shadow atlases, this map really is
-  // mipped — a normal map read at full resolution on a surface turned away from
-  // the camera is the aliasing that made this the widest disagreement between
-  // backends — so pinning a level here would be a picture change, and hoisting
-  // the sample is the cure that is not. A degenerate tangent is rare enough
-  // that paying for its unused texel is nothing, and the texel it reads is the
-  // same one the branch would have read.
-  vec4 sampledTexel = texture(normal_texture, MapUv(kMapNormal), MaterialLodBias());
-
-  // The tangent is re-orthogonalized against the normal because interpolating
-  // both across a triangle does not preserve the right angle between them.
-  vec3 t = v_tangent.xyz;
-  t = t - s.n * dot(s.n, t);
-  if (dot(t, t) < 1e-12) return;  // no usable frame; keep the vertex normal
-  t = normalize(t);
-
-  // The bitangent sign is what encodes a mirrored UV island. Dropping it makes
-  // every mirrored half of a symmetric model light from the wrong side, which
-  // is exactly what NormalTangentTest is built to show.
-  vec3 b = cross(s.n, t) * v_tangent.w;
-#ifdef F3D_TEXTURE_TRANSFORM
-  // `C8`: a map turned or mirrored by its transform is read along axes the
-  // vertex tangent no longer names, so the frame turns with it — the rule
-  // `withTextureTransform` applies to a baked mesh, here at the sampler. The
-  // new tangent is where the map's own `u` increases: the first column of the
-  // matrix's inverse, times its determinant, whose sign a mirror flips and the
-  // bitangent's sign with it. Measured on the front face's frame, which is
-  // the frame the transform was authored on. A plain scale leaves the frame
-  // as it was, bit for bit, which is why the test is on the matrix. That
-  // column is `m11 dP/du - m10 dP/dv`, and dP/dv is **minus** the bitangent:
-  // `v` runs down the texture, a normal map's green up it.
-  vec4 m = MapMatrix(kMapNormal);
-  float det = m.x * m.w - m.y * m.z;
-  float flip = det < 0.0 ? -1.0 : 1.0;
-  vec3 front = gl_FrontFacing ? b : -b;
-  vec3 turned = (t * m.w + front * m.z) * flip;
-  bool turns = (m.y != 0.0 || m.z != 0.0 || m.x < 0.0 || m.w < 0.0) &&
-               dot(turned, turned) > 1e-12;
-  t = turns ? normalize(turned) : t;
-  b = turns ? cross(s.n, t) * v_tangent.w * flip : b;
-#endif
-  // On a back face `ReadSurface` has already turned the normal round, and
-  // the bitangent above turned with it. The tangent has to follow, or the
-  // frame is half-mirrored and relief along u lights from the wrong side —
-  // glTF turns the whole frame, not the normal alone.
-  if (!gl_FrontFacing) t = -t;
-
-  vec3 sampled = sampledTexel.xyz * 2.0 - 1.0;
-  // A two-channel map (BC5, RG8) stores only x and y and samples as
-  // (x, y, 0, 1); read as it stands, blue 0 is z = -1 and the normal points
-  // into the surface. z is rebuilt from the unit length instead, before the
-  // scale, which glTF applies to the stored normal. `emissive.w`'s lowest
-  // flag is it; the colour slots' are above it.
-  if (mod(frag_info.emissive.w, 2.0) > 0.5) {
-    sampled.z = sqrt(max(1.0 - dot(sampled.xy, sampled.xy), 0.0));
-  }
-  // normalScale attenuates the tangent-space xy, per the glTF spec.
-  sampled.xy *= frag_info.material2.y;
-
-  s.n = normalize(t * sampled.x + b * sampled.y + s.n * sampled.z);
-  s.n_dot_v = max(dot(s.n, s.v), 1e-4);
-}
-
-/// The three maps every lit model uses. Metal-rough is separate because only
-/// the models that actually respond to metallic or roughness may sample it.
-void ApplyCommonMaps(inout Surface s) {
-  // `L3`: the field in place of the hemisphere, read before the normal map
-  // for the reason the hemisphere is — which half of the room a face sees is
-  // not a question about millimetres of relief. At the same strength the
-  // hemisphere was.
-  if (IrradianceEnabled()) {
-    s.ambient = SampleIrradiance(v_world_position, s.n, s.v) *
-                frag_info.material.z;
-  }
-  ApplyNormalMap(s);
-  ApplyOcclusionMap(s);
-  ApplyEmissiveMap(s);
-}
-
-#endif  // MATERIAL_MAPS_GLSL_
-
-// --- lib/shadow.glsl ---
-// Sampling the directional light's shadow map.
-//
-// A separate header for the same reason material_maps.glsl is one: the sampler
-// must only be declared by shaders that actually read it, or the compiler drops
-// the slot while the engine still tries to bind it.
-
-#ifndef SHADOW_GLSL_
-#define SHADOW_GLSL_
-
-// --- lib/evsm.glsl ---
-// Exponential variance shadow maps — `S2`.
-//
-// Shared by the pass that turns the directional depth atlas into moments
-// (`evsm_filter.frag`) and by `ShadowFactor`, which reads them back: the two
-// halves must warp depth with the same two exponents, or every comparison is
-// between numbers on different scales.
-//
-// A header of its own rather than a section of `shadow.glsl`, because that
-// one declares the lit stages' shadow sampler and the filter pass has no
-// business declaring it.
-
-#ifndef EVSM_GLSL_
-#define EVSM_GLSL_
-
-precision highp float;
-
-// The two exponents depth is warped by. **Forty and five, and the ceiling is
-// the format.** The moments are stored squared, so the positive side reaches
-// e^80 at the far plane, about 5.5e34 — inside a 32-bit float with three
-// orders of magnitude to spare, and far outside a half float, which is why
-// the moments live in an rgba32f atlas and the depth atlas does not. The
-// negative side only has to catch what the positive side lets through at a
-// receiver just behind a caster, and five is the usual answer.
-const float kEvsmPositive = 40.0;
-const float kEvsmNegative = 5.0;
-
-/// [depth], in [0, 1], warped onto both exponentials: x positive, y negative.
-///
-/// Depth is first spread to [-1, 1] so the two sides share the range evenly
-/// rather than the negative one flattening to nothing at the far end.
-vec2 EvsmWarp(float depth) {
-  float d = 2.0 * clamp(depth, 0.0, 1.0) - 1.0;
-  return vec2(exp(kEvsmPositive * d), -exp(-kEvsmNegative * d));
-}
-
-/// What one texel of the depth atlas stores in the moments atlas: each warp
-/// and its square, which a blur then averages into a mean and a variance.
-vec4 EvsmMoments(float depth) {
-  vec2 warped = EvsmWarp(depth);
-  return vec4(warped.x, warped.x * warped.x, warped.y, warped.y * warped.y);
-}
-
-/// Chebyshev's upper bound on the share of [moments]'s distribution at or
-/// beyond [t], with the light-bleeding cut [bleed] taken off the bottom.
-///
-/// A select at the end rather than an early return of one, because a phi of
-/// constants is what SPIRV-Cross refuses when it writes the WGSL.
-float EvsmChebyshev(vec2 moments, float t, float minVariance, float bleed) {
-  float variance = max(moments.y - moments.x * moments.x, minVariance);
-  float d = t - moments.x;
-  float pMax = variance / (variance + d * d);
-  // Light bleeding: where two casters overlap, the bound admits light the
-  // nearer one should block. Everything under [bleed] is called shadow and
-  // the rest stretched back over [0, 1].
-  float reduced = clamp((pMax - bleed) / max(1.0 - bleed, 1e-4), 0.0, 1.0);
-  return t <= moments.x ? 1.0 : reduced;
-}
-
-/// How much light reaches a receiver at [depth] past filtered [moments].
-///
-/// The smaller of the two bounds: each exponential lets through a different
-/// kind of error, and neither lets through what the other stops.
-float EvsmVisibility(vec4 moments, float depth, float bleed) {
-  vec2 warped = EvsmWarp(depth);
-  // A floor on the variance proportional to the warped depth's own slope,
-  // so a flat receiver compared against its own texel does not divide
-  // nought by nought — the variance of one depth is zero.
-  vec2 scale = 0.0001 * vec2(kEvsmPositive, kEvsmNegative) * warped;
-  float positive = EvsmChebyshev(moments.xy, warped.x, scale.x * scale.x, bleed);
-  float negative = EvsmChebyshev(moments.zw, warped.y, scale.y * scale.y, bleed);
-  return min(positive, negative);
-}
-
-#endif  // EVSM_GLSL_
-
-// --- lib/shadow_storage.glsl ---
-// How the sun's shadow map keeps its depth — `A2.8`.
-//
-// One header for every stage that reads the map, because the reading is one
-// decision and four stages make it: the lit models (`lib/shadow.glsl`), the
-// light shafts, the volumetric fog and the moments filter. Each is handed the
-// storage mode in a lane of its own block and turns what it reads into the
-// depth along the light it has always compared with — nought at the light,
-// one at the far end of the cascade.
-//
-// **Why the map would keep it any other way.** It is a colour target, since
-// flutter_gpu cannot sample a depth one, and on most devices a half-float one.
-// A half float keeps eleven significant bits, so its steps are finest near
-// nought and 1/2048 apart between a half and one — and the far half of a
-// cascade, where the ground the shadows fall on usually lies, is exactly
-// where they were coarsest. Every surface comparing against its own stored
-// depth needed a bias of that step, which in a near cascade a few hundred
-// metres deep along the light is 0.18 m: a box a hand tall cast nothing.
-// Stored the other way round — one at the light, nought at the far end — the
-// ground sits where the steps are finest, and the bias a fragment needs is
-// the step at its own depth rather than the coarsest one the map has.
-//
-// The modes, in the lane each block names:
-//
-//   0  as drawn: nought at the light. Every release before 1.0, and
-//      `RenderSettings.reversedDepth` false.
-//   1  turned round, in half floats: the bias's floor is [ShadowStoredStep]
-//      at the fragment's own depth.
-//   2  turned round, in 32-bit floats: finer than any bias, so no floor.
-//
-// The pass draws the map through a reversed matrix into a depth buffer
-// cleared to nought, so `gl_FragCoord.z` is already what is stored and the
-// stages that write it — `shadow_depth.frag` and its masked twin — need not
-// know. "Nothing drawn here" is then nought, which [ShadowStored] turns back
-// into the one every reader already treats as "nothing between here and the
-// light".
-
-#ifndef SHADOW_STORAGE_GLSL_
-#define SHADOW_STORAGE_GLSL_
-
-/// The depth along the light [stored] stands for, in the map's [mode].
-float ShadowStored(float stored, float mode) {
-  return mode > 0.5 ? 1.0 - stored : stored;
-}
-
-/// The step between two neighbouring half floats near what a depth of
-/// [depth] is stored as in mode 1: the least a bias can be for a surface to
-/// clear its own stored depth there.
-///
-/// The full step rather than half of it, as the renderer's floor for mode 0
-/// always was. Below a half float's smallest normal the steps stop shrinking,
-/// which is where the clamp holds the exponent.
-float ShadowStoredStep(float depth) {
-  float stored = max(1.0 - depth, 6.103515625e-05);
-  return exp2(floor(log2(stored)) - 10.0);
-}
-
-#endif  // SHADOW_STORAGE_GLSL_
 
 
 /// Linear depth from the light's point of view, in the red channel — or,
@@ -116768,7 +116398,13 @@ precision highp samplerCube;
 //
 // The metal-rough model's split-sum table is read here too (`F3D_LTC`), so
 // these models reflect the environment with the same numbers `pbr.glsl` does.
+// A model that reflects no environment and integrates no panel (grass)
+// defines `F3D_NO_LTC` first: declared and unread, the table is dropped from
+// the Metal function while the reflection still lists it, and a browser's
+// program still declares it with nothing bound.
+#ifndef F3D_NO_LTC
 #define F3D_LTC
+#endif
 #ifndef LIT_MODELS_GLSL_
 #define LIT_MODELS_GLSL_
 
@@ -120137,6 +119773,7 @@ float LmNeubelt(float n_dot_v, float n_dot_l) {
   return 1.0 / max(4.0 * (n_dot_l + n_dot_v - n_dot_l * n_dot_v), 1e-4);
 }
 
+#ifdef F3D_LTC
 /// The split-sum scale and bias for GGX at [roughness] and [n_dot_v], read
 /// from the LTC table's second half — `pbr.glsl`'s `EnvBrdf`.
 vec2 LmEnvBrdf(float roughness, float n_dot_v) {
@@ -120157,6 +119794,8 @@ float LmSheenAlbedo(float roughness, float n_dot_v) {
                     0.0)
       .z;
 }
+
+#endif  // F3D_LTC
 
 /// The environment's level count; nought when the scene has none.
 float LmLevels() { return frag_info.frame_params.w; }
@@ -120184,12 +119823,14 @@ vec3 LmPrefiltered(vec3 direction, float roughness) {
                       : vec3(0.0);
 }
 
+#ifdef F3D_LTC
 /// A dielectric's or a metal's reflection of the environment by the split
 /// sum: [f0] at normal incidence, through [roughness].
 vec3 LmSpecularAmbient(Surface s, vec3 f0, float roughness) {
   vec2 ab = LmEnvBrdf(roughness, s.n_dot_v);
   return LmPrefiltered(reflect(-s.v, s.n), roughness) * (f0 * ab.x + ab.y);
 }
+#endif  // F3D_LTC
 
 /// The unit direction along the surface a strand or a blade runs in: the
 /// interpolated tangent, or the bitangent when [along_bitangent], made
@@ -120349,7 +119990,13 @@ precision highp samplerCube;
 //
 // The metal-rough model's split-sum table is read here too (`F3D_LTC`), so
 // these models reflect the environment with the same numbers `pbr.glsl` does.
+// A model that reflects no environment and integrates no panel (grass)
+// defines `F3D_NO_LTC` first: declared and unread, the table is dropped from
+// the Metal function while the reflection still lists it, and a browser's
+// program still declares it with nothing bound.
+#ifndef F3D_NO_LTC
 #define F3D_LTC
+#endif
 #ifndef LIT_MODELS_GLSL_
 #define LIT_MODELS_GLSL_
 
@@ -123718,6 +123365,7 @@ float LmNeubelt(float n_dot_v, float n_dot_l) {
   return 1.0 / max(4.0 * (n_dot_l + n_dot_v - n_dot_l * n_dot_v), 1e-4);
 }
 
+#ifdef F3D_LTC
 /// The split-sum scale and bias for GGX at [roughness] and [n_dot_v], read
 /// from the LTC table's second half — `pbr.glsl`'s `EnvBrdf`.
 vec2 LmEnvBrdf(float roughness, float n_dot_v) {
@@ -123738,6 +123386,8 @@ float LmSheenAlbedo(float roughness, float n_dot_v) {
                     0.0)
       .z;
 }
+
+#endif  // F3D_LTC
 
 /// The environment's level count; nought when the scene has none.
 float LmLevels() { return frag_info.frame_params.w; }
@@ -123765,12 +123415,14 @@ vec3 LmPrefiltered(vec3 direction, float roughness) {
                       : vec3(0.0);
 }
 
+#ifdef F3D_LTC
 /// A dielectric's or a metal's reflection of the environment by the split
 /// sum: [f0] at normal incidence, through [roughness].
 vec3 LmSpecularAmbient(Surface s, vec3 f0, float roughness) {
   vec2 ab = LmEnvBrdf(roughness, s.n_dot_v);
   return LmPrefiltered(reflect(-s.v, s.n), roughness) * (f0 * ab.x + ab.y);
 }
+#endif  // F3D_LTC
 
 /// The unit direction along the surface a strand or a blade runs in: the
 /// interpolated tangent, or the bitangent when [along_bitangent], made
@@ -123922,7 +123574,13 @@ precision highp samplerCube;
 //
 // The metal-rough model's split-sum table is read here too (`F3D_LTC`), so
 // these models reflect the environment with the same numbers `pbr.glsl` does.
+// A model that reflects no environment and integrates no panel (grass)
+// defines `F3D_NO_LTC` first: declared and unread, the table is dropped from
+// the Metal function while the reflection still lists it, and a browser's
+// program still declares it with nothing bound.
+#ifndef F3D_NO_LTC
 #define F3D_LTC
+#endif
 #ifndef LIT_MODELS_GLSL_
 #define LIT_MODELS_GLSL_
 
@@ -127291,6 +126949,7 @@ float LmNeubelt(float n_dot_v, float n_dot_l) {
   return 1.0 / max(4.0 * (n_dot_l + n_dot_v - n_dot_l * n_dot_v), 1e-4);
 }
 
+#ifdef F3D_LTC
 /// The split-sum scale and bias for GGX at [roughness] and [n_dot_v], read
 /// from the LTC table's second half — `pbr.glsl`'s `EnvBrdf`.
 vec2 LmEnvBrdf(float roughness, float n_dot_v) {
@@ -127311,6 +126970,8 @@ float LmSheenAlbedo(float roughness, float n_dot_v) {
                     0.0)
       .z;
 }
+
+#endif  // F3D_LTC
 
 /// The environment's level count; nought when the scene has none.
 float LmLevels() { return frag_info.frame_params.w; }
@@ -127338,12 +126999,14 @@ vec3 LmPrefiltered(vec3 direction, float roughness) {
                       : vec3(0.0);
 }
 
+#ifdef F3D_LTC
 /// A dielectric's or a metal's reflection of the environment by the split
 /// sum: [f0] at normal incidence, through [roughness].
 vec3 LmSpecularAmbient(Surface s, vec3 f0, float roughness) {
   vec2 ab = LmEnvBrdf(roughness, s.n_dot_v);
   return LmPrefiltered(reflect(-s.v, s.n), roughness) * (f0 * ab.x + ab.y);
 }
+#endif  // F3D_LTC
 
 /// The unit direction along the surface a strand or a blade runs in: the
 /// interpolated tangent, or the bitangent when [along_bitangent], made
@@ -127481,7 +127144,13 @@ precision highp samplerCube;
 //
 // The metal-rough model's split-sum table is read here too (`F3D_LTC`), so
 // these models reflect the environment with the same numbers `pbr.glsl` does.
+// A model that reflects no environment and integrates no panel (grass)
+// defines `F3D_NO_LTC` first: declared and unread, the table is dropped from
+// the Metal function while the reflection still lists it, and a browser's
+// program still declares it with nothing bound.
+#ifndef F3D_NO_LTC
 #define F3D_LTC
+#endif
 #ifndef LIT_MODELS_GLSL_
 #define LIT_MODELS_GLSL_
 
@@ -130850,6 +130519,7 @@ float LmNeubelt(float n_dot_v, float n_dot_l) {
   return 1.0 / max(4.0 * (n_dot_l + n_dot_v - n_dot_l * n_dot_v), 1e-4);
 }
 
+#ifdef F3D_LTC
 /// The split-sum scale and bias for GGX at [roughness] and [n_dot_v], read
 /// from the LTC table's second half — `pbr.glsl`'s `EnvBrdf`.
 vec2 LmEnvBrdf(float roughness, float n_dot_v) {
@@ -130870,6 +130540,8 @@ float LmSheenAlbedo(float roughness, float n_dot_v) {
                     0.0)
       .z;
 }
+
+#endif  // F3D_LTC
 
 /// The environment's level count; nought when the scene has none.
 float LmLevels() { return frag_info.frame_params.w; }
@@ -130897,12 +130569,14 @@ vec3 LmPrefiltered(vec3 direction, float roughness) {
                       : vec3(0.0);
 }
 
+#ifdef F3D_LTC
 /// A dielectric's or a metal's reflection of the environment by the split
 /// sum: [f0] at normal incidence, through [roughness].
 vec3 LmSpecularAmbient(Surface s, vec3 f0, float roughness) {
   vec2 ab = LmEnvBrdf(roughness, s.n_dot_v);
   return LmPrefiltered(reflect(-s.v, s.n), roughness) * (f0 * ab.x + ab.y);
 }
+#endif  // F3D_LTC
 
 /// The unit direction along the surface a strand or a blade runs in: the
 /// interpolated tangent, or the bitangent when [along_bitangent], made
@@ -131042,7 +130716,13 @@ precision highp samplerCube;
 //
 // The metal-rough model's split-sum table is read here too (`F3D_LTC`), so
 // these models reflect the environment with the same numbers `pbr.glsl` does.
+// A model that reflects no environment and integrates no panel (grass)
+// defines `F3D_NO_LTC` first: declared and unread, the table is dropped from
+// the Metal function while the reflection still lists it, and a browser's
+// program still declares it with nothing bound.
+#ifndef F3D_NO_LTC
 #define F3D_LTC
+#endif
 #ifndef LIT_MODELS_GLSL_
 #define LIT_MODELS_GLSL_
 
@@ -134411,6 +134091,7 @@ float LmNeubelt(float n_dot_v, float n_dot_l) {
   return 1.0 / max(4.0 * (n_dot_l + n_dot_v - n_dot_l * n_dot_v), 1e-4);
 }
 
+#ifdef F3D_LTC
 /// The split-sum scale and bias for GGX at [roughness] and [n_dot_v], read
 /// from the LTC table's second half — `pbr.glsl`'s `EnvBrdf`.
 vec2 LmEnvBrdf(float roughness, float n_dot_v) {
@@ -134431,6 +134112,8 @@ float LmSheenAlbedo(float roughness, float n_dot_v) {
                     0.0)
       .z;
 }
+
+#endif  // F3D_LTC
 
 /// The environment's level count; nought when the scene has none.
 float LmLevels() { return frag_info.frame_params.w; }
@@ -134458,12 +134141,14 @@ vec3 LmPrefiltered(vec3 direction, float roughness) {
                       : vec3(0.0);
 }
 
+#ifdef F3D_LTC
 /// A dielectric's or a metal's reflection of the environment by the split
 /// sum: [f0] at normal incidence, through [roughness].
 vec3 LmSpecularAmbient(Surface s, vec3 f0, float roughness) {
   vec2 ab = LmEnvBrdf(roughness, s.n_dot_v);
   return LmPrefiltered(reflect(-s.v, s.n), roughness) * (f0 * ab.x + ab.y);
 }
+#endif  // F3D_LTC
 
 /// The unit direction along the surface a strand or a blade runs in: the
 /// interpolated tangent, or the bitangent when [along_bitangent], made
@@ -134608,7 +134293,13 @@ precision highp samplerCube;
 //
 // The metal-rough model's split-sum table is read here too (`F3D_LTC`), so
 // these models reflect the environment with the same numbers `pbr.glsl` does.
+// A model that reflects no environment and integrates no panel (grass)
+// defines `F3D_NO_LTC` first: declared and unread, the table is dropped from
+// the Metal function while the reflection still lists it, and a browser's
+// program still declares it with nothing bound.
+#ifndef F3D_NO_LTC
 #define F3D_LTC
+#endif
 #ifndef LIT_MODELS_GLSL_
 #define LIT_MODELS_GLSL_
 
@@ -137977,6 +137668,7 @@ float LmNeubelt(float n_dot_v, float n_dot_l) {
   return 1.0 / max(4.0 * (n_dot_l + n_dot_v - n_dot_l * n_dot_v), 1e-4);
 }
 
+#ifdef F3D_LTC
 /// The split-sum scale and bias for GGX at [roughness] and [n_dot_v], read
 /// from the LTC table's second half — `pbr.glsl`'s `EnvBrdf`.
 vec2 LmEnvBrdf(float roughness, float n_dot_v) {
@@ -137997,6 +137689,8 @@ float LmSheenAlbedo(float roughness, float n_dot_v) {
                     0.0)
       .z;
 }
+
+#endif  // F3D_LTC
 
 /// The environment's level count; nought when the scene has none.
 float LmLevels() { return frag_info.frame_params.w; }
@@ -138024,12 +137718,14 @@ vec3 LmPrefiltered(vec3 direction, float roughness) {
                       : vec3(0.0);
 }
 
+#ifdef F3D_LTC
 /// A dielectric's or a metal's reflection of the environment by the split
 /// sum: [f0] at normal incidence, through [roughness].
 vec3 LmSpecularAmbient(Surface s, vec3 f0, float roughness) {
   vec2 ab = LmEnvBrdf(roughness, s.n_dot_v);
   return LmPrefiltered(reflect(-s.v, s.n), roughness) * (f0 * ab.x + ab.y);
 }
+#endif  // F3D_LTC
 
 /// The unit direction along the surface a strand or a blade runs in: the
 /// interpolated tangent, or the bitangent when [along_bitangent], made
@@ -138179,7 +137875,13 @@ precision highp samplerCube;
 //
 // The metal-rough model's split-sum table is read here too (`F3D_LTC`), so
 // these models reflect the environment with the same numbers `pbr.glsl` does.
+// A model that reflects no environment and integrates no panel (grass)
+// defines `F3D_NO_LTC` first: declared and unread, the table is dropped from
+// the Metal function while the reflection still lists it, and a browser's
+// program still declares it with nothing bound.
+#ifndef F3D_NO_LTC
 #define F3D_LTC
+#endif
 #ifndef LIT_MODELS_GLSL_
 #define LIT_MODELS_GLSL_
 
@@ -141548,6 +141250,7 @@ float LmNeubelt(float n_dot_v, float n_dot_l) {
   return 1.0 / max(4.0 * (n_dot_l + n_dot_v - n_dot_l * n_dot_v), 1e-4);
 }
 
+#ifdef F3D_LTC
 /// The split-sum scale and bias for GGX at [roughness] and [n_dot_v], read
 /// from the LTC table's second half — `pbr.glsl`'s `EnvBrdf`.
 vec2 LmEnvBrdf(float roughness, float n_dot_v) {
@@ -141568,6 +141271,8 @@ float LmSheenAlbedo(float roughness, float n_dot_v) {
                     0.0)
       .z;
 }
+
+#endif  // F3D_LTC
 
 /// The environment's level count; nought when the scene has none.
 float LmLevels() { return frag_info.frame_params.w; }
@@ -141595,12 +141300,14 @@ vec3 LmPrefiltered(vec3 direction, float roughness) {
                       : vec3(0.0);
 }
 
+#ifdef F3D_LTC
 /// A dielectric's or a metal's reflection of the environment by the split
 /// sum: [f0] at normal incidence, through [roughness].
 vec3 LmSpecularAmbient(Surface s, vec3 f0, float roughness) {
   vec2 ab = LmEnvBrdf(roughness, s.n_dot_v);
   return LmPrefiltered(reflect(-s.v, s.n), roughness) * (f0 * ab.x + ab.y);
 }
+#endif  // F3D_LTC
 
 /// The unit direction along the surface a strand or a blade runs in: the
 /// interpolated tangent, or the bitangent when [along_bitangent], made
@@ -141800,7 +141507,13 @@ precision highp samplerCube;
 //
 // The metal-rough model's split-sum table is read here too (`F3D_LTC`), so
 // these models reflect the environment with the same numbers `pbr.glsl` does.
+// A model that reflects no environment and integrates no panel (grass)
+// defines `F3D_NO_LTC` first: declared and unread, the table is dropped from
+// the Metal function while the reflection still lists it, and a browser's
+// program still declares it with nothing bound.
+#ifndef F3D_NO_LTC
 #define F3D_LTC
+#endif
 #ifndef LIT_MODELS_GLSL_
 #define LIT_MODELS_GLSL_
 
@@ -145169,6 +144882,7 @@ float LmNeubelt(float n_dot_v, float n_dot_l) {
   return 1.0 / max(4.0 * (n_dot_l + n_dot_v - n_dot_l * n_dot_v), 1e-4);
 }
 
+#ifdef F3D_LTC
 /// The split-sum scale and bias for GGX at [roughness] and [n_dot_v], read
 /// from the LTC table's second half — `pbr.glsl`'s `EnvBrdf`.
 vec2 LmEnvBrdf(float roughness, float n_dot_v) {
@@ -145189,6 +144903,8 @@ float LmSheenAlbedo(float roughness, float n_dot_v) {
                     0.0)
       .z;
 }
+
+#endif  // F3D_LTC
 
 /// The environment's level count; nought when the scene has none.
 float LmLevels() { return frag_info.frame_params.w; }
@@ -145216,12 +144932,14 @@ vec3 LmPrefiltered(vec3 direction, float roughness) {
                       : vec3(0.0);
 }
 
+#ifdef F3D_LTC
 /// A dielectric's or a metal's reflection of the environment by the split
 /// sum: [f0] at normal incidence, through [roughness].
 vec3 LmSpecularAmbient(Surface s, vec3 f0, float roughness) {
   vec2 ab = LmEnvBrdf(roughness, s.n_dot_v);
   return LmPrefiltered(reflect(-s.v, s.n), roughness) * (f0 * ab.x + ab.y);
 }
+#endif  // F3D_LTC
 
 /// The unit direction along the surface a strand or a blade runs in: the
 /// interpolated tangent, or the bitangent when [along_bitangent], made
@@ -145386,6 +145104,8 @@ precision highp samplerCube;
 #ifndef GRASS_GLSL_
 #define GRASS_GLSL_
 
+// No environment reflection and no panel integral here: see lit_models.
+#define F3D_NO_LTC
 // --- lib/lit_models.glsl ---
 // What the subsurface, cloth, hair, terrain and grass models share — D49,
 // D50: the lobes they are built from, the environment they are lit by, and a
@@ -145408,7 +145128,13 @@ precision highp samplerCube;
 //
 // The metal-rough model's split-sum table is read here too (`F3D_LTC`), so
 // these models reflect the environment with the same numbers `pbr.glsl` does.
+// A model that reflects no environment and integrates no panel (grass)
+// defines `F3D_NO_LTC` first: declared and unread, the table is dropped from
+// the Metal function while the reflection still lists it, and a browser's
+// program still declares it with nothing bound.
+#ifndef F3D_NO_LTC
 #define F3D_LTC
+#endif
 #ifndef LIT_MODELS_GLSL_
 #define LIT_MODELS_GLSL_
 
@@ -148777,6 +148503,7 @@ float LmNeubelt(float n_dot_v, float n_dot_l) {
   return 1.0 / max(4.0 * (n_dot_l + n_dot_v - n_dot_l * n_dot_v), 1e-4);
 }
 
+#ifdef F3D_LTC
 /// The split-sum scale and bias for GGX at [roughness] and [n_dot_v], read
 /// from the LTC table's second half — `pbr.glsl`'s `EnvBrdf`.
 vec2 LmEnvBrdf(float roughness, float n_dot_v) {
@@ -148797,6 +148524,8 @@ float LmSheenAlbedo(float roughness, float n_dot_v) {
                     0.0)
       .z;
 }
+
+#endif  // F3D_LTC
 
 /// The environment's level count; nought when the scene has none.
 float LmLevels() { return frag_info.frame_params.w; }
@@ -148824,12 +148553,14 @@ vec3 LmPrefiltered(vec3 direction, float roughness) {
                       : vec3(0.0);
 }
 
+#ifdef F3D_LTC
 /// A dielectric's or a metal's reflection of the environment by the split
 /// sum: [f0] at normal incidence, through [roughness].
 vec3 LmSpecularAmbient(Surface s, vec3 f0, float roughness) {
   vec2 ab = LmEnvBrdf(roughness, s.n_dot_v);
   return LmPrefiltered(reflect(-s.v, s.n), roughness) * (f0 * ab.x + ab.y);
 }
+#endif  // F3D_LTC
 
 /// The unit direction along the surface a strand or a blade runs in: the
 /// interpolated tangent, or the bitangent when [along_bitangent], made
@@ -148960,6 +148691,8 @@ precision highp samplerCube;
 #ifndef GRASS_GLSL_
 #define GRASS_GLSL_
 
+// No environment reflection and no panel integral here: see lit_models.
+#define F3D_NO_LTC
 // --- lib/lit_models.glsl ---
 // What the subsurface, cloth, hair, terrain and grass models share — D49,
 // D50: the lobes they are built from, the environment they are lit by, and a
@@ -148982,7 +148715,13 @@ precision highp samplerCube;
 //
 // The metal-rough model's split-sum table is read here too (`F3D_LTC`), so
 // these models reflect the environment with the same numbers `pbr.glsl` does.
+// A model that reflects no environment and integrates no panel (grass)
+// defines `F3D_NO_LTC` first: declared and unread, the table is dropped from
+// the Metal function while the reflection still lists it, and a browser's
+// program still declares it with nothing bound.
+#ifndef F3D_NO_LTC
 #define F3D_LTC
+#endif
 #ifndef LIT_MODELS_GLSL_
 #define LIT_MODELS_GLSL_
 
@@ -152351,6 +152090,7 @@ float LmNeubelt(float n_dot_v, float n_dot_l) {
   return 1.0 / max(4.0 * (n_dot_l + n_dot_v - n_dot_l * n_dot_v), 1e-4);
 }
 
+#ifdef F3D_LTC
 /// The split-sum scale and bias for GGX at [roughness] and [n_dot_v], read
 /// from the LTC table's second half — `pbr.glsl`'s `EnvBrdf`.
 vec2 LmEnvBrdf(float roughness, float n_dot_v) {
@@ -152371,6 +152111,8 @@ float LmSheenAlbedo(float roughness, float n_dot_v) {
                     0.0)
       .z;
 }
+
+#endif  // F3D_LTC
 
 /// The environment's level count; nought when the scene has none.
 float LmLevels() { return frag_info.frame_params.w; }
@@ -152398,12 +152140,14 @@ vec3 LmPrefiltered(vec3 direction, float roughness) {
                       : vec3(0.0);
 }
 
+#ifdef F3D_LTC
 /// A dielectric's or a metal's reflection of the environment by the split
 /// sum: [f0] at normal incidence, through [roughness].
 vec3 LmSpecularAmbient(Surface s, vec3 f0, float roughness) {
   vec2 ab = LmEnvBrdf(roughness, s.n_dot_v);
   return LmPrefiltered(reflect(-s.v, s.n), roughness) * (f0 * ab.x + ab.y);
 }
+#endif  // F3D_LTC
 
 /// The unit direction along the surface a strand or a blade runs in: the
 /// interpolated tangent, or the bitangent when [along_bitangent], made

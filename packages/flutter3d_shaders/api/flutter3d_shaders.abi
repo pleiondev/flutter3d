@@ -2871,11 +2871,6 @@ stage ShadowCatcher block FragInfo member shadow_matrix_far 688 64 1 Matrix
 stage ShadowCatcher block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
 stage ShadowCatcher block FragInfo member shadow_params 608 16 1 Vector4
 stage ShadowCatcher block FragInfo member target_origin 880 16 1 Vector4
-stage ShadowCatcher block IrradianceInfo member atlas 64 16 1 Vector4
-stage ShadowCatcher block IrradianceInfo member counts 32 16 1 Vector4
-stage ShadowCatcher block IrradianceInfo member origin 0 16 1 Vector4
-stage ShadowCatcher block IrradianceInfo member spacing 16 16 1 Vector4
-stage ShadowCatcher block IrradianceInfo member tiles 48 16 1 Vector4
 stage ShadowCatcher block LightListInfo
 stage ShadowCatcher block LightListInfo member cluster_depth 288 16 1 Vector4
 stage ShadowCatcher block LightListInfo member cluster_grid 272 16 1 Vector4
