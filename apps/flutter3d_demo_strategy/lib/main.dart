@@ -55,6 +55,8 @@ import 'package:flutter3d_audio/flutter3d_audio.dart'
 import 'package:flutter3d_game/flutter3d_game.dart' show SaveFile;
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 import 'package:flutter3d_game_ui/access.dart' show Spoken, SpokenEvents;
+import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
+    show preparePhysics;
 import 'package:flutter3d_sim/flutter3d_sim.dart' show EngineLoop, EntityKinds;
 import 'package:vector_math/vector_math.dart' as vm;
 
@@ -98,7 +100,16 @@ const RenderSettings _settings = RenderSettings(
   ),
 );
 
-void main() => runApp(const StrategyDemo());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // The run's physics, chosen once, as the other games choose it. **This
+  // game never asked**, and natively nothing needs asking: the core is a
+  // library already there. In a browser it is a module to fetch, and the
+  // map's pond and its elements are core worlds — so the site's map failed
+  // to load with "the physics core is not loaded" behind an empty frame.
+  await preparePhysics();
+  runApp(const StrategyDemo());
+}
 
 /// The application.
 class StrategyDemo extends StatelessWidget {

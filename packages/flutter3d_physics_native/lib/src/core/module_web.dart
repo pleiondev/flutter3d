@@ -100,14 +100,41 @@ bool get _canShare => globalContext.has('SharedArrayBuffer');
 /// [workerUrl], the caller being one of them; else the single-threaded
 /// build, from [bytes] when given or [url]. Done once; later calls return
 /// at once.
+///
+/// **A call made while the first is still loading waits for that one.** A
+/// game's first level and its drawn water each await the core, and the two
+/// overlap; each used to fetch and instantiate a module of its own, and
+/// the second replaced the first. A world made between the two then went
+/// on calling into the new module's memory, where its address was another
+/// world's, and the two were one world. A load that fails is forgotten, so
+/// the next call tries again.
 Future<void> loadPhysicsCore({
   Uint8List? bytes,
   String url = defaultPhysicsCoreUrl,
   int threads = 1,
   String threadsUrl = defaultPhysicsCoreThreadsUrl,
   String workerUrl = defaultPhysicsWorkerUrl,
+}) {
+  if (_exports != null) return Future<void>.value();
+  return _loading ??= _instantiateCore(
+    bytes: bytes,
+    url: url,
+    threads: threads,
+    threadsUrl: threadsUrl,
+    workerUrl: workerUrl,
+  ).whenComplete(() => _loading = null);
+}
+
+/// The load under way, which a second [loadPhysicsCore] waits for.
+Future<void>? _loading;
+
+Future<void> _instantiateCore({
+  required Uint8List? bytes,
+  required String url,
+  required int threads,
+  required String threadsUrl,
+  required String workerUrl,
 }) async {
-  if (_exports != null) return;
   if (threads > 1 && _canShare) {
     final module = await _compile(await _load(threadsUrl)).toDart;
     final memory = _Memory(

@@ -118,7 +118,19 @@ abstract base class GenrePlugin<S extends Object> extends Flutter3dPlugin {
     final dot => '${systemName.substring(0, dot)}.simulation',
   };
 
-  S? _simulation;
+  /// The run, held as `Object?` and read through [simulation].
+  ///
+  /// **Not `S?`, because dart2js at `-O3` and above miscompiles that.** A
+  /// field typed with a nullable type variable, once assigned a value
+  /// anywhere in the program, was taken to be never null, and every
+  /// `run == null` below was folded away — so a genre installed before its
+  /// run (which is how every game builds its loop) threw from its install
+  /// and was switched off, silently, in every shipped web build: the race
+  /// held at its countdown and the platformer's clock at nought. `flutter
+  /// build web` compiles at `-O4`; the browser tests at the runner's `-O1`
+  /// passed throughout. test/genre_before_run_test.dart runs at `-O4` in
+  /// tool/ci.sh for this reason.
+  Object? _simulation;
   EventRegistry? _bus;
   Registration? _forward;
   PublishedWorlds? _publishedWorlds;
@@ -127,7 +139,7 @@ abstract base class GenrePlugin<S extends Object> extends Flutter3dPlugin {
   /// The run this genre steps, or null to step nothing — between levels,
   /// before the first. Set again for every level; the old run's events stop
   /// reaching the bus and the new one's start.
-  S? get simulation => _simulation;
+  S? get simulation => _simulation as S?;
   set simulation(S? value) {
     if (identical(value, _simulation)) return;
     _simulation = value;
@@ -215,7 +227,7 @@ abstract base class GenrePlugin<S extends Object> extends Flutter3dPlugin {
     _publishing?.cancel();
     _publishing = null;
     final bus = _bus;
-    final run = _simulation;
+    final run = simulation;
     if (bus == null || run == null) return;
     _forward = publishEvents(GenrePublishContext<S>(run, bus: bus));
     final world = publishedWorldOf(run);
@@ -227,7 +239,7 @@ abstract base class GenrePlugin<S extends Object> extends Flutter3dPlugin {
     _bus = host.events;
     GenreStepContext<S>? step;
     host.loop.addSystem(systemName, stepPhase, (LoopContext context) {
-      final run = _simulation;
+      final run = simulation;
       if (run == null) return;
       stepSimulation(
         (step ??= GenreStepContext<S>(run, context: context))

@@ -20,10 +20,10 @@
 /// another isolate.
 library;
 
-import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 
@@ -73,7 +73,8 @@ typedef Trail = ({
   double width,
 });
 
-/// Paints [ground] into a [size]-texel square, on another isolate.
+/// Paints [ground] into a [size]-texel square, on another isolate where
+/// there is one.
 ///
 /// The texture's U runs along X and V along Z, one repeat across the whole
 /// width of the map — draw it with `metersPerTexture` equal to the map's
@@ -107,8 +108,16 @@ Future<Rgba8Image> paintGround({
     size: size,
     metresPerSwatch: metresPerSwatch,
   );
-  return Isolate.run(job.paint);
+  // **`compute`, not `Isolate.run`.** A browser has no isolates, and
+  // `Isolate.run` there throws "Unsupported operation: new RawReceivePort" —
+  // so the kit never loaded and the site's strategy map was an empty frame.
+  // `compute` is another isolate where there are isolates and the page itself
+  // where there are none, which is the whole of what this needed.
+  return compute(_paint, job);
 }
+
+/// [_Job.paint], as the top-level function `compute` sends.
+Rgba8Image _paint(_Job job) => job.paint();
 
 /// Everything the painting needs, as plain data an isolate can be handed.
 final class _Job {

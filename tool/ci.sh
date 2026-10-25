@@ -581,6 +581,13 @@ step "test webgpu_spike (browser)" in_dir tool/webgpu_spike flutter test --platf
 # `--timeout 3x` scales the minute of dart_test.yaml for these two runs only.
 step "test flutter3d_physics (browser)" in_dir packages/flutter3d_physics dart test -p chrome --timeout 3x
 step "test flutter3d_sim (browser)" in_dir packages/flutter3d_sim dart test -p chrome --timeout 3x
+# **And once at -O4, which is what `flutter build web` compiles with.** The
+# runner's default is -O1, and dart2js at -O3 and above folded away the null
+# check on a genre's run: every genre installed before its level — every
+# game — was switched off in the shipped build while the line above passed.
+# The file holds the shape that was miscompiled; see its header.
+step "test flutter3d_sim (browser, -O4)" in_dir packages/flutter3d_sim \
+  dart test -p chrome --dart2js-args=-O4 test/genre_before_run_test.dart
 # The browser's model decoder in a Web Worker: compiled the way an
 # application compiles it and held to the in-place decode of the same bytes.
 # Its files are `@TestOn('browser')` under `test/web/`, so the core's VM run
@@ -596,10 +603,12 @@ step "test flutter3d_plugin_runtime (browser)" in_dir packages/flutter3d_plugin_
 # The native physics core as WebAssembly, under both web compilers: the
 # shared scene to the native library's hash, on one thread and on four Web
 # Workers, and flutter3d_physics' bodies on it through NativeDynamics. The second needs SharedArrayBuffer, which tool/chrome_sab.sh asks
-# Chrome for; the test runner's pages are not cross-origin isolated.
+# Chrome for; the test runner's pages are not cross-origin isolated. And two
+# loads of the core that overlap, which must end in one module.
 for compiler in dart2js dart2wasm; do
   step "test flutter3d_physics_native (browser, $compiler)" in_dir packages/flutter3d_physics_native \
-    dart test -p chrome -c "$compiler" test/web_core_test.dart test/web_dynamics_test.dart
+    dart test -p chrome -c "$compiler" test/web_core_test.dart test/web_dynamics_test.dart \
+      test/web_core_load_once_test.dart
   step "test flutter3d_physics_native (browser threads, $compiler)" in_dir packages/flutter3d_physics_native \
     env CHROME_EXECUTABLE="$PWD/packages/flutter3d_physics_native/tool/chrome_sab.sh" \
     dart test -p chrome -c "$compiler" test/web_threads_test.dart
@@ -610,6 +619,10 @@ done
 step "test flutter3d_game (browser)" in_dir packages/flutter3d_game flutter test --platform chrome test/accommodations_test.dart test/bindings_test.dart test/desktop_input_test.dart test/game_config_test.dart test/pad_actions_test.dart test/playing_test.dart
 # The touch controls moved to the game's widgets with their tests.
 step "test flutter3d_game_ui (browser)" in_dir packages/flutter3d_game_ui flutter test --platform chrome test/touch/touch_controls_test.dart test/touch/touch_verbs_test.dart
+# The strategy map's ground is painted off the main isolate where there is
+# one; it went to `Isolate.run`, which a browser has not, and the site's map
+# never loaded.
+step "test flutter3d_demo_strategy (browser)" in_dir apps/flutter3d_demo_strategy flutter test --platform chrome test/ground_paint_test.dart
 
 # An example with tests, which until `packages/pad_input/example` there was none of.
 # Its tests are the only ones that mount the tool the gamepad's manual acceptance

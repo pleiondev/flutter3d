@@ -52,8 +52,11 @@ class _ChemLabApp extends StatelessWidget {
 /// The bench and its controls: the glass to pick, and the pour, lean and tap
 /// that act on it.
 class BenchScreen extends StatefulWidget {
-  /// The screen; it takes nothing, and builds its own [Bench].
-  const BenchScreen({super.key});
+  /// The screen, drawing with [device]; it builds its own [Bench].
+  const BenchScreen({super.key, this.device = const DeviceSettings()});
+
+  /// The device the view draws with: its own by default, a test's in a test.
+  final DeviceSettings device;
 
   @override
   State<BenchScreen> createState() => _BenchScreenState();
@@ -73,6 +76,19 @@ class _BenchScreenState extends State<BenchScreen> {
     minDistance: 0.06,
     maxDistance: 0.6,
   )..rotateSensitivity = 0.005;
+
+  /// **The eye is placed before the first frame, not by it.** The orbit
+  /// was made on the first `onBeforeFrame` that asked for it, and a view
+  /// drawing on request calls none: only a running clock does. So until a
+  /// liquid moved or the bench was dragged, the camera stood where a new
+  /// one stands, at the bench's own top with a near plane of a decimetre,
+  /// and in a browser the site showed the sky and no bench at all. The
+  /// orbit is made here, its depth range set, and set again by a zoom.
+  @override
+  void initState() {
+    super.initState();
+    _orbit.syncProjectionDepth(_camera);
+  }
 
   static const double _lowestPitch = 0.05;
   static const double _highestPitch = 1.35;
@@ -158,7 +174,12 @@ class _BenchScreenState extends State<BenchScreen> {
                 ),
               ),
             ),
+          // Keyed, because the label printer arrives in front of it with
+          // the bench: unkeyed, Flutter matched this slot to the printer's
+          // and mounted the view again under it, a second device and a
+          // second bench made before the first was let go.
           Positioned.fill(
+            key: const ValueKey<String>('bench view'),
             child: Listener(
               // In setState, for the same reason: a camera moved without a
               // rebuild is not drawn until something else is.
@@ -166,14 +187,15 @@ class _BenchScreenState extends State<BenchScreen> {
                   setState(() => _turn(event.delta.dx, event.delta.dy)),
               onPointerSignal: (PointerSignalEvent event) {
                 if (event is PointerScrollEvent) {
-                  setState(
-                    () => _orbit.zoom(
-                      event.scrollDelta.dy > 0.0 ? 1.1 : 1.0 / 1.1,
-                    ),
-                  );
+                  setState(() {
+                    _orbit
+                      ..zoom(event.scrollDelta.dy > 0.0 ? 1.1 : 1.0 / 1.1)
+                      ..syncProjectionDepth(_camera);
+                  });
                 }
               },
               child: Flutter3dView(
+                device: widget.device,
                 camera: _camera,
                 onCreated: _open,
                 onBeforeFrame: (_) => _orbit.syncProjectionDepth(_camera),
