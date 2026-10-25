@@ -4685,11 +4685,11 @@ plain Dart servers (the three of `flutter3d_mcp` and the plugin author's of
 `flutter3d_sim_mcp`'s two by reading their tool lists out of source, since a
 package that needs Flutter cannot be built under `dart run`, and the
 extensions by parsing `flutter3d_plugin_api`, `flutter3d_game` and
-`flutter3d_app`. At 1.0.0 that is 244 tools over 6 servers (68 in the
+`flutter3d_app`. At 1.0.0 that is 247 tools over 6 servers (71 in the
 editor's, 154 in the modeller's, 11 and 6 in the simulation's and the
 diagnostics', 4 in the plugin author's, 1 in the project server; every
 editor and modeller tool says whether it only reads or destroys, and the
-shape of what it answers), 39 extensions and one event. Every server's schema version starts at 1.0.0 with
+shape of what it answers), 42 extensions and one event. Every server's schema version starts at 1.0.0 with
 the first stable release. Two structure rules hold it as the
 API's two hold theirs (CONTRIBUTING.md, "Tools for agents are a contract
 too"), with `tool/structure/schema.dart` as the classifier: a tool gone or

@@ -22,7 +22,7 @@
 /// is the half the engine controls, and the half an indirect path would
 /// have to replace with a GPU-side per-draw table.
 ///
-/// Four scenes: N cubes of one mesh and one material (what batching folds
+/// 4 cases: N cubes of one mesh and one material (what batching folds
 /// into instanced draws), and N cubes with a material each (what it cannot).
 ///
 /// **What it said, on the Apple M-series machine the rows were built on**

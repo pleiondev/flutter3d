@@ -9,7 +9,7 @@ import 'package:flutter3d_particles/flutter3d_particles.dart';
 
 import 'golden_scene.dart';
 
-/// The arrangements the rc.3 golden scenes draw: labels and cards, point
+/// The arrangements of the golden scenes rc.3 added: labels and cards, point
 /// clouds, display-referred surfaces, the bladed iris, glossy reflections,
 /// the bloom's firefly filter, the orthographic fits, the five lit models
 /// outside the picker and a ribbon trail.

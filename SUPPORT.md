@@ -248,7 +248,7 @@ run on Flutter's native platforms; most of the ones marked that way reach
 | `flutter3d_particles` | android, ios, linux, macos, web, windows |
 | `flutter3d_physics` | android, ios, linux, macos, web, windows |
 | `flutter3d_physics_native` | android, ios, linux, macos, web, windows |
-| `flutter3d_physics_rapier` | android, ios, linux, macos, windows |
+| `flutter3d_physics_rapier` | android, ios, linux, macos, web, windows |
 | `flutter3d_plugin_api` | android, ios, linux, macos, web, windows |
 | `flutter3d_plugin_runtime` | android, ios, linux, macos, web, windows |
 | `flutter3d_post` | android, ios, linux, macos, web, windows |

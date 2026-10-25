@@ -133,9 +133,17 @@ The history also answers "is there unsaved work", which looks like a second job 
 
 `⌘S` refuses to save over a document that says `generatedBy`, and every shipped level here is produced by a Python generator and says so. A hand-edit that looks saved right up until somebody reruns the generator is an afternoon of work that silently disappears. `⇧⌘S` writes a sibling file instead (`crypt.edited.json`) and **takes ownership of the copy**, since a copy that still names the generator would invite the same accident one file over.
 
+## Panes and ground
+
+The picture splits into a plan, two elevations and the perspective view: the toolbar button or the `\` key steps through one pane, two side by side, two stacked and four. A flat pane has an orthographic camera; a drag pans it, the wheel zooms about the pointer, and a click on a pane's label steps its angle. A click is traced through the pane it went down in, so picking, placing and dragging a handle work from the plan as from the perspective view. The layout and the angles are `EditorViewports` in `flutter3d_editor_core`, so a tool with no window asks the same panes the same questions.
+
+A level with a heightfield is drawn with its ground, and the terrain button steps through raise, lower, smooth, flatten and paint; `[` and `]` size the brush. A sculpted stroke is one step of history named for its tool. Paint goes into the four terrain layers' mask, saved beside the level as `<level>.layers.png`; paint has no undo yet. On a level with no ground, the button first adds a flat one under the camera.
+
 ## The same editor with no screen at all
 
 `flutter3d_mcp`'s editor server is a [Model Context Protocol](https://modelcontextprotocol.io) server over stdio (`dart run flutter3d_mcp:editor_mcp <level.json>`), holding one document for the life of one process. Twenty-one tools, and **eleven of them are the `EditorCommand` hierarchy above**, offered under the names that package already gives them: a tool call is its arguments handed to `EditorCommand.fromJson`. So an edit made by an agent and an edit made by a hand reach the document by one route, get one sentence in the undo stack, and come back under the same key. The table is built from `editorCommandNames`, and the suite holds it to that list both ways round, because a server keeping its own copy is a server that silently cannot call the twelfth command.
+
+A running game is read and changed through three more: `scene.tree` lists its scene graph, `scene.node` answers one node's properties, named by index path or by name, and `scene.set` writes a node's transform, visibility, tint or a light's colour and range, all or nothing. They ask the game's VM service, through the same `ext.flutter3d.scene.*` extensions a debugger can call, which `registerRenderExtensions(scene:)` registers.
 
 Two of the tools are not commands and both were missing from every sketch of this. `list` prints everything in the level with the kind and index `select` takes. Every other verb works on "the selection", which a program with no screen cannot guess, so without it driving the editor means moving the third brush without ever finding out there is a third brush. `validate` runs the document through `LevelValidator`; without it the first news of a broken level is a diff somebody reads later.
 
