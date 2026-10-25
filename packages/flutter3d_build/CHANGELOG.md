@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **The asset build says what took the bytes.** `AssetBuildReport.sizes`
+  holds one `AssetSize` per model the build carries, converted or left
+  alone, largest first: its bytes split into `geometry`, `textures`,
+  `animation` and `other`, read from the `.f3d` directory without
+  decoding anything. `totalBytes` and `bytesByKind` sum them, and the
+  build's log gains one line with the totals and the largest file.
 - **`migrate --data` and `doctor` know the rule document.** A project's
   `.f3d.rule` files are counted and lifted with the simulation's other
   formats.
