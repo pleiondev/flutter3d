@@ -1,6 +1,7 @@
 /// The physics-backend conformance checks, held against Rapier: the query
 /// filter, the kinematic switch, the motors and the combine rules behave
 /// on it as `flutter3d_physics` says they do.
+@TestOn('vm')
 library;
 
 import 'package:flutter3d_physics/conformance.dart';

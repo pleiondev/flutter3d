@@ -15,13 +15,14 @@ environment:
   sdk: ">=3.12.0 <4.0.0"
 
 # Declared rather than left to pub.dev's detector: rapier3d through
-# `dart:ffi` on every native platform. The browser is not one yet: the
-# library compiles to wasm32, and its binding there is still to come.
+# `dart:ffi` on every native platform, and in the browser the same crate as
+# a WebAssembly module (`web/f3d_rapier.wasm`) through `dart:js_interop`.
 platforms:
   android:
   ios:
   linux:
   macos:
+  web:
   windows:
 
 dependencies:
@@ -46,3 +47,10 @@ dependencies:
 dev_dependencies:
   test: ^1.25.0
   flutter_lints: ^6.0.0
+
+# The library as a WebAssembly module, for the browser, built by
+# `tool/build_wasm.dart`: a Flutter web app serves it from
+# assets/packages/flutter3d_physics_rapier/web/.
+flutter:
+  assets:
+    - web/f3d_rapier.wasm

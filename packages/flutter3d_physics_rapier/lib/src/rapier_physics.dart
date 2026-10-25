@@ -1,16 +1,14 @@
-import 'dart:ffi';
-
-import 'package:ffi/ffi.dart';
+import 'dart:typed_data';
 
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:vector_math/vector_math.dart';
 
-import 'rapier_bindings.dart';
+import 'calls.dart';
 import 'rapier_dynamics.dart';
 
 /// The library surface this Dart side was written against
 /// (`f3dr_version`): a library of another answers nothing here.
-const int _surface = 3;
+const int _surface = 4;
 
 /// Rapier as a world's [PhysicsBackend]: its bodies stepped by rapier3d,
 /// its rays and sweeps cast there, and its four standard joints solved
@@ -28,23 +26,29 @@ final class RapierPhysics extends PhysicsBackend with JointPhysics {
   /// The backend; it holds nothing, so one is as good as another.
   const RapierPhysics();
 
-  /// Whether the Rapier library is there for this platform: built by the
-  /// package's hook (prebuilt, or by cargo where Rust is installed) and of
-  /// the surface this side speaks. False in the browser for now, and where
-  /// the hook found neither a prebuilt library nor a toolchain, which it
-  /// said while building.
-  static bool get isAvailable => _available ??= _probe();
+  /// Whether the Rapier library is there for this platform and of the
+  /// surface this side speaks: natively, built by the package's hook
+  /// (prebuilt, or by cargo where Rust is installed), false where the hook
+  /// found neither a prebuilt library nor a toolchain, which it said while
+  /// building; in the browser, once [load] has loaded the WebAssembly
+  /// module.
+  static bool get isAvailable {
+    if (_available case final known?) return known;
+    // Not loaded yet in the browser is not an answer to keep.
+    if (!rapierLoaded) return false;
+    return _available = f3drVersion() == _surface;
+  }
+
   static bool? _available;
 
-  static bool _probe() {
-    try {
-      return f3drVersion() == _surface;
-    } on ArgumentError {
-      return false;
-    } on UnsupportedError {
-      return false;
-    }
-  }
+  /// Loads the library where it is not part of the app: in the browser,
+  /// the WebAssembly module, from [bytes] when given or else fetched from
+  /// [url] (by default where a Flutter web app serves this package's
+  /// `web/f3d_rapier.wasm`). Natively there is nothing to load, and this
+  /// completes at once. Done once; a world on Rapier in the browser is
+  /// made after it completes.
+  static Future<void> load({Uint8List? bytes, String? url}) =>
+      loadRapierLibrary(bytes: bytes, url: url);
 
   @override
   String get name => 'rapier';
@@ -199,20 +203,12 @@ final class RapierPhysics extends PhysicsBackend with JointPhysics {
   }
 }
 
-int _withVectors(
-  Vector3 a,
-  Vector3 b,
-  int Function(Pointer<Double>, Pointer<Double>) call,
-) {
+int _withVectors(Vector3 a, Vector3 b, int Function(int, int) call) {
   final scratch = _jointScratch;
-  scratch[0] = a.x;
-  scratch[1] = a.y;
-  scratch[2] = a.z;
-  scratch[3] = b.x;
-  scratch[4] = b.y;
-  scratch[5] = b.z;
-  return call(scratch, scratch + 3);
+  writeF64s(scratch, <double>[a.x, a.y, a.z, b.x, b.y, b.z]);
+  return call(scratch, scratch + 3 * 8);
 }
 
-/// Six doubles every joint call reuses, kept for the isolate's life.
-final Pointer<Double> _jointScratch = calloc<Double>(6);
+/// Six doubles every joint call reuses, kept for the isolate's life, as an
+/// address (`calls.dart`).
+final int _jointScratch = rapierAlloc(6 * 8);

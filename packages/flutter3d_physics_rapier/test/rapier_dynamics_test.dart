@@ -1,6 +1,7 @@
 /// Rapier under `flutter3d_physics`' bodies: what the conformance checks do
 /// not ask — contacts and their phases, a rewind to the bits, the shapes a
 /// level is made of, the world's queries, joints, a lift, and letting go.
+@TestOn('vm')
 library;
 
 import 'dart:convert';
@@ -13,6 +14,8 @@ import 'package:flutter3d_physics_rapier/src/rapier_dynamics.dart'
     show RapierDynamicsNative;
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
+
+import 'scenes/drop_scene.dart';
 
 const double _dt = 1.0 / 60.0;
 
@@ -208,6 +211,11 @@ void main() {
       (jsonDecode(jsonEncode(b.saveState())) as Map)['rapier'],
       (jsonDecode(jsonEncode(a.saveState())) as Map)['rapier'],
     );
+  });
+
+  test('the shared scene steps to the bits the browser steps it to', () {
+    // `web_test.dart` holds the WebAssembly module to the same digest.
+    expect(dropSceneDigestNow(), dropSceneDigest);
   });
 
   test('two runs of one scene step to the same bits', () {

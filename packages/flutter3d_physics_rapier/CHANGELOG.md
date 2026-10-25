@@ -11,7 +11,12 @@
 - **The library comes prebuilt or from cargo.** The build hook fetches the
   pinned release's binary for the target and checks its sha256, or builds
   `native/` with cargo where Rust is installed; with neither it builds
-  nothing and `RapierPhysics.isAvailable` is false. Not in the browser yet.
+  nothing and `RapierPhysics.isAvailable` is false.
+- **Rapier runs in the browser.** The crate as a WebAssembly module
+  (`web/f3d_rapier.wasm`, rebuilt by `tool/build_wasm.dart`), loaded once
+  by `RapierPhysics.load()` through `dart:js_interop`, under dart2js and
+  dart2wasm. It passes every conformance check there and steps a shared
+  scene to the native library's bits.
 - **`applyForce` and `applyTorque` push a body on Rapier.** The pushes
   gathered since the last step go into the velocity Rapier is handed, as
   the reference takes them; the push checks hold it.

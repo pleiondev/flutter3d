@@ -382,7 +382,33 @@ impl World {
 /// rest: bumped whenever a function's meaning or a layout changes.
 #[no_mangle]
 pub extern "C" fn f3dr_version() -> i32 {
-    3
+    4
+}
+
+/// [bytes] of zeroed memory for a caller's arguments and answers, eight
+/// aligned, or null when there is none to give. In the browser the Dart
+/// side has no allocator of its own in the module's memory; natively it
+/// uses its own, and this is there all the same.
+#[no_mangle]
+pub extern "C" fn f3dr_alloc(bytes: i32) -> *mut u8 {
+    let Ok(layout) = std::alloc::Layout::from_size_align(bytes.max(8) as usize, 8) else {
+        return std::ptr::null_mut();
+    };
+    unsafe { std::alloc::alloc_zeroed(layout) }
+}
+
+/// Gives back what [`f3dr_alloc`] gave, of the same [bytes].
+///
+/// # Safety
+/// [p] came from [`f3dr_alloc`] with [bytes] and was not freed.
+#[no_mangle]
+pub unsafe extern "C" fn f3dr_free(p: *mut u8, bytes: i32) {
+    if p.is_null() {
+        return;
+    }
+    if let Ok(layout) = std::alloc::Layout::from_size_align(bytes.max(8) as usize, 8) {
+        std::alloc::dealloc(p, layout);
+    }
 }
 
 #[no_mangle]

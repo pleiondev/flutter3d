@@ -31,16 +31,14 @@
 library;
 
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:typed_data';
 
-import 'package:ffi/ffi.dart';
 import 'package:flutter3d_matter/flutter3d_matter.dart';
 import 'package:flutter3d_physics/backend.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:vector_math/vector_math.dart';
 
-import 'rapier_bindings.dart';
+import 'calls.dart';
 
 /// The body types the library names.
 const int _dynamic = 0, _kinematic = 1, _fixed = 2, _moved = 3;
@@ -51,36 +49,36 @@ const int _box = 0, _sphere = 1, _capsule = 2, _hull = 3, _mesh = 4;
 /// The doubles one contact takes in the library's report.
 const int _contactStride = 13;
 
-/// Scratch the calls read and write: no call allocates.
-final Pointer<Double> _p = calloc<Double>(3);
-final Pointer<Double> _q = calloc<Double>(4);
-final Pointer<Double> _v = calloc<Double>(14);
-final Pointer<Double> _u = calloc<Double>(3);
+/// Scratch the calls read and write, as addresses (`calls.dart`): no call
+/// allocates. Made at their first use, which is after the library loaded.
+final int _p = rapierAlloc(3 * 8);
+final int _q = rapierAlloc(4 * 8);
+final int _v = rapierAlloc(14 * 8);
+final int _u = rapierAlloc(3 * 8);
 
-/// Frees a world nobody disposed.
-final NativeFinalizer _finalizer = NativeFinalizer(
-  Native.addressOf<NativeFunction<Void Function(Pointer<RapierWorldRef>)>>(
-    f3drWorldFree,
-  ).cast(),
-);
-
-void _put(Pointer<Double> to, Vector3 v) {
-  to[0] = v.x;
-  to[1] = v.y;
-  to[2] = v.z;
+void _put(int to, Vector3 v) {
+  setF64(to, 0, v.x);
+  setF64(to, 1, v.y);
+  setF64(to, 2, v.z);
 }
 
 void _putTurn(Quaternion q) {
-  _q[0] = q.x;
-  _q[1] = q.y;
-  _q[2] = q.z;
-  _q[3] = q.w;
+  setF64(_q, 0, q.x);
+  setF64(_q, 1, q.y);
+  setF64(_q, 2, q.z);
+  setF64(_q, 3, q.w);
+}
+
+/// [body]'s velocity and spin into the first six of the scratch [_v].
+void _putVelocity(RigidBody body) {
+  _put(_v, body.velocity);
+  setF64(_v, 3, body.angularVelocity.x);
+  setF64(_v, 4, body.angularVelocity.y);
+  setF64(_v, 5, body.angularVelocity.z);
 }
 
 /// `flutter3d_physics`' rigid dynamics stepped by Rapier.
-final class RapierDynamics extends RigidDynamics
-    with WorldMirror
-    implements Finalizable {
+final class RapierDynamics extends RigidDynamics with WorldMirror {
   /// A Rapier world for [world]'s bodies, in [world]'s gravity
   /// (`CollisionWorld.properties`), solving each step with [iterations]
   /// (four by default, Rapier's own).
@@ -95,7 +93,6 @@ final class RapierDynamics extends RigidDynamics
     int iterations = 4,
     bool castsRays = true,
   }) : _w = f3drWorldNew() {
-    _finalizer.attach(this, _w.cast(), detach: this);
     if (gravity != null) {
       world.properties = world.properties.copyWith(gravity: gravity);
     }
@@ -109,7 +106,7 @@ final class RapierDynamics extends RigidDynamics
     _pushGravity();
   }
 
-  final Pointer<RapierWorldRef> _w;
+  final RapierWorldHandle _w;
   bool _disposed = false;
 
   /// Whether these dynamics have stepped or been restored: whether the
@@ -199,10 +196,7 @@ final class RapierDynamics extends RigidDynamics
     _owners[slot] = collider;
     f3drBodySetDamping(_w, slot, 0.0, body.angularDamping);
     final mirror = _Mirror(slot)..surface(_w, body);
-    _put(_v, body.velocity);
-    _v[3] = body.angularVelocity.x;
-    _v[4] = body.angularVelocity.y;
-    _v[5] = body.angularVelocity.z;
+    _putVelocity(body);
     f3drBodySetVelocity(_w, slot, _v);
     return mirror..take(body);
   }
@@ -317,10 +311,7 @@ final class RapierDynamics extends RigidDynamics
     final moves = collider.kind != ColliderKind.static;
     _putTurn(Quaternion.identity());
     _put(_p, collider.position);
-    _u
-      ..[0] = 0.0
-      ..[1] = 0.0
-      ..[2] = 0.0;
+    _put(_u, Vector3.zero());
     final slot = _shaped(
       collider.shape,
       (kind, a, b, c, points, count) => f3drBodyAdd(
@@ -374,7 +365,7 @@ final class RapierDynamics extends RigidDynamics
       double a,
       double b,
       double c,
-      Pointer<Double> points,
+      int points,
       int count,
     )
     make,
@@ -386,19 +377,19 @@ final class RapierDynamics extends RigidDynamics
           halfExtents.x,
           halfExtents.y,
           halfExtents.z,
-          nullptr,
+          0,
           0,
         );
       case CollisionSphere(:final radius):
-        return make(_sphere, radius, 0.0, 0.0, nullptr, 0);
+        return make(_sphere, radius, 0.0, 0.0, 0, 0);
       case CollisionCapsule(:final halfHeight, :final radius):
-        return make(_capsule, halfHeight, radius, 0.0, nullptr, 0);
+        return make(_capsule, halfHeight, radius, 0.0, 0, 0);
       default:
         final mesh = shape is CollisionHeightfield;
         final points = mesh ? _trianglesOf(shape) : _supportsOf(shape);
-        final buffer = calloc<Double>(points.length);
+        final buffer = rapierAlloc(points.length * 8);
         try {
-          buffer.asTypedList(points.length).setAll(0, points);
+          writeF64s(buffer, points);
           return make(
             mesh ? _mesh : _hull,
             0.0,
@@ -408,7 +399,7 @@ final class RapierDynamics extends RigidDynamics
             points.length ~/ 3,
           );
         } finally {
-          calloc.free(buffer);
+          rapierFree(buffer, points.length * 8);
         }
     }
   }
@@ -432,10 +423,10 @@ final class RapierDynamics extends RigidDynamics
     final count = f3drContactCount(_w);
     final now = <(int, int, int), StepContact>{};
     if (count > 0) {
-      final buffer = calloc<Double>(count * _contactStride);
+      final buffer = rapierAlloc(count * _contactStride * 8);
       try {
         f3drContacts(_w, buffer);
-        final values = buffer.asTypedList(count * _contactStride);
+        final values = readF64s(buffer, count * _contactStride);
         for (var i = 0; i < count; i++) {
           final o = i * _contactStride;
           final a = _owners[values[o].toInt()];
@@ -469,7 +460,7 @@ final class RapierDynamics extends RigidDynamics
               : contact;
         }
       } finally {
-        calloc.free(buffer);
+        rapierFree(buffer, count * _contactStride * 8);
       }
     }
     final reported = <StepContact>[...now.values];
@@ -515,11 +506,11 @@ final class RapierDynamics extends RigidDynamics
     placeMovers();
     final count = f3drSnapshotTake(_w);
     if (count < 0) return null;
-    final bytes = calloc<Uint8>(count);
+    final bytes = rapierAlloc(count);
     try {
       f3drSnapshotCopy(bytes);
       return <String, Object?>{
-        'rapier': base64Encode(bytes.asTypedList(count)),
+        'rapier': base64Encode(readBytes(bytes, count)),
         'world': world.properties.toJson(),
         'bodies': <Object?>[
           for (final body in bodies)
@@ -550,7 +541,7 @@ final class RapierDynamics extends RigidDynamics
         ],
       };
     } finally {
-      calloc.free(bytes);
+      rapierFree(bytes, count);
     }
   }
 
@@ -576,12 +567,12 @@ final class RapierDynamics extends RigidDynamics
       _ => null,
     };
     if (rapier == null || saved is! Map<String, Object?>) return;
-    final bytes = calloc<Uint8>(rapier.length);
+    final bytes = rapierAlloc(rapier.length);
     try {
-      bytes.asTypedList(rapier.length).setAll(0, rapier);
+      writeBytes(bytes, rapier);
       if (f3drSnapshotRestore(_w, bytes, rapier.length) == 0) return;
     } finally {
-      calloc.free(bytes);
+      rapierFree(bytes, rapier.length);
     }
     if (saved case {'world': final Map<String, Object?> json}) {
       world.properties = WorldProperties.fromJson(json);
@@ -777,8 +768,7 @@ final class RapierDynamics extends RigidDynamics
     if (world.sweeps case RapierWorldSweeps(dynamics: final d) when d == this) {
       world.sweeps = null;
     }
-    _finalizer.detach(this);
-    f3drWorldFree(_w);
+    _w.free();
   }
 }
 
@@ -828,7 +818,7 @@ final class _Mirror {
   }
 
   /// The body's numbers in a contact, into the library, and remembered.
-  void surface(Pointer<RapierWorldRef> w, RigidBody body) {
+  void surface(RapierWorldHandle w, RigidBody body) {
     remember(body);
     f3drBodySetSurface(
       w,
@@ -842,7 +832,7 @@ final class _Mirror {
   }
 
   /// Whatever changed in [body] since [take], into the library.
-  void give(Pointer<RapierWorldRef> w, RigidBody body) {
+  void give(RapierWorldHandle w, RigidBody body) {
     final switched = _kinematic != body.isKinematic;
     if (switched) f3drBodySetType(w, slot, _typeOf(body));
     if (switched ||
@@ -862,10 +852,7 @@ final class _Mirror {
     if (switched ||
         _velocity != body.velocity ||
         _spin != body.angularVelocity) {
-      _put(_v, body.velocity);
-      _v[3] = body.angularVelocity.x;
-      _v[4] = body.angularVelocity.y;
-      _v[5] = body.angularVelocity.z;
+      _putVelocity(body);
       f3drBodySetVelocity(w, slot, _v);
     }
     if (_asleep != body.isAsleep) {
@@ -874,9 +861,9 @@ final class _Mirror {
   }
 
   /// The library's body into [body], and remembered.
-  void fetch(Pointer<RapierWorldRef> w, RigidBody body) {
+  void fetch(RapierWorldHandle w, RigidBody body) {
     if (f3drBodyGet(w, slot, _v) == 0) return;
-    final v = _v;
+    final v = readF64s(_v, 14);
     if (body.canRotate) body.orientation = Quaternion(v[3], v[4], v[5], v[6]);
     body.collider.moveTo(Vector3(v[0], v[1], v[2]));
     body.velocity.setValues(v[7], v[8], v[9]);
@@ -917,7 +904,7 @@ final class _Standing {
     _mask = collider.mask;
   }
 
-  void _filter(Pointer<RapierWorldRef> w, Collider collider) {
+  void _filter(RapierWorldHandle w, Collider collider) {
     if (_layer == collider.layer && _mask == collider.mask) return;
     _layer = collider.layer;
     _mask = collider.mask;
@@ -926,7 +913,7 @@ final class _Standing {
 
   /// Put where [collider] is now, for a query between steps, if it is not
   /// there already.
-  void place(Pointer<RapierWorldRef> w, Collider collider) {
+  void place(RapierWorldHandle w, Collider collider) {
     _filter(w, collider);
     if (_inLibrary == collider.position) return;
     _put(_p, collider.position);
@@ -937,7 +924,7 @@ final class _Standing {
 
   /// Moved, over the step coming, from where it was at the last step to
   /// where it is: a lift carries what stands on it.
-  void follow(Pointer<RapierWorldRef> w, Collider collider) {
+  void follow(RapierWorldHandle w, Collider collider) {
     _filter(w, collider);
     if (collider.kind == ColliderKind.static) {
       place(w, collider);
@@ -1044,10 +1031,11 @@ final class RapierWorldRays extends WorldRays {
     );
     if (slot < 0) return false;
     out
-      ..distance = _v[0]
+      ..distance = getF64(_v, 0)
       ..collider = dynamics.colliderOfSlot(slot);
-    out.point.setValues(_v[1], _v[2], _v[3]);
-    out.normal.setValues(_v[4], _v[5], _v[6]);
+    final v = readF64s(_v, 7);
+    out.point.setValues(v[1], v[2], v[3]);
+    out.normal.setValues(v[4], v[5], v[6]);
     return true;
   }
 }
@@ -1069,28 +1057,29 @@ final class RapierWorldSweeps extends WorldSweeps {
     out.reset();
     dynamics.placeMovers();
     final half = query.shape.boundsHalfExtents;
-    final scratch = calloc<Double>(9);
+    final scratch = rapierAlloc(9 * 8);
     try {
       _put(scratch, half);
-      _put(scratch + 3, query.origin);
-      _put(scratch + 6, query.delta);
+      _put(scratch + 3 * 8, query.origin);
+      _put(scratch + 6 * 8, query.delta);
       final slot = f3drBoxCast(
         dynamics.native,
         scratch,
-        scratch + 3,
-        scratch + 6,
+        scratch + 3 * 8,
+        scratch + 6 * 8,
         query.mask & Layers.all,
         ignore == null ? -1 : dynamics.slotOfCollider(ignore) ?? -1,
         _v,
       );
       if (slot < 0) return false;
       out
-        ..fraction = _v[0]
+        ..fraction = getF64(_v, 0)
         ..collider = dynamics.colliderOfSlot(slot);
-      out.normal.setValues(_v[1], _v[2], _v[3]);
+      final v = readF64s(_v, 4);
+      out.normal.setValues(v[1], v[2], v[3]);
       return true;
     } finally {
-      calloc.free(scratch);
+      rapierFree(scratch, 9 * 8);
     }
   }
 }
@@ -1099,7 +1088,7 @@ final class RapierWorldSweeps extends WorldSweeps {
 /// own reach into a [RapierDynamics], which its barrel does not export.
 extension RapierDynamicsNative on RapierDynamics {
   /// The library's world; a [StateError] once disposed.
-  Pointer<RapierWorldRef> get native {
+  RapierWorldHandle get native {
     if (_disposed) throw StateError('RapierDynamics used after dispose');
     return _w;
   }
