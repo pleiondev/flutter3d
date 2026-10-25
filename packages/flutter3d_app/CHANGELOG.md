@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A headset's poses reach a simulation placed apart.** Under
+  `SimulationPlacement.isolate`, each XR frame's poses, planes and meshes
+  go to the isolate's loop before the seconds that step it (and to the
+  loop built beside the view where no isolate can be spawned), not only to
+  the view's own loop.
 - **A headset's frame is drawn at the headset's size.** While an
   immersive session runs, `Flutter3dView` draws its frame as large as the
   swapchain's views side by side (`XrDriver.frameSize`), whatever the

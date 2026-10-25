@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **A reading from outside crosses to an isolate.**
+  `IsolateSimulation.feedExternal` hands an `ExternalStateInput` to the
+  isolate's loop for its next step, as `InputState.feedExternal` does here,
+  so it is on the isolate's tape with the step that takes it.
 - **A level streams by cells.** `WorldCellGrid` keys a `WorldPosition` by the
   cell it lies in (columns, or cubes when `layered`), measures from a point
   to a cell and lists the cells within a radius, nearest first, in the

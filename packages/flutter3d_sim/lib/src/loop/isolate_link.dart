@@ -18,6 +18,10 @@ abstract final class LinkWords {
   /// To the simulation: `[advance, seconds]`, one frame of its loop.
   static const String advance = 'advance';
 
+  /// To the simulation: `[external, ExternalStateInput.toJson()]`, fed to
+  /// its loop's input for the next step.
+  static const String external = 'external';
+
   /// To the simulation: `[ask, id, name, arguments]`.
   static const String ask = 'ask';
 

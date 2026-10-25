@@ -1294,7 +1294,14 @@ class _Flutter3dViewState extends State<Flutter3dView>
     // runtime decides instead: a frame is drawn when it hands one, and
     // brings the gap between its display times.
     final xr = _xr;
-    if (xr != null && xr.beginFrame(engine.loop.input) == null) return;
+    if (xr != null) {
+      final begun = xr.beginFrame(engine.loop.input);
+      if (begun == null) return;
+      // A simulation placed apart steps its own world, so the frame's poses
+      // go to it too, before the seconds that step it.
+      final placed = _placed;
+      if (placed != null) begun.toInputs().forEach(placed.feedExternal);
+    }
     final seconds = xr != null
         ? xr.time.elapsed(
             _xrSpan
