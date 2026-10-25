@@ -4,6 +4,8 @@
 /// one machine.
 library;
 
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show ExternalStateInput;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
     show
         EngineLoop,
@@ -18,17 +20,28 @@ import 'view_settings.dart';
 /// A simulation where it was placed: the handle the view and the game read,
 /// how the view steps it by a frame's seconds, and how it is let go.
 final class PlacedSimulation {
-  PlacedSimulation._(this.handle, this._advance, this._dispose);
+  PlacedSimulation._(
+    this.handle,
+    this._advance,
+    this._dispose, [
+    this._feed,
+  ]);
 
   /// What the game submits to and the view reads published state from.
   final SimulationHandle handle;
 
   final void Function(double seconds)? _advance;
   final Future<void> Function() _dispose;
+  final void Function(ExternalStateInput input)? _feed;
 
   /// Steps the simulation by [seconds] of a frame, when it runs apart from
   /// the view's loop; the view's own loop is stepped by the view itself.
   void advance(double seconds) => _advance?.call(seconds);
+
+  /// Feeds [input] to the simulation's loop for its next step, when it runs
+  /// apart from the view's loop: a headset's poses reach the world that
+  /// steps, wherever it was placed. The view's own loop is fed by the view.
+  void feedExternal(ExternalStateInput input) => _feed?.call(input);
 
   /// Lets the simulation go: the isolate is stopped, the handle's
   /// registrations on a loop cancelled.
@@ -60,7 +73,12 @@ Future<PlacedSimulation> placeSimulation(
       ownsClock: false,
       debugName: placement.debugName,
     );
-    return PlacedSimulation._(apart, apart.update, apart.close);
+    return PlacedSimulation._(
+      apart,
+      apart.update,
+      apart.close,
+      apart.feedExternal,
+    );
   }
   final SimulationSetup setup = factory(placement.arguments);
   final here = setup.local();
@@ -68,5 +86,6 @@ Future<PlacedSimulation> placeSimulation(
     here,
     (double seconds) => setup.loop.frame(seconds),
     here.close,
+    setup.loop.input.feedExternal,
   );
 }

@@ -62,6 +62,7 @@ XrFrame _triggered(FakeXrSession session, int index) {
 Widget _view({
   required XrSettings xr,
   required GraphicsDevice device,
+  LoopSettings loop = const LoopSettings(),
   void Function(Flutter3dEngine engine)? onCreated,
   Widget Function(BuildContext context, Flutter3dViewFailure failure)?
   errorBuilder,
@@ -72,12 +73,41 @@ Widget _view({
     height: 32,
     child: Flutter3dView(
       xr: xr,
+      loop: loop,
       device: DeviceSettings(device: device, presenter: _noPresenter),
       view: ViewSettings(warmUp: false, errorBuilder: errorBuilder),
       onCreated: onCreated,
     ),
   ),
 );
+
+/// What an isolate builds for a view: a loop that keeps the source of every
+/// reading fed to it from outside, asked for by name.
+SimulationSetup _sensing(Object? arguments) {
+  final input = InputState();
+  final loop = EngineLoop(input: input);
+  final sources = <String>[];
+  loop.addSystem('test.sense', LoopPhase.rules, (context) {
+    sources.addAll(input.externalThisStep.map((reading) => reading.source));
+  });
+  loop.queries.add('test.sources', (_) => List<String>.of(sources));
+  return SimulationSetup(loop: loop, applyInput: (_) {});
+}
+
+/// Lets real time pass for an isolate's messages, and the test's clock catch
+/// up, by turns, until [done] or [tries] turns are over.
+Future<void> _settle(
+  WidgetTester tester,
+  bool Function() done, {
+  int tries = 400,
+}) async {
+  for (var i = 0; i < tries && !done(); i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(microseconds: 11111));
+  }
+}
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
@@ -150,6 +180,68 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     expect(session.state, XrSessionState.ended);
+  });
+
+  testWidgets('the frame is as large as the swapchain, not the widget', (
+    tester,
+  ) async {
+    final session = FakeXrSession();
+    final device = _device();
+    await tester.pumpWidget(
+      _view(
+        xr: XrSettings(
+          session: session,
+          swapchain: const XrSwapchainRequest(width: 40, height: 24),
+        ),
+        device: device,
+      ),
+    );
+    await tester.pump();
+    await _frames(tester, 6);
+    expect(session.ended, isNotEmpty);
+    // Mutation: draw at the widget's 64 x 32 times the pixel ratio and each
+    // eye's half is cropped or padded against its 40 x 24 layer.
+    final frames = <(int, int)>{
+      for (final made in device.createdTextures) (made.width, made.height),
+    };
+    expect(frames, contains((80, 24)), reason: 'two 40 x 24 views abreast');
+    final ratio = tester.view.devicePixelRatio;
+    expect(
+      frames,
+      isNot(contains(((64 * ratio).round(), (32 * ratio).round()))),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
+
+  testWidgets('a simulation in an isolate is handed the head', (tester) async {
+    // Mutation: feed the frame's poses to the view's own loop alone. The
+    // world placed in the isolate, the one that steps, never sees the head.
+    final session = FakeXrSession();
+    Flutter3dEngine? engine;
+    await tester.pumpWidget(
+      _view(
+        xr: XrSettings(
+          session: session,
+          swapchain: const XrSwapchainRequest(width: 16, height: 16),
+        ),
+        device: _device(),
+        loop: const LoopSettings(
+          simulation: SimulationPlacement.isolate(_sensing),
+        ),
+        onCreated: (e) => engine = e,
+      ),
+    );
+    await _settle(tester, () => session.ended.length >= 4);
+    expect(engine!.simulation, isA<IsolateSimulation>());
+    Object? sources;
+    unawaited(
+      engine!.simulation.ask('test.sources').then((s) => sources = s),
+    );
+    await _settle(tester, () => sources != null);
+    expect(sources, contains(XrPoseSources.head));
+    await tester.pumpWidget(const SizedBox());
+    await _settle(tester, () => false, tries: 5);
   });
 
   testWidgets('a trigger reaches the game as its bound action', (tester) async {
@@ -338,6 +430,13 @@ void main() {
           ]);
           expect(driver.environmentDepth.depth, same(depth));
           expect(driver.views, hasLength(frame.views.length));
+          // Mutation: leave the eye off the views and a pipeline's
+          // `when: {eye: [...]}` holds for neither.
+          expect(driver.views.map((view) => view.settings.eye), <String>[
+            'left',
+            'right',
+          ]);
+          expect(driver.frameSize, const CanvasSize.fixed(32, 16));
           input.endStep();
           await driver.endFrame();
           await settle();

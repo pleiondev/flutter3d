@@ -45,12 +45,17 @@ SimulationSetup _counting(Object? arguments) {
   loop.world.components.add<_Count>(_Count.codec, published: true);
   final counter = loop.world.spawn();
   loop.world.set(counter, _Count(0));
+  final readings = <String>[];
   loop.addSystem('test.count', LoopPhase.rules, (context) {
+    for (final reading in input.externalThisStep) {
+      readings.add('${context.step} ${reading.source} ${reading.value}');
+    }
     final count = loop.world.get<_Count>(counter)!;
     count.value += 1 + (input.tunesThisStep['test.add'] ?? 0.0).round();
     if (context.step == 2) loop.shiftOrigin(const WorldPosition(10, 0, 0));
   });
   loop.queries
+    ..add('test.readings', (_) => List<String>.of(readings))
     ..add(
       'test.count',
       (question) => question.world.get<_Count>(counter)?.value,
@@ -148,6 +153,26 @@ void main() {
       ..update(_oneStep);
     final state = await _reach(handle, 1);
     expect(state.read(_Count.codec, _counter)?.value, 6);
+  });
+
+  test('feeds a reading from outside to the next step, in order', () async {
+    // Mutation: drop the `external` message on the floor — the loop in the
+    // isolate never sees the head the view was handed.
+    final handle = await open();
+    handle
+      ..feedExternal(
+        ExternalStateInput(
+          source: 'xr.head',
+          value: const <double>[1, 2, 3, 0, 0, 0, 1],
+          sourceSeconds: 0.5,
+        ),
+      )
+      ..update(_oneStep)
+      ..update(_oneStep);
+    await _reach(handle, 2);
+    expect(await handle.ask('test.readings'), <String>[
+      '0 xr.head [1.0, 2.0, 3.0, 0.0, 0.0, 0.0, 1.0]',
+    ]);
   });
 
   test(

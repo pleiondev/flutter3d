@@ -39,6 +39,17 @@
   answers are `sceneTree`, `sceneNode` and `sceneSet`, plain functions of
   a scene and the parameters, with `sceneWritable` listing what is
   written.
+- **A headset's poses reach a simulation placed apart.** Under
+  `SimulationPlacement.isolate`, each XR frame's poses, planes and meshes
+  go to the isolate's loop before the seconds that step it (and to the
+  loop built beside the view where no isolate can be spawned), not only to
+  the view's own loop.
+- **A headset's frame is drawn at the headset's size.** While an
+  immersive session runs, `Flutter3dView` draws its frame as large as the
+  swapchain's views side by side (`XrDriver.frameSize`), whatever the
+  widget's size, so the projection layer copies each eye whole instead of
+  cropping or padding it. The driver's two views say which eye they are
+  (`CameraViewSettings.eye`), so a pipeline's eye condition holds for them.
 - **A widget in the scene keeps its colours.**
   `WidgetTexture(displayReferred:)` and its `material(texture)`, and
   `WidgetSurface(displayReferred:)`, off by default: the widget is drawn

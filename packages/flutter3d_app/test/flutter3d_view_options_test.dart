@@ -50,6 +50,7 @@ SimulationSetup _counting(Object? arguments) {
   var count = 0;
   loop.addSystem('test.count', LoopPhase.rules, (context) {
     count += 1 + (input.tunesThisStep['test.add'] ?? 0.0).round();
+    count += 100 * input.externalThisStep.length;
   });
   loop.queries.add('test.count', (_) => count);
   return SimulationSetup(
@@ -425,6 +426,23 @@ void main() {
       placed.advance(_oneStep);
       expect(placed.handle.published.step, 2);
       expect(await placed.handle.ask('test.count'), 1 + 2 + 1);
+    });
+
+    test('a reading from outside reaches the loop placed beside', () async {
+      // Mutation: hand `feedExternal` nothing to call on this path. A
+      // headset's poses then never reach a browser game's world.
+      final placed = await placeSimulation(
+        const SimulationPlacement.isolate(_counting),
+        EngineLoop(input: InputState()),
+        isolates: false,
+      );
+      addTearDown(placed.dispose);
+      placed
+        ..feedExternal(
+          ExternalStateInput(source: 'xr.head', value: const <double>[0, 0]),
+        )
+        ..advance(_oneStep);
+      expect(await placed.handle.ask('test.count'), 1 + 100);
     });
   });
 }

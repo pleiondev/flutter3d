@@ -166,6 +166,16 @@ final class IsolateSimulation extends SimulationHandle {
     _link.send(<Object?>[LinkWords.submit, seat, input]);
   }
 
+  /// Feeds [input] to the isolate's loop for its next step, as
+  /// `InputState.feedExternal` does in this one: a headset's poses, a
+  /// sensor's reading. Sent as [ExternalStateInput.toJson] and read back
+  /// there, so it is on the isolate's tape with the step that takes it. Sent
+  /// before the [update] whose step should see it: the two keep their order.
+  void feedExternal(ExternalStateInput input) {
+    if (_disposed) return;
+    _link.send(<Object?>[LinkWords.external, input.toJson()]);
+  }
+
   /// Runs one frame of [seconds] real seconds in the isolate: what a view
   /// pacing a handle opened with `ownsClock: false` calls once a frame. The
   /// steps it runs publish as they do on the isolate's own clock.

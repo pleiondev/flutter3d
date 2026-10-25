@@ -73,6 +73,20 @@ void main() {
       final rig = inScene();
       expect(identical(rig.views, rig.views), isTrue);
     });
+
+    test('each says which eye it is, so an eye condition holds for it', () {
+      final rig = inScene();
+      expect(rig.views[0].settings.eye, 'left');
+      expect(rig.views[1].settings.eye, 'right');
+      final rightOnly = PipelineCondition.fromJson(<String, Object?>{
+        'eye': 'right',
+      }, 'when');
+      bool holdsFor(CameraView view) => rightOnly.holdsFor(
+        PipelineFacts(tags: view.settings.tags, eye: view.settings.eye),
+      );
+      expect(holdsFor(rig.views[0]), isFalse);
+      expect(holdsFor(rig.views[1]), isTrue);
+    });
   });
 
   group('the frusta while nothing better is known', () {

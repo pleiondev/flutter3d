@@ -254,6 +254,8 @@ void _work(_Start start) {
     switch (message) {
       case [LinkWords.submit, final int seat, final Object? input]:
         handle.submit(input, seat: seat);
+      case [LinkWords.external, final Object? reading]:
+        loop.input.feedExternal(ExternalStateInput.fromJson(reading));
       case [LinkWords.advance, final num seconds]:
         loop.frame(seconds.toDouble());
       case [
