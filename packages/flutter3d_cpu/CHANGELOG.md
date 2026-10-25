@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **Disc lights draw here too.** `rectangleFormFactor` and
+  `ltcRectangle` take any number of corners, which leaves every panel's
+  arithmetic as it was, and `discClosestPoint` and `discOctagonScale`
+  mirror the GLSL.
+- **Tube lights draw here too**, in `sampleLight`'s rectangle branch.
+- **`ProbeBlendShader`** draws the `ProbeBlend` stage here.
+- **Box-projected probes draw here too.** The metal-rough stage reads
+  the reflection and the coat's through `probeBoxDirection`, operation for
+  operation with `ProbeBoxDirection`.
 - **The software device widens a highlight where the normal turns.** The
   metal-rough stage applies the same specular anti-aliasing as the GPU
   stages, from the normal's gradient across each triangle, which the

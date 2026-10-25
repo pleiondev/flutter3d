@@ -813,6 +813,10 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     blocks: <String>{'FrameInfo', 'MaterialParams'},
     samplers: <String>{},
   ),
+  'ProbeBlend': StageBindings(
+    blocks: <String>{'ProbeBlendInfo'},
+    samplers: <String>{'first_texture', 'second_texture'},
+  ),
   'ProbePrefilter': StageBindings(
     blocks: <String>{'ProbeInfo'},
     samplers: <String>{'capture_texture'},

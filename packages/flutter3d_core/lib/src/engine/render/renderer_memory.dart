@@ -134,6 +134,14 @@ extension _MemoryAccount on Renderer {
         'probe ${key.name ?? 'unnamed'} filtered',
         value.filtered,
       );
+      for (final MapEntry(key: pair, value: blend) in value.blends.entries) {
+        texture(
+          target,
+          'probe ${key.name ?? 'unnamed'} blend '
+          '${pair.second.name ?? 'unnamed'} ${pair.eighths}/8',
+          blend.texture,
+        );
+      }
     }
     for (final MapEntry(:key, :value) in _planarStates.entries) {
       for (var i = 0; i < value.textures.length; i++) {

@@ -1102,8 +1102,10 @@ final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives {
       final reflected = bent * (2.0 * nDotV) - s.view;
 
       final irradiance = environment.sampleTurned(s.normal, levels, turn);
+      // `F1`: a box-projected probe's reflection, read towards where the ray
+      // meets the room's wall — `ProbeBoxDirection` in `surface.glsl`.
       final prefiltered = environment.sampleTurned(
-        reflected,
+        probeBoxDirection(b, v, reflected),
         s.roughness * levels,
         turn,
       );
@@ -1168,7 +1170,7 @@ final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives {
         final n = layers.coatNormal;
         final coatReflected = n * (2.0 * n.dot(s.view)) - s.view;
         final coatPrefiltered = environment.sampleTurned(
-          coatReflected,
+          probeBoxDirection(b, v, coatReflected),
           layers.coatRoughness * levels,
           turn,
         );
@@ -1424,6 +1426,47 @@ final class _Lobe {
 
   /// The visibility term, a unitless factor.
   final double vis;
+}
+
+/// `ProbeBoxDirection` in `surface.glsl` — `F1`: [d] followed from the
+/// fragment at [v]'s world position to the bound probe's box, and turned
+/// towards where it hits from where the probe captured. [d] itself with no
+/// box (`FragInfo.probe_position.w` nought) or outside it.
+Vector3 probeBoxDirection(ShaderBindings b, Float32List v, Vector3 d) {
+  final probe = b.vec4('FragInfo', 'probe_position', Vector4.zero());
+  if (probe.w <= 0.0) return d;
+  final center = b.vec4('FragInfo', 'probe_box_center', Vector4.zero());
+  final half = b.vec4('FragInfo', 'probe_box_half', Vector4.zero());
+  final c = math.cos(center.w);
+  final s = math.sin(center.w);
+  final qx = v[kVWorld] - center.x;
+  final py = v[kVWorld + 1] - center.y;
+  final qz = v[kVWorld + 2] - center.z;
+  final px = c * qx - s * qz;
+  final pz = s * qx + c * qz;
+  if (px.abs() > half.x || py.abs() > half.y || pz.abs() > half.z) return d;
+  final rx = c * d.x - s * d.z;
+  final ry = d.y;
+  final rz = s * d.x + c * d.z;
+  // `r + vec3(equal(r, 0)) * 1e-6`, operation for operation.
+  double far(double h, double p, double r) {
+    final safe = r == 0.0 ? 1e-6 : r;
+    return math.max((h - p) / safe, (-h - p) / safe);
+  }
+
+  final t = math.max(
+    math.min(
+      math.min(far(half.x, px, rx), far(half.y, py, ry)),
+      far(half.z, pz, rz),
+    ),
+    0.0,
+  );
+  final ox = probe.x - center.x;
+  final oz = probe.z - center.z;
+  final lx = px + rx * t - (c * ox - s * oz);
+  final ly = py + ry * t - (probe.y - center.y);
+  final lz = pz + rz * t - (s * ox + c * oz);
+  return Vector3(c * lx + s * lz, ly, -s * lx + c * lz);
 }
 
 /// The environment read as a turned one: `EnvironmentDirection` in

@@ -1,5 +1,51 @@
 ## 1.0.0-rc.3
 
+- **A round softbox throws a round highlight.** `AreaLightShape.disc`
+  is a disc `width` across along +X and `height` along +Y (an ellipse
+  where they differ), emitting from its −Z face as a panel does,
+  integrated as the octagon of its own area: its diffuse is within half a
+  per cent of the disc's and its highlight is round. `ShaderLightType.disc`
+  is its code.
+- **A strip light lights all round.** `LightNode.areaShape` takes
+  `AreaLightShape.tube` beside the `rectangle` it always was: a tube
+  `width` long along the node's +X and `height` across, lit as the
+  rectangle it shows each point (its length by its diameter, turned about
+  its axis to face the point), so a neon bar lights the ceiling as it
+  lights the floor. `ShaderLightType.tube` is its code and `ofLight` picks
+  it. Rectangles draw as before.
+- **Walking through a doorway crosses from one room's reflection to the
+  next.** A mesh inside two `ProbeBox`es' `blendDistance` bands reads
+  both probes mixed by weight (the second's share rounded to eighths), from
+  a cube the renderer mixes on the device through the new `ProbeBlend`
+  stage and keeps while a mesh asks for it; boxes that should blend
+  overlap by their bands. Without the stage, or for two probes of
+  different face sizes or levels, the mesh takes the probe with the more
+  weight. `Renderer.memoryReport` lists the mixed cubes.
+- **A probe in a room reflects its walls in place.**
+  `ReflectionProbeNode.box` takes a `ProbeBox` (`size`, `center` from the
+  probe, `blendDistance`): the metal-rough stages follow the reflected
+  ray from the fragment to the box's wall and read the cube towards that
+  point, so a floor near the door reflects the wall behind itself and not
+  the one behind the probe. A mesh whose bounds centre is in a box takes
+  that probe (the more weight, then the smaller box) instead of the
+  nearest by `radius`; the box turns with the probe about the vertical.
+  `boxWeightAt` and `boxTurn` answer what the renderer asks. Probes with
+  no box draw as before.
+- **A warming phone lowers its quality before it throttles.**
+  `AdaptiveQuality.recordFrame(thermalPressure:)` takes the device's
+  thermal pressure (`DeviceReading.thermalPressure` from `flutter3d_app`),
+  and above `AdaptiveQualitySettings.thermalStart` (the warm step) the
+  budget aimed at shrinks towards `thermalShare` of it where the system
+  throttles hard. `QualityContext` carries the pressure to a policy. Null,
+  as every caller of rc.2 passes, is the whole budget.
+- **One effect off before every effect thinner.**
+  `AdaptiveQuality.recordFrame(passes:)` takes the frame's timed passes;
+  with them, a row that stops fitting is kept by switching off the
+  costliest of `AdaptiveQualitySettings.sheddable` that ran (the fog, the
+  shafts, the screen-space effects, the lens's), and the row only drops
+  when none is left. `stepsShed` names them, `apply` draws without them,
+  and they come back, last first, once there is room. Without `passes`
+  the controller behaves as before.
 - **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that

@@ -355,6 +355,10 @@
     "type": "fragment",
     "file": "shaders/post/probe_prefilter.frag"
   },
+  "ProbeBlend": {
+    "type": "fragment",
+    "file": "shaders/post/probe_blend.frag"
+  },
   "RenderTextureEncode": {
     "type": "fragment",
     "file": "shaders/post/render_texture_encode.frag"

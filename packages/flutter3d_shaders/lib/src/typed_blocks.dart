@@ -609,6 +609,15 @@ final class FragInfoBlock extends UniformBlock {
   /// `debug_view`: Vector4, at byte 896.
   final Float32List debugView = Float32List(4);
 
+  /// `probe_position`: Vector4, at byte 912.
+  final Float32List probePosition = Float32List(4);
+
+  /// `probe_box_center`: Vector4, at byte 928.
+  final Float32List probeBoxCenter = Float32List(4);
+
+  /// `probe_box_half`: Vector4, at byte 944.
+  final Float32List probeBoxHalf = Float32List(4);
+
   @override
   late final Map<String, Float32List> members = <String, Float32List>{
     'light_position': lightPosition,
@@ -631,6 +640,9 @@ final class FragInfoBlock extends UniformBlock {
     'shadow_bias': shadowBias,
     'target_origin': targetOrigin,
     'debug_view': debugView,
+    'probe_position': probePosition,
+    'probe_box_center': probeBoxCenter,
+    'probe_box_half': probeBoxHalf,
   };
 }
 
@@ -1306,6 +1318,21 @@ final class PrevFrameInfoBlock extends UniformBlock {
     'previous_morph_weights': previousMorphWeights,
     'camera': camera,
     'forward': forward,
+  };
+}
+
+/// `ProbeBlendInfo`.
+final class ProbeBlendInfoBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `ProbeBlendInfo`.
+  ProbeBlendInfoBlock() : super('ProbeBlendInfo');
+
+  /// `params`: Vector4, at byte 0.
+  final Float32List params = Float32List(4);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'params': params,
   };
 }
 

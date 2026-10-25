@@ -1,3 +1,5 @@
+import 'package:vector_math/vector_math.dart';
+
 import 'particle_affector.dart';
 
 /// Stops particles at a level floor, and throws them back up off it.
@@ -56,9 +58,21 @@ final class ParticlePlaneCollision extends ParticleAffector {
     final velocity = particle.velocity;
     if (position.y < height) position.y = height;
     if (velocity.y >= 0.0 || position.y + velocity.y * dt >= height) return;
+    // `F2`: a landing is what a collision sub-emitter fires on; a particle
+    // lying on the floor, pulled into it by one step of gravity and stopped
+    // again, is resting there and hits nothing.
+    final impact = -velocity.y > restingSpeed;
     velocity
       ..y = -velocity.y * bounce
       ..x *= 1.0 - friction
       ..z *= 1.0 - friction;
+    if (impact) step.collide(_up);
   }
+
+  /// The falling speed below which reaching the floor is resting on it, not
+  /// a hit that sets off a collision sub-emitter, in metres per second:
+  /// three steps of the Earth's gravity at the system's sub-step.
+  static const double restingSpeed = 0.25;
+
+  static final Vector3 _up = Vector3(0.0, 1.0, 0.0);
 }

@@ -274,13 +274,17 @@ double _lambertEdge(Vector3 a, Vector3 b, Vector3 n) {
 /// trimmed edges and one along the horizon, and why the sum is negated — the
 /// rectangle emits along `cross(halfWidth, halfHeight)` and this winding is
 /// clockwise seen from there.
+///
+/// Any convex polygon wound the same way: four corners for the panel, eight
+/// for `OctagonFormFactor`'s disc — `F18`.
 double rectangleFormFactor(List<Vector3> corners, Vector3 n) {
   var total = 0.0;
   var exit = Vector3.zero();
   var entry = Vector3.zero();
-  for (var i = 0; i < 4; i++) {
+  final last = corners.length - 1;
+  for (var i = 0; i <= last; i++) {
     final a = corners[i];
-    final b = corners[i == 3 ? 0 : i + 1];
+    final b = corners[i == last ? 0 : i + 1];
     final ha = a.dot(n);
     final hb = b.dot(n);
     final d = ha - hb;
@@ -327,6 +331,45 @@ Vector3 rectangleClosestPoint(
   final v = (offset.dot(halfHeight) / hLen2).clamp(-1.0, 1.0);
   return center + halfWidth * u + halfHeight * v;
 }
+
+/// `DiscClosestPoint` — `F18`: [rectangleClosestPoint] clamped radially, so
+/// a disc's highlight is round.
+Vector3 discClosestPoint(
+  Vector3 center,
+  Vector3 halfWidth,
+  Vector3 halfHeight,
+  Vector3 world,
+  Vector3 mirror,
+) {
+  final n = halfWidth.cross(halfHeight);
+  final nLen = n.length;
+  if (nLen < 1e-12) return center;
+  n.scale(1.0 / nLen);
+  final toPlane = center - world;
+  final denom = mirror.dot(n);
+  final Vector3 onPlane;
+  if (denom.abs() < 1e-5) {
+    onPlane = toPlane - n * toPlane.dot(n);
+  } else {
+    final t = toPlane.dot(n) / denom;
+    onPlane = t > 0.0 ? mirror * t : toPlane - n * toPlane.dot(n);
+  }
+  final offset = onPlane - toPlane;
+  final wLen2 = math.max(halfWidth.dot(halfWidth), 1e-12);
+  final hLen2 = math.max(halfHeight.dot(halfHeight), 1e-12);
+  var u = offset.dot(halfWidth) / wLen2;
+  var v = offset.dot(halfHeight) / hLen2;
+  final r = math.sqrt(u * u + v * v);
+  if (r > 1.0) {
+    u /= r;
+    v /= r;
+  }
+  return center + halfWidth * u + halfHeight * v;
+}
+
+/// `kDiscOctagonScale`: how far out the octagon standing in for a disc puts
+/// its corners, in radii, for the disc's own area — `sqrt(π / (2√2))`.
+const double discOctagonScale = 1.0539073;
 
 /// `SampleLight`.
 ///
@@ -394,23 +437,44 @@ LightSample? sampleLight(
   if (type > 2.5) {
     final cone = coneOf();
     final halfWidth = Vector3(direction.x, direction.y, direction.z);
-    final halfHeight = Vector3(cone.x, cone.y, cone.z);
+    var halfHeight = Vector3(cone.x, cone.y, cone.z);
     final toCentre =
         Vector3(position.x, position.y, position.z) - s.scenePosition;
+    // `F18`: a tube turned about its axis to face the point, `cone.x` its
+    // radius — the branch of the same name in `SampleLight`.
+    final tube = type > 3.5 && type < 4.5;
+    final disc = type > 4.5;
+    if (tube) {
+      final across = halfWidth.cross(toCentre);
+      final acrossLength = across.length;
+      halfHeight = acrossLength > 1e-9
+          ? (across..scale(cone.x / acrossLength))
+          : Vector3.zero();
+    }
 
-    final corners = <Vector3>[
-      toCentre - halfWidth - halfHeight,
-      toCentre + halfWidth - halfHeight,
-      toCentre + halfWidth + halfHeight,
-      toCentre - halfWidth + halfHeight,
-    ];
+    final corners = disc
+        ? <Vector3>[
+            for (var k = 0; k < 8; k++)
+              toCentre +
+                  (halfWidth * math.cos(k * 0.78539816) +
+                          halfHeight * math.sin(k * 0.78539816))
+                      .scaled(discOctagonScale),
+          ]
+        : <Vector3>[
+            toCentre - halfWidth - halfHeight,
+            toCentre + halfWidth - halfHeight,
+            toCentre + halfWidth + halfHeight,
+            toCentre - halfWidth + halfHeight,
+          ];
     // One face emits: a point on the other side gets nothing, the test
     // `SampleLight` makes before the form factor.
-    if (toCentre.dot(halfWidth.cross(halfHeight)) >= 0.0) return null;
+    if (!tube && toCentre.dot(halfWidth.cross(halfHeight)) >= 0.0) {
+      return null;
+    }
     final formFactor = rectangleFormFactor(corners, s.normal);
     if (formFactor <= 0.0) return null;
 
-    final area = halfWidth.cross(halfHeight).length * 4.0;
+    final area = halfWidth.cross(halfHeight).length * (disc ? math.pi : 4.0);
     var radiance = area > 1e-9 ? 1.0 / area : 0.0;
 
     // The range window only: a panel twice as far away subtends a quarter of
@@ -422,7 +486,7 @@ LightSample? sampleLight(
     }
 
     final mirror = s.normal * (2.0 * s.normal.dot(s.view)) - s.view;
-    final representative = rectangleClosestPoint(
+    final representative = (disc ? discClosestPoint : rectangleClosestPoint)(
       Vector3(position.x, position.y, position.z),
       halfWidth,
       halfHeight,

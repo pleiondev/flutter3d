@@ -180,8 +180,57 @@ uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -544,6 +593,38 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
   return max(-total * 0.5, 0.0);
 }
 
+/// [RectangleFormFactor] over an octagon — `F18`'s disc, eight corners
+/// wound as the rectangle's four. Convex as the rectangle is, so the same
+/// cut holds: one edge leaving the hemisphere, one entering it, and one
+/// along the horizon closing it.
+float OctagonFormFactor(vec3 corners[8], vec3 n) {
+  float total = 0.0;
+  vec3 exit = vec3(0.0);
+  vec3 entry = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    vec3 a = corners[i];
+    vec3 b = corners[i == 7 ? 0 : i + 1];
+    float ha = dot(a, n);
+    float hb = dot(b, n);
+    float d = ha - hb;
+    vec3 q = a + (b - a) * (abs(d) > 1e-12 ? ha / d : 0.0);
+    bool aAbove = ha > 0.0;
+    bool bAbove = hb > 0.0;
+    total += aAbove || bAbove
+                 ? LambertEdge(aAbove ? a : q, bAbove ? b : q, n)
+                 : 0.0;
+    exit = aAbove && !bAbove ? q : exit;
+    entry = !aAbove && bAbove ? q : entry;
+  }
+  total += LambertEdge(exit, entry, n);
+  return max(-total * 0.5, 0.0);
+}
+
+/// How far out an octagon's corners sit, in the disc's radii, for the
+/// octagon to have the disc's area: `sqrt(π / (2√2))`. An octagon inscribed
+/// in the disc would be a tenth dimmer.
+#define kDiscOctagonScale 1.0539073
+
 /// Where on the rectangle the specular lobe is really looking — `gfx-77n`.
 ///
 /// **The representative point, which is an approximation, unlike the diffuse
@@ -591,6 +672,33 @@ vec3 RectangleClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
   return centre + halfWidth * u + halfHeight * v;
 }
 
+/// [RectangleClosestPoint] for a disc (an ellipse, when its two half-axes
+/// differ) — `F18`: the point clamped radially into it, so the highlight is
+/// round where the panel's is square.
+vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
+                      vec3 world, vec3 mirror) {
+  vec3 n = cross(halfWidth, halfHeight);
+  float nLen = length(n);
+  if (nLen < 1e-12) return centre;
+  n /= nLen;
+  vec3 toPlane = centre - world;
+  float denom = dot(mirror, n);
+  vec3 onPlane;
+  if (abs(denom) < 1e-5) {
+    onPlane = toPlane - n * dot(toPlane, n);
+  } else {
+    float t = dot(toPlane, n) / denom;
+    onPlane = t > 0.0 ? mirror * t : toPlane - n * dot(toPlane, n);
+  }
+  vec3 offset = onPlane - toPlane;
+  float wLen2 = max(dot(halfWidth, halfWidth), 1e-12);
+  float hLen2 = max(dot(halfHeight, halfHeight), 1e-12);
+  vec2 uv = vec2(dot(offset, halfWidth) / wLen2, dot(offset, halfHeight) / hLen2);
+  float r = length(uv);
+  uv = r > 1.0 ? uv / r : uv;
+  return centre + halfWidth * uv.x + halfHeight * uv.y;
+}
+
 #ifdef F3D_LTC
 #include <lib/ltc.glsl>
 
@@ -601,6 +709,11 @@ vec3 RectangleClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
 vec3 g_rect_corners[4];
+
+/// Whether that light was a disc, whose corners are [g_disc_corners]
+/// instead — `F18`.
+bool g_disc = false;
+vec3 g_disc_corners[8];
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -697,6 +810,20 @@ LightSample SampleLight(int index, Surface s) {
     vec3 halfWidth = direction.xyz;
     vec3 halfHeight = cone.xyz;
     vec3 toCentre = position.xyz - v_world_position;
+    // `F18`: a tube is the rectangle it shows this point, its length along
+    // its axis by its diameter across, turned about the axis to face the
+    // point; `cone.x` is its radius. Turned so, its face is towards the
+    // point from every side, so it is never behind.
+    bool tube = type > 3.5 && type < 4.5;
+    // And a disc, code 5, an ellipse on the same two half-axes the panel
+    // has, integrated as the octagon of its own area.
+    bool disc = type > 4.5;
+    if (tube) {
+      vec3 across = cross(halfWidth, toCentre);
+      float acrossLength = length(across);
+      halfHeight =
+          acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
+    }
 
     vec3 corners[4];
     corners[0] = toCentre - halfWidth - halfHeight;
@@ -710,19 +837,30 @@ LightSample SampleLight(int index, Surface s) {
     // because the specular's vector form factor keeps the same orientation
     // from either side of the panel, so a surface behind it facing away read
     // as lit as one in front facing it.
-    bool behind = dot(toCentre, cross(halfWidth, halfHeight)) >= 0.0;
+    bool behind = !tube && dot(toCentre, cross(halfWidth, halfHeight)) >= 0.0;
 
     // The cosine-weighted solid angle, which takes the place `n · l` holds for
     // a punctual light: the loop multiplies the shading by `n_dot_l`, so
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
+    vec3 octagon[8];
+    if (disc) {
+      for (int k = 0; k < 8; k++) {
+        float angle = float(k) * 0.78539816;
+        octagon[k] = toCentre + (halfWidth * cos(angle) +
+                                 halfHeight * sin(angle)) *
+                                    kDiscOctagonScale;
+      }
+      formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
+    }
 
     // Radiance rather than intensity: `intensity` means the same thing for
     // every kind of light, so a panel's is spread over its own area here.
     // Enlarging a window at a fixed rating then dims it per square metre and
     // leaves the room as bright, which is what the number is supposed to mean.
-    float area = length(cross(halfWidth, halfHeight)) * 4.0;
+    float area =
+        length(cross(halfWidth, halfHeight)) * (disc ? 3.14159265 : 4.0);
     float radiance = area > 1e-9 ? 1.0 / area : 0.0;
 
     // The range window only. A punctual light needs the inverse square as
@@ -736,8 +874,11 @@ LightSample SampleLight(int index, Surface s) {
     }
 
     vec3 mirror = reflect(-s.v, s.n);
-    vec3 representative = RectangleClosestPoint(
-        position.xyz, halfWidth, halfHeight, v_world_position, mirror);
+    vec3 representative =
+        disc ? DiscClosestPoint(position.xyz, halfWidth, halfHeight,
+                                v_world_position, mirror)
+             : RectangleClosestPoint(position.xyz, halfWidth, halfHeight,
+                                     v_world_position, mirror);
     vec3 toPoint = representative - v_world_position;
     float pointDistance = length(toPoint);
     light.l = pointDistance > 1e-6 ? toPoint / pointDistance : s.n;
@@ -751,10 +892,13 @@ LightSample SampleLight(int index, Surface s) {
     // `L7`: the specular over the whole panel rather than at one point of
     // it. The diffuse keeps the exact form factor above.
     light.integrated = 1.0;
-    light.ltc = LtcRectangle(s.n, s.v, s.roughness, corners);
+    light.ltc = disc ? LtcOctagon(s.n, s.v, s.roughness, octagon)
+                     : LtcRectangle(s.n, s.v, s.roughness, corners);
 #ifdef F3D_LAYERED
     // Kept for the clear coat's own integral; see [g_rect_corners].
     g_rect_corners = corners;
+    g_disc = disc;
+    if (disc) g_disc_corners = octagon;
 #endif
 #endif
     return light;

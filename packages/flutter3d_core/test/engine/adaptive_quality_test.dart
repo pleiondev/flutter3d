@@ -237,4 +237,165 @@ void main() {
       expect(large, greaterThan(small * 3.0));
     });
   });
+
+  group('heat (F13)', () {
+    test('the budget shrinks from the warm step to the throttling one', () {
+      expect(_on.thermalBudgetShare(null), 1.0);
+      expect(_on.thermalBudgetShare(0.3), 1.0);
+      expect(_on.thermalBudgetShare(0.75), closeTo(0.8, 1e-12));
+      expect(_on.thermalBudgetShare(1.0), closeTo(0.6, 1e-12));
+      expect(_on.thermalBudgetShare(1.4), closeTo(0.6, 1e-12));
+    });
+
+    test('a warming phone lowers its row before the headroom runs out', () {
+      final table = _table();
+      // Full quality at 13 ms: inside the 60 Hz budget with its tenth to
+      // spare, so a cool device never leaves the top row.
+      double frame(int i) => 13000.0 * table.rows[i].cost;
+      final cool = AdaptiveQuality(table, settings: _on);
+      final warming = AdaptiveQuality(table, settings: _on);
+      int? loweredAt;
+      for (var t = 0; t <= 100; t++) {
+        // The forecast climbs from cool to throttling over 100 frames.
+        final pressure = t / 100.0;
+        cool.recordFrame(frame(cool.index).round());
+        warming.recordFrame(
+          frame(warming.index).round(),
+          thermalPressure: pressure,
+        );
+        if (warming.index > 0) loweredAt ??= t;
+      }
+      expect(cool.index, 0);
+      // Mutation: ignore `thermalPressure`; the warming phone stays at full
+      // until the system throttles it and its frames are late.
+      expect(loweredAt, isNotNull);
+      expect(loweredAt, lessThan(100));
+      expect(warming.index, greaterThan(0));
+    });
+
+    test('a policy reads the pressure and the passes', () {
+      final table = _table();
+      final seen = _Seen();
+      final controller = AdaptiveQuality(table, settings: _on, policy: seen);
+      final passes = <FramePass>[_pass('volumetric fog', 3000)];
+      controller.recordFrame(9000, thermalPressure: 0.7, passes: passes);
+      expect(seen.last!.thermalPressure, 0.7);
+      expect(seen.last!.passes, same(passes));
+      expect(seen.last!.stepsShed, isEmpty);
+    });
+  });
+
+  group('one effect off before every effect thinner (B5)', () {
+    const full = RenderSettings(
+      volumetricFog: VolumetricFogSettings(enabled: true, steps: 24),
+      ambientOcclusion: AmbientOcclusionSettings(enabled: true),
+    );
+
+    // A frame of [base] microseconds plus the fog and the occlusion where
+    // they are on, all scaled by the row's cost, with the passes it reports.
+    (int, List<FramePass>) frame(
+      QualityTable table,
+      AdaptiveQuality controller,
+      double base,
+    ) {
+      final shed = controller.stepsShed;
+      final scale = table.rows[controller.index].cost;
+      final fog = shed.contains(RenderStep.volumetricFog) ? 0 : 5000;
+      final ao = shed.contains(RenderStep.ambientOcclusion) ? 0 : 1500;
+      final passes = <FramePass>[
+        _pass('scene', (base * scale).round()),
+        if (fog > 0) _pass('volumetric fog', (fog * scale).round()),
+        if (ao > 0) _pass('ssao', (ao * scale * 0.7).round()),
+        if (ao > 0) _pass('ssao blur', (ao * scale * 0.3).round()),
+      ];
+      final micros = passes.fold<int>(0, (sum, p) => sum + p.gpuMicros!);
+      return (micros, passes);
+    }
+
+    test('the costliest step goes and the row stays', () {
+      final table = _table();
+      final controller = AdaptiveQuality(table, settings: _on);
+      // 11 + 5 + 1.5 ms: over the budget's nine tenths, and under it with
+      // the fog gone.
+      for (var t = 0; t < 3; t++) {
+        final (micros, passes) = frame(table, controller, 11000);
+        controller.recordFrame(micros, passes: passes);
+      }
+      // Mutation: skip the shedding; the controller steps down a row.
+      expect(controller.index, 0);
+      expect(controller.stepsShed, <RenderStep>{RenderStep.volumetricFog});
+      final applied = controller.apply(full);
+      expect(applied.volumetricFog.enabled, isFalse);
+      expect(applied.ambientOcclusion.enabled, isTrue);
+      expect(applied.stepsOff, contains(RenderStep.volumetricFog));
+    });
+
+    test('without the passes it steps down, as it always did', () {
+      final table = _table();
+      final controller = AdaptiveQuality(table, settings: _on);
+      final (micros, _) = frame(table, controller, 11000);
+      controller.recordFrame(micros);
+      expect(controller.index, greaterThan(0));
+      expect(controller.stepsShed, isEmpty);
+    });
+
+    test('with nothing left to shed it steps down', () {
+      final table = _table();
+      final controller = AdaptiveQuality(table, settings: _on);
+      // 20 ms of scene alone: no effect's time saves the frame.
+      final (micros, passes) = frame(table, controller, 20000);
+      controller.recordFrame(micros, passes: passes);
+      expect(controller.stepsShed, <RenderStep>{
+        RenderStep.volumetricFog,
+        RenderStep.ambientOcclusion,
+      });
+      expect(controller.index, greaterThan(0));
+    });
+
+    test('a shed step comes back once there is room for it', () {
+      final table = _table();
+      final controller = AdaptiveQuality(table, settings: _on);
+      final (slow, slowPasses) = frame(table, controller, 11000);
+      controller.recordFrame(slow, passes: slowPasses);
+      expect(controller.stepsShed, contains(RenderStep.volumetricFog));
+      // The scene gets cheap: 3 ms + 1.5 ms, and the fog's 5 ms back fits
+      // under the restoring share.
+      for (var t = 0; t < _on.climbFrames + 40; t++) {
+        final (micros, passes) = frame(table, controller, 3000);
+        controller.recordFrame(micros, passes: passes);
+      }
+      // Mutation: never restore.
+      expect(controller.stepsShed, isEmpty);
+      expect(controller.index, 0);
+    });
+
+    test('switched off, it forgets what it shed', () {
+      final table = _table();
+      final off = AdaptiveQuality(table);
+      final (micros, passes) = frame(table, off, 11000);
+      off.recordFrame(micros, passes: passes);
+      expect(off.stepsShed, isEmpty);
+      expect(identical(off.apply(full), full), isTrue);
+    });
+  });
+}
+
+FramePass _pass(String name, int gpuMicros) => FramePass(
+  name: name,
+  active: true,
+  micros: 50,
+  gpuMicros: gpuMicros,
+  drawCalls: 1,
+  triangles: 3,
+  pipelineSwitches: 0,
+);
+
+final class _Seen extends QualityPolicy {
+  QualityContext? last;
+
+  @override
+  int? choose(QualityContext context) {
+    last = context;
+    return null;
+  }
 }

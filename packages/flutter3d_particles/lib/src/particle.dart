@@ -4,6 +4,7 @@ import 'package:flutter3d_matter/flutter3d_matter.dart' show standardGravity;
 import 'package:vector_math/vector_math.dart';
 
 import 'particle_affector.dart';
+import 'sub_emitter.dart';
 
 /// One particle, reused for the life of the system.
 ///
@@ -79,6 +80,28 @@ final class Particle {
   ///
   /// The list is shared with the effect and never mutated.
   List<ParticleAffector> affectors = const <ParticleAffector>[];
+
+  /// The effects this particle sets off — `F2`, its effect's
+  /// `ParticleEffect.subEmitters`, shared and never mutated, as [affectors]
+  /// is. Empty for a particle [SubEmitter.maxDepth] generations down.
+  List<SubEmitter> subEmitters = const <SubEmitter>[];
+
+  /// How many sub-emissions down from a burst a game made this particle
+  /// is: nought for that burst's own, one for what they set off.
+  int generation = 0;
+
+  /// Whether an affector reported a hit this step (`ParticleStep.collide`):
+  /// what a collision [SubEmitter] fires on. The system clears it once it
+  /// has looked.
+  bool collided = false;
+
+  /// The normal of the surface [collided] reports; unit length.
+  final Vector3 collisionNormal = Vector3(0.0, 1.0, 0.0);
+
+  /// The [ageSeconds] of the last hit an affector reported, fired or not;
+  /// minus infinity before the first. What tells a landing from its settling
+  /// (`ParticleStep.collide`).
+  double lastHitAge = double.negativeInfinity;
 
   /// How hard the world this particle is in pulls it down, m/s²: its
   /// system's `ParticleSystem.gravity`, handed over each step, and what a

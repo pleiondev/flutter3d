@@ -9,6 +9,62 @@ import 'light_buffer.dart';
 import 'scene.dart';
 import 'scene_node.dart';
 
+/// What shape an area light ([LightType.area]) is — `F18`: the rectangle it
+/// always was, a tube or a disc.
+///
+/// A set a later version may add to, so a `final class`
+/// with const values rather than an enum: compare against the values, not
+/// with a `switch` that names every case.
+final class AreaLightShape {
+  const AreaLightShape._(this.name);
+
+  /// A panel [LightNode.width] by [LightNode.height], emitting from its
+  /// −Z face: a window, a softbox.
+  static const AreaLightShape rectangle = AreaLightShape._('rectangle');
+
+  /// A tube [LightNode.width] long along the node's local +X and
+  /// [LightNode.height] across, emitting all round: a strip light, a neon
+  /// bar, a fluorescent tube.
+  ///
+  /// Lit as the rectangle it shows each point, its length by its diameter,
+  /// turned about its axis to face that point, so its diffuse is the exact
+  /// integral over that rectangle and its highlight the same streak a panel
+  /// draws. What it leaves out is the tube's roundness seen end on, which
+  /// a tube much longer than it is wide hardly shows.
+  static const AreaLightShape tube = AreaLightShape._('tube');
+
+  /// A disc [LightNode.width] across along the node's local +X and
+  /// [LightNode.height] along +Y (an ellipse where they differ), emitting
+  /// from its −Z face as a panel does: a round softbox, a ring light, a
+  /// downlight.
+  ///
+  /// Integrated as the octagon of its own area, so its diffuse is within a
+  /// fraction of a per cent of the disc's and its highlight is round where
+  /// a panel's is square.
+  static const AreaLightShape disc = AreaLightShape._('disc');
+
+  /// Every shape, in the order they are listed above.
+  static const List<AreaLightShape> values = <AreaLightShape>[
+    rectangle,
+    tube,
+    disc,
+  ];
+
+  /// The shape called [name], or null for a name this version does not know.
+  static AreaLightShape? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The shape's name, as its constant is called, and what a file writes.
+  final String name;
+
+  @override
+  String toString() => 'AreaLightShape.$name';
+}
+
 /// The bit masks [LightNode.channels] and [SceneNode.lightChannels] meet on.
 ///
 /// Plain integers rather than an enum, because the whole point is that a
@@ -220,8 +276,13 @@ final class LightNode extends SceneNode {
   /// The rectangle faces the node's local −Z, the same forward axis a spot
   /// light aims down and a camera looks along, so [SceneNode.lookAt] aims a
   /// window at what it should be lighting exactly as it aims everything else.
-  /// In metres.
+  /// In metres. A [AreaLightShape.tube]'s diameter.
   double height = 1.0;
+
+  /// The shape of an area light: [AreaLightShape.rectangle], as it always
+  /// was, [AreaLightShape.tube] or [AreaLightShape.disc] — `F18`. Ignored by
+  /// every other kind.
+  AreaLightShape areaShape = AreaLightShape.rectangle;
 
   /// The rectangle's half-width vector in scene space, i.e. local +X scaled by
   /// half of [width]. Mutates and returns [out].

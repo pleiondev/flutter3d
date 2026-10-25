@@ -1,5 +1,24 @@
 ## 1.0.0-rc.3
 
+- **`SampleLight` lights a disc.** A light row of code 5 is a panel's row
+  read as an ellipse on its two half-axes: `OctagonFormFactor` for the
+  diffuse, `DiscClosestPoint` for the representative point, `LtcOctagon`
+  in `ltc.glsl` for the integrated lobe, and the clear coat integrates
+  over the same octagon (`g_disc`, `g_disc_corners`).
+- **`SampleLight` lights a tube.** A light row of code 4 is a tube: its
+  half-length in `direction.xyz` and its radius in `cone.x`, turned to
+  face each point and integrated as the rectangle path integrates a
+  panel, and never behind.
+- **The bundle gains `ProbeBlend`**, one face of one level of two
+  filtered probes mixed by a share (`ProbeBlendInfo.params`), and
+  `requiredShaders` names it.
+- **`FragInfo` gains the bound probe's box.** `probe_position`,
+  `probe_box_center` and `probe_box_half` are appended, so every offset
+  before them stays; `ProbeBoxDirection` in `surface.glsl` projects a
+  direction onto the box, and the metal-rough stages read their
+  reflection and the coat's through it. With `probe_position.w` nought,
+  as every draw without a boxed probe writes, a direction comes back as
+  it went in.
 - **Breaking: the open lists grow, and the kernel language is at 3.**
   `ShaderStageNeed.values` and `ShaderStageNeed.engine` gain `subsurface`,
   `cloth`, `hair`, `terrainLayers` and `grass` at their end;

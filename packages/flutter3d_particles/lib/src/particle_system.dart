@@ -475,6 +475,7 @@ final class ParticleSystem {
     }
     _initialise(taken, effect, origin, axis);
     taken.source = source;
+    _queueBirth(taken);
     return 1;
   }
 
@@ -513,8 +514,11 @@ final class ParticleSystem {
       }
       _initialise(particle, effect, at, axis);
       particle.source = source;
+      _queueBirth(particle);
       emitted++;
     }
+    // `F2`: what the burst's particles set off at their birth.
+    _flushSubEmissions();
     return emitted;
   }
 
@@ -539,8 +543,9 @@ final class ParticleSystem {
     Particle particle,
     ParticleEffect effect,
     Vector3 origin,
-    Vector3 axis,
-  ) {
+    Vector3 axis, {
+    int generation = 0,
+  }) {
     final ordinal = _ordinal++;
     _random.reseed(ordinal, ParticleSalt.emitter);
     effect.emitter.emit(
@@ -567,8 +572,86 @@ final class ParticleSystem {
     particle.size = particle.birthSize;
     final color = effect.color;
     particle.linearRgba.setValues(color.r, color.g, color.b, color.a);
-    particle.affectors = effect.affectors;
+    particle
+      ..affectors = effect.affectors
+      ..generation = generation
+      ..collided = false
+      ..lastHitAge = double.negativeInfinity
+      ..subEmitters = generation < SubEmitter.maxDepth
+          ? effect.subEmitters
+          : const <SubEmitter>[];
   }
+
+  /// Queues what [particle], just born and given its source, sets off at
+  /// its birth.
+  void _queueBirth(Particle particle) {
+    for (final sub in particle.subEmitters) {
+      if (sub.trigger == SubEmitterTrigger.birth) {
+        _queueSubEmission(sub, particle, particle.velocity, sub.effect.count);
+      }
+    }
+  }
+
+  /// Sets off [sub] from [parent] — `F2`: [count] particles of its effect
+  /// at the parent's place, along [direction], made once the step that set
+  /// them off is over (see [_flushSubEmissions]). The parent's own fields
+  /// are copied now: by then its slot may hold another particle.
+  void _queueSubEmission(
+    SubEmitter sub,
+    Particle parent,
+    Vector3 direction,
+    int count,
+  ) {
+    if (count <= 0) return;
+    if (_pendingCount == _pending.length) _pending.add(_SubEmission());
+    _pending[_pendingCount++]
+      ..effect = sub.effect
+      ..count = count
+      ..generation = parent.generation + 1
+      ..source = parent.source
+      ..inherit = sub.inheritVelocity
+      ..at.setFrom(parent.position)
+      ..direction.setFrom(direction)
+      ..velocity.setFrom(parent.velocity);
+  }
+
+  /// Makes every queued sub-emission, children's own birth emissions
+  /// included, in the order they were set off.
+  void _flushSubEmissions() {
+    // By index, not by iterator: a child born here with a birth sub-emitter
+    // queues behind the rest, and the depth limit is what ends the walk.
+    for (var i = 0; i < _pendingCount; i++) {
+      final pending = _pending[i];
+      final axis = pending.direction.length2 < 1e-12
+          ? _upAxis
+          : (pending.direction..normalize());
+      for (var n = 0; n < pending.count; n++) {
+        final child = _take();
+        if (child == null) {
+          _dropped += pending.count - n;
+          break;
+        }
+        _initialise(
+          child,
+          pending.effect!,
+          pending.at,
+          axis,
+          generation: pending.generation,
+        );
+        child.source = pending.source;
+        if (pending.inherit > 0.0) {
+          child.velocity.addScaled(pending.velocity, pending.inherit);
+        }
+        _queueBirth(child);
+      }
+      pending.source = null;
+    }
+    _pendingCount = 0;
+  }
+
+  final List<_SubEmission> _pending = <_SubEmission>[];
+  int _pendingCount = 0;
+  static final Vector3 _upAxis = Vector3(0.0, 1.0, 0.0);
 
   /// Runs one step of [dt] seconds as it is, with no sub-stepping and no
   /// emission: ages every live particle, retires those past their lifetime,
@@ -590,6 +673,17 @@ final class ParticleSystem {
 
       particle.ageSeconds += dt;
       if (particle.ageSeconds >= particle.lifetimeSeconds) {
+        // `F2`: the burst a spark ends in, from where it ends.
+        for (final sub in particle.subEmitters) {
+          if (sub.trigger == SubEmitterTrigger.death) {
+            _queueSubEmission(
+              sub,
+              particle,
+              particle.velocity,
+              sub.effect.count,
+            );
+          }
+        }
         particle.isAlive = false;
         _alive--;
         _pool[i] = _pool[_alive];
@@ -611,10 +705,37 @@ final class ParticleSystem {
         ..y += particle.velocity.y * dt
         ..z += particle.velocity.z * dt;
 
+      // `F2`: a trail's particles, by how many of its rate's ticks this
+      // step's slice of the parent's age crossed, so nothing is owed between
+      // steps; and the collision an affector reported.
+      if (particle.subEmitters.isNotEmpty) {
+        final age = particle.ageSeconds;
+        for (final sub in particle.subEmitters) {
+          if (sub.trigger == SubEmitterTrigger.trail) {
+            final count =
+                (age * sub.perSecond).floor() -
+                ((age - dt) * sub.perSecond).floor();
+            _queueSubEmission(sub, particle, particle.velocity, count);
+          } else if (sub.trigger == SubEmitterTrigger.collision &&
+              particle.collided) {
+            _queueSubEmission(
+              sub,
+              particle,
+              particle.collisionNormal,
+              sub.effect.count,
+            );
+          }
+        }
+      }
+      particle.collided = false;
+
       final source = particle.source;
       if (source is LightEmitter) source.glow.accumulate(particle);
       i++;
     }
+
+    // After the walk, so no child is stepped in the step that made it.
+    _flushSubEmissions();
 
     List<LightEmitter>? finished;
     for (final emitter in _emitters) {
@@ -888,6 +1009,19 @@ final class ParticleSystem {
 
 /// A system's one handler on a scene's origin shifts, and how many
 /// [ParticleSystem.followOrigin] registrations hold it.
+/// One queued sub-emission — `F2`: everything [ParticleSystem._flushSubEmissions]
+/// needs of the parent, copied when it was set off. Pooled and reused.
+final class _SubEmission {
+  ParticleEffect? effect;
+  int count = 0;
+  int generation = 0;
+  Object? source;
+  double inherit = 0.0;
+  final Vector3 at = Vector3.zero();
+  final Vector3 direction = Vector3.zero();
+  final Vector3 velocity = Vector3.zero();
+}
+
 final class _Following {
   _Following(this.handler);
 

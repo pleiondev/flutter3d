@@ -4,6 +4,9 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
 import 'particle.dart';
 import 'particle_affector.dart';
 import 'particle_emitter.dart';
+import 'sub_emitter.dart';
+
+export 'sub_emitter.dart';
 
 /// A recipe for a burst: what is emitted, and what happens to it.
 ///
@@ -21,7 +24,12 @@ final class ParticleEffect {
     required this.size,
     required this.color,
     this.affectors = const <ParticleAffector>[],
+    this.subEmitters = const <SubEmitter>[],
   });
+
+  /// The effects each particle sets off at its birth, through its life, at
+  /// its death or when it hits something — `F2`. See [SubEmitter].
+  final List<SubEmitter> subEmitters;
 
   /// How many particles one burst emits.
   final int count;

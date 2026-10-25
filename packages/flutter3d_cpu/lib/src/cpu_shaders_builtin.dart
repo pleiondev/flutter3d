@@ -311,6 +311,7 @@ Map<String, CpuStage> builtinCpuShaders() {
       ShadowDistanceMaskedShader(),
     ),
     'ProbePrefilter': const CpuStage.fragment(ProbePrefilterShader()),
+    'ProbeBlend': const CpuStage.fragment(ProbeBlendShader()),
     'RenderTextureEncode': const CpuStage.fragment(RenderTextureEncodeShader()),
     'MrtProbe': const CpuStage.fragment(MrtProbeShader()),
     'WboitResolve': const CpuStage.fragment(WboitResolveShader()),

@@ -53,6 +53,32 @@ final class ParticleStep {
 
   /// The step's length, in seconds.
   double dt;
+
+  /// How soon after one hit another is still the same landing, in seconds:
+  /// see [collide].
+  static const double settleSeconds = 0.1;
+
+  /// Says [particle] hit a surface facing along [normal] this step — `F2`:
+  /// what its collision sub-emitters fire on. An affector that collides
+  /// calls it where it turns the particle back; the normal is copied and
+  /// normalised. Several calls in one step fire once, along the last, and a
+  /// hit within [settleSeconds] of the one before is that landing settling
+  /// (a dead drop touching down again from the hair above the floor it
+  /// stopped at) and fires nothing.
+  void collide(Vector3 normal) {
+    final settling = particle.ageSeconds - particle.lastHitAge < settleSeconds;
+    particle.lastHitAge = particle.ageSeconds;
+    if (settling) return;
+    particle.collided = true;
+    final length = normal.length;
+    if (length > 1e-12) {
+      particle.collisionNormal.setValues(
+        normal.x / length,
+        normal.y / length,
+        normal.z / length,
+      );
+    }
+  }
 }
 
 /// Pulls particles down. Sparks and debris; not smoke.

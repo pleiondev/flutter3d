@@ -989,6 +989,9 @@ final class Renderer with RenderServices {
 
   final ProbeInfoBlock _probeInfo = ProbeInfoBlock();
 
+  /// `F1`: what the `ProbeBlend` stage mixes two probes' chains with.
+  final ProbeBlendInfoBlock _probeBlendInfo = ProbeBlendInfoBlock();
+
   final ReflectionInfoBlock _reflectionInfo = ReflectionInfoBlock();
 
   final ShadeInfoBlock _shadeInfo = ShadeInfoBlock();
@@ -1048,6 +1051,7 @@ final class Renderer with RenderServices {
 
   final vm.Vector3 _probePosition = vm.Vector3.zero();
   PipelineHandle? _probePrefilterPipeline;
+  PipelineHandle? _probeBlendPipeline;
 
   /// The planar reflectors this renderer has drawn, by node: a picture per
   /// view, kept across frames — see `renderer_planar_pass.dart`.
@@ -2709,6 +2713,7 @@ final class Renderer with RenderServices {
       for (final probe in _probeStates.values) ...<TextureHandle>[
         probe.capture,
         probe.filtered,
+        for (final blend in probe.blends.values) blend.texture,
       ],
       for (final planar in _planarStates.values) ...planar.textures,
     ]) {
@@ -2835,6 +2840,7 @@ final class Renderer with RenderServices {
     _sceneColorCopyPipeline = null;
     _compositePipeline = null;
     _probePrefilterPipeline = null;
+    _probeBlendPipeline = null;
     _skyPipeline = null;
     _skyCubePipeline = null;
     _skyBackdropPipeline = null;
@@ -3191,6 +3197,7 @@ final class Renderer with RenderServices {
     _sceneColorCopyPipeline = null;
     _compositePipeline = null;
     _probePrefilterPipeline = null;
+    _probeBlendPipeline = null;
     _skyPipeline = null;
     _skyCubePipeline = null;
     _skyBackdropPipeline = null;
@@ -7426,6 +7433,7 @@ final class Renderer with RenderServices {
     _sceneColorCopyPipeline,
     _compositePipeline,
     _probePrefilterPipeline,
+    _probeBlendPipeline,
     _skyPipeline,
     _skyCubePipeline,
     _skyBackdropPipeline,

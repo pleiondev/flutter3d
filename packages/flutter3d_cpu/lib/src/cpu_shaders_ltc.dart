@@ -110,11 +110,13 @@ Vector3 ltcRectangle(
   }
 
   final l = <Vector3>[for (final p in corners) transform(p)];
-  final f =
-      -(_edge(l[0], l[1]) +
-          _edge(l[1], l[2]) +
-          _edge(l[2], l[3]) +
-          _edge(l[3], l[0]));
+  // Any number of corners, summed in order as the GLSL sums them: four for
+  // the panel, eight for `LtcOctagon`'s disc — `F18`.
+  final sum = Vector3.zero();
+  for (var i = 0; i < l.length; i++) {
+    sum.add(_edge(l[i], l[i == l.length - 1 ? 0 : i + 1]));
+  }
+  final f = -sum;
   final len = f.length;
   final z = len > 1e-9 ? f.z / len : 0.0;
   final at = _uv(z * 0.5 + 0.5, len.clamp(0.0, 1.0), 1.0);

@@ -137,6 +137,7 @@ const List<RequiredShader> requiredShaders = <RequiredShader>[
   RequiredShader(name: 'PbrLayered', fragment: true),
   RequiredShader(name: 'PolylineVertex', fragment: false),
   RequiredShader(name: 'ProbePrefilter', fragment: true),
+  RequiredShader(name: 'ProbeBlend', fragment: true),
   RequiredShader(name: 'PlanarReflection', fragment: true),
   RequiredShader(name: 'RenderTextureEncode', fragment: true),
   RequiredShader(name: 'Reflections', fragment: true),

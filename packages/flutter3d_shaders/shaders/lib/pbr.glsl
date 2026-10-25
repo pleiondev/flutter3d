@@ -384,7 +384,9 @@ precision highp float;
 /// over the corners `SampleLight` kept; over `n_dot_l` for the base's reason.
 float CoatLobe(Surface s, LightSample light) {
   if (light.integrated > 0.5) {
-    vec3 ltc = LtcRectangle(g_coat_n, s.v, g_coat_roughness, g_rect_corners);
+    vec3 ltc =
+        g_disc ? LtcOctagon(g_coat_n, s.v, g_coat_roughness, g_disc_corners)
+               : LtcRectangle(g_coat_n, s.v, g_coat_roughness, g_rect_corners);
     return ltc.x *
            (kDielectricF0 * ltc.y + (1.0 - kDielectricF0) * ltc.z) *
            frag_info.material.w /
@@ -940,10 +942,15 @@ void main() {
     // thing from the other side and states what it costs.
     vec3 irradiance =
         textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
-    vec3 prefiltered = textureLod(environment_texture,
-                                  EnvironmentDirection(reflected),
-                                  s.roughness * levels)
-                           .rgb;
+    // `F1`: a box-projected probe's reflection is read towards where the ray
+    // meets the room's wall; the irradiance, a lobe as wide as the room, is
+    // not, and with no box neither is anything.
+    vec3 prefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(
+                       ProbeBoxDirection(v_world_position, reflected)),
+                   s.roughness * levels)
+            .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -992,11 +999,12 @@ void main() {
                frag_info.material.z * indirectOcclusion;
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
-    vec3 coatPrefiltered = textureLod(environment_texture,
-                                      EnvironmentDirection(
-                                          reflect(-s.v, g_coat_n)),
-                                      g_coat_roughness * levels)
-                               .rgb;
+    vec3 coatPrefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(ProbeBoxDirection(
+                       v_world_position, reflect(-s.v, g_coat_n))),
+                   g_coat_roughness * levels)
+            .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
     coatAmbient = coatPrefiltered * (kDielectricF0 * coatAb.x + coatAb.y) *
                   g_coat *
