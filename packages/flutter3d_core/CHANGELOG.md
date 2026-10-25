@@ -191,6 +191,9 @@
   `decodeGoals`, `goalsIn` and `keepGoals` keep a graph's springs in a
   document's `extras` under `animationGoals`, by the graph's name. A goal
   aimed at a live target is refused by name, since a file cannot hold it.
+  `keepGoals` merges: it replaces the springs of the graphs it is given
+  and keeps every other key of theirs, and every graph it is not given,
+  so a goal kind a later version keeps there survives a save.
 - **Terrain and grass.** `LightingModel.terrainLayers` lays rock on what
   is steep, snow on what is high and a painted mask over both, its layers
   and rules in a `TerrainLayersInfo` block and its atlas and mask through

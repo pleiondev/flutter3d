@@ -148,6 +148,45 @@ void main() {
     expect(AnimationGraphJson.goalsIn(null), isEmpty);
   });
 
+  test('a goal kind a later version keeps survives a load and a save', () {
+    // Mutation: write each graph's object from encodeGoals alone, and the
+    // look and the other graph are lost when this build saves the file.
+    final looks = <String, Object?>{
+      'head': 4,
+      'target': <double>[0, 1.6, 2],
+    };
+    final extras =
+        jsonDecode(
+              jsonEncode(<String, Object?>{
+                'animationGoals': <String, Object?>{
+                  'walk': <String, Object?>{
+                    'springs': _springBone,
+                    'looks': looks,
+                  },
+                  'idle': <String, Object?>{'colliders': <Object?>[]},
+                },
+              }),
+            )
+            as Map<String, Object?>;
+    final goals = AnimationGraphJson.goalsIn(DocumentAsset(extras: extras));
+    final saved = AnimationGraphJson.keepGoals(
+      extras,
+      <String, List<AnimationGoal>>{'walk': goals['walk']!},
+    );
+    final kept = saved['animationGoals']! as Map<String, Object?>;
+    expect(kept['idle'], <String, Object?>{'colliders': <Object?>[]});
+    final walk = kept['walk']! as Map<String, Object?>;
+    expect(walk['looks'], looks);
+    expect(walk.keys, unorderedEquals(<String>['springs', 'looks']));
+    // The springs this build owns are its own, and still read.
+    final again = AnimationGraphJson.goalsIn(
+      DocumentAsset(
+        extras: jsonDecode(jsonEncode(saved)) as Map<String, Object?>,
+      ),
+    );
+    expect(again['walk'], hasLength(1));
+  });
+
   test('a goal aimed at a target is refused, a wrong shape named', () {
     expect(
       () => AnimationGraphJson.encodeGoals(<AnimationGoal>[
