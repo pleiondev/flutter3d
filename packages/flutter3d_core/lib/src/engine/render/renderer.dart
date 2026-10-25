@@ -7483,6 +7483,7 @@ final class Renderer with RenderServices {
   }) {
     if (!settings.debug.anyEnabled &&
         settings.highlighted.isEmpty &&
+        settings.highlightedInstances.isEmpty &&
         _debugLines.isEmpty) {
       return false;
     }
@@ -7494,6 +7495,7 @@ final class Renderer with RenderServices {
       activeCamera: view.camera,
       aspect: aspect,
       highlighted: settings.highlighted,
+      highlightedInstances: settings.highlightedInstances,
     );
     for (final draw in List<void Function(DebugDraw lines)>.of(_debugLines)) {
       draw(debugDraw);

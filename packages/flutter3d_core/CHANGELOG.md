@@ -19,6 +19,11 @@
   nearest the eye among those within `radius` metres of the ray, by its
   index in `positions`, a cloud's instance; a file's cloud walks its
   octree, a live one its points.
+- **A selected copy is outlined, not its batch.**
+  `RenderSettings.highlightedInstances` takes `InstanceRef`s (a batch and
+  an index, a value) and draws a box round each copy as `highlighted`
+  draws one round a node; `InstanceRef.sceneBounds` is that box. Empty by
+  default.
 - **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that
