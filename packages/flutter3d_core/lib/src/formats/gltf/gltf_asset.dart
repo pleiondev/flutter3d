@@ -22,6 +22,7 @@ final class GltfAsset extends ModelDocument {
     this.splats = const <ModelSplat>[],
     this.imageLights = const <ModelImageLight>[],
     this.sceneImageLight,
+    this.rootExtensions = const <String, Object?>{},
     this.asset,
     this.variants = const <String>[],
   });
@@ -72,6 +73,10 @@ final class GltfAsset extends ModelDocument {
   /// The light the default scene names through `EXT_lights_image_based`.
   @override
   final int? sceneImageLight;
+
+  /// The root `extensions` object, unmodifiable.
+  @override
+  final Map<String, Object?> rootExtensions;
 
   @override
   final DocumentAsset? asset;

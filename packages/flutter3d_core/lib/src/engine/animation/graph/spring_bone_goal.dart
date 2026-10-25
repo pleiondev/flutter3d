@@ -141,6 +141,96 @@ final class SpringBoneGoal extends AnimationGoal {
   static List<SpringBoneGoal> fromVrm(
     Map<String, Object?> extension, {
     int Function(int node)? jointOf,
+  }) => _fromVrm(extension, jointOf: jointOf);
+
+  /// The chains a loaded model's file describes in `VRMC_springBone`, read
+  /// off its [ModelDocument.rootExtensions] as [fromVrm] reads them; none
+  /// for a file without the extension.
+  ///
+  /// The hook between a model read from disk and its springs:
+  ///
+  ///     final graph = AnimationGraph(...)
+  ///       ..goals.addAll(SpringBoneGoal.fromDocument(document));
+  static List<SpringBoneGoal> fromDocument(
+    ModelDocument document, {
+    int Function(int node)? jointOf,
+  }) => switch (document.rootExtensions['VRMC_springBone']) {
+    final Map<String, Object?> extension => _fromVrm(
+      extension,
+      jointOf: jointOf,
+    ),
+    _ => const <SpringBoneGoal>[],
+  };
+
+  /// [goals] as a `VRMC_springBone` object, the shape [fromVrm] reads: each
+  /// goal a spring, its colliders a collider group of its own.
+  ///
+  /// [nodeOf] maps a pose's joint index back to the file's node; the same
+  /// index when not given, as [fromVrm]'s `jointOf`. Every setting is
+  /// written, defaults included, so the object reads back the same
+  /// whatever a reader's defaults are.
+  static Map<String, Object?> toVrm(
+    List<SpringBoneGoal> goals, {
+    int Function(int joint)? nodeOf,
+  }) {
+    final node = nodeOf ?? (int joint) => joint;
+    List<double> xyz(Vector3 v) => <double>[v.x, v.y, v.z];
+    final colliders = <Object?>[];
+    final groups = <Object?>[];
+    final springs = <Object?>[];
+    for (final goal in goals) {
+      final first = colliders.length;
+      for (final c in goal.colliders) {
+        colliders.add(<String, Object?>{
+          'node': node(c.joint),
+          'shape': <String, Object?>{
+            if (c.tail case final tail?)
+              'capsule': <String, Object?>{
+                'offset': xyz(c.offset),
+                'tail': xyz(tail),
+                'radius': c.radius,
+              }
+            else
+              'sphere': <String, Object?>{
+                'offset': xyz(c.offset),
+                'radius': c.radius,
+              },
+          },
+        });
+      }
+      final group = goal.colliders.isEmpty ? null : groups.length;
+      if (group != null) {
+        groups.add(<String, Object?>{
+          'colliders': <int>[for (var i = first; i < colliders.length; i++) i],
+        });
+      }
+      springs.add(<String, Object?>{
+        'name': ?goal.name,
+        'joints': <Object?>[
+          for (final j in goal.joints)
+            <String, Object?>{
+              'node': node(j.joint),
+              'stiffness': j.stiffness,
+              'dragForce': j.drag,
+              'gravityPower': j.gravityPower,
+              'gravityDir': xyz(j.gravityDir),
+              'hitRadius': j.hitRadius,
+            },
+        ],
+        if (group != null) 'colliderGroups': <int>[group],
+      });
+    }
+    return <String, Object?>{
+      'specVersion': '1.0',
+      if (colliders.isNotEmpty) 'colliders': colliders,
+      if (groups.isNotEmpty) 'colliderGroups': groups,
+      'springs': springs,
+    };
+  }
+
+  static List<SpringBoneGoal> _fromVrm(
+    Map<String, Object?> extension, {
+    int Function(int node)? jointOf,
   }) {
     final joint = jointOf ?? (int node) => node;
     Vector3? xyz(Object? from) => switch (from) {

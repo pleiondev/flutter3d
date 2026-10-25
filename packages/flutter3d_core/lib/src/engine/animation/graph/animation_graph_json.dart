@@ -2,6 +2,7 @@ import '../../../formats/animation/animation_clip.dart';
 import '../../../formats/format_exceptions.dart';
 import '../../../formats/model_document.dart';
 import '../animation_target.dart';
+import 'animation_goals.dart';
 import 'animation_parameters.dart';
 import 'animation_state_machine.dart';
 
@@ -92,6 +93,94 @@ abstract final class AnimationGraphJson {
       for (final MapEntry(:key, :value) in graphs.entries) key: encode(value),
     },
   };
+
+  /// The key a document's root `extras` keeps its graphs' goals under, by
+  /// the graph's name: `{"animationGoals": {"monster": {...}, ...}}`.
+  static const String goalsExtrasKey = 'animationGoals';
+
+  /// [goals] as JSON: `{"springs": ...}`, the spring chains in the shape a
+  /// VRM file's `VRMC_springBone` holds them (`SpringBoneGoal.toVrm`).
+  ///
+  /// **Only what a file can hold.** A spring chain is all data; a reach, a
+  /// look or a foot plant is aimed at a target the game moves every frame,
+  /// and is refused with an [ArgumentError] naming it rather than written
+  /// as half a goal.
+  static Map<String, Object?> encodeGoals(List<AnimationGoal> goals) {
+    final springs = <SpringBoneGoal>[
+      for (final goal in goals)
+        if (goal is SpringBoneGoal)
+          goal
+        else
+          throw ArgumentError.value(
+            goal,
+            'goals',
+            'only spring chains are kept in a file; a goal aimed at a '
+                'target is built by the game',
+          ),
+    ];
+    return <String, Object?>{
+      if (springs.isNotEmpty) 'springs': SpringBoneGoal.toVrm(springs),
+    };
+  }
+
+  /// The goals [json] describes; an [AnimationGraphFormatException] for a
+  /// wrong shape. [jointOf] maps a node the file names to the pose's joint,
+  /// as `SpringBoneGoal.fromVrm` does.
+  static List<AnimationGoal> decodeGoals(
+    Object? json, {
+    int Function(int node)? jointOf,
+  }) {
+    final at = _At('');
+    final map = at.map(json);
+    final springs = map['springs'];
+    return <AnimationGoal>[
+      if (springs != null)
+        ...SpringBoneGoal.fromVrm(
+          at.key('springs').map(springs),
+          jointOf: jointOf,
+        ),
+    ];
+  }
+
+  /// Every graph's goals [asset]'s root `extras` keeps, by the graph's
+  /// name — none for a document that keeps none. Goals that do not read
+  /// throw, naming the graph.
+  static Map<String, List<AnimationGoal>> goalsIn(
+    DocumentAsset? asset, {
+    int Function(int node)? jointOf,
+  }) {
+    final kept = asset?.extras?[goalsExtrasKey];
+    if (kept == null) return const <String, List<AnimationGoal>>{};
+    final at = _At(goalsExtrasKey);
+    return <String, List<AnimationGoal>>{
+      for (final MapEntry(:key, :value) in at.map(kept).entries)
+        key: _named(key, () => decodeGoals(value, jointOf: jointOf)),
+    };
+  }
+
+  /// [extras] with [goals] kept in it under [goalsExtrasKey], replacing
+  /// what was there; everything else in [extras] as it was.
+  static Map<String, Object?> keepGoals(
+    Map<String, Object?>? extras,
+    Map<String, List<AnimationGoal>> goals,
+  ) => <String, Object?>{
+    ...?extras,
+    goalsExtrasKey: <String, Object?>{
+      for (final MapEntry(:key, :value) in goals.entries)
+        key: encodeGoals(value),
+    },
+  };
+
+  static T _named<T>(String name, T Function() read) {
+    try {
+      return read();
+    } on AnimationGraphFormatException catch (error, stack) {
+      Error.throwWithStackTrace(
+        AnimationGraphFormatException('graph "$name": ${error.message}'),
+        stack,
+      );
+    }
+  }
 
   static AnimationStateMachine _decodeNamed(String name, Object? json) {
     try {

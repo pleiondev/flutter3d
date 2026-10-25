@@ -194,6 +194,11 @@ final class GltfLoader extends ModelDecoder {
       splats: graph.splats,
       imageLights: imageLights,
       sceneImageLight: sceneImageLight,
+      rootExtensions: switch (json['extensions']) {
+        final Map<String, Object?> extensions =>
+          Map<String, Object?>.unmodifiable(extensions),
+        _ => const <String, Object?>{},
+      },
       animations: animations,
       skins: skins,
       lights: lights,

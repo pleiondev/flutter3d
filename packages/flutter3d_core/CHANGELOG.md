@@ -51,6 +51,14 @@
   `ModelDocument.imageLights` as `EXT_lights_image_based` and the light
   the scene names on its scene, so a file read and written again is lit
   the same.
+- **A loaded VRM hands its springs over, and a graph keeps its own.**
+  `ModelDocument.rootExtensions` gives a file's root `extensions` as its
+  JSON holds them, and `SpringBoneGoal.fromDocument` reads the chains of
+  `VRMC_springBone` off a loaded model. `SpringBoneGoal.toVrm` writes
+  chains back in that shape, and `AnimationGraphJson.encodeGoals`,
+  `decodeGoals`, `goalsIn` and `keepGoals` keep a graph's springs in a
+  document's `extras` under `animationGoals`, by the graph's name. A goal
+  aimed at a live target is refused by name, since a file cannot hold it.
 - **Terrain and grass.** `LightingModel.terrainLayers` lays rock on what
   is steep, snow on what is high and a painted mask over both, its layers
   and rules in a `TerrainLayersInfo` block and its atlas and mask through
