@@ -179,13 +179,13 @@ the game reads every version of them as before.
 
 <!-- data-formats:start -->
 
-*Generated from the `FormatSpec`s `migrate --data` loads — 24 formats, and 10 it leaves to the package that reads them.*
+*Generated from the `FormatSpec`s `migrate --data` loads — 25 formats, and 10 it leaves to the package that reads them.*
 
 | Format | Files | Package | This build reads | `migrate --data` |
 |---|---|---|---|---|
 | `f3d.model` | `.f3d` | `flutter3d_core` | v1–v2 | read as it is: its version is in its own header |
 | `f3d.fmat` | `.fmat` | `flutter3d_core` | v1 | nothing to lift |
-| `f3d.materialLanguage` | `.f3dmat` | `flutter3d_core` | v1–v4 | read as it is: its version is in its own header |
+| `f3d.materialLanguage` | `.f3dmat` | `flutter3d_core` | v1–v5 | read as it is: its version is in its own header |
 | `f3d.splat` | `.f3dsplat` | `flutter3d_core` | v1 | read as it is: its version is in its own header |
 | `f3d.frameCapture` | `.capture.json` | `flutter3d_core` | v1–v2 | lifted to v2 through its chain |
 | `f3d.pipeline` | `.pipeline.json` | `flutter3d_core` | v1–v2 | lifted to v2 through its chain |
@@ -200,6 +200,7 @@ the game reads every version of them as before.
 | `f3d.share` | `.share.json` | `flutter3d_sim` | v1 | nothing to lift |
 | `f3d.inputTape` | `.tape.json` | `flutter3d_sim` | v1–v2 | kept below v2, at the lowest version that holds it |
 | `f3d.telemetry` | `.upload.json` | `flutter3d_sim` | v1 | nothing to lift |
+| `f3d.rule` | `.f3d.rule` | `flutter3d_sim` | v1 | nothing to lift |
 | `f3d.effect` | `.f3dfx` | `flutter3d_particles` | v1–v2 | lifted to v2 through its chain |
 | `f3d.plugin` | `.f3dplugin` | `flutter3d_plugin_runtime` | v1–v4 | lifted to v4 through its chain |
 | `f3d.physicalMaterial` | `.material.json` | `flutter3d_matter` | v1–v2 | lifted to v2 through its chain |
@@ -233,7 +234,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 14 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 14 nothing to do.*
+*Generated from `flutter3d_build/lib/migrations/` — 15 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 15 nothing to do.*
 
 ### `flutter3d_build`
 
@@ -244,10 +245,11 @@ carried out:
 - <a id="core-PhotoAlpha-values"></a>**`PhotoAlpha.values`** (nothing to do). PhotoAlpha.glow joins the end of the list, and opaque and keep keep their order. A switch over PhotoAlpha already has a default, since it is an open set; one that lists every value by hand adds glow.
 - <a id="core-PipelineNode-keys"></a>**`PipelineNode.keys`** (nothing to do). A pipeline node reads an optional `when` key now, so the set of keys it knows holds it. Code that checked a key against the set to keep it as unknown keeps `when` in PipelineNode.when instead.
 - <a id="core-RenderSettings-specularAntiAliasing"></a>**`RenderSettings`** (nothing to do). RenderSettings.specularAntiAliasing is on by default, so the metal-rough model widens its highlight where the vertex normal turns within a pixel and frames of small polished curved surfaces change slightly. Every call compiles as it did; pass specularAntiAliasing: false to draw the highlights rc.2 drew. A custom GLSL stage that read FragInfo.target_origin.z > 0.5 as energy compensation calls EnergyCompensation() instead, since the lane now carries two switches.
+- <a id="core-materialLanguageVersion-5"></a>**`materialLanguageVersion`** (nothing to do). The material language reads version 5 now: the frame's time, fragCoord, the camera in the vertex block, globals, colormap, sampleDepth and the builtins exp, atan2, reflect, refract and cross; every version 4 source reads as the published 1.0.0-rc.2 read it. Code that compared a source's version with this constant reads the newer number.
 
 ### `flutter3d_mcp`
 
-- <a id="mcp-editorMcpSchemaVersion-1.4"></a>**`editorMcpSchemaVersion`** (nothing to do). The editor server's tools are schema 1.4.0, a minor past rc.2's 1.3.0, for `editor.events`; a host that reads 1.3.0 calls every tool as before. Code that compared the constant with `'1.3.0'` reads the newer number; a host compares it as a version.
+- <a id="mcp-editorMcpSchemaVersion-1.4"></a>**`editorMcpSchemaVersion`** (nothing to do). The editor server's tools are schema 1.4.0, a minor past rc.2's 1.3.0, for `editor.events` and the `scene.tree`, `scene.node` and `scene.set` tools; a host that reads 1.3.0 calls every tool as before. Code that compared the constant with `'1.3.0'` reads the newer number; a host compares it as a version.
 
 ### `flutter3d_physics`
 

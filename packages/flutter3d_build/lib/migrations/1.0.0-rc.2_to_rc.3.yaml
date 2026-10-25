@@ -193,7 +193,8 @@ entries:
     kind: none
     reason: >-
       The editor server's tools are schema 1.4.0, a minor past rc.2's 1.3.0,
-      for `editor.events`; a host that reads 1.3.0 calls every tool as
+      for `editor.events` and the `scene.tree`, `scene.node` and `scene.set`
+      tools; a host that reads 1.3.0 calls every tool as
       before. Code that compared the constant with `'1.3.0'` reads the newer
       number; a host compares it as a version.
 
@@ -274,3 +275,15 @@ entries:
       barriers and uniform blocks; every version 1 and 2 source reads as it
       did. Code that compared a source's version with this constant reads
       the newer number.
+
+  - id: core-materialLanguageVersion-5
+    package: flutter3d_core
+    symbol: materialLanguageVersion
+    kind: none
+    reason: >-
+      The material language reads version 5 now: the frame's time,
+      fragCoord, the camera in the vertex block, globals, colormap,
+      sampleDepth and the builtins exp, atan2, reflect, refract and cross;
+      every version 4 source reads as the published 1.0.0-rc.2 read it.
+      Code that compared a source's version with this constant reads the
+      newer number.
