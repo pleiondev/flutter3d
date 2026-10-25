@@ -48,6 +48,8 @@ extension _GltfSceneWalk on GltfLoader {
     final meshCache = <int, List<_DecodedPrimitive>>{};
     final splatCache = <int, List<_DecodedSplat>>{};
     final splats = <ModelSplat>[];
+    final lineCache = <int, List<_DecodedLines>>{};
+    final lines = <ModelLines>[];
     final instances = <ModelSurface>[];
     final onPath = <int>{};
 
@@ -135,6 +137,27 @@ extension _GltfSceneWalk on GltfLoader {
               node: nodeIndex,
               cloud: cloud,
               colorSpace: colorSpace,
+              transform: world.clone(),
+              meshIndex: meshIndex,
+            ),
+          );
+        }
+
+        // Lines and points follow the node as splats do: glTF skins
+        // triangles' vertices, and a line primitive under a skin is placed by
+        // its node.
+        for (final decoded in lineCache.putIfAbsent(
+          meshIndex,
+          () => _decodeMeshLines(meshes[meshIndex], meshIndex, reader, warnings),
+        )) {
+          lines.add(
+            ModelLines(
+              node: nodeIndex,
+              positions: decoded.positions,
+              indices: decoded.indices,
+              colors: decoded.colors,
+              points: decoded.points,
+              materialIndex: decoded.materialIndex,
               transform: world.clone(),
               meshIndex: meshIndex,
             ),
@@ -228,6 +251,7 @@ extension _GltfSceneWalk on GltfLoader {
       nodes: modelNodes,
       roots: roots.where((i) => i >= 0 && i < modelNodes.length).toList(),
       splats: splats,
+      lines: lines,
     );
   }
 
@@ -347,12 +371,16 @@ final class _SceneGraph {
     required this.nodes,
     required this.roots,
     required this.splats,
+    this.lines = const <ModelLines>[],
   });
 
   final List<ModelSurface> surfaces;
 
   /// `KHR_gaussian_splatting` primitives, one per node that draws one.
   final List<ModelSplat> splats;
+
+  /// Line and point primitives, one per node that draws one.
+  final List<ModelLines> lines;
 
   /// Index-aligned with the file's `nodes` array.
   final List<ModelNode> nodes;

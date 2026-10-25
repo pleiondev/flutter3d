@@ -4,6 +4,7 @@ import 'animation/animation_clip.dart';
 import 'animation/animation_mask.dart';
 import 'model_camera.dart';
 import 'model_light.dart';
+import 'model_lines.dart';
 import 'model_node.dart';
 import 'surface_material.dart';
 
@@ -16,6 +17,7 @@ import 'surface_material.dart';
 // vocabulary.
 export 'model_camera.dart';
 export 'model_light.dart';
+export 'model_lines.dart';
 export 'model_node.dart';
 export 'surface_material.dart';
 
@@ -285,6 +287,12 @@ abstract base class ModelDocument {
   /// capture is read by `parseSplatPly` into a bare `SplatCloud` instead,
   /// since it has no nodes to attach one to.
   List<ModelSplat> get splats => const <ModelSplat>[];
+
+  /// Lines and points, each with the node that carries it — glTF's `LINES`,
+  /// `LINE_STRIP`, `LINE_LOOP` and `POINTS`, the primitives that make no
+  /// triangles and so are not among [surfaces]. Empty for every other format
+  /// and for a file with none.
+  List<ModelLines> get lines => const <ModelLines>[];
 
   /// The environments the file lights its model with — glTF's
   /// `EXT_lights_image_based`. Empty for every other format and for a file

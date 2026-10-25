@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **A CAD model keeps its edges.** glTF's `LINES`, `LINE_STRIP`,
+  `LINE_LOOP` and `POINTS` primitives are read into
+  `ModelDocument.lines`, a `ModelLines` per node that draws one: its
+  points, `COLOR_0` as four linear floats a point, its material and the
+  node's transform, strips and loops rewritten as the segments they draw
+  (`GltfPrimitiveMode.toLineList`). They were left out with a warning
+  before. `lines` is a getter with an empty default, as `splats` is, so a
+  document written against rc.2 compiles as it was; `MeshData` stays
+  triangles.
 - **Edges, wireframes and rays draw as lines, in one draw.**
   `LineSetNode` draws separate segments (pairs of points, or the pairs an
   index list names) or points as squares, coloured per point, `width`

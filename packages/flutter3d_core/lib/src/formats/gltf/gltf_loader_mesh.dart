@@ -10,7 +10,136 @@
 /// library.
 part of 'gltf_loader.dart';
 
+/// One `LINES`, `LINE_STRIP`, `LINE_LOOP` or `POINTS` primitive, decoded:
+/// strips and loops already rewritten as segments.
+final class _DecodedLines {
+  const _DecodedLines({
+    required this.positions,
+    required this.indices,
+    required this.colors,
+    required this.points,
+    required this.materialIndex,
+  });
+
+  final Float32List positions;
+  final Uint32List indices;
+  final Float32List? colors;
+  final bool points;
+  final int? materialIndex;
+}
+
 extension _GltfMesh on GltfLoader {
+  // -------------------------------------------------------------------- lines
+
+  /// Every line or point primitive of [mesh], in primitive order: its points,
+  /// its `COLOR_0` as four linear floats a point, and its indices as
+  /// segments. One that cannot be read is skipped with the reason in
+  /// [warnings], as a broken triangle primitive is.
+  List<_DecodedLines> _decodeMeshLines(
+    Map<String, Object?> mesh,
+    int meshIndex,
+    GltfAccessorReader reader,
+    List<String> warnings,
+  ) {
+    final primitives = _mapList(mesh['primitives']);
+    final result = <_DecodedLines>[];
+    for (var i = 0; i < primitives.length; i++) {
+      final primitive = primitives[i];
+      if (_splatExtensionOf(primitive) != null) continue;
+      final GltfPrimitiveMode mode;
+      try {
+        mode = GltfPrimitiveMode.fromCode(_asInt(primitive['mode']) ?? 4);
+      } on GltfFormatException {
+        // `_decodeMesh` names the mode it does not know.
+        continue;
+      }
+      if (mode.isTriangles) continue;
+      final label = 'meshes[$meshIndex].primitives[$i]';
+      final attributes = primitive['attributes'];
+      final position = attributes is Map
+          ? _asInt(attributes['POSITION'])
+          : null;
+      if (attributes is! Map || position == null) {
+        warnings.add('$label uses ${mode.name} and has no POSITION; skipped.');
+        continue;
+      }
+      try {
+        if (reader.typeOf(position) != GltfAccessorType.vec3) {
+          throw GltfFormatException(
+            'POSITION is ${reader.typeOf(position).name}, not VEC3',
+          );
+        }
+        final positions = reader.readAsFloats(position);
+        final count = reader.countOf(position);
+        final colorAccessor = _asInt(attributes['COLOR_0']);
+        final colorsUsable =
+            colorAccessor != null &&
+            reader.countOf(colorAccessor) == count &&
+            const <GltfAccessorType>{
+              GltfAccessorType.vec3,
+              GltfAccessorType.vec4,
+            }.contains(reader.typeOf(colorAccessor));
+        if (colorAccessor != null && !colorsUsable) {
+          warnings.add(
+            '$label\'s COLOR_0 is not a VEC3 or VEC4 per point; drawn in its '
+            'material\'s colour.',
+          );
+        }
+        final colors = colorsUsable
+            ? _rgbaPerPoint(
+                reader.readAsFloats(colorAccessor),
+                reader.typeOf(colorAccessor).componentCount,
+                count,
+              )
+            : null;
+        final indicesAccessor = _asInt(primitive['indices']);
+        final indices = mode.toLineList(
+          indicesAccessor != null
+              ? reader.readAsUint32(indicesAccessor)
+              : Uint32List.fromList(<int>[for (var p = 0; p < count; p++) p]),
+        );
+        for (final index in indices) {
+          if (index >= count) {
+            throw GltfFormatException('index $index names no point of $count');
+          }
+        }
+        result.add(
+          _DecodedLines(
+            positions: Float32List.fromList(positions.sublist(0, count * 3)),
+            indices: indices,
+            colors: colors,
+            points: mode == GltfPrimitiveMode.points,
+            materialIndex: _asInt(primitive['material']),
+          ),
+        );
+      } on Flutter3dFormatException catch (error) {
+        warnings.add(
+          '$label (${mode.name}) failed to decode: ${error.message}',
+        );
+      } on FormatException catch (error) {
+        warnings.add(
+          '$label (${mode.name}) failed to decode: ${error.message}',
+        );
+      }
+    }
+    return result;
+  }
+
+  /// [raw]'s colours, [components] floats each, as four a point for [count]
+  /// points, an alpha of one where the file wrote three.
+  static Float32List _rgbaPerPoint(
+    Float32List raw,
+    int components,
+    int count,
+  ) => Float32List.fromList(<double>[
+    for (var p = 0; p < count; p++) ...<double>[
+      raw[p * components],
+      raw[p * components + 1],
+      raw[p * components + 2],
+      if (components == 4) raw[p * components + 3] else 1.0,
+    ],
+  ]);
+
   // ------------------------------------------------------------------- meshes
 
   List<_DecodedPrimitive> _decodeMesh(
@@ -53,12 +182,9 @@ extension _GltfMesh on GltfLoader {
         warnings.add('$label has unknown mode $modeCode; skipped.');
         continue;
       }
-      if (!mode.isTriangles) {
-        warnings.add(
-          '$label uses ${mode.name}; only triangle topologies are drawn.',
-        );
-        continue;
-      }
+      // Lines and points are read by `_decodeMeshLines` into
+      // `ModelDocument.lines`, and name themselves there if they cannot be.
+      if (!mode.isTriangles) continue;
 
       // Morph targets are read here and blended by `MorphBlend`. What used to
       // stand in this place was a warning that they were dropped.
