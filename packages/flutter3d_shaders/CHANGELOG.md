@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **`post/reflections.frag` draws in three parts.** The spare
+  `ReflectionInfo.environment.w` names the part: the whole picture (nought,
+  as before), only the reflection's signed change, or that change, read
+  filtered from the surface slot, added to the picture. No binding moves.
 - **Breaking: the open lists grow, and the kernel language is at 3.**
   `ShaderStageNeed.values` and `ShaderStageNeed.engine` gain `subsurface`,
   `cloth`, `hair`, `terrainLayers` and `grass` at their end;

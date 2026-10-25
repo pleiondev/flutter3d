@@ -1302,6 +1302,7 @@ final class _ReflectionsNode extends RenderNode with _NeedsSurfaceBuffer {
       view: _view,
       width: frame.width,
       height: frame.height,
+      resources: frame.resources,
     );
     // The pass produced a *different* texture rather than editing the one it
     // was given — it samples the scene while it writes, and a texture cannot be

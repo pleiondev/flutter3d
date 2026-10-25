@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **Reflections can march at half the picture's size.**
+  `ReflectionSettings.resolutionScale` (a quarter to one, default one)
+  runs the march on a smaller target that holds only the change the
+  reflection makes, then adds it at full size, so a showroom floor on a
+  phone or in a browser costs about a quarter of the march at half while
+  the picture under it stays sharp. One draws as before.
 - **A caller's effect can read its own last frame.**
   `FullscreenEffect(history: true)` binds what the effect drew the frame
   before as `history_texture` (`historySlot` renames it), kept by the

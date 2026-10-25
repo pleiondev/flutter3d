@@ -1385,6 +1385,12 @@ extension _PostPasses on Renderer {
   /// of the environment's reflection the lit pass already added, so the pass
   /// needs the cube that reflection was read from — see the end of
   /// `reflections.frag`.
+  ///
+  /// Under a `ReflectionSettings.resolutionScale` below one it is two draws:
+  /// the march at the smaller size into a transient of [resources], writing
+  /// only the change, and the change added at the picture's size. A scene
+  /// target that cannot hold a negative number keeps the single draw, since
+  /// the change takes the environment's share away.
   TextureHandle _encodeReflections({
     required TextureHandle scene,
     required Scene sceneGraph,
@@ -1392,6 +1398,7 @@ extension _PostPasses on Renderer {
     required CameraView view,
     required int width,
     required int height,
+    required FrameResources resources,
   }) {
     final surface = _surfaceColor;
     if (!settings.reflections.enabled || surface == null) return scene;
@@ -1466,9 +1473,26 @@ extension _PostPasses on Renderer {
 
     _reflectionInfo.viewProjection.setAll(0, viewProjection.storage);
     _reflectionInfo.inverseViewProjection.setAll(0, inverse.storage);
+
+    final scale = options.resolvedResolutionScale;
+    final split = scale < 1.0 && _holdsNegative(target.format);
+    final change = split
+        ? resources.transient(
+            RenderTargetDescriptor(
+              width: math.max(1, (target.width * scale).round()),
+              height: math.max(1, (target.height * scale).round()),
+              format: target.format,
+            ),
+          )
+        : null;
+    // `environment.w`: the draw's part — whole, or the smaller draw's
+    // change and then its application; see `kWhole` in the stage.
+    _reflectionInfo.environment[3] = split
+        ? _reflectionDelta
+        : _reflectionWhole;
     drawFullscreen(
       FullscreenDraw(
-        target: target,
+        target: change ?? target,
         fragment: _reflectionShader,
         textures: <String, TextureHandle>{
           'scene_texture': scene,
@@ -1490,9 +1514,42 @@ extension _PostPasses on Renderer {
         },
       ),
     );
+    if (change != null) {
+      // The change, filtered up, in the surface slot: the apply draw reads
+      // nothing else of the stage's, and a slot of its own would be a
+      // binding on four backends for one draw. Every sampler the stage
+      // declares is still bound.
+      _reflectionInfo.environment[3] = _reflectionApply;
+      drawFullscreen(
+        FullscreenDraw(
+          target: target,
+          fragment: _reflectionShader,
+          textures: <String, TextureHandle>{
+            'scene_texture': scene,
+            'surface_texture': change,
+            'blue_noise_texture': _blueNoise,
+            'environment_texture': ?environment,
+          },
+          uniforms: <String, Map<String, Float32List>>{
+            _reflectionInfo.name: _reflectionInfo.members,
+            _noiseInfo.name: _noiseInfo.members,
+          },
+          samplers: const <String, SamplerDescriptor>{
+            'surface_texture': SamplerDescriptor.linearClamp,
+            'environment_texture': Renderer._environmentSampler,
+          },
+        ),
+      );
+    }
     developer.Timeline.finishSync();
     return target;
   }
+
+  /// Whether a target of [format] holds the negative change a split
+  /// reflection pass writes: a float one does, eight bits do not.
+  static bool _holdsNegative(TextureFormat format) =>
+      format == TextureFormat.r16g16b16a16Float ||
+      format == TextureFormat.r32g32b32a32Float;
 
   /// Writes the scene's log luminance into [target], the small texture the
   /// exposure meter reads back.
@@ -2035,3 +2092,15 @@ final class _CompositeCounts {
   final int lines;
   final int draws;
 }
+
+/// `ReflectionInfo.environment.w` for the single draw at the picture's size
+/// — `kWhole` in `reflections.frag`.
+const double _reflectionWhole = 0.0;
+
+/// `environment.w` for the smaller draw that writes only the change the
+/// reflection makes — `kDelta`.
+const double _reflectionDelta = 1.0;
+
+/// `environment.w` for the draw that adds that change to the picture —
+/// `kApply`.
+const double _reflectionApply = 2.0;
