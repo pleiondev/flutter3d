@@ -82,6 +82,12 @@
   which the GPU compiles without the cut; a node the cut does not reach,
   and every node once it is off, keeps the variant and its early depth.
   `Renderer.drawsClipping` is now true on Impeller, WebGL2 and WebGPU.
+- **A scan reads as a shape.** `PointCloudContributor.eyeDome` takes an
+  `EyeDomeLighting(strength, radius)`, off by default: each point is
+  darkened by how far it sits behind the front-most points of its cloud
+  round it on screen, so a cloud with no normals shows its edges and
+  steps. Done on the host while the squares are built, so it is the same
+  on all four backends and costs nothing while the view is still.
 - **A chosen colour reaches the screen as it was chosen.**
   `RenderMaterial.displayReferred`, off by default: the surface is drawn
   after the scene into a layer of its own, tested against the scene's
