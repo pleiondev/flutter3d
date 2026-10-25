@@ -1,5 +1,18 @@
 ## 1.0.0-rc.3
 
+- **An agent reads and edits the running game's scene.** `scene.tree`,
+  `scene.node` and `scene.set` ask the game's `ext.flutter3d.scene.*`:
+  the tree with the path that names each node, a node's properties, and
+  a write of `values` onto it (position, rotation, scale, visibility,
+  layers, a mesh's tint and shadow, a light's colour, intensity and
+  range). They join the tools of schema 1.4.0.
+- **`asset.import` tells the importer its settings.** `EditorSession` and
+  `serveEditorMcp` take `importSettings`, an `ImportSettings` that answers
+  a file's path and the importer's plugin id with that plugin's settings,
+  handed to the importer as `ImportRequest.settings`. A project passes
+  `manifestImportSettings` from `flutter3d_build`, which reads its
+  `flutter3d_assets.yaml`; without one every importer is told nothing, as
+  before.
 - **`render.parity` holds the game's frame against the software
   reference.** The editor asks a running game's
   `ext.flutter3d.render.parity` and answers how many pixels differ and by

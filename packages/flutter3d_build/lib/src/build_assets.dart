@@ -11,6 +11,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:code_assets/code_assets.dart';
 import 'package:crypto/crypto.dart';
@@ -36,6 +37,7 @@ final class AssetBuildReport {
     required this.converted,
     required this.skipped,
     required this.dependencies,
+    this.sizes = const <AssetSize>[],
   });
 
   /// Source paths this run actually decoded and wrote — cache miss, new
@@ -49,6 +51,190 @@ final class AssetBuildReport {
   /// [HookOutputBuilder.dependencies] so the *next* invocation is asked for
   /// at all when one of them changes.
   final List<String> dependencies;
+
+  /// What every file this build carries weighs, and what took the bytes
+  /// inside it: one [AssetSize] per written model, converted this run or
+  /// left alone by the cache, since both ship. Largest first.
+  ///
+  /// **What a size budget reads.** A bundle that grew by four megabytes
+  /// says nothing about why; this says it was the textures of one model, or
+  /// the levels of detail of another, without opening the files.
+  final List<AssetSize> sizes;
+
+  /// The bytes of every file in [sizes].
+  int get totalBytes => sizes.fold(0, (sum, size) => sum + size.bytes);
+
+  /// The bytes of [sizes] by what they hold, summed over every file:
+  /// `geometry`, `textures`, `animation` and `other`, each key always there.
+  Map<String, int> get bytesByKind => <String, int>{
+    for (final kind in AssetSize.kinds)
+      kind: sizes.fold(0, (sum, size) => sum + size.byKind[kind]!),
+  };
+}
+
+/// What one file a build writes weighs, split by what holds the bytes.
+///
+/// For an `.f3d`, [geometry] is its vertices, indices and morph targets,
+/// [textures] its encoded images, [animation] its keyframes, and [other]
+/// the rest: the directory, the record tables, names and metadata. The
+/// four add up to [bytes]. A file this cannot read is all [other].
+final class AssetSize {
+  /// A file of [bytes] at [path], built from [source], split as given.
+  const AssetSize({
+    required this.path,
+    required this.source,
+    required this.bytes,
+    this.geometry = 0,
+    this.textures = 0,
+    this.animation = 0,
+  });
+
+  /// [bytes], the contents of the file at [path] built from [source], split
+  /// by reading its `.f3d` directory: no image is decoded and no mesh is
+  /// built, so measuring a bundle costs a read of each file's tables.
+  factory AssetSize.ofF3d({
+    required String path,
+    required String source,
+    required Uint8List bytes,
+  }) {
+    final split = _splitF3d(bytes);
+    return AssetSize(
+      path: path,
+      source: source,
+      bytes: bytes.length,
+      geometry: split?.$1 ?? 0,
+      textures: split?.$2 ?? 0,
+      animation: split?.$3 ?? 0,
+    );
+  }
+
+  /// The names [byKind] and [toJson] use, in order.
+  static const List<String> kinds = <String>[
+    'geometry',
+    'textures',
+    'animation',
+    'other',
+  ];
+
+  /// The written file.
+  final String path;
+
+  /// The source file it was built from.
+  final String source;
+
+  /// The file's size.
+  final int bytes;
+
+  /// Vertices, indices and morph targets.
+  final int geometry;
+
+  /// Encoded images.
+  final int textures;
+
+  /// Keyframe times and values.
+  final int animation;
+
+  /// What is left of [bytes]: tables, names, metadata.
+  int get other => bytes - geometry - textures - animation;
+
+  /// The four parts under the names of [kinds].
+  Map<String, int> get byKind => <String, int>{
+    'geometry': geometry,
+    'textures': textures,
+    'animation': animation,
+    'other': other,
+  };
+
+  /// The file as JSON: its `path`, `source`, `bytes` and the four parts.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'path': path,
+    'source': source,
+    'bytes': bytes,
+    ...byKind,
+  };
+
+  @override
+  String toString() =>
+      '$path: ${_readableBytes(bytes)} ('
+      '${[for (final MapEntry(:key, :value) in byKind.entries)
+        if (value > 0) '$key ${_readableBytes(value)}'].join(', ')})';
+}
+
+/// [bytes] as a person reads them: `812 B`, `4.2 KB`, `3.1 MB`.
+String _readableBytes(int bytes) => switch (bytes) {
+  < 1024 => '$bytes B',
+  < 1024 * 1024 => '${(bytes / 1024).toStringAsFixed(1)} KB',
+  _ => '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB',
+};
+
+/// The geometry, texture and animation bytes of an `.f3d`, read from its
+/// directory and the three tables that point into the blob; null when the
+/// bytes are not an `.f3d` this build can walk. Every range is clamped to
+/// the file, so a damaged table under-counts rather than over-counts.
+(int, int, int)? _splitF3d(Uint8List bytes) {
+  if (bytes.length < f3dHeaderBytes) return null;
+  final data = ByteData.sublistView(bytes);
+  int u32(int at) =>
+      at + 4 <= bytes.length ? data.getUint32(at, Endian.little) : 0;
+  if (u32(0) != f3dMagic) return null;
+  final sectionCount = u32(8);
+  final entryBytes = switch (u32(12)) {
+    0 => f3dSectionEntryBytes,
+    final given => given,
+  };
+  if (entryBytes < f3dSectionEntryBytes) return null;
+  final sections = <int, (int, int, int)>{
+    for (var i = 0; i < sectionCount; i++)
+      if (f3dHeaderBytes + (i + 1) * entryBytes <= bytes.length)
+        u32(f3dHeaderBytes + i * entryBytes): (
+          u32(f3dHeaderBytes + i * entryBytes + 4),
+          u32(f3dHeaderBytes + i * entryBytes + 8),
+          u32(f3dHeaderBytes + i * entryBytes + 12),
+        ),
+  };
+  final limit = bytes.length;
+
+  /// Sums [measure] over the records of section [kind], each [record] bytes
+  /// or the section's own stride when it says a longer one.
+  int sum(int kind, int record, int Function(int at) measure) {
+    final section = sections[kind];
+    if (section == null) return 0;
+    final (offset, length, count) = section;
+    if (count == 0) return 0;
+    final stride = length ~/ count < record ? record : length ~/ count;
+    var total = 0;
+    for (var i = 0; i < count; i++) {
+      final at = offset + i * stride;
+      if (at + record > offset + length || at + record > limit) break;
+      total += measure(at);
+    }
+    return total > limit ? limit : total;
+  }
+
+  final geometry =
+      sum(
+        F3dSection.meshes,
+        F3dRecord.mesh,
+        (at) => u32(at + 8) + u32(at + 16),
+      ) +
+      sum(F3dSection.morphTargets, F3dRecord.morphTarget, (at) {
+        final flags = u32(at + 28);
+        final streams =
+            1 +
+            ((flags & F3dMorphFlags.hasNormals) != 0 ? 1 : 0) +
+            ((flags & F3dMorphFlags.hasTangents) != 0 ? 1 : 0);
+        return u32(at + 12) * 3 * 4 * streams;
+      });
+  final textures = sum(F3dSection.images, F3dRecord.image, (at) => u32(at + 4));
+  int keys(int at) => (u32(at + 20) + u32(at + 28)) * 4;
+  final animation =
+      sum(F3dSection.tracks, F3dRecord.track, keys) +
+      sum(F3dSection.pointerTracks, F3dRecord.pointerTrack, keys);
+  final counted = geometry + textures + animation;
+  // A table that claims more than the file holds is a damaged file, not a
+  // reason to report a negative rest.
+  if (counted > limit) return (0, 0, 0);
+  return (geometry, textures, animation);
 }
 
 /// The cache entry for one source file — content hash plus both version
@@ -215,6 +401,9 @@ Future<AssetBuildReport> runAssetBuild(
 
   final converted = <String>[];
   final skipped = <String>[];
+  // Every file this build carries and the source it came from, converted or
+  // not: the size report weighs what ships, not what this run touched.
+  final carried = <(String, String)>[];
   final sink = log ?? stdout;
 
   final classes = layout.manifest.classes;
@@ -316,6 +505,9 @@ Future<AssetBuildReport> runAssetBuild(
     }
     if (anyConverted) converted.add(job.source);
     if (allSkipped) skipped.add(job.source);
+    for (final target in targets) {
+      carried.add((target.destination, job.source));
+    }
   }
 
   _writeCache(cachePath, next);
@@ -323,12 +515,31 @@ Future<AssetBuildReport> runAssetBuild(
     'flutter3d_build: ${converted.length} converted, ${skipped.length} '
     'unchanged',
   );
-
-  return AssetBuildReport(
+  final sizes = <AssetSize>[
+    for (final (path, source) in carried)
+      if (File(path) case final file when file.existsSync())
+        AssetSize.ofF3d(
+          path: path,
+          source: source,
+          bytes: file.readAsBytesSync(),
+        ),
+  ]..sort((a, b) => b.bytes.compareTo(a.bytes));
+  final report = AssetBuildReport(
     converted: converted,
     skipped: skipped,
     dependencies: <String>[for (final job in plan) job.source],
+    sizes: sizes,
   );
+  if (sizes.isNotEmpty) {
+    sink.writeln(
+      'flutter3d_build: ${_readableBytes(report.totalBytes)} of models ('
+      '${[
+        for (final MapEntry(:key, :value) in report.bytesByKind.entries)
+          if (value > 0) '$key ${_readableBytes(value)}',
+      ].join(', ')}); largest ${sizes.first}',
+    );
+  }
+  return report;
 }
 
 /// The compression family the platform being built for guarantees —

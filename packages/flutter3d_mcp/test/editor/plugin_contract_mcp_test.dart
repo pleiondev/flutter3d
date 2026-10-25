@@ -104,7 +104,10 @@ final class _HullImporter extends EditorImporter {
         (request.at ?? WorldPosition.origin).toVector3Relative(
           WorldPosition.origin,
         ),
-        properties: <String, Object?>{'hull': 'hulls/${request.name}'},
+        properties: <String, Object?>{
+          'hull': 'hulls/${request.name}',
+          if (request.settings['paint'] case final String paint) 'paint': paint,
+        },
       ),
     ],
   );
@@ -359,4 +362,35 @@ void main() {
       expect(unknown.says, contains('.hull'));
     },
   );
+
+  test('asset.import hands the importer the settings the session answers '
+      'for its file and its plugin', () async {
+    final asked = <(String, String)>[];
+    final level = session.editing.path;
+    final told = EditorSession(
+      Editing.parse(File(level).readAsStringSync(), path: level),
+      pieces: pieces,
+      importSettings: (String path, String plugin) {
+        asked.add((path, plugin));
+        return <String, Object?>{'paint': 'red'};
+      },
+    );
+    File('${project.path}/skiff.hull').writeAsStringSync('keel');
+    // Mutation: leave settings out of the request.
+    final answer = await editorTools
+        .firstWhere((EditorTool it) => it.name == 'asset.import')
+        .runOn(told, <String, Object?>{'path': '${project.path}/skiff.hull'});
+    expect(answer.did, isTrue, reason: answer.says);
+    expect(told.editing.level.entities.last.string('paint'), 'red');
+    expect(asked.single.$1, endsWith('skiff.hull'));
+    // The importer's namespace, not its whole published name.
+    expect(asked.single.$2, 'boats');
+
+    // Without an answer, the importer is told nothing.
+    File('${project.path}/dinghy.hull').writeAsStringSync('keel');
+    await call('asset.import', <String, Object?>{
+      'path': '${project.path}/dinghy.hull',
+    });
+    expect(session.editing.level.entities.last.string('paint'), isNull);
+  });
 }

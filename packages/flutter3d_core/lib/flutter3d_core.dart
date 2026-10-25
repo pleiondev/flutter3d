@@ -82,7 +82,9 @@ export 'src/engine/assets/resource_cache.dart';
 export 'src/engine/assets/texture_upload.dart';
 export 'src/engine/assets/web_decode_worker.dart' show WebDecodeWorker;
 // Debugging: which surfaces fight in depth, what a stage takes, and which
-// pass first wrote a bad value.
+// pass first wrote a bad value; and the shapes a collision world is drawn
+// as.
+export 'src/engine/debug/collider_draw.dart';
 export 'src/engine/debug/depth_conflicts.dart';
 export 'src/engine/debug/shader_reflection.dart';
 export 'src/engine/debug/value_trace.dart' hide ValueTracerInternals;

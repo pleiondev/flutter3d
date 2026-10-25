@@ -384,11 +384,13 @@ List<EditorTool> get _renderTools {
           properties: <String, Schema>{
             'vmService': vmService,
             'path': StringSchema(
-              description: 'where to write the bundle .json; none written '
+              description:
+                  'where to write the bundle .json; none written '
                   'when left out',
             ),
             'capture': BooleanSchema(
-              description: 'true to record the GPU frame pass by pass into '
+              description:
+                  'true to record the GPU frame pass by pass into '
                   'the bundle',
             ),
             'channel': IntegerSchema(
@@ -444,6 +446,120 @@ List<EditorTool> get _renderTools {
               )
             : Answer(did: true, says: told.says, png: told.png);
       },
+    ),
+  ];
+}
+
+/// The running game's scene for an agent: its tree, a node's properties and
+/// a change to them, through the `ext.flutter3d.scene.*` extensions the game
+/// registered (`registerSceneExtensions`, or `registerRenderExtensions` with
+/// its scene) — the game `play.start` runs, or any whose VM service address
+/// is given.
+List<EditorTool> get _sceneTools {
+  final vmService = StringSchema(
+    description:
+        'the game\'s VM service address, ws:// or http://; leave out for '
+        'the game play started',
+  );
+  final node = StringSchema(
+    description:
+        'a node: its path from scene.tree (0/2/1; empty for the root) or '
+        'its name',
+  );
+  EditorTool tool(
+    String name,
+    String verb,
+    String description,
+    Map<String, Schema> parameters, {
+    List<String> required = const <String>[],
+  }) => _told(
+    mcpTool(
+      name: name,
+      description: description,
+      inputSchema: ObjectSchema(
+        properties: <String, Schema>{'vmService': vmService, ...parameters},
+        required: required,
+      ),
+    ),
+    (EditorSession session, Map<String, Object?> arguments) async {
+      final address = switch (arguments['vmService']) {
+        final String given when given.isNotEmpty => given,
+        _ => session.play.vmService,
+      };
+      if (address == null) {
+        return Answer(
+          did: false,
+          says: 'no game is running: call play first, or give vmService',
+        );
+      }
+      final answer = await session.play.ask(
+        address,
+        'ext.flutter3d.scene.$verb',
+        args: <String, String>{
+          for (final MapEntry(:key, :value) in arguments.entries)
+            if (key != 'vmService' && value != null)
+              key: value is String ? value : jsonEncode(value),
+        },
+      );
+      return switch (answer) {
+        GameExtensionReply(:final Map<String, Object?> json, refused: null) =>
+          Answer(
+            did: true,
+            says: const JsonEncoder.withIndent('  ').convert(json),
+          ),
+        GameExtensionReply(refused: final String? why) => Answer(
+          did: false,
+          says: why ?? 'the game did not answer',
+        ),
+      };
+    },
+  );
+  return <EditorTool>[
+    tool(
+      'scene.tree',
+      'tree',
+      'The running game\'s scene tree: every node with the path that names '
+          'it, its name, type, whether it is visible and how many children '
+          'it has, from root down to depth levels. Reads the live scene; '
+          'takes no capture.',
+      <String, Schema>{
+        'root': StringSchema(
+          description: 'the node to start from; the scene\'s root',
+        ),
+        'depth': IntegerSchema(
+          description: 'how many levels below root; default 16',
+          minimum: 0,
+        ),
+      },
+    ),
+    tool(
+      'scene.node',
+      'node',
+      'One node of the running game\'s scene, every property the inspector '
+          'reads: position, rotation (a quaternion, x y z w), scale, world '
+          'position, layers, and a mesh\'s material, tint and bounds or a '
+          'light\'s type, colour, intensity and range.',
+      <String, Schema>{'node': node},
+      required: <String>['node'],
+    ),
+    tool(
+      'scene.set',
+      'set',
+      'Writes properties onto a node of the running game\'s scene and '
+          'answers the node after: any of name, visible, position, rotation '
+          '(x y z w), scale, layerMask, lightChannels; a mesh\'s tint, '
+          'castsShadow, drawOrder, frustumCulled; a light\'s color, '
+          'intensity, range, castsShadow, innerConeAngle, outerConeAngle. '
+          'All or nothing: one bad value changes nothing and is named.',
+      <String, Schema>{
+        'node': node,
+        'values': ObjectSchema(
+          description:
+              'the properties to write, such as {"position": [0, 1, 0], '
+              '"visible": false}',
+        ),
+      },
+      required: <String>['node', 'values'],
     ),
   ];
 }
@@ -1524,6 +1640,7 @@ List<EditorTool> get editorTools => <EditorTool>[
   ),
   ..._playTools,
   ..._renderTools,
+  ..._sceneTools,
   ..._captureTools,
   _tool(
     mcpTool(

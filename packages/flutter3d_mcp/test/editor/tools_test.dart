@@ -70,6 +70,10 @@ void main() {
       'render_debug_views',
       'render_capture_save',
       'render.parity',
+      // The running game's scene, read and tuned.
+      'scene.tree',
+      'scene.node',
+      'scene.set',
       'capture_open',
       'capture_draw',
       'setBehaviour',

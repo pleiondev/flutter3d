@@ -148,6 +148,10 @@ final class EmberReach extends EditorGizmo {
 
 /// Brings in a `.embers` file: one ember a line, `x y z heat`, placed in
 /// the level, and the file kept under `assets/embers/`.
+///
+/// Each ember's reach is the `reach` setting the project's
+/// `flutter3d_assets.yaml` gives the file (`acme_sample.reach: 3.5` in its
+/// rule), or two metres; a setting that is not a distance is said and left.
 final class EmberImporter extends EditorImporter {
   /// The importer; it holds nothing.
   const EmberImporter();
@@ -162,6 +166,14 @@ final class EmberImporter extends EditorImporter {
   Future<ImportResult> import(ImportRequest request) async {
     final commands = <DocumentCommand>[];
     final notes = <String>[];
+    final reach = switch (request.settings['reach']) {
+      null => 2.0,
+      final num given when given >= 0 => given.toDouble(),
+      final other => () {
+        notes.add('reach "$other" is not a distance: two metres instead');
+        return 2.0;
+      }(),
+    };
     final lines = const LineSplitter().convert(utf8.decode(request.bytes));
     for (var index = 0; index < lines.length; index++) {
       final line = lines[index];
@@ -180,7 +192,7 @@ final class EmberImporter extends EditorImporter {
             Piece.entity,
             'ember',
             Vector3(x, y, z),
-            properties: <String, Object?>{'heat': heat, 'reach': 2.0},
+            properties: <String, Object?>{'heat': heat, 'reach': reach},
           ),
         )
         ..add(SetField('heat', heat));

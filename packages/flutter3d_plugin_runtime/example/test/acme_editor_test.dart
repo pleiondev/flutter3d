@@ -110,6 +110,36 @@ void main() {
       expect(editing.history.run(command), isTrue);
     }
     expect(editing.level.entities.last.number('heat'), 1200.0);
+    expect(editing.level.entities.last.number('reach'), 2.0);
+  });
+
+  test('the importer reads its reach from the settings the manifest gives '
+      'the file, and says one that is not a distance', () async {
+    final pieces = EditorPieces();
+    EngineLoop(
+      input: InputState(),
+      registries: <PluginRegistry>[pieces],
+      plugins: <Flutter3dPlugin>[AcmeEditorPlugin()],
+    );
+    final importer = pieces.importerFor('/downloads/more.embers')!.importer;
+    Future<ImportResult> import(Editing editing, Object? reach) =>
+        importer.import(
+          ImportRequest(
+            path: '/downloads/more.embers',
+            bytes: Uint8List.fromList(utf8.encode('1 0 2 800\n')),
+            level: editing.level,
+            settings: <String, Object?>{'reach': reach, 'unknown': true},
+          ),
+        );
+
+    final editing = _harbour();
+    for (final command in (await import(editing, 3.5)).commands) {
+      expect(editing.history.run(command), isTrue);
+    }
+    expect(editing.level.entities.last.number('reach'), 3.5);
+
+    final wrong = await import(_harbour(), 'far');
+    expect(wrong.notes, contains(startsWith('reach "far" is not a distance')));
   });
 
   test('in a game, with no editor, it installs and adds nothing', () {

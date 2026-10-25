@@ -116,6 +116,11 @@
   effects need no engine change. `resetHistory()` starts over after a
   cut; `historyFrames` says how many frames the history spans. A device
   without texture copies draws the stage twice instead. Off by default.
+- **The shapes of a collision world draw as lines.** `DebugDrawColliders`
+  on `DebugDraw` adds `addOrientedBox`, `addCapsule` and `addContact` (a
+  cross and its normal), each turned by an optional `Quaternion`, and
+  `ColliderColors` names a colour for level geometry, a moving and a
+  sleeping body, a trigger and a contact. `flutter3d` exports both.
 - **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that
