@@ -408,13 +408,13 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
 
   /// [OrbitCamera3DController.flyTo], [target] a place in the world.
   void flyTo({
-    required Vector3? target,
+    required WorldPosition? target,
     required double? distance,
     required double? yaw,
     required double? pitch,
     required Duration duration,
   }) => _travel(
-    target: target == null ? null : _inScene(target),
+    target: target == null ? null : _scope!.host.scene.toScene(target),
     distance: distance,
     yaw: yaw,
     pitch: pitch,

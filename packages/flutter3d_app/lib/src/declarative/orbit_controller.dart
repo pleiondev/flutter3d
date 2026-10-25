@@ -128,8 +128,12 @@ final class OrbitCamera3DController extends ChangeNotifier {
   /// [distance] metres at [yaw] and [pitch]; whatever is null stays as it
   /// is. All of it moves on one ease, so the view leaves and arrives as one
   /// movement; the distance and the angles land within the orbit's limits.
+  ///
+  /// [target] is a [WorldPosition], as the [target] getter answers, so
+  /// `flyTo(target: controller.target)` holds the point and a place far
+  /// from the scene's origin keeps its precision.
   void flyTo({
-    Vector3? target,
+    WorldPosition? target,
     double? distance,
     double? yaw,
     double? pitch,

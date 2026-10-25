@@ -225,7 +225,7 @@ void main() {
         OrbitCamera3D(distance: 4.0, pitch: 0.0, controller: orbit),
       ]);
       orbit.flyTo(
-        target: Vector3(0.0, 1.0, 0.0),
+        target: const WorldPosition(0.0, 1.0, 0.0),
         distance: 2.0,
         yaw: math.pi / 2,
         duration: Duration.zero,
@@ -234,6 +234,22 @@ void main() {
       expect(_eye(scene).x, closeTo(2.0, 1e-5));
       expect(_eye(scene).y, closeTo(1.0, 1e-5));
       expect(orbit.yaw, closeTo(math.pi / 2, 1e-9));
+
+      // The target is a place in the world, the getter's type: under a
+      // shifted origin it lands where the world says, and flying to the
+      // target the controller reads holds it.
+      scene.scene.shiftOrigin(const WorldPosition(10.0, 0.0, 0.0));
+      orbit.flyTo(
+        target: const WorldPosition(0.0, 1.0, 0.0),
+        duration: Duration.zero,
+      );
+      await tester.pump();
+      expect(_eye(scene).x, closeTo(-8.0, 1e-5), reason: 'in scene space');
+      orbit.flyTo(target: orbit.target, duration: Duration.zero);
+      await tester.pump();
+      expect(orbit.target.x, closeTo(0.0, 1e-6));
+      expect(orbit.target.y, closeTo(1.0, 1e-6));
+      scene.scene.shiftOrigin(WorldPosition.origin);
 
       orbit.reset(duration: const Duration(milliseconds: 100));
       await _refreshes(tester, 12);

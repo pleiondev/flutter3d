@@ -101,7 +101,10 @@ void main() {
     ]);
     final crate = find.bySemanticsLabel('crate');
     final before = tester.getRect(crate).center;
-    orbit.flyTo(target: Vector3(1.0, 0.0, 0.0), duration: Duration.zero);
+    orbit.flyTo(
+      target: const WorldPosition(1.0, 0.0, 0.0),
+      duration: Duration.zero,
+    );
     for (var i = 0; i < 4; i++) {
       await tester.pump();
     }
