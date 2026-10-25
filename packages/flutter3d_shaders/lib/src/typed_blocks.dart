@@ -641,6 +641,15 @@ final class FragInfoBlock extends UniformBlock {
   /// `probe_box_half`: Vector4, at byte 944.
   final Float32List probeBoxHalf = Float32List(4);
 
+  /// `clip_params`: Vector4, at byte 960.
+  final Float32List clipParams = Float32List(4);
+
+  /// `clip_planes`: 6 × Vector4, at byte 976.
+  final Float32List clipPlanes = Float32List(24);
+
+  /// `clip_box`: Matrix, at byte 1072.
+  final Float32List clipBox = Float32List(16);
+
   @override
   late final Map<String, Float32List> members = <String, Float32List>{
     'light_position': lightPosition,
@@ -666,6 +675,9 @@ final class FragInfoBlock extends UniformBlock {
     'probe_position': probePosition,
     'probe_box_center': probeBoxCenter,
     'probe_box_half': probeBoxHalf,
+    'clip_params': clipParams,
+    'clip_planes': clipPlanes,
+    'clip_box': clipBox,
   };
 }
 

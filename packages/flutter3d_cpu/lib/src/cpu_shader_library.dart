@@ -12,7 +12,6 @@ import 'package:vector_math/vector_math.dart';
 
 import 'cpu_kernel_stage.dart';
 import 'cpu_shader.dart';
-import 'cpu_shaders_clip.dart';
 
 /// A library of Dart stages, by the names the engine asks for.
 final class CpuShaderLibrary with ShaderLibrary {
@@ -41,9 +40,7 @@ final class CpuShaderLibrary with ShaderLibrary {
       () => wrapShader(
         backend: stage,
         name: name,
-        // Plus the section cut, which the Dart stages read ahead of the
-        // GLSL — see `cpu_shaders_clip.dart`.
-        kept: withClipBlock(name, stageBindings[name]),
+        kept: stageBindings[name],
         layouts: uniformBlocks[name],
         release: (ShaderHandle h) => forgetShader(_handles, h),
       ),

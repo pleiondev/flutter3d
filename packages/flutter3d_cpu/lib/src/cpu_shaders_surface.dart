@@ -334,7 +334,7 @@ Surface? readSurface(
 }) {
   // The section cut first, before a texel is fetched: what it takes away is
   // gone from the colour, the surface buffer and the lights alike.
-  if (clippedAway(v, bindings)) return null;
+  if (clippedAway(v, bindings, block: fragInfoClipBlock)) return null;
   final MappedUv(u: mapU, v: mapV, footprint: uv) = mapUv(
     kMapBaseColor,
     v,
