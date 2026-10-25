@@ -7,7 +7,32 @@ typedef MaterialSourceRead = Future<String?> Function();
 /// Compiles a material's source into a bundle for the running backend;
 /// throws a `RuntimeShadersException` saying why it cannot.
 typedef MaterialSourceCompile =
-    ShaderBundle Function(String source, {required String from});
+    ShaderBundle Function(MaterialCompileRequest request);
+
+/// What a [MaterialSourceCompile] is asked to compile: the [source], the
+/// file it came [from], and the [backend] it runs on.
+///
+/// The one argument of the hook, so what a later compiler needs (a stage,
+/// the device's limits) arrives as a member and no compiler passed today
+/// breaks.
+final class MaterialCompileRequest {
+  /// [source], read from [from], for [backend].
+  const MaterialCompileRequest({
+    required this.source,
+    required this.from,
+    this.backend,
+  });
+
+  /// The `.f3dmat` text.
+  final String source;
+
+  /// The file it was read from, as an error names it.
+  final String from;
+
+  /// The backend the bundle is for, as `GraphicsDevice.backendId` names
+  /// it; null when the registration named none.
+  final String? backend;
+}
 
 /// Reads the current bytes of a pipeline document, or null when they cannot
 /// be read now.
@@ -19,7 +44,32 @@ typedef LevelBytesSource = Future<Uint8List?> Function();
 
 /// Builds the level again from its file's bytes, in place of the one the
 /// game runs; throws, leaving the old level standing, when it cannot.
-typedef LevelRebuild = Future<void> Function(Uint8List bytes);
+typedef LevelRebuild = Future<void> Function(LevelRebuildRequest request);
+
+/// What a [LevelRebuild] is asked to build: the file's new [bytes], its
+/// [path], and the [loop] whose state the swap keeps.
+///
+/// The one argument of the hook, so what a later swap tells a game (the
+/// level it replaces, what changed) arrives as a member and no rebuild
+/// passed today breaks.
+final class LevelRebuildRequest {
+  /// [bytes] read from [path], for the run on [loop].
+  const LevelRebuildRequest({
+    required this.bytes,
+    required this.path,
+    this.loop,
+  });
+
+  /// The level file as it reads now.
+  final Uint8List bytes;
+
+  /// The file, as it was registered.
+  final String path;
+
+  /// The loop whose state is captured before the rebuild and put back
+  /// after; null when the registration keeps none.
+  final EngineLoop? loop;
+}
 
 /// A material's source, watched so an edit is compiled while the game runs
 /// on a backend that compiles at run time.
@@ -144,7 +194,9 @@ final class SwappableLevel extends _Watched {
     final running = loop;
     final kept = running?.capture();
     try {
-      await _rebuild(bytes);
+      await _rebuild(
+        LevelRebuildRequest(bytes: bytes, path: path, loop: running),
+      );
     } on Object catch (error) {
       return '$error';
     }
