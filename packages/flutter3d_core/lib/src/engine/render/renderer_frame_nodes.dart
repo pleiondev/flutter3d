@@ -985,7 +985,8 @@ final class _SceneNode extends RenderNode {
     // frame. Asked of the compiled order rather than of the node, because a
     // caller can switch the pass off, and then this one draws everything.
     final split = resources.graph.order.contains(transparent);
-    final probes = _probesFrom(resources);
+    // `F1`: the blended cubes are mixed here, before the scene's pass opens.
+    final probes = _renderer._blendProbes(_probesFrom(resources), scene);
     final pass = result = _renderer._encodeScene(
       scene: scene,
       ordered: ordered,

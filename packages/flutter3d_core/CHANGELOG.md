@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **Walking through a doorway crosses from one room's reflection to the
+  next.** A mesh inside two `ProbeBox`es' `blendDistance` bands reads
+  both probes mixed by weight (the second's share rounded to eighths), from
+  a cube the renderer mixes on the device through the new `ProbeBlend`
+  stage and keeps while a mesh asks for it; boxes that should blend
+  overlap by their bands. Without the stage, or for two probes of
+  different face sizes or levels, the mesh takes the probe with the more
+  weight. `Renderer.memoryReport` lists the mixed cubes.
 - **A probe in a room reflects its walls in place.**
   `ReflectionProbeNode.box` takes a `ProbeBox` (`size`, `center` from the
   probe, `blendDistance`): the metal-rough stages follow the reflected

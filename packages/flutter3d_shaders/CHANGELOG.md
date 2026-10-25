@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **The bundle gains `ProbeBlend`**, one face of one level of two
+  filtered probes mixed by a share (`ProbeBlendInfo.params`), and
+  `requiredShaders` names it.
 - **`FragInfo` gains the bound probe's box.** `probe_position`,
   `probe_box_center` and `probe_box_half` are appended, so every offset
   before them stays; `ProbeBoxDirection` in `surface.glsl` projects a

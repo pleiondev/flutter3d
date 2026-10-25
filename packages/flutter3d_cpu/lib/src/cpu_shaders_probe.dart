@@ -29,6 +29,34 @@ Vector3 probeFaceDirection(int face, double s, double t) {
   }..normalize();
 }
 
+/// `probe_blend.frag` — `F1`: one face of one level of two filtered probes
+/// mixed by the second's share.
+final class ProbeBlendShader extends CpuFragmentShader {
+  /// Keeps no state, so one const instance serves every draw;
+  /// `builtinCpuShaders` files it under `ProbeBlend`.
+  const ProbeBlendShader();
+
+  @override
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {
+    final first = b.textures['first_texture'];
+    final second = b.textures['second_texture'];
+    if (first == null || second == null) return Vector4(0.0, 0.0, 0.0, 1.0);
+    final params = b.vec4('ProbeBlendInfo', 'params', Vector4.zero());
+    final face = (params.x + 0.5).floor();
+    final lod = params.y;
+    final share = params.z;
+    final axis = probeFaceDirection(face, v[0], v[1]);
+    final a = first.sampleCube(axis.x, axis.y, axis.z, lod);
+    final o = second.sampleCube(axis.x, axis.y, axis.z, lod);
+    return Vector4(
+      a.x + (o.x - a.x) * share,
+      a.y + (o.y - a.y) * share,
+      a.z + (o.z - a.z) * share,
+      1.0,
+    );
+  }
+}
+
 /// `probe_prefilter.frag`.
 ///
 /// Read against the GLSL rather than against `EnvironmentMap._convolve`,

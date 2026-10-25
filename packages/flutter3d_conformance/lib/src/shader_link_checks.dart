@@ -139,6 +139,8 @@ Future<void> checkLinking(GraphicsDevice device) async {
       // `C3`: the surface buffer reduced for the occlusion readback.
       'DepthPyramid',
       'ProbePrefilter',
+      // `F1`: two probes' chains mixed for a mesh in both boxes' bands.
+      'ProbeBlend',
       // `P4`: a render texture's light into the bytes a material reads.
       'RenderTextureEncode',
       'BloomThreshold',

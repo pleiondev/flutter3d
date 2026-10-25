@@ -1321,6 +1321,21 @@ final class PrevFrameInfoBlock extends UniformBlock {
   };
 }
 
+/// `ProbeBlendInfo`.
+final class ProbeBlendInfoBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `ProbeBlendInfo`.
+  ProbeBlendInfoBlock() : super('ProbeBlendInfo');
+
+  /// `params`: Vector4, at byte 0.
+  final Float32List params = Float32List(4);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'params': params,
+  };
+}
+
 /// `ProbeInfo`.
 final class ProbeInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name

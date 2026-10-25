@@ -122434,6 +122434,144 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
         ),
       ],
     ),
+    'ProbeBlend': WebGpuStage(
+      wgsl: r'''
+struct ProbeBlendInfo {
+    params: vec4<f32>,
+}
+
+@group(1) @binding(0) 
+var<uniform> probe_blend_info: ProbeBlendInfo;
+var<private> v_uv_1: vec2<f32>;
+@group(1) @binding(1) 
+var first_texture_tex: texture_cube<f32>;
+@group(1) @binding(2) 
+var first_texture_smp: sampler;
+@group(1) @binding(3) 
+var second_texture_tex: texture_cube<f32>;
+@group(1) @binding(4) 
+var second_texture_smp: sampler;
+var<private> frag_color: vec4<f32>;
+
+fn FaceDirection_u0028_i1_u003b_vf2_u003b(face: ptr<function, i32>, st: ptr<function, vec2<f32>>) -> vec3<f32> {
+    var u: f32;
+    var v: f32;
+
+    let _e24 = (*st)[0u];
+    u = ((_e24 * 2f) - 1f);
+    let _e28 = (*st)[1u];
+    v = ((_e28 * 2f) - 1f);
+    let _e31 = (*face);
+    if (_e31 == 0i) {
+        let _e33 = v;
+        let _e35 = u;
+        return normalize(vec3<f32>(1f, -(_e33), -(_e35)));
+    }
+    let _e39 = (*face);
+    if (_e39 == 1i) {
+        let _e41 = v;
+        let _e43 = u;
+        return normalize(vec3<f32>(-1f, -(_e41), _e43));
+    }
+    let _e46 = (*face);
+    if (_e46 == 2i) {
+        let _e48 = u;
+        let _e49 = v;
+        return normalize(vec3<f32>(_e48, 1f, _e49));
+    }
+    let _e52 = (*face);
+    if (_e52 == 3i) {
+        let _e54 = u;
+        let _e55 = v;
+        return normalize(vec3<f32>(_e54, -1f, -(_e55)));
+    }
+    let _e59 = (*face);
+    if (_e59 == 4i) {
+        let _e61 = u;
+        let _e62 = v;
+        return normalize(vec3<f32>(_e61, -(_e62), 1f));
+    }
+    let _e66 = u;
+    let _e68 = v;
+    return normalize(vec3<f32>(-(_e66), -(_e68), -1f));
+}
+
+fn main_1() {
+    var face_1: i32;
+    var lod: f32;
+    var axis: vec3<f32>;
+    var param: i32;
+    var param_1: vec2<f32>;
+    var first: vec3<f32>;
+    var second: vec3<f32>;
+
+    let _e28 = probe_blend_info.params[0u];
+    face_1 = i32((_e28 + 0.5f));
+    let _e33 = probe_blend_info.params[1u];
+    lod = _e33;
+    let _e34 = face_1;
+    param = _e34;
+    let _e35 = v_uv_1;
+    param_1 = _e35;
+    let _e36 = FaceDirection_u0028_i1_u003b_vf2_u003b((&param), (&param_1));
+    axis = _e36;
+    let _e37 = axis;
+    let _e38 = lod;
+    let _e39 = textureSampleLevel(first_texture_tex, first_texture_smp, _e37, _e38);
+    first = _e39.xyz;
+    let _e41 = axis;
+    let _e42 = lod;
+    let _e43 = textureSampleLevel(second_texture_tex, second_texture_smp, _e41, _e42);
+    second = _e43.xyz;
+    let _e45 = first;
+    let _e46 = second;
+    let _e49 = probe_blend_info.params[2u];
+    let _e51 = mix(_e45, _e46, vec3(_e49));
+    frag_color = vec4<f32>(_e51.x, _e51.y, _e51.z, 1f);
+    return;
+}
+
+@fragment 
+fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
+    v_uv_1 = v_uv;
+    main_1();
+    let _e3 = frag_color;
+    return _e3;
+}
+''',
+      attributes: <WebGpuAttribute>[],
+      blocks: <WebGpuBlock>[
+        WebGpuBlock(
+          name: 'ProbeBlendInfo',
+          group: 1,
+          binding: 0,
+          sizeInBytes: 16,
+          members: <WebGpuBlockMember>[
+            WebGpuBlockMember(
+              name: 'params',
+              offsetInBytes: 0,
+              sizeInBytes: 16,
+            ),
+          ],
+        ),
+      ],
+      samplers: <WebGpuSampler>[
+        WebGpuSampler(
+          name: 'first_texture',
+          group: 1,
+          textureBinding: 1,
+          samplerBinding: 2,
+          dimension: WebGpuTextureDimension.cube,
+        ),
+        WebGpuSampler(
+          name: 'second_texture',
+          group: 1,
+          textureBinding: 3,
+          samplerBinding: 4,
+          dimension: WebGpuTextureDimension.cube,
+        ),
+      ],
+    ),
     'RenderTextureEncode': WebGpuStage(
       wgsl: r'''
 struct RenderTextureInfo {

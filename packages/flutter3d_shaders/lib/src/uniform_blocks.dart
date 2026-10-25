@@ -9142,6 +9142,16 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
         },
       },
+      'ProbeBlend': <String, Map<String, UniformMemberLayout>>{
+        'ProbeBlendInfo': <String, UniformMemberLayout>{
+          'params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+        },
+      },
       'ProbePrefilter': <String, Map<String, UniformMemberLayout>>{
         'ProbeInfo': <String, UniformMemberLayout>{
           'params': UniformMemberLayout(
