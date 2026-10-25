@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`VideoPlanes`** is in the generated WGSL, so a `VideoTexture` given
+  the renderer converts YUV frames on the GPU.
 - **The engine's compute stages come from their kernels.** `PrefixSum` and
   the splat sort's passes are translated from `engineKernels` as any
   loaded kernel is; a kernel stage reflects its uniform blocks and binds

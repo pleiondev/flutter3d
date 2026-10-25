@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **Two video planes convert by the colour equation.** A check in
+  `shaderChecks` writes a luma and a chroma plane in their own formats and
+  draws them through `VideoPlanes` in NV12's and NV21's order, against
+  BT.601's colours in the video range; it declines without
+  `textureWrites` or a sampled plane format.
 - **`frameChecks`, in `conformanceChecks`.** Five checks: a frame begun
   with its number and ended keeps what it wrote; error scopes nest, answer
   once each and refuse an extra pop; a mip level and an array layer read

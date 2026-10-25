@@ -1177,6 +1177,10 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     blocks: <String>{'ProbeInfo'},
     samplers: <String>{'probe_texture'},
   ),
+  'VideoPlanes': StageBindings(
+    blocks: <String>{'VideoPlanesInfo'},
+    samplers: <String>{'chroma_texture', 'luma_texture'},
+  ),
   'ViewportShade': StageBindings(
     blocks: <String>{'ShadeInfo'},
     samplers: <String>{'scene_texture', 'surface_texture'},

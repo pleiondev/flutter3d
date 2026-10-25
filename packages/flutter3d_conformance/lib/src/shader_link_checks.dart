@@ -141,6 +141,8 @@ Future<void> checkLinking(GraphicsDevice device) async {
       'ProbePrefilter',
       // `P4`: a render texture's light into the bytes a material reads.
       'RenderTextureEncode',
+      // A video frame's two planes into the picture a material reads.
+      'VideoPlanes',
       'BloomThreshold',
       'BloomDownsample',
       'BloomUpsample',

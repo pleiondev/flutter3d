@@ -12618,6 +12618,34 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
         },
       },
+      'VideoPlanes': <String, Map<String, UniformMemberLayout>>{
+        'VideoPlanesInfo': <String, UniformMemberLayout>{
+          'red': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'green': UniformMemberLayout(
+            offset: 16,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'blue': UniformMemberLayout(
+            offset: 32,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'params': UniformMemberLayout(
+            offset: 48,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+        },
+      },
       'ViewportShade': <String, Map<String, UniformMemberLayout>>{
         'ShadeInfo': <String, UniformMemberLayout>{
           'params': UniformMemberLayout(

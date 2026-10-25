@@ -80,6 +80,7 @@ import 'cpu_shaders_ssao.dart';
 import 'cpu_shaders_temporal.dart';
 import 'cpu_shaders_velocity.dart';
 import 'cpu_shaders_vertex_probe.dart';
+import 'cpu_shaders_video.dart';
 import 'cpu_shaders_volumetric_fog.dart';
 
 export 'cpu_shaders_bloom.dart';
@@ -113,6 +114,7 @@ export 'cpu_shaders_surface.dart';
 export 'cpu_shaders_temporal.dart';
 export 'cpu_shaders_velocity.dart';
 export 'cpu_shaders_vertex_probe.dart';
+export 'cpu_shaders_video.dart';
 export 'cpu_shaders_volumetric_fog.dart';
 
 /// A stage that exists so the name resolves and fails if anybody draws with it.
@@ -312,6 +314,7 @@ Map<String, CpuStage> builtinCpuShaders() {
     ),
     'ProbePrefilter': const CpuStage.fragment(ProbePrefilterShader()),
     'RenderTextureEncode': const CpuStage.fragment(RenderTextureEncodeShader()),
+    'VideoPlanes': const CpuStage.fragment(VideoPlanesShader()),
     'MrtProbe': const CpuStage.fragment(MrtProbeShader()),
     'WboitResolve': const CpuStage.fragment(WboitResolveShader()),
     'SceneColorCopy': const CpuStage.fragment(SceneColorCopyShader()),

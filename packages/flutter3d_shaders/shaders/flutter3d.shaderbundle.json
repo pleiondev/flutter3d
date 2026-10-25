@@ -359,6 +359,10 @@
     "type": "fragment",
     "file": "shaders/post/render_texture_encode.frag"
   },
+  "VideoPlanes": {
+    "type": "fragment",
+    "file": "shaders/post/video_planes.frag"
+  },
   "ShadowDistance": {
     "type": "fragment",
     "file": "shaders/lighting/shadow_distance.frag"

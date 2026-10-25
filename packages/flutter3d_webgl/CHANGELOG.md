@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`VideoPlanes`** is in the generated GLSL. The device has no
+  `textureWrites`, so `VideoTexture` converts YUV frames on the host here.
 - **A canvas per placement.** `WebGlFramePresenter` copies the frame onto
   a canvas of its own, so one device and one context show in any number
   of widgets, and the picture is kept out of Flutter's focus traversal.

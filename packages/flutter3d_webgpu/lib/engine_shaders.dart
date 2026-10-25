@@ -121157,6 +121157,109 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
         ),
       ],
     ),
+    'VideoPlanes': WebGpuStage(
+      wgsl: r'''
+struct VideoPlanesInfo {
+    red: vec4<f32>,
+    green: vec4<f32>,
+    blue: vec4<f32>,
+    params: vec4<f32>,
+}
+
+@group(1) @binding(3) 
+var luma_texture_tex: texture_2d<f32>;
+@group(1) @binding(4) 
+var luma_texture_smp: sampler;
+var<private> v_uv_1: vec2<f32>;
+@group(1) @binding(1) 
+var chroma_texture_tex: texture_2d<f32>;
+@group(1) @binding(2) 
+var chroma_texture_smp: sampler;
+@group(1) @binding(0) 
+var<uniform> planes_info: VideoPlanesInfo;
+var<private> frag_color: vec4<f32>;
+
+fn main_1() {
+    var luma: f32;
+    var chroma: vec2<f32>;
+    var ycc: vec4<f32>;
+    var rgb: vec3<f32>;
+
+    let _e21 = v_uv_1;
+    let _e22 = textureSampleLevel(luma_texture_tex, luma_texture_smp, _e21, 0f);
+    luma = _e22.x;
+    let _e24 = v_uv_1;
+    let _e25 = textureSampleLevel(chroma_texture_tex, chroma_texture_smp, _e24, 0f);
+    chroma = _e25.xy;
+    let _e29 = planes_info.params[0u];
+    if (_e29 > 0.5f) {
+        let _e31 = chroma;
+        chroma = _e31.yx;
+    }
+    let _e33 = luma;
+    let _e34 = chroma;
+    ycc = vec4<f32>(_e33, _e34.x, _e34.y, 1f);
+    let _e39 = planes_info.red;
+    let _e40 = ycc;
+    let _e43 = planes_info.green;
+    let _e44 = ycc;
+    let _e47 = planes_info.blue;
+    let _e48 = ycc;
+    rgb = vec3<f32>(dot(_e39, _e40), dot(_e43, _e44), dot(_e47, _e48));
+    let _e51 = rgb;
+    let _e52 = clamp(_e51, vec3<f32>(0f, 0f, 0f), vec3<f32>(1f, 1f, 1f));
+    frag_color = vec4<f32>(_e52.x, _e52.y, _e52.z, 1f);
+    return;
+}
+
+@fragment 
+fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
+    v_uv_1 = v_uv;
+    main_1();
+    let _e3 = frag_color;
+    return _e3;
+}
+''',
+      attributes: <WebGpuAttribute>[],
+      blocks: <WebGpuBlock>[
+        WebGpuBlock(
+          name: 'VideoPlanesInfo',
+          group: 1,
+          binding: 0,
+          sizeInBytes: 64,
+          members: <WebGpuBlockMember>[
+            WebGpuBlockMember(name: 'red', offsetInBytes: 0, sizeInBytes: 16),
+            WebGpuBlockMember(
+              name: 'green',
+              offsetInBytes: 16,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(name: 'blue', offsetInBytes: 32, sizeInBytes: 16),
+            WebGpuBlockMember(
+              name: 'params',
+              offsetInBytes: 48,
+              sizeInBytes: 16,
+            ),
+          ],
+        ),
+      ],
+      samplers: <WebGpuSampler>[
+        WebGpuSampler(
+          name: 'chroma_texture',
+          group: 1,
+          textureBinding: 1,
+          samplerBinding: 2,
+          dimension: WebGpuTextureDimension.twoDimensional,
+        ),
+        WebGpuSampler(
+          name: 'luma_texture',
+          group: 1,
+          textureBinding: 3,
+          samplerBinding: 4,
+          dimension: WebGpuTextureDimension.twoDimensional,
+        ),
+      ],
+    ),
     'ShadowDistance': WebGpuStage(
       wgsl: r'''
 struct ShadowLight {
