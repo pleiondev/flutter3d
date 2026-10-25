@@ -54,6 +54,7 @@ import 'package:flutter3d_editor_widgets/flutter3d_editor_widgets.dart'
         EditorPanelContext,
         EditorPanels,
         PaletteCommand,
+        PaneFrames,
         PanelSelection,
         showCommandPalette;
 import 'package:flutter3d_game/flutter3d_game.dart';
@@ -77,6 +78,7 @@ import 'src/fly_camera.dart';
 import 'src/layout_memory.dart';
 import 'src/light_plan_dialog.dart';
 import 'src/open_run_channel.dart';
+import 'src/pane_views.dart';
 import 'src/play/attach_note.dart';
 import 'src/play/live_material.dart';
 import 'src/play/play_launch.dart';
@@ -245,8 +247,27 @@ class _EditorScreenState extends State<EditorScreen>
 
   late final CameraView _view = CameraView(
     camera: _camera,
-    clearColor: LinearColor.fromSrgb(0.06, 0.07, 0.09, 1.0),
+    clearColor: _kClear,
   );
+
+  static final LinearColor _kClear = LinearColor.fromSrgb(
+    0.06,
+    0.07,
+    0.09,
+    1.0,
+  );
+
+  /// How the picture is cut into panes, and where each flat one looks. One
+  /// pane, the fly camera's, until the split button or `\` says otherwise.
+  final EditorViewports _viewports = EditorViewports();
+
+  /// A camera and a view per pane kept, for the picture once it is split.
+  /// One pane draws through [_view], as the editor always has.
+  late final PaneViews _panes = PaneViews(clearColor: _kClear);
+
+  /// The pane the pointer went down in, held until it comes up, so a drag
+  /// that wanders across a divide keeps the ray it started with.
+  int? _pressedPane;
 
   /// Draws the selection box, the gizmos and their models. Opened once a
   /// device exists; everything it owns is the render loop's, not a screen
@@ -535,6 +556,9 @@ class _EditorScreenState extends State<EditorScreen>
       );
       if (!mounted) return;
       _scene = loaded.scene..add(_camera);
+      for (final camera in _panes.cameras) {
+        loaded.scene.add(camera);
+      }
       _decals = loaded.wantsDecals;
       _mirrors = loaded.reflectors.isNotEmpty;
       _lamp = LightNode(
@@ -761,6 +785,13 @@ class _EditorScreenState extends State<EditorScreen>
 
   void _pointerDown(PointerDownEvent event, Size size) {
     _keyboard.requestFocus();
+    final pressed = _viewports.press(
+      Vector2(event.localPosition.dx, event.localPosition.dy),
+      Vector2(size.width, size.height),
+    );
+    // A press in another pane edges that one: what the frames say is active.
+    if (_viewports.layout.paneCount > 1) setState(() {});
+    _pressedPane = pressed?.pane;
     _dragged = event.localPosition;
     _travelled = 0.0;
     _handle = _grabHandle(event.localPosition, size);
@@ -774,16 +805,12 @@ class _EditorScreenState extends State<EditorScreen>
   ) {
     final marks = _dressing?.marks ?? const <DrawnMark>[];
     if (marks.isEmpty || _ready?.placing != null) return null;
-    final along = _rayThrough(at, size);
-    final hit = markUnder(marks, _fly.position, along);
+    final PaneRay(:from, :along) = _ray(at, size);
+    final hit = markUnder(marks, from, along);
     if (hit == null) return null;
     final GizmoBounds(:min, :max) = hit.mark.bounds;
-    final distance = Picking.hit(min, max, _fly.position, along) ?? 0.0;
-    return (
-      mark: hit,
-      distance: distance,
-      from: _fly.position + along * distance,
-    );
+    final distance = Picking.hit(min, max, from, along) ?? 0.0;
+    return (mark: hit, distance: distance, from: from + along * distance);
   }
 
   /// Ends a drag of a plugin gizmo's handle at [at]: the command its gizmo
@@ -795,7 +822,8 @@ class _EditorScreenState extends State<EditorScreen>
   ) {
     final editing = _editing;
     if (editing == null) return false;
-    final to = _fly.position + _rayThrough(at, size) * handle.distance;
+    final PaneRay(:from, :along) = _ray(at, size);
+    final to = from + along * handle.distance;
     final command = _plugins.pieces.dragged(
       handle.mark,
       editing.level,
@@ -820,12 +848,8 @@ class _EditorScreenState extends State<EditorScreen>
     if (editing == null || dressing == null || _ready?.placing != null) {
       return null;
     }
-    return AxisDrag.start(
-      dressing.bars,
-      editing,
-      _fly.position,
-      _rayThrough(at, size),
-    );
+    final PaneRay(:from, :along) = _ray(at, size);
+    return AxisDrag.start(dressing.bars, editing, from, along);
   }
 
   void _pointerMove(PointerMoveEvent event, Size size) {
@@ -842,6 +866,11 @@ class _EditorScreenState extends State<EditorScreen>
     final drag = _grabbed;
     final editing = _editing;
     if (drag == null || editing == null) {
+      // A flat pane has no direction to turn: a drag over it slides it.
+      if (_flatPane(size) case (final pane, final height)) {
+        pane.pan(Vector2(by.dx, by.dy), height);
+        return;
+      }
       _fly.look(Vector2(by.dx, by.dy));
       return;
     }
@@ -852,11 +881,8 @@ class _EditorScreenState extends State<EditorScreen>
     // the whole level every time. What is left out is the other half of
     // `_changed`: a sentence for the bar sixty times a second, saying what the
     // picture is already showing. Where it landed is said once, on the way up.
-    if (drag.moveTo(
-      editing,
-      _fly.position,
-      _rayThrough(event.localPosition, size),
-    )) {
+    final ray = _ray(event.localPosition, size);
+    if (drag.moveTo(editing, ray.from, ray.along)) {
       _placeMarker();
       _stale = true;
     }
@@ -870,6 +896,22 @@ class _EditorScreenState extends State<EditorScreen>
     _grabbed = null;
     _handle = null;
     if (from == null) return;
+    // Let go once the release has been traced: a click's ray is the pane's
+    // it went down in.
+    try {
+      _release(event, size, from: from, drag: drag, handle: handle);
+    } finally {
+      _pressedPane = null;
+    }
+  }
+
+  void _release(
+    PointerUpEvent event,
+    Size size, {
+    required Offset from,
+    required AxisDrag? drag,
+    required ({DrawnMark mark, double distance, Vector3 from})? handle,
+  }) {
     if (handle != null &&
         _travelled >= _slop &&
         _dropHandle(handle, event.localPosition, size)) {
@@ -899,13 +941,63 @@ class _EditorScreenState extends State<EditorScreen>
     _put(placing, event.localPosition, size);
   }
 
-  /// The wheel flies, because a trackpad has one and a corridor is long.
-  void _pointerSignal(PointerSignalEvent event) {
+  /// The wheel flies, because a trackpad has one and a corridor is long. Over
+  /// a flat pane it zooms, about the point under the pointer.
+  void _pointerSignal(PointerSignalEvent event, Size size) {
     if (event is! PointerScrollEvent) return;
+    final hit = _viewports.local(
+      Vector2(event.localPosition.dx, event.localPosition.dy),
+      Vector2(size.width, size.height),
+    );
+    final pane = hit == null ? null : _viewports.shown[hit.pane];
+    if (hit != null && pane != null && pane.angle.isFlat) {
+      pane.zoom(
+        math.pow(1.0015, event.scrollDelta.dy).toDouble(),
+        at: hit.at,
+        size: hit.size,
+      );
+      return;
+    }
     _fly.position.addScaled(_fly.forward, -event.scrollDelta.dy * 0.05);
   }
 
-  /// Which way a click at [at] points, in the world.
+  /// The ray a press at [at] on the picture [size] across is traced along:
+  /// from the fly camera through the pixel in a perspective pane, or along
+  /// a flat pane's axis from above the pixel.
+  ///
+  /// In the pane the pointer went down in while it is down, so a drag that
+  /// wanders across a divide keeps the ray it started with.
+  PaneRay _ray(Offset at, Size size) {
+    final whole = Vector2(size.width, size.height);
+    final index =
+        _pressedPane ??
+        _viewports.paneAt(at.dx / size.width, at.dy / size.height) ??
+        0;
+    final rect = _viewports.layout.rects[index];
+    final paneSize = Vector2(whole.x * rect.width, whole.y * rect.height);
+    final local = Offset(at.dx - rect.x * whole.x, at.dy - rect.y * whole.y);
+    final pane = _viewports.shown[index];
+    if (pane.angle.isFlat) {
+      return pane.flatRay(Vector2(local.dx, local.dy), paneSize);
+    }
+    return PaneRay(
+      _fly.position.clone(),
+      _rayThrough(local, Size(paneSize.x, paneSize.y)),
+    );
+  }
+
+  /// The flat pane the pointer went down in, and its height in pixels; null
+  /// when it went down in a perspective one.
+  (ViewportPane, double)? _flatPane(Size size) {
+    final index = _pressedPane;
+    if (index == null || index >= _viewports.layout.paneCount) return null;
+    final pane = _viewports.shown[index];
+    if (!pane.angle.isFlat) return null;
+    return (pane, size.height * _viewports.layout.rects[index].height);
+  }
+
+  /// Which way a click at [at] points, in the world, through the fly
+  /// camera's pane [size] across.
   Vector3 _rayThrough(Offset at, Size size) {
     final projection = _camera.projection;
     return Picking.through(
@@ -935,24 +1027,24 @@ class _EditorScreenState extends State<EditorScreen>
     final editing = _editing;
     final looks = _ready?.looks ?? Looks.none;
     if (editing == null) return;
-    final along = _rayThrough(at, size);
-    final hit = Picking.at(
-      handlesOf(editing.level, looks: looks),
-      _fly.position,
-      along,
-    );
+    final PaneRay(:from, :along) = _ray(at, size);
+    final hit = Picking.at(handlesOf(editing.level, looks: looks), from, along);
+    // A flat pane's ray starts a long way back: one that meets nothing puts
+    // the new thing on the plane the pane is centred on, under the pixel.
+    final flat = _viewports.shown[_pressedPane ?? 0].angle.isFlat;
+    final miss = flat ? ViewportPane.standOff : 6.0;
     final distance = hit == null
-        ? 6.0
+        ? miss
         : math.max(
             0.5,
-            (Picking.hit(hit.min, hit.max, _fly.position, along) ?? 6.0) - 0.5,
+            (Picking.hit(hit.min, hit.max, from, along) ?? miss) - 0.5,
           );
 
     editing.history.run(
       Place(
         what.kind,
         what.what,
-        _fly.position + along * distance,
+        from + along * distance,
         properties: what.properties,
       ),
     );
@@ -984,6 +1076,8 @@ class _EditorScreenState extends State<EditorScreen>
     final renderer = _renderer;
     final editing = _editing;
     if (renderer == null || editing == null) return;
+    // Traced now, while the pane the press went down in is still known.
+    final ray = _ray(at, size);
     final MeshNode? node;
     try {
       node = await renderer.pickPixel(at.dx / size.width, at.dy / size.height);
@@ -992,7 +1086,7 @@ class _EditorScreenState extends State<EditorScreen>
       return;
     }
     if (!mounted || !identical(editing, _editing)) return;
-    final found = _handleUnder(node, at, size, editing);
+    final found = _handleUnder(node, ray, editing);
     if (add && found != null) {
       editing.toggle(found.kind, found.index);
     } else {
@@ -1017,19 +1111,19 @@ class _EditorScreenState extends State<EditorScreen>
   /// tie-breaking taken away from it. And the selection cage is drawn over
   /// whatever is selected, so a click on one of its bars means the thing
   /// inside it, which the ray still answers best.
-  Handle? _handleUnder(MeshNode? node, Offset at, Size size, Editing editing) {
+  Handle? _handleUnder(MeshNode? node, PaneRay ray, Editing editing) {
     if (node == null) return null;
     final dressing = _dressing;
     final looks = _ready?.looks ?? Looks.none;
     final owned = dressing?.handleFor(node);
     if (owned != null) return owned;
 
-    final along = _rayThrough(at, size);
+    final PaneRay(:from, :along) = ray;
     final handles = handlesOf(editing.level, looks: looks);
     if (dressing?.isMarker(node) ?? false) {
-      return Picking.at(handles, _fly.position, along);
+      return Picking.at(handles, from, along);
     }
-    final index = Picking.brushAt(editing.level.brushes, _fly.position, along);
+    final index = Picking.brushAt(editing.level.brushes, from, along);
     if (index == null) return null;
     for (final handle in handles) {
       if (handle.kind == Piece.brush && handle.index == index) return handle;
@@ -1101,6 +1195,13 @@ class _EditorScreenState extends State<EditorScreen>
     // and back to the lit picture. Shift steps back.
     if (!command && key == LogicalKeyboardKey.keyV) {
       _stepDebugView(back: pressed.isShiftPressed);
+      return KeyEventResult.handled;
+    }
+
+    // Backslash cuts the picture into panes, one more step each press: two
+    // side by side, two stacked, four, and back to one.
+    if (!command && key == LogicalKeyboardKey.backslash) {
+      _stepLayout();
       return KeyEventResult.handled;
     }
 
@@ -1423,6 +1524,7 @@ class _EditorScreenState extends State<EditorScreen>
       _placeMarker();
     }
     _fly.frame(where);
+    _viewports.frameAll(where);
     _cubit.say('looking at ${editing.says}');
   }
 
@@ -2180,6 +2282,11 @@ class _EditorScreenState extends State<EditorScreen>
                   tooltip: 'Open a run (.f3drun)',
                   onPressed: _openRunFromPanel,
                 ),
+                IconButton(
+                  icon: const Icon(Icons.view_quilt_outlined, color: light),
+                  tooltip: 'Split the view (\\)',
+                  onPressed: _stepLayout,
+                ),
                 // `edu-01` and `HR4`: the step and material panels are tabs
                 // of the right-hand side; these show them.
                 IconButton(
@@ -2226,90 +2333,140 @@ class _EditorScreenState extends State<EditorScreen>
         onPointerDown: (PointerDownEvent event) => _pointerDown(event, size),
         onPointerMove: (PointerMoveEvent event) => _pointerMove(event, size),
         onPointerUp: (PointerUpEvent event) => _pointerUp(event, size),
-        onPointerSignal: _pointerSignal,
-        child: SceneSurface(
-          renderer: renderer,
-          scene: scene,
-          view: _view,
-          settings: () => RenderSettings(
-            // The engine has had an outline pass since before there
-            // was anything to outline — its own doc says "typically
-            // whatever picking last selected" — and this is the first
-            // caller it has ever had.
-            //
-            // Beside the marker, whatever else is selected and has
-            // a node of its own to outline — a mark, a model; a
-            // brush is batched into its material's mesh and shows
-            // as selected in the outliner only.
-            highlighted: <SceneNode>[
-              ?_dressing?.marker,
-              ..._alsoSelectedNodes(),
-            ],
-            // The level's own decals and mirrors, as the game
-            // draws them: an author placing one sees it.
-            decals: DecalSettings(enabled: _decals),
-            debugView: DebugViewSettings(view: _debugView),
-            planarReflections: PlanarReflectionSettings(enabled: _mirrors),
-            // **No shadows, and not for speed.** With them on this
-            // editor flickers: the picture alternates between the
-            // scene and a nearly black one, on a camera nobody is
-            // touching.
-            //
-            // Two separate faults were behind that, and only one of
-            // them is fixed. The first was the finished frame being
-            // drawn into while the compositor still had it — see
-            // `Renderer`'s finished-frame textures, which now come
-            // back when the backend says the GPU is done rather than
-            // after a guessed number of frames. Switching shadows
-            // back on after that fix brought the flicker straight
-            // back, so the second one is real and is somewhere in the
-            // shadow path.
-            //
-            // What is known about it, so the next person starts here
-            // rather than where this started:
-            //
-            //  * It needs the hardware backend. The same scene
-            //    rendered ten times through `CpuDevice`, shadows and
-            //    all, is byte for byte the same picture.
-            //  * It needs a still camera, which is why no game shows
-            //    it: a frame that differs from its neighbour by a
-            //    millimetre of camera hides anything.
-            //  * The tile scheduler is not redrawing anything —
-            //    instrumented, zero tiles scheduled per frame in the
-            //    steady state — so whatever changes is not the atlas
-            //    being refreshed with different content.
-            //  * Both atlases are `devicePrivate` and stored, so it
-            //    is not tile memory losing its contents.
-            //
-            // An editor loses nothing by it. What it is for is where
-            // things *are*: a shadow under a crate says nothing a
-            // wireframe does not, and the crypt's own torches light
-            // the rooms either way.
-            shadows: const ShadowSettings(enabled: false),
+        onPointerSignal: (PointerSignalEvent event) =>
+            _pointerSignal(event, size),
+        child: PaneFrames(
+          panes: <Rect>[
+            for (final r in _viewports.layout.rects)
+              Rect.fromLTWH(r.x, r.y, r.width, r.height),
+          ],
+          labels: <String>[
+            for (final pane in _viewports.shown) pane.angle.name,
+          ],
+          active: _viewports.active,
+          onLabelTap: _stepPaneAngle,
+          child: SceneSurface(
+            renderer: renderer,
+            scene: scene,
+            view: _split ? _panes.views.first : _view,
+            moreViews: _split
+                ? _panes.shown(_viewports).sublist(1)
+                : const <CameraView>[],
+            settings: () => RenderSettings(
+              // The engine has had an outline pass since before there
+              // was anything to outline — its own doc says "typically
+              // whatever picking last selected" — and this is the first
+              // caller it has ever had.
+              //
+              // Beside the marker, whatever else is selected and has
+              // a node of its own to outline — a mark, a model; a
+              // brush is batched into its material's mesh and shows
+              // as selected in the outliner only.
+              highlighted: <SceneNode>[
+                ?_dressing?.marker,
+                ..._alsoSelectedNodes(),
+              ],
+              // The level's own decals and mirrors, as the game
+              // draws them: an author placing one sees it.
+              decals: DecalSettings(enabled: _decals),
+              debugView: DebugViewSettings(view: _debugView),
+              planarReflections: PlanarReflectionSettings(enabled: _mirrors),
+              // **No shadows, and not for speed.** With them on this
+              // editor flickers: the picture alternates between the
+              // scene and a nearly black one, on a camera nobody is
+              // touching.
+              //
+              // Two separate faults were behind that, and only one of
+              // them is fixed. The first was the finished frame being
+              // drawn into while the compositor still had it — see
+              // `Renderer`'s finished-frame textures, which now come
+              // back when the backend says the GPU is done rather than
+              // after a guessed number of frames. Switching shadows
+              // back on after that fix brought the flicker straight
+              // back, so the second one is real and is somewhere in the
+              // shadow path.
+              //
+              // What is known about it, so the next person starts here
+              // rather than where this started:
+              //
+              //  * It needs the hardware backend. The same scene
+              //    rendered ten times through `CpuDevice`, shadows and
+              //    all, is byte for byte the same picture.
+              //  * It needs a still camera, which is why no game shows
+              //    it: a frame that differs from its neighbour by a
+              //    millimetre of camera hides anything.
+              //  * The tile scheduler is not redrawing anything —
+              //    instrumented, zero tiles scheduled per frame in the
+              //    steady state — so whatever changes is not the atlas
+              //    being refreshed with different content.
+              //  * Both atlases are `devicePrivate` and stored, so it
+              //    is not tile memory losing its contents.
+              //
+              // An editor loses nothing by it. What it is for is where
+              // things *are*: a shadow under a crate says nothing a
+              // wireframe does not, and the crypt's own torches light
+              // the rooms either way.
+              shadows: const ShadowSettings(enabled: false),
+            ),
+            onBeforeDraw: () {
+              // The tick ends a preview that is over; a frame only
+              // reads it, so nothing is said from inside a paint.
+              if (_preview?.placeOn(_camera, _previewed) ?? false) {
+                return;
+              }
+              _fly.placeOn(_camera);
+              // The lamp travels with the eye rather than hanging where
+              // the last rebuild happened to leave it.
+              _lamp?.setPosition(
+                _fly.position.x,
+                _fly.position.y,
+                _fly.position.z,
+              );
+              _placePanes();
+            },
+            presentFrame: presentEditorFrame,
+            // The editor sees what every frame was: the render-graph
+            // view's passes and counts.
+            onFrameDrawn: _keepFrame,
           ),
-          onBeforeDraw: () {
-            // The tick ends a preview that is over; a frame only
-            // reads it, so nothing is said from inside a paint.
-            if (_preview?.placeOn(_camera, _previewed) ?? false) {
-              return;
-            }
-            _fly.placeOn(_camera);
-            // The lamp travels with the eye rather than hanging where
-            // the last rebuild happened to leave it.
-            _lamp?.setPosition(
-              _fly.position.x,
-              _fly.position.y,
-              _fly.position.z,
-            );
-          },
-          presentFrame: presentEditorFrame,
-          // The editor sees what every frame was: the render-graph
-          // view's passes and counts.
-          onFrameDrawn: _keepFrame,
         ),
       );
     },
   );
+
+  /// Whether the picture is cut into panes; see [PaneViews.isSplit].
+  bool get _split => PaneViews.isSplit(_viewports);
+
+  /// Points every shown pane's view where its pane looks.
+  void _placePanes() {
+    if (_split) _panes.place(_viewports, _camera);
+  }
+
+  /// Steps the layout of panes: one, two side by side, two stacked, four.
+  /// A flat pane opened for the first time is centred where the fly camera
+  /// is looking, so it shows the part of the level being worked on.
+  void _stepLayout() {
+    final before = _viewports.layout.paneCount;
+    final layout = _viewports.stepLayout();
+    if (before == 1 && layout.paneCount > 1) {
+      _viewports.frameAll(_fly.position + _fly.forward * 8.0);
+    }
+    setState(() {});
+    _cubit.say(
+      layout.paneCount == 1
+          ? 'one view'
+          : '${layout.paneCount} views: '
+                '${_viewports.shown.map((ViewportPane p) => p.angle.name).join(', ')}',
+    );
+  }
+
+  /// Steps what pane [index] looks at, from its label.
+  void _stepPaneAngle(int index) {
+    final pane = _viewports.panes[index];
+    pane.angle = pane.angle.next;
+    setState(() {});
+    _cubit.say('view ${index + 1}: ${pane.angle.name}');
+  }
 
   /// The drawn nodes standing for what is selected beside the primary.
   Iterable<SceneNode> _alsoSelectedNodes() {
