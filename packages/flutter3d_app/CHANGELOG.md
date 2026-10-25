@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **A headset's frame is drawn at the headset's size.** While an
+  immersive session runs, `Flutter3dView` draws its frame as large as the
+  swapchain's views side by side (`XrDriver.frameSize`), whatever the
+  widget's size, so the projection layer copies each eye whole instead of
+  cropping or padding it. The driver's two views say which eye they are
+  (`CameraViewSettings.eye`), so a pipeline's eye condition holds for them.
 - **A widget in the scene keeps its colours.**
   `WidgetTexture(displayReferred:)` and its `material(texture)`, and
   `WidgetSurface(displayReferred:)`, off by default: the widget is drawn

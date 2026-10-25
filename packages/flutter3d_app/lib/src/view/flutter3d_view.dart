@@ -1563,7 +1563,10 @@ class _Flutter3dViewState extends State<Flutter3dView>
                       registry: engine.devices,
                     ),
                 pixelRatio: ratio,
-                canvasSize: canvas,
+                // A session's frame is as large as its swapchain's views,
+                // whatever the widget's size: the picture on the screen is
+                // a mirror, and the headset's image is copied whole.
+                canvasSize: _xr?.frameSize ?? canvas,
               );
             },
           ),

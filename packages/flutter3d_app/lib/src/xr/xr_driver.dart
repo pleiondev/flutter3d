@@ -15,6 +15,7 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
 import 'package:flutter3d_sim/flutter3d_sim.dart'
     show DisplayTime, InputAction, InputState, XrActionSource;
 
+import '../surface/scene_surface.dart' show CanvasSize;
 import 'xr_layers.dart';
 import 'xr_session.dart';
 import 'xr_swapchain.dart';
@@ -190,8 +191,23 @@ final class XrDriver {
   XrSwapchain? get swapchain => _swapchain;
 
   /// The views the frame is drawn through: one per view of the runtime's
-  /// last frame, side by side in the target, each through its eye.
+  /// last frame, side by side in the target, each through its eye. With two
+  /// views, the first says it is the left eye and the second the right
+  /// (`CameraViewSettings.eye`), for a pipeline's eye condition.
   List<CameraView> get views => List<CameraView>.unmodifiable(_views);
+
+  /// The size the frame is drawn at while the session runs: each view as
+  /// large as a layer of the swapchain's images, side by side, so the
+  /// projection layer copies every pixel of each view and crops or pads
+  /// none whatever the widget's size; null for an inline session, which
+  /// draws at the widget's size.
+  CanvasSize? get frameSize {
+    final swapchain = _swapchain;
+    if (swapchain == null) return null;
+    final layer = swapchain.descriptor;
+    final count = _views.isEmpty ? layer.depthOrArrayLayers : _views.length;
+    return CanvasSize.fixed(layer.width * count, layer.height);
+  }
 
   /// Starts the session, makes its swapchain when it is immersive, adds the
   /// nodes the frame needs, and asks for the first frame. Throws the
@@ -297,6 +313,9 @@ final class XrDriver {
             CameraView(
               camera: _eyes[i],
               viewportFraction: ViewportRect(i / count, 0.0, 1 / count, 1.0),
+              settings: CameraViewSettings(
+                eye: count == 2 ? (i == 0 ? 'left' : 'right') : null,
+              ),
             ),
         ]);
     }

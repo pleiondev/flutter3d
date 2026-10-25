@@ -152,6 +152,38 @@ void main() {
     expect(session.state, XrSessionState.ended);
   });
 
+  testWidgets('the frame is as large as the swapchain, not the widget', (
+    tester,
+  ) async {
+    final session = FakeXrSession();
+    final device = _device();
+    await tester.pumpWidget(
+      _view(
+        xr: XrSettings(
+          session: session,
+          swapchain: const XrSwapchainRequest(width: 40, height: 24),
+        ),
+        device: device,
+      ),
+    );
+    await tester.pump();
+    await _frames(tester, 6);
+    expect(session.ended, isNotEmpty);
+    // Mutation: draw at the widget's 64 x 32 times the pixel ratio and each
+    // eye's half is cropped or padded against its 40 x 24 layer.
+    final frames = <(int, int)>{
+      for (final made in device.createdTextures) (made.width, made.height),
+    };
+    expect(frames, contains((80, 24)), reason: 'two 40 x 24 views abreast');
+    final ratio = tester.view.devicePixelRatio;
+    expect(
+      frames,
+      isNot(contains(((64 * ratio).round(), (32 * ratio).round()))),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
+
   testWidgets('a trigger reaches the game as its bound action', (tester) async {
     final session = FakeXrSession(frameAt: _triggered);
     final used = <bool>[];
@@ -338,6 +370,13 @@ void main() {
           ]);
           expect(driver.environmentDepth.depth, same(depth));
           expect(driver.views, hasLength(frame.views.length));
+          // Mutation: leave the eye off the views and a pipeline's
+          // `when: {eye: [...]}` holds for neither.
+          expect(driver.views.map((view) => view.settings.eye), <String>[
+            'left',
+            'right',
+          ]);
+          expect(driver.frameSize, const CanvasSize.fixed(32, 16));
           input.endStep();
           await driver.endFrame();
           await settle();
