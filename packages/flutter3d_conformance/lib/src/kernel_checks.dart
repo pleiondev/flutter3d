@@ -163,8 +163,12 @@ ByteData _uints(List<int> values) {
 }
 
 /// The kernel called [name], loaded on [device] from a bundle that carries
-/// all four; declines on a device without compute.
-Future<ShaderHandle> _kernel(GraphicsDevice device, String name) async {
+/// all four (or [source]'s); declines on a device without compute.
+Future<ShaderHandle> _kernel(
+  GraphicsDevice device,
+  String name, {
+  String source = conformanceKernels,
+}) async {
   if (!device.features.has(DeviceFeature.compute)) {
     decline(
       device,
@@ -174,7 +178,7 @@ Future<ShaderHandle> _kernel(GraphicsDevice device, String name) async {
   }
   final bundle = kernelBundle(
     'conformance kernels',
-    ComputeKernel.parseAll(conformanceKernels),
+    ComputeKernel.parseAll(source),
   );
   final library = await device.loadShaders(bundle.encode());
   final stage = library[name];
@@ -195,15 +199,17 @@ StorageBuffer _buffer(GraphicsDevice device, ByteData contents) =>
       contents: contents,
     );
 
-/// Runs [stage] over [groups] workgroups along x with [buffers] bound by
-/// name, and reads back the one called [result].
+/// Runs [stage] over [groups] workgroups along x with [buffers] and
+/// [uniforms] bound by name, and reads back the buffer called [result].
 Future<ByteData> _run(
   GraphicsDevice device,
   ShaderHandle stage,
   Map<String, ByteData> buffers,
   String result,
-  int groups,
-) async {
+  int groups, {
+  Map<String, Map<String, Float32List>> uniforms =
+      const <String, Map<String, Float32List>>{},
+}) async {
   final made = <String, StorageBuffer>{
     for (final MapEntry(:key, :value) in buffers.entries)
       key: _buffer(device, value),
@@ -219,6 +225,13 @@ Future<ByteData> _run(
       pass.bindStorageBuffer(stage, key, value),
       'the kernel "${stage.name}" declares the buffer "$key", and binding it '
       'answered false',
+    );
+  }
+  for (final MapEntry(:key, :value) in uniforms.entries) {
+    require(
+      pass.bindUniformBlock(stage, key, value),
+      'the kernel "${stage.name}" declares the uniform block "$key", and '
+      'binding it answered false',
     );
   }
   pass
@@ -490,7 +503,71 @@ Future<void> checkKernelBlur(GraphicsDevice device) async {
     ..releaseTexture(target);
 }
 
-/// The four, as checks.
+/// A version 3 kernel: a uniform block whose `vec4` lands past two scalars
+/// on its 16-byte boundary, with an `i32` after it, and a tile in workgroup
+/// memory read across a barrier. A placement that lays the block out its
+/// own way, or lets an invocation read the tile before the others wrote
+/// it, differs here.
+const String _tileKernel = r'''
+kernel 3
+compute TileScale {
+  workgroup 64;
+  buffer values: f32[] read;
+  buffer scaled: f32[] read_write;
+  uniform info { scale: f32; shift: u32; tint: vec4; count: i32; }
+  shared tile: f32[64];
+  kernel {
+    let t = local_id.x;
+    let i = group_id.x * 64u + t;
+    tile[t] = values[i] * info.scale;
+    barrier();
+    let j = (t + info.shift) % 64u;
+    scaled[i] = tile[j] + info.tint.y + f32(info.count);
+  }
+}
+''';
+
+/// `TileScale` over two workgroups, each invocation reading a neighbour's
+/// share of the tile through a uniform block on every placement (since
+/// 1.0.0-rc.3).
+Future<void> checkKernelUniformTile(GraphicsDevice device) async {
+  final stage = await _kernel(device, 'TileScale', source: _tileKernel);
+  const n = 128;
+  const shift = 5;
+  const count = -3;
+  final inputs = _Inputs();
+  final values = <double>[for (var i = 0; i < n; i++) inputs.between(-4, 4)];
+  final scale = _f(1.75);
+  final tint = <double>[0.5, _f(0.375), -1, 2];
+  final want = <double>[
+    for (var i = 0; i < n; i++)
+      _f(
+        _f(
+              _f(values[(i ~/ 64) * 64 + (i % 64 + shift) % 64] * scale) +
+                  tint[1],
+            ) +
+            count,
+      ),
+  ];
+  final got = await _run(
+    device,
+    stage,
+    <String, ByteData>{'values': _floats(values), 'scaled': ByteData(n * 4)},
+    'scaled',
+    n ~/ 64,
+    uniforms: <String, Map<String, Float32List>>{
+      'info': <String, Float32List>{
+        'scale': Float32List.fromList(<double>[scale]),
+        'shift': Float32List.fromList(<double>[shift.toDouble()]),
+        'tint': Float32List.fromList(tint),
+        'count': Float32List.fromList(<double>[count.toDouble()]),
+      },
+    },
+  );
+  _same(got, _floats(want), 'TileScale', (int i) => 'element $i');
+}
+
+/// The four, and the version 3 kernel, as checks.
 List<ConformanceCheck> get kernelChecks => <ConformanceCheck>[
   ConformanceCheck(
     name: 'a prefix sum kernel gives the same bytes',
@@ -507,5 +584,11 @@ List<ConformanceCheck> get kernelChecks => <ConformanceCheck>[
   ConformanceCheck(
     name: 'a blur kernel gives the same bytes',
     run: checkKernelBlur,
+  ),
+  ConformanceCheck(
+    name:
+        'a kernel with a uniform block and a shared tile gives the same '
+        'bytes',
+    run: checkKernelUniformTile,
   ),
 ];

@@ -6643,6 +6643,22 @@ final class Renderer with RenderServices {
             : 1;
         // A placed node declares only what is its owner's to make.
         if (entry != null) resources.runningPlacedNode(entry.scope?.manifest);
+        // On a device that checks the HAL's contract, the node is held to
+        // its `reads` and `writes` among the frame's resources, which the
+        // graph otherwise only orders by.
+        final validating = switch (device) {
+          final ValidatingDevice checked => checked,
+          _ => null,
+        };
+        if (validating != null) {
+          final use = resources.declaredUseOf(i);
+          validating.pushDeclared(
+            node.name,
+            reads: use.reads,
+            writes: use.writes,
+            governs: use.governs,
+          );
+        }
         try {
           for (var viewIndex = 0; viewIndex < runs; viewIndex++) {
             node.execute(
@@ -6699,6 +6715,7 @@ final class Renderer with RenderServices {
             }
           }
         } finally {
+          validating?.popDeclared();
           resources.ranNode();
           if (timing) developer.Timeline.finishSync();
           _passLabel = null;

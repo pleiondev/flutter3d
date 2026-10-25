@@ -107,6 +107,12 @@ void main() {
       );
     });
 
+    test('asks a compressed format for one block of its own size', () async {
+      // Mutation: ask every format at 4 by 4 again, and a device that holds
+      // ASTC 8x8 to whole blocks fails a table that is true.
+      await check.run(_WholeBlocks());
+    });
+
     test('fails a device that cannot make what it answers', () async {
       // Mutation: drop the renderable probe, and a table that promises a
       // render target the device will not make passes.
@@ -182,4 +188,38 @@ final class _ClaimsButRefuses extends _Told {
   @override
   TextureHandle createTexture(TextureDescriptor descriptor) =>
       throw StateError('no');
+}
+
+/// Samples every compressed format and makes a texture of one only in whole
+/// blocks, as wgpu holds the ASTC 8x8 family.
+final class _WholeBlocks extends _Told {
+  _WholeBlocks() : super(makesEverything: true);
+
+  @override
+  DeviceFeatures get features => DeviceFeatures(const <DeviceFeature>[
+    ..._Told.listed,
+    DeviceFeature.textureWrites,
+  ]);
+
+  @override
+  TextureFormatSupport textureFormatSupport(TextureFormat format) =>
+      format.isCompressed
+      ? const TextureFormatSupport(sampled: true, filterable: true)
+      : TextureFormatSupport.none;
+
+  @override
+  TextureHandle createTexture(TextureDescriptor descriptor) {
+    final format = descriptor.format;
+    if (!format.isCompressed || descriptor is RenderTargetDescriptor) {
+      throw refuseResource('createTexture', 'holds no $format');
+    }
+    final block = format.blockLayout;
+    if (descriptor.width % block.blockWidth != 0 ||
+        descriptor.height % block.blockHeight != 0) {
+      throw ArgumentError(
+        '${descriptor.width}x${descriptor.height} is not whole $format blocks',
+      );
+    }
+    return super.createTexture(descriptor);
+  }
 }

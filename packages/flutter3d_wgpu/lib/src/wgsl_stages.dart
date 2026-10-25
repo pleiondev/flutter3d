@@ -70,14 +70,18 @@ final class WgslBlockMember {
 
 /// One uniform block, by the name the engine binds it under.
 final class WgslBlock {
-  /// A block [name] at `@group(group) @binding(binding)`.
+  /// A block [name] at `@group(group) @binding(binding)`, the whole binding
+  /// unless [offsetInBinding] and [bindingSizeInBytes] place it in a pack of
+  /// a material's own blocks (since 1.0.0-rc.3).
   const WgslBlock({
     required this.name,
     required this.group,
     required this.binding,
     required this.sizeInBytes,
     required this.members,
-  });
+    this.offsetInBinding = 0,
+    int? bindingSizeInBytes,
+  }) : bindingSizeInBytes = bindingSizeInBytes ?? sizeInBytes;
 
   /// The block's name, which `bindUniformBlock` takes.
   final String name;
@@ -93,6 +97,17 @@ final class WgslBlock {
 
   /// The members, in declaration order.
   final List<WgslBlockMember> members;
+
+  /// Where the block starts in its binding: zero unless it shares the
+  /// binding with a material's other blocks.
+  final int offsetInBinding;
+
+  /// The whole binding the block is read from: [sizeInBytes] unless it
+  /// shares the binding with a material's other blocks.
+  final int bindingSizeInBytes;
+
+  /// Whether the block shares its binding with others.
+  bool get isPacked => bindingSizeInBytes != sizeInBytes;
 
   /// The member called [name], or null.
   WgslBlockMember? member(String name) {

@@ -17,10 +17,12 @@
 /// frame's compute steps go to the sidecar or the CPU as on every device
 /// without `DeviceFeature.compute`.
 ///
-/// **One sample, for now.** Multisampling, storage in render stages,
-/// indirect draws, queries and render bundles are refused by name, as the
-/// base class does for a device without them; each is a feature a later
-/// release can list.
+/// **Four samples, and what is not here yet.** A render target of four
+/// samples resolves through its pass or `resolveTexture`, as on the
+/// browser's WebGPU, and an indexed draw reads its counts from a buffer.
+/// Storage in render stages, multi-draw-indirect, queries and render
+/// bundles are refused by name, as the base class does for a device without
+/// them; each is a feature a later release can list.
 library;
 
 import 'dart:async';
@@ -43,6 +45,7 @@ import 'wgpu_draw_bindings.dart' as d;
 import 'wgpu_drawing_device.dart';
 import 'wgpu_formats.dart';
 import 'wgpu_open.dart';
+import 'wgsl_material_blocks.dart';
 import 'wgsl_stages.dart';
 
 part 'wgpu_draw_pass.dart';
@@ -84,9 +87,16 @@ final class _Buffer {
 
 /// One stage of a library: its reflection, and its module once compiled.
 final class _Stage {
-  _Stage(this.name, this.stage, {required this.isVertex});
+  _Stage(this.name, this.source, {required this.isVertex})
+    : stage = packWgslMaterialBlocks(source);
 
   final String name;
+
+  /// The stage as the section has it.
+  final WgslStage source;
+
+  /// What is compiled and bound: [source] with a material's own blocks in
+  /// one binding (`packWgslMaterialBlocks`).
   final WgslStage stage;
   final bool isVertex;
   Pointer<Void> module = nullptr;
@@ -266,12 +276,7 @@ final class WgpuDevice extends WgpuDrawingDevice {
 
   bool _has(int feature) => d.f3d_wgpu_has_feature(_live, feature) != 0;
 
-  // The protected refusals, for the passes in `wgpu_draw_pass.dart`.
-  UnsupportedCapabilityException _refuse(
-    DeviceFeature feature, {
-    String? reason,
-  }) => refuse(feature, reason: reason);
-
+  // The protected refusal, for the passes in `wgpu_draw_pass.dart`.
   DeviceResourceException _refuseResource(String operation, String reason) =>
       refuseResource(operation, reason);
 
@@ -310,6 +315,9 @@ final class WgpuDevice extends WgpuDrawingDevice {
     DeviceFeature.bufferCopy,
     DeviceFeature.bufferTextureCopy,
     DeviceFeature.uniformBuffers,
+    DeviceFeature.offscreenMultisample,
+    DeviceFeature.alphaToCoverage,
+    DeviceFeature.indirectDraw,
     if (_has(WgpuFeature.float32Filterable)) DeviceFeature.float32Filterable,
     if (_has(WgpuFeature.float32Blendable)) DeviceFeature.float32Blendable,
     if (_has(WgpuFeature.rg11b10UfloatRenderable))
@@ -351,8 +359,8 @@ final class WgpuDevice extends WgpuDrawingDevice {
         maxInterStageShaderVariables: at(18, 16),
         maxColorAttachments: math.min(at(19, 8), 8),
         maxColorAttachmentBytesPerSample: at(20, 32),
-        // One sample: no multisampled target is made here yet.
-        maxSampleCount: 1,
+        // Four: the only count above one webgpu.h promises.
+        maxSampleCount: 4,
         // No compute on this device: the sidecar computes.
         maxComputeWorkgroupStorageSize: 0,
         maxComputeInvocationsPerWorkgroup: 0,
@@ -385,8 +393,9 @@ final class WgpuDevice extends WgpuDrawingDevice {
   @override
   DepthRange get depthRange => DepthRange.zeroToOne;
 
+  /// Four, the count the engine's goldens were drawn with.
   @override
-  int get preferredSampleCount => 1;
+  int get preferredSampleCount => 4;
 
   @override
   ShaderLibrary get shaders => _library;
@@ -526,6 +535,9 @@ final class WgpuDevice extends WgpuDrawingDevice {
 
   int _usageOf(TextureDescriptor descriptor) {
     final u = descriptor.usage;
+    // A multisampled texture is drawn into and resolved, never sampled or
+    // copied: webgpu.h refuses it every other usage.
+    if (descriptor.sampleCount > 1) return WgpuTextureUsage.renderAttachment;
     final transient = descriptor.storageMode == StorageMode.deviceTransient;
     return (u.contains(TextureUsage.sampled) && !transient
             ? WgpuTextureUsage.textureBinding
@@ -548,10 +560,18 @@ final class WgpuDevice extends WgpuDrawingDevice {
         'this device has no ${descriptor.format.name} texture',
       );
     }
-    if (descriptor.sampleCount > 1) {
-      throw refuse(
-        DeviceFeature.offscreenMultisample,
-        reason: 'the wgpu device draws one sample',
+    if (descriptor.sampleCount != 1 &&
+        (descriptor.sampleCount != 4 ||
+            descriptor.dimension != TextureDimension.d2 ||
+            descriptor.mipLevelCount != 1 ||
+            descriptor.depthOrArrayLayers != 1 ||
+            !support.multisample ||
+            descriptor.usage.contains(TextureUsage.storage))) {
+      throw ArgumentError.value(
+        descriptor.sampleCount,
+        'sampleCount',
+        'a multisampled texture here is four samples, 2D, one level and one '
+            'layer, not storage, in a format whose support says multisample',
       );
     }
     if (descriptor.usage.contains(TextureUsage.renderTarget) &&
@@ -592,7 +612,7 @@ final class WgpuDevice extends WgpuDrawingDevice {
       descriptor.height,
       descriptor.depthOrArrayLayers,
       descriptor.mipLevelCount,
-      1,
+      descriptor.sampleCount,
     );
     if (pointer == nullptr) {
       throw refuseResource(call, _takeError());
@@ -607,6 +627,7 @@ final class WgpuDevice extends WgpuDrawingDevice {
       dimension: descriptor.dimension,
       depthOrArrayLayers: descriptor.depthOrArrayLayers,
       mipLevelCount: descriptor.mipLevelCount,
+      sampleCount: descriptor.sampleCount,
       storageMode: descriptor.storageMode,
       usage: descriptor.usage,
       owner: this,
@@ -685,6 +706,40 @@ final class WgpuDevice extends WgpuDrawingDevice {
     );
     if (view == nullptr) throw refuseResource('an attachment', _takeError());
     return image.attachments[key] = view;
+  }
+
+  /// Resolves the multisampled [from] into [level] and [layer] of [to] with
+  /// a pass that draws nothing: it loads the samples, keeps them, and
+  /// resolves at its end, as webgpu.h resolves anything.
+  void _resolve(_Image from, _Image to, int level, int layer) {
+    final views = calloc<Pointer<Void>>(2);
+    try {
+      views[0] = _attachmentView(from, 0, 0);
+      views[1] = _attachmentView(to, level, layer);
+      final words = _Words()
+        ..add(1)
+        ..add(0)
+        ..add(1)
+        ..add(WgpuOp.load)
+        ..add(WgpuOp.store);
+      for (var i = 0; i < 4; i++) {
+        words.addDouble(0);
+      }
+      words
+        ..add(0xFFFFFFFF)
+        ..add(0);
+      final pass = words.native(
+        (Pointer<Uint32> at, int count) =>
+            d.f3d_wgpu_render_begin(_live, at, count, views, 2),
+      );
+      if (pass == nullptr) {
+        _report('resolveTexture', _takeError());
+        return;
+      }
+      if (d.f3d_wgpu_render_end(pass) == 0) _report('resolveTexture');
+    } finally {
+      calloc.free(views);
+    }
   }
 
   /// Bytes a row of [width] texels of [format] takes, and how many rows a
@@ -1020,6 +1075,12 @@ final class WgpuDevice extends WgpuDrawingDevice {
     // What cannot be read is refused here, before any future exists.
     debugCheckLive(texture, 'readback');
     final image = texture.backend as _Image;
+    if (texture.sampleCount != 1) {
+      throw refuseResource(
+        'readback',
+        'a multisampled texture is read through the target it resolves into',
+      );
+    }
     if (readbackConverts(texture, region: region)) {
       return Future<ByteData>.sync(() => _converted(image));
     }
@@ -1415,7 +1476,8 @@ final class WgpuDevice extends WgpuDrawingDevice {
           (WgslBlock a, WgslBlock b) =>
               a.group == b.group &&
               a.binding == b.binding &&
-              a.sizeInBytes == b.sizeInBytes,
+              a.sizeInBytes == b.sizeInBytes &&
+              a.offsetInBinding == b.offsetInBinding,
           'uniform block',
           name,
         ),
@@ -1566,7 +1628,13 @@ final class WgpuDevice extends WgpuDrawingDevice {
     var highest = -1;
     for (final stage in <_Stage>[vertex, fragment]) {
       for (final b in stage.stage.blocks) {
-        (blocks[b.group] ??= <int, WgslBlock>{})[b.binding] = b;
+        // A pack of a material's blocks is one binding: the widest of its
+        // blocks stands for it, with the size of the whole.
+        final slot = blocks[b.group] ??= <int, WgslBlock>{};
+        final kept = slot[b.binding];
+        if (kept == null || kept.bindingSizeInBytes < b.bindingSizeInBytes) {
+          slot[b.binding] = b;
+        }
         highest = math.max(highest, b.group);
       }
       for (final s in stage.stage.samplers) {
@@ -1577,6 +1645,14 @@ final class WgpuDevice extends WgpuDrawingDevice {
     bool hasBlock(_Stage s, WgslBlock b) => s.stage.blocks.any(
       (WgslBlock o) => o.group == b.group && o.binding == b.binding,
     );
+    // Any block of a pack the stage keeps makes the binding one to fill.
+    bool keepsBlock(_Stage s, WgslBlock b, StageBindings? kept) =>
+        s.stage.blocks.any(
+          (WgslBlock o) =>
+              o.group == b.group &&
+              o.binding == b.binding &&
+              (kept?.blocks.contains(o.name) ?? true),
+        );
     bool hasSampler(_Stage s, WgslSampler x) => s.stage.samplers.any(
       (WgslSampler o) =>
           o.group == x.group && o.textureBinding == x.textureBinding,
@@ -1593,10 +1669,8 @@ final class WgpuDevice extends WgpuDrawingDevice {
               b,
               visibility(hasBlock(vertex, b), hasBlock(fragment, b)),
               bindable:
-                  (hasBlock(vertex, b) &&
-                      (vertexKept?.blocks.contains(b.name) ?? true)) ||
-                  (hasBlock(fragment, b) &&
-                      (fragmentKept?.blocks.contains(b.name) ?? true)),
+                  keepsBlock(vertex, b, vertexKept) ||
+                  keepsBlock(fragment, b, fragmentKept),
             ),
           for (final s
               in (samplers[group]?.values.toList() ?? <WgslSampler>[])..sort(
@@ -1905,7 +1979,7 @@ final class _WgpuLibrary with ShaderLibrary, LoadedShaderLibrary {
           value,
           isVertex: stages.vertex.containsKey(key),
         );
-      } else if (existing.stage.wgsl != value.wgsl) {
+      } else if (existing.source.wgsl != value.wgsl) {
         // A pipeline built from the old module keeps drawing it until it is
         // linked again; the handle answers the new one from here on.
         _stages[key] = _Stage(key, value, isVertex: existing.isVertex);

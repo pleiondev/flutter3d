@@ -8,6 +8,8 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter3d_conformance/flutter3d_conformance.dart'
+    show capabilityChecks;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_hardware/testing.dart' show MaskedDevice;
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart';
@@ -28,12 +30,51 @@ struct Tint { colour: vec4<f32>, }
 @fragment fn main() -> @location(0) vec4<f32> { return tint.colour; }
 ''';
 
-ByteData _bundle() {
+/// A 16-byte block [name] at group 0, [binding], of one `vec4` member.
+Map<String, Object> _block(String name, int binding, String member) =>
+    <String, Object>{
+      'name': name,
+      'group': 0,
+      'binding': binding,
+      'size': 16,
+      'members': <Object>[
+        <String, Object>{'name': member, 'offset': 0, 'size': 16},
+      ],
+    };
+
+/// Nine blocks of a material's own, `A0` to `A8`, each read by the fill:
+/// past the eight dynamic uniform buffers a layout is guaranteed unless
+/// they are packed into one binding.
+final String _nineBlocks = <String>[
+  for (var i = 0; i < 9; i++) ...<String>[
+    'struct A$i { v: vec4<f32>, }',
+    '@group(0) @binding($i) var<uniform> a$i: A$i;',
+  ],
+  '@fragment fn main() -> @location(0) vec4<f32> {',
+  '  return ${[for (var i = 0; i < 9; i++) 'a$i.v'].join(' + ')};',
+  '}',
+].join('\n');
+
+/// The lower-left half of the target, its edge across the diagonal: the
+/// pixels on it are partly covered.
+const String _halfVertex = '''
+@vertex fn main(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
+  var corners = array<vec2<f32>, 3>(
+    vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(-1.0, 1.0));
+  return vec4<f32>(corners[i], 0.0, 1.0);
+}
+''';
+
+ByteData _bundle({
+  String vertex = _vertex,
+  String fragment = _fragment,
+  List<Object>? blocks,
+}) {
   final section = jsonEncode(<String, Object>{
     'version': 1,
     'vertex': <String, Object>{
       'FillVertex': <String, Object>{
-        'wgsl': _vertex,
+        'wgsl': vertex,
         'attributes': <Object>[],
         'blocks': <Object>[],
         'samplers': <Object>[],
@@ -41,19 +82,9 @@ ByteData _bundle() {
     },
     'fragment': <String, Object>{
       'Fill': <String, Object>{
-        'wgsl': _fragment,
+        'wgsl': fragment,
         'attributes': <Object>[],
-        'blocks': <Object>[
-          <String, Object>{
-            'name': 'Tint',
-            'group': 0,
-            'binding': 0,
-            'size': 16,
-            'members': <Object>[
-              <String, Object>{'name': 'colour', 'offset': 0, 'size': 16},
-            ],
-          },
-        ],
+        'blocks': blocks ?? <Object>[_block('Tint', 0, 'colour')],
         'samplers': <Object>[],
       },
     },
@@ -151,6 +182,151 @@ void main() {
     final pixels = Uint8List.sublistView(await device.readback(target));
     expect(pixels.sublist(4 * 36, 4 * 36 + 4), <int>[0, 255, 0, 255]);
     expect(device.pipelineRefusals.drain(), isEmpty);
+    device.dispose();
+  });
+
+  test(
+    'nine blocks of a material\'s own draw, packed in one binding',
+    () async {
+      // Mutation: compile the section's stage unpacked, and the layout asks
+      // for nine dynamic uniform buffers and is refused; land a packed block
+      // at offset zero, and only the last one bound reaches the shader.
+      final device = await _open();
+      if (device == null) return;
+      final library = await device.loadShaders(
+        _bundle(
+          fragment: _nineBlocks,
+          blocks: <Object>[for (var i = 0; i < 9; i++) _block('A$i', i, 'v')],
+        ),
+      );
+      final vertex = library['FillVertex']!;
+      final fragment = library['Fill']!;
+      final pipeline = device.createPipeline(vertex, fragment);
+      final target = device.createTexture(
+        const RenderTargetDescriptor(
+          width: 8,
+          height: 8,
+          format: TextureFormat.r8g8b8a8UNormInt,
+        ),
+      );
+      final pass = device.beginRenderPass(
+        RenderPassDescriptor(
+          colors: <ColorTarget>[ColorTarget(texture: target)],
+        ),
+      )..bindPipeline(pipeline);
+      for (var i = 0; i < 9; i++) {
+        // Eight eighths of green, and the alpha from the last.
+        final v = i < 8 ? <double>[0, 0.125, 0, 0] : <double>[0, 0, 0, 1];
+        expect(
+          pass.bindUniformBlock(fragment, 'A$i', <String, Float32List>{
+            'v': Float32List.fromList(v),
+          }),
+          isTrue,
+        );
+      }
+      pass
+        ..drawNonIndexed(vertexCount: 3)
+        ..submit();
+      final pixels = Uint8List.sublistView(await device.readback(target));
+      expect(device.pipelineRefusals.drain(), isEmpty);
+      expect(pixels.sublist(4 * 36, 4 * 36 + 4), <int>[0, 255, 0, 255]);
+      device.dispose();
+    },
+  );
+
+  test(
+    'four samples resolve, through the pass and through a transfer',
+    () async {
+      // Mutation: draw one sample again, or drop the resolve target's index
+      // from the pass, and the diagonal is all or nothing, or never resolved.
+      final device = await _open();
+      if (device == null) return;
+      expect(device.features.has(DeviceFeature.offscreenMultisample), isTrue);
+      expect(device.preferredSampleCount, 4);
+      final library = await device.loadShaders(_bundle(vertex: _halfVertex));
+      final vertex = library['FillVertex']!;
+      final fragment = library['Fill']!;
+      final pipeline = device.createPipeline(vertex, fragment);
+      const format = TextureFormat.r8g8b8a8UNormInt;
+      final samples = device.createTexture(
+        const RenderTargetDescriptor(
+          width: 8,
+          height: 8,
+          format: format,
+          sampleCount: 4,
+        ),
+      );
+      TextureHandle single() => device.createTexture(
+        const RenderTargetDescriptor(width: 8, height: 8, format: format),
+      );
+      final throughPass = single();
+      final throughTransfer = single();
+      final pass = device.beginRenderPass(
+        RenderPassDescriptor(
+          colors: <ColorTarget>[
+            ColorTarget(
+              texture: samples,
+              resolveTexture: throughPass,
+              storeAction: StoreAction.storeAndMultisampleResolve,
+            ),
+          ],
+        ),
+      )..bindPipeline(pipeline);
+      pass
+        ..bindUniformBlock(fragment, 'Tint', <String, Float32List>{
+          'colour': Float32List.fromList(<double>[0, 1, 0, 1]),
+        })
+        ..drawNonIndexed(vertexCount: 3)
+        ..submit();
+      device.beginTransferPass()
+        ..resolveTexture(
+          TextureCopyLocation(samples),
+          TextureCopyLocation(throughTransfer),
+        )
+        ..submit();
+      for (final resolved in <TextureHandle>[throughPass, throughTransfer]) {
+        final pixels = Uint8List.sublistView(await device.readback(resolved));
+        int green(int x, int y) => pixels[(y * 8 + x) * 4 + 1];
+        // Inside, outside, and on the diagonal: partly covered.
+        expect(green(1, 6), 255);
+        expect(green(6, 1), 0);
+        final edge = <int>[for (var i = 0; i < 8; i++) green(i, i)];
+        expect(
+          edge.where((g) => g > 0 && g < 255),
+          isNotEmpty,
+          reason: 'the diagonal is $edge',
+        );
+      }
+      expect(device.pipelineRefusals.drain(), isEmpty);
+      expect(
+        () => device.readback(samples),
+        throwsA(isA<DeviceResourceException>()),
+      );
+      device.dispose();
+    },
+  );
+
+  test('ASTC 8x8 is sampled where the adapter has ASTC', () async {
+    // Mutation: answer none for the 8x8 family again, and an adapter that
+    // holds it never offers it to a KTX2 transcoder.
+    final device = await _open();
+    if (device == null) return;
+    if (device.textureFormatSupport(TextureFormat.astc4x4LDR) ==
+        TextureFormatSupport.none) {
+      device.dispose();
+      markTestSkipped('this adapter has no ASTC');
+      return;
+    }
+    for (final format in const <TextureFormat>[
+      TextureFormat.astc8x8LDR,
+      TextureFormat.astc8x8LDRSRGB,
+    ]) {
+      expect(device.textureFormatSupport(format).sampled, isTrue);
+    }
+    // The format check asks one block of each format's own size.
+    await capabilityChecks
+        .firstWhere((c) => c.name == 'every format answer is honest')
+        .run(device);
     device.dispose();
   });
 

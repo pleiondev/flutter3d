@@ -1,5 +1,32 @@
 ## 1.0.0-rc.3
 
+- **An indexed draw reads its counts from a buffer on the drawing
+  device.** It lists `indirectDraw`, and `drawIndirect` draws the twenty
+  bytes of a buffer made with `BufferUsage.indirect` against the bound
+  index buffer, so a culling pass on the sidecar or the CPU can decide what
+  is drawn. Multi-draw-indirect and a first instance in the arguments are
+  still declined by name.
+- **The drawing device draws four samples.** It lists
+  `offscreenMultisample` and `alphaToCoverage`, `maxSampleCount` is four
+  and `preferredSampleCount` is four, the count the engine's goldens were
+  drawn with, so a product viewer on Linux or Windows has smooth edges as
+  it has on Impeller and in the browser. A target of four samples resolves
+  through its pass's `resolveTexture` or a transfer's `resolveTexture`;
+  the format table says which formats multisample (not `r32UInt` or
+  `r32SInt`, which wgpu refuses), and a multisampled texture is neither
+  sampled nor read back. The contract suite passes on Metal with it.
+- **A material's own uniform blocks share one binding on the drawing
+  device.** Its `MaterialParams` and every block its source names are
+  packed into one binding of their group, as the browser backend packs
+  them, so a lit model with blocks of its own stays inside the eight
+  dynamic uniform buffers a layout is guaranteed instead of being refused
+  as a pipeline. `WgslBlock` gains `offsetInBinding`,
+  `bindingSizeInBytes` and `isPacked`; the renderer still binds each block
+  by name, and `bindUniformBuffer` refuses a packed block by name.
+- **ASTC 8x8 is sampled on the drawing device.** An adapter with ASTC
+  answers `sampled` and `filterable` for `astc8x8LDR` and its sRGB twin,
+  as for the 4x4 family; a size that is not whole 8x8 blocks is refused at
+  allocation.
 - **The sidecar runs the engine's compute stages.** Its built-in library
   answers `PrefixSum` and the splat sort's passes from the engine kernels,
   compiled on first ask, so the conformance scan runs on it. A kernel
@@ -20,8 +47,8 @@
   backend's shape: state accumulated and a pipeline looked up at the
   draw, uniform blocks in a frame arena bound with dynamic offsets, a
   `sampler2D` as two bindings. It passes the contract suite on Metal with
-  everything it does not list declined by name: one sample, no compute
-  (the sidecar computes), no storage in render stages, no indirect draws,
+  everything it does not list declined by name: no compute
+  (the sidecar computes), no storage in render stages, no multi-draw-indirect,
   queries or render bundles yet. `registerWgpuDrawingBackend` adds it to
   a registry under `BackendId.wgpu`; its frame is shown by copy.
 - **A refused submit no longer ends the process.** wgpu-native aborts on

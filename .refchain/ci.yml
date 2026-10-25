@@ -103,6 +103,14 @@ pipeline:
           timeout: 360
           steps: [tool/refchain_ci.sh goldens-cpu]
           screenshots: [packages/flutter3d_cpu/test/goldens/*.actual.png]
+        # The wgpu drawing device's Linux tier, on Mesa's lavapipe. Not yet
+        # known to pass there, so it holds nothing until a run says it does;
+        # then SUPPORT's Linux row can drop its "to verify".
+        wgpu-lavapipe:
+          os: [linux]
+          required: false
+          timeout: 60
+          steps: [tool/refchain_ci.sh wgpu-lavapipe]
         windows-native:
           os: [windows]
           timeout: 60

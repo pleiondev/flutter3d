@@ -10,6 +10,19 @@
   draws them through `VideoPlanes` in NV12's and NV21's order, against
   BT.601's colours in the video range; it declines without
   `textureWrites` or a sampled plane format.
+- **A fifth kernel check, in kernel language 3.** `a kernel with a uniform
+  block and a shared tile gives the same bytes` binds a uniform block whose
+  `vec4` sits past two scalars on its 16-byte boundary, with an `i32`
+  after it, and reads a neighbour's share of a workgroup tile across a
+  barrier, against an answer worked out in the check. A placement that
+  lays the block out its own way, or reads the tile before it is written,
+  differs at the element. It passes on the CPU and the wgpu sidecar, and
+  declines on a device without compute.
+- **The format check asks a compressed format for one of its own blocks.**
+  `every format answer is honest` made every format at 4 by 4, half a
+  block of ASTC 8x8, so a backend that holds compressed textures to whole
+  blocks had to answer `none` for a family it samples. It now asks 8 by 8
+  for that family and 4 by 4 for the rest.
 - **`frameChecks`, in `conformanceChecks`.** Five checks: a frame begun
   with its number and ended keeps what it wrote; error scopes nest, answer
   once each and refuse an extra pop; a mip level and an array layer read
