@@ -281,7 +281,7 @@ abstract final class GoldenBreadth {
   /// metres, whose near points stand larger than its far ones.
   static Future<GoldenStaged> pointCloud(GoldenStage stage) async {
     stage.sun.isVisible = false;
-    const shellCount = 6000;
+    const shellCount = 1200;
     final shell = Float32List(shellCount * 3);
     final shellColors = Uint8List(shellCount * 4);
     // A Fibonacci lattice, so the points are spread evenly with no seed.
@@ -313,7 +313,7 @@ abstract final class GoldenBreadth {
     }
     final dots = PointCloudNode(
       PointCloud(positions: shell, colors: shellColors),
-      pointSize: 3.0,
+      pointSize: 5.0,
     );
     final beads = PointCloudNode(
       PointCloud(positions: helix),
@@ -479,7 +479,7 @@ abstract final class GoldenBreadth {
   // ------------------------------------------------------------- 4.8A (A1)
 
   /// `bloom-firefly`: specks of light two units square through a lens of a
-  /// unit a pixel, laid at whole and half pixels across the frame, each
+  /// unit a pixel, laid at odd and even pixels across the frame, each
   /// glowing evenly through the Karis-weighted first step and their glow
   /// rolled off by `highlight`.
   static Future<GoldenStaged> bloomFirefly(GoldenStage stage) async {
@@ -504,11 +504,15 @@ abstract final class GoldenBreadth {
               ),
             )
             ..setRotationYawPitchRoll(0.0, math.pi / 2, 0.0)
-            // A third of a pixel further along each, so the specks land on
-            // every way a quad of four can be straddled.
+            // A pixel further along each, so the specks land on every way
+            // a quad of four can be straddled. Whole pixels, so the specks
+            // cover theirs entirely: a speck's multisampled edge is partly
+            // covered, and the highlight's roll-off lifts a dim pixel almost
+            // to a bright one's glow, which would make the picture a
+            // measure of the multisampling rather than of the filter.
             ..setPosition(
-              -165.0 + (i % 4) * 110.0 + i / 3.0,
-              -90.0 + (i ~/ 4) * 90.0 + i / 3.0,
+              -165.0 + (i % 4) * 110.0 + i,
+              -90.0 + (i ~/ 4) * 90.0 + i,
               0.0,
             ),
       ],
@@ -541,7 +545,7 @@ abstract final class GoldenBreadth {
   static List<SceneNode> _board(GraphicsDevice device) {
     final tile = DeviceMesh.upload(
       device,
-      CuboidShape(size: Vector3(0.9, 0.9, 0.1)).build(),
+      CuboidShape(size: Vector3(0.75, 0.75, 0.1)).build(),
     );
     final nodes = <SceneNode>[];
     for (var y = 0; y < 6; y++) {
@@ -580,15 +584,17 @@ abstract final class GoldenBreadth {
 
   /// `orthographic-contain`: the whole six-unit board on a frame wider than
   /// it is tall — all four red corners in, the frame's sides left empty —
-  /// zoomed out a little and moved off centre.
+  /// zoomed out to four fifths and moved off centre.
   static Future<GoldenStaged> orthographicContain(GoldenStage stage) async =>
       _orthographic(
         stage,
+        // Forty-eight pixels a unit once fitted and zoomed, so every tile's
+        // edge lands on a whole pixel and the picture is the fit's alone.
         const OrthographicProjection.contain(
           width: 6.0,
           height: 6.0,
           far: 20.0,
-          zoom: 0.9,
+          zoom: 0.8,
           offsetX: 0.5,
         ),
       );
@@ -772,7 +778,7 @@ abstract final class GoldenBreadth {
   /// quads standing on its root at y nought, [height] tall, with v nought at
   /// the root and one at the tip, scattered by a fixed sequence.
   static MeshData _bladePatch({
-    int count = 900,
+    int count = 500,
     double extent = 3.0,
     double height = 0.6,
   }) {
@@ -793,7 +799,7 @@ abstract final class GoldenBreadth {
       final base = vertices.length ~/ 16;
       for (var k = 0; k <= 2; k++) {
         final v = k / 2.0;
-        final w = 0.03 * (1.0 - v * 0.85);
+        final w = 0.05 * (1.0 - v * 0.85);
         for (final side in const <double>[-1.0, 1.0]) {
           vertices.addAll(<double>[
             x + dx * w * side, v * h, z + dz * w * side, //
