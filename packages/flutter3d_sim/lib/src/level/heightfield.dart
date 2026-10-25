@@ -160,6 +160,36 @@ final class Heightfield {
   /// indexed in cells it no longer occupies, so the two never share one.
   Float32List copyOfSamples() => Float32List.fromList(_heights);
 
+  /// The [columns] by [rows] samples from [column], [row], as a field of
+  /// their own standing where they stand in this one: a streamed cell's
+  /// piece of the ground. Neighbouring regions that share their border
+  /// samples meet without a gap.
+  ///
+  /// Throws a [RangeError] for a region that is not inside the field, and
+  /// an [ArgumentError] for one of fewer than two samples along an axis.
+  Heightfield region(int column, int row, int columns, int rows) {
+    RangeError.checkValidRange(column, column + columns, this.columns);
+    RangeError.checkValidRange(row, row + rows, this.rows);
+    if (columns < 2 || rows < 2) {
+      throw ArgumentError(
+        'a region of ${columns}x$rows samples has no surface; it needs two '
+        'along each axis',
+      );
+    }
+    final heights = Float32List(columns * rows);
+    for (var r = 0; r < rows; r++) {
+      final from = (row + r) * this.columns + column;
+      heights.setRange(r * columns, (r + 1) * columns, _heights, from);
+    }
+    return Heightfield(
+      columns: columns,
+      rows: rows,
+      cellSize: cellSize,
+      heights: heights,
+      origin: origin.translated(column * cellSize, 0, row * cellSize),
+    );
+  }
+
   /// Whether `(x, z)` is over the field at all.
   bool contains(double x, double z) {
     final double u = x - _cornerX;
