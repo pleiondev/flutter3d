@@ -214,7 +214,8 @@
 - **Cards turn to the eye, and text stands in the scene.**
   `BillboardNode` turns a card to each view before its list is built
   (`BillboardMode.screen`, `axial`, `fixed`) and can hold a height in
-  pixels (`screenHeight`); `SpriteNode` draws a frame of a sheet on one.
+  pixels (`screenHeight`), told the view it faces as one `BillboardView`;
+  `SpriteNode` draws a frame of a sheet on one.
   `TextNode` draws a label from a signed distance field in a shared
   `TextAtlas`, cut sharp at any size by the alpha cut every stage has; a
   `TextRasterizer` (the platform's text engine, injected) lays the run
