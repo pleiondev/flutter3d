@@ -788,7 +788,11 @@ abstract final class GoldenBreadth {
     final indices = <int>[];
     var seed = 12345;
     double next() {
-      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      // `seed * 1103515245` modulo 2^31, in pieces that stay under 2^53: in
+      // a browser an int is a double, and the whole product rounded, so
+      // the blades stood elsewhere there than on a native backend.
+      const high = 1103515245 ~/ 65536, low = 1103515245 % 65536;
+      seed = ((seed * high % 32768) * 65536 + seed * low + 12345) % 0x80000000;
       return seed / 0x7fffffff;
     }
 
@@ -959,7 +963,6 @@ abstract final class GoldenBreadth {
       everyFrame: (_, _) => _look(stage.camera, eye, Vector3(0.0, 0.6, -2.0)),
     );
   }
-
 
   /// `ribbon-trail`: two trails laid along fixed paths — a spiral facing
   /// the eye and tapering, and a wave lying flat on the floor in a colour

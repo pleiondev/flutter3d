@@ -3959,21 +3959,13 @@ const String _countedGoldenSet = 'cpu';
 /// survives a run.
 final Map<String, Map<String, String>> _goldenSetGaps =
     <String, Map<String, String>>{
-      'webgl': <String, String>{
-        'grass-blades': 'the grass stage is refused: the generated WebGL program declares '
-          '`ltc_texture`, which the stage bindings, read from Metal\'s '
-          'reflection, do not keep for Grass, so nothing is bound to it',
-        'grass-field': 'the grass stage is refused: the generated WebGL program declares '
-          '`ltc_texture`, which the stage bindings, read from Metal\'s '
-          'reflection, do not keep for Grass, so nothing is bound to it',
-      },
       'webgpu': <String, String>{
         'grass-blades':
-            'the grass stage stalls with no verdict, for the reason the '
-            'WebGL set gives',
+            'the grass stage stalls in Chrome\'s WebGPU with no verdict in '
+            'ninety seconds, while WebGL2 draws it since its unread LTC table '
+            'was taken out; the cause is not yet found',
         'grass-field':
-            'the grass stage stalls with no verdict, for the reason the '
-            'WebGL set gives',
+            'the instanced grass stage stalls as grass-blades does',
       },
     };
 

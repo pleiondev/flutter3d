@@ -321,14 +321,12 @@ const Map<String, double> _budgets = <String, double>{
 /// now.
 const Map<String, String> _refused = <String, String>{
   'grass-blades':
-      'no verdict in ninety seconds on 2026-10-25, where WebGL2 refused the '
-      'same frame for an unbound ltc_texture: the grass stage\'s Metal '
-      'reflection drops the LTC table, so the engine binds nothing there '
-      'while the browser program still declares it',
+      'no verdict in ninety seconds on 2026-10-25, again after the grass '
+      'stage stopped declaring the LTC table WebGL2 refused it for; WebGL2 '
+      'draws it now, and why WebGPU stalls is not yet found',
   'grass-field':
-      'no verdict in ninety seconds on 2026-10-25, for grass-blades\' reason: '
-      'the instanced grass stage, refused by WebGL2 for the same unbound '
-      'ltc_texture',
+      'no verdict in ninety seconds on 2026-10-25, for grass-blades\' '
+      'reason: the instanced grass stage',
 };
 
 void main() {

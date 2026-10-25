@@ -380,9 +380,8 @@ const Map<String, double> _budgets = <String, double>{
   'cloth-velvet': 0.27,
   'hair-strands': 0.28,
   'terrain-layers': 0.26,
-  // The software set's ceilings, as placeholders: see [_provisional].
-  'grass-blades': 8.4,
-  'grass-field': 11.9,
+  'grass-blades': 1.84,
+  'grass-field': 4.1,
   'ribbon-trail': 0.37,
 };
 
@@ -408,18 +407,7 @@ const Map<String, double> _budgets = <String, double>{
 /// file cannot afford: a name in this set is a comparison that never runs.
 /// Empty is the ordinary state of it.
 ///
-/// **`grass-blades` and `grass-field` are here because the device refused
-/// the frame**, not because nobody ran it: on 2026-10-25 the stand drew each
-/// and WebGL2 said `sampler "ltc_texture" (pass "scene") is declared and
-/// nothing was bound to it`. The grass stage's compiled Metal function drops
-/// the LTC table, so the
-/// engine's binding table (`flutter3d_shaders`' `stageBindings`, read off
-/// that reflection) does not name it and the renderer binds nothing there,
-/// while this backend's program keeps the declaration. A picture of a refused
-/// frame would be agreement with nothing; the names leave once the bind is
-/// settled and the frames record. The field draws its blades instanced and
-/// the patch as one mesh, and both are refused alike.
-const Set<String> _provisional = <String>{'grass-blades', 'grass-field'};
+const Set<String> _provisional = <String>{};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
