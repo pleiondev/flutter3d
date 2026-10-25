@@ -509,6 +509,14 @@
   `sampleDepth(uv)` in a version 5 full-screen stage is the scene's depth
   at `uv`, as `sceneDepth` is at the pixel, for eye-dome lighting and
   normals from depth.
+- **A full-screen stage reads `uv` from the top on WebGL2 too.** The
+  full-screen triangle there pairs `v = 0` with the bottom row, so a stage
+  in the material language that placed something by `uv.y`, a shockwave
+  spawned three tenths down, drew it mirrored at seven tenths. The emitted
+  stage now turns `uv` over by the target's rows (`FragCoordInfo`) and
+  turns a sample of `scene` or the surface buffer back, so the picture is
+  read where it always was and every backend places the ring alike. A
+  texture of the stage's own is sampled at `uv` as written.
 
 ## 1.0.0-rc.2
 

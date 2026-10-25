@@ -347,7 +347,9 @@ material Kelp {
         'time',
       );
       expect(
-        () => parseMaterial(_surface(4, '    return vec4(albedo * time, alpha);')),
+        () => parseMaterial(
+          _surface(4, '    return vec4(albedo * time, alpha);'),
+        ),
         throwsA(
           isA<MaterialSyntaxException>().having(
             (e) => e.message,
@@ -466,7 +468,10 @@ material Grass {
       expect(program.globals['wind']!.defaultValue, <double>[0.25]);
       expect(program.globals['season']!.block, materialParametersBlock);
       final variant = specializeMaterial(program, const MaterialVariant('G'));
-      expect(emitMaterialFragment(variant), contains('  vec3 f3d_global_season;'));
+      expect(
+        emitMaterialFragment(variant),
+        contains('  vec3 f3d_global_season;'),
+      );
       expect(
         emitMaterialVertex(variant),
         contains('(material_params.f3d_global_wind * f3d_position.y)'),
@@ -481,12 +486,10 @@ material Grass {
           sample: values.sample,
         ),
       );
-      expect(run(const <String, List<double>>{}), _near(<double>[
-        0.5 * 0.3 * 1.0,
-        0.5 * 0.6 * 0.9,
-        0.5 * 0.2 * 0.8,
-        1,
-      ]));
+      expect(
+        run(const <String, List<double>>{}),
+        _near(<double>[0.5 * 0.3 * 1.0, 0.5 * 0.6 * 0.9, 0.5 * 0.2 * 0.8, 1]),
+      );
       expect(
         run(const <String, List<double>>{
           'f3d_global_season': <double>[0.5, 0.5, 0.5],
@@ -508,7 +511,10 @@ material Grass {
       );
       for (final bad in <String>[
         grass.replaceFirst('vec3 season', 'vec3 tint'),
-        grass.replaceFirst('float wind = 0.25;', 'float wind = 0.25; float wind = 1.0;'),
+        grass.replaceFirst(
+          'float wind = 0.25;',
+          'float wind = 0.25; float wind = 1.0;',
+        ),
         grass.replaceFirst('globals {', 'globals { float time = 0.0;'),
         grass.replaceFirst(
           'vertex {',
@@ -587,10 +593,12 @@ material Heat {
         throwsA(isA<MaterialSyntaxException>()),
       );
       expect(
-        () => parseMaterial(heat.replaceFirst(
-          'fragment {',
-          'vertex { out world = world * colormap(lut, 0.5, 0.0, 1.0).x; } fragment {',
-        )),
+        () => parseMaterial(
+          heat.replaceFirst(
+            'fragment {',
+            'vertex { out world = world * colormap(lut, 0.5, 0.0, 1.0).x; } fragment {',
+          ),
+        ),
         throwsA(
           isA<MaterialSyntaxException>().having(
             (e) => e.message,
@@ -632,7 +640,12 @@ fullscreen Edges {
         'uniform sampler2D surface_texture;'.allMatches(glsl),
         hasLength(1),
       );
-      expect(glsl, contains('texture(surface_texture, (v_uv + vec2(0.01, 0.0))).w'));
+      expect(
+        glsl,
+        contains(
+          'texture(surface_texture, f3d_from_top((f3d_uv + vec2(0.01, 0.0)))).w',
+        ),
+      );
       List<double> depthAt(double stored) => evaluateMaterial(
         specializeMaterial(
           parseMaterial('''
@@ -664,7 +677,10 @@ fullscreen Depth {
         uvLocation: 0,
         from: 'edges.f3dmat',
       ).wgsl;
-      expect(wgsl, contains('textureSample(surface_texture_tex, surface_texture_smp'));
+      expect(
+        wgsl,
+        contains('textureSample(surface_texture_tex, surface_texture_smp'),
+      );
     });
 
     test("is a full-screen stage's, from version 5", () {
