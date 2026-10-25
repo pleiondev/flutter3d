@@ -241,17 +241,30 @@ List<GPUBindGroupLayoutEntry> gpuSamplerLayoutEntries(
 /// Made once per stage pair and cached by the device — see
 /// `WebGpuDevice.bindingsFor`.
 final class WebGpuBindingLayouts {
-  WebGpuBindingLayouts._(this.pipelineLayout, this.groups, this.shapes);
+  WebGpuBindingLayouts._(
+    this.pipelineLayout,
+    this.groups,
+    this.shapes,
+    this._staticBindings,
+  );
 
-  /// The layouts for [pipeline], built against [gpu].
-  factory WebGpuBindingLayouts.of(GPUDevice gpu, WebGpuPipeline pipeline) {
+  /// The layouts for [pipeline], built against [gpu], with the blocks
+  /// [staticBindings] names (by group, as `webgpuStaticBindings` gives
+  /// them) bound without a dynamic offset.
+  factory WebGpuBindingLayouts.of(
+    GPUDevice gpu,
+    WebGpuPipeline pipeline, {
+    List<Set<int>> staticBindings = const <Set<int>>[],
+  }) {
     final shapes = pipeline.groups;
+    Set<int> staticIn(int group) =>
+        group < staticBindings.length ? staticBindings[group] : const <int>{};
     final groups = <GPUBindGroupLayout>[
       for (var group = 0; group < shapes.length; group++)
         gpu.createBindGroupLayout(
           GPUBindGroupLayoutDescriptor(
             label: '${pipeline.name} group $group',
-            entries: _entriesOf(shapes[group]).toJS,
+            entries: _entriesOf(shapes[group], staticIn(group)).toJS,
           ),
         ),
     ];
@@ -264,10 +277,14 @@ final class WebGpuBindingLayouts {
       ),
       groups,
       shapes,
+      <Set<int>>[for (var g = 0; g < shapes.length; g++) staticIn(g)],
     );
   }
 
-  static List<GPUBindGroupLayoutEntry> _entriesOf(WebGpuGroupShape shape) {
+  static List<GPUBindGroupLayoutEntry> _entriesOf(
+    WebGpuGroupShape shape,
+    Set<int> staticBindings,
+  ) {
     final entries = <GPUBindGroupLayoutEntry>[
       for (final bound in shape.blocks)
         GPUBindGroupLayoutEntry.buffer(
@@ -280,8 +297,9 @@ final class WebGpuBindingLayouts {
             // a block and the offset rides on `setBindGroup`; without it, every
             // draw's block is a different buffer range and so a different
             // group, and a frame of forty materials builds forty copies of the
-            // camera.
-            hasDynamicOffset: true,
+            // camera. Only a pair over the device's dynamic limit gives some
+            // up — see `webgpuStaticBindings`.
+            hasDynamicOffset: !staticBindings.contains(bound.block.binding),
             minBindingSize: bound.block.bindingSizeInBytes,
           ),
         ),
@@ -307,6 +325,17 @@ final class WebGpuBindingLayouts {
   /// What each of [groups] holds, for assembling a bind group and ordering its
   /// dynamic offsets.
   final List<WebGpuGroupShape> shapes;
+
+  final List<Set<int>> _staticBindings;
+
+  /// Whether the block at [binding] of [group] takes its offset on
+  /// `setBindGroup` rather than in the bind group itself.
+  bool isDynamic(int group, int binding) =>
+      !_staticBindings[group].contains(binding);
+
+  /// Whether [group] holds a block bound without a dynamic offset, whose
+  /// bind group is then one draw's alone.
+  bool holdsStatic(int group) => _staticBindings[group].isNotEmpty;
 }
 
 /// An attachment view's place in its texture: the base array layer (−1 for

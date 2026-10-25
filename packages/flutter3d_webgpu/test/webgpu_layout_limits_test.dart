@@ -16,10 +16,17 @@
 @TestOn('vm')
 library;
 
+import 'package:flutter3d_webgpu/engine_shaders.dart';
 import 'package:flutter3d_webgpu/src/webgpu_bundle_section.dart';
 import 'package:flutter3d_webgpu/src/webgpu_layout_limits.dart';
 import 'package:flutter3d_webgpu/src/webgpu_shaders.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// Compiles nothing: a pipeline's group shapes come from the reflection.
+final class _Compiler with WgslModuleCompiler {
+  @override
+  Object compileModule(String name, String wgsl) => name;
+}
 
 const WebGpuVisibility _both = WebGpuVisibility(vertex: true, fragment: true);
 const WebGpuVisibility _fragment = WebGpuVisibility(
@@ -112,16 +119,28 @@ void main() {
       expect(webgpuLayoutProblem('A+B', _nineBlocks(), _m3), isNull);
     });
 
-    test('names the limit a pair of nine is over at the minimum of eight', () {
-      final problem = webgpuLayoutProblem(
-        'MeshInstancedVertex+Liquid',
-        _nineBlocks(),
-        _minimums,
-      );
-      expect(problem, contains('MeshInstancedVertex+Liquid'));
-      expect(problem, contains('9 uniform blocks with a dynamic offset'));
-      expect(problem, contains('at most 8'));
-      expect(problem, contains('maxDynamicUniformBuffersPerPipelineLayout'));
+    // Mutation: hold the blocks to the dynamic limit again, and the pair of
+    // nine is refused at the minimum of eight, as grass was at ten.
+    test('passes the pair of nine at the minimum of eight', () {
+      expect(webgpuLayoutProblem('A+B', _nineBlocks(), _minimums), isNull);
+    });
+
+    test('names a stage that sees more blocks than it may', () {
+      final shape = <WebGpuGroupShape>[
+        const WebGpuGroupShape(
+          blocks: <WebGpuBoundBlock>[],
+          samplers: <WebGpuBoundSampler>[],
+        ),
+        WebGpuGroupShape(
+          blocks: <WebGpuBoundBlock>[
+            for (var b = 0; b < 13; b++) _block(1, b, _fragment),
+          ],
+          samplers: const <WebGpuBoundSampler>[],
+        ),
+      ];
+      final problem = webgpuLayoutProblem('A+B', shape, _minimums);
+      expect(problem, contains('13 uniform blocks in its fragment stage'));
+      expect(problem, contains('maxUniformBuffersPerShaderStage'));
     });
 
     test('counts a block every stage sees once for the layout', () {
@@ -166,6 +185,50 @@ void main() {
       final problem = webgpuLayoutProblem('A+B', shape, _minimums);
       expect(problem, contains('17 textures in its fragment stage'));
       expect(problem, contains('maxSampledTexturesPerShaderStage'));
+    });
+  });
+
+  group('webgpuStaticBindings', () {
+    test('gives every block a dynamic offset while they fit', () {
+      expect(webgpuStaticBindings(_nineBlocks(), 10), <Set<int>>[
+        <int>{},
+        <int>{},
+      ]);
+    });
+
+    test('takes the blocks over the limit from the first group first', () {
+      expect(webgpuStaticBindings(_nineBlocks(), 8), <Set<int>>[
+        <int>{0},
+        <int>{},
+      ]);
+      expect(webgpuStaticBindings(_nineBlocks(), 3), <Set<int>>[
+        <int>{0, 1, 2, 3},
+        <int>{0, 1},
+      ]);
+    });
+
+    // The pair that drew no grass: twelve blocks on an adapter with ten.
+    test('fits the instanced grass pair on the adapter it was found on', () {
+      final library = WebGpuShaderLibrary(_Compiler(), webGpuEngineShaders);
+      final pipeline =
+          createWebGpuPipeline(
+                library['GrassVertexInstanced']!,
+                library['Grass']!,
+              ).backend
+              as WebGpuPipeline;
+      final groups = pipeline.groups;
+      final fixed = webgpuStaticBindings(
+        groups,
+        _m3.maxDynamicUniformBuffersPerPipelineLayout,
+      );
+      final dynamic = <WebGpuBoundBlock>[
+        for (final (index, group) in groups.indexed)
+          for (final bound in group.blocks)
+            if (!fixed[index].contains(bound.block.binding)) bound,
+      ];
+      expect(dynamic, hasLength(_m3.maxDynamicUniformBuffersPerPipelineLayout));
+      expect(fixed[0], hasLength(2));
+      expect(webgpuLayoutProblem(pipeline.name, groups, _m3), isNull);
     });
   });
 

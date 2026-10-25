@@ -86,9 +86,10 @@ final class _Refusal {
 /// [pipeline], cannot be made on a device with [limits], or null when they
 /// can.
 ///
-/// Counted the way WebGPU counts: a uniform block with a dynamic offset once
-/// for the whole layout, whatever stages see it; a uniform block, a texture
-/// and a sampler once for each stage that sees it.
+/// Counted the way WebGPU counts: a uniform block, a texture and a sampler
+/// once for each stage that sees it. The blocks with a dynamic offset are
+/// never too many, because [webgpuStaticBindings] gives the rest a fixed
+/// one.
 String? webgpuLayoutProblem(
   String pipeline,
   List<WebGpuGroupShape> groups,
@@ -112,15 +113,6 @@ String? webgpuLayoutProblem(
   final samplers = <WebGpuBoundSampler>[
     for (final group in groups) ...group.samplers,
   ];
-  // Every uniform block is bound with a dynamic offset, so every one counts.
-  if (blocks.length > limits.maxDynamicUniformBuffersPerPipelineLayout) {
-    return over(
-      blocks.length,
-      'uniform blocks with a dynamic offset in one pipeline layout',
-      limits.maxDynamicUniformBuffersPerPipelineLayout,
-      'maxDynamicUniformBuffersPerPipelineLayout',
-    );
-  }
   for (final _StageSight(:stage, :sees) in <_StageSight>[
     _StageSight('vertex', (WebGpuVisibility v) => v.vertex),
     _StageSight('fragment', (WebGpuVisibility v) => v.fragment),
@@ -158,6 +150,43 @@ String? webgpuLayoutProblem(
     }
   }
   return null;
+}
+
+/// The blocks of [groups] bound without a dynamic offset, as the bindings of
+/// each group, index *n* for `@group(n)`: none while the blocks fit in
+/// [maxDynamic], and otherwise as many as are over it, the first in group
+/// and binding order.
+///
+/// **Found on the grass stage, on WebGPU in Chrome on an M3.** Its vertex
+/// stage reads the blade's own block and the view-projection beside the
+/// mesh stage's two, its lighting reads the block again beside the engine's
+/// six, and the instanced pair binds twelve blocks where the adapter allows
+/// ten with a dynamic offset. Refused, the grass drew nothing at all, on a
+/// device with room for every one of the twelve as a plain uniform buffer.
+///
+/// **The first ones, because they sit in the vertex stage's group**, which
+/// holds a texture or two where the fragment stage's holds a material's
+/// dozen: a block with a fixed offset makes its group's bind group one
+/// draw's alone, and the group rebuilt each draw is then the small one.
+List<Set<int>> webgpuStaticBindings(
+  List<WebGpuGroupShape> groups,
+  int maxDynamic,
+) {
+  final total = groups.fold(
+    0,
+    (int count, WebGpuGroupShape group) => count + group.blocks.length,
+  );
+  final ordered = <(int, int)>[
+    for (final (index, group) in groups.indexed)
+      for (final bound in group.blocks) (index, bound.block.binding),
+  ].take(total > maxDynamic ? total - maxDynamic : 0);
+  return <Set<int>>[
+    for (var group = 0; group < groups.length; group++)
+      <int>{
+        for (final (inGroup, binding) in ordered)
+          if (inGroup == group) binding,
+      },
+  ];
 }
 
 /// The stage pairs whose bind group layouts a device refused, by a key the

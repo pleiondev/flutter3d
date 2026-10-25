@@ -1139,7 +1139,14 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     }
     return _bindingLayouts[key] = _guard(
       'the bind group layouts of ${pipeline.name}',
-      () => WebGpuBindingLayouts.of(_gpuDevice, pipeline),
+      () => WebGpuBindingLayouts.of(
+        _gpuDevice,
+        pipeline,
+        staticBindings: webgpuStaticBindings(
+          pipeline.groups,
+          _layoutLimits.maxDynamicUniformBuffersPerPipelineLayout,
+        ),
+      ),
       refused: (String message) => _layoutRefusals.refuse(key, message),
     );
   }
@@ -1256,7 +1263,8 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     final entries = <GPUBindGroupEntry>[];
     for (final bound in shape.blocks) {
       final block = bound.block;
-      final filled = blocks?[block.binding]?.buffer;
+      final slice = blocks?[block.binding];
+      final filled = slice?.buffer;
       if (filled == null && bound.bindable) {
         _unbound('uniform block "${block.name}"');
       }
@@ -1267,10 +1275,13 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
           binding: block.binding,
           // Offset zero and the block's own size: the offset a draw actually
           // wants rides on `setBindGroup` instead, which is what
-          // `hasDynamicOffset` bought.
+          // `hasDynamicOffset` bought. A block without one carries its
+          // draw's offset here.
           resource: GPUBufferBinding(
             buffer: buffer,
-            offset: 0,
+            offset: layouts.isDynamic(group, block.binding)
+                ? 0
+                : slice?.offset ?? 0,
             size: block.bindingSizeInBytes,
           ),
         ),
@@ -1309,10 +1320,7 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
           ),
         );
     }
-    return _bindGroups[_BindGroupKey(
-      layouts.groups[group],
-      resources,
-    )] ??= _guard(
+    GPUBindGroup make() => _guard(
       'a bind group for group $group',
       () => _gpuDevice.createBindGroup(
         GPUBindGroupDescriptor(
@@ -1322,6 +1330,12 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
         ),
       ),
     );
+    // A group with a block at a fixed offset is this draw's alone: the next
+    // draw's copy sits elsewhere in the arena, so caching it would only keep
+    // a group per draw alive for the life of the device.
+    if (layouts.holdsStatic(group)) return make();
+    return _bindGroups[_BindGroupKey(layouts.groups[group], resources)] ??=
+        make();
   }
 
   /// Reports a declared slot a draw left unbound, once per slot per device, so
