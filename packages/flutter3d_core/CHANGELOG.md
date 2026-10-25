@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **A strip light lights all round.** `LightNode.areaShape` takes
+  `AreaLightShape.tube` beside the `rectangle` it always was: a tube
+  `width` long along the node's +X and `height` across, lit as the
+  rectangle it shows each point (its length by its diameter, turned about
+  its axis to face the point), so a neon bar lights the ceiling as it
+  lights the floor. `ShaderLightType.tube` is its code and `ofLight` picks
+  it. Rectangles draw as before.
 - **Walking through a doorway crosses from one room's reflection to the
   next.** A mesh inside two `ProbeBox`es' `blendDistance` bands reads
   both probes mixed by weight (the second's share rounded to eighths), from

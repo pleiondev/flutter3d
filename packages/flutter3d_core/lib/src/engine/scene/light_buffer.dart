@@ -30,6 +30,20 @@ abstract final class ShaderLightType {
   /// A code the shader compares, not a quantity: it has no unit.
   static const double area = 3.0;
 
+  /// `F18`: an area light whose `LightNode.areaShape` is a tube. After
+  /// [area], for its reason: the shader's rectangle branch takes it, and
+  /// tells it apart with one more `<` test only once inside.
+  /// A code the shader compares, not a quantity: it has no unit.
+  static const double tube = 4.0;
+
+  /// Returns the code the shader compares for [light]: [of] its type, and
+  /// [tube] for an area light shaped as one.
+  static double ofLight(LightNode light) =>
+      light.type.base == LightType.area &&
+          light.areaShape == AreaLightShape.tube
+      ? tube
+      : of(light.type);
+
   /// Returns the code the shader compares for [type]'s base kind.
   static double of(LightType type) => switch (type.base) {
     LightType.directional => directional,
@@ -729,7 +743,7 @@ final class LightBuffer {
     out[at] = _position.x;
     out[at + 1] = _position.y;
     out[at + 2] = _position.z;
-    out[at + 3] = ShaderLightType.of(light.type);
+    out[at + 3] = ShaderLightType.ofLight(light);
 
     out[at + 4] = light.color.r;
     out[at + 5] = light.color.g;
@@ -748,10 +762,17 @@ final class LightBuffer {
       out[at + 9] = _halfWidth.y;
       out[at + 10] = _halfWidth.z;
       out[at + 11] = math.max(light.range, 0.0);
-      // Negated for the reason [_pack] gives.
-      out[at + 12] = -_halfHeight.x;
-      out[at + 13] = -_halfHeight.y;
-      out[at + 14] = -_halfHeight.z;
+      // Negated for the reason [_pack] gives; a tube's radius in place of
+      // the half-height, which the shader turns to face each point.
+      if (light.areaShape == AreaLightShape.tube) {
+        out[at + 12] = light.height * 0.5;
+        out[at + 13] = 0.0;
+        out[at + 14] = 0.0;
+      } else {
+        out[at + 12] = -_halfHeight.x;
+        out[at + 13] = -_halfHeight.y;
+        out[at + 14] = -_halfHeight.z;
+      }
       out[at + 15] = 0.0;
       _hookRow16(light, out, at);
       return;
@@ -792,7 +813,7 @@ final class LightBuffer {
     positions[slot] = _position.x;
     positions[slot + 1] = _position.y;
     positions[slot + 2] = _position.z;
-    positions[slot + 3] = ShaderLightType.of(light.type);
+    positions[slot + 3] = ShaderLightType.ofLight(light);
 
     colors[slot] = light.color.r;
     colors[slot + 1] = light.color.g;
@@ -834,6 +855,13 @@ final class LightBuffer {
       cones[slot + 1] = -_halfHeight.y;
       cones[slot + 2] = -_halfHeight.z;
       cones[slot + 3] = 0.0;
+      // `F18`: a tube has no fixed height edge. Its radius rides in x, and
+      // `SampleLight` turns a half-height of that length to face each point.
+      if (light.areaShape == AreaLightShape.tube) {
+        cones[slot] = light.height * 0.5;
+        cones[slot + 1] = 0.0;
+        cones[slot + 2] = 0.0;
+      }
 
       _hookSlot(light, slot);
       _count++;

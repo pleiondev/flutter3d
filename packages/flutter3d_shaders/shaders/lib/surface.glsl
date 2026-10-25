@@ -746,6 +746,17 @@ LightSample SampleLight(int index, Surface s) {
     vec3 halfWidth = direction.xyz;
     vec3 halfHeight = cone.xyz;
     vec3 toCentre = position.xyz - v_world_position;
+    // `F18`: a tube is the rectangle it shows this point, its length along
+    // its axis by its diameter across, turned about the axis to face the
+    // point; `cone.x` is its radius. Turned so, its face is towards the
+    // point from every side, so it is never behind.
+    bool tube = type > 3.5;
+    if (tube) {
+      vec3 across = cross(halfWidth, toCentre);
+      float acrossLength = length(across);
+      halfHeight =
+          acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
+    }
 
     vec3 corners[4];
     corners[0] = toCentre - halfWidth - halfHeight;
@@ -759,7 +770,7 @@ LightSample SampleLight(int index, Surface s) {
     // because the specular's vector form factor keeps the same orientation
     // from either side of the panel, so a surface behind it facing away read
     // as lit as one in front facing it.
-    bool behind = dot(toCentre, cross(halfWidth, halfHeight)) >= 0.0;
+    bool behind = !tube && dot(toCentre, cross(halfWidth, halfHeight)) >= 0.0;
 
     // The cosine-weighted solid angle, which takes the place `n · l` holds for
     // a punctual light: the loop multiplies the shading by `n_dot_l`, so

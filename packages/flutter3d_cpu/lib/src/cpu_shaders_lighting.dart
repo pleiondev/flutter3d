@@ -394,9 +394,19 @@ LightSample? sampleLight(
   if (type > 2.5) {
     final cone = coneOf();
     final halfWidth = Vector3(direction.x, direction.y, direction.z);
-    final halfHeight = Vector3(cone.x, cone.y, cone.z);
+    var halfHeight = Vector3(cone.x, cone.y, cone.z);
     final toCentre =
         Vector3(position.x, position.y, position.z) - s.scenePosition;
+    // `F18`: a tube turned about its axis to face the point, `cone.x` its
+    // radius — the branch of the same name in `SampleLight`.
+    final tube = type > 3.5;
+    if (tube) {
+      final across = halfWidth.cross(toCentre);
+      final acrossLength = across.length;
+      halfHeight = acrossLength > 1e-9
+          ? (across..scale(cone.x / acrossLength))
+          : Vector3.zero();
+    }
 
     final corners = <Vector3>[
       toCentre - halfWidth - halfHeight,
@@ -406,7 +416,9 @@ LightSample? sampleLight(
     ];
     // One face emits: a point on the other side gets nothing, the test
     // `SampleLight` makes before the form factor.
-    if (toCentre.dot(halfWidth.cross(halfHeight)) >= 0.0) return null;
+    if (!tube && toCentre.dot(halfWidth.cross(halfHeight)) >= 0.0) {
+      return null;
+    }
     final formFactor = rectangleFormFactor(corners, s.normal);
     if (formFactor <= 0.0) return null;
 

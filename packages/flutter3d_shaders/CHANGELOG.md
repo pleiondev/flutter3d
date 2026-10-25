@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **`SampleLight` lights a tube.** A light row of code 4 is a tube: its
+  half-length in `direction.xyz` and its radius in `cone.x`, turned to
+  face each point and integrated as the rectangle path integrates a
+  panel, and never behind.
 - **The bundle gains `ProbeBlend`**, one face of one level of two
   filtered probes mixed by a share (`ProbeBlendInfo.params`), and
   `requiredShaders` names it.

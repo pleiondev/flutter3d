@@ -1,5 +1,6 @@
 ## 1.0.0-rc.3
 
+- **Tube lights draw here too**, in `sampleLight`'s rectangle branch.
 - **`ProbeBlendShader`** draws the `ProbeBlend` stage here.
 - **Box-projected probes draw here too.** The metal-rough stage reads
   the reflection and the coat's through `probeBoxDirection`, operation for
