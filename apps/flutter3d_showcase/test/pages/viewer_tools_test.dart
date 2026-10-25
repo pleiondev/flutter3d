@@ -38,12 +38,16 @@ Future<void> _visit(WidgetTester tester) async {
   await _frames(tester, 10);
 }
 
-Future<void> _frames(WidgetTester tester, int count) async {
+Future<void> _frames(
+  WidgetTester tester,
+  int count, {
+  Duration step = const Duration(milliseconds: 16),
+}) async {
   for (var i = 0; i < count; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 5)),
     );
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(step);
   }
 }
 
@@ -111,7 +115,9 @@ void main() {
     expect(region.y, 1, reason: 'the upper part of the cube is its top');
     final view = region.view(currentYaw: orbit.yaw);
     await tester.tapAt(cube.topLeft + local);
-    await _frames(tester, 40);
+    // The same 640 ms of the swing in a quarter of the frames: each frame
+    // is drawn in software, about a second apiece on a busy machine.
+    await _frames(tester, 10, step: const Duration(milliseconds: 64));
     // Straight down, as far as the orbit's own limit lets it look.
     expect(
       orbit.pitch,
