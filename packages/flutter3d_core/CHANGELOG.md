@@ -1,5 +1,19 @@
 ## 1.0.0-rc.3
 
+- **A stereo pair in one scene pass.** `RenderSettings.multiview` (off by
+  default) draws a frame's views into the layers of one target in a single
+  pass on a device with `DeviceFeature.multiview`: one render list culled
+  against every view, each draw recorded once through the first view's
+  matrices and carried to the others by `RenderPassDescriptor.viewTransforms`,
+  the layers then copied to the views' rectangles so every later pass reads
+  the picture it always read. On the software rasteriser the pair comes out
+  byte for byte the pair drawn a viewport at a time, with the scene's draws
+  recorded once instead of once an eye. Where the frame cannot (no
+  multiview, views of different sizes, the surface buffer read or the depth
+  kept, clustered lights, billboards, planar reflections) it draws as before
+  and `FrameResult.multiviewDeclined` says why; `FrameResult.multiviewViews`
+  counts the views drawn at once. A multiview pass multisamples nothing,
+  which `msaaDeclined` names.
 - **The room hides what is behind it.** `EnvironmentOcclusionNode`
   reads the surface buffer's depth and the room's (`EnvironmentDepthNode`)
   and, inside the view the depth was measured from, takes the scene's

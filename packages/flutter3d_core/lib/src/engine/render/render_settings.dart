@@ -2192,6 +2192,7 @@ final class RenderSettings {
     this.wireframe = false,
     this.backfaceCulling = true,
     this.batchIdenticalDraws = false,
+    this.multiview = false,
     this.debug = const DebugDrawSettings(),
     this.highlighted = const <SceneNode>[],
     this.highlightedInstances = const <InstanceRef>[],
@@ -2389,6 +2390,33 @@ final class RenderSettings {
   /// Four rather than two, because a batch costs the instanced pipeline coming
   /// in and the plain one going out, and two draws do not pay for that.
   static const int batchRunMinimum = 4;
+
+  /// Whether a frame of several views draws them in one scene pass where it
+  /// can — since 1.0.0-rc.3. Off by default.
+  ///
+  /// **One pass, every view, each draw recorded once.** A headset's eyes are
+  /// drawn side by side in one target, a viewport each, so every draw is
+  /// encoded and submitted once per eye. With this on, on a device with
+  /// `DeviceFeature.multiview` (WebGL2 with `OVR_multiview2`), the scene
+  /// pass draws the views into the layers of one target in a single pass:
+  /// each draw is recorded once, through the first view's matrices, and
+  /// `RenderPassDescriptor.viewTransforms` carries it to every other view.
+  /// The layers are then copied to the views' rectangles, and the rest of
+  /// the frame runs as it always does.
+  ///
+  /// **Where it cannot, the frame draws as it would with this off**, and
+  /// `FrameResult.multiviewDeclined` says why: a device without multiview
+  /// or with fewer views than the frame; views of different sizes, or one
+  /// drawn as a window of a larger frame; a pass that multisamples (a
+  /// multiview pass resolves nothing on WebGL2) or attaches the surface
+  /// buffer, or keeps its depth for a pass after it; more lights than the
+  /// list holds, whose cells are cut per view; billboards, which turn to
+  /// each eye; and planar reflections, drawn per view. What a stage
+  /// computes from the camera beside the position (the direction to the
+  /// eye, a level of detail) is the first view's for every view, so a
+  /// highlight sits where the first eye sees it: a few centimetres apart,
+  /// which is why this is asked for rather than given.
+  final bool multiview;
 
   /// Which debug overlays to draw on top of the scene.
   final DebugDrawSettings debug;
@@ -2914,6 +2942,7 @@ final class RenderSettings {
     bool? wireframe,
     bool? backfaceCulling,
     bool? batchIdenticalDraws,
+    bool? multiview,
     DebugDrawSettings? debug,
     List<SceneNode>? highlighted,
     List<InstanceRef>? highlightedInstances,
@@ -2976,6 +3005,7 @@ final class RenderSettings {
     wireframe: wireframe ?? this.wireframe,
     backfaceCulling: backfaceCulling ?? this.backfaceCulling,
     batchIdenticalDraws: batchIdenticalDraws ?? this.batchIdenticalDraws,
+    multiview: multiview ?? this.multiview,
     debug: debug ?? this.debug,
     highlighted: highlighted ?? this.highlighted,
     highlightedInstances: highlightedInstances ?? this.highlightedInstances,
@@ -3292,6 +3322,7 @@ final class RenderSettings {
           other.wireframe == wireframe &&
           other.backfaceCulling == backfaceCulling &&
           other.batchIdenticalDraws == batchIdenticalDraws &&
+          other.multiview == multiview &&
           other.debug == debug &&
           _sameList(other.highlighted, highlighted) &&
           _sameList(other.highlightedInstances, highlightedInstances) &&
@@ -3355,6 +3386,7 @@ final class RenderSettings {
     wireframe,
     backfaceCulling,
     batchIdenticalDraws,
+    multiview,
     debug,
     Object.hashAll(highlighted),
     Object.hashAll(highlightedInstances),

@@ -139,6 +139,7 @@ part 'renderer_material_frame.dart';
 part 'renderer_material_stages.dart';
 part 'renderer_memory.dart';
 part 'renderer_mesh_encode.dart';
+part 'renderer_multiview.dart';
 part 'renderer_outline_pass.dart';
 part 'renderer_pick_pass.dart';
 part 'renderer_planar_pass.dart';
@@ -1292,6 +1293,13 @@ final class Renderer with RenderServices {
   /// they want the surface buffer. Attachments in one target must agree on
   /// sample count, so a four-sample depth cannot sit beside a resolved colour.
   TextureHandle? _depthStencilSingle;
+
+  /// `RenderSettings.multiview`'s layered colour and depth, a layer per
+  /// view: made the first time a frame draws its views in one pass, made
+  /// again when the views' size or count changes, released with the others
+  /// on a resize. See `renderer_multiview.dart`.
+  TextureHandle? _multiviewColor;
+  TextureHandle? _multiviewDepth;
 
   /// Weighted blended transparency's targets — `R8`: the accumulation, the
   /// revealage, and a one-sample depth the scene pass stores for the
@@ -2652,6 +2660,8 @@ final class Renderer with RenderServices {
       _reflectionColor,
       _depthStencil,
       _depthStencilSingle,
+      _multiviewColor,
+      _multiviewDepth,
       _wboitAccumulation,
       _wboitRevealage,
       _wboitDepth,
@@ -2685,6 +2695,8 @@ final class Renderer with RenderServices {
     _reflectionColor = null;
     _depthStencil = null;
     _depthStencilSingle = null;
+    _multiviewColor = null;
+    _multiviewDepth = null;
     _wboitAccumulation = null;
     _wboitRevealage = null;
     _wboitDepth = null;
@@ -2882,6 +2894,8 @@ final class Renderer with RenderServices {
     _reflectionColor = null;
     _depthStencil = null;
     _depthStencilSingle = null;
+    _multiviewColor = null;
+    _multiviewDepth = null;
     _wboitAccumulation = null;
     _wboitRevealage = null;
     _wboitDepth = null;
@@ -3615,6 +3629,11 @@ final class Renderer with RenderServices {
     _destroyAfterFrame(_reflectionColor);
     _destroyAfterFrame(_depthStencil);
     _destroyAfterFrame(_depthStencilSingle);
+    // `multiview`'s, made on demand like `R8`'s below.
+    _destroyAfterFrame(_multiviewColor);
+    _destroyAfterFrame(_multiviewDepth);
+    _multiviewColor = null;
+    _multiviewDepth = null;
     // `R8`'s, which are made on demand rather than here: dropped, and the
     // next frame that asks makes them at the new size.
     _destroyAfterFrame(_wboitAccumulation);
@@ -6940,6 +6959,8 @@ final class Renderer with RenderServices {
       shadowCasters: _shadowCasters,
       shadowsDenied: _shadowsDenied,
       batchedDraws: _batchedDraws,
+      multiviewViews: scenePass.multiviewViews,
+      multiviewDeclined: scenePass.multiviewDeclined,
       skinnedDraws: passState.skinnedDraws,
       exposure: _lastExposure,
       passes: passTimings,

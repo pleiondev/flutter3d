@@ -8,10 +8,11 @@
 /// (`FrameContext.views`, from the runtime's poses and angles). A runtime
 /// wants each view in a layer of its own image, so the last node of the
 /// frame copies each view's rectangle into its layer: the one-pass-per-view
-/// path every device with texture copies has. A device with
-/// `DeviceFeature.multiview` could draw the views into the layers in one
-/// pass instead; the scene pass does not do that yet, and the copy is the
-/// path a runtime gets on every backend.
+/// path every device with texture copies has. With
+/// `RenderSettings.multiview`, on a device with `DeviceFeature.multiview`,
+/// the scene pass draws the views into the layers of a target of its own in
+/// one pass and copies them to their rectangles; the picture this node
+/// reads is the same either way.
 library;
 
 import 'dart:typed_data';
