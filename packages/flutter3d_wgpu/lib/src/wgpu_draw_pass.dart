@@ -458,8 +458,30 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
   void _land(WgslBlock block, ByteData data) {
     (_blocks[block.group] ??= <int, (_Buffer, int)>{})[block.binding] = _device
         ._uniforms
-        .write(data);
+        .write(block.isPacked ? _packed(block, data) : data);
   }
+
+  /// The whole binding a packed block of a material's own shares with the
+  /// others (`packWgslMaterialBlocks`): [data] laid in at the block's place,
+  /// beside what the others were last filled with, so binding the blocks
+  /// one at a time by name fills the one buffer the stage reads.
+  ByteData _packed(WgslBlock block, ByteData data) {
+    final key = block.group << 16 | block.binding;
+    final whole = switch (_packs[key]) {
+      final Uint8List kept when kept.length == block.bindingSizeInBytes => kept,
+      _ => _packs[key] = Uint8List(block.bindingSizeInBytes),
+    };
+    whole.setRange(
+      block.offsetInBinding,
+      block.offsetInBinding + data.lengthInBytes,
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+    );
+    return ByteData.sublistView(whole);
+  }
+
+  /// The packs of a material's own blocks being filled, by
+  /// `group << 16 | binding`; emptied with the bindings.
+  final Map<int, Uint8List> _packs = <int, Uint8List>{};
 
   @override
   bool bindTexture(
@@ -537,6 +559,14 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     if (!shader.mayBindBlock(blockName)) return false;
     final block = (shader.backend as _Stage).blockNamed(blockName);
     if (block == null) return false;
+    if (block.isPacked) {
+      throw ArgumentError.value(
+        blockName,
+        'blockName',
+        "shares one binding with the material's other blocks on wgpu; "
+            'fill it with bindUniformBytes',
+      );
+    }
     if (size < block.sizeInBytes ||
         offsetInBytes + block.sizeInBytes > buffer.lengthInBytes) {
       throw ArgumentError.value(
@@ -561,6 +591,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     _indexBuffer = null;
     _indexCount = 0;
     _blocks.clear();
+    _packs.clear();
     _views.clear();
     _samplers.clear();
   }
@@ -789,7 +820,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
               bound.visibility,
               WgpuBindingKind.uniform,
               1,
-              block.sizeInBytes,
+              block.bindingSizeInBytes,
             ]
           else if (bound.sampler case final WgslSampler sampler) ...<List<int>>[
             <int>[
@@ -929,7 +960,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
         bindings.add(block.binding);
         resources.add(buffer.pointer.cast());
         offsets.add(0);
-        sizes.add(block.sizeInBytes);
+        sizes.add(block.bindingSizeInBytes);
         dynamic.add(filled?.$2 ?? 0);
       } else if (bound.sampler case final WgslSampler sampler) {
         final view =

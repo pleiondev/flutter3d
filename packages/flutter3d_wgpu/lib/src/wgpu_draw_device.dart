@@ -43,6 +43,7 @@ import 'wgpu_draw_bindings.dart' as d;
 import 'wgpu_drawing_device.dart';
 import 'wgpu_formats.dart';
 import 'wgpu_open.dart';
+import 'wgsl_material_blocks.dart';
 import 'wgsl_stages.dart';
 
 part 'wgpu_draw_pass.dart';
@@ -84,9 +85,16 @@ final class _Buffer {
 
 /// One stage of a library: its reflection, and its module once compiled.
 final class _Stage {
-  _Stage(this.name, this.stage, {required this.isVertex});
+  _Stage(this.name, this.source, {required this.isVertex})
+    : stage = packWgslMaterialBlocks(source);
 
   final String name;
+
+  /// The stage as the section has it.
+  final WgslStage source;
+
+  /// What is compiled and bound: [source] with a material's own blocks in
+  /// one binding (`packWgslMaterialBlocks`).
   final WgslStage stage;
   final bool isVertex;
   Pointer<Void> module = nullptr;
@@ -1415,7 +1423,8 @@ final class WgpuDevice extends WgpuDrawingDevice {
           (WgslBlock a, WgslBlock b) =>
               a.group == b.group &&
               a.binding == b.binding &&
-              a.sizeInBytes == b.sizeInBytes,
+              a.sizeInBytes == b.sizeInBytes &&
+              a.offsetInBinding == b.offsetInBinding,
           'uniform block',
           name,
         ),
@@ -1566,7 +1575,13 @@ final class WgpuDevice extends WgpuDrawingDevice {
     var highest = -1;
     for (final stage in <_Stage>[vertex, fragment]) {
       for (final b in stage.stage.blocks) {
-        (blocks[b.group] ??= <int, WgslBlock>{})[b.binding] = b;
+        // A pack of a material's blocks is one binding: the widest of its
+        // blocks stands for it, with the size of the whole.
+        final slot = blocks[b.group] ??= <int, WgslBlock>{};
+        final kept = slot[b.binding];
+        if (kept == null || kept.bindingSizeInBytes < b.bindingSizeInBytes) {
+          slot[b.binding] = b;
+        }
         highest = math.max(highest, b.group);
       }
       for (final s in stage.stage.samplers) {
@@ -1577,6 +1592,14 @@ final class WgpuDevice extends WgpuDrawingDevice {
     bool hasBlock(_Stage s, WgslBlock b) => s.stage.blocks.any(
       (WgslBlock o) => o.group == b.group && o.binding == b.binding,
     );
+    // Any block of a pack the stage keeps makes the binding one to fill.
+    bool keepsBlock(_Stage s, WgslBlock b, StageBindings? kept) =>
+        s.stage.blocks.any(
+          (WgslBlock o) =>
+              o.group == b.group &&
+              o.binding == b.binding &&
+              (kept?.blocks.contains(o.name) ?? true),
+        );
     bool hasSampler(_Stage s, WgslSampler x) => s.stage.samplers.any(
       (WgslSampler o) =>
           o.group == x.group && o.textureBinding == x.textureBinding,
@@ -1593,10 +1616,8 @@ final class WgpuDevice extends WgpuDrawingDevice {
               b,
               visibility(hasBlock(vertex, b), hasBlock(fragment, b)),
               bindable:
-                  (hasBlock(vertex, b) &&
-                      (vertexKept?.blocks.contains(b.name) ?? true)) ||
-                  (hasBlock(fragment, b) &&
-                      (fragmentKept?.blocks.contains(b.name) ?? true)),
+                  keepsBlock(vertex, b, vertexKept) ||
+                  keepsBlock(fragment, b, fragmentKept),
             ),
           for (final s
               in (samplers[group]?.values.toList() ?? <WgslSampler>[])..sort(
@@ -1905,7 +1926,7 @@ final class _WgpuLibrary with ShaderLibrary, LoadedShaderLibrary {
           value,
           isVertex: stages.vertex.containsKey(key),
         );
-      } else if (existing.stage.wgsl != value.wgsl) {
+      } else if (existing.source.wgsl != value.wgsl) {
         // A pipeline built from the old module keeps drawing it until it is
         // linked again; the handle answers the new one from here on.
         _stages[key] = _Stage(key, value, isVertex: existing.isVertex);

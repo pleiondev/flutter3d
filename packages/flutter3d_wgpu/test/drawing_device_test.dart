@@ -30,7 +30,32 @@ struct Tint { colour: vec4<f32>, }
 @fragment fn main() -> @location(0) vec4<f32> { return tint.colour; }
 ''';
 
-ByteData _bundle() {
+/// A 16-byte block [name] at group 0, [binding], of one `vec4` member.
+Map<String, Object> _block(String name, int binding, String member) =>
+    <String, Object>{
+      'name': name,
+      'group': 0,
+      'binding': binding,
+      'size': 16,
+      'members': <Object>[
+        <String, Object>{'name': member, 'offset': 0, 'size': 16},
+      ],
+    };
+
+/// Nine blocks of a material's own, `A0` to `A8`, each read by the fill:
+/// past the eight dynamic uniform buffers a layout is guaranteed unless
+/// they are packed into one binding.
+final String _nineBlocks = <String>[
+  for (var i = 0; i < 9; i++) ...<String>[
+    'struct A$i { v: vec4<f32>, }',
+    '@group(0) @binding($i) var<uniform> a$i: A$i;',
+  ],
+  '@fragment fn main() -> @location(0) vec4<f32> {',
+  '  return ${[for (var i = 0; i < 9; i++) 'a$i.v'].join(' + ')};',
+  '}',
+].join('\n');
+
+ByteData _bundle({String fragment = _fragment, List<Object>? blocks}) {
   final section = jsonEncode(<String, Object>{
     'version': 1,
     'vertex': <String, Object>{
@@ -43,19 +68,9 @@ ByteData _bundle() {
     },
     'fragment': <String, Object>{
       'Fill': <String, Object>{
-        'wgsl': _fragment,
+        'wgsl': fragment,
         'attributes': <Object>[],
-        'blocks': <Object>[
-          <String, Object>{
-            'name': 'Tint',
-            'group': 0,
-            'binding': 0,
-            'size': 16,
-            'members': <Object>[
-              <String, Object>{'name': 'colour', 'offset': 0, 'size': 16},
-            ],
-          },
-        ],
+        'blocks': blocks ?? <Object>[_block('Tint', 0, 'colour')],
         'samplers': <Object>[],
       },
     },
@@ -155,6 +170,55 @@ void main() {
     expect(device.pipelineRefusals.drain(), isEmpty);
     device.dispose();
   });
+
+  test(
+    'nine blocks of a material\'s own draw, packed in one binding',
+    () async {
+      // Mutation: compile the section's stage unpacked, and the layout asks
+      // for nine dynamic uniform buffers and is refused; land a packed block
+      // at offset zero, and only the last one bound reaches the shader.
+      final device = await _open();
+      if (device == null) return;
+      final library = await device.loadShaders(
+        _bundle(
+          fragment: _nineBlocks,
+          blocks: <Object>[for (var i = 0; i < 9; i++) _block('A$i', i, 'v')],
+        ),
+      );
+      final vertex = library['FillVertex']!;
+      final fragment = library['Fill']!;
+      final pipeline = device.createPipeline(vertex, fragment);
+      final target = device.createTexture(
+        const RenderTargetDescriptor(
+          width: 8,
+          height: 8,
+          format: TextureFormat.r8g8b8a8UNormInt,
+        ),
+      );
+      final pass = device.beginRenderPass(
+        RenderPassDescriptor(
+          colors: <ColorTarget>[ColorTarget(texture: target)],
+        ),
+      )..bindPipeline(pipeline);
+      for (var i = 0; i < 9; i++) {
+        // Eight eighths of green, and the alpha from the last.
+        final v = i < 8 ? <double>[0, 0.125, 0, 0] : <double>[0, 0, 0, 1];
+        expect(
+          pass.bindUniformBlock(fragment, 'A$i', <String, Float32List>{
+            'v': Float32List.fromList(v),
+          }),
+          isTrue,
+        );
+      }
+      pass
+        ..drawNonIndexed(vertexCount: 3)
+        ..submit();
+      final pixels = Uint8List.sublistView(await device.readback(target));
+      expect(device.pipelineRefusals.drain(), isEmpty);
+      expect(pixels.sublist(4 * 36, 4 * 36 + 4), <int>[0, 255, 0, 255]);
+      device.dispose();
+    },
+  );
 
   test('ASTC 8x8 is sampled where the adapter has ASTC', () async {
     // Mutation: answer none for the 8x8 family again, and an adapter that

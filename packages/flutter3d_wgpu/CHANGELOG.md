@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A material's own uniform blocks share one binding on the drawing
+  device.** Its `MaterialParams` and every block its source names are
+  packed into one binding of their group, as the browser backend packs
+  them, so a lit model with blocks of its own stays inside the eight
+  dynamic uniform buffers a layout is guaranteed instead of being refused
+  as a pipeline. `WgslBlock` gains `offsetInBinding`,
+  `bindingSizeInBytes` and `isPacked`; the renderer still binds each block
+  by name, and `bindUniformBuffer` refuses a packed block by name.
 - **ASTC 8x8 is sampled on the drawing device.** An adapter with ASTC
   answers `sampled` and `filterable` for `astc8x8LDR` and its sRGB twin,
   as for the 4x4 family; a size that is not whole 8x8 blocks is refused at
