@@ -9,6 +9,13 @@
 // renderer decodes `r + g·256 + b·65536`, and zero is the clear colour, which
 // is what "nothing here" reads as.
 //
+// An instanced batch whose copies are numbered (`mask.z` one) takes a run of
+// ids, one a copy: the stage adds the instance's index to the batch's first
+// id. The index comes in `v_instance.x`, which the renderer fills with it in
+// the copy of the instance records it binds for this pass alone — the vertex
+// stages hand those four numbers to the fragment as they are, so none of them
+// changes. That run is encoding revision 2 of `f3d.object_ids`.
+//
 // One attachment, not two: the target is the id texture and there is no
 // surface buffer beside it, so the second output is left undeclared the way the
 // shadow passes leave it — see `shadow_depth.frag`.
@@ -23,13 +30,20 @@
 #define F3D_NO_FOG
 #include <lib/color.glsl>
 
+// Declared after the header's inputs, so it takes the location every vertex
+// stage gives it, after `v_lightmap_uv` — as a material that reads
+// `instance` declares it.
+in vec4 v_instance;
+
 uniform IdInfo {
-  /// xyz: the id, low byte first, each as a fraction of 255. w: unused.
+  /// xyz: the id, low byte first, each as a fraction of 255 — the batch's
+  /// first when its copies are numbered. w: unused.
   vec4 id;
 
   /// x: the material's alpha cutoff, negative when it is not masked — the
   /// encoding `FragInfo.material2.x` uses. y: the tint's alpha, the
-  /// `base_color.a` the scene pass multiplies the texel by. zw: unused.
+  /// `base_color.a` the scene pass multiplies the texel by. z: one when the
+  /// draw's copies are numbered, nought otherwise. w: unused.
   vec4 mask;
 }
 id_info;
@@ -50,5 +64,18 @@ void main() {
                   id_info.mask.y * v_color.a;
     if (alpha < cutoff) discard;
   }
-  frag_color = vec4(id_info.id.xyz, 1.0);
+  if (id_info.mask.z < 0.5) {
+    frag_color = vec4(id_info.id.xyz, 1.0);
+    return;
+  }
+  // Exact in highp float, whose 24 bits hold every id the target can: the
+  // bytes back to a whole number, the copy's index added (rounded, since a
+  // varying is interpolated even when it is the same at every corner), and
+  // split into bytes again by powers of two, which divide without error.
+  vec3 first = floor(id_info.id.xyz * 255.0 + 0.5);
+  float id = first.x + first.y * 256.0 + first.z * 65536.0 +
+             floor(v_instance.x + 0.5);
+  vec3 bytes =
+      vec3(mod(id, 256.0), mod(floor(id / 256.0), 256.0), floor(id / 65536.0));
+  frag_color = vec4(bytes / 255.0, 1.0);
 }

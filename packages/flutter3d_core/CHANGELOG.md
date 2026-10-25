@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **A tap names the copy it hit.** `PickResult.instance` says which
+  instance of an `InstancedMeshNode` is under the point, and
+  `ObjectIdFrame.instances` and `instanceAt(x, y)` say it for every pixel
+  of `captureObjectIds`, so one atom of fifty thousand drawn as one batch
+  can be selected. `f3d.object_ids` moves to encoding revision 2
+  (`FrameResourceIds.encodingOf`): ids are runs handed out in the order
+  drawn, one for a mesh and one a copy for a batch, its instance `i` at
+  its first id plus `i`, where revision 1 gave a batch one id for all its
+  copies. A node that reads the texels checks the number.
 - **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that

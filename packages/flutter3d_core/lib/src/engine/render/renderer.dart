@@ -3439,7 +3439,8 @@ final class Renderer with RenderServices {
   /// hangs inside the wall's box, and "what did I click" has to mean what is
   /// on the screen.
   ///
-  /// An instanced batch answers as the batch. A masked material — glTF's
+  /// An instanced batch answers as the batch, with [PickResult.instance]
+  /// naming the copy under the point. A masked material — glTF's
   /// `MASK` — is a hole where its alpha falls under the cutoff, in the id
   /// pass as in the picture, so a click through a fence's hole answers with
   /// what is seen through it. A pick asked while no frame follows — a

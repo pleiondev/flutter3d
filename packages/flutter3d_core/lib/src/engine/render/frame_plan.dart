@@ -138,6 +138,12 @@ abstract final class FrameResourceIds {
 
   /// Which node drew each pixel, as an id in RGBA8. Produced only on a frame
   /// something asked to pick from.
+  ///
+  /// The id is three bytes, red the lowest, zero for nothing. Encoding
+  /// revision 2 (since 1.0.0-rc.3): ids are runs handed out in the order
+  /// drawn — one for a mesh, one a copy for an instanced batch, the batch's
+  /// instance `i` at its first id plus `i` — where revision 1 gave a batch
+  /// one id for all its copies.
   static const ResourceId objectIds = ResourceId('f3d.object_ids');
 
   /// The colour each marked node is ringed in, where the scene shows it, in
@@ -189,7 +195,9 @@ abstract final class FrameResourceIds {
   /// describes it. Null for a name the engine does not produce, such as a
   /// plugin's own resource.
   ///
-  /// **1 for every resource in 1.0.** A frozen resource (`hdr_color`,
+  /// **1 for every resource in 1.0 but `object_ids`**, which is 2 since
+  /// 1.0.0-rc.3 numbered an instanced batch's copies. A frozen resource
+  /// (`hdr_color`,
   /// `surface_buffer`, `velocity`, `frame`, `skinned_vertices`) stays at 1
   /// through 1.x. A minor that changes what an unfrozen one holds moves its
   /// number by one in the same release, so a node written against the old
@@ -225,7 +233,7 @@ abstract final class FrameResourceIds {
     'f3d.irradiance_atlas': 1,
     'f3d.local_exposure': 1,
     'f3d.luminance': 1,
-    'f3d.object_ids': 1,
+    'f3d.object_ids': 2,
     'f3d.outline_mask': 1,
     'f3d.planar_reflections': 1,
     _reflectionProbePrefix: 1,

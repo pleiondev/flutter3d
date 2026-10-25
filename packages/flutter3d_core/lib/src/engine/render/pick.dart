@@ -24,10 +24,22 @@ final class PickRequest {
 /// A pick that finds nothing answers null rather than a result with no
 /// node, so every result names what was hit.
 final class PickResult {
-  /// The answer that [node] is drawn at the point.
-  const PickResult(this.node);
+  /// The answer that [node] is drawn at the point — copy [instance] of it,
+  /// when it is an instanced batch.
+  const PickResult(this.node, {this.instance});
 
   /// The mesh whose pixel is under the point. An instanced batch answers as
-  /// the batch.
+  /// the batch, and [instance] says which of its copies.
   final MeshNode node;
+
+  /// Which instance of [node] is under the point, when [node] is an
+  /// `InstancedMeshNode`: its index in the batch, the one
+  /// `InstancedMeshNode.readTransform` takes. Null for a mesh that is not
+  /// instanced.
+  ///
+  /// Null for a batch too in one case: when the frame's draws and their
+  /// instances together need more than the id target's 16,777,215 numbers,
+  /// a batch that does not fit is drawn as one id, as rc.2 drew every batch,
+  /// and answers as the batch alone.
+  final int? instance;
 }

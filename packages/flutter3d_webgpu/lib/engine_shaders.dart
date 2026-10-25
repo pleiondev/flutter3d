@@ -123042,6 +123042,7 @@ var base_color_texture_smp: sampler;
 var<private> v_texcoord_1: vec2<f32>;
 var<private> v_color_1: vec4<f32>;
 var<private> frag_color: vec4<f32>;
+var<private> v_instance_1: vec4<f32>;
 var<private> v_world_position_1: vec3<f32>;
 var<private> v_normal_1: vec3<f32>;
 var<private> v_tangent_1: vec4<f32>;
@@ -123050,44 +123051,67 @@ var<private> v_lightmap_uv_1: vec2<f32>;
 fn main_1() {
     var cutoff: f32;
     var alpha: f32;
+    var first: vec3<f32>;
+    var id: f32;
+    var bytes: vec3<f32>;
 
     g_albedo = vec3<f32>(0f, 0f, 0f);
     g_debug_surface = vec3<f32>(0f, 0f, 0f);
     g_debug_surface_on = false;
     g_premultiply = false;
     g_pass_through = 0f;
-    let _e29 = id_info.mask[0u];
-    cutoff = _e29;
-    let _e30 = cutoff;
-    if (_e30 >= 0f) {
-        let _e32 = v_texcoord_1;
-        let _e33 = textureSample(base_color_texture_tex, base_color_texture_smp, _e32);
-        let _e37 = id_info.mask[1u];
-        let _e40 = v_color_1[3u];
-        alpha = ((_e33.w * _e37) * _e40);
-        let _e42 = alpha;
-        let _e43 = cutoff;
-        if (_e42 < _e43) {
+    let _e38 = id_info.mask[0u];
+    cutoff = _e38;
+    let _e39 = cutoff;
+    if (_e39 >= 0f) {
+        let _e41 = v_texcoord_1;
+        let _e42 = textureSample(base_color_texture_tex, base_color_texture_smp, _e41);
+        let _e46 = id_info.mask[1u];
+        let _e49 = v_color_1[3u];
+        alpha = ((_e42.w * _e46) * _e49);
+        let _e51 = alpha;
+        let _e52 = cutoff;
+        if (_e51 < _e52) {
             discard;
         }
     }
-    let _e46 = id_info.id;
-    let _e47 = _e46.xyz;
-    frag_color = vec4<f32>(_e47.x, _e47.y, _e47.z, 1f);
+    let _e56 = id_info.mask[2u];
+    if (_e56 < 0.5f) {
+        let _e59 = id_info.id;
+        let _e60 = _e59.xyz;
+        frag_color = vec4<f32>(_e60.x, _e60.y, _e60.z, 1f);
+        return;
+    }
+    let _e66 = id_info.id;
+    first = floor(((_e66.xyz * 255f) + vec3(0.5f)));
+    let _e73 = first[0u];
+    let _e75 = first[1u];
+    let _e79 = first[2u];
+    let _e83 = v_instance_1[0u];
+    id = (((_e73 + (_e75 * 256f)) + (_e79 * 65536f)) + floor((_e83 + 0.5f)));
+    let _e87 = id;
+    let _e92 = id;
+    let _e94 = floor((_e92 / 256f));
+    let _e99 = id;
+    bytes = vec3<f32>((_e87 - (floor((_e87 / 256f)) * 256f)), (_e94 - (floor((_e94 / 256f)) * 256f)), floor((_e99 / 65536f)));
+    let _e103 = bytes;
+    let _e105 = (_e103 / vec3(255f));
+    frag_color = vec4<f32>(_e105.x, _e105.y, _e105.z, 1f);
     return;
 }
 
 @fragment 
-fn main(@location(5) v_texcoord: vec2<f32>, @location(0) v_color: vec4<f32>, @location(7) v_world_position: vec3<f32>, @location(3) v_normal: vec3<f32>, @location(4) v_tangent: vec4<f32>, @location(2) v_lightmap_uv: vec2<f32>) -> @location(0) vec4<f32> {
+fn main(@location(5) v_texcoord: vec2<f32>, @location(0) v_color: vec4<f32>, @location(1) v_instance: vec4<f32>, @location(7) v_world_position: vec3<f32>, @location(3) v_normal: vec3<f32>, @location(4) v_tangent: vec4<f32>, @location(2) v_lightmap_uv: vec2<f32>) -> @location(0) vec4<f32> {
     v_texcoord_1 = v_texcoord;
     v_color_1 = v_color;
+    v_instance_1 = v_instance;
     v_world_position_1 = v_world_position;
     v_normal_1 = v_normal;
     v_tangent_1 = v_tangent;
     v_lightmap_uv_1 = v_lightmap_uv;
     main_1();
-    let _e13 = frag_color;
-    return _e13;
+    let _e15 = frag_color;
+    return _e15;
 }
 ''',
       attributes: <WebGpuAttribute>[],

@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The software id stage numbers a batch's copies.** `ObjectIdShader`
+  adds the instance's index to the batch's first id when `IdInfo.mask.z`
+  asks for it, as `object_id.frag` does, so a pick on the CPU names the
+  instance as the GPU backends do.
 - **The software device widens a highlight where the normal turns.** The
   metal-rough stage applies the same specular anti-aliasing as the GPU
   stages, from the normal's gradient across each triangle, which the

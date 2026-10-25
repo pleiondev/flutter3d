@@ -46,13 +46,13 @@ sealed class _PickRequest {
   /// `render` — and the device still hands back what it read; the readback
   /// arriving second at a completer already finished would throw from inside
   /// a `then`, where nothing is listening.
-  void ask(GraphicsDevice device, TextureHandle target, List<MeshNode> nodes) {
+  void ask(GraphicsDevice device, TextureHandle target, _IdMap ids) {
     Future<ByteData>.sync(
       () => device.readback(target, region: _regionOf(target)),
     ).then(
       (ByteData pixels) {
         if (_completer.isCompleted) return;
-        _completer.complete(_answer(pixels, target, nodes));
+        _completer.complete(_answer(pixels, target, ids));
       },
       onError: (Object error, StackTrace stack) {
         if (_completer.isCompleted) return;
@@ -65,7 +65,7 @@ sealed class _PickRequest {
   ScreenRect? _regionOf(TextureHandle target);
 
   /// What [pixels] — [_regionOf]'s bytes — say to this question.
-  Object? _answer(ByteData pixels, TextureHandle target, List<MeshNode> nodes);
+  Object? _answer(ByteData pixels, TextureHandle target, _IdMap ids);
 
   /// Answers a question no frame will ever answer, from `Renderer.dispose`.
   void abandon();
@@ -77,6 +77,79 @@ int _idAt(ByteData pixels, int offset) =>
     pixels.getUint8(offset) |
     (pixels.getUint8(offset + 1) << 8) |
     (pixels.getUint8(offset + 2) << 16);
+
+/// What the numbers of one frame's id target name — encoding revision 2 of
+/// `f3d.object_ids`.
+///
+/// **A run of numbers a draw, as long as the draw has copies.** A plain mesh
+/// takes one number; an instanced batch of n takes n in a row, the first for
+/// its instance 0, and the id stage adds the instance's own index to the
+/// batch's first number, so the pixel says which copy drew it and the batch
+/// is still found from it. Runs are handed out in the order drawn, from one,
+/// so zero — the clear — stays "nothing here".
+final class _IdMap {
+  /// The meshes the pass drew, in the order drawn.
+  final List<MeshNode> nodes = <MeshNode>[];
+
+  /// Each drawn mesh's first number, ascending.
+  final List<int> _firsts = <int>[];
+
+  /// Each drawn mesh's run: 1, or its instance count when its copies were
+  /// numbered.
+  final List<int> _spans = <int>[];
+
+  /// Whether each drawn mesh's copies were numbered.
+  final List<bool> _instanced = <bool>[];
+
+  /// The number the next draw starts at.
+  int _next = 1;
+
+  /// The most numbers three bytes hold.
+  static const int _limit = 0xFFFFFF;
+
+  /// Hands [node] its run and returns its first number. [instances] is the
+  /// batch's count, or null for a mesh that is not a batch; a batch whose
+  /// run would pass [_limit] takes one number and is not numbered by copy —
+  /// [isNumbered] then answers false for it.
+  int add(MeshNode node, {int? instances}) {
+    final first = _next;
+    final numbered = instances != null && first + instances - 1 <= _limit;
+    final span = numbered ? instances : 1;
+    nodes.add(node);
+    _firsts.add(first);
+    _spans.add(span);
+    _instanced.add(numbered);
+    _next += span;
+    return first;
+  }
+
+  /// Whether the last mesh [add]ed has its copies numbered.
+  bool get isNumbered => _instanced.last;
+
+  /// The drawn mesh [id] belongs to, as an index into [nodes], or -1 for
+  /// nothing — zero, or a number past every run, which is a byte the pass
+  /// did not write.
+  int indexOf(int id) {
+    if (id <= 0 || id >= _next) return -1;
+    // The last run whose first number is at most [id].
+    var low = 0;
+    var high = _firsts.length - 1;
+    while (low < high) {
+      final mid = (low + high + 1) >> 1;
+      if (_firsts[mid] <= id) {
+        low = mid;
+      } else {
+        high = mid - 1;
+      }
+    }
+    return id < _firsts[low] + _spans[low] ? low : -1;
+  }
+
+  /// Which copy of drawn mesh [index] number [id] names, or -1 when that
+  /// mesh's copies were not numbered.
+  int instanceOf(int index, int id) =>
+      _instanced[index] ? id - _firsts[index] : -1;
+}
 
 /// What is drawn at one point — [Renderer.pick].
 final class _PixelPick extends _PickRequest {
@@ -99,13 +172,15 @@ final class _PixelPick extends _PickRequest {
   );
 
   @override
-  PickResult? _answer(
-    ByteData pixels,
-    TextureHandle target,
-    List<MeshNode> nodes,
-  ) {
+  PickResult? _answer(ByteData pixels, TextureHandle target, _IdMap ids) {
     final id = _idAt(pixels, 0);
-    return id == 0 || id > nodes.length ? null : PickResult(nodes[id - 1]);
+    final index = ids.indexOf(id);
+    if (index < 0) return null;
+    final instance = ids.instanceOf(index, id);
+    return PickResult(
+      ids.nodes[index],
+      instance: instance < 0 ? null : instance,
+    );
   }
 
   /// Nothing, which is what a pick that finds no mesh answers too.
@@ -124,23 +199,32 @@ final class _FramePick extends _PickRequest {
   ScreenRect? _regionOf(TextureHandle target) => null;
 
   @override
-  ObjectIdFrame _answer(
-    ByteData pixels,
-    TextureHandle target,
-    List<MeshNode> nodes,
-  ) {
+  ObjectIdFrame _answer(ByteData pixels, TextureHandle target, _IdMap map) {
     final ids = Uint32List(target.width * target.height);
+    final instances = Int32List(ids.length);
+    // Neighbouring pixels are mostly the same draw, so the last run found is
+    // asked first and the search runs only at an edge.
+    var lastId = 0;
+    var lastIndex = -1;
+    var lastInstance = -1;
     for (var i = 0; i < ids.length; i++) {
       final id = _idAt(pixels, i * 4);
-      // An id past the list is a byte the pass did not write, which the pixel
-      // pick reads as nothing; the frame says the same.
-      ids[i] = id > nodes.length ? 0 : id;
+      if (id != lastId) {
+        lastId = id;
+        lastIndex = map.indexOf(id);
+        lastInstance = lastIndex < 0 ? -1 : map.instanceOf(lastIndex, id);
+      }
+      // A number past every run is a byte the pass did not write, which the
+      // pixel pick reads as nothing; the frame says the same.
+      ids[i] = lastIndex + 1;
+      instances[i] = lastInstance;
     }
     return ObjectIdFrame(
       width: target.width,
       height: target.height,
       ids: ids,
-      nodes: nodes,
+      nodes: List<MeshNode>.unmodifiable(map.nodes),
+      instances: instances,
     );
   }
 
@@ -220,11 +304,12 @@ extension _PickPass on Renderer {
   /// Draws every visible mesh of every view into [target] as its id, submits,
   /// and answers each of [picks] from one pixel of it.
   ///
-  /// Returns how many meshes were drawn. The ids are one-based positions in
-  /// the order drawn, so zero — the clear — is "nothing here", and the list
-  /// that maps them back is this frame's alone: the readback answers a frame
-  /// or two later, and by then the scene may have changed, which is why the
-  /// closure below holds the list rather than a field.
+  /// Returns how many meshes were drawn. The ids are runs handed out in the
+  /// order drawn from one — one number a mesh, one a copy for a batch, as
+  /// [_IdMap] says — so zero, the clear, is "nothing here", and the map that
+  /// reads them back is this frame's alone: the readback answers a frame or
+  /// two later, and by then the scene may have changed, which is why each
+  /// question holds the map rather than a field.
   int _encodeObjectIds({
     required FrameResources resources,
     required TextureHandle target,
@@ -258,7 +343,7 @@ extension _PickPass on Renderer {
       ),
     );
 
-    final drawn = <MeshNode>[];
+    final ids = _IdMap();
     final mvp = vm.Matrix4.identity();
     for (final view in ordered) {
       final rect = Renderer._viewportPixels(
@@ -345,11 +430,14 @@ extension _PickPass on Renderer {
         pass.setDepthWrite(enabled: material.depthWrite ?? true);
         pass.setDepthCompare(material.depthCompare ?? CompareFunction.less);
 
+        final id = ids.add(node, instances: instanced?.count);
+        final numbered = instanced != null && ids.isNumbered;
+
         pass.bindVertexBuffer(mesh.vertices, mesh.vertexCount);
         pass.bindIndexBuffer(mesh.indices, mesh.indexType, mesh.indexCount);
         if (instanced != null) {
           pass.bindVertexData(
-            instanced.instanceBytes,
+            numbered ? _numberedInstances(instanced) : instanced.instanceBytes,
             instanced.count,
             slot: 1,
           );
@@ -378,8 +466,6 @@ extension _PickPass on Renderer {
           pass.bindBlock(_skinnedVertexShader, _skinInfo);
         }
 
-        drawn.add(node);
-        final id = drawn.length;
         // **What the scene pass throws away is thrown away here too.** A
         // masked material — glTF's `MASK`: a fence, a leaf, a grate —
         // discards every fragment whose alpha falls under its cutoff, and
@@ -407,10 +493,13 @@ extension _PickPass on Renderer {
           ..[1] = ((id >> 8) & 0xFF) / 255.0
           ..[2] = ((id >> 16) & 0xFF) / 255.0
           ..[3] = 1.0;
+        // z: one when the batch's copies are numbered, and the stage then
+        // adds the instance's index — carried in its record's own four
+        // numbers, see [_numberedInstances] — to the batch's first number.
         _idInfo.mask
           ..[0] = masked ? cutoff : -1.0
           ..[1] = material.baseColor.a
-          ..[2] = 0.0
+          ..[2] = numbered ? 1.0 : 0.0
           ..[3] = 0.0;
         pass.bindBlock(_objectIdShader, _idInfo);
         // A tap through a section cut finds what the cut opened.
@@ -436,11 +525,32 @@ extension _PickPass on Renderer {
     // target — which is the whole of what `readback` promises about order.
     // How each question reads it, and why a refusal is one question's answer
     // rather than the frame's failure, is `_PickRequest.ask`.
-    final answers = List<MeshNode>.unmodifiable(drawn);
     for (final pick in picks) {
-      pick.ask(device, target, answers);
+      pick.ask(device, target, ids);
     }
     developer.Timeline.finishSync();
-    return drawn.length;
+    return ids.nodes.length;
+  }
+
+  /// [batch]'s drawn instances with each record's own four numbers replaced
+  /// by its index, for the id pass alone.
+  ///
+  /// **The instance's number rides where a material's `instance` does**,
+  /// because the instanced vertex stage already hands those four numbers to
+  /// the fragment as they are, and every fragment stage of the bundle pairs
+  /// with it: the id stage reads the first of them and no vertex stage
+  /// changes. A copy rather than the batch's own buffer, which is the game's,
+  /// and a new one for every draw, because a device may read what it was
+  /// handed only when the pass is submitted. Exact as a float: an index
+  /// under 2^24 is, and [_IdMap] numbers no run past that.
+  ByteData _numberedInstances(InstancedMeshNode batch) {
+    const stride = InstancedMeshNode.floatsPerInstance;
+    final records = Float32List.fromList(
+      Float32List.sublistView(batch.instanceBytes),
+    );
+    for (var i = 0; i < batch.count; i++) {
+      records[i * stride + 16] = i.toDouble();
+    }
+    return ByteData.sublistView(records);
   }
 }
