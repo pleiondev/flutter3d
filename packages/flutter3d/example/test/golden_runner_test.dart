@@ -1,4 +1,5 @@
-/// What a frame the device declined part of settles in a golden run.
+/// What a frame the device declined part of settles in a golden run, and
+/// that a run draws without the display.
 ///
 ///     flutter test test/golden_runner_test.dart
 ///
@@ -8,6 +9,7 @@
 /// pipeline drew was compared — or recorded — as if it were the whole picture.
 library;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_example/src/spike/golden_runner.dart';
 import 'package:flutter3d_example/src/spike/golden_scene.dart';
@@ -94,4 +96,35 @@ void main() {
       expect(said, hasLength(1));
     });
   }
+
+  testWidgets('a golden run draws while the application is hidden', (
+    tester,
+  ) async {
+    // Mutation: make `drive` start nothing, and the ticker never runs: a
+    // hidden application gets no frame the framework schedules, which is the
+    // run that sat until its time ran out because its window was covered.
+    // ignore: invalid_use_of_protected_member
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    addTearDown(
+      // ignore: invalid_use_of_protected_member
+      () => tester.binding.handleAppLifecycleStateChanged(
+        AppLifecycleState.resumed,
+      ),
+    );
+    var ticks = 0;
+    final ticker = Ticker((_) => ticks++)..start();
+    final runner = GoldenRunner.forTest(
+      _scene,
+      say: (_) {},
+      exit: (code) => throw RunEnded(code),
+    )..drive();
+
+    // Time passes and nothing pumps: only the runner can draw a frame here.
+    await tester.binding.delayed(GoldenRunner.pumpInterval * 10);
+    // Stopped before the test ends rather than in a tear-down, which runs
+    // after the binding has checked for timers and tickers left behind.
+    runner.stop();
+    ticker.dispose();
+    expect(ticks, greaterThanOrEqualTo(5));
+  });
 }

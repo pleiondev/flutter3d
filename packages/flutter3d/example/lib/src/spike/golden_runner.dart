@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/scheduler.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:path/path.dart' as p;
 
@@ -96,6 +97,7 @@ final class GoldenRunner {
 
   int _seen = 0;
   bool _done = false;
+  Timer? _pump;
 
   final void Function(String line) _say;
   final Never Function(int code) _exit;
@@ -162,6 +164,48 @@ final class GoldenRunner {
   /// "after everything is ready" rather than a specific moment.
   static const int captureFrame = 90;
 
+  /// How often [drive] asks for a frame when none is under way.
+  static const Duration pumpInterval = Duration(milliseconds: 16);
+
+  /// Draws the run's frames on a timer instead of waiting for the display to
+  /// ask for them.
+  ///
+  /// **A golden run must not need the screen.** A desktop application draws
+  /// when the display link fires, which stops with a sleeping display, and
+  /// when the engine reports the application hidden — nothing of it visible —
+  /// the framework turns off the frames it schedules itself. A run whose
+  /// window someone had covered by working in another application drew no
+  /// frame after the moment it was covered and sat there until the harness
+  /// gave up on it, half an hour a scene on the software backend. A warm-up frame is the one the engine runs without waiting for
+  /// vsync, so asking for one whenever the scheduler is idle draws the scene
+  /// whatever the window is doing. On macOS a golden run keeps its window off
+  /// every screen on purpose (`MainFlutterWindow.swift`), so whether vsync
+  /// reaches it at all is the window server's business and not the run's.
+  /// Measured: with the application held hidden, a run without this stopped
+  /// at its fifth frame, and with it drew all ninety and passed.
+  ///
+  /// A visible window still gets its vsync frames as well, and that changes
+  /// no picture: everything a scene moves is keyed to the frame count or
+  /// pinned, never to the clock, which is also why the warm-up frame's
+  /// unchanged timestamp does not matter.
+  void drive() {
+    _pump ??= Timer.periodic(pumpInterval, (_) {
+      if (_done) {
+        _pump?.cancel();
+        return;
+      }
+      final scheduler = SchedulerBinding.instance;
+      if (scheduler.schedulerPhase == SchedulerPhase.idle) {
+        scheduler.scheduleWarmUpFrame();
+      }
+    });
+  }
+
+  /// Stops what [drive] started; a run ends by leaving the process, so only a
+  /// test needs this.
+  @visibleForTesting
+  void stop() => _pump?.cancel();
+
   /// Hands the runner a drawn frame; the [captureFrame]th is compared or
   /// recorded, and every other is ignored — unless the frame met a pipeline
   /// the device refused, which ends the run there.
@@ -182,7 +226,13 @@ final class GoldenRunner {
       );
       _exit(1);
     }
-    if (++_seen < captureFrame) return;
+    ++_seen;
+    // A heartbeat for the harness, which reads a log that has stopped growing
+    // as a stall. Lower case and without the scene's name, so that nothing
+    // reading for `GOLDEN <scene>:` mistakes it for a verdict.
+    // ignore: avoid_print
+    print('golden frame $_seen of $captureFrame');
+    if (_seen < captureFrame) return;
     _done = true;
     unawaited(_run(device, frame));
   }
