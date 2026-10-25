@@ -287,3 +287,45 @@ entries:
       every version 4 source reads as the published 1.0.0-rc.2 read it.
       Code that compared a source's version with this constant reads the
       newer number.
+
+  - id: core-LightingModel-values
+    package: flutter3d_core
+    symbol: LightingModel.values
+    kind: none
+    reason: >-
+      Six models join the end of the list, subsurface, cloth, hair,
+      terrainLayers, grass and shadowCatcher, and the eleven before keep
+      their order; LightingModel.builtIn is unchanged. A switch over
+      LightingModel already has a default, since it is an open set; one
+      that lists every model by hand adds the six or a wildcard.
+
+  - id: sim-simFormats
+    package: flutter3d_sim
+    symbol: simFormats
+    kind: none
+    reason: >-
+      simFormats gains ruleFormat (f3d.rule) and LevelCellManifest.format
+      (f3d.levelCells) at its end, and every format before keeps its place.
+      Code that registers the list as a whole reads them as it reads the
+      others; code that indexed it reads the format's id instead.
+
+  - id: build-cliCommands
+    package: flutter3d_build
+    symbol: cliCommands
+    kind: none
+    reason: >-
+      cliCommands gains pipeline and render, listed after visibility in the
+      order `flutter3d help` shows them; decode-worker, doctor and help move
+      two places on. Code that matched a command by name reads as before;
+      code that indexed the list reads the name instead.
+
+  - id: conformance-pluginCheckNames
+    package: flutter3d_conformance
+    symbol: pluginCheckNames
+    kind: none
+    reason: >-
+      plugin.lifecycle joins the end of the list, and the eight checks
+      before keep their names and order. The conformant@1.0 badge now also
+      asks that no system or node of the plugin faults over thirty frames
+      and a switch off and on; a plugin that held the badge and has none
+      that throws keeps it.

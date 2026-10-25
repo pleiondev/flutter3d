@@ -179,7 +179,7 @@ the game reads every version of them as before.
 
 <!-- data-formats:start -->
 
-*Generated from the `FormatSpec`s `migrate --data` loads — 25 formats, and 10 it leaves to the package that reads them.*
+*Generated from the `FormatSpec`s `migrate --data` loads — 26 formats, and 10 it leaves to the package that reads them.*
 
 | Format | Files | Package | This build reads | `migrate --data` |
 |---|---|---|---|---|
@@ -201,6 +201,7 @@ the game reads every version of them as before.
 | `f3d.inputTape` | `.tape.json` | `flutter3d_sim` | v1–v2 | kept below v2, at the lowest version that holds it |
 | `f3d.telemetry` | `.upload.json` | `flutter3d_sim` | v1 | nothing to lift |
 | `f3d.rule` | `.f3d.rule` | `flutter3d_sim` | v1 | nothing to lift |
+| `f3d.levelCells` | `.cells.json` | `flutter3d_sim` | v1 | nothing to lift |
 | `f3d.effect` | `.f3dfx` | `flutter3d_particles` | v1–v2 | lifted to v2 through its chain |
 | `f3d.plugin` | `.f3dplugin` | `flutter3d_plugin_runtime` | v1–v4 | lifted to v4 through its chain |
 | `f3d.physicalMaterial` | `.material.json` | `flutter3d_matter` | v1–v2 | lifted to v2 through its chain |
@@ -234,14 +235,20 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 15 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 15 nothing to do.*
+*Generated from `flutter3d_build/lib/migrations/` — 19 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 19 nothing to do.*
 
 ### `flutter3d_build`
 
 - <a id="build-TextureFamily-values"></a>**`TextureFamily.values`** (nothing to do). TextureFamily.astc joins the list after etc2; every family before keeps its name, and auto never chooses it. A switch over TextureFamily that named each family adds astc or a wildcard.
+- <a id="build-cliCommands"></a>**`cliCommands`** (nothing to do). cliCommands gains pipeline and render, listed after visibility in the order `flutter3d help` shows them; decode-worker, doctor and help move two places on. Code that matched a command by name reads as before; code that indexed the list reads the name instead.
+
+### `flutter3d_conformance`
+
+- <a id="conformance-pluginCheckNames"></a>**`pluginCheckNames`** (nothing to do). plugin.lifecycle joins the end of the list, and the eight checks before keep their names and order. The conformant@1.0 badge now also asks that no system or node of the plugin faults over thirty frames and a switch off and on; a plugin that held the badge and has none that throws keeps it.
 
 ### `flutter3d_core`
 
+- <a id="core-LightingModel-values"></a>**`LightingModel.values`** (nothing to do). Six models join the end of the list, subsurface, cloth, hair, terrainLayers, grass and shadowCatcher, and the eleven before keep their order; LightingModel.builtIn is unchanged. A switch over LightingModel already has a default, since it is an open set; one that lists every model by hand adds the six or a wildcard.
 - <a id="core-PhotoAlpha-values"></a>**`PhotoAlpha.values`** (nothing to do). PhotoAlpha.glow joins the end of the list, and opaque and keep keep their order. A switch over PhotoAlpha already has a default, since it is an open set; one that lists every value by hand adds glow.
 - <a id="core-PipelineNode-keys"></a>**`PipelineNode.keys`** (nothing to do). A pipeline node reads an optional `when` key now, so the set of keys it knows holds it. Code that checked a key against the set to keep it as unknown keeps `when` in PipelineNode.when instead.
 - <a id="core-RenderSettings-specularAntiAliasing"></a>**`RenderSettings`** (nothing to do). RenderSettings.specularAntiAliasing is on by default, so the metal-rough model widens its highlight where the vertex normal turns within a pixel and frames of small polished curved surfaces change slightly. Every call compiles as it did; pass specularAntiAliasing: false to draw the highlights rc.2 drew. A custom GLSL stage that read FragInfo.target_origin.z > 0.5 as energy compensation calls EnergyCompensation() instead, since the lane now carries two switches.
@@ -274,6 +281,7 @@ carried out:
 
 - <a id="sim-EngineLoop-frame-quarantine"></a>**`EngineLoop.frame`** (nothing to do). A frame-phase system that throws is quarantined and the frame goes on, where it used to throw out of frame(). Code that caught that throw listens for PluginFaulted on the frame channel, or reads EngineLoop.quarantinedSystems.
 - <a id="sim-EngineLoop-time"></a>**`EngineLoop.time`** (nothing to do). EngineLoop.time is a getter and a setter of the same type where it was a field, so that a VirtualTime set as the loop's clock is journalled. Every read and write compiles as it did.
+- <a id="sim-simFormats"></a>**`simFormats`** (nothing to do). simFormats gains ruleFormat (f3d.rule) and LevelCellManifest.format (f3d.levelCells) at its end, and every format before keeps its place. Code that registers the list as a whole reads them as it reads the others; code that indexed it reads the format's id instead.
 
 *Generated from `flutter3d_build/lib/migrations/` — 1136 entries from 1.0.0-rc.1 to 1.0.0-rc.2, 78 by hand: 491 `dart fix`, 306 `migrate`, 78 by hand, 241 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
