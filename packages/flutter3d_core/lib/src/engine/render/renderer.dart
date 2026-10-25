@@ -61,6 +61,7 @@ import '../scene/reflection_probe_node.dart';
 import '../scene/scene.dart';
 import '../scene/scene_binding.dart';
 import '../scene/scene_node.dart';
+import 'clipping.dart' show ClipUniforms;
 import 'cluster_draws.dart';
 import 'composite_mix.dart';
 import 'compute_step.dart';
@@ -3574,7 +3575,7 @@ final class Renderer with RenderServices {
 
   /// `gfx-76n`'s strength, in x. Neutral is zero, which the composite reads as
   /// a multiplier of exactly one — the same arrangement the occlusion's
-  /// strength has, and for the same reason: 116 goldens go through this
+  /// strength has, and for the same reason: 120 goldens go through this
   /// block and "off" has to be a number the shader cancels, not one it nearly
   /// cancels.
   Float32List get _compositeContact => _compositeInfo.contact;

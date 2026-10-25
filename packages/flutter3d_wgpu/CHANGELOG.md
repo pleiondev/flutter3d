@@ -56,8 +56,8 @@
   preference, validation and the label, so there is no second width and
   height to disagree with it.
 - **A texture dimension the section adds does not break a switch.**
-  `WgslTextureDimension` is a final class with constants, `values` and
-  `byWireName`, as the package's other sets are: the section carries a
+  `WgslTextureDimension` is a final class with constants, `values`, `name`
+  (the section's spelling) and `byName`, as the package's other sets are: the section carries a
   version and may name more bindings, so a switch over it keeps a default.
 - **A refused submit no longer ends the process.** wgpu-native aborts on
   a command buffer it refuses at submit, so every pass, copy and compute

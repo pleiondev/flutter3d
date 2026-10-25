@@ -56,8 +56,8 @@
   block's layout is unchanged; the engine writes two by default, so
   polished curved surfaces draw slightly differently.
 - **A section cut is drawn on the GPU.** `clip_params`, six
-  `clip_planes` and `clip_box`, laid out as `ClipUniforms` in
-  flutter3d_core, are FragInfo's last members, after `probe_box_half`, so
+  `clip_planes` and `clip_box`, laid out as the renderer in flutter3d_core
+  packs them, are FragInfo's last members, after `probe_box_half`, so
   every earlier offset stays and a lit stage binds no block more: with the
   mesh vertex stage's two, every lit pipeline stays within the eight
   dynamic uniform buffers WebGPU promises. `lib/clip.glsl` has

@@ -91,7 +91,7 @@ void main() {
     it.render();
 
     expect(await mesh, isNull, reason: 'a point is not a mesh');
-    expect(hits.answered, isTrue);
+    expect(hits.wasAnswered, isTrue);
     final hit = hits.nearest!;
     expect(identical(hit.contributor, it.points), isTrue);
     expect(identical(hit.node, it.cloud), isTrue);
@@ -120,7 +120,7 @@ void main() {
           'one pick asked none, one ran '
           'while the recorder was inactive',
     );
-    expect(miss.answered, isTrue);
+    expect(miss.wasAnswered, isTrue);
     expect(miss.all, isEmpty, reason: 'the corner is far off the point');
   });
 

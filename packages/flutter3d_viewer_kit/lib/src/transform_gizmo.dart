@@ -53,7 +53,7 @@ final class TransformGizmoSpace {
   const TransformGizmoSpace._(this.name);
 
   /// The scene's own X, Y and Z, whatever the node is turned to.
-  static const TransformGizmoSpace world = TransformGizmoSpace._('world');
+  static const TransformGizmoSpace scene = TransformGizmoSpace._('scene');
 
   /// The node's own axes, turned with it.
   static const TransformGizmoSpace local = TransformGizmoSpace._('local');
@@ -61,7 +61,7 @@ final class TransformGizmoSpace {
   /// Every space this version knows, in declaration order; a later version
   /// appends.
   static const List<TransformGizmoSpace> values = <TransformGizmoSpace>[
-    world,
+    scene,
     local,
   ];
 
@@ -253,14 +253,14 @@ final class TransformGizmoChange {
 ///
 /// **Scale is always along the node's own axes.** Stretching a turned node
 /// along the world's X would shear it, which a node's position, rotation and
-/// scale cannot hold; in [TransformGizmoSpace.world] the scale handles still
+/// scale cannot hold; in [TransformGizmoSpace.scene] the scale handles still
 /// follow the node, as every modeller's do.
 final class TransformGizmo {
   /// A gizmo over [target] in [mode] along [space]'s axes.
   TransformGizmo({
     this.target,
     this.mode = TransformGizmoMode.translate,
-    this.space = TransformGizmoSpace.world,
+    this.space = TransformGizmoSpace.scene,
     this.snapping = TransformGizmoSnapping.none,
   });
 

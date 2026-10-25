@@ -168,7 +168,7 @@ final class ContributorHitContext {
   /// what a contributor that draws a size in pixels — a point cloud's
   /// points — widens its test by. The same at every depth for an
   /// orthographic camera.
-  double metresPerPixel(double depth) {
+  double metersPerPixel(double depth) {
     final p = _projection.storage;
     // Clip w is `−p[11]·depth + p[15]`, and a pixel is `w / focal` metres
     // across, with focal half the viewport's height times `p[5]` — the

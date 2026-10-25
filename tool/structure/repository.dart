@@ -993,20 +993,6 @@ const Map<String, String> wireFraming = <String, String>{
 /// the next one has to be argued for rather than typed.
 const Map<String, Map<String, String>>
 boundaryEnumExempt = <String, Map<String, String>>{
-  'flutter3d_viewer_kit/lib/src/transform_gizmo.dart': <String, String>{
-    'TransformGizmoSpace':
-        'closed by what it names: the scene\'s axes or the node\'s own, and '
-        'there is no third frame a gizmo\'s axes can be read in',
-    'TransformGizmoAxis':
-        'closed by what it names: the three axes of space and the middle '
-        'that is all three at once',
-  },
-  'flutter3d_wgpu/lib/src/wgsl_stages.dart': <String, String>{
-    'WgslTextureDimension':
-        'machinery mirroring WGSL\'s own texture dimensions, which the '
-        'reflection the engine generates writes and the drawing device '
-        'reads; a dimension WGSL adds comes with a new section version',
-  },
   'flutter3d_shaders/lib/src/kernel/kernel_parser.dart': <String, String>{
     '_Kind':
         'private to the kernel parser: what a token of the source is, which '
@@ -2259,16 +2245,6 @@ const Map<String, String> exceptionNamePending = <String, String>{};
 /// a refusal, a placement, a backend, a format or a policy is open, and is in
 /// [openedSets] instead. Each type here says the same in its own doc.
 const Map<String, String> closedForGood = <String, String>{
-  'TransformGizmoAxis':
-      'the three axes of space and the middle that is all three at once; a '
-      'gizmo has no fourth handle along an axis',
-  'TransformGizmoSpace':
-      'the scene\'s axes or the node\'s own: there is no third frame a '
-      'gizmo\'s axes can be read in',
-  'WgslTextureDimension':
-      'WGSL\'s own texture dimensions, which the engine\'s reflection writes '
-      'and the wgpu drawing device reads; a dimension WGSL adds comes with a '
-      'new section version, read by a new reader',
   'AgsActivityProgress':
       'the five values of IMS Assignment and Grade Services 2.0: the '
       'specification carries its own version, and another value is another '
@@ -2476,11 +2452,6 @@ const Map<String, String> closedSetPending = <String, String>{};
 /// methods are a fixed shape no minor will grow, or that nobody outside the
 /// engine implements. [hookParametersPending] holds the debts.
 const Map<String, String> hookParametersAllowed = <String, String>{
-  'ImportSettingsLookup':
-      'flutter3d_mcp: the manifest\'s own lookup, which '
-      '`manifestImportSettings` in flutter3d_build answers; a path and a '
-      'plugin id are its key, as a map\'s get is, and nobody writes one by '
-      'hand',
   'HubCache.write':
       'flutter3d_hub: a cache keeps a file under its hash, the shape of a key-value store\'s put; a later minor adds members with default bodies',
   'HubTransportRequest.onProgress':
@@ -2489,22 +2460,10 @@ const Map<String, String> hookParametersAllowed = <String, String>{
       'flutter3d_core: the cells within a radius of a point, a function of the two, the shape `WorldCellGrid.cellsWithin` has as a tear-off',
   'CellStreamer.distanceTo':
       'flutter3d_core: a cell\'s distance from a point, a function of the two, the shape `WorldCellGrid.distanceTo` has as a tear-off',
-  'CellStreamer.onEnter':
-      'flutter3d_core: a cell and the value the cache answered for it, the two things entering means',
-  'CellStreamer.onLeave':
-      'flutter3d_core: a cell and the value it held, the two things leaving means',
-  'TextRasterizer.rasterize':
-      'flutter3d_core: a run of text, its style and its direction, the three inputs every platform\'s text engine takes; a later minor adds a member with a default body that calls this one',
   'GrassGround.mask':
       'flutter3d_game_kit: a painted mask\'s value at x and z, a function of the point, as a heightfield\'s sample',
   'GrassGround.slope':
       'flutter3d_game_kit: the ground\'s slope at x and z, a function of the point, as a heightfield\'s sample',
-  'OpenXrRuntime.imageHandle':
-      'flutter3d_openxr: a swapchain and an image index, the two halves of OpenXR\'s image, in the shape of the C call it wraps',
-  'OpenXrRuntime.releaseImage':
-      'flutter3d_openxr: a swapchain and an image index, in the shape of the C call it wraps',
-  'OpenXrRuntime.writeImage':
-      'flutter3d_openxr: a swapchain, an image, a layer and the bytes, in the shape of the C copy it wraps',
   'OpenXrRuntime.waitFrame':
       'flutter3d_openxr: `xrWaitFrame`, which takes nothing the session knows',
   'OpenXrRuntime.pollEvents':
@@ -2786,11 +2745,6 @@ const Map<String, String> hookParametersAllowed = <String, String>{
       'flutter3d_app: the runtime\'s own frame wait (`xrWaitFrame`, `requestAnimationFrame`), which takes nothing; what grows is the `XrFrame` it answers',
   'XrSwapchain.release':
       'flutter3d_app: the runtime\'s own release of an image (`xrReleaseSwapchainImage`); $_endsItself',
-  'MaterialSourceCompile':
-      'flutter3d_app: a material\'s source compiled for a backend, the two '
-      'inputs of the run-time compiler it stands in for (`runtimeMaterialBundle`); '
-      'a test hands its own, and what a later compiler needs arrives through '
-      'the backend\'s registry, not this call',
 };
 
 /// Hooks whose methods still take a list of parameters, by class, with the
@@ -2946,17 +2900,18 @@ const Map<String, String> hookValueParameters = <String, String>{
   'CaptionTable.translate':
       'flutter3d_game: a caption key turned into words, a function of one name',
   'ChunkGrid.build':
-      'flutter3d_game_kit: the cell to build, whose own members it reads',
+      'flutter3d_game_kit: a request object that grows by members '
+      '(`ChunkGridBuild`), as `ChunkGridDrop` is',
   'ChunkGrid.drop':
       'flutter3d_game_kit: the cell let go with what it built, made for the call',
   'OpenXrRuntime.swapchainFence':
-      'flutter3d_openxr: a swapchain\'s handle, in the shape of the C call it wraps',
+      'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
   'OpenXrRuntime.createSwapchain':
       'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
   'OpenXrRuntime.createSession':
       'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
   'OpenXrRuntime.acquireImage':
-      'flutter3d_openxr: a swapchain\'s handle, in the shape of the C call it wraps',
+      'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
   'OpenXrRuntime.destroySwapchain':
       'flutter3d_openxr: a swapchain\'s handle, in the shape of the C call it wraps',
   'OpenXrRuntime.endFrame':
@@ -2980,7 +2935,7 @@ const Map<String, String> hookValueParameters = <String, String>{
   'ModelViewer3D.onTap':
       'flutter3d_app: one record of a tap, made for the listener, whose own members a later minor adds to',
   'ViewerAr.launch':
-      'flutter3d_app: the address to open, in the shape of the platform call it wraps (`launchUrl`)',
+      'flutter3d_app: one record of the launch, the address with the route and the title, an object that grows by members',
   'Announce': 'flutter3d_game_ui: a sentence to say aloud, $_valueChanged',
   'AssetSourceFactory':
       'flutter3d_core: a source made from the rest of a URI after its scheme, $_ioSeam',
@@ -3346,17 +3301,17 @@ const Map<String, String> hookValueParameters = <String, String>{
   'DataSection.load': 'flutter3d_plugin_api: $_dataSectionStep',
   'DataSection.install': 'flutter3d_plugin_api: $_dataSectionStep',
   // 1.0.0-rc.3.
-  'LevelRebuild':
-      'flutter3d_app: a level rebuilt from the bytes its file changed to, '
-      '$_codec',
   'ModelAssetCache.load':
       'flutter3d_app: a model read by its source path, $_ioSeam',
   'ModelAssetCache.sizeOf':
       'flutter3d_app: the bytes a loaded model holds, $_ofItsInput',
-  'Model3D.onLoadState': 'flutter3d_app: $_valueChanged',
+  'Model3D.onLoadState':
+      'flutter3d_app: the cache\'s own `AssetLoadTransition`, keyed by the '
+      'source, an object that grows by members; $_valueChanged',
   'RootMotion.onDelta':
-      'flutter3d_app: the travel a frame\'s root motion made, in the '
-      'widget\'s parent space; $_valueChanged',
+      'flutter3d_app: what a frame\'s root motion made (`RootMotionDelta`: '
+      'the travel, the turn and the seconds), an object that grows by '
+      'members; $_valueChanged',
 };
 
 const String _dataSectionStep =
@@ -3422,6 +3377,7 @@ const Map<String, String> hookContextTypes = <String, String>{
   'BrainHurt': _madeEvent,
   'BrainNoise': _madeEvent,
   'BusMix': _madeForCall,
+  'CellChange': _madeEvent,
   'ChannelsTextureNode': _visited,
   'CharacterMove': _madeForCall,
   'ChaseFraming': _madeForCall,
@@ -3433,6 +3389,7 @@ const Map<String, String> hookContextTypes = <String, String>{
   'Damage': _madeEvent,
   'Delivered': _madeEvent,
   'DeviceLostEvent': _madeEvent,
+  'Drag3DEnd': _madeEvent,
   'Drag3DUpdate': _madeEvent,
   'EditorDocumentClosed': _madeEvent,
   'EditorDocumentOpened': _madeEvent,
@@ -3485,6 +3442,7 @@ const Map<String, String> hookContextTypes = <String, String>{
   'HeadlessStart': _madeEvent,
   'Hover3D': _madeEvent,
   'ImageTextureNode': _visited,
+  'ImportSettingsQuery': _madeForCall,
   'InvertTextureNode': _visited,
   'JetLanding': _madeEvent,
   'JointMotorChange': _madeForCall,
@@ -3511,6 +3469,9 @@ const Map<String, String> hookContextTypes = <String, String>{
   'NoiseTextureNode': _visited,
   'NormalFromHeightTextureNode': _visited,
   'ObserverRestore': _madeEvent,
+  'OpenXrImageRef': _madeForCall,
+  'OpenXrImageRelease': _madeForCall,
+  'OpenXrImageWrite': _madeForCall,
   'OrbitFraming': _madeForCall,
   'OutputTextureNode': _visited,
   'OverheadFraming': _madeForCall,
@@ -3988,10 +3949,6 @@ const Map<String, List<String>> facadeShowListsHeld = <String, List<String>>{
 /// out, as `facade:Name`, each with why a caller of the facade never writes
 /// it: they stay public in the package that declares them, one import away.
 final Map<String, String> facadeLeavesOut = <String, String>{
-  'flutter3d:ClipUniforms':
-      'how the renderer packs a section cut into its uniform block, which '
-      '`RenderSettings.clipping` fills; a caller writes `ClippingSettings` '
-      'and never the packing',
   for (final name in _halValidation) 'flutter3d:$name': _halValidationReason,
   for (final name in _hubClient) 'flutter3d:$name': _hubClientReason,
   for (final name in <String>[..._computePlacement, ..._computeDoor])

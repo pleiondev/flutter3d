@@ -52,7 +52,7 @@ final class PickRequest {
 /// ```
 ///
 /// A pick abandoned by `Renderer.dispose`, or one whose frame failed, leaves
-/// it as it was: [answered] says whether a frame filled it.
+/// it as it was: [wasAnswered] says whether a frame filled it.
 final class ContributorHits {
   /// An empty holder, for one pick to fill.
   ContributorHits();
@@ -71,7 +71,7 @@ final class ContributorHits {
 
   /// Whether a frame has asked the contributors for this holder's pick. A
   /// holder handed to two picks holds the later frame's answer.
-  bool get answered => _answered;
+  bool get wasAnswered => _answered;
 
   /// Puts [hits] here, ordered as [all] says. The renderer's, called by the
   /// frame that answers the pick.

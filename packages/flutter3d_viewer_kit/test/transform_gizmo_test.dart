@@ -195,7 +195,7 @@ void main() {
       'uniform',
     ]);
     expect(TransformGizmoSpace.values.map((s) => s.name), <String>[
-      'world',
+      'scene',
       'local',
     ]);
   });

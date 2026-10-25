@@ -124,7 +124,7 @@ final class WgslBlock {
 /// An open set: a later section version may name more (an external, a
 /// storage or a multisampled binding), so a switch over it keeps a default.
 final class WgslTextureDimension {
-  const WgslTextureDimension._(this.wireName);
+  const WgslTextureDimension._(this.name);
 
   /// A 2D texture, or one face or layer viewed alone.
   static const WgslTextureDimension d2 = WgslTextureDimension._('2d');
@@ -161,18 +161,18 @@ final class WgslTextureDimension {
 
   /// The dimension the section spells [name], or null for one this version
   /// does not know.
-  static WgslTextureDimension? byWireName(String name) {
+  static WgslTextureDimension? byName(String name) {
     for (final dimension in values) {
-      if (dimension.wireName == name) return dimension;
+      if (dimension.name == name) return dimension;
     }
     return null;
   }
 
-  /// The section's spelling.
-  final String wireName;
+  /// The stable name, and the section's spelling.
+  final String name;
 
   @override
-  String toString() => 'WgslTextureDimension($wireName)';
+  String toString() => 'WgslTextureDimension($name)';
 }
 
 /// One texture-and-sampler pair: two WGSL bindings under one GLSL name.
@@ -418,7 +418,7 @@ WgslSampler _sampler(String where, Object? value) {
       json['sampler'],
     ),
     dimension:
-        WgslTextureDimension.byWireName(dimension) ??
+        WgslTextureDimension.byName(dimension) ??
         (throw WgslStagesException('$where names the dimension "$dimension"')),
     comparison: switch (json['comparison']) {
       null => false,

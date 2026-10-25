@@ -226,7 +226,7 @@ final class Snapper
 final class TransformGizmo
   List<TransformGizmoHandle> handles(ViewScale view)
   SceneNode? target
-  TransformGizmo({this.target, this.mode = TransformGizmoMode.translate, this.space = TransformGizmoSpace.world, this.snapping = TransformGizmoSnapping.none})
+  TransformGizmo({this.target, this.mode = TransformGizmoMode.translate, this.space = TransformGizmoSpace.scene, this.snapping = TransformGizmoSnapping.none})
   TransformGizmoAxis? get active
   TransformGizmoAxis? get hovered
   TransformGizmoChange? end()
@@ -295,9 +295,9 @@ final class TransformGizmoSpace
   String toString()
   final String name
   static TransformGizmoSpace? byName(String name)
-  static const List<TransformGizmoSpace> values = <TransformGizmoSpace>[world, local]
+  static const List<TransformGizmoSpace> values = <TransformGizmoSpace>[scene, local]
   static const TransformGizmoSpace local = TransformGizmoSpace._('local')
-  static const TransformGizmoSpace world = TransformGizmoSpace._('world')
+  static const TransformGizmoSpace scene = TransformGizmoSpace._('scene')
 
 final class ViewBookmark
   BookmarkApplied applyTo({OrbitController? orbit, ElementTree? tree, ExplodedView? exploded, double seconds = 0.0})

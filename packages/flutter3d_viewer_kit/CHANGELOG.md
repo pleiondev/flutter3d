@@ -22,8 +22,8 @@ each of them wrote its own.
   `ClipBox` so all six plane slots stay free, and a tap through the cut half
   of a part reaches the part behind it.
 - **Any node has handles.** `TransformGizmo` moves, turns and scales a
-  `SceneNode` in world or local axes, with snapping steps, and hands back one
-  change per drag.
+  `SceneNode` in the scene's axes or its own, with snapping steps, and
+  hands back one change per drag.
 - **A navigation cube.** `NavCube` paints and hit-tests the cube for the
   camera's yaw and pitch, and each of its 26 regions swings an orbit to look
   from it.

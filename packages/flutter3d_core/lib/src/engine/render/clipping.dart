@@ -199,7 +199,10 @@ final class ClippingSettings {
 
   /// How many planes one frame can cut by: six, a box's worth, which is what
   /// one uniform block holds without growing past what every backend binds.
-  static const int maxPlanes = 6;
+  ///
+  /// A floor, not a promise of the number: a later minor may raise it, and
+  /// so it is a getter rather than a constant whose value would change.
+  static int get maxPlanes => 6;
 
   /// The planes, each keeping its front. Only the first [maxPlanes] cut,
   /// on the device and on the host alike.

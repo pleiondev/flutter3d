@@ -92,14 +92,14 @@ void main() {
     // instead of answering null, and a section naming it, or one naming a
     // dimension a later version adds, is misread here.
     for (final dimension in WgslTextureDimension.values) {
-      expect(WgslTextureDimension.byWireName(dimension.wireName), dimension);
+      expect(WgslTextureDimension.byName(dimension.name), dimension);
     }
     expect(
-      WgslTextureDimension.values.map((d) => d.wireName).toSet(),
+      WgslTextureDimension.values.map((d) => d.name).toSet(),
       hasLength(WgslTextureDimension.values.length),
     );
-    expect(WgslTextureDimension.byWireName('multisampled-2d'), isNull);
-    expect(WgslTextureDimension.byWireName('2D'), isNull);
+    expect(WgslTextureDimension.byName('multisampled-2d'), isNull);
+    expect(WgslTextureDimension.byName('2D'), isNull);
   });
 
   test('a section it cannot read is refused naming what is wrong', () {

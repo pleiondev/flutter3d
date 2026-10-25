@@ -319,7 +319,9 @@ final class ModelViewer3DController extends ChangeNotifier {
   }) => _attached('capture')._capture(width, height, alpha);
 
   /// Opens the phone's AR viewer on the model, where the viewer's `ar` can;
-  /// answers whether it opened.
+  /// answers whether it opened. For an application that opens AR from a
+  /// control of its own, outside the viewer: the button the viewer draws
+  /// takes the same path.
   Future<bool> openAr() => _attached('open AR')._openAr();
 
   _ModelViewer3DState _attached(String what) =>
@@ -915,7 +917,7 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
                     ViewerArButton(
                       // Available means a platform with a route.
                       route: ViewerAr.routeFor(defaultTargetPlatform)!,
-                      open: _openArPressed,
+                      press: _openArPressed,
                     ),
                   ) ??
                   _ArButton(onPressed: _openArPressed),

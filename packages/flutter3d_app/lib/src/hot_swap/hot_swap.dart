@@ -271,7 +271,7 @@ final class HotSwap {
       WeakReference<LoadedShaderLibrary>(library),
       readSource,
       compile ??
-          (MaterialCompileRequest request) => runtimeMaterialBundle(
+          (MaterialSourceCompileRequest request) => runtimeMaterialBundle(
             request.source,
             backend: request.backend,
             from: request.from,
@@ -1212,7 +1212,7 @@ final class HotSwap {
     try {
       final bytes = source
           .compile(
-            MaterialCompileRequest(
+            MaterialSourceCompileRequest(
               source: text,
               from: source.path,
               backend: source.backend,

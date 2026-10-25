@@ -72,16 +72,17 @@ final class ViewerArLaunch {
 /// A final class, so what a later minor tells a button (the title, a
 /// fallback) arrives as a member and no builder written today breaks.
 final class ViewerArButton {
-  /// A button for [route] that opens AR through [open].
-  const ViewerArButton({required this.route, required this._open});
+  /// A button for [route] that opens AR when [press]ed.
+  const ViewerArButton({required this.route, required this._press});
 
-  final VoidCallback _open;
+  final VoidCallback _press;
 
   /// The viewer the button opens: label it, or pick its icon, by this.
   final ViewerArRoute route;
 
-  /// Opens AR, as the default button does when pressed.
-  void open() => _open();
+  /// Opens AR, as the default button does when pressed: what the built
+  /// button calls when it is tapped.
+  void press() => _press();
 }
 
 /// How a `ModelViewer3D` hands its model to the phone's own AR viewer:

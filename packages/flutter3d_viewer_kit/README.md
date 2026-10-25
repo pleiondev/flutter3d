@@ -55,8 +55,8 @@ final shelf = BookmarkShelf()
 - **`ViewBookmark` and `BookmarkShelf`**: the orbit, the hidden parts, the
   sections and the explode factor of a view, kept as versioned JSON.
 - **`TransformGizmo`**: arrows, rings and scale arms on any `SceneNode`, in
-  world or local axes, with snapping steps. One drag hands back one change
-  for your undo stack.
+  the scene's axes or its own, with snapping steps. One drag hands back one
+  change for your undo stack.
 - **`NavCube`**: where the cube's faces are on screen for the camera's yaw
   and pitch, and which of its 26 regions a tap meant, with the orbit angles
   that look from it.

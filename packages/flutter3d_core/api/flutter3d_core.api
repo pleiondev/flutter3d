@@ -1009,14 +1009,6 @@ final class ClipPlane
   final WorldPosition point
   int get hashCode
 
-final class ClipUniforms
-  ClipUniforms()
-  final Float32List box
-  final Float32List params
-  final Float32List planes
-  late final Map<String, Float32List> members
-  void write(ClippingSettings settings, WorldPosition origin)
-
 extension ClippingDebugDraw on DebugDraw
   void addClipping(ClippingSettings settings, {WorldPosition origin = WorldPosition.origin, double size = 1.0, LinearColor color = const LinearColor(1.0, 0.5, 0.1)})
 
@@ -1029,7 +1021,7 @@ final class ClippingSettings
   final ClipBox? box
   final List<ClipPlane> planes
   int get hashCode
-  static const int maxPlanes = 6
+  static int get maxPlanes
 
 final class ClusterDraws
   ClusterDraws(GraphicsDevice this._device, {this.framesInFlight = 3})
@@ -1212,7 +1204,7 @@ final class ContributorHit
 
 final class ContributorHitContext
   ContributorHitContext({required this.ray, required this.view, required this.request, required this.viewportWidth, required this.viewportHeight, this.viewIndex = 0})
-  double metresPerPixel(double depth)
+  double metersPerPixel(double depth)
   final CameraView view
   final LocalRay ray
   final PickRequest request
@@ -1224,7 +1216,7 @@ final class ContributorHits
   ContributorHit? get nearest
   ContributorHits()
   List<ContributorHit> get all
-  bool get answered
+  bool get wasAnswered
   void fill(List<ContributorHit> hits)
 
 abstract base mixin class ContributorLights

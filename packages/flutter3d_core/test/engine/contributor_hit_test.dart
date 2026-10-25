@@ -177,8 +177,8 @@ void main() {
     // measured across rather than down.
     final perspective = _down(_camera());
     final across = 2.0 * math.tan(0.5) / 100.0;
-    expect(perspective.metresPerPixel(1.0), closeTo(across, 1e-9));
-    expect(perspective.metresPerPixel(3.0), closeTo(3.0 * across, 1e-9));
+    expect(perspective.metersPerPixel(1.0), closeTo(across, 1e-9));
+    expect(perspective.metersPerPixel(3.0), closeTo(3.0 * across, 1e-9));
 
     final wide = ContributorHitContext(
       ray: LocalRay.zero(),
@@ -187,11 +187,11 @@ void main() {
       viewportWidth: 200,
       viewportHeight: 100,
     );
-    expect(wide.metresPerPixel(1.0), closeTo(across, 1e-9));
+    expect(wide.metersPerPixel(1.0), closeTo(across, 1e-9));
 
     final flat = _down(_camera(const OrthographicProjection()));
-    expect(flat.metresPerPixel(1.0), closeTo(0.02, 1e-9));
-    expect(flat.metresPerPixel(50.0), closeTo(0.02, 1e-9));
+    expect(flat.metersPerPixel(1.0), closeTo(0.02, 1e-9));
+    expect(flat.metersPerPixel(50.0), closeTo(0.02, 1e-9));
   });
 
   test('the hits are held nearest first, the silent ones last', () {
@@ -202,7 +202,7 @@ void main() {
     final c = _Silent();
     final d = _Silent();
     final hits = ContributorHits();
-    expect(hits.answered, isFalse);
+    expect(hits.wasAnswered, isFalse);
     expect(hits.nearest, isNull);
 
     hits.fill(<ContributorHit>[
@@ -211,7 +211,7 @@ void main() {
       ContributorHit(c),
       ContributorHit(d, distance: 2.0),
     ]);
-    expect(hits.answered, isTrue);
+    expect(hits.wasAnswered, isTrue);
     expect(
       <PassContributor>[for (final hit in hits.all) hit.contributor],
       <PassContributor>[d, b, a, c],

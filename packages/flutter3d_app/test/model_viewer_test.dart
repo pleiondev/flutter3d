@@ -796,7 +796,7 @@ void main() {
               ),
               arButtonBuilder: (BuildContext context, ViewerArButton button) =>
                   GestureDetector(
-                    onTap: button.open,
+                    onTap: button.press,
                     child: Text('AR ${button.route.name}'),
                   ),
             ),

@@ -226,13 +226,13 @@ void main() {
       final swap = HotSwap(enabled: true);
       var source = 'material Paint { fragment { return vec4(1.0); } }';
       final library = _Library();
-      final asked = <MaterialCompileRequest>[];
+      final asked = <MaterialSourceCompileRequest>[];
       swap.registerMaterialSource(
         'assets_src/fx/paint.f3dmat',
         library,
         backend: 'cpu',
         readSource: () async => source,
-        compile: (MaterialCompileRequest request) {
+        compile: (MaterialSourceCompileRequest request) {
           asked.add(request);
           return const ShaderBundle(
             name: 'paint',

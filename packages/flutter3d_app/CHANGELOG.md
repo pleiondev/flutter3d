@@ -131,7 +131,7 @@
   document, keeping the old one when the new will not apply;
   `registerLevel` rebuilds a level with the loop's state kept by its
   snapshot. A compiler of the game's own is handed a
-  `MaterialCompileRequest` (source, file, backend) and a rebuild a
+  `MaterialSourceCompileRequest` (source, file, backend) and a rebuild a
   `LevelRebuildRequest` (bytes, file, loop). The report lists `compiled`, `pipelines` and `levels`, names
   every refusal, and `lastReport` (`ext.flutter3d.assets.swap` with
   `last=true`) keeps it for a tool.

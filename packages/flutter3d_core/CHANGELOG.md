@@ -36,7 +36,7 @@
   names a mesh and only a mesh. `SplatContributor` answers the splat the
   ray passes within one deviation of, `PointCloudContributor` the point
   whose square it crosses, sized in pixels through
-  `ContributorHitContext.metresPerPixel`. A contributor that does not
+  `ContributorHitContext.metersPerPixel`. A contributor that does not
   override `hitTest` is never hit, and a request without `contributors`
   asks none.
 - **A round softbox throws a round highlight.** `AreaLightShape.disc`
@@ -282,8 +282,10 @@
   node a gizmo drags; `DebugDraw.addClipping` draws it.
   `Renderer.drawsClipping` says whether the device's lit stages carry
   the cut. A lit draw writes it into FragInfo's last members, the depth
-  pre-draw and the pick bind it as `ClipInfo`. Off by default: what is
-  written cuts nothing and no picture moves.
+  pre-draw and the pick bind it as `ClipInfo`; how it is packed stays
+  behind the renderer, and `ClippingSettings.maxPlanes` is a getter, so a
+  minor may raise the six. Off by default: what is written cuts nothing
+  and no picture moves.
   Section caps (`ClipPlane.cap`) are a 1.x addition.
 - **A cut node draws through the stage that discards.** While
   `RenderSettings.clipping` reaches a node, its opaque material is drawn

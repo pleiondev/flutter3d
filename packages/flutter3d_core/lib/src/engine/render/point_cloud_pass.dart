@@ -39,6 +39,7 @@ import '../../formats/srgb.dart';
 import '../scene/point_cloud_node.dart';
 import '../scene/projection.dart' show isOrthographic;
 import '../scene/raycaster.dart' show Raycaster;
+import 'clipping.dart' show ClipUniforms;
 import 'pass_contributor.dart';
 import 'pick.dart' show ContributorHit;
 import 'render_node.dart' show FrameContextInternals;
@@ -160,7 +161,7 @@ final class PointCloudContributor extends PassContributor {
   ///
   /// A cloud sized in metres is asked at half its [PointCloudNode.pointSize];
   /// one sized in pixels at half that many pixels where each point lies,
-  /// through [ContributorHitContext.metresPerPixel], so a point far off is
+  /// through [ContributorHitContext.metersPerPixel], so a point far off is
   /// as easy to hit on the screen as one near. Every point is tested, not
   /// only those the last frame's budget drew. The distance is to the
   /// point's nearest approach to the ray.
@@ -210,7 +211,7 @@ final class PointCloudContributor extends PassContributor {
         }
       }
     }
-    final widest = half * context.metresPerPixel(deepest);
+    final widest = half * context.metersPerPixel(deepest);
     if (widest <= 0.0) return null;
     final along = Vector3.zero();
     var from = 0.0;
@@ -232,7 +233,7 @@ final class PointCloudContributor extends PassContributor {
         ..setFrom(ray.direction)
         ..scale(t)
         ..add(ray.origin);
-      if (p.distanceTo(along) <= half * context.metresPerPixel(depth)) {
+      if (p.distanceTo(along) <= half * context.metersPerPixel(depth)) {
         return ContributorHit(
           this,
           node: node,

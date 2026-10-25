@@ -7,7 +7,7 @@ typedef MaterialSourceRead = Future<String?> Function();
 /// Compiles a material's source into a bundle for the running backend;
 /// throws a `RuntimeShadersException` saying why it cannot.
 typedef MaterialSourceCompile =
-    ShaderBundle Function(MaterialCompileRequest request);
+    ShaderBundle Function(MaterialSourceCompileRequest request);
 
 /// What a [MaterialSourceCompile] is asked to compile: the [source], the
 /// file it came [from], and the [backend] it runs on.
@@ -15,9 +15,9 @@ typedef MaterialSourceCompile =
 /// The one argument of the hook, so what a later compiler needs (a stage,
 /// the device's limits) arrives as a member and no compiler passed today
 /// breaks.
-final class MaterialCompileRequest {
+final class MaterialSourceCompileRequest {
   /// [source], read from [from], for [backend].
-  const MaterialCompileRequest({
+  const MaterialSourceCompileRequest({
     required this.source,
     required this.from,
     this.backend,

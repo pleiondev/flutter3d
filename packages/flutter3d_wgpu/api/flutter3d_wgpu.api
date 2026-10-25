@@ -94,8 +94,8 @@ final class WgslStagesException extends Flutter3dFormatException
 
 final class WgslTextureDimension
   String toString()
-  final String wireName
-  static WgslTextureDimension? byWireName(String name)
+  final String name
+  static WgslTextureDimension? byName(String name)
   static const List<WgslTextureDimension> values = <WgslTextureDimension>[d2, cube, d1, d2Array, d3, cubeArray]
   static const WgslTextureDimension cube = WgslTextureDimension._('cube')
   static const WgslTextureDimension cubeArray = WgslTextureDimension._('cube-array')
