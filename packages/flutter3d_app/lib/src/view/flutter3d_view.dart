@@ -29,6 +29,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_core/data_plugins.dart' show RuntimeShaders;
+import 'package:flutter3d_core/flutter3d_core.dart' show MaterialTime;
 import 'package:flutter3d_particles/flutter3d_particles.dart'
     show ParticleSystem;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
@@ -634,6 +635,13 @@ class _Flutter3dViewState extends State<Flutter3dView>
 
   /// The last vsync time handed to the cadence, on that one clock.
   Duration _vsync = Duration.zero;
+
+  /// What a material reads as `time`, `deltaTime` and `frame` (version 5 of
+  /// the material language): the seconds [Flutter3dView.time] has answered
+  /// since the view began, the last answer, and the frames drawn. The
+  /// world's time rather than the display's, so a replay from a log draws
+  /// its materials as they were.
+  MaterialTime _materialTime = const MaterialTime(seconds: 0.0);
 
   /// Whether the fallback banner was closed.
   bool _bannerClosed = false;
@@ -1303,6 +1311,11 @@ class _Flutter3dViewState extends State<Flutter3dView>
           )
         : _cadence.due(vsync);
     if (seconds == null) return;
+    _materialTime = MaterialTime(
+      seconds: _materialTime.seconds + seconds,
+      deltaSeconds: seconds,
+      frame: _materialTime.frame + 1,
+    );
     final frame = EngineFrame(
       engine: engine,
       frame: FrameInfo(seconds: seconds, result: _drawn),
@@ -1539,9 +1552,10 @@ class _Flutter3dViewState extends State<Flutter3dView>
                 scene: engine.scene,
                 view: views?.first ?? engine.view,
                 moreViews: views?.skip(1).toList() ?? const <CameraView>[],
-                settings: () => eyes.length > 1
-                    ? widget.view.settings.forStereo()
-                    : widget.view.settings,
+                settings: () => (eyes.length > 1
+                        ? widget.view.settings.forStereo()
+                        : widget.view.settings)
+                    .withExtension(MaterialTime.slot, _materialTime),
                 onBeforeDraw: () {},
                 onFrameDrawn: (FrameInfo frame) {
                   _drawn = frame.result;
