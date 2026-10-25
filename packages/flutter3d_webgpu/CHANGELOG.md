@@ -2,7 +2,10 @@
 
 - **The engine's stages cut by `RenderSettings.clipping`.** The
   generated table carries `lib/clip.glsl` in every stage that reads a
-  surface, the depth pre-draw and the id stage.
+  surface, the depth pre-draw and the id stage. A lit stage reads the cut
+  from FragInfo, so every engine stage over the mesh vertex stage stays
+  within the 8 dynamic uniform buffers WebGPU guarantees;
+  `dynamic_blocks_test.dart` holds the table to it.
 - **The id stage numbers a batch's copies**, regenerated from
   `object_id.frag`, so a pick in the browser names the instance.
 - **The polyline stage takes a width, metres and points**: the
