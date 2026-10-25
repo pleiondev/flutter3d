@@ -108,6 +108,13 @@ final class EngineLoop extends LoopRegistry {
   /// the built-in one. [reconcileWindow] is in steps (600, ten seconds at
   /// 60 Hz) and [stepEventLimit] is the most events one step may publish
   /// (4096); both must be above nought. [longestFrameSeconds] is in seconds.
+  ///
+  /// [pluginDevice] is what the device the loop's frames draw on reports,
+  /// by the names a manifest's `requires` and `nativeApis` use; a plugin
+  /// the device does not meet is installed switched off, with the key that
+  /// refused it (`PluginStatus.refusedBy`). Without it neither key is
+  /// checked: a loop with no device — a server, a test — runs every plugin
+  /// its backend allows. Since 1.0.0-rc.3.
   EngineLoop({
     required this.input,
     EcsWorld? world,
@@ -120,6 +127,7 @@ final class EngineLoop extends LoopRegistry {
     Iterable<PluginRegistry> registries = const <PluginRegistry>[],
     MaterialCatalog? materials,
     String? backend,
+    PluginDevice? pluginDevice,
     int reconcileWindow = 600,
     int stepEventLimit = 4096,
     this.determinismCheck,
@@ -191,6 +199,7 @@ final class EngineLoop extends LoopRegistry {
         if (!registries.contains(this.materials)) this.materials,
       ],
       backend: backend,
+      device: pluginDevice,
       profile: profile,
     )..installAll(plugins);
   }
