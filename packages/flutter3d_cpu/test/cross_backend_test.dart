@@ -373,6 +373,43 @@ const Map<String, double> _budgets = <String, double>{
   // 41 N1. 0.986% measured on 2026-10-24, every pixel on the three panels'
   // edges: the greys inside, decoded once each, agree.
   'texture-color-space': 1.08,
+  // rc.3, measured against Impeller on 2026-10-25. A3: 0.003%, a few pixels
+  // on the box's edge, which neither multisamples once a display-referred
+  // surface is in the frame; the swatches agree in both rows.
+  'display-referred': 0.01,
+  // 5B: 0.427%, the cards' and the floor's edges and the labels' cut, which
+  // Impeller covers by multisampling and this rasteriser at the field's
+  // middle; 7.190% for the points, every one of them an edge: each point is
+  // a quad a few pixels across at a fraction of a pixel, and the insides of
+  // the points agree.
+  'billboard-labels': 0.47,
+  'point-cloud': 7.9,
+  // 5I: 0.089% on the box's edge and the hexagons' rims; 0.004% inside the
+  // glossy reflection; 0.743% where SMAA's low preset smooths steps
+  // Impeller has already multisampled, as `smaa-teapot`'s does.
+  'dof-hexagon': 0.1,
+  'ssr-glossy': 0.01,
+  'smaa-low': 0.82,
+  // A1 and A4: nought each. The specks and the tiles are laid on whole
+  // pixels, so no edge is partly covered and nothing is left to
+  // multisampling; the glow and the fits agree to the channel.
+  'bloom-firefly': 0.01,
+  'orthographic-contain': 0.01,
+  'orthographic-pixel-perfect': 0.01,
+  // 5C: 0.32% to 0.43% on the spheres' and the hill's silhouettes; 7.659%
+  // for the grass, every pixel on a blade's edge, since a blade is a few
+  // pixels wide; the blades' insides and the light through them agree.
+  'subsurface-backlit': 0.36,
+  'cloth-velvet': 0.45,
+  'hair-strands': 0.48,
+  'terrain-layers': 0.36,
+  'grass-blades': 8.4,
+  // 5D: 0.755% along the two ribbons' edges; 10.800% for the grass field,
+  // the instanced blades' edges and the far blades a pixel or two wide,
+  // which Impeller multisamples into a haze and this rasteriser draws or
+  // misses. The near blades' insides agree.
+  'ribbon-trail': 0.83,
+  'grass-field': 11.9,
 };
 
 /// How far apart two channels may be before the pixel counts as differing.

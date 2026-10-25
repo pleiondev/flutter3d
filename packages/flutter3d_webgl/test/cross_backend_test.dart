@@ -358,6 +358,32 @@ const Map<String, double> _budgets = <String, double>{
   // 41 N1. 0.009% measured on 2026-10-24, the panels' corners alone: the
   // greys, decoded once each, agree.
   'texture-color-space': 0.01,
+  // rc.3, measured against Impeller on 2026-10-25. Nought for the
+  // display-referred swatches, the glossy reflection, the firefly filter and
+  // both orthographic fits; the cards' edges and the labels' cut (0.553%),
+  // the points' edges (0.756%), SMAA's steps (0.561%), the lit models'
+  // silhouettes (0.200% to 0.253%) and the ribbons' edges (0.333%), which
+  // Impeller multisamples and this backend does not.
+  'display-referred': 0.01,
+  'billboard-labels': 0.61,
+  'point-cloud': 0.84,
+  // 2.893%: the grain of the hexagons. The gather's taps land on texels a
+  // half-float apart from Impeller's and each disc is speckled differently
+  // inside the same six sides; the box in focus agrees but for its edge.
+  'dof-hexagon': 3.2,
+  'ssr-glossy': 0.01,
+  'smaa-low': 0.62,
+  'bloom-firefly': 0.01,
+  'orthographic-contain': 0.01,
+  'orthographic-pixel-perfect': 0.01,
+  'subsurface-backlit': 0.22,
+  'cloth-velvet': 0.27,
+  'hair-strands': 0.28,
+  'terrain-layers': 0.26,
+  // The software set's ceilings, as placeholders: see [_provisional].
+  'grass-blades': 8.4,
+  'grass-field': 11.9,
+  'ribbon-trail': 0.37,
 };
 
 /// Scenes budgeted before this set had a picture of them.
@@ -380,8 +406,20 @@ const Map<String, double> _budgets = <String, double>{
 /// fails the suite until the name is taken out and the budget replaced with
 /// what was measured. A scene parked here and forgotten is the one thing this
 /// file cannot afford: a name in this set is a comparison that never runs.
-/// Empty is the ordinary state of it, and the state it is in now.
-const Set<String> _provisional = <String>{};
+/// Empty is the ordinary state of it.
+///
+/// **`grass-blades` and `grass-field` are here because the device refused
+/// the frame**, not because nobody ran it: on 2026-10-25 the stand drew each
+/// and WebGL2 said `sampler "ltc_texture" (pass "scene") is declared and
+/// nothing was bound to it`. The grass stage's compiled Metal function drops
+/// the LTC table, so the
+/// engine's binding table (`flutter3d_shaders`' `stageBindings`, read off
+/// that reflection) does not name it and the renderer binds nothing there,
+/// while this backend's program keeps the declaration. A picture of a refused
+/// frame would be agreement with nothing; the names leave once the bind is
+/// settled and the frames record. The field draws its blades instanced and
+/// the patch as one mesh, and both are refused alike.
+const Set<String> _provisional = <String>{'grass-blades', 'grass-field'};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

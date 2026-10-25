@@ -256,6 +256,23 @@ const Map<String, double> _budgets = <String, double>{
   'light-shadow-rows': 0.01,
   'area-light-shadow': 0.01,
   'texture-color-space': 0.01,
+  // rc.3: 0 of 172800 each measured against Impeller on 2026-10-25 but the
+  // labels, 0.508%, at the field's cut, which this backend draws at one
+  // sample a pixel and Impeller multisamples.
+  'display-referred': 0.01,
+  'billboard-labels': 0.56,
+  'point-cloud': 0.01,
+  'dof-hexagon': 0.01,
+  'ssr-glossy': 0.01,
+  'smaa-low': 0.01,
+  'bloom-firefly': 0.01,
+  'orthographic-contain': 0.01,
+  'orthographic-pixel-perfect': 0.01,
+  'subsurface-backlit': 0.01,
+  'cloth-velvet': 0.01,
+  'hair-strands': 0.01,
+  'terrain-layers': 0.01,
+  'ribbon-trail': 0.01,
 };
 
 /// Scenes this set holds no picture of, and why the picture was refused.
@@ -301,8 +318,18 @@ const Map<String, double> _budgets = <String, double>{
 /// because `supportsRenderToMip` was false; the capability is true now.
 /// `loaded-shader` never reached a frame, because the packers wrote an
 /// `impeller` section and a `webgl` section and no third one; they write WGSL
-/// now. This set holds every scene the other three hold.
-const Map<String, String> _refused = <String, String>{};
+/// now.
+const Map<String, String> _refused = <String, String>{
+  'grass-blades':
+      'no verdict in ninety seconds on 2026-10-25, where WebGL2 refused the '
+      'same frame for an unbound ltc_texture: the grass stage\'s Metal '
+      'reflection drops the LTC table, so the engine binds nothing there '
+      'while the browser program still declares it',
+  'grass-field':
+      'no verdict in ninety seconds on 2026-10-25, for grass-blades\' reason: '
+      'the instanced grass stage, refused by WebGL2 for the same unbound '
+      'ltc_texture',
+};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

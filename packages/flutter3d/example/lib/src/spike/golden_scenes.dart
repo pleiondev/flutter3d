@@ -1,5 +1,6 @@
 import 'package:flutter3d/flutter3d.dart';
 
+import 'golden_breadth.dart';
 import 'golden_extras.dart';
 import 'golden_scene.dart';
 import 'golden_stages.dart';
@@ -1397,6 +1398,174 @@ final List<GoldenScene> kGoldenScenes = <GoldenScene>[
     bloom: false,
     ground: false,
     stage: GoldenStages.occlusionAffects,
+  ),
+
+  // rc.3. Each capability the release added that draws, in a frame of its
+  // own. See `GoldenBreadth` for each arrangement.
+
+  // A3. Swatches as scene light above and display-referred below.
+  const GoldenScene(
+    name: 'display-referred',
+    source: 'Cube',
+    lights: <String>{'none'},
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.displayReferred,
+  ),
+
+  // 5B. Cards turning three ways, a sprite sheet and labels.
+  const GoldenScene(
+    name: 'billboard-labels',
+    source: 'Cube',
+    lights: <String>{'none'},
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.billboardLabels,
+  ),
+
+  // 5B. A shell of points sized in pixels and a helix sized in metres.
+  const GoldenScene(
+    name: 'point-cloud',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.pointCloud,
+  ),
+
+  // 5I. Highlights behind a near focus turned into hexagons.
+  const GoldenScene(
+    name: 'dof-hexagon',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.dofHexagon,
+    configure: GoldenBreadth.dofHexagonSettings,
+  ),
+
+  // 5I. Glossy reflections on a satin floor, fading with distance.
+  const GoldenScene(
+    name: 'ssr-glossy',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.ssrGlossy,
+    configure: GoldenBreadth.ssrGlossySettings,
+  ),
+
+  // 5I. `smaa-teapot` at the low preset.
+  const GoldenScene(
+    name: 'smaa-low',
+    source: 'obj: Teapot',
+    bloom: false,
+    configure: GoldenBreadth.smaaLow,
+  ),
+
+  // A1. Specks straddling the bloom's first quads, glowing evenly.
+  const GoldenScene(
+    name: 'bloom-firefly',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    ground: false,
+    stage: GoldenBreadth.bloomFirefly,
+    configure: GoldenBreadth.bloomFireflySettings,
+  ),
+
+  // A4. A square board contained in a wide frame, and at forty pixels a
+  // unit.
+  const GoldenScene(
+    name: 'orthographic-contain',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.orthographicContain,
+  ),
+  const GoldenScene(
+    name: 'orthographic-pixel-perfect',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.orthographicPixelPerfect,
+  ),
+
+  // 5C. The five lit models outside `LightingModel.builtIn`, which the
+  // loop at the top of this list does not walk.
+  const GoldenScene(
+    name: 'subsurface-backlit',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.subsurface,
+  ),
+  const GoldenScene(
+    name: 'cloth-velvet',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.cloth,
+  ),
+  const GoldenScene(
+    name: 'hair-strands',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.hair,
+  ),
+  const GoldenScene(
+    name: 'terrain-layers',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.terrainLayers,
+  ),
+  const GoldenScene(
+    name: 'grass-blades',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.grass,
+  ),
+
+  // 5D. A grass field streamed in chunks and drawn instanced.
+  const GoldenScene(
+    name: 'grass-field',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.grassField,
+  ),
+
+  // 5D. Two ribbon trails laid along fixed paths.
+  const GoldenScene(
+    name: 'ribbon-trail',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.ribbonTrail,
   ),
 ];
 
