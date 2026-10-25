@@ -9,7 +9,7 @@
 #
 # What it does NOT do, stated so the gap is not mistaken for coverage:
 #
-#   * The Impeller half of the golden set. Those 116 scenes render through
+#   * The Impeller half of the golden set. Those 120 scenes render through
 #     flutter_gpu and need a real device, so they run from
 #     packages/flutter3d/tool/golden.sh on a machine with a GPU: every night
 #     in .github/workflows/nightly.yml, on the self-hosted `impeller` runner,

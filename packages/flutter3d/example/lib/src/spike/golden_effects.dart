@@ -12,9 +12,9 @@ import 'package:flutter3d_sim/flutter3d_sim.dart' show EngineLoop, InputState;
 import 'backend.dart';
 import 'golden_scene.dart';
 
-/// The arrangements of the last rc.3 golden scenes: the shockwave and the
-/// colour-vision steps of `flutter3d_post`, light kept over a transparent
-/// ground, and section cuts.
+/// The arrangements of the golden scenes rc.3 added last: the shockwave and
+/// the colour-vision steps of `flutter3d_post`, light kept over a
+/// transparent ground, and section cuts.
 ///
 /// **A file of its own**, as `GoldenBreadth` is, so the rows that draw into
 /// the golden set at the same time never edit the same lines.

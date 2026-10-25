@@ -3959,13 +3959,12 @@ const String _countedGoldenSet = 'cpu';
 /// survives a run.
 final Map<String, Map<String, String>> _goldenSetGaps =
     <String, Map<String, String>>{
-      'webgpu': <String, String>{
-        'grass-blades':
-            'the grass stage stalls in Chrome\'s WebGPU with no verdict in '
-            'ninety seconds, while WebGL2 draws it since its unread LTC table '
-            'was taken out; the cause is not yet found',
-        'grass-field':
-            'the instanced grass stage stalls as grass-blades does',
+      'webgl': <String, String>{
+        'post-shockwave':
+            'WebGL2 draws the ring spawned at y 0.3 at y 0.7: the full-screen '
+            'stage the run-time shaders translate to GLSL ES reads uv with '
+            'nought at the bottom, so a stage that places by uv.y comes out '
+            'mirrored; recorded once that is fixed',
       },
     };
 
