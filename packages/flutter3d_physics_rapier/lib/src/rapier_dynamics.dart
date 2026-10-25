@@ -26,8 +26,8 @@
 /// two ignored colliders, an overlap, a depenetration) stays the world's, as
 /// `QueryFilter` says. Friction and restitution combine by flutter3d's
 /// rules, not Rapier's own (see `CombineRule`). A body's pushes gathered by
-/// `applyForce` and `applyTorque` are the reference integrator's and do not
-/// reach Rapier; an impulse, which changes the velocity at once, does.
+/// `applyForce` and `applyTorque` are taken into its velocity before the
+/// step, as the reference takes them, and reach Rapier with it.
 library;
 
 import 'dart:convert';
@@ -223,6 +223,9 @@ final class RapierDynamics extends RigidDynamics
     if (dt <= 0.0) return;
     _stand(dt);
     for (final body in bodies) {
+      // What a game pushed with since the last step, as velocity, which the
+      // mirror then hands Rapier as a change.
+      if (!body.isAsleep) body.takePushes(dt);
       _mirrors[body]!.give(_w, body);
     }
     _pushGravity();

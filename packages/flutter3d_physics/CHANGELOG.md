@@ -31,6 +31,12 @@
   declining with `PhysicsCheckDeclinedException` where it lacks joints or
   a motor.
   The reference passes every check it is asked.
+- **A push reaches a backend that steps its own bodies.**
+  `package:flutter3d_physics/backend.dart` exports `RigidBodyPushes`:
+  `takePushes(dt)` hands a backend the force and torque a game gathered
+  with `applyForce` and `applyTorque`, as velocity, before its engine
+  steps. `pushChecks` (a force and a torque pushing once, then forgotten)
+  joins `physicsBackendChecks`.
 
 ## 1.0.0-rc.2
 

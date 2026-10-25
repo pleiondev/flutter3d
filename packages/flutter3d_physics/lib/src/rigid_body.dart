@@ -536,6 +536,18 @@ final class _Triple {
   final double x, y, z;
 }
 
+/// The pushes a game gathered on a [RigidBody], for a backend whose engine
+/// steps the bodies itself (`package:flutter3d_physics/backend.dart`): it
+/// takes them before it hands the engine the velocities, so a body pushed
+/// with [RigidBody.applyForce] moves on every backend as on the reference.
+extension RigidBodyPushes on RigidBody {
+  /// The pushes [RigidBody.applyForce] and [RigidBody.applyTorque] gathered
+  /// since the last step, taken into the velocities over a step of [dt]
+  /// seconds and forgotten, as the reference's step takes them. Whether
+  /// there were any. Called once a step, before the step, not by a game.
+  bool takePushes(double dt) => drainForces(dt);
+}
+
 /// The integrator's own steps on a [RigidBody], which the dynamics call
 /// once a step and a game never does: the package's own, left out of
 /// `flutter3d_physics.dart`. A frozen integrator step would freeze the

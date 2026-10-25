@@ -10,6 +10,10 @@
   racing and shooter tapes keep every digest of the parity table.
 - **`NativePhysics` drives hinges and sliders with a motor.** Its
   `motorTypes`, `JointRequest(motor:)` and `setMotor`.
+- **`applyForce` and `applyTorque` push a body on the core.** They were
+  gathered and never taken: the pushes since the last step now go into
+  the velocity the core is handed, as the reference takes them. No demo
+  calls either, so every tape keeps its digest.
 - **Breaking: `JointMotor` is `flutter3d_physics`' type now**, exported
   from here under the same name as before; nothing to change.
 

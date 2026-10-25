@@ -12,3 +12,6 @@
   pinned release's binary for the target and checks its sha256, or builds
   `native/` with cargo where Rust is installed; with neither it builds
   nothing and `RapierPhysics.isAvailable` is false. Not in the browser yet.
+- **`applyForce` and `applyTorque` push a body on Rapier.** The pushes
+  gathered since the last step go into the velocity Rapier is handed, as
+  the reference takes them; the push checks hold it.
