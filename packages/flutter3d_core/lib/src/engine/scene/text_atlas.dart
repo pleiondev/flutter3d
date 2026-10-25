@@ -174,12 +174,39 @@ final class RasterizedText {
   final double baseline;
 }
 
+/// What a [TextRasterizer] is asked to set: a run of [text] in [style],
+/// reading [direction].
+///
+/// The one argument of [TextRasterizer.rasterize], so the next inputs to
+/// layout (a locale, a width to wrap at, a text scale) arrive as members a
+/// minor adds with defaults, and no rasteriser written today stops
+/// compiling.
+final class TextRasterRequest {
+  /// [text] set in [style], read [direction].
+  const TextRasterRequest({
+    required this.text,
+    required this.style,
+    required this.direction,
+  });
+
+  /// The run, in logical order.
+  final String text;
+
+  /// The face, size and weight it is set in.
+  final TextNodeStyle style;
+
+  /// The direction it reads, already resolved: [TextDirection3D.ltr] or
+  /// [TextDirection3D.rtl], never [TextDirection3D.auto] from an atlas.
+  final TextDirection3D direction;
+}
+
 /// Lays out and draws a run of text — the platform's text engine, injected.
 ///
-/// [rasterize] is handed [text] in logical order with its [direction]
-/// already resolved, and answers the run shaped and in visual order, as the
-/// platform would paint it: right to left for [TextDirection3D.rtl], with
-/// the joining and mirroring that implies. Lines break only at `\n`.
+/// [rasterize] is handed a [TextRasterRequest] whose text is in logical
+/// order with its direction already resolved, and answers the run shaped
+/// and in visual order, as the platform would paint it: right to left for
+/// [TextDirection3D.rtl], with the joining and mirroring that implies.
+/// Lines break only at `\n`.
 ///
 /// **May answer later.** A platform whose pixels come back asynchronously —
 /// Flutter's `Image.toByteData` is one — answers with a future, and the
@@ -190,12 +217,9 @@ abstract base class TextRasterizer {
   /// A rasteriser; a subclass says how it sets text.
   const TextRasterizer();
 
-  /// The coverage of [text] set in [style], reading [direction].
-  FutureOr<RasterizedText> rasterize(
-    String text,
-    TextNodeStyle style,
-    TextDirection3D direction,
-  );
+  /// The coverage of the request's text set in its style, reading its
+  /// direction.
+  FutureOr<RasterizedText> rasterize(TextRasterRequest request);
 }
 
 /// The signed distance field of [coverage] ([width] × [height]), padded by
@@ -419,7 +443,9 @@ final class TextAtlas {
       known._holds++;
       return known;
     }
-    final raster = rasterizer.rasterize(text, style, resolved);
+    final raster = rasterizer.rasterize(
+      TextRasterRequest(text: text, style: style, direction: resolved),
+    );
     if (raster is! RasterizedText) {
       throw StateError(
         'This atlas\'s rasteriser answers later; fill it with load (and a '
@@ -443,7 +469,9 @@ final class TextAtlas {
       known._holds++;
       return known;
     }
-    final raster = await rasterizer.rasterize(text, style, resolved);
+    final raster = await rasterizer.rasterize(
+      TextRasterRequest(text: text, style: style, direction: resolved),
+    );
     // Another load of the same run may have finished while this one waited.
     final raced = _entries[key];
     if (raced != null) {

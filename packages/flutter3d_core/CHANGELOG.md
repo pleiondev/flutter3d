@@ -218,8 +218,9 @@
   `TextNode` draws a label from a signed distance field in a shared
   `TextAtlas`, cut sharp at any size by the alpha cut every stage has; a
   `TextRasterizer` (the platform's text engine, injected) lays the run
-  out, and `TextDirection3D.auto` reads right-to-left text from its first
-  strong letter. A rasteriser that answers later fills the atlas through
+  out from one `TextRasterRequest`, which later inputs to layout join as
+  members, and `TextDirection3D.auto` reads right-to-left text from its
+  first strong letter. A rasteriser that answers later fills the atlas through
   `TextAtlas.load`, `TextNode.load` and `TextNode.setText`.
   `Scene.billboards` lists the cards.
 - **A model can be cut open.** `RenderSettings.clipping` takes a

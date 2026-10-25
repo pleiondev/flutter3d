@@ -132,11 +132,8 @@ final class _BlockRasterizer extends TextRasterizer {
   final List<(String, TextDirection3D)> calls = <(String, TextDirection3D)>[];
 
   @override
-  RasterizedText rasterize(
-    String text,
-    TextNodeStyle style,
-    TextDirection3D direction,
-  ) {
+  RasterizedText rasterize(TextRasterRequest request) {
+    final TextRasterRequest(:text, :style, :direction) = request;
     calls.add((text, direction));
     final em = style.fontSize.round();
     final advance = em ~/ 2;
@@ -168,11 +165,8 @@ final class _LaterRasterizer extends TextRasterizer {
   final _BlockRasterizer _now = _BlockRasterizer();
 
   @override
-  Future<RasterizedText> rasterize(
-    String text,
-    TextNodeStyle style,
-    TextDirection3D direction,
-  ) => Future<RasterizedText>(() => _now.rasterize(text, style, direction));
+  Future<RasterizedText> rasterize(TextRasterRequest request) =>
+      Future<RasterizedText>(() => _now.rasterize(request));
 }
 
 void main() {

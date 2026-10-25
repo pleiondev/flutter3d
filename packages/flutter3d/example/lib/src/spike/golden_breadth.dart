@@ -1150,13 +1150,9 @@ final class _PixelFont extends TextRasterizer {
   };
 
   @override
-  RasterizedText rasterize(
-    String text,
-    TextNodeStyle style,
-    TextDirection3D direction,
-  ) {
-    final dot = math.max(1, style.fontSize ~/ 8);
-    final chars = text.split('');
+  RasterizedText rasterize(TextRasterRequest request) {
+    final dot = math.max(1, request.style.fontSize ~/ 8);
+    final chars = request.text.split('');
     final width = math.max(1, chars.length * 6 * dot);
     final height = 8 * dot;
     final coverage = Uint8List(width * height);

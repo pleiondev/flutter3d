@@ -900,6 +900,7 @@ export 'package:flutter3d/flutter3d.dart'
         TextNode,
         TextNodeAlign,
         TextNodeStyle,
+        TextRasterRequest,
         TextRasterizer,
         TextureAllocator,
         TextureBinding,
