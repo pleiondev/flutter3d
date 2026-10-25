@@ -154,6 +154,7 @@ extension _PlanarPasses on Renderer {
       settings: settings,
       viewProjection: skyViewProjection,
       state: passState,
+      scene: scene,
     );
     encodeHalf(blended: true);
 

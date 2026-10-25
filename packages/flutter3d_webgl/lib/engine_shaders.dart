@@ -2979,7 +2979,8 @@ layout(location = 0) in vec3 position;
 /// The world-space view ray at this corner.
 layout(location = 1) in vec3 corner_ray;
 
-/// rgb: what the sampled cube is multiplied by. a: unused.
+/// rgb: what the sampled cube is multiplied by. a: how much of the sRGB
+/// decode to apply, one for an eight-bit image and nought for a float cube.
 layout(location = 2) in vec4 tint;
 
 out vec3 v_ray;
@@ -102713,10 +102714,17 @@ void main() {
   // colour texture, and the same rule a vertex colour is exempt from. Without
   // this a photographed sky arrives with its midtones lifted, which reads as
   // haze rather than as a colour-space mistake.
+  //
+  // **Unless the cube is light already.** A float cube, an environment built
+  // from a Radiance file above all, holds linear radiance, and decoding it
+  // again crushes its shadows and blows its highlights. The tint's alpha says
+  // how much of the decode to apply: one for an image, nought for a float
+  // cube — the renderer knows the format, the shader does not.
   vec3 texel = texture(sky_texture, normalize(v_ray)).rgb;
-  vec3 linear = mix(texel / 12.92,
-                    pow((texel + 0.055) / 1.055, vec3(2.4)),
-                    step(vec3(0.04045), texel));
+  vec3 decoded = mix(texel / 12.92,
+                     pow((texel + 0.055) / 1.055, vec3(2.4)),
+                     step(vec3(0.04045), texel));
+  vec3 linear = mix(texel, decoded, v_tint.a);
 
   frag_color = vec4(linear * v_tint.rgb, 1.0);
 }

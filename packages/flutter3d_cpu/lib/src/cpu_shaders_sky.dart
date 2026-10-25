@@ -157,10 +157,15 @@ final class SkyCubeShader extends CpuFragmentShader {
     // Off the varyings, as the preset is — see [SkyVertexShader].
     final tint = Vector4(v[3], v[4], v[5], v[6]);
 
+    // The alpha is how much of the decode applies: nought for a float
+    // cube, whose texels are linear radiance already.
+    final decode = tint.w;
+    double read(double value) => value + (toLinear(value) - value) * decode;
+
     return Vector4(
-      toLinear(texel.x) * tint.x,
-      toLinear(texel.y) * tint.y,
-      toLinear(texel.z) * tint.z,
+      read(texel.x) * tint.x,
+      read(texel.y) * tint.y,
+      read(texel.z) * tint.z,
       1.0,
     );
   }

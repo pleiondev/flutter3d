@@ -40,6 +40,13 @@
   photo tile) resolves at the whole frame's size, and every tile picks
   the level the whole frame would. `CameraNode.drawnRequest` gives the
   size the camera was last drawn at.
+- **The studio a product is lit by can stand behind it.**
+  `SkySettings.showsEnvironment`, off by default, draws
+  `Scene.environment` as the sky when no `cubemap` is given. A cube sky
+  turns with `Scene.environmentRotation`, as its light does, and a float
+  cube (an environment built from a Radiance file) is read as the linear
+  light it holds instead of being decoded from sRGB a second time.
+  Eight-bit cubes draw as before.
 - **Terrain and grass.** `LightingModel.terrainLayers` lays rock on what
   is steep, snow on what is high and a painted mask over both, its layers
   and rules in a `TerrainLayersInfo` block and its atlas and mask through

@@ -122073,24 +122073,29 @@ var sky_texture_tex: texture_cube<f32>;
 @group(1) @binding(1) 
 var sky_texture_smp: sampler;
 var<private> v_ray_1: vec3<f32>;
-var<private> frag_color: vec4<f32>;
 var<private> v_tint_1: vec4<f32>;
+var<private> frag_color: vec4<f32>;
 
 fn main_1() {
     var texel: vec3<f32>;
+    var decoded: vec3<f32>;
     var linear: vec3<f32>;
 
-    let _e15 = v_ray_1;
-    let _e17 = textureSample(sky_texture_tex, sky_texture_smp, normalize(_e15));
-    texel = _e17.xyz;
-    let _e19 = texel;
-    let _e22 = texel;
-    let _e28 = texel;
-    linear = mix((_e19 / vec3(12.92f)), pow(((_e22 + vec3(0.055f)) / vec3(1.055f)), vec3<f32>(2.4f, 2.4f, 2.4f)), step(vec3<f32>(0.04045f, 0.04045f, 0.04045f), _e28));
-    let _e31 = linear;
-    let _e32 = v_tint_1;
-    let _e34 = (_e31 * _e32.xyz);
-    frag_color = vec4<f32>(_e34.x, _e34.y, _e34.z, 1f);
+    let _e17 = v_ray_1;
+    let _e19 = textureSample(sky_texture_tex, sky_texture_smp, normalize(_e17));
+    texel = _e19.xyz;
+    let _e21 = texel;
+    let _e24 = texel;
+    let _e30 = texel;
+    decoded = mix((_e21 / vec3(12.92f)), pow(((_e24 + vec3(0.055f)) / vec3(1.055f)), vec3<f32>(2.4f, 2.4f, 2.4f)), step(vec3<f32>(0.04045f, 0.04045f, 0.04045f), _e30));
+    let _e33 = texel;
+    let _e34 = decoded;
+    let _e36 = v_tint_1[3u];
+    linear = mix(_e33, _e34, vec3(_e36));
+    let _e39 = linear;
+    let _e40 = v_tint_1;
+    let _e42 = (_e39 * _e40.xyz);
+    frag_color = vec4<f32>(_e42.x, _e42.y, _e42.z, 1f);
     return;
 }
 
