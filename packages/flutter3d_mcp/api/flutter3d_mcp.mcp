@@ -390,6 +390,16 @@ tool render.memory
   arg vmService {"type":"string"}
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
+tool render.parity
+  says The running game's frame drawn again on the software reference rasteriser and compared with the GPU frame: how many pixels differ and by how much, what the software frame could not copy, and a picture of where they part (red).
+  hints destructive
+  arg capture {"type":"boolean"}
+  arg channel {"maximum":255,"minimum":0,"type":"integer"}
+  arg notes {"type":"string"}
+  arg path {"type":"string"}
+  arg vmService {"type":"string"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
 tool render.passOutput
   says A summary of one pass's output: its format, size and range.
   hints readOnly

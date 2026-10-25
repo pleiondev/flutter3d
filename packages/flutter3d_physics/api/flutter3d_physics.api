@@ -11,6 +11,35 @@ extension CollisionWorldStepping on CollisionWorld
   void clearKinematicDeltas()
   void reindex()
 
+library package:flutter3d_physics/conformance.dart
+
+final class PhysicsCheck
+  String toString()
+  const PhysicsCheck(this.name, void Function(PhysicsBackend backend) this._check)
+  final String name
+  void run(PhysicsBackend backend)
+
+final class PhysicsCheckDeclinedException extends CapabilityException
+  String get message
+  String toString()
+  const PhysicsCheckDeclinedException(this.reason)
+  final String reason
+
+final class PhysicsCheckFailedException extends CapabilityException
+  String toString()
+  const PhysicsCheckFailedException(this.message)
+  final String message
+
+const List<PhysicsCheck> bodyModeChecks = …
+
+const List<PhysicsCheck> combineRuleChecks = …
+
+const List<PhysicsCheck> jointMotorChecks = …
+
+const List<PhysicsCheck> physicsBackendChecks = <PhysicsCheck>[...queryFilterChecks, ...bodyModeChecks, ...jointMotorChecks, ...combineRuleChecks]
+
+const List<PhysicsCheck> queryFilterChecks = …
+
 library package:flutter3d_physics/flutter3d_physics.dart
 
 final class Attractor

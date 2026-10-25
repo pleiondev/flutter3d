@@ -4,6 +4,24 @@
 
 library package:flutter3d_hub/flutter3d_hub.dart
 
+final class HttpHubServer extends HubServer
+  Future<HubHello> hello(HubHelloRequest request)
+  Future<HubModel> resolve(HubResolveRequest request)
+  HttpHubServer(Uri base, {HubTransport? transport})
+  Uri helloUri(HubHelloRequest request)
+  Uri resolveUri(HubResolveRequest request)
+  final HubTransport transport
+  final Uri base
+
+abstract base class HubCache
+  abstract Future<HubModel?> model(HubReference reference)
+  abstract Future<Uint8List?> read(String sha256)
+  abstract Future<void> keepModel(HubModel model)
+  abstract Future<void> remove(String sha256)
+  abstract Future<void> write(String sha256, Uint8List bytes)
+  const HubCache()
+  factory HubCache.device()
+
 final class HubCachePolicy
   HubCachePolicy copyWith({bool? readCache, bool? useNetwork, bool? writeCache, int? maxBytes, bool clearMaxBytes = false})
   HubCachePolicy get unlimited
@@ -19,6 +37,19 @@ final class HubCachePolicy
   static const HubCachePolicy offline = HubCachePolicy(useNetwork: false)
   static const HubCachePolicy standard = HubCachePolicy()
   static const int defaultMaxBytes = 256 * 1024 * 1024
+
+final class HubClient
+  Future<HubModel> resolve(HubReference reference, {HubCachePolicy policy = HubCachePolicy.standard})
+  Future<Uint8List> fetch(HubReference reference, {HubCachePolicy policy = HubCachePolicy.standard, void Function(int received, int? total)? onProgress})
+  factory HubClient({HubServer? server, List<HubServer>? mirrors, HubTransport? transport, HubCache? cache})
+  final HubCache cache
+  final HubServer server
+  final HubTransport transport
+  final List<HubServer> mirrors
+  static HubClient get shared
+  static final List<Uri> defaultMirrors
+  static final Uri defaultServer
+  static set shared(HubClient client)
 
 final class HubEndpoint
   const HubEndpoint({required this.name, required this.description, required this.request, required this.response})
@@ -125,6 +156,53 @@ abstract base class HubServer
   abstract Future<HubModel> resolve(HubResolveRequest request)
   const HubServer()
 
+abstract base class HubTransport
+  abstract Future<HubTransportResponse> load(HubTransportRequest request)
+  const HubTransport()
+  factory HubTransport.platform()
+
+final class HubTransportRequest
+  const HubTransportRequest(this.uri, {this.maxBytes, this.onProgress})
+  final Uri uri
+  final int? maxBytes
+  final void Function(int received, int? total)? onProgress
+
+final class HubTransportResponse
+  bool get isOk
+  const HubTransportResponse(this.status, this.body)
+  final Uint8List body
+  final int status
+
+final class MemoryHubCache extends HubCache
+  Future<HubModel?> model(HubReference reference)
+  Future<Uint8List?> read(String sha256)
+  Future<void> keepModel(HubModel model)
+  Future<void> remove(String sha256)
+  Future<void> write(String sha256, Uint8List bytes)
+  Iterable<String> get files
+  MemoryHubCache()
+
+final class MemoryHubTransport extends HubTransport
+  Future<HubTransportResponse> load(HubTransportRequest request)
+  List<Uri> get requests
+  MemoryHubTransport({Map<Uri, Uint8List> files = const <Uri, Uint8List>{}})
+  bool offline
+  void answer(Uri uri, int status)
+  void down(String host)
+  void serve(Uri uri, Uint8List bytes)
+  void up(String host)
+
 HubRefusedException hubRefusalFromJson(Map<String, Object?> json, {HubReference? reference})
 
 Map<String, Object?> hubRefusalToJson(HubRefusedException refused, {HubProtocolVersion protocol = HubProtocol.version})
+
+library package:flutter3d_hub/io.dart
+
+final class DirectoryHubCache extends HubCache
+  DirectoryHubCache(this.path)
+  Future<HubModel?> model(HubReference reference)
+  Future<Uint8List?> read(String sha256)
+  Future<void> keepModel(HubModel model)
+  Future<void> remove(String sha256)
+  Future<void> write(String sha256, Uint8List bytes)
+  final String path

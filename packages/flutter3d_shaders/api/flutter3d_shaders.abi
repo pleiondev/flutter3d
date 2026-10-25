@@ -983,10 +983,10 @@ stage CausticPhotonVertex block CausticInfo member world_to_tile 128 64 1 Matrix
 stage CausticPhotonVertex sampler caustic_back sampler2D
 stage CausticPhotonVertex sampler caustic_depth sampler2D
 stage CausticPhotonVertex sampler caustic_front sampler2D
-stage Cloth block Cloth
-stage Cloth block Cloth member sheenColor 0 12 1 Vector3
-stage Cloth block Cloth member sheenFromAlbedo 12 4 1 Scalar
-stage Cloth block Cloth member subsurfaceColor 16 12 1 Vector3
+stage Cloth block ClothInfo
+stage Cloth block ClothInfo member sheenColor 0 12 1 Vector3
+stage Cloth block ClothInfo member sheenFromAlbedo 12 4 1 Scalar
+stage Cloth block ClothInfo member subsurfaceColor 16 12 1 Vector3
 stage Cloth block FogInfo
 stage Cloth block FogInfo member eye 16 16 1 Vector4
 stage Cloth block FogInfo member fog 0 16 1 Vector4
@@ -1048,10 +1048,10 @@ stage Cloth sampler occlusion_texture sampler2D
 stage Cloth sampler point_shadow_static_texture sampler2D
 stage Cloth sampler point_shadow_texture sampler2D
 stage Cloth sampler shadow_texture sampler2D
-stage ClothDebug block Cloth
-stage ClothDebug block Cloth member sheenColor 0 12 1 Vector3
-stage ClothDebug block Cloth member sheenFromAlbedo 12 4 1 Scalar
-stage ClothDebug block Cloth member subsurfaceColor 16 12 1 Vector3
+stage ClothDebug block ClothInfo
+stage ClothDebug block ClothInfo member sheenColor 0 12 1 Vector3
+stage ClothDebug block ClothInfo member sheenFromAlbedo 12 4 1 Scalar
+stage ClothDebug block ClothInfo member subsurfaceColor 16 12 1 Vector3
 stage ClothDebug block FogInfo
 stage ClothDebug block FogInfo member eye 16 16 1 Vector4
 stage ClothDebug block FogInfo member fog 0 16 1 Vector4
@@ -1237,16 +1237,16 @@ stage Grass block FragInfo member shadow_matrix_far 688 64 1 Matrix
 stage Grass block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
 stage Grass block FragInfo member shadow_params 608 16 1 Vector4
 stage Grass block FragInfo member target_origin 880 16 1 Vector4
-stage Grass block Grass
-stage Grass block Grass member bladeHeight 28 4 1 Scalar
-stage Grass block Grass member eye 64 12 1 Vector3
-stage Grass block Grass member gust 48 16 1 Vector4
-stage Grass block Grass member lod 80 16 1 Vector4
-stage Grass block Grass member rootColor 0 12 1 Vector3
-stage Grass block Grass member time 76 4 1 Scalar
-stage Grass block Grass member tipColor 16 12 1 Vector3
-stage Grass block Grass member translucency 12 4 1 Scalar
-stage Grass block Grass member wind 32 16 1 Vector4
+stage Grass block GrassInfo
+stage Grass block GrassInfo member bladeHeight 28 4 1 Scalar
+stage Grass block GrassInfo member eye 64 12 1 Vector3
+stage Grass block GrassInfo member gust 48 16 1 Vector4
+stage Grass block GrassInfo member lod 80 16 1 Vector4
+stage Grass block GrassInfo member rootColor 0 12 1 Vector3
+stage Grass block GrassInfo member time 76 4 1 Scalar
+stage Grass block GrassInfo member tipColor 16 12 1 Vector3
+stage Grass block GrassInfo member translucency 12 4 1 Scalar
+stage Grass block GrassInfo member wind 32 16 1 Vector4
 stage Grass block IrradianceInfo
 stage Grass block IrradianceInfo member atlas 64 16 1 Vector4
 stage Grass block IrradianceInfo member counts 32 16 1 Vector4
@@ -1307,16 +1307,16 @@ stage GrassDebug block FragInfo member shadow_matrix_far 688 64 1 Matrix
 stage GrassDebug block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
 stage GrassDebug block FragInfo member shadow_params 608 16 1 Vector4
 stage GrassDebug block FragInfo member target_origin 880 16 1 Vector4
-stage GrassDebug block Grass
-stage GrassDebug block Grass member bladeHeight 28 4 1 Scalar
-stage GrassDebug block Grass member eye 64 12 1 Vector3
-stage GrassDebug block Grass member gust 48 16 1 Vector4
-stage GrassDebug block Grass member lod 80 16 1 Vector4
-stage GrassDebug block Grass member rootColor 0 12 1 Vector3
-stage GrassDebug block Grass member time 76 4 1 Scalar
-stage GrassDebug block Grass member tipColor 16 12 1 Vector3
-stage GrassDebug block Grass member translucency 12 4 1 Scalar
-stage GrassDebug block Grass member wind 32 16 1 Vector4
+stage GrassDebug block GrassInfo
+stage GrassDebug block GrassInfo member bladeHeight 28 4 1 Scalar
+stage GrassDebug block GrassInfo member eye 64 12 1 Vector3
+stage GrassDebug block GrassInfo member gust 48 16 1 Vector4
+stage GrassDebug block GrassInfo member lod 80 16 1 Vector4
+stage GrassDebug block GrassInfo member rootColor 0 12 1 Vector3
+stage GrassDebug block GrassInfo member time 76 4 1 Scalar
+stage GrassDebug block GrassInfo member tipColor 16 12 1 Vector3
+stage GrassDebug block GrassInfo member translucency 12 4 1 Scalar
+stage GrassDebug block GrassInfo member wind 32 16 1 Vector4
 stage GrassDebug block IrradianceInfo
 stage GrassDebug block IrradianceInfo member atlas 64 16 1 Vector4
 stage GrassDebug block IrradianceInfo member counts 32 16 1 Vector4
@@ -1355,16 +1355,16 @@ stage GrassVertex block FrameInfo
 stage GrassVertex block FrameInfo member model 64 64 1 Matrix
 stage GrassVertex block FrameInfo member mvp 0 64 1 Matrix
 stage GrassVertex block FrameInfo member normal_matrix 128 64 1 Matrix
-stage GrassVertex block Grass
-stage GrassVertex block Grass member bladeHeight 28 4 1 Scalar
-stage GrassVertex block Grass member eye 64 12 1 Vector3
-stage GrassVertex block Grass member gust 48 16 1 Vector4
-stage GrassVertex block Grass member lod 80 16 1 Vector4
-stage GrassVertex block Grass member rootColor 0 12 1 Vector3
-stage GrassVertex block Grass member time 76 4 1 Scalar
-stage GrassVertex block Grass member tipColor 16 12 1 Vector3
-stage GrassVertex block Grass member translucency 12 4 1 Scalar
-stage GrassVertex block Grass member wind 32 16 1 Vector4
+stage GrassVertex block GrassInfo
+stage GrassVertex block GrassInfo member bladeHeight 28 4 1 Scalar
+stage GrassVertex block GrassInfo member eye 64 12 1 Vector3
+stage GrassVertex block GrassInfo member gust 48 16 1 Vector4
+stage GrassVertex block GrassInfo member lod 80 16 1 Vector4
+stage GrassVertex block GrassInfo member rootColor 0 12 1 Vector3
+stage GrassVertex block GrassInfo member time 76 4 1 Scalar
+stage GrassVertex block GrassInfo member tipColor 16 12 1 Vector3
+stage GrassVertex block GrassInfo member translucency 12 4 1 Scalar
+stage GrassVertex block GrassInfo member wind 32 16 1 Vector4
 stage GrassVertex block MaterialVertexInfo
 stage GrassVertex block MaterialVertexInfo member view_projection 0 64 1 Matrix
 stage GrassVertex block MorphInfo
@@ -1375,16 +1375,16 @@ stage GrassVertexInstanced block FrameInfo
 stage GrassVertexInstanced block FrameInfo member model 64 64 1 Matrix
 stage GrassVertexInstanced block FrameInfo member mvp 0 64 1 Matrix
 stage GrassVertexInstanced block FrameInfo member normal_matrix 128 64 1 Matrix
-stage GrassVertexInstanced block Grass
-stage GrassVertexInstanced block Grass member bladeHeight 28 4 1 Scalar
-stage GrassVertexInstanced block Grass member eye 64 12 1 Vector3
-stage GrassVertexInstanced block Grass member gust 48 16 1 Vector4
-stage GrassVertexInstanced block Grass member lod 80 16 1 Vector4
-stage GrassVertexInstanced block Grass member rootColor 0 12 1 Vector3
-stage GrassVertexInstanced block Grass member time 76 4 1 Scalar
-stage GrassVertexInstanced block Grass member tipColor 16 12 1 Vector3
-stage GrassVertexInstanced block Grass member translucency 12 4 1 Scalar
-stage GrassVertexInstanced block Grass member wind 32 16 1 Vector4
+stage GrassVertexInstanced block GrassInfo
+stage GrassVertexInstanced block GrassInfo member bladeHeight 28 4 1 Scalar
+stage GrassVertexInstanced block GrassInfo member eye 64 12 1 Vector3
+stage GrassVertexInstanced block GrassInfo member gust 48 16 1 Vector4
+stage GrassVertexInstanced block GrassInfo member lod 80 16 1 Vector4
+stage GrassVertexInstanced block GrassInfo member rootColor 0 12 1 Vector3
+stage GrassVertexInstanced block GrassInfo member time 76 4 1 Scalar
+stage GrassVertexInstanced block GrassInfo member tipColor 16 12 1 Vector3
+stage GrassVertexInstanced block GrassInfo member translucency 12 4 1 Scalar
+stage GrassVertexInstanced block GrassInfo member wind 32 16 1 Vector4
 stage GrassVertexInstanced block MaterialVertexInfo
 stage GrassVertexInstanced block MaterialVertexInfo member view_projection 0 64 1 Matrix
 stage GrassVertexInstanced block MorphInfo
@@ -1420,13 +1420,13 @@ stage Hair block FragInfo member shadow_matrix_far 688 64 1 Matrix
 stage Hair block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
 stage Hair block FragInfo member shadow_params 608 16 1 Vector4
 stage Hair block FragInfo member target_origin 880 16 1 Vector4
-stage Hair block Hair
-stage Hair block Hair member alongBitangent 36 4 1 Scalar
-stage Hair block Hair member primaryShift 12 4 1 Scalar
-stage Hair block Hair member primaryTint 0 12 1 Vector3
-stage Hair block Hair member secondaryShift 28 4 1 Scalar
-stage Hair block Hair member secondaryTint 16 12 1 Vector3
-stage Hair block Hair member transmission 32 4 1 Scalar
+stage Hair block HairInfo
+stage Hair block HairInfo member alongBitangent 36 4 1 Scalar
+stage Hair block HairInfo member primaryShift 12 4 1 Scalar
+stage Hair block HairInfo member primaryTint 0 12 1 Vector3
+stage Hair block HairInfo member secondaryShift 28 4 1 Scalar
+stage Hair block HairInfo member secondaryTint 16 12 1 Vector3
+stage Hair block HairInfo member transmission 32 4 1 Scalar
 stage Hair block IrradianceInfo
 stage Hair block IrradianceInfo member atlas 64 16 1 Vector4
 stage Hair block IrradianceInfo member counts 32 16 1 Vector4
@@ -1488,13 +1488,13 @@ stage HairDebug block FragInfo member shadow_matrix_far 688 64 1 Matrix
 stage HairDebug block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
 stage HairDebug block FragInfo member shadow_params 608 16 1 Vector4
 stage HairDebug block FragInfo member target_origin 880 16 1 Vector4
-stage HairDebug block Hair
-stage HairDebug block Hair member alongBitangent 36 4 1 Scalar
-stage HairDebug block Hair member primaryShift 12 4 1 Scalar
-stage HairDebug block Hair member primaryTint 0 12 1 Vector3
-stage HairDebug block Hair member secondaryShift 28 4 1 Scalar
-stage HairDebug block Hair member secondaryTint 16 12 1 Vector3
-stage HairDebug block Hair member transmission 32 4 1 Scalar
+stage HairDebug block HairInfo
+stage HairDebug block HairInfo member alongBitangent 36 4 1 Scalar
+stage HairDebug block HairInfo member primaryShift 12 4 1 Scalar
+stage HairDebug block HairInfo member primaryTint 0 12 1 Vector3
+stage HairDebug block HairInfo member secondaryShift 28 4 1 Scalar
+stage HairDebug block HairInfo member secondaryTint 16 12 1 Vector3
+stage HairDebug block HairInfo member transmission 32 4 1 Scalar
 stage HairDebug block IrradianceInfo
 stage HairDebug block IrradianceInfo member atlas 64 16 1 Vector4
 stage HairDebug block IrradianceInfo member counts 32 16 1 Vector4
@@ -2850,10 +2850,10 @@ stage Subsurface block PointShadow member params2 2544 16 1 Vector4
 stage Subsurface block PointShadow member params3 2560 16 1 Vector4
 stage Subsurface block PointShadow member rows 2576 96 6 Vector4
 stage Subsurface block PointShadow member slots 2400 128 8 Vector4
-stage Subsurface block Subsurface
-stage Subsurface block Subsurface member scatterPower 16 4 1 Scalar
-stage Subsurface block Subsurface member subsurfaceColor 0 12 1 Vector3
-stage Subsurface block Subsurface member thickness 12 4 1 Scalar
+stage Subsurface block SubsurfaceInfo
+stage Subsurface block SubsurfaceInfo member scatterPower 16 4 1 Scalar
+stage Subsurface block SubsurfaceInfo member subsurfaceColor 0 12 1 Vector3
+stage Subsurface block SubsurfaceInfo member thickness 12 4 1 Scalar
 stage Subsurface sampler base_color_texture sampler2D
 stage Subsurface sampler emissive_texture sampler2D
 stage Subsurface sampler environment_texture samplerCube
@@ -2916,10 +2916,10 @@ stage SubsurfaceDebug block PointShadow member params2 2544 16 1 Vector4
 stage SubsurfaceDebug block PointShadow member params3 2560 16 1 Vector4
 stage SubsurfaceDebug block PointShadow member rows 2576 96 6 Vector4
 stage SubsurfaceDebug block PointShadow member slots 2400 128 8 Vector4
-stage SubsurfaceDebug block Subsurface
-stage SubsurfaceDebug block Subsurface member scatterPower 16 4 1 Scalar
-stage SubsurfaceDebug block Subsurface member subsurfaceColor 0 12 1 Vector3
-stage SubsurfaceDebug block Subsurface member thickness 12 4 1 Scalar
+stage SubsurfaceDebug block SubsurfaceInfo
+stage SubsurfaceDebug block SubsurfaceInfo member scatterPower 16 4 1 Scalar
+stage SubsurfaceDebug block SubsurfaceInfo member subsurfaceColor 0 12 1 Vector3
+stage SubsurfaceDebug block SubsurfaceInfo member thickness 12 4 1 Scalar
 stage SubsurfaceDebug sampler base_color_texture sampler2D
 stage SubsurfaceDebug sampler emissive_texture sampler2D
 stage SubsurfaceDebug sampler environment_texture samplerCube
@@ -2997,17 +2997,17 @@ stage TerrainLayers block PointShadow member params2 2544 16 1 Vector4
 stage TerrainLayers block PointShadow member params3 2560 16 1 Vector4
 stage TerrainLayers block PointShadow member rows 2576 96 6 Vector4
 stage TerrainLayers block PointShadow member slots 2400 128 8 Vector4
-stage TerrainLayers block TerrainLayers
-stage TerrainLayers block TerrainLayers member atlas 128 16 1 Vector4
-stage TerrainLayers block TerrainLayers member heightOffset 144 4 1 Scalar
-stage TerrainLayers block TerrainLayers member layer0 0 16 1 Vector4
-stage TerrainLayers block TerrainLayers member layer1 16 16 1 Vector4
-stage TerrainLayers block TerrainLayers member layer2 32 16 1 Vector4
-stage TerrainLayers block TerrainLayers member layer3 48 16 1 Vector4
-stage TerrainLayers block TerrainLayers member rule1 64 16 1 Vector4
-stage TerrainLayers block TerrainLayers member rule2 80 16 1 Vector4
-stage TerrainLayers block TerrainLayers member rule3 96 16 1 Vector4
-stage TerrainLayers block TerrainLayers member soften 112 16 1 Vector4
+stage TerrainLayers block TerrainLayersInfo
+stage TerrainLayers block TerrainLayersInfo member atlas 128 16 1 Vector4
+stage TerrainLayers block TerrainLayersInfo member heightOffset 144 4 1 Scalar
+stage TerrainLayers block TerrainLayersInfo member layer0 0 16 1 Vector4
+stage TerrainLayers block TerrainLayersInfo member layer1 16 16 1 Vector4
+stage TerrainLayers block TerrainLayersInfo member layer2 32 16 1 Vector4
+stage TerrainLayers block TerrainLayersInfo member layer3 48 16 1 Vector4
+stage TerrainLayers block TerrainLayersInfo member rule1 64 16 1 Vector4
+stage TerrainLayers block TerrainLayersInfo member rule2 80 16 1 Vector4
+stage TerrainLayers block TerrainLayersInfo member rule3 96 16 1 Vector4
+stage TerrainLayers block TerrainLayersInfo member soften 112 16 1 Vector4
 stage TerrainLayers sampler base_color_texture sampler2D
 stage TerrainLayers sampler emissive_texture sampler2D
 stage TerrainLayers sampler environment_texture samplerCube
@@ -3071,17 +3071,17 @@ stage TerrainLayersDebug block PointShadow member params2 2544 16 1 Vector4
 stage TerrainLayersDebug block PointShadow member params3 2560 16 1 Vector4
 stage TerrainLayersDebug block PointShadow member rows 2576 96 6 Vector4
 stage TerrainLayersDebug block PointShadow member slots 2400 128 8 Vector4
-stage TerrainLayersDebug block TerrainLayers
-stage TerrainLayersDebug block TerrainLayers member atlas 128 16 1 Vector4
-stage TerrainLayersDebug block TerrainLayers member heightOffset 144 4 1 Scalar
-stage TerrainLayersDebug block TerrainLayers member layer0 0 16 1 Vector4
-stage TerrainLayersDebug block TerrainLayers member layer1 16 16 1 Vector4
-stage TerrainLayersDebug block TerrainLayers member layer2 32 16 1 Vector4
-stage TerrainLayersDebug block TerrainLayers member layer3 48 16 1 Vector4
-stage TerrainLayersDebug block TerrainLayers member rule1 64 16 1 Vector4
-stage TerrainLayersDebug block TerrainLayers member rule2 80 16 1 Vector4
-stage TerrainLayersDebug block TerrainLayers member rule3 96 16 1 Vector4
-stage TerrainLayersDebug block TerrainLayers member soften 112 16 1 Vector4
+stage TerrainLayersDebug block TerrainLayersInfo
+stage TerrainLayersDebug block TerrainLayersInfo member atlas 128 16 1 Vector4
+stage TerrainLayersDebug block TerrainLayersInfo member heightOffset 144 4 1 Scalar
+stage TerrainLayersDebug block TerrainLayersInfo member layer0 0 16 1 Vector4
+stage TerrainLayersDebug block TerrainLayersInfo member layer1 16 16 1 Vector4
+stage TerrainLayersDebug block TerrainLayersInfo member layer2 32 16 1 Vector4
+stage TerrainLayersDebug block TerrainLayersInfo member layer3 48 16 1 Vector4
+stage TerrainLayersDebug block TerrainLayersInfo member rule1 64 16 1 Vector4
+stage TerrainLayersDebug block TerrainLayersInfo member rule2 80 16 1 Vector4
+stage TerrainLayersDebug block TerrainLayersInfo member rule3 96 16 1 Vector4
+stage TerrainLayersDebug block TerrainLayersInfo member soften 112 16 1 Vector4
 stage TerrainLayersDebug sampler base_color_texture sampler2D
 stage TerrainLayersDebug sampler emissive_texture sampler2D
 stage TerrainLayersDebug sampler environment_texture samplerCube

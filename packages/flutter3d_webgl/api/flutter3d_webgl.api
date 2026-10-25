@@ -89,4 +89,7 @@ final class WebGlSectionCompiler extends MaterialCompiler
   bool get compilesAtRunTime
   const WebGlSectionCompiler()
 
+extension WebGlXrSource on WebGlDevice
+  JSObject canvasShowing(TextureHandle frame)
+
 Registration registerWebGlBackend(DeviceRegistry registry, {MaterialCompilerRegistry? compilers})

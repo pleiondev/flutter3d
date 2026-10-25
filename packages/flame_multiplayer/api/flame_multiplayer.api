@@ -33,6 +33,14 @@ final class BatonStream
   void tellEvent(Map<String, Object?> event)
   void tellFrame(Map<String, Object?> frame)
 
+final class DroppedHand
+  String toString()
+  final String name
+  static DroppedHand? byName(String name)
+  static const DroppedHand hold = DroppedHand._('hold')
+  static const DroppedHand release = DroppedHand._('release')
+  static const List<DroppedHand> values = <DroppedHand>[hold, release]
+
 final class PartyInput
   String toString()
   final String name
@@ -80,6 +88,17 @@ final class PeerFeed
   final int every
   void tell(Map<String, Object?> Function() state)
 
+final class PlayerHand
+  String toString()
+  final String name
+  static PlayerHand ofParty(PartyInput input)
+  static PlayerHand ofRollback(InputStatus status)
+  static PlayerHand? byName(String name)
+  static const List<PlayerHand> values = <PlayerHand>[fresh, held, dropped]
+  static const PlayerHand dropped = PlayerHand._('dropped')
+  static const PlayerHand fresh = PlayerHand._('fresh')
+  static const PlayerHand held = PlayerHand._('held')
+
 final class PredictedStep
   String toString()
   const PredictedStep({required this.step, required this.frame, this.resimulated = false})
@@ -101,6 +120,18 @@ final class PredictingClient<S>
   int replayed
   void receive(int from, Map<String, Object?> message)
   void step()
+
+final class StepHands
+  List<int> get dropped
+  List<int> get held
+  List<int> get slots
+  Map<String, Object?> frameOf(int slot, {DroppedHand dropped = DroppedHand.hold})
+  Map<int, Map<String, Object?>> frames({DroppedHand dropped = DroppedHand.hold})
+  PlayerHand handOf(int slot)
+  String toString()
+  factory StepHands.party(PartyStep step)
+  factory StepHands.rollback(RollbackStep step)
+  final int step
 
 export package:flutter3d_net/flutter3d_net.dart show AgreedEnding, InputStatus, LoopbackPair, LoopbackParty, LoopbackWire, ObserverFeed, ObserverFilter, ObserverMode, ObserverRestore, ObserverSnapshot, PeerBytes, PeerBytesDelivery, PeerDelivery, PeerMessage, PeerRoom, PeerSend, PeerSendBytes, PeerWire, RollbackSession, RollbackStep, SettledStep, SimulationObserver, WireHello, WireState
   AgreedEnding

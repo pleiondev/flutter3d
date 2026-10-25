@@ -24,10 +24,84 @@ final class WgpuBackend
   static const WgpuBackend other = WgpuBackend._('other')
   static const WgpuBackend vulkan = WgpuBackend._('vulkan')
 
+abstract final class WgpuDrawing
+  static Future<GraphicsDevice> open({required int width, required int height, required WgslStages stages, WgpuBackend? backend, bool fallbackAdapter = false, DeviceRequest? request})
+  static WgpuAdapterInfo? adapterInfo(GraphicsDevice device)
+
+abstract base class WgpuDrawingDevice extends GraphicsDevice
+  WgpuDrawingDevice()
+  abstract WgpuAdapterInfo get adapterInfo
+  abstract int get height
+  abstract int get width
+
 abstract final class WgpuSidecar
   static Future<GraphicsDevice> open({WgpuBackend? backend, bool fallbackAdapter = false, DeviceRequest? request})
   static NativeHandle? metalTextureOf(GraphicsDevice device, TextureHandle texture)
   static String? adapterName(GraphicsDevice device)
   static WgpuAdapterInfo? adapterInfo(GraphicsDevice device)
 
+final class WgslAttribute
+  const WgslAttribute({required this.name, required this.location, required this.format})
+  final String name
+  final VertexFormat format
+  final int location
+
+final class WgslBlock
+  WgslBlockMember? member(String name)
+  const WgslBlock({required this.name, required this.group, required this.binding, required this.sizeInBytes, required this.members})
+  final List<WgslBlockMember> members
+  final String name
+  final int binding
+  final int group
+  final int sizeInBytes
+
+final class WgslBlockMember
+  const WgslBlockMember({required this.name, required this.offsetInBytes, required this.sizeInBytes})
+  final String name
+  final int offsetInBytes
+  final int sizeInBytes
+
+final class WgslSampler
+  const WgslSampler({required this.name, required this.group, required this.textureBinding, required this.samplerBinding, required this.dimension, this.comparison = false})
+  final String name
+  final WgslTextureDimension dimension
+  final bool comparison
+  final int group
+  final int samplerBinding
+  final int textureBinding
+
+final class WgslStage
+  StageBindings get declared
+  const WgslStage({required this.wgsl, this.attributes = const <WgslAttribute>[], this.blocks = const <WgslBlock>[], this.samplers = const <WgslSampler>[]})
+  final List<WgslAttribute> attributes
+  final List<WgslBlock> blocks
+  final List<WgslSampler> samplers
+  final String wgsl
+
+final class WgslStages
+  Iterable<String> get names
+  const WgslStages({this.vertex = const <String, WgslStage>{}, this.fragment = const <String, WgslStage>{}})
+  final Map<String, WgslStage> fragment
+  final Map<String, WgslStage> vertex
+
+final class WgslStagesException extends Flutter3dFormatException
+  String toString()
+  const WgslStagesException(this.message)
+  final String message
+
+enum WgslTextureDimension
+  values: d2, cube, d1, d2Array, d3, cubeArray
+  const WgslTextureDimension(this.wireName)
+  final String wireName
+
+WgslStages decodeWgslStages(ByteData bytes)
+
+Registration registerWgpuDrawingBackend(DeviceRegistry registry, {required WgslStages Function() stages, WgpuBackend? backend, bool asFallback = false})
+
 Registration registerWgpuSidecar(DeviceRegistry registry)
+
+const String wgslEntryPoint = 'main'
+
+const int wgslSectionVersion = 1
+
+WgslStages wgslStagesOf(ShaderBundle bundle)

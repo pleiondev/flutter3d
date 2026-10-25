@@ -17,6 +17,9 @@ Commands:
   lightmap  Bake the light a level's walls throw on each other, beside it.
   visibility
             Bake which cells of a level see which, beside it.
+  pipeline  Check a pipeline document against each backend, compare two,
+            or draw one (check, diff, graph).
+  render    A model's thumbnail and turntable, drawn with no GPU.
   decode-worker
             Compile the browser's decode worker for a web build.
   doctor    Check the SDKs and the optional tools.
@@ -85,8 +88,9 @@ Options:
   --report <file>         Also write the report as JSON.
   --json                  Print the report as JSON (format f3d.cli) instead
                           of text.
-  --textures <family>     auto | bc | etc2 | universal | none, for the images
-                          inside a .f3d (see dart run flutter3d_build:convert).
+  --textures <family>     auto | bc | etc2 | astc | universal | none, for the
+                          images inside a .f3d (see dart run
+                          flutter3d_build:convert).
   --no-mips               No mip chains for compressed images.
   --lods <ratios>         Levels of detail, e.g. 0.5,0.25.
   --impostor              Bake an octahedral impostor per model.
@@ -239,6 +243,65 @@ bake is a level nobody re-baked.
 
 Exit codes: 0 every level baked; 1 one could not be read; 2 usage.
 
+== pipeline ==
+usage: dart run flutter3d_build:pipeline check <file.pipeline.json>
+           [--backend <name>]... [--tier <n>] [--view <tag>]... [--eye <eye>]
+           [--json]
+       dart run flutter3d_build:pipeline diff <a.pipeline.json> [<b>] [--json]
+       dart run flutter3d_build:pipeline graph <file.pipeline.json>
+           [--format dot|mermaid]
+
+check applies an f3d.pipeline document to each backend's frame, its when:
+conditions read for that backend, and names the passes the backend cannot
+run. No GPU: each backend is a profile of what it reports at least, on the
+software rasteriser; a plugin's node is checked by what it declares.
+diff names what the second pipeline changes from the first (from the
+standard pipeline, given one file). graph draws the frame, boxed by anchor,
+each node joined to what it reads from. "standard" in place of a file is
+the engine's own pipeline.
+
+  --backend <name>  cpu, impeller, impeller-gles, webgl or webgpu; check
+                    asks each by default; repeat for several
+  --tier <n>        the effect tier the conditions are read at, 0 to 3
+  --view <tag>      a tag of the view drawn through; repeat for several
+  --eye <eye>       left or right
+  --format <how>    dot (the default) or mermaid, for graph
+  --json            print the answer as JSON (format f3d.cli), for check
+                    and diff
+
+diff and graph read the conditions only when one of --backend, --tier,
+--view or --eye is given.
+
+Exit codes: 0 done (check: every backend runs every pass); 1 a file could
+not be read or applied; 2 usage; 3 check found a pass a backend cannot run.
+
+== render ==
+Usage: flutter3d render <model...> [-o <dir>] [options]
+
+Draws each model on the software rasteriser, with no GPU, lit as a studio
+lights a product, over a transparent background: <name>.png, a still from
+three-quarters above, and with --turntable <name>.turntable.png, one
+animated PNG of the model turning once round, which a browser plays in an
+<img>. The same model gives the same bytes on every machine, so a
+catalogue can be rebuilt in CI and compared. A model is a glTF, GLB, OBJ,
+STL or PLY file, or a directory of them.
+
+  -o, --output <dir>      Where to write (default: the current directory).
+  --size <n>|<w>x<h>      Pixels; default 512, at most 4096 a side.
+  --yaw <degrees>         Round from the front, towards the model's right;
+                          default 45. Where a turntable starts.
+  --pitch <degrees>       Up from level; default 30.
+  --turntable[=<frames>]  Also write the turn, 36 frames unless given.
+  --frames                With --turntable, also write each frame as
+                          <name>_000.png and on.
+  --frame-ms <ms>         How long each frame of the turn shows; default 83.
+  --background <colour>   #rrggbb, or transparent (the default).
+  --shadows               The key light casts a shadow.
+  --json                  Print the report as JSON (format f3d.cli).
+
+Exit codes: 0 every model drawn; 1 a model could not be read or drawn;
+2 usage.
+
 == decode-worker ==
 usage: dart run flutter3d_build:decode_worker [<output>]
 
@@ -253,10 +316,16 @@ in this project; 2 usage.
 
 == doctor ==
 Usage: flutter3d doctor [--json]
+       flutter3d doctor vendor <reference> [--dry-run] [--json]
 
 Checks the Dart and Flutter SDKs against the versions SUPPORT.md promises, and finds the optional programs: impellerc, glslangValidator and naga for building materials, FBX2glTF, Blender and usdcat for flutter3d convert. Run in a project, it also checks the shader hook, the asset lines and the shader bundle, the keys that turn Flutter GPU on in each Info.plist and the Android manifest, and names the data files below the version this build writes, which `flutter3d migrate --data` lifts. Exits 1 when a required SDK is too old or a project check finds a problem.
 
   --json   Print the checks as JSON (format f3d.cli): {"checks": [...]}.
+
+doctor vendor copies a model on the hub (<uuid>@<n>, with an optional #sha256= and an optional hub: in front) into assets_src/hub/, its hash checked, and its licence into assets_src/hub/ATTRIBUTION.md; under lib/, test/ and assets/ it rewrites a hub:<reference> path to the copy's and a HubAssetSource of the reference to a BundleAssetSource of the converted file. Exits 1 when the hub refuses the model.
+
+  --dry-run   Fetch and check the model, write nothing, and say what would be rewritten.
+  --json      Print what was done as JSON (format f3d.cli).
 
 == help ==
 Usage: flutter3d help [<command>]
@@ -266,5 +335,8 @@ Usage: flutter3d help [<command>]
 == --json ==
 convert {output, dryRun, reports: [{input, format, outcome, error?, author?, license?, copyright?, written, mapped, dropped, warnings}]}
 doctor {checks: [{name, status, detail, fix?}]}
+doctor vendor {reference, pinned, file, generated, bytes, license, author?, name?, rewritten: [{file, references}], notes}
 plugins {check, path, current? (with --check), written? (without), plugins: [{package, import, class}], excluded: [{package, import, class}], warnings}
 shaders {ran, written, bytes, full, needs, stages, totalStages, materials}
+pipeline {verb, file? (check), backends? (check): [{backend, id, tier, off, nodes, runs, cannotRun: [{pass, reason}], error?}], from? (diff), to? (diff), added?, removed?, moved?: [{node, from, to}], changed?: [{node, fields}], anchorsAdded?, anchorsRemoved?, offAdded?, offRemoved?, offWhenChanged?}
+render {output, models: [{input, outcome, error?, written, warnings, milliseconds?}]}

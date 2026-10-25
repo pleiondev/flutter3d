@@ -115,6 +115,14 @@ final class ListWorldField extends WorldField
   int get length
   void operator []=(int index, double value)
 
+final class MarkedPlugin
+  String toString()
+  const MarkedPlugin({required this.package, required this.import, required this.className})
+  final String className
+  final String import
+  final String package
+  static List<MarkedPlugin> readPluginsFile(String text)
+
 final class MemoryPluginSource extends PluginSource
   Future<Uint8List> read(String path)
   MemoryPluginSource(Map<String, Uint8List> files)
@@ -141,6 +149,18 @@ final class PluginGrants
 abstract base class PluginSource
   abstract Future<Uint8List> read(String path)
   const PluginSource()
+
+final class ProjectPluginLoader
+  Future<ProjectPlugins> load({required String root, required List<String> documents, required Future<Uint8List> Function(String path) read, String? pluginsFile, Iterable<Flutter3dPlugin> compiled = const <Flutter3dPlugin>[]})
+  const ProjectPluginLoader(this.loader)
+  final DataPluginLoader loader
+  static List<MarkedPlugin> uncompiledOf(List<MarkedPlugin> declared, Iterable<Flutter3dPlugin> compiled)
+
+final class ProjectPlugins
+  const ProjectPlugins({this.data = const <DataPlugin>[], this.notes = const <String>[], this.uncompiled = const <MarkedPlugin>[]})
+  final List<DataPlugin> data
+  final List<MarkedPlugin> uncompiled
+  final List<String> notes
 
 final class WasmException extends PluginException
   String toString()
@@ -204,10 +224,12 @@ final class WasmLimits
   static const int defaultFuelPerFrame = 200000
 
 final class WasmModule
+  String get abiHash
   final List<String> importNames
   final List<int> imports
   final Map<String, int> functionExports
   final Map<String, int> globalExports
+  final String? declaredAbiHash
   final String? memoryExport
   final Uint8List bytes
   final WasmModuleKind kind
@@ -351,6 +373,10 @@ WasmRuntime? browserWasmRuntime()
 
 WasmSystem installWasmSystem(PluginHost host, WasmSystemSpec spec, WasmModule module, {WasmRuntime runtime = WasmRuntime.interpreter})
 
+String wasmAbiHash(Iterable<String> imports, {WasmModuleKind kind = WasmModuleKind.step})
+
+const String wasmAbiHashSection = 'f3d.abi_hash'
+
 String? wasmAbiRefusal(int abi, Iterable<String> imports, {WasmModuleKind kind = WasmModuleKind.step})
 
 const Map<String, int> wasmExportSince = <String, int>{'f3d_abi': 1, 'f3d_step': 1, wasmRenderNodeExport: 3}
@@ -376,3 +402,5 @@ const String wasmRenderNodeExport = 'f3d_render_node'
 String? wasmRuntimeAbiRefusal(WasmRuntime runtime, WasmInstance instance, {required String what})
 
 String? wasmSha256Of(Map<String, Object?> json)
+
+Uint8List withWasmAbiHash(Uint8List module, {WasmModuleKind kind = WasmModuleKind.step})

@@ -30,6 +30,8 @@ final class BloomUpsampleShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const BloomUpsampleShader()
 
+typedef BothSidesShade = Vector3 Function(Surface s, LightSample? front, LightSample? back, double cosine, Vector3 toLight, double visibility);
+
 final class CameraVelocityShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const CameraVelocityShader()
@@ -47,6 +49,11 @@ final class CausticPhotonVertexShader extends CpuVertexShaderByIndex
 final class CausticSurfaceShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings bindings, FragmentContext c)
   const CausticSurfaceShader()
+
+final class ClothShader extends CpuFragmentShader
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
+  const ClothShader()
+  static const String block = 'ClothInfo'
 
 final class ClusterSpan
   String toString()
@@ -102,6 +109,7 @@ final class DecalShader extends CpuFragmentShader
 final class DepthOfFieldShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const DepthOfFieldShader()
+  static double apertureReach(double angle, {required double blades, required double rotation, required double curvature})
   static double circleOfConfusion(double depth, {required double focusDistance, required double focalLength, required double aperture, required double maxRadius, required double texelsPerMeter})
 
 final class DepthPredrawShader extends CpuFragmentShader
@@ -132,6 +140,29 @@ final class FullscreenVertexShader extends CpuVertexShader
 final class FxaaShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings bindings, FragmentContext c)
   const FxaaShader()
+
+final class GrassInstancedVertexShader extends CpuVertexShaderByIndex
+  Vector4 run(Float32List a, ShaderBindings bindings, Float32List out)
+  Vector4 runAt(int vertexIndex, int instanceIndex, Float32List a, ShaderBindings bindings, Float32List out)
+  const GrassInstancedVertexShader()
+  int get varyingCount
+
+final class GrassShader extends CpuFragmentShader
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
+  const GrassShader()
+  static const String block = 'GrassInfo'
+
+final class GrassVertexShader extends CpuVertexShaderByIndex
+  Vector4 run(Float32List a, ShaderBindings bindings, Float32List out)
+  Vector4 runAt(int vertexIndex, int instanceIndex, Float32List a, ShaderBindings bindings, Float32List out)
+  const GrassVertexShader()
+  int get varyingCount
+
+final class HairShader extends CpuFragmentShader
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
+  const HairShader()
+  static const String block = 'HairInfo'
+  static double highlight(Vector3 t, Vector3 v, Vector3 l, double exponent)
 
 final class HighContrastShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
@@ -286,7 +317,7 @@ final class PbrLightTypeContext
   final Vector4 params
   final double code
 
-final class PbrShader extends CpuFragmentShader
+final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const PbrShader()
   const PbrShader.hooked(PbrHooks this.hooks)
@@ -296,6 +327,8 @@ final class PbrShader extends CpuFragmentShader
   static Vector3 eonAlbedo(Vector3 rho, double r, double mu)
   static Vector3 eonLobe(Vector3 rho, double r, double muI, double muO, double lDotV)
   static const double minGgxRoughness = 0.045
+  static const double specularAaThreshold = 0.2
+  static const double specularAaVariance = 0.15
   static double sheenLobe(double roughness, Surface s, LightSample light)
 
 final class PbrSurfaceContext
@@ -369,6 +402,10 @@ final class ShadowTransmittanceShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings bindings, FragmentContext c)
   const ShadowTransmittanceShader()
 
+final class SkyBackdropShader extends CpuFragmentShader
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
+  const SkyBackdropShader()
+
 final class SkyCubeShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const SkyCubeShader()
@@ -419,6 +456,11 @@ final class SsaoShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const SsaoShader()
 
+final class SubsurfaceShader extends CpuFragmentShader
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
+  const SubsurfaceShader()
+  static const String block = 'SubsurfaceInfo'
+
 final class Surface
   Surface(this.albedo, this.alpha, this.normal, this.scenePosition, this.ambient, this.metallic, this.roughness, this.view, this.nDotV, this.tangent)
   Vector3 albedo
@@ -441,6 +483,11 @@ final class TemporalAccumulateShader extends CpuFragmentShader
 final class TemporalResolveShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const TemporalResolveShader()
+
+final class TerrainLayersShader extends CpuFragmentShader
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
+  const TerrainLayersShader()
+  static const String block = 'TerrainLayersInfo'
 
 final class ToonShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
@@ -531,6 +578,8 @@ final class XrayShader extends CpuFragmentShader
 
 Vector3 accumulateLights(Surface s, ShaderBindings b, FragmentContext c, {required Vector3 Function(Surface s, LightSample light) shade, required bool shadowed, bool Function(double code, Vector4 params)? lightType})
 
+Vector3 accumulateLightsBothSides(Surface s, ShaderBindings b, FragmentContext c, {required BothSidesShade shade})
+
 Vector3 agxSigmoid(Vector3 color)
 
 void applyCommonMaps(Surface s, Float32List v, ShaderBindings b, FragmentContext c, {bool transformed = false})
@@ -556,6 +605,12 @@ BloomSource? bloomSource(ShaderBindings b)
 double blueNoise(ShaderBindings b, double x, double y)
 
 Map<String, CpuStage> builtinCpuShaders()
+
+const String clipInfoBlock = 'ClipInfo'
+
+const Set<String> clipStages = …
+
+bool clippedAway(Float32List v, ShaderBindings b)
 
 ClusterSpan clusterAt(ShaderBindings bindings, Vector3 world)
 
@@ -588,6 +643,8 @@ double fogDistance(ShaderBindings b, double x, double y, double z)
 double fogTransmittance(ShaderBindings b, double x, double y, double z)
 
 double fract(double x)
+
+Vector3 grassMove(ShaderBindings b, Vector3 world, Vector3 foot, double along, Vector3 blade, {required bool thins})
 
 double hashedAlphaNoise(double x, double y, double z, double cutoff)
 
@@ -651,9 +708,13 @@ double smoothstep(double edge0, double edge1, double x)
 
 double softParticleFade(ShaderBindings b, FragmentContext c, double x, double y, double z)
 
+double specularAntiAliasedRoughness(double roughness, Float32List v, ShaderBindings b, FragmentContext c)
+
 NoiseTileCell splatNoiseOffset(double identity)
 
 const List<List<double>> ssaoKernel = …
+
+Vector3 strandDirection(Surface s, Float32List v, {required bool bitangent})
 
 double toLinear(double c)
 
@@ -684,6 +745,8 @@ double viewDepth(Float32List v, ShaderBindings b)
 VogelTap vogelDisc(int i, int n, double turn)
 
 double weightedBlendedWeight(double alpha, Float32List v, ShaderBindings b)
+
+StageBindings? withClipBlock(String name, StageBindings? kept)
 
 Vector3 worldAtDepth(Matrix4 inverse, Vector3 eye, Vector3 axis, double u, double v, double depth)
 
@@ -787,6 +850,8 @@ final class CpuLoadedShaderLibrary with ShaderLibrary, LoadedShaderLibrary
   void refresh(ByteData bytes)
 
 typedef CpuMaterialCompiler = CpuStage Function(String stage, String source);
+
+base mixin CpuScreenDerivatives on CpuFragmentShader
 
 final class CpuSectionCompiler extends MaterialCompiler
   BackendId get backend
@@ -895,6 +960,8 @@ Map<String, CpuStage> builtinCpuShaders()
 FrameDifference compareFrames(Uint8List a, Uint8List b, {int channel = 8, bool alpha = false})
 
 CpuDevice cpuComputeDevice()
+
+Uint8List differenceImage(Uint8List a, Uint8List b, {int channel = 8, bool alpha = false})
 
 int differingPixels(Uint8List a, Uint8List b, {int channel = 8, bool alpha = false})
 

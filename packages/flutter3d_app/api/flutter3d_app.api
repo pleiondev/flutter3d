@@ -79,6 +79,25 @@ final class DeviceLostEvent
   final DeviceLoss loss
   final Flutter3dEngine engine
 
+final class DeviceReading
+  String toString()
+  bool operator ==(Object other)
+  const DeviceReading({this.thermal, this.headroom, this.lowPower})
+  double? get thermalPressure
+  final ThermalState? thermal
+  final bool? lowPower
+  final double? headroom
+  int get hashCode
+  static const DeviceReading unknown = DeviceReading()
+
+abstract base class DeviceReadings
+  DeviceReading read()
+  DeviceReadings({this.interval = const Duration(seconds: 1)})
+  abstract DeviceReading sample()
+  final Duration interval
+  static DeviceReadings get instance
+  static set instance(DeviceReadings readings)
+
 final class DeviceSettings
   DeviceSettings copyWith({GraphicsDevice? device, Renderer? renderer, DeviceRegistry? devices, FramePresenter? presenter, bool? fallbackBanner, void Function(DeviceLostEvent event)? onDeviceLost, void Function(Flutter3dEngine engine)? onDeviceRestored, CanvasSize? canvasSize, bool clearDevice = false, bool clearRenderer = false, bool clearDevices = false, bool clearPresenter = false, bool clearOnDeviceLost = false, bool clearOnDeviceRestored = false})
   bool operator ==(Object other)
@@ -118,7 +137,29 @@ final class EngineFrame
   final Flutter3dEngine engine
   final FrameInfo frame
 
+final class Environment3D extends StatefulWidget
+  State<Environment3D> createState()
+  const Environment3D({super.key, required this.source, this.rotation = 0.0, this.intensity = 1.0, this.size = 128, this.levels = 5, this.onCubeLoaded, this.onError})
+  final EnvironmentSource source
+  final double intensity
+  final double rotation
+  final int levels
+  final int size
+  final void Function(EnvironmentCube cube)? onCubeLoaded
+  final void Function(Object error, StackTrace stackTrace)? onError
+
 typedef EnvironmentBuild = Future<BuiltEnvironment?> Function(Uint8List bytes);
+
+final class EnvironmentSource
+  String toString()
+  bool operator ==(Object other)
+  const EnvironmentSource.asset(String key, {AssetBundle? bundle})
+  const EnvironmentSource.bytes(Uint8List bytes)
+  const EnvironmentSource.hdr(HdrImage image)
+  const EnvironmentSource.load(Future<EnvironmentCube> Function(GraphicsDevice device) load)
+  const EnvironmentSource.model(ModelDocument document, {int? light})
+  const EnvironmentSource.sky(SkySettings sky)
+  int get hashCode
 
 final class FileBinaryStorage extends BinaryStorage
   FileBinaryStorage({required this.appName, Directory? directory, IssueSink? onIssue})
@@ -149,11 +190,13 @@ base class Flutter3dAppLocalizations
   String get languageCode
   String get levelWouldNotLoad
   String get loading
+  String get modelDidNotLoad
   String get nextStep
   String get previousStep
   String get rebuildShaderBundle
   String get rendererDidNotStart
   String get startOver
+  String get viewInAr
   String viewDidNotStart(Object error)
   const Flutter3dAppLocalizations()
   factory Flutter3dAppLocalizations.forLocale(Locale locale)
@@ -328,6 +371,17 @@ final class HotSwap
   final List<String> textures
   final int renderers
   static const HotSwapReport none = HotSwapReport(renderers: 0, refreshed: <String>[], refused: <String>[])
+
+@immutable final class Hotspot3D
+  const Hotspot3D({required this.position, required this.child, this.normal, this.id, this.alignment = Alignment.center, this.offset = Offset.zero, this.occlude = true, this.leader})
+  final Alignment alignment
+  final AnchorLeader3D? leader
+  final Object? id
+  final Offset offset
+  final Vector3 position
+  final Vector3? normal
+  final Widget child
+  final bool occlude
 
 final class Hover3D
   String toString()
@@ -605,6 +659,75 @@ typedef ModelBytesSource = Future<Uint8List?> Function();
   final String? refused
   final int instances
 
+final class ModelViewer3D extends StatefulWidget
+  State<ModelViewer3D> createState()
+  const ModelViewer3D({super.key, required this.src, this.alt, this.controller, this.headers = const <String, String>{}, this.cache, this.poster, this.progressBuilder, this.errorBuilder, this.onProgress, this.onLoaded, this.onError, this.onTap, this.autoRotate = false, this.minPitch = -0.2, this.maxPitch, this.minYaw, this.maxYaw, this.minDistance, this.maxDistance, this.yaw = 0.6, this.pitch = 0.3, this.wheelZoom, this.pans = false, this.variant, this.parts = const <String, Part3D>{}, this.hotspots = const <Hotspot3D>[], this.environment = ViewerEnvironment.neutral, this.background = const LinearColor(0.0, 0.0, 0.0, 0.0), this.ar, this.arButtonBuilder, this.device = const DeviceSettings(), this.view = const ViewSettings(frames: FrameDemand.onRequest), this.plugins = const PluginSettings()})
+  final DeviceSettings device
+  final LinearColor background
+  final List<Hotspot3D> hotspots
+  final Map<String, Part3D> parts
+  final Map<String, String> headers
+  final ModelViewer3DController? controller
+  final NetworkAssetCache? cache
+  final PluginSettings plugins
+  final String src
+  final String? alt
+  final String? variant
+  final ViewSettings view
+  final ViewerAr? ar
+  final ViewerEnvironment environment
+  final Widget Function(BuildContext context, Model3DFailure failure)? errorBuilder
+  final Widget Function(BuildContext context, ModelViewerProgress progress)? progressBuilder
+  final Widget Function(BuildContext context, VoidCallback openAr)? arButtonBuilder
+  final Widget? poster
+  final bool autoRotate
+  final bool pans
+  final bool? wheelZoom
+  final double pitch
+  final double yaw
+  final double? maxDistance
+  final double? maxPitch
+  final double? maxYaw
+  final double? minDistance
+  final double? minPitch
+  final double? minYaw
+  final void Function(Model3DFailure failure)? onError
+  final void Function(ModelInstance instance)? onLoaded
+  final void Function(ModelViewerProgress progress)? onProgress
+  final void Function(ModelViewerTap tap)? onTap
+
+final class ModelViewer3DController extends ChangeNotifier
+  Future<bool> openAr()
+  Future<ui.Image> capture({int? width, int? height, PhotoAlpha alpha = PhotoAlpha.opaque})
+  List<String> get variants
+  ModelInstance? get instance
+  ModelViewer3DController({OrbitCamera3DController? orbit})
+  ModelViewerProgress get progress
+  Scene3DController? get scene
+  bool get isAttached
+  final OrbitCamera3DController orbit
+  void dispose()
+  void frame({Duration duration = OrbitCamera3DController.defaultDuration})
+
+@immutable final class ModelViewerProgress
+  String toString()
+  bool get hasFailed
+  bool get isDone
+  bool operator ==(Object other)
+  const ModelViewerProgress(this.state, {this.bytes})
+  double? get fraction
+  final AssetLoadState state
+  final AssetProgress? bytes
+  int get hashCode
+  static const ModelViewerProgress queued = ModelViewerProgress(AssetLoadState.queued)
+
+final class ModelViewerTap
+  Hotspot3D hotspot(Widget child, {Object? id})
+  MeshNode? get part
+  Vector3 get normal
+  Vector3 get position
+  final Tap3D tap
+
 final class ModelVisuals
   Future<SceneNode?> add(EntityDef entity)
   Map<String, SceneNode> get nodes
@@ -617,6 +740,36 @@ final class ModelVisuals
   final Scene scene
   static const String entityType = 'model'
   void dispose()
+
+final class NetworkAssetCache
+  NetworkAssetCache({this.maxBytes = 64 * 1024 * 1024})
+  bool contains(Uri uri)
+  final int maxBytes
+  int get bytes
+  static final NetworkAssetCache shared
+  void clear()
+  void remove(Uri uri)
+
+final class NetworkAssetException extends ResourceException
+  String get message
+  String toString()
+  const NetworkAssetException(this.uri, this.statusCode)
+  final Uri uri
+  final int statusCode
+
+final class NetworkAssetSource extends AssetSource
+  AssetUriResolver get resolveUri
+  Future<Uint8List> read(AssetRead request)
+  NetworkAssetSource sibling(String reference)
+  NetworkAssetSource(this.uri, {Map<String, String> headers = const <String, String>{}, this.cache})
+  String get key
+  String toString()
+  bool operator ==(Object other)
+  final Map<String, String> headers
+  final NetworkAssetCache? cache
+  final Uri uri
+  int get hashCode
+  static AssetSourceFactory sourceFactory({String scheme = 'https', Uri? base, Map<String, String> headers = const <String, String>{}, NetworkAssetCache? cache})
 
 final class Node3D extends Spatial3D
   State<Node3D> createState()
@@ -664,6 +817,35 @@ final class OrbitCamera3DController extends ChangeNotifier
   void frame(Aabb3 bounds, {double margin = 1.25, Duration duration = defaultDuration})
   void pan(Offset delta)
   void reset({Duration duration = defaultDuration})
+
+final class ParityFrame
+  const ParityFrame({required this.scene, required this.views, required this.width, required this.height, this.settings = const RenderSettings()})
+  final List<CameraView> views
+  final RenderSettings settings
+  final Scene scene
+  final int height
+  final int width
+
+final class ParityReport
+  Map<String, Object?> summary()
+  Map<String, Object?> toJson({String? notes})
+  String toString()
+  const ParityReport({required this.width, required this.height, required this.backend, required this.gpu, required this.cpu, required this.difference, required this.differing, required this.worstChannel, this.notMirrored = const <String>[], this.cpuRefused, this.capture})
+  double get percent
+  final FrameCapture? capture
+  final List<String> notMirrored
+  final String backend
+  final String? cpuRefused
+  final Uint8List cpu
+  final Uint8List difference
+  final Uint8List gpu
+  final int differing
+  final int height
+  final int width
+  final int worstChannel
+  int get pixels
+  static const String fileFormat = 'f3d.parityReport'
+  static const int fileVersion = 1
 
 @immutable final class Part3D
   String toString()
@@ -857,6 +1039,14 @@ final class SceneWidgetsMount
 
 typedef ShaderBundleSource = Future<ByteData?> Function();
 
+final class ShadowCatcher3D extends Spatial3D
+  State<ShadowCatcher3D> createState()
+  const ShadowCatcher3D({super.key, super.position, super.rotation, super.scale, super.visible, this.size = 2.0, this.opacity = 1.0, this.color = LinearColor.black, this.name})
+  final LinearColor color
+  final String? name
+  final double opacity
+  final double size
+
 final class SharedMeshes
   DeviceMesh box(Vector3 size)
   DeviceMesh shape(String key, Shape Function() shape)
@@ -945,6 +1135,63 @@ typedef TextureBuild = Future<TextureHandle?> Function(Uint8List bytes);
 
 typedef TextureBytesSource = Future<Uint8List?> Function();
 
+final class ThermalState
+  String toString()
+  final String name
+  final double headroom
+  final int level
+  static ThermalState? byName(String name)
+  static const List<ThermalState> values = <ThermalState>[nominal, fair, serious, critical]
+  static const ThermalState critical = ThermalState._('critical', 3, 1.5)
+  static const ThermalState fair = ThermalState._('fair', 1, 0.5)
+  static const ThermalState nominal = ThermalState._('nominal', 0, 0.0)
+  static const ThermalState serious = ThermalState._('serious', 2, 1.0)
+
+final class UnreadDevice extends DeviceReadings
+  DeviceReading sample()
+  UnreadDevice()
+
+@immutable final class VideoFrame
+  VideoFrame.bgra(Uint8List pixels, {required this.width, required this.height, int? rowStride})
+  VideoFrame.rgba(Uint8List pixels, {required this.width, required this.height, int? rowStride})
+  VideoFrame.threePlane({required VideoPlane luma, required VideoPlane u, required VideoPlane v, required this.width, required this.height, this.matrix = YuvMatrix.bt601, this.fullRange = false})
+  VideoFrame.twoPlane({required VideoPlane luma, required VideoPlane chroma, required this.width, required this.height, bool vFirst = false, this.matrix = YuvMatrix.bt601, this.fullRange = false})
+  final List<VideoPlane> planes
+  final VideoLayout layout
+  final YuvMatrix matrix
+  final bool fullRange
+  final int height
+  final int width
+
+@immutable final class VideoLayout
+  String toString()
+  final String name
+  static VideoLayout? byName(String name)
+  static const List<VideoLayout> values = <VideoLayout>[rgba, bgra, nv12, nv21, i420]
+  static const VideoLayout bgra = VideoLayout._('bgra')
+  static const VideoLayout i420 = VideoLayout._('i420')
+  static const VideoLayout nv12 = VideoLayout._('nv12')
+  static const VideoLayout nv21 = VideoLayout._('nv21')
+  static const VideoLayout rgba = VideoLayout._('rgba')
+
+@immutable final class VideoPlane
+  const VideoPlane(this.bytes, {required this.rowStride, this.pixelStride = 1})
+  final Uint8List bytes
+  final int pixelStride
+  final int rowStride
+
+final class VideoTexture
+  Future<bool> write(VideoFrame frame)
+  TextureHandle get texture
+  VideoTexture(this.device, {required this.width, required this.height, this.colorSpace = TextureColorSpace.srgb})
+  final GraphicsDevice device
+  final TextureColorSpace colorSpace
+  final int height
+  final int width
+  int get framesDropped
+  int get framesWritten
+  void dispose()
+
 final class ViewResolution
   const ViewResolution.capped(int maxPixels)
   const ViewResolution.scaled(double factor)
@@ -952,9 +1199,9 @@ final class ViewResolution
   static const ViewResolution native = ViewResolution._(1.0, null)
 
 final class ViewSettings
-  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? camera, ViewResolution? resolution, List<CameraView>? views, FrameDemand? frames, double? frameRateCap, Widget? placeholder, Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearErrorBuilder = false, bool clearOnWarmUpProgress = false})
+  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? camera, ViewResolution? resolution, List<CameraView>? views, FrameDemand? frames, double? frameRateCap, double? lowPowerFrameRateCap, Widget? placeholder, Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearLowPowerFrameRateCap = false, bool clearErrorBuilder = false, bool clearOnWarmUpProgress = false})
   bool operator ==(Object other)
-  const ViewSettings({this.settings = const RenderSettings(), this.camera = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.frames = FrameDemand.continuous, this.frameRateCap, this.placeholder = const SizedBox.expand(), this.errorBuilder, this.warmUp = true, this.onWarmUpProgress})
+  const ViewSettings({this.settings = const RenderSettings(), this.camera = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.frames = FrameDemand.continuous, this.frameRateCap, this.lowPowerFrameRateCap, this.placeholder = const SizedBox.expand(), this.errorBuilder, this.warmUp = true, this.onWarmUpProgress})
   final CameraViewSettings camera
   final FrameDemand frames
   final List<CameraView>? views
@@ -964,8 +1211,39 @@ final class ViewSettings
   final Widget placeholder
   final bool warmUp
   final double? frameRateCap
+  final double? lowPowerFrameRateCap
   final void Function(double done)? onWarmUpProgress
   int get hashCode
+
+@immutable final class ViewerAr
+  Future<bool> open({String? source})
+  Uri? addressFor(TargetPlatform platform, {required bool web, String? source})
+  bool isAvailable({String? source})
+  bool operator ==(Object other)
+  const ViewerAr({this.usdz, this.glb, this.title, this.launch, this.fallback})
+  final Future<bool> Function(Uri uri)? launch
+  final String? title
+  final Uri? fallback
+  final Uri? glb
+  final Uri? usdz
+  int get hashCode
+  static Uri quickLookUrl(Uri usdz)
+  static Uri sceneViewerIntent(Uri glb, {String? title, Uri? fallback})
+  static Uri sceneViewerUrl(Uri glb, {String? title})
+
+@immutable final class ViewerEnvironment
+  String toString()
+  bool operator ==(Object other)
+  const ViewerEnvironment.sky(SkySettings this.sky, {this.intensity})
+  final SkySettings? sky
+  final String name
+  final double? intensity
+  int get hashCode
+  static const List<ViewerEnvironment> presets = <ViewerEnvironment>[neutral, studio, outdoor, none]
+  static const ViewerEnvironment neutral = …
+  static const ViewerEnvironment none = ViewerEnvironment._('none', null)
+  static const ViewerEnvironment outdoor = …
+  static const ViewerEnvironment studio = …
 
 final class VisibilityBatch
   const VisibilityBatch({required this.node, required this.bounds})
@@ -981,9 +1259,24 @@ final class VisibilityCuller
   int get hidden
   void showAll()
 
+final class WebXrSession extends XrSession
+  Future<XrFrame> waitFrame()
+  Future<void> begin(XrSessionRequest request)
+  Future<void> end()
+  Future<void> start(XrSessionRequest request)
+  Set<XrCapability> get capabilities
+  Stream<XrSessionState> get states
+  String get runtimeName
+  WebXrSession({Object? system})
+  XrSessionState get state
+  int get framesShown
+  static Future<Set<XrCapability>> query({Object? system})
+  static bool get isAvailable
+  void endFrame(XrFrameEnd end)
+
 final class WidgetSurface
   Future<void> update()
-  WidgetSurface({required Widget child, required GraphicsDevice device, double width = 1.0, double height = 1.0, double pixelsPerMeter = 512.0, String? name})
+  WidgetSurface({required Widget child, required GraphicsDevice device, double width = 1.0, double height = 1.0, double pixelsPerMeter = 512.0, String? name, bool displayReferred = false})
   double get yaw
   final GraphicsDevice device
   final MeshNode node
@@ -1024,8 +1317,10 @@ final class WidgetSurfaceVisuals
 
 final class WidgetTexture
   Future<TextureHandle?> draw(Widget widget, {required int width, required int height, double pixelRatio = 1.0})
-  const WidgetTexture(this.device)
+  RenderMaterial material(TextureHandle texture, {String? name})
+  const WidgetTexture(this.device, {this.displayReferred = false})
   final GraphicsDevice device
+  final bool displayReferred
   static Future<ui.Image> rasterise(Widget widget, {required int width, required int height, double pixelRatio = 1.0})
 
 final class XrAnchor
@@ -1058,6 +1353,7 @@ final class XrCapability extends Capability
   static const XrCapability eyeGaze = XrCapability._('eyeGaze')
   static const XrCapability hands = XrCapability._('hands')
   static const XrCapability haptics = XrCapability._('haptics')
+  static const XrCapability hitTest = XrCapability._('hitTest')
   static const XrCapability immersiveAr = XrCapability._('immersiveAr')
   static const XrCapability immersiveVr = XrCapability._('immersiveVr')
   static const XrCapability inline = XrCapability._('inline')
@@ -1132,6 +1428,22 @@ final class XrHaptic
   final double amplitude
   final double? frequency
 
+final class XrHit
+  String toString()
+  XrAnchorRequest get anchor
+  const XrHit({required this.pose, required this.space, this.distance, this.planeId})
+  final RigidPose pose
+  final String? planeId
+  final XrSpace space
+  final double? distance
+
+final class XrHitTestRequest
+  String toString()
+  Vector3 get direction
+  Vector3 get origin
+  XrHitTestRequest({this.space = XrSpace.viewer, Vector3? origin, Vector3? direction})
+  final XrSpace space
+
 final class XrInputSource
   const XrInputSource({required this.hand, this.profiles = const <String>[], this.controls = const <XrControl, XrControlReading>{}, this.isHand = false})
   final List<String> profiles
@@ -1193,6 +1505,7 @@ final class XrQuadLayer extends XrLayer
   final double width
 
 abstract base class XrSession
+  Future<List<XrHit>> hitTest(XrHitTestRequest request)
   Future<XrAnchor> placeAnchor(XrAnchorRequest request)
   Future<XrAnchor?> restoreAnchor(String id)
   UnsupportedCapabilityException refusal(XrCapability capability)
@@ -1277,11 +1590,24 @@ final class XrView
   final XrFieldOfView fieldOfView
   final int index
 
+@immutable final class YuvMatrix
+  String toString()
+  final String name
+  final double kb
+  final double kr
+  static YuvMatrix? byName(String name)
+  static const List<YuvMatrix> values = <YuvMatrix>[bt601, bt709, bt2020]
+  static const YuvMatrix bt2020 = YuvMatrix._('bt2020', 0.2627, 0.0593)
+  static const YuvMatrix bt601 = YuvMatrix._('bt601', 0.299, 0.114)
+  static const YuvMatrix bt709 = YuvMatrix._('bt709', 0.2126, 0.0722)
+
 String? applicationDirectory({required String appName, required TargetPlatform platform, required Map<String, String> environment, required String temporary})
 
 String? applicationFolder(String appName)
 
 Future<ui.Image> capturePhotoImage({required Renderer renderer, required Scene scene, required CameraNode camera, required int width, required int height, RenderSettings settings = const RenderSettings(), LinearColor? clearColor, int tileWidth = 1024, int tileHeight = 1024, PhotoAlpha alpha = PhotoAlpha.opaque})
+
+void convertVideoFrame(VideoFrame frame, Uint8List into)
 
 BinaryStorage defaultBinaryStorage(String appName, {IssueSink? onIssue})
 
@@ -1305,21 +1631,27 @@ Widget presentFrame(GraphicsDevice device, TextureHandle frame, {BoxFit fit = Bo
 
 void printIssue(Issue issue)
 
+Future<ParityReport> probeParity(Renderer renderer, ParityFrame frame, {GraphicsDevice Function(int width, int height)? reference, bool capture = false, int channel = 8})
+
 Future<ByteData?> readPluginStage(String stage)
 
 Map<String, Object?> refusal(String why)
 
-void registerRenderExtensions(Renderer? Function() renderer, {Duration timeout = const Duration(seconds: 2), Scene? Function()? scene})
+void registerRenderExtensions(Renderer? Function() renderer, {Duration timeout = const Duration(seconds: 2), Scene? Function()? scene, ParityFrame? Function()? parityFrame})
 
 Map<String, Object?> renderCaptureFile(FrameCapture capture, Map<String, String> parameters)
 
 Map<String, Object?> renderDebugViews()
+
+Map<String, Object?> renderDepthConflicts(Scene scene, Map<String, String> parameters)
 
 Map<String, Object?> renderDraw(FrameCapture capture, Map<String, String> parameters)
 
 Map<String, Object?> renderDraws(FrameCapture capture, Map<String, String> parameters)
 
 Map<String, Object?> renderMemory(MemoryReport report)
+
+Future<Map<String, Object?>> renderParity(Renderer? renderer, ParityFrame? frame, Map<String, String> parameters)
 
 Map<String, Object?> renderPassOutput(FrameCapture capture, Map<String, String> parameters)
 
@@ -1329,9 +1661,15 @@ Map<String, Object?> renderPicked(FrameCapture capture, MeshNode? node, {require
 
 Map<String, Object?> renderReadPixel(FrameCapture capture, Map<String, String> parameters)
 
+Map<String, Object?> renderReflect(Renderer renderer, Scene? scene, Map<String, String> parameters)
+
 Map<String, Object?> renderScanNan(FrameCapture capture, Map<String, String> parameters)
 
+Map<String, Object?> renderStalls(List<PipelineStall> stalls)
+
 Map<String, Object?> renderStats(FrameCapture capture)
+
+Map<String, Object?> renderTraceValues(FrameCapture capture)
 
 Directory? resolveApplicationDirectory({required String appName, required IssueSink onIssue})
 
@@ -1388,7 +1726,7 @@ export package:flutter3d_physics/flutter3d_physics.dart show ClothObstacle, Coll
   SweptContact
   WorldMirror
 
-export package:flutter3d_sim/flutter3d_sim.dart show ActorHurt, AvoidanceNeighbor, AvoidanceVelocity, Brush, CollisionLayers, ContactEvent, DisplayTime, DualAxisValue, EngineLoop, EntityDef, EntityKind, EntityRegistry, FocusPoint, FrameCadence, GameEvent, HeightfieldTiles, InputAction, InputFrame, InputState, InputTape, InputTapePlayback, InputTapeRecorder, IsolateSimulation, JsonLinearColorWriter, Level, LevelCheck, LevelCollision, LevelIssue, LevelLight, LevelMaterial, LevelRecipe, LevelRule, LevelVisibility, Lightmap, LightmapLayout, LightmapTexel, LightmapUv, LocalSimulation, LogTime, ManualTime, NavBody, NavMeshLink, PlayerStart, Prefab, SeatInput, ShadowCasting, SimulationFactory, SimulationHandle, SimulationQuestion, SimulationSetup, TileLevelChooser, TimeSource, UnorderedAccess, UnorderedAccessException, VirtualTime, WorldTiming, XrControl, XrControlReading, XrHand, XrPlane, XrPlaneOrientation, XrPoseInput, XrSceneMesh
+export package:flutter3d_sim/flutter3d_sim.dart show ActorHurt, AvoidanceNeighbor, AvoidanceVelocity, Brush, CollisionLayers, ContactEvent, DisplayTime, DualAxisValue, EngineLoop, EntityDef, EntityKind, EntityRegistry, FocusPoint, FrameCadence, GameEvent, HeightfieldTiles, InputAction, InputFrame, InputState, InputTape, InputTapePlayback, InputTapeRecorder, IsolateSimulation, JsonLinearColorWriter, Level, LevelCheck, LevelCollision, LevelIssue, LevelLight, LevelMaterial, LevelRecipe, LevelRule, LevelVisibility, Lightmap, LightmapLayout, LightmapTexel, LightmapUv, LocalSimulation, LogTime, ManualTime, NavBody, NavLinkDef, NavLinkKind, NavMeshLink, NavTriangles, PlayerStart, Prefab, RuleAcknowledged, RuleCleared, RuleSeverity, RuleTripped, SeatInput, ShadowCasting, SimulationFactory, SimulationHandle, SimulationQuestion, SimulationSetup, TileLevelChooser, TimeSource, UnorderedAccess, UnorderedAccessException, VirtualTime, WorldTiming, XrControl, XrControlReading, XrHand, XrPlane, XrPlaneOrientation, XrPoseInput, XrSceneMesh
   ActorHurt
   AvoidanceNeighbor
   AvoidanceVelocity
@@ -1430,9 +1768,16 @@ export package:flutter3d_sim/flutter3d_sim.dart show ActorHurt, AvoidanceNeighbo
   LogTime
   ManualTime
   NavBody
+  NavLinkDef
+  NavLinkKind
   NavMeshLink
+  NavTriangles
   PlayerStart
   Prefab
+  RuleAcknowledged
+  RuleCleared
+  RuleSeverity
+  RuleTripped
   SeatInput
   ShadowCasting
   SimulationFactory
@@ -1485,10 +1830,19 @@ final class MaterialVertexStage extends CpuVertexShaderByIndex
 
 CpuStage materialLanguageCompiler(String stage, String source)
 
+library package:flutter3d_app/testing.dart
+
+final class ScriptedDeviceReadings extends DeviceReadings
+  DeviceReading reading
+  DeviceReading sample()
+  ScriptedDeviceReadings({this.reading = DeviceReading.unknown})
+  int get samples
+
 library package:flutter3d_app/xr_testing.dart
 
 final class FakeXrSession extends XrSession
-  FakeXrSession({Set<XrCapability>? capabilities, this.periodSeconds = 1 / 90, this.startSeconds = 100.0, XrFrame Function(FakeXrSession session, int index)? frameAt, Map<String, XrAnchor>? anchorStore})
+  FakeXrSession({Set<XrCapability>? capabilities, this.periodSeconds = 1 / 90, this.startSeconds = 100.0, XrFrame Function(FakeXrSession session, int index)? frameAt, Map<String, XrAnchor>? anchorStore, List<XrHit> Function(FakeXrSession session, XrHitTestRequest request)? hitTest})
+  Future<List<XrHit>> hitTest(XrHitTestRequest request)
   Future<XrAnchor> placeAnchor(XrAnchorRequest request)
   Future<XrAnchor?> restoreAnchor(String id)
   Future<XrFrame> waitFrame()
@@ -1496,18 +1850,21 @@ final class FakeXrSession extends XrSession
   Future<void> start(XrSessionRequest request)
   Stream<XrSessionState> get states
   String get runtimeName
+  XrFrame? get lastFrame
   XrSessionRequest? get request
   XrSessionState get state
   XrSwapchain createSwapchain(XrSwapchainRequest request)
   final List<FakeXrSwapchain> swapchains
   final List<XrFrameEnd> ended
   final List<XrHaptic> pulses
+  final List<XrHit> Function(FakeXrSession session, XrHitTestRequest request) hitsFor
   final Map<String, XrAnchor> anchorStore
   final Set<XrCapability> capabilities
   final XrFrame Function(FakeXrSession session, int index) frameAt
   final double periodSeconds
   final double startSeconds
   int get framesWaited
+  static List<XrHit> floorHits(FakeXrSession session, XrHitTestRequest request)
   static XrFrame standardFrame(FakeXrSession session, int index)
   void endFrame(XrFrameEnd end)
   void moveTo(XrSessionState state)

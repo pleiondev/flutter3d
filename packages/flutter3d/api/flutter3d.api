@@ -176,7 +176,7 @@ Future<LoadedShaderLibrary> loadShaderBundleBytes(GraphicsDevice device, ByteDat
 
 String pluginMaterialAssetFor(String material)
 
-export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQuality, AdaptiveQualitySettings, AdaptiveScale, AdaptiveScaleSettings, AmbientOcclusionMethod, AmbientOcclusionSettings, AnimationBlend, AnimationBlendSpace, AnimationClip, AnimationComparison, AnimationCondition, AnimationGoal, AnimationGraph, AnimationGraphFormatException, AnimationGraphJson, AnimationGraphLayer, AnimationInterpolation, AnimationLayer, AnimationMarker, AnimationMask, AnimationParameter, AnimationParameterSchema, AnimationParameterType, AnimationParameters, AnimationPath, AnimationPlayer, AnimationPointer, AnimationPointerFormatException, AnimationPointerProperty, AnimationPointerSink, AnimationPointerTarget, AnimationPose, AnimationState, AnimationStateMachine, AnimationTarget, AnimationTrack, AnimationTransition, AnimationWrap, AntiAliasSettings, AssetByteRange, AssetCancel, AssetLoadState, AssetLoadTransition, AssetProgress, AssetRead, AssetRequest, AssetSource, AssetSourceFactory, AssetSources, AssetUriResolver, Atmosphere, AtmosphereCycle, AtmosphereKey, AutoExposureSettings, BakedPoses, BlendPoint, BloomSettings, BoolCondition, BundledMaterialLooks, BundledMaterials, CameraNode, CapsuleShape, CaptureThumbnail, CapturedImage, CapturedPass, CellGrid, ChangedBounds, CheckedModelWriter, CheckerboardTexture, ClipAxis, ClipDistances, ClusteredIndices, ColorConfusion, ColorHint, ColorVision, ColorVisionDeficiency, CompareCondition, CompiledFrameGraph, ComputeContext, ComputeNodePlacement, ComputePlacementRequest, ComputePrepareContext, ComputeStep, ConeShape, ContactShadowSettings, ContributorBoundsContext, ContributorFrame, ContributorLights, CpuMesh, CropProjection, CubeLut, CubeLutFormatException, CuboidShape, CylinderShape, DebugColors, DebugDraw, DebugDrawGizmos, DebugDrawSettings, DebugView, DebugViewKind, DebugViewSettings, DebugWipeSide, DecalNode, DecalSettings, DecodedImage, DecoderRegistry, DepthMoments, DepthOfFieldSettings, DerivedShape, DeviceClass, DeviceClassMemory, DeviceClassPicker, DeviceClassSelector, DeviceMesh, DeviceRecreation, DeviceRecreationFailure, DeviceResource, DeviceResources, DeviceTraits, DiffuseModel, DiscShape, DisplayTransform, DocumentAsset, DocumentDifference, DracoAttribute, DracoAttributeType, DracoException, DracoMesh, DrawJournal, DrawListContext, DrawListHook, DrawRecord, DrawableGeometry, DrawnView, EdgeSmoothing, EffectiveAntiAliasing, EncodedImage, EnumHint, EnumHintValue, EnvironmentCube, EnvironmentDepth, EnvironmentDepthNode, EnvironmentMap, ExportReport, ExposureAdapter, ExposureMeter, F3dDecoder, F3dDocument, F3dExtraSection, F3dFormatException, F3dModelWriter, F3dSectionFlags, F3dWriter, FabrikIk, FbxDecoder, FbxFormatException, FieldPass, FieldUpload, FileAssetSource, FmatFormatException, FogSettings, FootLeg, FootPlantGoal, FrameCapture, FrameCaptureFormatException, FrameContext, FrameDrawn, FrameFraction, FrameGraph, FrameGraphBuilder, FrameGraphException, FrameGraphNode, FrameGraphPassSnapshot, FrameGraphSnapshot, FrameGraphSnapshotFormatException, FrameHeld, FrameHistory, FrameOverTime, FramePacing, FramePass, FramePassSkipped, FramePipelineRefused, FramePipelineStall, FramePlacementContext, FramePlacer, FrameResourceIds, FrameResourceUse, FrameResources, FrameResult, FrameTextureSource, FrameView, FrameWindow, FrameWorkBudget, FreeLook, FullscreenDraw, FullscreenEffect, GeneratedTangents, GlbContainer, GlbModelWriter, GltfAsset, GltfComponentType, GltfFormatException, GltfLoader, GltfWriter, HdrFormatException, HdrImage, HiZOcclusion, HighContrastSettings, HitResult, HostSkinningHook, HubAssetSource, ImageDecoder, ImageFormatException, ImmediateTextureSource, ImpostorNode, InMemoryDeviceClassMemory, InstanceHandle, InstancedMeshNode, IrradianceAtlas, IrradianceField, JitteredProjection, Ktx2FormatException, Ktx2Texture, LatheShape, LensFlareSettings, LightBindRequest, LightChannels, LightGroup, LightNode, LightPackContext, LightShadow, LightShaftSettings, LightTypeHook, LightTypes, LightingModel, LightingModelAddon, LightingModels, LineStripNode, LinearBlendSkinning, LocalExposureSettings, LocalRay, LodContext, LodGroup, LodLevel, LodPolicy, LookGoal, LookSettings, MaterialAlphaMode, MaterialBindings, MaterialBlend, MaterialBlendMode, MaterialBlockMember, MaterialBlockSlot, MaterialBundleException, MaterialDocument, MaterialExtensions, MaterialFileState, MaterialHint, MaterialHintKind, MaterialInput, MaterialLet, MaterialMap, MaterialOutput, MaterialParameter, MaterialProgram, MaterialRemoveUpdate, MaterialRenameUpdate, MaterialReturn, MaterialScaleUpdate, MaterialSlotTable, MaterialStageKind, MaterialStatement, MaterialStatementVisitor, MaterialTextureSlot, MaterialTextureSlotEntry, MaterialUpdate, MemoryBudget, MemoryBudgetCrossing, MemoryCategory, MemoryEntry, MemoryReport, MeshBuilder, MeshClusters, MeshData, MeshGeometry, MeshNode, MeshOverlay, MeshTangents, MeshoptFormatException, MeterRect, ModelCamera, ModelCameraProjection, ModelDecodeContext, ModelDecoder, ModelDecoders, ModelDocument, ModelFormat, ModelImpostor, ModelLight, ModelLoadRequest, ModelLod, ModelNode, ModelOrthographicCamera, ModelPart, ModelPerspectiveCamera, ModelProbe, ModelSkin, ModelSplat, ModelSurface, ModelWrite, ModelWriteContext, ModelWriteFormat, ModelWriteRequest, ModelWriter, MorphBlend, MorphSink, MorphState, MorphTarget, MorphTexture, MotionBlurSettings, MtlMaterial, NodeDeclarations, NodeFailure, NodeHistory, ObjDocument, ObjLoader, ObjModelWriter, ObjNormals, ObjWriter, ObjectIdFrame, OcclusionAffects, OcclusionBuffer, OcclusionMode, OcclusionQueryContext, OcclusionTest, OffAxisProjection, OpenPath, OrbitController, OrthographicProjection, OutputTransform, OverlayBatch, PacingContext, PacingPolicy, PackedIndices, PackedMapSource, PagedSplatOctree, PanoramaFormatException, ParameterWrite, PassContribution, PassContributor, PassSkip, PassedMarker, PerspectiveProjection, PhotoAlpha, PhotoCaptureReport, PhotoFilter, PhotoFinish, PhotoPlan, PhotoRows, Photometric, PhysicalCamera, PhysicalSky, PhysicalSkyRay, PickRequest, PickResult, PipelineAnchor, PipelineDocument, PipelineGeometry, PipelineNode, PipelineNodeContext, PipelineNodeKind, PipelineNodeKinds, PipelineStall, PixelExtent, PixelJitter, PlacementRequest, PlainModelDocument, PlanarReflectionSettings, PlanarReflectorNode, PlaneShape, PlatformFeature, PlayheadStep, PointerTargets, PosedMesh, PostFrameResult, ProceduralTexture, Projection, ProjectionLayerNode, ProjectionRequest, QualityContext, QualityPolicy, QualityRow, QualitySetting, QualityTable, RangeHint, Raycaster, ReachGoal, ReactiveFrame, ReactiveShape, ReflectionProbeNode, ReflectionSettings, RenderFrame, RenderHooks, RenderLayers, RenderListener, RenderMaterial, RenderNode, RenderServices, RenderSettings, RenderStep, RenderStepAddon, RenderStepContext, CameraView, CameraViewSettings, Renderer, RendererSteps, ResourceCache, ResourceDesc, ResourceHandle, ResourceId, ResourceLoadCanceledException, ResourceOrigin, ResourcePriority, ResourceRequest, ResourceSize, ResourceSizeVisitor, ResourceVersion, RestoredContext, RgbTriple, Rgba8Image, Rgba8Texel, Scene, SceneBinding, SceneBindingContext, SceneBindings, SceneBvh, SceneEncodeRequest, SceneNode, SceneNodeKind, SceneTurn, ScreenBounds, ScreenPoint, SettingsExtensions, SettingsSlot, ShadowCascades, ShadowCasterFaces, ShadowCastingMode, ShadowCubeAtlas, ShadowCubeLight, ShadowFilter, ShadowKernel, ShadowPrefilter, ShadowProducerContext, ShadowTechniqueContext, ShadowSettings, ShadowTechnique, Shape, SizedImageDecoder, Skeleton, SkinBlend, SkinningContext, SkinningHook, SkippedPass, SkippedPassSnapshot, SkyColor, SkyDome, SkyGradient, SkyLook, SkySettings, SoftwareOcclusion, SolidColorTexture, SortMode, SpatialUpscaleSettings, SphereShape, SplatAxes, SplatCloud, SplatColorSpace, SplatComposite, SplatContributor, SplatGpuSort, SplatLens, SplatLod, SplatOctree, SplatOctreeException, SplatOctreeNode, SplatPlyException, SplatQuads, SplatRangeReader, SplatSorter, SplatSpzException, StlLoader, StlModelWriter, StlNormals, StlWriter, SurfaceAlphaMode, SurfaceMaterial, TangentMethod, TelemetryLevel, TemporalClip, TemporalSettings, TexelValue, TextureBinding, TextureCodec, TextureCodecs, TextureColorSpace, TextureDecodeContext, TextureHint, TextureSampling, TextureTransform, ThinLens, TiledProjection, TonemapCurve, TorusShape, TransparencyMode, TriangleBvh, TriangleHit, TriggerCondition, TwoBoneIk, UniversalTarget, UnknownDeviceClassException, UsdzModelWriter, UsdzWriter, VertexAttribute, VertexFetchOrder, VertexLayout, VertexStageVariant, ViewModelNode, ViewRuns, ViewportRect, ViewportShading, ViewportShadingSettings, VolumetricFogSettings, WebDecodeWorker, WorldRay, WrittenFile, XraySettings, advanceTime, bloomLevelsFor, buildMipChain, buildPolyline, buildSplatOctree, buildsMipChain, builtInMaterialHints, builtInModelDecoder, builtInModelExtensions, builtInModelWriters, canDecodeFileName, capturePhoto, compareModelDocuments, contributionBetween, coreFormats, decodeDataUri, decodeDraco, decodeJpeg, decodeModel, decodeModelBytes, decodeModelInIsolate, decodePng, describeEmptyFrame, deviceClassPath, encodeModel, encodeModelInIsolate, exportChecked, exportToF3d, exportToGlb, exportToObj, exportToStl, f3dMaxSectionEntryBytes, f3dVendorKindStart, fileUriResolver, followCamera, gather, impostorCard, impostorGrid, impostorRight, impostorViewDirection, isF3dFile, isFmat, isMissingFile, measureFrameMicros, modelFormats, modelWriterNamed, paintSky, parseSplatPly, parseSplatSpz, photoSettings, projectPoint, rayAabb, raySphere, rayTriangle, readFmat, readHdr, recognizedModelFormat, ribbon, rootMotionExtra, safeRelativeAssetPath, samplerOptionsFor, screenBoundsOfBox, screenMotion, skyNode, sniffModelFormat, splatBytesReader, toDepthRange, toFramebufferOrigin, toReversedDepth, uploadEncodedImage, uploadRgba8, validateGltfExport, viewAxisOf, withDepthPlanes, withTextureTransform, writeFmat
+export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQuality, AdaptiveQualitySettings, AdaptiveScale, AdaptiveScaleSettings, AmbientOcclusionMethod, AmbientOcclusionSettings, AnimationBlend, AnimationBlendSpace, AnimationClip, AnimationComparison, AnimationCondition, AnimationGoal, AnimationGraph, AnimationGraphFormatException, AnimationGraphJson, AnimationGraphLayer, AnimationInterpolation, AnimationLayer, AnimationMarker, AnimationMask, AnimationParameter, AnimationParameterSchema, AnimationParameterType, AnimationParameters, AnimationPath, AnimationPlayer, AnimationPointer, AnimationPointerFormatException, AnimationPointerProperty, AnimationPointerSink, AnimationPointerTarget, AnimationPose, AnimationState, AnimationStateMachine, AnimationTarget, AnimationTrack, AnimationTransition, AnimationWrap, AntiAliasSettings, AssetByteRange, AssetCancel, AssetLoadState, AssetLoadTransition, AssetProgress, AssetRead, AssetRequest, AssetSource, AssetSourceFactory, AssetSources, AssetUriResolver, Atmosphere, AtmosphereCycle, AtmosphereKey, AutoExposureSettings, BackdropFit, BakedPoses, BillboardMode, BillboardNode, BlendPoint, BloomSettings, BoolCondition, BundledMaterialLooks, BundledMaterials, CameraNode, CapsuleShape, CaptureThumbnail, CapturedImage, CapturedPass, CellGrid, CellStreamer, ChangedBounds, CheckedModelWriter, CheckerboardTexture, ClipAxis, ClipBox, ClipBoxKeep, ClipDistances, ClipPlane, ClippingDebugDraw, ClippingSettings, ClusteredIndices, ColorConfusion, ColorHint, ColorVision, ColorVisionDeficiency, CompareCondition, CompiledFrameGraph, ComputeContext, ComputeNodePlacement, ComputePlacementRequest, ComputePrepareContext, ComputeStep, ConeShape, ContactShadowSettings, ContributorBoundsContext, ContributorFrame, ContributorLights, CoplanarOverlap, CoplanarOverlapFinder, CoplanarSurface, CpuMesh, CropProjection, CubeLut, CubeLutFormatException, CuboidShape, CylinderShape, DebugColors, DebugDraw, DebugDrawGizmos, DebugDrawSettings, DebugView, DebugViewKind, DebugViewSettings, DebugWipeSide, DecalNode, DecalSettings, DecodedImage, DecoderRegistry, DepthConflictProbe, DepthMoments, DepthOfFieldQuality, DepthOfFieldSettings, DepthPrecision, DerivedShape, DeviceClass, DeviceClassMemory, DeviceClassPicker, DeviceClassSelector, DeviceMesh, DeviceRecreation, DeviceRecreationFailure, DeviceResource, DeviceResources, DeviceTraits, DiffuseModel, DiscShape, DisplayTransform, DocumentAsset, DocumentDifference, DracoAttribute, DracoAttributeType, DracoException, DracoMesh, DrawJournal, DrawListContext, DrawListHook, DrawRecord, DrawableGeometry, DrawnView, EdgeSmoothing, EffectiveAntiAliasing, EncodedImage, EnumHint, EnumHintValue, EnvironmentCube, EnvironmentDepth, EnvironmentDepthNode, EnvironmentMap, ExportReport, ExposureAdapter, ExposureMeter, F3dDecoder, F3dDocument, F3dExtraSection, F3dFormatException, F3dModelWriter, F3dSectionFlags, F3dWriter, FabrikIk, FbxDecoder, FbxFormatException, FieldPass, FieldUpload, FileAssetSource, FmatFormatException, FogSettings, FootLeg, FootPlantGoal, FrameCapture, FrameCaptureFormatException, FrameContext, FrameDrawn, FrameFraction, FrameGraph, FrameGraphBuilder, FrameGraphException, FrameGraphNode, FrameGraphPassSnapshot, FrameGraphSnapshot, FrameGraphSnapshotFormatException, FrameHeld, FrameHistory, FrameOverTime, FramePacing, FramePass, FramePassSkipped, FramePipelineRefused, FramePipelineStall, FramePlacementContext, FramePlacer, FrameResourceIds, FrameResourceUse, FrameResources, FrameResult, FrameTextureSource, FrameView, FrameWindow, FrameWorkBudget, FreeLook, FullscreenDraw, FullscreenEffect, GeneratedTangents, GlbContainer, GlbModelWriter, GltfAsset, GltfComponentType, GltfFormatException, GltfLoader, GltfWriter, HdrFormatException, HdrImage, HiZOcclusion, HighContrastSettings, HitResult, HostSkinningHook, HubAssetSource, ImageDecoder, ImageFormatException, ImmediateTextureSource, ImpostorNode, InMemoryDeviceClassMemory, InstanceHandle, InstancedMeshNode, IrradianceAtlas, IrradianceField, JitteredProjection, Ktx2FormatException, Ktx2Texture, LatheShape, LensFlareSettings, LightBindRequest, LightChannels, LightGroup, LightNode, LightPackContext, LightShadow, LightShaftSettings, LightTypeHook, LightTypes, LightingModel, LightingModelAddon, LightingModels, LineStripNode, LinearBlendSkinning, LocalExposureSettings, LocalRay, LodContext, LodGroup, LodLevel, LodPolicy, LookAtGoal, LookGoal, LookJoint, LookSettings, MaterialAlphaMode, MaterialBindings, MaterialBlend, MaterialBlendMode, MaterialBlockMember, MaterialBlockSlot, MaterialBundleException, MaterialDocument, MaterialExtensions, MaterialFileState, MaterialHint, MaterialHintKind, MaterialInput, MaterialLet, MaterialMap, MaterialOutput, MaterialParameter, MaterialProgram, MaterialReflection, MaterialRemoveUpdate, MaterialRenameUpdate, MaterialReturn, MaterialScaleUpdate, MaterialSlotTable, MaterialStageKind, MaterialStatement, MaterialStatementVisitor, MaterialTextureSlot, MaterialTextureSlotEntry, MaterialUpdate, MemoryBudget, MemoryBudgetCrossing, MemoryCategory, MemoryEntry, MemoryReport, MeshBuilder, MeshClusters, MeshData, MeshGeometry, MeshNode, MeshOverlay, MeshTangents, MeshoptFormatException, MeterRect, ModelCamera, ModelCameraProjection, ModelDecodeContext, ModelDecoder, ModelDecoders, ModelDocument, ModelFormat, ModelImageLight, ModelImpostor, ModelLight, ModelLoadRequest, ModelLod, ModelNode, ModelOrthographicCamera, ModelPart, ModelPerspectiveCamera, ModelProbe, ModelSkin, ModelSplat, ModelSurface, ModelWrite, ModelWriteContext, ModelWriteFormat, ModelWriteRequest, ModelWriter, MorphBlend, MorphSink, MorphState, MorphTarget, MorphTexture, MotionBlurSettings, MtlMaterial, NodeDeclarations, NodeFailure, NodeHistory, ObjDocument, ObjLoader, ObjModelWriter, ObjNormals, ObjWriter, ObjectIdFrame, OcclusionAffects, OcclusionBuffer, OcclusionMode, OcclusionQueryContext, OcclusionTest, OffAxisProjection, OpenPath, OrbitController, OrthographicFit, OrthographicProjection, OutputTransform, OverlayBatch, PacingContext, PacingPolicy, PackedIndices, PackedMapSource, PagedSplatOctree, PanoramaFormatException, ParameterWrite, PassContribution, PassContributor, PassSkip, PassedMarker, PerspectiveProjection, PhotoAlpha, PhotoCaptureReport, PhotoFilter, PhotoFinish, PhotoPlan, PhotoRows, Photometric, PhysicalCamera, PhysicalSky, PhysicalSkyRay, PickRequest, PickResult, PipelineAnchor, PipelineCondition, PipelineDocument, PipelineFacts, PipelineGeometry, PipelineNode, PipelineNodeContext, PipelineNodeKind, PipelineNodeKinds, PipelineStall, PipelineStepsOff, PixelExtent, PixelJitter, PlacementRequest, PlainModelDocument, PlanarReflectionSettings, PlanarReflectorNode, PlaneShape, PlatformFeature, PlayheadStep, PointCloud, PointCloudContributor, PointCloudFormatException, PointCloudNode, PointOctree, PointOctreeCell, PointRun, PointSizing, PointerTargets, PosedMesh, PostFrameResult, ProceduralTexture, Projection, ProjectionLayerNode, ProjectionRequest, QualityContext, QualityPolicy, QualityRow, QualitySetting, QualityTable, RangeHint, RasterizedText, Raycaster, ReachGoal, ReactiveFrame, ReactiveShape, ReflectionDebugView, ReflectionProbeNode, ReflectionSettings, RenderFrame, RenderHooks, RenderLayers, RenderListener, RenderMaterial, RenderNode, RenderServices, RenderSettings, RenderStep, RenderStepAddon, RenderStepContext, CameraView, CameraViewSettings, Renderer, RendererSteps, ResourceCache, ResourceDesc, ResourceHandle, ResourceId, ResourceLoadCanceledException, ResourceOrigin, ResourcePriority, ResourceRequest, ResourceSize, ResourceSizeVisitor, ResourceVersion, RestoredContext, RgbTriple, Rgba8Image, Rgba8Texel, Scene, SceneBinding, SceneBindingContext, SceneBindings, SceneBvh, SceneEncodeRequest, SceneNode, SceneNodeKind, SceneTurn, ScreenBounds, ScreenPoint, SettingsExtensions, SettingsSlot, ShaderReflection, ShadowCascades, ShadowCasterFaces, ShadowCastingMode, ShadowCubeAtlas, ShadowCubeLight, ShadowFilter, ShadowKernel, ShadowPrefilter, ShadowProducerContext, ShadowTechniqueContext, ShadowSettings, ShadowTechnique, Shape, SizedImageDecoder, Skeleton, SkinBlend, SkinningContext, SkinningHook, SkippedPass, SkippedPassSnapshot, SkyColor, SkyDome, SkyGradient, SkyLook, SkySettings, SmaaSettings, SoftwareOcclusion, SolidColorTexture, SortMode, SpatialUpscaleSettings, SphereShape, SplatAxes, SplatCloud, SplatColorSpace, SplatComposite, SplatContributor, SplatGpuSort, SplatLens, SplatLod, SplatOctree, SplatOctreeException, SplatOctreeNode, SplatPlyException, SplatQuads, SplatRangeReader, SplatSorter, SplatSpzException, SpringBoneGoal, SpringCollider, SpringJoint, SpriteNode, StlLoader, StlModelWriter, StlNormals, StlWriter, SurfaceAlphaMode, SurfaceMaterial, TangentMethod, TelemetryLevel, TemporalClip, TemporalSettings, TexelValue, TextAtlas, TextAtlasEntry, TextDirection3D, TextNode, TextNodeAlign, TextNodeStyle, TextRasterizer, TextureBinding, TextureCodec, TextureCodecs, TextureColorSpace, TextureDecodeContext, TextureHint, TextureSampling, TextureTransform, ThinLens, TiledProjection, TonemapCurve, TorusShape, TransparencyMode, TriangleBvh, TriangleHit, TriggerCondition, TwoBoneIk, UncheckedResource, UniversalTarget, UnknownDeviceClassException, UsdzModelWriter, UsdzWriter, ValueFault, ValueFinding, ValueRange, ValueTrace, ValueTracer, VertexAttribute, VertexFetchOrder, VertexLayout, VertexStageVariant, ViewModelNode, ViewRuns, ViewportRect, ViewportShading, ViewportShadingSettings, VolumetricFogSettings, WebDecodeWorker, WorldRay, WrittenFile, XraySettings, advanceTime, billboardQuad, bloomLevelsFor, buildMipChain, buildPolyline, buildSplatOctree, buildsMipChain, builtInMaterialHints, builtInModelDecoder, builtInModelExtensions, builtInModelWriters, canDecodeFileName, capturePhoto, compareModelDocuments, contributionBetween, coreFormats, decodeDataUri, decodeDraco, decodeJpeg, decodeLas, decodeModel, decodeModelBytes, decodeModelInIsolate, decodePng, decodePointPly, describeEmptyFrame, deviceClassPath, encodeModel, encodeModelInIsolate, exportChecked, exportToF3d, exportToGlb, exportToObj, exportToStl, f3dMaxSectionEntryBytes, f3dVendorKindStart, fileUriResolver, followCamera, gather, impostorCard, impostorGrid, impostorRight, impostorViewDirection, isF3dFile, isFmat, isMissingFile, measureFrameMicros, modelFormats, modelWriterNamed, paintSky, paragraphDirection, parseSplatPly, parseSplatSpz, photoSettings, projectPoint, rayAabb, raySphere, rayTriangle, readFmat, readHdr, recognizedModelFormat, ribbon, rootMotionExtra, safeRelativeAssetPath, samplerOptionsFor, screenBoundsOfBox, screenMotion, signedDistanceField, skyNode, sniffModelFormat, splatBytesReader, toDepthRange, toFramebufferOrigin, toReversedDepth, uploadEncodedImage, uploadRgba8, validateGltfExport, viewAxisOf, withDepthPlanes, withTextureTransform, writeFmat
   AbsolutePixels
   AdaptiveQuality
   AdaptiveQualitySettings
@@ -232,7 +232,10 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   AtmosphereCycle
   AtmosphereKey
   AutoExposureSettings
+  BackdropFit
   BakedPoses
+  BillboardMode
+  BillboardNode
   BlendPoint
   BloomSettings
   BoolCondition
@@ -246,11 +249,17 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   CapturedImage
   CapturedPass
   CellGrid
+  CellStreamer
   ChangedBounds
   CheckedModelWriter
   CheckerboardTexture
   ClipAxis
+  ClipBox
+  ClipBoxKeep
   ClipDistances
+  ClipPlane
+  ClippingDebugDraw
+  ClippingSettings
   ClusteredIndices
   ColorConfusion
   ColorHint
@@ -268,6 +277,9 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   ContributorBoundsContext
   ContributorFrame
   ContributorLights
+  CoplanarOverlap
+  CoplanarOverlapFinder
+  CoplanarSurface
   CpuMesh
   CropProjection
   CubeLut
@@ -286,8 +298,11 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   DecalSettings
   DecodedImage
   DecoderRegistry
+  DepthConflictProbe
   DepthMoments
+  DepthOfFieldQuality
   DepthOfFieldSettings
+  DepthPrecision
   DerivedShape
   DeviceClass
   DeviceClassMemory
@@ -425,7 +440,9 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   LodGroup
   LodLevel
   LodPolicy
+  LookAtGoal
   LookGoal
+  LookJoint
   LookSettings
   MaterialAlphaMode
   MaterialBindings
@@ -445,6 +462,7 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   MaterialOutput
   MaterialParameter
   MaterialProgram
+  MaterialReflection
   MaterialRemoveUpdate
   MaterialRenameUpdate
   MaterialReturn
@@ -477,6 +495,7 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   ModelDecoders
   ModelDocument
   ModelFormat
+  ModelImageLight
   ModelImpostor
   ModelLight
   ModelLoadRequest
@@ -518,6 +537,7 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   OffAxisProjection
   OpenPath
   OrbitController
+  OrthographicFit
   OrthographicProjection
   OutputTransform
   OverlayBatch
@@ -546,13 +566,16 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   PickRequest
   PickResult
   PipelineAnchor
+  PipelineCondition
   PipelineDocument
+  PipelineFacts
   PipelineGeometry
   PipelineNode
   PipelineNodeContext
   PipelineNodeKind
   PipelineNodeKinds
   PipelineStall
+  PipelineStepsOff
   PixelExtent
   PixelJitter
   PlacementRequest
@@ -562,6 +585,14 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   PlaneShape
   PlatformFeature
   PlayheadStep
+  PointCloud
+  PointCloudContributor
+  PointCloudFormatException
+  PointCloudNode
+  PointOctree
+  PointOctreeCell
+  PointRun
+  PointSizing
   PointerTargets
   PosedMesh
   PostFrameResult
@@ -575,10 +606,12 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   QualitySetting
   QualityTable
   RangeHint
+  RasterizedText
   Raycaster
   ReachGoal
   ReactiveFrame
   ReactiveShape
+  ReflectionDebugView
   ReflectionProbeNode
   ReflectionSettings
   RenderFrame
@@ -622,6 +655,7 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   ScreenPoint
   SettingsExtensions
   SettingsSlot
+  ShaderReflection
   ShadowCascades
   ShadowCasterFaces
   ShadowCastingMode
@@ -647,6 +681,7 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   SkyGradient
   SkyLook
   SkySettings
+  SmaaSettings
   SoftwareOcclusion
   SolidColorTexture
   SortMode
@@ -668,6 +703,10 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   SplatRangeReader
   SplatSorter
   SplatSpzException
+  SpringBoneGoal
+  SpringCollider
+  SpringJoint
+  SpriteNode
   StlLoader
   StlModelWriter
   StlNormals
@@ -679,6 +718,13 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   TemporalClip
   TemporalSettings
   TexelValue
+  TextAtlas
+  TextAtlasEntry
+  TextDirection3D
+  TextNode
+  TextNodeAlign
+  TextNodeStyle
+  TextRasterizer
   TextureBinding
   TextureCodec
   TextureCodecs
@@ -696,10 +742,16 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   TriangleHit
   TriggerCondition
   TwoBoneIk
+  UncheckedResource
   UniversalTarget
   UnknownDeviceClassException
   UsdzModelWriter
   UsdzWriter
+  ValueFault
+  ValueFinding
+  ValueRange
+  ValueTrace
+  ValueTracer
   VertexAttribute
   VertexFetchOrder
   VertexLayout
@@ -715,6 +767,7 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   WrittenFile
   XraySettings
   advanceTime
+  billboardQuad
   bloomLevelsFor
   buildMipChain
   buildPolyline
@@ -732,10 +785,12 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   decodeDataUri
   decodeDraco
   decodeJpeg
+  decodeLas
   decodeModel
   decodeModelBytes
   decodeModelInIsolate
   decodePng
+  decodePointPly
   describeEmptyFrame
   deviceClassPath
   encodeModel
@@ -761,6 +816,7 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   modelFormats
   modelWriterNamed
   paintSky
+  paragraphDirection
   parseSplatPly
   parseSplatSpz
   photoSettings
@@ -777,6 +833,7 @@ export package:flutter3d_core/flutter3d_core.dart show AbsolutePixels, AdaptiveQ
   samplerOptionsFor
   screenBoundsOfBox
   screenMotion
+  signedDistanceField
   skyNode
   sniffModelFormat
   splatBytesReader
@@ -873,9 +930,12 @@ export package:flutter3d_foundation/flutter3d_foundation.dart show AssetNotFound
   WorldPosition
   WorldPositionVector
 
-export package:flutter3d_hardware/flutter3d_hardware.dart show BackendId, BackendOpener, BindUniformBlockObject, BlendFactor, BlendFactorInfo, BlendOperation, BlendState, BufferDescriptor, BufferLayout, BufferTextureLayout, BufferUsage, ClearColor, ClearColorKind, ColorTarget, ColorWriteMask, CommandEncoder, CompareFunction, ComputeEncoder, ComputeOpener, ComputePipelineDescriptor, ComputePipelineHandle, ComputePlacementException, ComputeRefusalReason, ComputeSite, CullMode, DepthBias, DepthRange, DepthTarget, DeviceError, DeviceErrorFilter, DeviceErrorKind, DeviceFeature, DeviceFeatures, DeviceFrameInfo, DeviceLimits, DeviceLoss, DeviceLossReason, DeviceRegistry, DeviceRequest, DeviceResourceException, DeviceUnavailableException, FeatureStability, FramebufferOrigin, GeometryBuffer, GeometryUsage, GpuFence, GpuFrameTimings, GpuPassTiming, GraphicsDevice, IndexType, IndexTypeFeatures, IndexedDraw, InputAttribute, LoadAction, LoadedShaderLibrary, MapMode, MappedBuffer, MinMagFilter, MipFilter, NativeHandle, NativeHandleKind, PassEncoder, PassState, PassStateApply, PassTimestampWrites, PassViewport, PipelineDescriptor, PipelineHandle, PipelineRefusalReason, PipelineRefusals, PipelineRefusedException, PolygonMode, PowerPreference, PrimitiveType, PrimitiveTypeFeatures, QuerySet, QueryType, RenderBundle, RenderBundleDescriptor, RenderBundleEncoder, RenderPassDescriptor, RenderTargetDescriptor, RenderTargetPool, SamplerAddressMode, SamplerBorderColor, SamplerDescriptor, ScreenRect, ShaderBundle, ShaderBundleException, ShaderBundleStage, ShaderHandle, ShaderLibrary, ShaderStageKind, StageBindings, StencilOperation, StencilState, StorageBuffer, StorageMode, StorageTextureAccess, StoreAction, TextureAllocator, TextureBlockLayout, TextureCopyLocation, TextureDescriptor, TextureDimension, TextureFormat, TextureFormatCompression, TextureFormatInfo, TextureFormatStencil, TextureFormatSupport, TextureHandle, TextureRegion, TextureSampleKind, TextureType, TextureUsage, TransferEncoder, UniformBlock, UniformMemberLayout, VertexFormat, VertexLayoutDescriptor, VertexStepMode, WindingOrder
+export package:flutter3d_hardware/flutter3d_hardware.dart show AdaptersPassedOver, BackendChoice, BackendId, BackendOpener, BackendPassedOver, BindUniformBlockObject, BlendFactor, BlendFactorInfo, BlendOperation, BlendState, BufferDescriptor, BufferLayout, BufferTextureLayout, BufferUsage, ClearColor, ClearColorKind, ColorTarget, ColorWriteMask, CommandEncoder, CompareFunction, ComputeEncoder, ComputeOpener, ComputePipelineDescriptor, ComputePipelineHandle, ComputePlacementException, ComputeRefusalReason, ComputeSite, CullMode, DepthBias, DepthRange, DepthTarget, DeviceError, DeviceErrorFilter, DeviceErrorKind, DeviceExtension, DeviceFeature, DeviceFeatures, DeviceFrameInfo, DeviceLimits, DeviceLoss, DeviceLossReason, DeviceRegistry, DeviceRequest, DeviceResourceException, DeviceUnavailableException, FeatureStability, FramebufferOrigin, GeometryBuffer, GeometryUsage, GpuFence, GpuFrameTimings, GpuPassTiming, GraphicsDevice, IndexType, IndexTypeFeatures, IndexedDraw, InputAttribute, LoadAction, LoadedShaderLibrary, MapMode, MappedBuffer, MinMagFilter, MipFilter, NativeHandle, NativeHandleKind, PassEncoder, PassState, PassStateApply, PassTimestampWrites, PassViewport, PipelineDescriptor, PipelineHandle, PipelineRefusalReason, PipelineRefusals, PipelineRefusedException, PolygonMode, PowerPreference, PrimitiveType, PrimitiveTypeFeatures, QuerySet, QueryType, RenderBundle, RenderBundleDescriptor, RenderBundleEncoder, RenderPassDescriptor, RenderTargetDescriptor, RenderTargetPool, SamplerAddressMode, SamplerBorderColor, SamplerDescriptor, ScreenRect, ShaderBundle, ShaderBundleException, ShaderBundleStage, ShaderHandle, ShaderLibrary, ShaderStageKind, StageBindings, StencilOperation, StencilState, StorageBuffer, StorageMode, StorageTextureAccess, StoreAction, TextureAllocator, TextureBlockLayout, TextureCopyLocation, TextureDescriptor, TextureDimension, TextureFormat, TextureFormatCompression, TextureFormatInfo, TextureFormatStencil, TextureFormatSupport, TextureHandle, TextureRegion, TextureSampleKind, TextureType, TextureUsage, TransferEncoder, UniformBlock, UniformMemberLayout, VertexFormat, VertexLayoutDescriptor, VertexStepMode, WindingOrder
+  AdaptersPassedOver
+  BackendChoice
   BackendId from flutter3d_foundation
   BackendOpener
+  BackendPassedOver
   BindUniformBlockObject
   BlendFactor
   BlendFactorInfo
@@ -905,6 +965,7 @@ export package:flutter3d_hardware/flutter3d_hardware.dart show BackendId, Backen
   DeviceError
   DeviceErrorFilter
   DeviceErrorKind
+  DeviceExtension
   DeviceFeature
   DeviceFeatures
   DeviceFrameInfo

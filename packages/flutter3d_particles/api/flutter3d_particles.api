@@ -402,6 +402,34 @@ final class Range
   final double max
   final double min
 
+final class RibbonTrail
+  RibbonTrail({this.capacity = 64, this.lifetimeSeconds = 0.5, this.width = 0.2, this.spacing = 0.05, this.color = LinearColor.white, this.taper = true, Vector3? normal})
+  bool get isEmpty
+  double ageAt(int i)
+  final LinearColor color
+  final Vector3? normal
+  final bool taper
+  final double lifetimeSeconds
+  final double spacing
+  final double width
+  final int capacity
+  int get count
+  int writeVertices(Float32List out, Vector3 eye)
+  static RenderMaterial material({bool additive = false, String? name})
+  static Uint32List indicesFor(int capacity)
+  static int get floatsPerVertex
+  void clear()
+  void moveTo(Vector3 head, {double? width, LinearColor? color})
+  void pointAt(int i, Vector3 out)
+  void update(double dt)
+
+final class RibbonTrailNode extends MeshNode
+  Aabb3 get localBounds
+  factory RibbonTrailNode({required GraphicsDevice device, required RibbonTrail trail, RenderMaterial? material, String? name})
+  final RibbonTrail trail
+  void refresh(Vector3 eye)
+  void update(double dt, Vector3 eye)
+
 final class Shown
   String toString()
   const Shown(this.effect, this.at, {this.direction})

@@ -530,10 +530,11 @@ final class AnimationWrap
   static const List<AnimationWrap> values = <AnimationWrap>[once, loop, pingPong]
 
 final class AntiAliasSettings
-  AntiAliasSettings copyWith({bool? enabled, EdgeSmoothing? method, double? contrastThreshold, double? blend, double? sharpen, TemporalSettings? temporal})
+  AntiAliasSettings copyWith({bool? enabled, EdgeSmoothing? method, double? contrastThreshold, double? blend, double? sharpen, TemporalSettings? temporal, SmaaSettings? smaa})
   bool operator ==(Object other)
-  const AntiAliasSettings({this.enabled = false, this.method = EdgeSmoothing.fxaa, this.contrastThreshold = 0.125, this.blend = 0.75, this.sharpen = 0.0, this.temporal = const TemporalSettings()})
+  const AntiAliasSettings({this.enabled = false, this.method = EdgeSmoothing.fxaa, this.contrastThreshold = 0.125, this.blend = 0.75, this.sharpen = 0.0, this.temporal = const TemporalSettings(), this.smaa = const SmaaSettings()})
   final EdgeSmoothing method
+  final SmaaSettings smaa
   final TemporalSettings temporal
   final bool enabled
   final double blend
@@ -667,6 +668,15 @@ final class AutoExposureSettings
   final double target
   int get hashCode
 
+final class BackdropFit
+  String toString()
+  final String name
+  static BackdropFit? byName(String name)
+  static const BackdropFit contain = BackdropFit._('contain')
+  static const BackdropFit cover = BackdropFit._('cover')
+  static const BackdropFit stretch = BackdropFit._('stretch')
+  static const List<BackdropFit> values = <BackdropFit>[cover, contain, stretch]
+
 final class BakedPoses
   Matrix4 matrixAt(int clip, int frame, int joint)
   final Float32List pixels
@@ -679,6 +689,23 @@ final class BakedPoses
   int rowOf(int clip, int frame)
   static BakedPoses of(AnimationPlayer player, {required Skeleton skeleton, required Matrix4 meshToScene, int framesPerClip = 32})
 
+final class BillboardMode
+  String toString()
+  final String name
+  static BillboardMode? byName(String name)
+  static const BillboardMode axial = BillboardMode._('axial')
+  static const BillboardMode fixed = BillboardMode._('fixed')
+  static const BillboardMode screen = BillboardMode._('screen')
+  static const List<BillboardMode> values = <BillboardMode>[screen, axial, fixed]
+
+base class BillboardNode extends MeshNode
+  BillboardMode mode
+  BillboardNode(super.mesh, super.material, {this.mode = BillboardMode.screen, this.screenHeight, super.name})
+  double? screenHeight
+  void faceView(CameraNode camera, {required double viewportWidth, required double viewportHeight})
+  void onAttachedToScene(Scene scene)
+  void onDetachedFromScene(Scene scene)
+
 final class BlendPoint
   const BlendPoint(this.at, this.clip, {this.y = 0.0})
   final String clip
@@ -686,13 +713,15 @@ final class BlendPoint
   final double y
 
 final class BloomSettings
-  BloomSettings copyWith({bool? enabled, double? threshold, double? knee, double? intensity, int? levels, double? filterRadius, int? referenceHeight, double? halation, double? scatter, LensFlareSettings? lensFlare})
+  BloomSettings copyWith({bool? enabled, double? threshold, double? knee, double? intensity, int? levels, double? filterRadius, int? referenceHeight, double? halation, double? scatter, LensFlareSettings? lensFlare, bool? fireflySuppression, double? highlight})
   bool operator ==(Object other)
-  const BloomSettings({this.enabled = true, this.threshold = 1.0, this.knee = 0.5, this.intensity = 0.06, this.levels = 5, this.filterRadius = 1.0, this.referenceHeight = 0, this.halation = 0.0, this.scatter = 1.0, this.lensFlare = const LensFlareSettings()})
+  const BloomSettings({this.enabled = true, this.threshold = 1.0, this.knee = 0.5, this.intensity = 0.06, this.levels = 5, this.filterRadius = 1.0, this.referenceHeight = 0, this.halation = 0.0, this.scatter = 1.0, this.lensFlare = const LensFlareSettings(), this.fireflySuppression = false, this.highlight = 0.0})
   final LensFlareSettings lensFlare
   final bool enabled
+  final bool fireflySuppression
   final double filterRadius
   final double halation
+  final double highlight
   final double intensity
   final double knee
   final double scatter
@@ -730,9 +759,11 @@ final class CameraNode extends SceneNode
   CameraNode({Projection? projection, super.name})
   Matrix4 get viewMatrix
   Matrix4 viewProjection(double aspect)
+  Projection get drawnProjection
   Projection projection
   Vector3 readForward([Vector3? out])
   Vector3 readViewOrigin([Vector3? out])
+  void drawnAt(int width, int height)
   void onAttachedToScene(Scene scene)
   void onDetachedFromScene(Scene scene)
 
@@ -762,12 +793,15 @@ final class CameraView
   void invalidate()
 
 final class CameraViewSettings
-  CameraViewSettings copyWith({RenderSettings? settings, bool Function()? visible, bool? refreshEveryFrame, double? exposure, String? label, double? depthNear, FrameWindow? window, bool clearSettings = false, bool clearVisible = false, bool clearExposure = false, bool clearLabel = false, bool clearDepthNear = false, bool clearWindow = false})
+  CameraViewSettings copyWith({RenderSettings? settings, bool Function()? visible, bool? refreshEveryFrame, double? exposure, String? label, double? depthNear, FrameWindow? window, PipelineDocument? pipeline, Set<String>? tags, String? eye, bool clearSettings = false, bool clearVisible = false, bool clearExposure = false, bool clearLabel = false, bool clearDepthNear = false, bool clearWindow = false, bool clearPipeline = false, bool clearEye = false})
   bool operator ==(Object other)
-  const CameraViewSettings({this.settings, this.visible, this.refreshEveryFrame = true, this.exposure, this.label, this.depthNear, this.window})
+  const CameraViewSettings({this.settings, this.visible, this.refreshEveryFrame = true, this.exposure, this.label, this.depthNear, this.window, this.pipeline, this.tags = const <String>{}, this.eye})
   double exposureIn(RenderSettings frame)
   final FrameWindow? window
+  final PipelineDocument? pipeline
   final RenderSettings? settings
+  final Set<String> tags
+  final String? eye
   final String? label
   final bool Function()? visible
   final bool refreshEveryFrame
@@ -836,6 +870,30 @@ final class CellGrid
   int clearAround(double x, double y, double radius)
   int get count
 
+final class CellStreamer<K, V>
+  AssetLoadState? stateOf(K cell)
+  CellStreamer({required this.cache, required this.cellsWithin, required this.distanceTo, required this.loadRadius, double? unloadRadius, this.priorityOf = priorityByDistance, this.expectedSize, this.onEnter, this.onLeave})
+  Iterable<K> get entered
+  List<K> get deferred
+  List<K> get failed
+  String toString()
+  V? valueOf(K cell)
+  WorldPosition? get viewer
+  bool isEntered(K cell)
+  bool isWanted(K cell)
+  final Iterable<K> Function(WorldPosition center, double radius) cellsWithin
+  final ResourceCache<K, V> cache
+  final ResourcePriority Function(double distance) priorityOf
+  final double Function(K cell, WorldPosition from) distanceTo
+  final double loadRadius
+  final double unloadRadius
+  final int Function(K cell)? expectedSize
+  final void Function(K cell, V value)? onEnter
+  final void Function(K cell, V value)? onLeave
+  static ResourcePriority priorityByDistance(double distance)
+  void dispose()
+  void update(WorldPosition viewer)
+
 final class ChangedBounds
   String toString()
   bool operator ==(Object other)
@@ -868,6 +926,25 @@ final class ClipAxis
   final double z
   int get hashCode
 
+final class ClipBox
+  ClipBox({required this.center, required Vector3 halfExtents, Quaternion? rotation, this.keep = ClipBoxKeep.inside})
+  bool contains(WorldPosition p)
+  bool operator ==(Object other)
+  factory ClipBox.ofNode(SceneNode node, {ClipBoxKeep keep = ClipBoxKeep.inside})
+  final ClipBoxKeep keep
+  final Quaternion rotation
+  final Vector3 halfExtents
+  final WorldPosition center
+  int get hashCode
+
+final class ClipBoxKeep
+  String toString()
+  final String name
+  static ClipBoxKeep? byName(String name)
+  static const ClipBoxKeep inside = ClipBoxKeep._('inside')
+  static const ClipBoxKeep outside = ClipBoxKeep._('outside')
+  static const List<ClipBoxKeep> values = <ClipBoxKeep>[inside, outside]
+
 final class ClipDistances
   String toString()
   bool operator ==(Object other)
@@ -875,6 +952,38 @@ final class ClipDistances
   final double far
   final double near
   int get hashCode
+
+final class ClipPlane
+  ClipPlane({required Vector3 normal, this.point = WorldPosition.origin})
+  String toString()
+  bool operator ==(Object other)
+  double distanceTo(WorldPosition p)
+  factory ClipPlane.ofNode(SceneNode node)
+  final Vector3 normal
+  final WorldPosition point
+  int get hashCode
+
+final class ClipUniforms
+  ClipUniforms()
+  final Float32List box
+  final Float32List params
+  final Float32List planes
+  late final Map<String, Float32List> members
+  void write(ClippingSettings settings, WorldPosition origin)
+
+extension ClippingDebugDraw on DebugDraw
+  void addClipping(ClippingSettings settings, {WorldPosition origin = WorldPosition.origin, double size = 1.0, LinearColor color = const LinearColor(1.0, 0.5, 0.1)})
+
+final class ClippingSettings
+  ClippingSettings copyWith({List<ClipPlane>? planes, ClipBox? box, bool clearBox = false})
+  bool clips(WorldPosition p)
+  bool get enabled
+  bool operator ==(Object other)
+  const ClippingSettings({this.planes = const <ClipPlane>[], this.box})
+  final ClipBox? box
+  final List<ClipPlane> planes
+  int get hashCode
+  static const int maxPlanes = 6
 
 final class ClusterDraws
   ClusterDraws(GraphicsDevice this._device, {this.framesInFlight = 3})
@@ -950,6 +1059,7 @@ final class CompiledFrameGraph
   PassSkip? skipReason(String name)
   ResourceDesc? descriptorOf(ResourceId id)
   T? placementOf<T extends Object>(String name)
+  ValueRange? rangeOf(ResourceId id)
   bool isConsumed(ResourceId id)
   bool isKeptVersion(ResourceVersion version)
   bool isRead(ResourceId id)
@@ -1041,6 +1151,33 @@ final class ContributorFrame extends FrameContext
 abstract base mixin class ContributorLights
   ContributorLights()
   abstract void bind(LightBindRequest request)
+
+final class CoplanarOverlap
+  Map<String, Object?> toJson()
+  String toString()
+  const CoplanarOverlap({required this.a, required this.b, required this.pairs, required this.area, required this.gap, required this.at})
+  final CoplanarSurface a
+  final CoplanarSurface b
+  final Vector3 at
+  final double area
+  final double gap
+  final int pairs
+
+final class CoplanarOverlapFinder
+  List<CoplanarOverlap> find(List<CoplanarSurface> surfaces, {double Function(Vector3 point)? tolerance})
+  const CoplanarOverlapFinder({this.angle = 0.01, this.distance = 1e-5, this.minArea = 1e-10})
+  final double angle
+  final double distance
+  final double minArea
+
+final class CoplanarSurface
+  CoplanarSurface({required this.label, required this.positions, required this.indices, this.doubleSided = false, this.depthLayer = 0, this.owner})
+  final Float32List positions
+  final List<int> indices
+  final Object? owner
+  final String label
+  final bool doubleSided
+  final int depthLayer
 
 final class CpuMesh implements MeshGeometry
   CpuMesh(this.source)
@@ -1246,6 +1383,13 @@ final class DecodedImage
 abstract base class DecoderRegistry extends PluginRegistry
   const DecoderRegistry()
 
+final class DepthConflictProbe
+  List<CoplanarOverlap> find(Scene scene, CameraNode camera)
+  const DepthConflictProbe({this.precision = DepthPrecision.reversedFloat, this.steps = 4.0, this.finder = const CoplanarOverlapFinder()})
+  final CoplanarOverlapFinder finder
+  final DepthPrecision precision
+  final double steps
+
 final class DepthMoments
   String toString()
   bool operator ==(Object other)
@@ -1254,19 +1398,47 @@ final class DepthMoments
   final double meanSquare
   int get hashCode
 
+final class DepthOfFieldQuality
+  String toString()
+  bool operator ==(Object other)
+  const DepthOfFieldQuality({required this.name, required this.samples, required this.maxRadius})
+  final String name
+  final double maxRadius
+  final int samples
+  int get hashCode
+  static DepthOfFieldQuality? byName(String name)
+  static const DepthOfFieldQuality high = DepthOfFieldQuality(name: 'high', samples: 48, maxRadius: 24.0)
+  static const DepthOfFieldQuality low = DepthOfFieldQuality(name: 'low', samples: 12, maxRadius: 8.0)
+  static const DepthOfFieldQuality medium = DepthOfFieldQuality(name: 'medium', samples: 24, maxRadius: 16.0)
+  static const DepthOfFieldQuality ultra = DepthOfFieldQuality(name: 'ultra', samples: 64, maxRadius: 32.0)
+  static const List<DepthOfFieldQuality> values = <DepthOfFieldQuality>[low, medium, high, ultra]
+
 final class DepthOfFieldSettings
-  DepthOfFieldSettings copyWith({bool? enabled, double? focusDistance, double? focalLength, double? aperture, int? samples, double? maxRadius, double? sensorWidth, bool clearFocalLength = false})
+  DepthOfFieldSettings copyWith({bool? enabled, double? focusDistance, double? focalLength, double? aperture, int? samples, double? maxRadius, double? sensorWidth, int? blades, double? bladeRotation, double? bladeCurvature, bool clearFocalLength = false})
+  DepthOfFieldSettings withQuality(DepthOfFieldQuality quality)
   ThinLens lensFor({required double? verticalFieldOfView, required double aspect})
   bool operator ==(Object other)
-  const DepthOfFieldSettings({this.enabled = false, this.focusDistance = 10.0, this.focalLength, this.aperture = 8.0, this.samples = 24, this.maxRadius = 16.0, this.sensorWidth = 0.036})
+  const DepthOfFieldSettings({this.enabled = false, this.focusDistance = 10.0, this.focalLength, this.aperture = 8.0, this.samples = 24, this.maxRadius = 16.0, this.sensorWidth = 0.036, this.blades = 0, this.bladeRotation = 0.0, this.bladeCurvature = 0.0})
   final bool enabled
   final double aperture
+  final double bladeCurvature
+  final double bladeRotation
   final double focusDistance
   final double maxRadius
   final double sensorWidth
   final double? focalLength
+  final int blades
   final int samples
   int get hashCode
+
+final class DepthPrecision
+  String toString()
+  double stepAt(double distance, double near)
+  final String name
+  static DepthPrecision? byName(String name)
+  static const DepthPrecision reversedFloat = DepthPrecision._('reversedFloat', _reversedFloatStep)
+  static const DepthPrecision standard24 = DepthPrecision._('standard24', _standard24Step)
+  static const List<DepthPrecision> values = <DepthPrecision>[reversedFloat, standard24]
 
 abstract base class DerivedShape extends Shape
   MeshData build({VertexLayout layout = VertexLayout.standard})
@@ -1537,10 +1709,12 @@ final class EnvironmentDepthNode extends RenderNode
 
 abstract final class EnvironmentMap
   static ByteData hdrToRgba8(HdrImage image)
+  static EnvironmentCube fromHdr(GraphicsDevice device, HdrImage image, {int size = 128, int levels = 5})
   static EnvironmentCube fromPanorama(GraphicsDevice device, ByteData panorama, {required int width, required int height, int size = 32, int levels = 4})
   static EnvironmentCube fromSky(GraphicsDevice device, SkySettings sky, {int size = 32, int levels = 4})
   static Future<EnvironmentCube> fromEncoded(GraphicsDevice device, Uint8List bytes, {required ImageDecoder decodeImage, int size = 32, int levels = 4})
-  static List<ByteData>? equirectToCubeFaces(ByteData panorama, {required int width, required int height, required int size})
+  static Future<EnvironmentCube> fromImageLight(GraphicsDevice device, ModelDocument document, {int? light, required ImageDecoder decodeImage})
+  static List<ByteData>? equirectToCubeFaces(ByteData panorama, {required int width, required int height, required int size, bool bilinear = false})
   static List<List<ByteData>>? prefilter(List<ByteData> faces, {required int size, int levels = 4, int samples = 64})
   static bool isSupportedOn(GraphicsDevice device)
   static int diffuseLevel(int levels)
@@ -1910,6 +2084,7 @@ final class FrameGraph
 final class FrameGraphBuilder
   ResourceId create(ResourceDesc desc)
   final String node
+  void declareRange(ResourceId id, ValueRange range)
   void keep(ResourceId id)
   void place(PlacementRequest request)
   void read(ResourceId id)
@@ -2266,11 +2441,12 @@ enum GltfAccessorType
 
 final class GltfAsset extends ModelDocument
   String toString()
-  const GltfAsset({required this.surfaces, required this.materials, required this.images, required this.warnings, required this.nodes, required this.roots, this.animations = const <AnimationClip>[], this.skins = const <ModelSkin>[], this.lights = const <ModelLight>[], this.cameras = const <ModelCamera>[], this.splats = const <ModelSplat>[], this.asset, this.variants = const <String>[]})
+  const GltfAsset({required this.surfaces, required this.materials, required this.images, required this.warnings, required this.nodes, required this.roots, this.animations = const <AnimationClip>[], this.skins = const <ModelSkin>[], this.lights = const <ModelLight>[], this.cameras = const <ModelCamera>[], this.splats = const <ModelSplat>[], this.imageLights = const <ModelImageLight>[], this.sceneImageLight, this.asset, this.variants = const <String>[]})
   final DocumentAsset? asset
   final List<AnimationClip> animations
   final List<EncodedImage> images
   final List<ModelCamera> cameras
+  final List<ModelImageLight> imageLights
   final List<ModelLight> lights
   final List<ModelNode> nodes
   final List<ModelSkin> skins
@@ -2280,6 +2456,7 @@ final class GltfAsset extends ModelDocument
   final List<String> warnings
   final List<SurfaceMaterial> materials
   final List<int> roots
+  final int? sceneImageLight
 
 enum GltfComponentType
   values: byte, unsignedByte, short, unsignedShort, unsignedInt, float
@@ -2721,6 +2898,9 @@ final class LightingModel
   static LightingModel? byName(String name)
   static String shaderNameOf(String name)
   static const LightingModel blinnPhong = LightingModel('Blinn-Phong', 'BlinnPhong')
+  static const LightingModel cloth = …
+  static const LightingModel grass = …
+  static const LightingModel hair = …
   static const LightingModel impostor = …
   static const LightingModel lambert = LightingModel('Lambert', 'Lambert', usesMetallicRoughnessMap: false)
   static const LightingModel normals = …
@@ -2728,11 +2908,14 @@ final class LightingModel
   static const LightingModel pbrLayered = LightingModel('PBR (layered)', 'PbrLayered', usesMetallic: true, usesEnvironment: true)
   static const LightingModel planarReflection = …
   static const LightingModel polyline = …
+  static const LightingModel shadowCatcher = LightingModel('Shadow catcher', 'ShadowCatcher', usesMetallicRoughnessMap: false, usesMaterialParameters: false)
+  static const LightingModel subsurface = …
+  static const LightingModel terrainLayers = …
   static const LightingModel toon = LightingModel('Toon', 'Toon')
   static const LightingModel unlit = LightingModel('Unlit', 'Unlit', usesMaterialMaps: false, usesMetallicRoughnessMap: false, usesMaterialParameters: false)
   static const LightingModel xray = LightingModel('X-ray', 'Xray', usesMaterialMaps: false, usesMetallicRoughnessMap: false, usesMaterialParameters: false)
   static const List<LightingModel> builtIn = <LightingModel>[unlit, lambert, blinnPhong, pbr, toon, normals]
-  static const List<LightingModel> values = <LightingModel>[unlit, xray, planarReflection, polyline, impostor, lambert, blinnPhong, pbr, pbrLayered, toon, normals]
+  static const List<LightingModel> values = …
 
 abstract base class LightingModelAddon extends Flutter3dPlugin
   PluginManifest get manifest
@@ -2827,6 +3010,15 @@ abstract base class LodPolicy
   const LodPolicy()
   int? select(LodContext context)
 
+final class LookAtGoal extends AnimationGoal
+  LookAtGoal({List<LookJoint> chain = const <LookJoint>[], List<LookJoint> eyes = const <LookJoint>[], required Vector3 forward, Vector3? up, Vector3? target, super.weight})
+  final List<LookJoint> chain
+  final List<LookJoint> eyes
+  final Vector3 forward
+  final Vector3 target
+  final Vector3 up
+  void apply(AnimationPose pose)
+
 final class LookGoal extends AnimationGoal
   LookGoal({required this.joint, required Vector3 forward, this.limit = 1.0, Vector3? target, super.weight})
   double limit
@@ -2835,17 +3027,27 @@ final class LookGoal extends AnimationGoal
   final int joint
   void apply(AnimationPose pose)
 
+final class LookJoint
+  const LookJoint(this.joint, {this.share = 1.0, this.left = 1.0, this.right = 1.0, this.up = 0.5, this.down = 0.5})
+  final double down
+  final double left
+  final double right
+  final double share
+  final double up
+  final int joint
+
 final class LookSettings
-  LookSettings copyWith({double? contrast, double? saturation, double? temperature, double? vignette, double? vignetteRoundness, double? grain, double? chromaticAberration, double? distortion, double? dither, LinearColor? lift, LinearColor? gamma, LinearColor? gain, double? whiteBalance, double? tint, TextureHandle? lut, double? lutStrength, DisplayTransform? displayTransform, bool clearLift = false, bool clearGamma = false, bool clearGain = false, bool clearLut = false, bool clearDisplayTransform = false})
+  LookSettings copyWith({double? contrast, double? saturation, double? temperature, double? vignette, double? vignetteRoundness, double? grain, double? chromaticAberration, double? distortion, double? dither, LinearColor? lift, LinearColor? gamma, LinearColor? gain, double? whiteBalance, double? tint, TextureHandle? lut, double? lutStrength, DisplayTransform? displayTransform, bool? animatedGrain, bool clearLift = false, bool clearGamma = false, bool clearGain = false, bool clearLut = false, bool clearDisplayTransform = false})
   bool get gradesThroughLut
   bool get isNeutral
   bool operator ==(Object other)
-  const LookSettings({this.contrast = 1.0, this.saturation = 1.0, this.temperature = 0.0, this.vignette = 0.0, this.vignetteRoundness = 1.0, this.grain = 0.0, this.chromaticAberration = 0.0, this.distortion = 0.0, this.dither = 1.0 / 255.0, this.lift, this.gamma, this.gain, this.whiteBalance = 0.0, this.tint = 0.0, this.lut, this.lutStrength = 1.0, this.displayTransform})
+  const LookSettings({this.contrast = 1.0, this.saturation = 1.0, this.temperature = 0.0, this.vignette = 0.0, this.vignetteRoundness = 1.0, this.grain = 0.0, this.chromaticAberration = 0.0, this.distortion = 0.0, this.dither = 1.0 / 255.0, this.lift, this.gamma, this.gain, this.whiteBalance = 0.0, this.tint = 0.0, this.lut, this.lutStrength = 1.0, this.displayTransform, this.animatedGrain = false})
   final DisplayTransform? displayTransform
   final LinearColor? gain
   final LinearColor? gamma
   final LinearColor? lift
   final TextureHandle? lut
+  final bool animatedGrain
   final double chromaticAberration
   final double contrast
   final double distortion
@@ -3133,6 +3335,15 @@ final class MaterialProgram
   final int languageVersion
   final int version
 
+final class MaterialReflection
+  Map<String, Object?> toJson()
+  String toString()
+  const MaterialReflection({required this.material, required this.lighting, required this.vertex, required this.fragment})
+  final ShaderReflection fragment
+  final ShaderReflection vertex
+  final String lighting
+  final String? material
+
 final class MaterialRemoveUpdate extends MaterialUpdate
   Map<String, List<double>> apply(Map<String, List<double>> values)
   String toString()
@@ -3369,6 +3580,7 @@ base class MeshNode extends SceneNode
   ShadowCastingMode get shadowCasting
   Skeleton? get skeleton
   Vector3 get sceneBoundsCenter
+  bool clippable
   bool frustumCulled
   bool get castsShadow
   bool get castsShadowFromEveryFace
@@ -3493,6 +3705,7 @@ abstract base class ModelDocument
   DocumentAsset? get asset
   List<AnimationClip> get animations
   List<ModelCamera> get cameras
+  List<ModelImageLight> get imageLights
   List<ModelLight> get lights
   List<ModelNode> get nodes
   List<ModelSkin> get skins
@@ -3506,6 +3719,7 @@ abstract base class ModelDocument
   const ModelDocument()
   int get triangleCount
   int get vertexCount
+  int? get sceneImageLight
 
 final class ModelFormat
   String toString()
@@ -3518,6 +3732,16 @@ final class ModelFormat
   static const ModelFormat gltf = ModelFormat('gltf')
   static const ModelFormat obj = ModelFormat('obj')
   static const ModelFormat stl = ModelFormat('stl')
+
+final class ModelImageLight
+  ModelImageLight({required this.specularImages, required this.specularImageSize, this.name, Quaternion? rotation, this.intensity = 1.0, this.irradianceCoefficients = const <List<double>>[]})
+  double get yaw
+  final List<List<double>> irradianceCoefficients
+  final List<List<int>> specularImages
+  final Quaternion rotation
+  final String? name
+  final double intensity
+  final int specularImageSize
 
 final class ModelImpostor
   ModelImpostor({required this.albedoImage, required this.normalDepthImage, required this.grid, required Vector3 center, required this.radius})
@@ -3750,6 +3974,7 @@ final class NodeDeclarations
   final List<ResourceId> optionalReads
   final List<ResourceId> reads
   final List<ResourceId> writes
+  final Map<String, ValueRange> ranges
   final PlacementRequest? placement
 
 final class NodeFailure
@@ -3924,13 +4149,38 @@ final class OrbitController
   void update(double seconds)
   void zoom(double factor)
 
+final class OrthographicFit
+  String toString()
+  final String name
+  static OrthographicFit? byName(String name)
+  static const List<OrthographicFit> values = <OrthographicFit>[height, width, contain, cover, stretch]
+  static const OrthographicFit contain = OrthographicFit._('contain')
+  static const OrthographicFit cover = OrthographicFit._('cover')
+  static const OrthographicFit height = OrthographicFit._('height')
+  static const OrthographicFit stretch = OrthographicFit._('stretch')
+  static const OrthographicFit width = OrthographicFit._('width')
+
 final class OrthographicProjection extends Projection
   Matrix4 toMatrix(ProjectionRequest request)
-  OrthographicProjection copyWith({double? height, double? near, double? far})
-  const OrthographicProjection({this.height = 2.0, this.near = 0.1, this.far = 1000.0})
+  OrthographicProjection copyWith({double? height, double? near, double? far, double? width, OrthographicFit? fit, double? pixelsPerUnit, double? zoom, double? offsetX, double? offsetY, bool clearWidth = false, bool clearPixelsPerUnit = false})
+  OrthographicProjection resolvedAt(int width, int height)
+  const OrthographicProjection({this.height = 2.0, this.near = 0.1, this.far = 1000.0, this.width, this.fit = OrthographicFit.height, this.pixelsPerUnit, this.zoom = 1.0, this.offsetX = 0.0, this.offsetY = 0.0})
+  const OrthographicProjection.contain({required double this.width, required this.height, this.near = 0.1, this.far = 1000.0, this.zoom = 1.0, this.offsetX = 0.0, this.offsetY = 0.0})
+  const OrthographicProjection.cover({required double this.width, required this.height, this.near = 0.1, this.far = 1000.0, this.zoom = 1.0, this.offsetX = 0.0, this.offsetY = 0.0})
+  const OrthographicProjection.fitWidth({required double this.width, this.near = 0.1, this.far = 1000.0, this.zoom = 1.0, this.offsetX = 0.0, this.offsetY = 0.0})
+  const OrthographicProjection.pixelPerfect({required double this.pixelsPerUnit, this.height = 2.0, this.near = 0.1, this.far = 1000.0, this.zoom = 1.0, this.offsetX = 0.0, this.offsetY = 0.0})
+  const OrthographicProjection.stretch({required double this.width, required this.height, this.near = 0.1, this.far = 1000.0, this.zoom = 1.0, this.offsetX = 0.0, this.offsetY = 0.0})
+  double viewHeightFor(ProjectionRequest request)
+  double viewWidthFor(ProjectionRequest request)
+  final OrthographicFit fit
   final double far
   final double height
   final double near
+  final double offsetX
+  final double offsetY
+  final double zoom
+  final double? pixelsPerUnit
+  final double? width
 
 final class OutputTransform
   String toString()
@@ -4071,7 +4321,8 @@ final class PhotoAlpha
   String toString()
   final String name
   static PhotoAlpha? byName(String name)
-  static const List<PhotoAlpha> values = <PhotoAlpha>[opaque, keep]
+  static const List<PhotoAlpha> values = <PhotoAlpha>[opaque, keep, glow]
+  static const PhotoAlpha glow = PhotoAlpha._('glow')
   static const PhotoAlpha keep = PhotoAlpha._('keep')
   static const PhotoAlpha opaque = PhotoAlpha._('opaque')
 
@@ -4218,19 +4469,45 @@ final class PipelineAnchor
   final String after
   final String name
 
+final class PipelineCondition
+  Map<String, Object?> toJson()
+  String toString()
+  bool get readsView
+  bool holdsFor(PipelineFacts facts)
+  const PipelineCondition({this.tiers = const <int>{}, this.backends = const <BackendId>{}, this.viewTags = const <String>{}, this.eyes = const <String>{}, this.unknown = const <String, Object?>{}})
+  factory PipelineCondition.fromJson(Object? json, String what)
+  final Map<String, Object?> unknown
+  final Set<BackendId> backends
+  final Set<String> eyes
+  final Set<String> viewTags
+  final Set<int> tiers
+  static const Set<String> keys = <String>{'tier', 'backend', 'view', 'eye'}
+
 final class PipelineDocument extends FormatDocument
   FormatSpec get spec
   Iterable<PipelineNode> get added
+  List<String> stepsOffFor(PipelineFacts facts)
   Map<String, Object?> toJson()
-  PipelineDocument({this.name, this.anchors = const <PipelineAnchor>[], this.nodes = const <PipelineNode>[], this.stepsOff = const <String>[], this.settings = const <String>[], super.unknown})
+  PipelineDocument resolvedFor(PipelineFacts facts)
+  PipelineDocument({this.name, this.anchors = const <PipelineAnchor>[], this.nodes = const <PipelineNode>[], this.stepsOff = const <String>[], this.settings = const <String>[], this.stepsOffWhen = const <PipelineStepsOff>[], super.unknown})
   String encode()
   factory PipelineDocument.fromJson(Map<String, Object?> json)
   factory PipelineDocument.parse(String text)
   final List<PipelineAnchor> anchors
   final List<PipelineNode> nodes
+  final List<PipelineStepsOff> stepsOffWhen
   final List<String> settings
   final List<String> stepsOff
   final String? name
+
+final class PipelineFacts
+  PipelineFacts copyWith({int? tier, BackendId? backend, Set<String>? tags, String? eye, bool clearBackend = false, bool clearEye = false})
+  String toString()
+  const PipelineFacts({this.tier = 0, this.backend, this.tags = const <String>{}, this.eye})
+  final BackendId? backend
+  final Set<String> tags
+  final String? eye
+  final int tier
 
 final class PipelineGeometry
   String toString()
@@ -4244,7 +4521,7 @@ final class PipelineGeometry
 
 final class PipelineNode
   Map<String, Object?> toJson()
-  const PipelineNode({required this.name, required this.anchor, this.kind, this.engine = false, this.step, this.reads = const <String>[], this.optionalReads = const <String>[], this.writes = const <String>[], this.keeps = const <String>[], this.after = const <String>[], this.before = const <String>[], this.options = const <String, Object?>{}, this.unknown = const <String, Object?>{}})
+  const PipelineNode({required this.name, required this.anchor, this.kind, this.engine = false, this.step, this.reads = const <String>[], this.optionalReads = const <String>[], this.writes = const <String>[], this.keeps = const <String>[], this.after = const <String>[], this.before = const <String>[], this.options = const <String, Object?>{}, this.when, this.unknown = const <String, Object?>{}})
   final List<String> after
   final List<String> before
   final List<String> keeps
@@ -4253,12 +4530,13 @@ final class PipelineNode
   final List<String> writes
   final Map<String, Object?> options
   final Map<String, Object?> unknown
+  final PipelineCondition? when
   final String anchor
   final String name
   final String? kind
   final String? step
   final bool engine
-  static const Set<String> keys = <String>{'name', 'anchor', 'kind', 'engine', 'step', 'reads', 'optionalReads', 'writes', 'keeps', 'after', 'before', 'options'}
+  static const Set<String> keys = <String>{'name', 'anchor', 'kind', 'engine', 'step', 'reads', 'optionalReads', 'writes', 'keeps', 'after', 'before', 'options', 'when'}
 
 final class PipelineNodeContext
   const PipelineNodeContext(this.node)
@@ -4278,14 +4556,25 @@ final class PipelineNodeKinds extends PluginRegistry
   Registration add(PipelineNodeKind kind)
 
 final class PipelineStall
+  Map<String, Object?> toJson()
   String toString()
-  const PipelineStall({required this.material, required this.geometry, required this.micros, required this.frame, this.opaque = false, this.vertexShader})
+  const PipelineStall({required this.material, required this.geometry, required this.micros, required this.frame, this.opaque = false, this.vertexShader, this.materialName, this.node})
   final PipelineGeometry geometry
   final String material
+  final String? materialName
+  final String? node
   final String? vertexShader
   final bool opaque
   final int frame
   final int micros
+
+final class PipelineStepsOff
+  Map<String, Object?> toJson()
+  const PipelineStepsOff({required this.when, required this.steps, this.unknown = const <String, Object?>{}})
+  final List<String> steps
+  final Map<String, Object?> unknown
+  final PipelineCondition when
+  static const Set<String> keys = <String>{'when', 'off'}
 
 final class PixelExtent
   String toString()
@@ -4362,6 +4651,81 @@ final class PlayheadStep
   final bool reversing
   final bool stopped
   final double timeSeconds
+
+final class PointCloud
+  PointCloud({required this.positions, this.colors, this.origin = WorldPosition.origin})
+  final Float32List positions
+  final Uint8List? colors
+  final WorldPosition origin
+  final int count
+
+final class PointCloudContributor extends PassContributor
+  Aabb3? boundsFor(ContributorBoundsContext context)
+  PointCloudContributor(this.node)
+  bool get isActive
+  final PointCloudNode node
+  int get drawnPoints
+  int get order
+  void encode(ContributorFrame frame)
+  void relinkShaders()
+
+final class PointCloudFormatException extends Flutter3dFormatException
+  String toString()
+  const PointCloudFormatException(this.message)
+  final String message
+
+final class PointCloudNode extends SceneNode
+  Aabb3? get ownBounds
+  Float32List get positions
+  PointCloudNode(PointCloud cloud, {this.pointSize = 2.0, this.sizing = PointSizing.pixels, this.budget = 1000000, this.defaultColor = const <int>[255, 255, 255, 255], int leafCapacity = 4096, super.name})
+  PointCloudNode.live({required this.capacity, this.pointSize = 2.0, this.sizing = PointSizing.pixels, this.budget = 1000000, this.defaultColor = const <int>[255, 255, 255, 255], super.name})
+  PointOctree? get octree
+  PointSizing sizing
+  Uint8List? get colors
+  WorldPosition worldPositionOf(int i, {required WorldPosition origin})
+  bool clippable
+  double pointSize
+  final List<int> defaultColor
+  final bool live
+  final int capacity
+  int budget
+  int get count
+  int get version
+  int pointAt(int k)
+  int selectRuns(Matrix4 viewProjection, double viewportHeight, List<PointRun> out)
+  set count(int value)
+  void onAttachedToScene(Scene scene)
+  void write(Float32List positions, {Uint8List? colors, int offset = 0})
+
+final class PointOctree
+  factory PointOctree.build(Float32List positions, {int leafCapacity = 4096, int maxDepth = 16})
+  final PointOctreeCell root
+  final Uint32List order
+
+final class PointOctreeCell
+  bool get isLeaf
+  final Aabb3 bounds
+  final List<PointOctreeCell> children
+  final int count
+  final int depth
+  final int start
+
+final class PointRun
+  String toString()
+  bool operator ==(Object other)
+  const PointRun({required this.start, required this.count, required this.stride})
+  final int count
+  final int start
+  final int stride
+  int get hashCode
+
+final class PointSizing
+  String toString()
+  final String name
+  static PointSizing? byName(String name)
+  static const List<PointSizing> values = <PointSizing>[pixels, scene]
+  static const PointSizing pixels = PointSizing._('pixels')
+  static const PointSizing scene = PointSizing._('scene')
 
 final class PointerTargets with AnimationPointerSink
   PointerTargets({Map<int, RenderMaterial>? materials, Map<int, LightNode>? lights})
@@ -4471,7 +4835,15 @@ final class RangeHint extends MaterialHintKind
   final double min
   final double? step
 
+final class RasterizedText
+  RasterizedText({required this.width, required this.height, required this.coverage, required this.baseline})
+  final Uint8List coverage
+  final double baseline
+  final int height
+  final int width
+
 final class Raycaster
+  ClippingSettings? clipping
   HitResult? intersectScene(Scene scene, {int layerMask = RenderLayers.all, bool visibleOnly = true})
   Raycaster setFromNdc(CameraNode camera, double ndcX, double ndcY, {required double aspect})
   Raycaster setFromScreen(CameraNode camera, double x, double y, {required double width, required double height})
@@ -4513,6 +4885,17 @@ final class ReactiveShape
   static const ReactiveShape gaussian = ReactiveShape._('gaussian')
   static const ReactiveShape sprite = ReactiveShape._('sprite')
 
+final class ReflectionDebugView
+  String toString()
+  final String name
+  final int code
+  static ReflectionDebugView? byName(String name)
+  static const List<ReflectionDebugView> values = <ReflectionDebugView>[none, reflection, confidence, distance]
+  static const ReflectionDebugView confidence = ReflectionDebugView._('confidence', 2)
+  static const ReflectionDebugView distance = ReflectionDebugView._('distance', 3)
+  static const ReflectionDebugView none = ReflectionDebugView._('none', 0)
+  static const ReflectionDebugView reflection = ReflectionDebugView._('reflection', 1)
+
 final class ReflectionProbeNode extends SceneNode
   ReflectionProbeNode({this.radius = 0.0, this.intensity = 1.0, this.faceSize = 64, this.levels = 4, this.refreshFaceEveryFrame = false, this.near = 0.05, this.far = 200.0, super.name})
   bool get isCaptured
@@ -4532,11 +4915,16 @@ final class ReflectionProbeNode extends SceneNode
   void onDetachedFromScene(Scene scene)
 
 final class ReflectionSettings
-  ReflectionSettings copyWith({bool? enabled, int? steps, double? stride, double? thickness, double? intensity, bool? debugOnly})
+  ReflectionDebugView get resolvedDebugView
+  ReflectionSettings copyWith({bool? enabled, int? steps, double? stride, double? thickness, double? intensity, bool? debugOnly, double? fadeStart, double? fadeEnd, double? glossyRoughness, ReflectionDebugView? debugView})
   bool operator ==(Object other)
-  const ReflectionSettings({this.enabled = false, this.steps = 32, this.stride = 0.1, this.thickness = 0.12, this.intensity = 0.7, this.debugOnly = false})
+  const ReflectionSettings({this.enabled = false, this.steps = 32, this.stride = 0.1, this.thickness = 0.12, this.intensity = 0.7, this.debugOnly = false, this.fadeStart = 0.0, this.fadeEnd = 0.0, this.glossyRoughness = 0.0, this.debugView = ReflectionDebugView.none})
+  final ReflectionDebugView debugView
   final bool debugOnly
   final bool enabled
+  final double fadeEnd
+  final double fadeStart
+  final double glossyRoughness
   final double intensity
   final double stride
   final double thickness
@@ -4600,7 +4988,7 @@ final class RenderMaterial
   MaterialExtensions? extensions
   OcclusionAffects occlusionAffects
   RenderMaterial copy()
-  RenderMaterial({this.name, this.lighting = LightingModel.pbr, LinearColor baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.albedo, this.albedoSampler, this.normal, this.normalSampler, this.normalScale = 1.0, this.metallicRoughness, this.metallicRoughnessSampler, this.occlusion, this.occlusionSampler, this.occlusionStrength = 1.0, this.occlusionAffects = OcclusionAffects.both, this.emissiveTexture, this.emissiveSampler, this.emissive = LinearColor.black, this.emissiveStrength = defaultEmissiveStrength, this.alphaMode = MaterialAlphaMode.opaque, this.alphaCutoff = 0.5, this.alphaToCoverage = false, this.doubleSided = false, this.fogged = true, this.extensions, this.coatMap, this.coatMapSampler, this.sheenMap, this.sheenMapSampler, Map<MaterialMap, TextureTransform>? textureTransforms, this.drawBucket = 0, this.depthWrite, this.depthCompare, this.parameterBlock = 'MaterialParams', MaterialParameters? parameters, Map<String, TextureHandle>? extraTextures, this.blendMode = MaterialBlendMode.alpha, this.depthLayer = 0, this.effectsDepth = false, this.physicalMaterial})
+  RenderMaterial({this.name, this.lighting = LightingModel.pbr, LinearColor baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.albedo, this.albedoSampler, this.normal, this.normalSampler, this.normalScale = 1.0, this.metallicRoughness, this.metallicRoughnessSampler, this.occlusion, this.occlusionSampler, this.occlusionStrength = 1.0, this.occlusionAffects = OcclusionAffects.both, this.emissiveTexture, this.emissiveSampler, this.emissive = LinearColor.black, this.emissiveStrength = defaultEmissiveStrength, this.alphaMode = MaterialAlphaMode.opaque, this.alphaCutoff = 0.5, this.alphaToCoverage = false, this.doubleSided = false, this.fogged = true, this.extensions, this.coatMap, this.coatMapSampler, this.sheenMap, this.sheenMapSampler, Map<MaterialMap, TextureTransform>? textureTransforms, this.drawBucket = 0, this.depthWrite, this.depthCompare, this.parameterBlock = 'MaterialParams', MaterialParameters? parameters, Map<String, TextureHandle>? extraTextures, this.blendMode = MaterialBlendMode.alpha, this.depthLayer = 0, this.effectsDepth = false, this.physicalMaterial, this.displayReferred = false})
   SamplerDescriptor? albedoSampler
   SamplerDescriptor? coatMapSampler
   SamplerDescriptor? emissiveSampler
@@ -4619,6 +5007,7 @@ final class RenderMaterial
   TextureHandle? occlusion
   TextureHandle? sheenMap
   bool alphaToCoverage
+  bool displayReferred
   bool doubleSided
   bool effectsDepth
   bool fogged
@@ -4655,7 +5044,7 @@ abstract base mixin class RenderServices
   abstract void encodeScene(SceneEncodeRequest request)
 
 final class RenderSettings
-  RenderSettings copyWith({double? specular, double? exposure, bool? wireframe, bool? backfaceCulling, bool? batchIdenticalDraws, DebugDrawSettings? debug, List<SceneNode>? highlighted, bool? tonemap, TonemapCurve? tonemapCurve, AntiAliasSettings? antiAlias, BloomSettings? bloom, LookSettings? look, ShadowSettings? shadows, bool? surfaceBuffer, bool? showSurfaceBuffer, bool? showShadowMap, bool? showStaticShadowMap, bool? showVelocity, bool? showPointShadowDebug, ReflectionSettings? reflections, AmbientOcclusionSettings? ambientOcclusion, ContactShadowSettings? contactShadows, FogSettings? fog, SkySettings? sky, int? anisotropy, double? lightFadeBand, AutoExposureSettings? autoExposure, XraySettings? xray, double? renderScale, SpatialUpscaleSettings? spatialUpscale, LocalExposureSettings? localExposure, OutputTransform? outputTransform, Duration? frameWorkBudget, bool? energyCompensation, DiffuseModel? diffuseModel, bool? clusteredLights, bool? aliasTargets, OcclusionMode? occlusion, LightShaftSettings? lightShafts, VolumetricFogSettings? volumetricFog, DepthOfFieldSettings? depthOfField, MotionBlurSettings? motionBlur, PlanarReflectionSettings? planarReflections, DecalSettings? decals, ViewportShadingSettings? viewportShading, HighContrastSettings? highContrast, DebugViewSettings? debugView, TransparencyMode? transparency, bool? reflectionProbes, bool? renderTextures, bool? irradianceUpdates, bool? reversedDepth, Set<RenderStep>? stepsOff, PhysicalCamera? camera, bool? physicalCamera, SettingsExtensions? extensions, TelemetryLevel? telemetry, bool clearCamera = false})
+  RenderSettings copyWith({double? specular, double? exposure, bool? wireframe, bool? backfaceCulling, bool? batchIdenticalDraws, DebugDrawSettings? debug, List<SceneNode>? highlighted, bool? tonemap, TonemapCurve? tonemapCurve, AntiAliasSettings? antiAlias, BloomSettings? bloom, LookSettings? look, ShadowSettings? shadows, bool? surfaceBuffer, bool? showSurfaceBuffer, bool? showShadowMap, bool? showStaticShadowMap, bool? showVelocity, bool? showPointShadowDebug, ReflectionSettings? reflections, AmbientOcclusionSettings? ambientOcclusion, ContactShadowSettings? contactShadows, FogSettings? fog, SkySettings? sky, int? anisotropy, double? lightFadeBand, AutoExposureSettings? autoExposure, XraySettings? xray, double? renderScale, SpatialUpscaleSettings? spatialUpscale, LocalExposureSettings? localExposure, OutputTransform? outputTransform, Duration? frameWorkBudget, bool? energyCompensation, bool? specularAntiAliasing, DiffuseModel? diffuseModel, bool? clusteredLights, bool? aliasTargets, OcclusionMode? occlusion, LightShaftSettings? lightShafts, VolumetricFogSettings? volumetricFog, DepthOfFieldSettings? depthOfField, MotionBlurSettings? motionBlur, PlanarReflectionSettings? planarReflections, DecalSettings? decals, ViewportShadingSettings? viewportShading, HighContrastSettings? highContrast, DebugViewSettings? debugView, TransparencyMode? transparency, bool? reflectionProbes, bool? renderTextures, bool? irradianceUpdates, bool? reversedDepth, Set<RenderStep>? stepsOff, PhysicalCamera? camera, bool? physicalCamera, SettingsExtensions? extensions, TelemetryLevel? telemetry, ClippingSettings? clipping, bool clearCamera = false})
   RenderSettings dataColors()
   RenderSettings forMeasurement()
   RenderSettings forStereo()
@@ -4664,12 +5053,13 @@ final class RenderSettings
   RenderSettings without(Set<RenderStep> steps, {Iterable<RenderStep> also = const <RenderStep>[]})
   T extension<T extends Object>(SettingsSlot<T> slot)
   bool operator ==(Object other)
-  const RenderSettings({this.specular = 1.0, this.exposure = defaultExposure, this.wireframe = false, this.backfaceCulling = true, this.batchIdenticalDraws = false, this.debug = const DebugDrawSettings(), this.highlighted = const <SceneNode>[], this.tonemap = true, this.tonemapCurve = TonemapCurve.neutral, this.antiAlias = const AntiAliasSettings(), this.bloom = const BloomSettings(), this.look = const LookSettings(), this.shadows = const ShadowSettings(), this.surfaceBuffer = false, this.showSurfaceBuffer = false, this.showShadowMap = false, this.showStaticShadowMap = false, this.showVelocity = false, this.showPointShadowDebug = false, this.reflections = const ReflectionSettings(), this.ambientOcclusion = const AmbientOcclusionSettings(), this.contactShadows = const ContactShadowSettings(), this.fog = const FogSettings(), this.sky = const SkySettings(), this.anisotropy = 1, this.lightFadeBand = 0.0, this.autoExposure = const AutoExposureSettings(), this.xray = const XraySettings(), this.renderScale = 1.0, this.spatialUpscale = const SpatialUpscaleSettings(), this.localExposure = const LocalExposureSettings(), this.outputTransform = OutputTransform.sdr, this.frameWorkBudget = Duration.zero, this.energyCompensation = false, this.diffuseModel = DiffuseModel.lambert, this.clusteredLights = true, this.aliasTargets = false, this.occlusion = OcclusionMode.none, this.lightShafts = const LightShaftSettings(), this.volumetricFog = const VolumetricFogSettings(), this.depthOfField = const DepthOfFieldSettings(), this.motionBlur = const MotionBlurSettings(), this.planarReflections = const PlanarReflectionSettings(), this.decals = const DecalSettings(), this.viewportShading = const ViewportShadingSettings(), this.highContrast = const HighContrastSettings(), this.debugView = const DebugViewSettings(), this.transparency = TransparencyMode.sorted, this.reflectionProbes = true, this.renderTextures = true, this.irradianceUpdates = true, this.reversedDepth = true, this.stepsOff = const <RenderStep>{}, this.camera, this.physicalCamera = true, this.extensions = const SettingsExtensions(), this.telemetry = TelemetryLevel.timings})
+  const RenderSettings({this.specular = 1.0, this.exposure = defaultExposure, this.wireframe = false, this.backfaceCulling = true, this.batchIdenticalDraws = false, this.debug = const DebugDrawSettings(), this.highlighted = const <SceneNode>[], this.tonemap = true, this.tonemapCurve = TonemapCurve.neutral, this.antiAlias = const AntiAliasSettings(), this.bloom = const BloomSettings(), this.look = const LookSettings(), this.shadows = const ShadowSettings(), this.surfaceBuffer = false, this.showSurfaceBuffer = false, this.showShadowMap = false, this.showStaticShadowMap = false, this.showVelocity = false, this.showPointShadowDebug = false, this.reflections = const ReflectionSettings(), this.ambientOcclusion = const AmbientOcclusionSettings(), this.contactShadows = const ContactShadowSettings(), this.fog = const FogSettings(), this.sky = const SkySettings(), this.anisotropy = 1, this.lightFadeBand = 0.0, this.autoExposure = const AutoExposureSettings(), this.xray = const XraySettings(), this.renderScale = 1.0, this.spatialUpscale = const SpatialUpscaleSettings(), this.localExposure = const LocalExposureSettings(), this.outputTransform = OutputTransform.sdr, this.frameWorkBudget = Duration.zero, this.energyCompensation = false, this.specularAntiAliasing = true, this.diffuseModel = DiffuseModel.lambert, this.clusteredLights = true, this.aliasTargets = false, this.occlusion = OcclusionMode.none, this.lightShafts = const LightShaftSettings(), this.volumetricFog = const VolumetricFogSettings(), this.depthOfField = const DepthOfFieldSettings(), this.motionBlur = const MotionBlurSettings(), this.planarReflections = const PlanarReflectionSettings(), this.decals = const DecalSettings(), this.viewportShading = const ViewportShadingSettings(), this.highContrast = const HighContrastSettings(), this.debugView = const DebugViewSettings(), this.transparency = TransparencyMode.sorted, this.reflectionProbes = true, this.renderTextures = true, this.irradianceUpdates = true, this.reversedDepth = true, this.stepsOff = const <RenderStep>{}, this.camera, this.physicalCamera = true, this.extensions = const SettingsExtensions(), this.telemetry = TelemetryLevel.timings, this.clipping = const ClippingSettings()})
   double get cameraExposure
   final AmbientOcclusionSettings ambientOcclusion
   final AntiAliasSettings antiAlias
   final AutoExposureSettings autoExposure
   final BloomSettings bloom
+  final ClippingSettings clipping
   final ContactShadowSettings contactShadows
   final DebugDrawSettings debug
   final DebugViewSettings debugView
@@ -4715,6 +5105,7 @@ final class RenderSettings
   final bool showStaticShadowMap
   final bool showSurfaceBuffer
   final bool showVelocity
+  final bool specularAntiAliasing
   final bool surfaceBuffer
   final bool tonemap
   final bool wireframe
@@ -4812,6 +5203,7 @@ final class Renderer with RenderServices
   LightTypes get lightTypes
   LightingModels get lightingModels
   List<PipelineStall> get pipelineStalls
+  MaterialReflection reflectMaterial(RenderMaterial material, {bool skinned = false, bool instanced = false, bool opaque = false})
   MemoryReport memoryReport({Scene? scene})
   PipelineDocument describePipeline({required Scene scene, required List<CameraView> views, RenderSettings settings = const RenderSettings(), String? name})
   PipelineNodeKinds get pipelineNodeKinds
@@ -4823,10 +5215,13 @@ final class Renderer with RenderServices
   RenderTargetPool get targetPool
   SceneBindings get sceneBindings
   ShaderLibrary get shaders
+  ShaderReflection? reflectShader(String name)
   TextureHandle get fallbackAlbedo
   TextureHandle get fallbackBlack
   TextureHandle get fallbackNormal
   TextureHandle? get irradianceAtlas
+  ValueTracer? valueTracer
+  bool get drawsClipping
   double depthNearFor({required Scene scene, required CameraView view, required int width, required int height, RenderSettings settings = const RenderSettings()})
   double get exposure
   factory Renderer.create({required GraphicsDevice device, TextureHandle? fallbackAlbedo, TextureHandle? fallbackNormal, ShaderLibrary? materials, Renderer? replacing})
@@ -4865,6 +5260,7 @@ final class RendererSteps extends RenderStepRegistry with PluginFaultSource
   List<SettingsSlot<Object>> get settings
   List<String> get nodeNames
   List<String> nodesAt(RenderAnchor anchor)
+  PipelineFacts pipelineFacts({CameraView? view})
   Registration addAnchor(RenderAnchor anchor)
   Registration addComputeStep(ComputeStep computeStep, {RenderAnchor? at, RenderStep? step, List<String> after = const <String>[], List<String> before = const <String>[]})
   Registration addContributor(PassContributor contributor)
@@ -4878,7 +5274,7 @@ final class RendererSteps extends RenderStepRegistry with PluginFaultSource
   Registration onFault(void Function(PluginFaulted fault) listener)
   Registration provide(RenderStep step)
   RenderAnchor? anchorNamed(String name)
-  RenderSettings settingsFor(PipelineDocument document, RenderSettings settings)
+  RenderSettings settingsFor(PipelineDocument document, RenderSettings settings, {PipelineFacts? facts})
   RenderStep? named(String name)
   RendererSteps forPlugin(PluginScope scope)
   Set<RenderStep> get withdrawn
@@ -4905,6 +5301,8 @@ final class ResourceCache<K, V>
   int evictUnused()
   int get length
   int referenceCount(K key)
+  int trim()
+  int unheldBytes({MemoryCategory? category})
   void clear()
   void reportLoadState(K key, AssetLoadState state)
 
@@ -5019,6 +5417,7 @@ final class Scene
   IrradianceField? irradianceField
   LightNode? firstLightOfType(LightType type)
   LinearColor ambientColor
+  List<BillboardNode> get billboards
   List<CameraNode> get cameras
   List<CameraView> get textureViews
   List<DecalNode> get decals
@@ -5040,6 +5439,8 @@ final class Scene
   bool defaultLightWhenUnlit
   bool rebaseAround(SceneNode node, {required double beyond})
   double ambientIntensity
+  double environmentIntensity
+  double environmentRotation
   final SceneNode root
   int environmentLevels
   int get overflowingLights
@@ -5230,6 +5631,19 @@ final class SettingsSlot<T extends Object>
   static const SettingsSlot<SkySettings> sky = SettingsSlot._field('sky', SkySettings(), _skyOf, _withSky)
   static const SettingsSlot<ViewportShadingSettings> viewportShading = SettingsSlot._field('viewportShading', ViewportShadingSettings(), _viewportShadingOf, _withViewportShading)
   static const SettingsSlot<VolumetricFogSettings> volumetricFog = SettingsSlot._field('volumetricFog', VolumetricFogSettings(), _volumetricFogOf, _withVolumetricFog)
+
+final class ShaderReflection
+  Map<String, Object?> toJson()
+  String toString()
+  UniformMemberLayout? member(String block, String member)
+  bool get isComplete
+  bool? readsBlock(String block)
+  bool? readsSampler(String sampler)
+  factory ShaderReflection.of(ShaderHandle handle)
+  final List<String>? blocks
+  final List<String>? samplers
+  final Map<String, Map<String, UniformMemberLayout>>? layouts
+  final String stage
 
 final class ShadowAssignment
   const ShadowAssignment({required this.owners, required this.staticDirty, this.denied = const <Object>[]})
@@ -5503,19 +5917,21 @@ final class SkySettings
   LinearColor get resolvedTint
   LinearColor get resolvedZenith
   PhysicalSky? get resolvedPhysical
-  SkySettings copyWith({bool? enabled, LinearColor? zenith, LinearColor? horizon, LinearColor? nadir, Vector3? directionToSun, LinearColor? sunColor, double? glowExponent, double? glowStrength, double? sunAngularRadius, double? sunSoftness, double? sunIntensity, TextureHandle? cubemap, LinearColor? tint, PhysicalSky? physical, bool clearZenith = false, bool clearHorizon = false, bool clearNadir = false, bool clearDirectionToSun = false, bool clearSunColor = false, bool clearCubemap = false, bool clearTint = false, bool clearPhysical = false})
+  SkySettings copyWith({bool? enabled, LinearColor? zenith, LinearColor? horizon, LinearColor? nadir, Vector3? directionToSun, LinearColor? sunColor, double? glowExponent, double? glowStrength, double? sunAngularRadius, double? sunSoftness, double? sunIntensity, TextureHandle? cubemap, LinearColor? tint, PhysicalSky? physical, TextureHandle? backdrop, BackdropFit? backdropFit, bool clearZenith = false, bool clearHorizon = false, bool clearNadir = false, bool clearDirectionToSun = false, bool clearSunColor = false, bool clearCubemap = false, bool clearTint = false, bool clearPhysical = false, bool clearBackdrop = false})
   Vector3 get resolvedDirectionToSun
   Vector3 sample(Vector3 direction)
   bool operator ==(Object other)
-  const SkySettings({this.enabled = false, this.zenith, this.horizon, this.nadir, this.directionToSun, this.sunColor, this.glowExponent = 6.0, this.glowStrength = 0.3, this.sunAngularRadius = ShadowSettings.sunAngularRadius, this.sunSoftness = 0.35 * math.pi / 180.0, this.sunIntensity = 0.0, this.cubemap, this.tint, this.physical})
+  const SkySettings({this.enabled = false, this.zenith, this.horizon, this.nadir, this.directionToSun, this.sunColor, this.glowExponent = 6.0, this.glowStrength = 0.3, this.sunAngularRadius = ShadowSettings.sunAngularRadius, this.sunSoftness = 0.35 * math.pi / 180.0, this.sunIntensity = 0.0, this.cubemap, this.tint, this.physical, this.backdrop, this.backdropFit = BackdropFit.cover})
   double get discInnerCosine
   double get discOuterCosine
+  final BackdropFit backdropFit
   final LinearColor? horizon
   final LinearColor? nadir
   final LinearColor? sunColor
   final LinearColor? tint
   final LinearColor? zenith
   final PhysicalSky? physical
+  final TextureHandle? backdrop
   final TextureHandle? cubemap
   final Vector3? directionToSun
   final bool enabled
@@ -5525,6 +5941,19 @@ final class SkySettings
   final double sunIntensity
   final double sunSoftness
   int get hashCode
+
+final class SmaaSettings
+  SmaaSettings copyWith({double? threshold, double? localContrast, int? searchSteps})
+  bool operator ==(Object other)
+  const SmaaSettings({this.threshold = 0.1, this.localContrast = 2.0, this.searchSteps = 32})
+  final double localContrast
+  final double threshold
+  final int searchSteps
+  int get hashCode
+  static const SmaaSettings high = SmaaSettings(searchSteps: 16)
+  static const SmaaSettings low = SmaaSettings(threshold: 0.15, searchSteps: 4)
+  static const SmaaSettings medium = SmaaSettings(searchSteps: 8)
+  static const SmaaSettings ultra = SmaaSettings()
 
 final class SoftwareOcclusion
   OcclusionTest prepare({required List<MeshNode> meshes, required Matrix4 viewProjection, required Frustum frustum, required Vector3 eye, required int layerMask, bool cullBackFaces = true, int budget = triangleBudget})
@@ -5719,6 +6148,41 @@ final class SplatSpzException extends Flutter3dFormatException
   const SplatSpzException(this.message)
   final String message
 
+final class SpringBoneGoal extends AnimationGoal
+  SpringBoneGoal({required List<SpringJoint> joints, List<SpringCollider> colliders = const <SpringCollider>[], this.name, Matrix4? modelToScene, super.weight})
+  final List<SpringCollider> colliders
+  final List<SpringJoint> joints
+  final Matrix4 modelToScene
+  final String? name
+  static List<SpringBoneGoal> fromVrm(Map<String, Object?> extension, {int Function(int node)? jointOf})
+  void apply(AnimationPose pose)
+  void reset()
+  void step(double dt)
+
+final class SpringCollider
+  SpringCollider.capsule({required this.joint, Vector3? offset, required Vector3 this.tail, required this.radius})
+  SpringCollider.sphere({required this.joint, Vector3? offset, required this.radius})
+  final Vector3 offset
+  final Vector3? tail
+  final double radius
+  final int joint
+
+final class SpringJoint
+  SpringJoint(this.joint, {this.stiffness = 1.0, this.drag = 0.5, this.gravityPower = 0.0, Vector3? gravityDir, this.hitRadius = 0.0})
+  final Vector3 gravityDir
+  final double drag
+  final double gravityPower
+  final double hitRadius
+  final double stiffness
+  final int joint
+
+final class SpriteNode extends BillboardNode
+  factory SpriteNode({required GraphicsDevice device, required TextureHandle texture, double width = 1.0, double height = 1.0, Vector2? anchor, int columns = 1, int rows = 1, LinearColor color = LinearColor.white, bool cutout = false, BillboardMode mode = BillboardMode.screen, double? screenHeight, String? name})
+  final int columns
+  final int rows
+  int get frame
+  set frame(int value)
+
 final class StlLoader extends ModelDecoder
   Future<ModelDocument> decode(ModelDecodeContext context)
   Future<ModelDocument> load(Uint8List bytes)
@@ -5850,6 +6314,77 @@ final class TexelValue
   final double g
   final double r
   int get hashCode
+
+final class TextAtlas
+  Future<TextAtlasEntry> load(String text, TextNodeStyle style, {TextDirection3D direction = TextDirection3D.auto})
+  TextAtlas({required this.device, required this.rasterizer, this.pageSize = 1024, this.spread = 8})
+  TextAtlasEntry acquire(String text, TextNodeStyle style, {TextDirection3D direction = TextDirection3D.auto})
+  final GraphicsDevice device
+  final TextRasterizer rasterizer
+  final int pageSize
+  final int spread
+  int get entryCount
+  int get pageCount
+  void release(TextAtlasEntry entry)
+
+final class TextAtlasEntry
+  String get text
+  TextNodeStyle get style
+  TextureHandle get texture
+  Vector4 get uv
+  final TextDirection3D direction
+  final double baseline
+  final int height
+  final int width
+  final int x
+  final int y
+
+final class TextDirection3D
+  String toString()
+  TextDirection3D resolve(String text)
+  final String name
+  static TextDirection3D? byName(String name)
+  static const List<TextDirection3D> values = <TextDirection3D>[ltr, rtl, auto]
+  static const TextDirection3D auto = TextDirection3D._('auto')
+  static const TextDirection3D ltr = TextDirection3D._('ltr')
+  static const TextDirection3D rtl = TextDirection3D._('rtl')
+
+final class TextNode extends BillboardNode
+  Future<void> setText(String value)
+  String get text
+  TextDirection3D get direction
+  Vector2 get emSize
+  factory TextNode({required TextAtlas atlas, required String text, TextNodeStyle style = const TextNodeStyle(), TextDirection3D direction = TextDirection3D.auto, LinearColor color = LinearColor.white, double size = 0.1, double? screenHeight, TextNodeAlign align = TextNodeAlign.center, double verticalAnchor = 0.5, BillboardMode mode = BillboardMode.screen, String? name})
+  final TextNodeAlign align
+  final TextNodeStyle style
+  final double size
+  final double verticalAnchor
+  set text(String value)
+  static Future<TextNode> load({required TextAtlas atlas, required String text, TextNodeStyle style = const TextNodeStyle(), TextDirection3D direction = TextDirection3D.auto, LinearColor color = LinearColor.white, double size = 0.1, double? screenHeight, TextNodeAlign align = TextNodeAlign.center, double verticalAnchor = 0.5, BillboardMode mode = BillboardMode.screen, String? name})
+  void dispose()
+
+final class TextNodeAlign
+  String toString()
+  final String name
+  static TextNodeAlign? byName(String name)
+  static const List<TextNodeAlign> values = <TextNodeAlign>[start, center, end]
+  static const TextNodeAlign center = TextNodeAlign._('center')
+  static const TextNodeAlign end = TextNodeAlign._('end')
+  static const TextNodeAlign start = TextNodeAlign._('start')
+
+final class TextNodeStyle
+  bool operator ==(Object other)
+  const TextNodeStyle({this.fontFamily, this.fontSize = 48.0, this.fontWeight = 400, this.italic = false, this.lineHeight = 1.2})
+  final String? fontFamily
+  final bool italic
+  final double fontSize
+  final double lineHeight
+  final int fontWeight
+  int get hashCode
+
+abstract base class TextRasterizer
+  abstract FutureOr<RasterizedText> rasterize(String text, TextNodeStyle style, TextDirection3D direction)
+  const TextRasterizer()
 
 final class Texture3DField extends FieldStorage
   FieldResidence get residence
@@ -5993,6 +6528,15 @@ final class TriggerCondition extends AnimationCondition
 abstract final class TwoBoneIk
   static double solve(AnimationPose pose, {required int root, required int mid, required int tip, required Vector3 target, required Vector3 pole})
 
+final class UncheckedResource
+  Map<String, Object?> toJson()
+  String toString()
+  const UncheckedResource({required this.passIndex, required this.pass, required this.resource, required this.why})
+  final String pass
+  final String resource
+  final String why
+  final int passIndex
+
 final class UniversalBlockFormat
   const UniversalBlockFormat({required this.hasAlpha})
   final bool hasAlpha
@@ -6035,6 +6579,69 @@ final class UsdzZip
   Uint8List build()
   UsdzZip()
   void store(String name, Uint8List data)
+
+final class ValueFault
+  String toString()
+  final String name
+  static ValueFault? byName(String name)
+  static const List<ValueFault> values = <ValueFault>[nan, infinite, belowRange, aboveRange]
+  static const ValueFault aboveRange = ValueFault._('aboveRange')
+  static const ValueFault belowRange = ValueFault._('belowRange')
+  static const ValueFault infinite = ValueFault._('infinite')
+  static const ValueFault nan = ValueFault._('nan')
+
+final class ValueFinding
+  Map<String, Object?> toJson()
+  String toString()
+  const ValueFinding({required this.passIndex, required this.pass, required this.resource, required this.fault, required this.x, required this.y, required this.channel, required this.value, required this.count, this.range})
+  final String pass
+  final String resource
+  final ValueFault fault
+  final ValueRange? range
+  final double value
+  final int channel
+  final int count
+  final int passIndex
+  final int x
+  final int y
+
+final class ValueRange
+  Map<String, Object?> toJson()
+  String toString()
+  bool contains(double value)
+  bool operator ==(Object other)
+  const ValueRange({this.min = double.negativeInfinity, this.max = double.infinity, this.channels})
+  final double max
+  final double min
+  final int? channels
+  int get hashCode
+  static const ValueRange halfFloatLight = ValueRange(min: 0.0, max: 65504.0)
+  static const ValueRange nonNegative = ValueRange(min: 0.0)
+  static const ValueRange unit = ValueRange(min: 0.0, max: 1.0)
+
+final class ValueTrace
+  Map<String, Object?> toJson()
+  String toString()
+  ValueFinding? get first
+  bool get isClean
+  const ValueTrace({required this.frame, required this.findings, required this.unchecked, required this.checked})
+  final List<UncheckedResource> unchecked
+  final List<ValueFinding> findings
+  final int checked
+  final int frame
+
+final class ValueTracer
+  ValueRange? rangeFor(String resource, {ValueRange? declared})
+  ValueTrace traceCapture(FrameCapture capture)
+  ValueTrace? get last
+  ValueTracer({required this.readFloats, Map<String, ValueRange> ranges = const <String, ValueRange>{}, this.onTrace, this.releaseBuilds = false})
+  bool get isActive
+  final Float32List? Function(TextureHandle texture) readFloats
+  final Map<String, ValueRange> ranges
+  final bool releaseBuilds
+  final void Function(ValueTrace trace)? onTrace
+  static ValueFinding? scan(Float32List floats, {required int width, required int height, ValueRange? range, int passIndex = -1, String pass = '', String resource = ''})
+  static const Map<String, ValueRange> engineRanges = …
 
 final class VertexAttribute
   String toString()
@@ -6238,6 +6845,8 @@ List<double> applyBinary(String op, List<double> a, List<double> b)
 
 double averageCacheMissRatio(Uint32List indices, {int cacheSize = defaultVertexCacheSize})
 
+MeshData billboardQuad({double width = 1.0, double height = 1.0, Vector2? anchor, Vector4? uv})
+
 int bloomLevelsFor(BloomSettings settings, {required int frameHeight})
 
 List<List<double>> broadcastArguments(List<List<double>> arguments, ExpressionBuiltin builtin)
@@ -6290,6 +6899,8 @@ Future<Rgba8Image> decodeImagePure(Uint8List encoded)
 
 DecodedImage decodeJpeg(Uint8List bytes)
 
+PointCloud decodeLas(Uint8List bytes)
+
 Future<ModelDocument> decodeModel(ModelLoadRequest request, {AssetRead read = AssetRead.whole})
 
 Future<ModelDocument> decodeModelBytes(ModelLoadRequest request, Uint8List bytes, AssetUriResolver resolveUri)
@@ -6299,6 +6910,8 @@ Future<ModelDocument> decodeModelInIsolate(ModelLoadRequest request, {AssetRead 
 Vector3 decodeOctahedral(double u, double v, [Vector3? out])
 
 DecodedImage decodePng(Uint8List bytes)
+
+PointCloud decodePointPly(Uint8List bytes)
 
 SplatCloud decodeSplatPage(Uint8List bytes, int count)
 
@@ -6592,6 +7205,8 @@ int packSceneSpheres(List<MeshNode> meshes, Float32List out)
 
 void paintSky(MeshData mesh, SkyColor color)
 
+TextDirection3D paragraphDirection(String text)
+
 MaterialProgram parseMaterial(String source)
 
 Map<String, MtlMaterial> parseMtl(String text, {IssueSink? onIssue})
@@ -6657,6 +7272,8 @@ int selectVisibleClusters({required MeshClusters clusters, required Matrix4 scen
 TextureTransform? sharedTextureTransform(SurfaceMaterial material)
 
 Quaternion shortestArcSlerp(Quaternion from, Quaternion to, double t)
+
+Uint8List signedDistanceField(Uint8List coverage, int width, int height, {int spread = 8})
 
 MeshNode skyNode(MeshGeometry mesh, {String name = 'sky'})
 
@@ -7335,11 +7952,12 @@ enum GltfAccessorType
 
 final class GltfAsset extends ModelDocument
   String toString()
-  const GltfAsset({required this.surfaces, required this.materials, required this.images, required this.warnings, required this.nodes, required this.roots, this.animations = const <AnimationClip>[], this.skins = const <ModelSkin>[], this.lights = const <ModelLight>[], this.cameras = const <ModelCamera>[], this.splats = const <ModelSplat>[], this.asset, this.variants = const <String>[]})
+  const GltfAsset({required this.surfaces, required this.materials, required this.images, required this.warnings, required this.nodes, required this.roots, this.animations = const <AnimationClip>[], this.skins = const <ModelSkin>[], this.lights = const <ModelLight>[], this.cameras = const <ModelCamera>[], this.splats = const <ModelSplat>[], this.imageLights = const <ModelImageLight>[], this.sceneImageLight, this.asset, this.variants = const <String>[]})
   final DocumentAsset? asset
   final List<AnimationClip> animations
   final List<EncodedImage> images
   final List<ModelCamera> cameras
+  final List<ModelImageLight> imageLights
   final List<ModelLight> lights
   final List<ModelNode> nodes
   final List<ModelSkin> skins
@@ -7349,6 +7967,7 @@ final class GltfAsset extends ModelDocument
   final List<String> warnings
   final List<SurfaceMaterial> materials
   final List<int> roots
+  final int? sceneImageLight
 
 enum GltfComponentType
   values: byte, unsignedByte, short, unsignedShort, unsignedInt, float
@@ -7505,6 +8124,9 @@ final class LightingModel
   static LightingModel? byName(String name)
   static String shaderNameOf(String name)
   static const LightingModel blinnPhong = LightingModel('Blinn-Phong', 'BlinnPhong')
+  static const LightingModel cloth = …
+  static const LightingModel grass = …
+  static const LightingModel hair = …
   static const LightingModel impostor = …
   static const LightingModel lambert = LightingModel('Lambert', 'Lambert', usesMetallicRoughnessMap: false)
   static const LightingModel normals = …
@@ -7512,11 +8134,14 @@ final class LightingModel
   static const LightingModel pbrLayered = LightingModel('PBR (layered)', 'PbrLayered', usesMetallic: true, usesEnvironment: true)
   static const LightingModel planarReflection = …
   static const LightingModel polyline = …
+  static const LightingModel shadowCatcher = LightingModel('Shadow catcher', 'ShadowCatcher', usesMetallicRoughnessMap: false, usesMaterialParameters: false)
+  static const LightingModel subsurface = …
+  static const LightingModel terrainLayers = …
   static const LightingModel toon = LightingModel('Toon', 'Toon')
   static const LightingModel unlit = LightingModel('Unlit', 'Unlit', usesMaterialMaps: false, usesMetallicRoughnessMap: false, usesMaterialParameters: false)
   static const LightingModel xray = LightingModel('X-ray', 'Xray', usesMaterialMaps: false, usesMetallicRoughnessMap: false, usesMaterialParameters: false)
   static const List<LightingModel> builtIn = <LightingModel>[unlit, lambert, blinnPhong, pbr, toon, normals]
-  static const List<LightingModel> values = <LightingModel>[unlit, xray, planarReflection, polyline, impostor, lambert, blinnPhong, pbr, pbrLayered, toon, normals]
+  static const List<LightingModel> values = …
 
 final class LightingModels extends PluginRegistry
   LightingModel? named(String name)
@@ -7938,6 +8563,7 @@ abstract base class ModelDocument
   DocumentAsset? get asset
   List<AnimationClip> get animations
   List<ModelCamera> get cameras
+  List<ModelImageLight> get imageLights
   List<ModelLight> get lights
   List<ModelNode> get nodes
   List<ModelSkin> get skins
@@ -7951,6 +8577,7 @@ abstract base class ModelDocument
   const ModelDocument()
   int get triangleCount
   int get vertexCount
+  int? get sceneImageLight
 
 final class ModelFormat
   String toString()
@@ -7963,6 +8590,16 @@ final class ModelFormat
   static const ModelFormat gltf = ModelFormat('gltf')
   static const ModelFormat obj = ModelFormat('obj')
   static const ModelFormat stl = ModelFormat('stl')
+
+final class ModelImageLight
+  ModelImageLight({required this.specularImages, required this.specularImageSize, this.name, Quaternion? rotation, this.intensity = 1.0, this.irradianceCoefficients = const <List<double>>[]})
+  double get yaw
+  final List<List<double>> irradianceCoefficients
+  final List<List<int>> specularImages
+  final Quaternion rotation
+  final String? name
+  final double intensity
+  final int specularImageSize
 
 final class ModelImpostor
   ModelImpostor({required this.albedoImage, required this.normalDepthImage, required this.grid, required Vector3 center, required this.radius})
@@ -8178,23 +8815,49 @@ final class PipelineAnchor
   final String after
   final String name
 
+final class PipelineCondition
+  Map<String, Object?> toJson()
+  String toString()
+  bool get readsView
+  bool holdsFor(PipelineFacts facts)
+  const PipelineCondition({this.tiers = const <int>{}, this.backends = const <BackendId>{}, this.viewTags = const <String>{}, this.eyes = const <String>{}, this.unknown = const <String, Object?>{}})
+  factory PipelineCondition.fromJson(Object? json, String what)
+  final Map<String, Object?> unknown
+  final Set<BackendId> backends
+  final Set<String> eyes
+  final Set<String> viewTags
+  final Set<int> tiers
+  static const Set<String> keys = <String>{'tier', 'backend', 'view', 'eye'}
+
 final class PipelineDocument extends FormatDocument
   FormatSpec get spec
   Iterable<PipelineNode> get added
+  List<String> stepsOffFor(PipelineFacts facts)
   Map<String, Object?> toJson()
-  PipelineDocument({this.name, this.anchors = const <PipelineAnchor>[], this.nodes = const <PipelineNode>[], this.stepsOff = const <String>[], this.settings = const <String>[], super.unknown})
+  PipelineDocument resolvedFor(PipelineFacts facts)
+  PipelineDocument({this.name, this.anchors = const <PipelineAnchor>[], this.nodes = const <PipelineNode>[], this.stepsOff = const <String>[], this.settings = const <String>[], this.stepsOffWhen = const <PipelineStepsOff>[], super.unknown})
   String encode()
   factory PipelineDocument.fromJson(Map<String, Object?> json)
   factory PipelineDocument.parse(String text)
   final List<PipelineAnchor> anchors
   final List<PipelineNode> nodes
+  final List<PipelineStepsOff> stepsOffWhen
   final List<String> settings
   final List<String> stepsOff
   final String? name
 
+final class PipelineFacts
+  PipelineFacts copyWith({int? tier, BackendId? backend, Set<String>? tags, String? eye, bool clearBackend = false, bool clearEye = false})
+  String toString()
+  const PipelineFacts({this.tier = 0, this.backend, this.tags = const <String>{}, this.eye})
+  final BackendId? backend
+  final Set<String> tags
+  final String? eye
+  final int tier
+
 final class PipelineNode
   Map<String, Object?> toJson()
-  const PipelineNode({required this.name, required this.anchor, this.kind, this.engine = false, this.step, this.reads = const <String>[], this.optionalReads = const <String>[], this.writes = const <String>[], this.keeps = const <String>[], this.after = const <String>[], this.before = const <String>[], this.options = const <String, Object?>{}, this.unknown = const <String, Object?>{}})
+  const PipelineNode({required this.name, required this.anchor, this.kind, this.engine = false, this.step, this.reads = const <String>[], this.optionalReads = const <String>[], this.writes = const <String>[], this.keeps = const <String>[], this.after = const <String>[], this.before = const <String>[], this.options = const <String, Object?>{}, this.when, this.unknown = const <String, Object?>{}})
   final List<String> after
   final List<String> before
   final List<String> keeps
@@ -8203,12 +8866,21 @@ final class PipelineNode
   final List<String> writes
   final Map<String, Object?> options
   final Map<String, Object?> unknown
+  final PipelineCondition? when
   final String anchor
   final String name
   final String? kind
   final String? step
   final bool engine
-  static const Set<String> keys = <String>{'name', 'anchor', 'kind', 'engine', 'step', 'reads', 'optionalReads', 'writes', 'keeps', 'after', 'before', 'options'}
+  static const Set<String> keys = <String>{'name', 'anchor', 'kind', 'engine', 'step', 'reads', 'optionalReads', 'writes', 'keeps', 'after', 'before', 'options', 'when'}
+
+final class PipelineStepsOff
+  Map<String, Object?> toJson()
+  const PipelineStepsOff({required this.when, required this.steps, this.unknown = const <String, Object?>{}})
+  final List<String> steps
+  final Map<String, Object?> unknown
+  final PipelineCondition when
+  static const Set<String> keys = <String>{'when', 'off'}
 
 final class PixelExtent
   String toString()
@@ -8231,6 +8903,18 @@ final class PlainModelDocument extends ModelDocument
   final List<String> variants
   final List<String> warnings
   final List<SurfaceMaterial> materials
+
+final class PointCloud
+  PointCloud({required this.positions, this.colors, this.origin = WorldPosition.origin})
+  final Float32List positions
+  final Uint8List? colors
+  final WorldPosition origin
+  final int count
+
+final class PointCloudFormatException extends Flutter3dFormatException
+  String toString()
+  const PointCloudFormatException(this.message)
+  final String message
 
 final class RangeHint extends MaterialHintKind
   const RangeHint(this.min, this.max, {this.step})
@@ -8582,11 +9266,15 @@ Future<Rgba8Image> decodeImagePure(Uint8List encoded)
 
 DecodedImage decodeJpeg(Uint8List bytes)
 
+PointCloud decodeLas(Uint8List bytes)
+
 Future<ModelDocument> decodeModel(ModelLoadRequest request, {AssetRead read = AssetRead.whole})
 
 Future<ModelDocument> decodeModelBytes(ModelLoadRequest request, Uint8List bytes, AssetUriResolver resolveUri)
 
 DecodedImage decodePng(Uint8List bytes)
+
+PointCloud decodePointPly(Uint8List bytes)
 
 SplatCloud decodeSplatPage(Uint8List bytes, int count)
 

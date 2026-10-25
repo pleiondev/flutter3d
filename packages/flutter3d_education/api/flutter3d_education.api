@@ -4,6 +4,27 @@
 
 library package:flutter3d_education/experiment.dart
 
+final class CheckAttempt
+  String toString()
+  bool get isCorrect
+  bool get settles
+  const CheckAttempt({required this.id, required this.question, required this.response, required this.attempt, required this.outcome})
+  final CheckOutcome outcome
+  final CheckQuestion question
+  final String id
+  final String response
+  final int attempt
+
+final class CheckOutcome
+  String toString()
+  bool get isSettled
+  final String name
+  static CheckOutcome? byName(String name)
+  static const CheckOutcome asking = CheckOutcome._('asking')
+  static const CheckOutcome correct = CheckOutcome._('correct')
+  static const CheckOutcome revealed = CheckOutcome._('revealed')
+  static const List<CheckOutcome> values = <CheckOutcome>[asking, correct, revealed]
+
 final class CheckQuestion
   CheckQuestion({required this.question, required List<String> answers, this.attempts = 1})
   Map<String, Object?> toJson()
@@ -13,6 +34,20 @@ final class CheckQuestion
   final String question
   final int attempts
   static CheckQuestion? fromStepProperties(Map<String, Object?> properties)
+
+final class CheckSession
+  CheckAttempt answer(String id, String response)
+  CheckOutcome outcomeOf(String id)
+  CheckQuestion? question(String id)
+  CheckSession(Map<String, CheckQuestion> questions)
+  Registration onAnswer(void Function(CheckAttempt attempt) listener)
+  bool get isComplete
+  factory CheckSession.forExperiment(ExperimentDocument experiment)
+  factory CheckSession.forLesson(List<EntityDef> steps)
+  final Map<String, CheckQuestion> questions
+  int get correct
+  int get settled
+  int remaining(String id)
 
 final class ExpectedReading
   ExpectedReading({required this.probe, required this.value, required this.tolerance})
@@ -100,6 +135,27 @@ export package:flutter3d_sim/flutter3d_sim.dart show Probe
 
 library package:flutter3d_education/flutter3d_education.dart
 
+final class CheckAttempt
+  String toString()
+  bool get isCorrect
+  bool get settles
+  const CheckAttempt({required this.id, required this.question, required this.response, required this.attempt, required this.outcome})
+  final CheckOutcome outcome
+  final CheckQuestion question
+  final String id
+  final String response
+  final int attempt
+
+final class CheckOutcome
+  String toString()
+  bool get isSettled
+  final String name
+  static CheckOutcome? byName(String name)
+  static const CheckOutcome asking = CheckOutcome._('asking')
+  static const CheckOutcome correct = CheckOutcome._('correct')
+  static const CheckOutcome revealed = CheckOutcome._('revealed')
+  static const List<CheckOutcome> values = <CheckOutcome>[asking, correct, revealed]
+
 final class CheckQuestion
   CheckQuestion({required this.question, required List<String> answers, this.attempts = 1})
   Map<String, Object?> toJson()
@@ -109,6 +165,20 @@ final class CheckQuestion
   final String question
   final int attempts
   static CheckQuestion? fromStepProperties(Map<String, Object?> properties)
+
+final class CheckSession
+  CheckAttempt answer(String id, String response)
+  CheckOutcome outcomeOf(String id)
+  CheckQuestion? question(String id)
+  CheckSession(Map<String, CheckQuestion> questions)
+  Registration onAnswer(void Function(CheckAttempt attempt) listener)
+  bool get isComplete
+  factory CheckSession.forExperiment(ExperimentDocument experiment)
+  factory CheckSession.forLesson(List<EntityDef> steps)
+  final Map<String, CheckQuestion> questions
+  int get correct
+  int get settled
+  int remaining(String id)
 
 final class ExpectedReading
   ExpectedReading({required this.probe, required this.value, required this.tolerance})

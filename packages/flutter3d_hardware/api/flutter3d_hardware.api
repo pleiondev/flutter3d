@@ -42,7 +42,31 @@ TextureHandle wrapTexture({required Object backend, required int width, required
 
 library package:flutter3d_hardware/flutter3d_hardware.dart
 
+final class AdaptersPassedOver extends DeviceExtension
+  String get name
+  const AdaptersPassedOver(this.adapters)
+  final List<BackendPassedOver> adapters
+
+final class BackendChoice
+  BackendId get chosen
+  List<BackendPassedOver> get adaptersPassedOver
+  List<BackendPassedOver> get computePassedOver
+  String describe()
+  String toString()
+  bool get isFallback
+  final GraphicsDevice device
+  final List<BackendPassedOver> passedOver
+  static BackendChoice? of(GraphicsDevice device)
+
 typedef BackendOpener = Future<GraphicsDevice> Function(DeviceRequest request);
+
+@immutable final class BackendPassedOver
+  String toString()
+  const BackendPassedOver(this.name, this.reason, {this.id, this.placement})
+  final BackendId? id
+  final ComputePlacement? placement
+  final String name
+  final String reason
 
 extension BindUniformBlockObject on PassEncoder
   bool bindBlock(ShaderHandle stage, UniformBlock block)
@@ -409,6 +433,11 @@ final class DepthTarget
   static const DeviceErrorKind validation = DeviceErrorKind._('validation')
   static const List<DeviceErrorKind> values = <DeviceErrorKind>[validation, outOfMemory, internal, shaderCompile]
 
+@immutable abstract base class DeviceExtension
+  String toString()
+  abstract String get name
+  const DeviceExtension()
+
 @immutable final class DeviceFeature extends Capability
   String get askedBy
   String toString()
@@ -707,6 +736,7 @@ abstract base class GraphicsDevice with TextureAllocator
   GpuFence createFence()
   GpuFence importFence(NativeHandle handle)
   GraphicsDevice()
+  Iterable<DeviceExtension> get extensions
   List<TextureFormat> get hdrOutputFormats
   NativeHandle exportBuffer(StorageBuffer buffer, {NativeHandleKind? kind})
   NativeHandle exportFence(GpuFence fence, {NativeHandleKind? kind})
@@ -723,6 +753,7 @@ abstract base class GraphicsDevice with TextureAllocator
   Stream<GpuFrameTimings> get gpuTimings
   String get backendName
   String? labelOf(Object resource)
+  T? extension<T extends DeviceExtension>()
   TextureHandle importTexture(NativeHandle handle, TextureDescriptor descriptor)
   TransferEncoder beginTransferPass({String? label})
   abstract CommandEncoder beginRenderPass(RenderPassDescriptor descriptor)
@@ -766,6 +797,31 @@ abstract base class GraphicsDevice with TextureAllocator
   void waitFence(GpuFence fence, int value)
   void writeBuffer(StorageBuffer target, int offsetInBytes, ByteData bytes)
   void writeTexture(TextureHandle target, ByteData data, {TextureRegion? region, int mipLevel = 0, int? bytesPerRow})
+
+final class HalContractViolation extends Error
+  HalContractViolation({required this.rule, required this.call, required this.message, required this.backend, this.user})
+  String toString()
+  final HalRule rule
+  final String backend
+  final String call
+  final String message
+  final String? user
+
+@immutable final class HalRule
+  String toString()
+  final String name
+  static HalRule? byName(String name)
+  static const HalRule drawWithoutPipeline = HalRule._('drawWithoutPipeline')
+  static const HalRule drawWithoutVertices = HalRule._('drawWithoutVertices')
+  static const HalRule frameUnbalanced = HalRule._('frameUnbalanced')
+  static const HalRule handleForeign = HalRule._('handleForeign')
+  static const HalRule handleReleased = HalRule._('handleReleased')
+  static const HalRule openAtFrameEnd = HalRule._('openAtFrameEnd')
+  static const HalRule outOfRange = HalRule._('outOfRange')
+  static const HalRule passAfterSubmit = HalRule._('passAfterSubmit')
+  static const HalRule undeclaredRead = HalRule._('undeclaredRead')
+  static const HalRule undeclaredWrite = HalRule._('undeclaredWrite')
+  static const List<HalRule> values = …
 
 final class HostedWork<T>
   String toString()
@@ -900,6 +956,8 @@ final class MipFilter
   static const NativeHandleKind androidHardwareBuffer = NativeHandleKind._('androidHardwareBuffer')
   static const NativeHandleKind d3d12SharedFence = NativeHandleKind._('d3d12SharedFence')
   static const NativeHandleKind d3d12SharedResource = NativeHandleKind._('d3d12SharedResource')
+  static const NativeHandleKind dmaBuf = NativeHandleKind._('dmaBuf')
+  static const NativeHandleKind eglImage = NativeHandleKind._('eglImage')
   static const NativeHandleKind ioSurface = NativeHandleKind._('ioSurface')
   static const NativeHandleKind metalBuffer = NativeHandleKind._('metalBuffer')
   static const NativeHandleKind metalSharedEvent = NativeHandleKind._('metalSharedEvent')
@@ -1669,6 +1727,91 @@ final class UniformMemberLayout
   final int offset
   int get hashCode
 
+final class ValidatingDevice extends GraphicsDevice
+  BackendId get backendId
+  CommandEncoder beginRenderPass(RenderPassDescriptor descriptor)
+  ComputeEncoder beginComputePass({String? label, PassTimestampWrites? timestampWrites})
+  ComputePipelineHandle createComputePipeline(ShaderHandle shader)
+  ComputePipelineHandle createComputePipelineFrom(ComputePipelineDescriptor descriptor)
+  DepthRange get depthRange
+  DeviceFeatures get features
+  DeviceLimits get limits
+  FramebufferOrigin get framebufferOrigin
+  Future<ByteData> readBuffer(StorageBuffer buffer)
+  Future<ByteData> readback(TextureHandle texture, {ScreenRect? region})
+  Future<ByteData> readbackLevel(TextureCopyLocation source, {required int width, required int height})
+  Future<ComputePipelineHandle> createComputePipelineAsync(ShaderHandle shader)
+  Future<ComputePipelineHandle> createComputePipelineFromAsync(ComputePipelineDescriptor descriptor)
+  Future<List<DeviceError>> popErrorScope()
+  Future<List<int>> readQueryResults(QuerySet querySet, {int first = 0, int? count})
+  Future<LoadedShaderLibrary> loadShaders(ByteData bytes)
+  Future<MappedBuffer> mapBuffer(StorageBuffer buffer, MapMode mode, {int offsetInBytes = 0, int? sizeInBytes})
+  Future<PipelineHandle> createPipelineAsync(ShaderHandle vertex, ShaderHandle fragment, {VertexLayoutDescriptor? layout})
+  Future<PipelineHandle> createPipelineFromAsync(PipelineDescriptor descriptor)
+  Future<void> overwriteTexture(TextureHandle target, ByteData rgba, {ScreenRect? region, int mipLevel = 0})
+  GeometryBuffer uploadGeometry(ByteData bytes, GeometryUsage usage)
+  GpuFence createFence()
+  GpuFence importFence(NativeHandle handle)
+  Iterable<DeviceExtension> get extensions
+  List<HalContractViolation> get violations
+  List<TextureFormat> get hdrOutputFormats
+  NativeHandle exportBuffer(StorageBuffer buffer, {NativeHandleKind? kind})
+  NativeHandle exportFence(GpuFence fence, {NativeHandleKind? kind})
+  NativeHandle exportTexture(TextureHandle texture, {NativeHandleKind? kind})
+  PipelineHandle createPipeline(ShaderHandle vertex, ShaderHandle fragment, {VertexLayoutDescriptor? layout})
+  PipelineHandle createPipelineFrom(PipelineDescriptor descriptor)
+  PipelineRefusals get pipelineRefusals
+  QuerySet createQuerySet(QueryType type, int count)
+  RenderBundleEncoder createRenderBundleEncoder(RenderBundleDescriptor descriptor)
+  Set<NativeHandleKind> get shareableKinds
+  ShaderLibrary get shaders
+  StorageBuffer createBuffer(BufferDescriptor descriptor, {ByteData? contents})
+  StorageBuffer importBuffer(NativeHandle handle, BufferDescriptor descriptor)
+  Stream<DeviceError> get errors
+  Stream<DeviceLoss> get lost
+  Stream<GpuFrameTimings> get gpuTimings
+  String get backendName
+  String toString()
+  String? labelOf(Object resource)
+  TextureFormat get defaultColorFormat
+  TextureFormat get defaultDepthStencilFormat
+  TextureFormat get hdrColorFormat
+  TextureFormatSupport textureFormatSupport(TextureFormat format)
+  TextureHandle createCubeRenderTarget({required int size, required TextureFormat format, int mipLevels = 1})
+  TextureHandle createCubeTextureFromPixels({required int size, required TextureFormat format, required List<ByteData> faces, List<List<ByteData>>? mipLevels})
+  TextureHandle createTexture(TextureDescriptor descriptor)
+  TextureHandle createTextureFromPixels({required int width, required int height, required TextureFormat format, required ByteData pixels, List<ByteData>? mipLevels})
+  TextureHandle importTexture(NativeHandle handle, TextureDescriptor descriptor)
+  TransferEncoder beginTransferPass({String? label})
+  bool get isLost
+  bool get isSoftware
+  factory ValidatingDevice(GraphicsDevice inner, {void Function(HalContractViolation violation)? onViolation})
+  final GraphicsDevice inner
+  int get preferredSampleCount
+  void beginFrame()
+  void beginFrameWith(DeviceFrameInfo frame)
+  void dispose()
+  void endFrame()
+  void onFrameComplete(void Function() whenDone)
+  void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
+  void popDeclared()
+  void pushDeclared(String user, {Iterable<Object> reads = const <Object>[], Iterable<Object> writes = const <Object>[], Iterable<Object>? governs})
+  void pushErrorScope(DeviceErrorFilter filter)
+  void releaseComputePipeline(ComputePipelineHandle pipeline)
+  void releaseFence(GpuFence fence)
+  void releaseGeometry(GeometryBuffer geometry)
+  void releasePipeline(PipelineHandle pipeline)
+  void releaseQuerySet(QuerySet querySet)
+  void releaseRenderBundle(RenderBundle bundle)
+  void releaseSampler(SamplerDescriptor sampler)
+  void releaseStorageBuffer(StorageBuffer buffer)
+  void releaseTexture(TextureHandle texture)
+  void setLabel(Object resource, String label)
+  void signalFence(GpuFence fence, int value)
+  void waitFence(GpuFence fence, int value)
+  void writeBuffer(StorageBuffer target, int offsetInBytes, ByteData bytes)
+  void writeTexture(TextureHandle target, ByteData data, {TextureRegion? region, int mipLevel = 0, int? bytesPerRow})
+
 final class VertexFormat
   String toString()
   final String name
@@ -1861,7 +2004,7 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback
   ComputePipelineHandle createComputePipeline(ShaderHandle shader)
   DepthRange get depthRange
   DeviceFeatures get features
-  FakeBackend({Set<String> missingShaders = const <String>{}, bool supportsWireframe = true, bool supportsAlphaToCoverage = true, bool supportsStencil = true, bool supportsRenderToMip = true, this.unsupportedFormats = const <TextureFormat>{}, int maxAnisotropy = 16, int maxColorAttachments = 2, this.stageBindings, this.framebufferOrigin = FramebufferOrigin.topLeft, Iterable<DeviceFeature> extraFeatures = const <DeviceFeature>[], this.refusingPipelines = const <String>{}, this.refusedBuilds, bool compute = false})
+  FakeBackend({Set<String> missingShaders = const <String>{}, bool supportsWireframe = true, bool supportsAlphaToCoverage = true, bool supportsStencil = true, bool supportsRenderToMip = true, this.unsupportedFormats = const <TextureFormat>{}, int maxAnisotropy = 16, int maxColorAttachments = 2, this.stageBindings, this.framebufferOrigin = FramebufferOrigin.topLeft, Iterable<DeviceFeature> extraFeatures = const <DeviceFeature>[], this.refusingPipelines = const <String>{}, this.refusedBuilds, bool compute = false, this.extensions = const <DeviceExtension>[]})
   Future<ByteData> readBuffer(StorageBuffer buffer)
   Future<ByteData> readback(TextureHandle texture, {ScreenRect? region})
   Future<List<int>> readQueryResults(QuerySet querySet, {int first = 0, int? count})
@@ -1892,6 +2035,7 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback
   final DeviceLimits limits
   final FakeShaderLibrary shaders
   final FramebufferOrigin framebufferOrigin
+  final Iterable<DeviceExtension> extensions
   final List<ByteData> uploadedPixels
   final List<DeviceFrameInfo> frameInfos
   final List<FakeComputePass> computePasses
@@ -2110,6 +2254,7 @@ final class MaskedDevice extends GraphicsDevice
   GeometryBuffer uploadGeometry(ByteData bytes, GeometryUsage usage)
   GpuFence createFence()
   GpuFence importFence(NativeHandle handle)
+  Iterable<DeviceExtension> get extensions
   List<TextureFormat> get hdrOutputFormats
   NativeHandle exportBuffer(StorageBuffer buffer, {NativeHandleKind? kind})
   NativeHandle exportFence(GpuFence fence, {NativeHandleKind? kind})
@@ -2303,6 +2448,7 @@ final class RecordingDevice extends GraphicsDevice with SynchronousBufferReadbac
   GeometryBuffer uploadGeometry(ByteData bytes, GeometryUsage usage)
   GpuFence createFence()
   GpuFence importFence(NativeHandle handle)
+  Iterable<DeviceExtension> get extensions
   List<TextureFormat> get hdrOutputFormats
   NativeHandle exportBuffer(StorageBuffer buffer, {NativeHandleKind? kind})
   NativeHandle exportFence(GpuFence fence, {NativeHandleKind? kind})

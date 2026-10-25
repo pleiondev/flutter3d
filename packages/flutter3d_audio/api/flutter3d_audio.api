@@ -9,7 +9,7 @@ final class AudioDeviceException extends ResourceException
   final Object? cause
   final String message
 
-final class SoLoudBackend extends AudioBackend
+final class SoLoudBackend extends AudioBackend with MixingBackend
   Future<void> close()
   Future<void> open()
   Future<void> preload(String asset)
@@ -19,8 +19,10 @@ final class SoLoudBackend extends AudioBackend
   bool get isPaused
   bool isAlive(VoiceId voice)
   final IssueSink onIssue
+  void mixBus(BusMix mix)
   void pause()
   void resume()
+  void routeVoice(VoiceRoute route)
   void stop(VoiceId voice)
   void update(VoiceUpdate update)
 

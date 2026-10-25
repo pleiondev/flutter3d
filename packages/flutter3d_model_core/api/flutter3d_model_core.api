@@ -1266,6 +1266,18 @@ abstract base mixin class ModelProjectView
   ModelProjectView()
   abstract bool holds(int id)
 
+final class ModelStudio
+  Future<List<Uint8List>> turntable({int frames = 36, double pitch = math.pi / 9, double startYaw = 0.0})
+  Future<Uint8List> shoot({double yaw = math.pi / 4, double pitch = math.pi / 6})
+  Future<Uint8List> shootPng({double yaw = math.pi / 4, double pitch = math.pi / 6})
+  final GraphicsDevice device
+  final LinearColor background
+  final List<String> warnings
+  final int height
+  final int width
+  static Future<ModelStudio> open(ModelDocument document, {required GraphicsDevice device, required int width, required int height, LinearColor background = LinearColor.transparent, bool shadows = false, TextureCodecs? codecs})
+  void dispose()
+
 final class ModifierEvaluationCache
   EditMesh? evaluatedMesh(ModelProject project, ModelObject object)
   ModifierEvaluationCache()
@@ -2878,6 +2890,8 @@ Vector3? elementCenter(EditMesh mesh, ElementLevel level, int id)
 
 Vector3? elementNormal(EditMesh mesh, ElementLevel level, int id)
 
+Uint8List encodeTurntable(List<Uint8List> frames, {required int width, required int height, Duration frameTime = const Duration(milliseconds: 83)})
+
 Vector3 eulerOf(Quaternion q)
 
 List<double> evaluateShapeDriversLive({required ProjectClip clip, required List<ShapeDriver> drivers, required double timeSeconds, required int shapeCount})
@@ -3045,6 +3059,8 @@ int tinyTextWidth(String text, {int scale = 1})
 ModelDocument toModelDocument(ModelProject project, {bool withLods = false})
 
 int toPowerOfTwo(int n)
+
+Uint8List unpremultiplied(Uint8List premultiplied)
 
 CurveValueRange valueRange(KeyTable table, int component)
 

@@ -584,6 +584,30 @@ final class CatmullRom
   void sampleAt(double s, Vector3 out)
   void tangentAt(double s, Vector3 out)
 
+final class CellKey implements Comparable<CellKey>
+  String get name
+  String toString()
+  bool operator ==(Object other)
+  const CellKey(this.x, this.z, {this.y = 0})
+  final int x
+  final int y
+  final int z
+  int compareTo(CellKey other)
+  int get hashCode
+  static CellKey? tryParse(String name)
+
+final class CellRunState extends SnapshotPart
+  CellRunState({this.id = 'flutter3d.cells'})
+  List<CellKey> get away
+  Object? capture()
+  String toString()
+  bool holds(CellKey cell)
+  bool isAttached(CellKey cell)
+  final String id
+  void attach(CellKey cell, SnapshotPart part)
+  void detach(CellKey cell)
+  void restore(SnapshotRestoreContext context)
+
 final class CharacterBody
   CharacterBody(this.controller)
   final CharacterController controller
@@ -1160,6 +1184,13 @@ final class FlameFlicker extends LightBehavior
   final double depth
   final double rate
 
+final class FlockWeights
+  const FlockWeights({this.separation = 1.5, this.alignment = 1.0, this.cohesion = 1.0, this.separationDistance = 1.0})
+  final double alignment
+  final double cohesion
+  final double separation
+  final double separationDistance
+
 final class FlowField
   FlowField(this.grid, {this.minClearance = 1, this.minHeadroom = 0.0, this.jump, this.jumpMargin = 0.0})
   JumpLink? jumpAt(Vector3 from)
@@ -1689,6 +1720,15 @@ final class Level extends FormatDocument
   static const LinearColor defaultFogColor = LinearColor(0.05, 0.04, 0.06)
   static const int formatVersion = 5
   void requireMaterials(MaterialCatalog materials)
+
+final class LevelCells
+  CellKey? cellOfEntity(String id)
+  Level join()
+  String toString()
+  factory LevelCells.split(Level level, WorldCellGrid grid)
+  final Level shared
+  final Map<CellKey, Level> cells
+  final WorldCellGrid grid
 
 final class LevelCheck
   const LevelCheck({required this.level, required this.out})
@@ -2228,7 +2268,7 @@ final class NavLattice
   bool get isEmpty
   bool operator ==(Object other)
   const NavLattice({required this.originX, required this.originY, required this.originZ, required this.columns, required this.rows})
-  factory NavLattice.of(Iterable<Brush> brushes, {required NavMeshSettings settings, Heightfield? ground})
+  factory NavLattice.of(Iterable<Brush> brushes, {required NavMeshSettings settings, Heightfield? ground, NavTriangles? triangles})
   final double originX
   final double originY
   final double originZ
@@ -2237,10 +2277,28 @@ final class NavLattice
   int get hashCode
   static const NavLattice empty = NavLattice(originX: 0.0, originY: 0.0, originZ: 0.0, columns: 0, rows: 0)
 
+final class NavLinkDef
+  String toString()
+  bool operator ==(Object other)
+  const NavLinkDef({required this.start, required this.end, this.kind = 'link', this.bidirectional = true, this.cost})
+  final String kind
+  final WorldPosition end
+  final WorldPosition start
+  final bool bidirectional
+  final double? cost
+  int get hashCode
+  static List<NavLinkDef> inLevel(Level level)
+  static NavLinkDef? fromEntity(EntityDef entity)
+  static const String entityType = 'nav_link'
+
+final class NavLinkKind extends EntityKind
+  const NavLinkKind()
+  void validate(EntityCheck check)
+
 final class NavMesh
   List<int> linksFrom(int polygon)
   List<int> polygonsAt(double x, double z)
-  NavMesh rebake(Iterable<Brush> brushes, {Heightfield? ground, int Function(Brush brush)? areaOf, int groundArea = NavArea.ground, required double minX, required double minZ, required double maxX, required double maxZ})
+  NavMesh rebake(Iterable<Brush> brushes, {Heightfield? ground, int Function(Brush brush)? areaOf, int groundArea = NavArea.ground, required double minX, required double minZ, required double maxX, required double maxZ, NavTriangles? triangles})
   NavMeshRoute? route(Vector3 from, Vector3 to, {double Function(int area)? costOf, JumpReach? jumps})
   String get digestHex
   bool containsPoint(int polygon, double x, double z)
@@ -2249,6 +2307,7 @@ final class NavMesh
   double get originY
   double get originZ
   double heightAt(int polygon, double x, double z)
+  final List<NavLinkDef> unplacedLinks
   final List<NavMeshLink> links
   final NavLattice lattice
   final NavMeshSettings settings
@@ -2265,24 +2324,28 @@ final class NavMesh
   int polygonAt(Vector3 at)
   int polygonVertex(int polygon, int k)
   int polygonVertexCount(int polygon)
-  static List<NavMesh> bakeLevelFor(Level level, Iterable<NavBody> bodies, {NavMeshSettings settings = const NavMeshSettings(), int Function(Brush brush)? areaOf, JumpReach? jumps, double maxFall = 2.0})
-  static NavMesh bake(Iterable<Brush> brushes, {Heightfield? ground, NavMeshSettings settings = const NavMeshSettings(), int Function(Brush brush)? areaOf, int groundArea = NavArea.ground, JumpReach? jumps, double maxFall = 2.0, NavLattice? lattice})
-  static NavMesh bakeLevel(Level level, {NavMeshSettings settings = const NavMeshSettings(), int Function(Brush brush)? areaOf, int groundArea = NavArea.ground, JumpReach? jumps, double maxFall = 2.0})
+  static List<NavMesh> bakeLevelFor(Level level, Iterable<NavBody> bodies, {NavMeshSettings settings = const NavMeshSettings(), int Function(Brush brush)? areaOf, JumpReach? jumps, double maxFall = 2.0, Iterable<NavLinkDef> offMeshLinks = const <NavLinkDef>[]})
+  static NavMesh bake(Iterable<Brush> brushes, {Heightfield? ground, NavMeshSettings settings = const NavMeshSettings(), int Function(Brush brush)? areaOf, int groundArea = NavArea.ground, JumpReach? jumps, double maxFall = 2.0, NavLattice? lattice, Iterable<NavLinkDef> offMeshLinks = const <NavLinkDef>[], NavTriangles? triangles})
+  static NavMesh bakeLevel(Level level, {NavMeshSettings settings = const NavMeshSettings(), int Function(Brush brush)? areaOf, int groundArea = NavArea.ground, JumpReach? jumps, double maxFall = 2.0, Iterable<NavLinkDef> offMeshLinks = const <NavLinkDef>[]})
   void closestPointOn(int polygon, Vector3 at, Vector3 out)
   void vertexAt(int vertex, Vector3 out)
 
 final class NavMeshLink
   String toString()
-  const NavMeshLink({required this.from, required this.to, required this.start, required this.end, required this.rise, required this.gap})
+  bool get isAuthored
+  const NavMeshLink({required this.from, required this.to, required this.start, required this.end, required this.rise, required this.gap, this.kind, this.cost})
+  final String? kind
   final Vector3 end
   final Vector3 start
   final double gap
   final double rise
+  final double? cost
   final int from
   final int to
 
 final class NavMeshRoute
   double get length
+  final List<NavMeshLink> crossings
   final List<Vector3> points
   final List<int> corridor
   final List<int> jumps
@@ -2309,6 +2372,14 @@ final class NavMeshSettings
   int get minIslandCells
   int get walkableClimb
   int get walkableHeight
+
+final class NavTriangles
+  NavTriangles({required Float32List positions, required List<int> indices, this.area = 1})
+  bool get isEmpty
+  final Float32List positions
+  final Uint32List indices
+  final int area
+  int get triangleCount
 
 final class Navigation
   FlowField fieldFor({required double radius, double height = 0.0, JumpReach? jump})
@@ -2675,6 +2746,123 @@ final class RowEdit
   final String? was
   final int at
 
+final class Rule
+  ExpressionScope get scope
+  Map<String, Object?> toJson()
+  Rule({required this.id, required Map<String, RuleInput> inputs, required this.when, this.clear, this.severity = RuleSeverity.warning, required this.message, this.acknowledge = false, this.show, Map<String, Object?> unknown = const <String, Object?>{}})
+  String get shownOn
+  String toString()
+  factory Rule.fromJson(Map<String, Object?> json)
+  final CompiledExpression raises
+  final CompiledExpression? lowers
+  final Map<String, Object?> unknown
+  final Map<String, RuleInput> inputs
+  final RuleSeverity severity
+  final String id
+  final String message
+  final String when
+  final String? clear
+  final String? show
+  final bool acknowledge
+
+final class RuleAcknowledged extends GameEvent
+  String get name
+  const RuleAcknowledged(this.rule)
+  final String rule
+  static const String eventName = 'rule.acknowledged'
+  static final EventCodec<RuleAcknowledged> codec
+
+final class RuleBook
+  RuleState stateOf(String rule)
+  factory RuleBook.install(EngineLoop loop, Iterable<Rule> rules)
+  final EngineLoop loop
+  final List<Rule> rules
+  static ExternalStateInput acknowledgement(String rule)
+  static const String acknowledgementSource = 'flutter3d.rule.acknowledge'
+  static const String systemName = 'flutter3d.rules'
+  void dispose()
+
+final class RuleCleared extends GameEvent
+  String get name
+  const RuleCleared({required this.rule, required this.awaitingAcknowledgement})
+  final String rule
+  final bool awaitingAcknowledgement
+  static const String eventName = 'rule.cleared'
+  static final EventCodec<RuleCleared> codec
+
+final class RuleDocument extends FormatDocument
+  FormatSpec get spec
+  Map<String, Object?> toJson()
+  Rule? rule(String id)
+  RuleDocument({required this.name, this.title, List<Rule> rules = const <Rule>[], super.unknown})
+  String encode()
+  factory RuleDocument.fromJson(Map<String, Object?> json)
+  factory RuleDocument.parse(String text)
+  final List<Rule> rules
+  final String name
+  final String? title
+
+final class RuleIndicator
+  List<double> get color
+  String toString()
+  bool operator ==(Object other)
+  const RuleIndicator({required this.rule, required this.state, required this.severity})
+  double get flash
+  final RuleSeverity severity
+  final RuleState state
+  final String rule
+  int get hashCode
+  static final ComponentCodec<RuleIndicator> codec
+
+final class RuleInput
+  Map<String, Object?> toJson()
+  RuleInput({required this.probe, required this.unit})
+  final String probe
+  final Unit unit
+
+final class RuleSeverity
+  String toString()
+  bool operator ==(Object other)
+  final List<double> color
+  final String name
+  final int rank
+  int get hashCode
+  static RuleSeverity byName(String name)
+  static const List<RuleSeverity> values = <RuleSeverity>[info, warning, alarm, critical]
+  static const RuleSeverity alarm = RuleSeverity._('alarm', 2, <double>[1.0, 0.2, 0.0])
+  static const RuleSeverity critical = RuleSeverity._('critical', 3, <double>[1.0, 0.0, 0.05])
+  static const RuleSeverity info = RuleSeverity._('info', 0, <double>[0.1, 0.35, 1.0])
+  static const RuleSeverity warning = RuleSeverity._('warning', 1, <double>[1.0, 0.6, 0.0])
+
+final class RuleState
+  String toString()
+  bool get awaitsAcknowledgement
+  bool get isRaised
+  final String name
+  static RuleState byName(String name)
+  static const List<RuleState> values = <RuleState>[normal, active, acknowledged, returned]
+  static const RuleState acknowledged = RuleState._('acknowledged')
+  static const RuleState active = RuleState._('active')
+  static const RuleState normal = RuleState._('normal')
+  static const RuleState returned = RuleState._('returned')
+
+final class RuleStates
+  RuleState of(String rule)
+  RuleStates withState(String rule, RuleState state)
+  RuleStates(Map<String, RuleState> states)
+  final Map<String, RuleState> states
+  static final ComponentCodec<RuleStates> codec
+
+final class RuleTripped extends GameEvent
+  String get name
+  const RuleTripped({required this.rule, required this.severity, required this.message, required this.acknowledge})
+  final RuleSeverity severity
+  final String message
+  final String rule
+  final bool acknowledge
+  static const String eventName = 'rule.tripped'
+  static final EventCodec<RuleTripped> codec
+
 final class RunLoop
   RunLoop(this.run, {required InputState input, WorldTiming? timing})
   Snapshot captureFrom(Snapshot save)
@@ -3040,6 +3228,11 @@ final class SteadyLight extends LightBehavior
   const SteadyLight()
   double at(double time, double seed)
 
+abstract final class Steering
+  static AvoidanceVelocity arrive({required double x, required double z, required double targetX, required double targetZ, required double maxSpeed, required double slowingRadius})
+  static AvoidanceVelocity flock({required double x, required double z, required double vx, required double vz, required List<AvoidanceNeighbor> neighbors, required double maxSpeed, FlockWeights weights = const FlockWeights()})
+  static AvoidanceVelocity pursue({required double x, required double z, required double targetX, required double targetZ, required double targetVx, required double targetVz, required double maxSpeed, double maxLeadSeconds = 2.0})
+
 final class StepDivergence
   String toString()
   const StepDivergence({required this.step, required this.reason, this.system, this.phase, this.owner})
@@ -3357,6 +3550,18 @@ final class WfcTile
   final String name
   final double weight
 
+final class WorldCellGrid
+  CellKey cellOf(WorldPosition position)
+  List<CellKey> cellsWithin(WorldPosition center, double radius)
+  String toString()
+  WorldCellGrid(this.size, {this.origin = WorldPosition.origin, this.layered = false})
+  WorldPosition centerOf(CellKey cell)
+  WorldPosition cornerOf(CellKey cell)
+  double distanceTo(CellKey cell, WorldPosition from)
+  final WorldPosition origin
+  final bool layered
+  final double size
+
 final class WorldOrigin
   const WorldOrigin(this.at)
   final WorldPosition at
@@ -3606,13 +3811,17 @@ double roundDecimal(double value, int digits)
 
 List<double> roundedVector(Iterable<num> values)
 
+const FormatSpec ruleFormat = FormatSpec(id: 'f3d.rule', version: ruleVersion, suffixes: <String>['.f3d.rule'], fixture: 'test/fixtures/v<N>/tank.f3d.rule')
+
+const int ruleVersion = 1
+
 Map<String, Object?> shadowKeys(String mode)
 
 double shortestAngle(double from, double to)
 
 bool shouldPause({required bool ready, required bool menuOpen, required bool pointerIsTheGate, required bool pointerHeld, required bool padConnected, bool photoMode = false})
 
-const List<FormatSpec> simFormats = <FormatSpec>[Level.format, LevelVisibility.format, Lightmap.format, Snapshot.format, Demo.format, InputTape.format, ShareBundle.format, TelemetryUpload.format]
+const List<FormatSpec> simFormats = …
 
 const double standardStepRate = 60.0
 

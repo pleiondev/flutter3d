@@ -119,6 +119,9 @@ final class WebGpuFramePresenter extends StatelessWidget
   final TextureHandle frame
   final WebGpuDevice device
 
+extension WebGpuXrSource on WebGpuDevice
+  JSObject canvasShowing(TextureHandle frame)
+
 abstract base mixin class WgslModuleCompiler
   WgslModuleCompiler()
   abstract Object compileModule(String name, String wgsl)

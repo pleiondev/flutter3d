@@ -13,6 +13,13 @@ final class FlashLimit
   final int flashesPerSecond
   void reset()
 
+final class GameplayCaptions extends StatelessWidget
+  Widget build(BuildContext context)
+  const GameplayCaptions({super.key, required this.log, this.fontSize = 16.0, this.alignment = Alignment.bottomCenter})
+  final AlignmentGeometry alignment
+  final CaptionLog log
+  final double fontSize
+
 final class RoleRings
   LinearColor of(String role, {required Color fallback})
   bool has(String role)
@@ -29,14 +36,17 @@ final class RolesApart
   static ColorVisionDeficiency? deficiencyOf(GameSettings settings)
 
 final class Spoken<T extends BusEvent>
+  Spoken.sounds(Iterable<Heard> Function(T event) heard, CaptionTable captions)
   const Spoken(this.say)
   final String? Function(T event) say
 
 final class SpokenEvents extends Flutter3dPlugin
   PluginManifest get manifest
-  SpokenEvents(List<Spoken<BusEvent>> table, {Announce? announce, this.quietSteps = 60, this.id = 'flutter3d_game_ui.spoken_events'})
+  SpokenEvents(List<Spoken<BusEvent>> table, {Announce? announce, this.quietSteps = 60, this.id = 'flutter3d_game_ui.spoken_events', this.captions, this.speak = true})
+  final CaptionLog? captions
   final List<Spoken<BusEvent>> table
   final String id
+  final bool speak
   final int quietSteps
   void install(PluginHost host)
   void uninstall(PluginHost host)
@@ -112,6 +122,30 @@ final class ActionPhotoControls extends PhotoControls
   final GameAction up
   final double sensitivity
   void steer(PhotoSteerContext context)
+
+final class ActorHealthBar extends StatelessWidget
+  Widget build(BuildContext context)
+  const ActorHealthBar({super.key, this.node, this.position, required this.fraction, this.width = 40.0, this.height = 5.0, this.color, this.lift = 8.0, this.clamp = true, this.occlude = true, this.semanticsLabel})
+  final Color? color
+  final SceneNode? node
+  final String? semanticsLabel
+  final WorldPosition? position
+  final bool clamp
+  final bool occlude
+  final double fraction
+  final double height
+  final double lift
+  final double width
+
+final class ActorHud extends StatelessWidget
+  Widget build(BuildContext context)
+  const ActorHud({super.key, this.node, this.position, required this.child, this.lift = 8.0, this.clamp = true, this.occlude = true})
+  final SceneNode? node
+  final Widget child
+  final WorldPosition? position
+  final bool clamp
+  final bool occlude
+  final double lift
 
 typedef Announce = void Function(String sentence);
 
@@ -258,6 +292,7 @@ base class Flutter3dGameLocalizations
   String get controls
   String get deadZone
   String get handbrake
+  String get health
   String get highContrast
   String get holdToSprint
   String get inTheCloud
@@ -310,6 +345,33 @@ base class Flutter3dGameLocalizations
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('ru')]
   static const LocalizationsDelegate<Flutter3dGameLocalizations> delegate = _Delegate()
 
+final class GameStrings
+  GameStrings merged(GameStrings over)
+  GameStrings(Map<String, Map<String, String>> byLanguage, {this.fallback = 'en'})
+  List<String> missingIn(String language)
+  Set<String> get languages
+  String Function(String keyOrText) translatorFor(Locale locale)
+  String resolve(String keyOrText, Locale locale)
+  factory GameStrings.fromJson(Map<String, Object?> json, {String fallback = 'en'})
+  final Map<String, Map<String, String>> byLanguage
+  final String fallback
+  static GameStrings? inLevel(Level level, {String fallback = 'en'})
+  static GameStrings? maybeOf(BuildContext context)
+  static String textOf(BuildContext context, String keyOrText)
+
+final class GameStringsScope extends InheritedWidget
+  bool updateShouldNotify(GameStringsScope oldWidget)
+  const GameStringsScope({super.key, required this.strings, required super.child})
+  final GameStrings strings
+
+final class GameText extends StatelessWidget
+  Widget build(BuildContext context)
+  const GameText(this.keyOrText, {super.key, this.style, this.textAlign, this.maxLines})
+  final String keyOrText
+  final TextAlign? textAlign
+  final TextStyle? style
+  final int? maxLines
+
 @immutable final class GameUiTheme extends ThemeExtension<GameUiTheme>
   GameUiTheme copyWith({Color? text, Color? label, Color? heading, Color? faint, Color? scrim, Color? panel, Color? sheet, Color? waiting, Color? warning, Color? error, Color? accent, Color? notice, Color? hudLabel, double? hudLabelWidth, Color? mapFloor, Color? mapWall, Color? mapPlayer, Color? mapBackdrop, Color? miniMapTrack, Color? miniMapPlayer, Color? miniMapOthers, Color? miniMapBackdrop, Color? touchTrack, Color? touchFill, Color? touchUnavailable, Color? touchOutline, Color? touchHeld, Color? touchPressed, Color? touchKnob, Color? touchGlyph, Color? touchOn, Color? touchOnGlyph})
   GameUiTheme lerp(covariant GameUiTheme? other, double t)
@@ -356,6 +418,13 @@ final class GamepadSection extends SettingsSection
   const GamepadSection({required this.isConnected})
   final bool isConnected
   static const double maxDeadZone = 0.4
+
+final class GameplayCaptions extends StatelessWidget
+  Widget build(BuildContext context)
+  const GameplayCaptions({super.key, required this.log, this.fontSize = 16.0, this.alignment = Alignment.bottomCenter})
+  final AlignmentGeometry alignment
+  final CaptionLog log
+  final double fontSize
 
 final class HudBanner extends StatelessWidget
   Widget build(BuildContext context)
@@ -593,14 +662,17 @@ final class Speedometer extends StatelessWidget
   static int kphOf(double metersPerSecond)
 
 final class Spoken<T extends BusEvent>
+  Spoken.sounds(Iterable<Heard> Function(T event) heard, CaptionTable captions)
   const Spoken(this.say)
   final String? Function(T event) say
 
 final class SpokenEvents extends Flutter3dPlugin
   PluginManifest get manifest
-  SpokenEvents(List<Spoken<BusEvent>> table, {Announce? announce, this.quietSteps = 60, this.id = 'flutter3d_game_ui.spoken_events'})
+  SpokenEvents(List<Spoken<BusEvent>> table, {Announce? announce, this.quietSteps = 60, this.id = 'flutter3d_game_ui.spoken_events', this.captions, this.speak = true})
+  final CaptionLog? captions
   final List<Spoken<BusEvent>> table
   final String id
+  final bool speak
   final int quietSteps
   void install(PluginHost host)
   void uninstall(PluginHost host)
@@ -775,6 +847,30 @@ const double reelFrameStep = 1.0 / 30.0
 Future<String?> syncBeforeBegin(BuildContext context, SaveSync? sync)
 
 library package:flutter3d_game_ui/hud.dart
+
+final class ActorHealthBar extends StatelessWidget
+  Widget build(BuildContext context)
+  const ActorHealthBar({super.key, this.node, this.position, required this.fraction, this.width = 40.0, this.height = 5.0, this.color, this.lift = 8.0, this.clamp = true, this.occlude = true, this.semanticsLabel})
+  final Color? color
+  final SceneNode? node
+  final String? semanticsLabel
+  final WorldPosition? position
+  final bool clamp
+  final bool occlude
+  final double fraction
+  final double height
+  final double lift
+  final double width
+
+final class ActorHud extends StatelessWidget
+  Widget build(BuildContext context)
+  const ActorHud({super.key, this.node, this.position, required this.child, this.lift = 8.0, this.clamp = true, this.occlude = true})
+  final SceneNode? node
+  final Widget child
+  final WorldPosition? position
+  final bool clamp
+  final bool occlude
+  final double lift
 
 final class AutomapPainter extends CustomPainter
   bool shouldRepaint(AutomapPainter old)
@@ -1196,6 +1292,7 @@ base class Flutter3dGameLocalizations
   String get controls
   String get deadZone
   String get handbrake
+  String get health
   String get highContrast
   String get holdToSprint
   String get inTheCloud
@@ -1247,6 +1344,33 @@ base class Flutter3dGameLocalizations
   static const Flutter3dGameLocalizations english = Flutter3dGameLocalizations()
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('ru')]
   static const LocalizationsDelegate<Flutter3dGameLocalizations> delegate = _Delegate()
+
+final class GameStrings
+  GameStrings merged(GameStrings over)
+  GameStrings(Map<String, Map<String, String>> byLanguage, {this.fallback = 'en'})
+  List<String> missingIn(String language)
+  Set<String> get languages
+  String Function(String keyOrText) translatorFor(Locale locale)
+  String resolve(String keyOrText, Locale locale)
+  factory GameStrings.fromJson(Map<String, Object?> json, {String fallback = 'en'})
+  final Map<String, Map<String, String>> byLanguage
+  final String fallback
+  static GameStrings? inLevel(Level level, {String fallback = 'en'})
+  static GameStrings? maybeOf(BuildContext context)
+  static String textOf(BuildContext context, String keyOrText)
+
+final class GameStringsScope extends InheritedWidget
+  bool updateShouldNotify(GameStringsScope oldWidget)
+  const GameStringsScope({super.key, required this.strings, required super.child})
+  final GameStrings strings
+
+final class GameText extends StatelessWidget
+  Widget build(BuildContext context)
+  const GameText(this.keyOrText, {super.key, this.style, this.textAlign, this.maxLines})
+  final String keyOrText
+  final TextAlign? textAlign
+  final TextStyle? style
+  final int? maxLines
 
 @immutable final class GameUiTheme extends ThemeExtension<GameUiTheme>
   GameUiTheme copyWith({Color? text, Color? label, Color? heading, Color? faint, Color? scrim, Color? panel, Color? sheet, Color? waiting, Color? warning, Color? error, Color? accent, Color? notice, Color? hudLabel, double? hudLabelWidth, Color? mapFloor, Color? mapWall, Color? mapPlayer, Color? mapBackdrop, Color? miniMapTrack, Color? miniMapPlayer, Color? miniMapOthers, Color? miniMapBackdrop, Color? touchTrack, Color? touchFill, Color? touchUnavailable, Color? touchOutline, Color? touchHeld, Color? touchPressed, Color? touchKnob, Color? touchGlyph, Color? touchOn, Color? touchOnGlyph})

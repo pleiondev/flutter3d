@@ -27,6 +27,11 @@ extension ext.flutter3d.render.capture
 extension ext.flutter3d.render.debugViews
   -> views wipeSides
 
+extension ext.flutter3d.render.depthConflicts
+  camera string
+  precision string
+  -> camera conflicts
+
 extension ext.flutter3d.render.draw
   fresh string
   index int
@@ -44,6 +49,12 @@ extension ext.flutter3d.render.graph
 
 extension ext.flutter3d.render.memory
   -> categories entries totalBytes
+
+extension ext.flutter3d.render.parity
+  capture bool
+  channel string
+  notes string
+  -> bundle
 
 extension ext.flutter3d.render.passOutput
   fresh string
@@ -68,12 +79,24 @@ extension ext.flutter3d.render.readPixel
   y int
   -> float floatUnread format frame pass resource uint unorm x y
 
+extension ext.flutter3d.render.reflect
+  node string
+  stage string
+  -> reflection
+
 extension ext.flutter3d.render.scanNan
   first int
   fresh string
   pass string
   -> clean eightBit found frame scanned unread
 
+extension ext.flutter3d.render.stalls
+  -> stalls
+
 extension ext.flutter3d.render.stats
   fresh string
   -> activePasses cpuMicros describedDraws drawCalls frame height passes targetBytes targets triangles unsizedFormats width
+
+extension ext.flutter3d.render.traceValues
+  fresh string
+  -> checked clean findings first frame unchecked

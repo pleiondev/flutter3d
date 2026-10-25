@@ -427,12 +427,17 @@ final class ShaderStageNeed
   int get hashCode
   static ShaderStageNeed? bringing(String stage)
   static ShaderStageNeed? byName(String name)
-  static const List<ShaderStageNeed> engine = <ShaderStageNeed>[pbrLayered, blinnPhong, lambert, toon, impostor]
-  static const List<ShaderStageNeed> values = <ShaderStageNeed>[pbrLayered, blinnPhong, lambert, toon, impostor]
+  static const List<ShaderStageNeed> engine = <ShaderStageNeed>[pbrLayered, blinnPhong, lambert, toon, impostor, subsurface, cloth, hair, terrainLayers, grass]
+  static const List<ShaderStageNeed> values = <ShaderStageNeed>[pbrLayered, blinnPhong, lambert, toon, impostor, subsurface, cloth, hair, terrainLayers, grass]
   static const ShaderStageNeed blinnPhong = ShaderStageNeed('blinnPhong', <String>['BlinnPhong', 'BlinnPhongOpaque'])
+  static const ShaderStageNeed cloth = ShaderStageNeed('cloth', <String>['Cloth'])
+  static const ShaderStageNeed grass = ShaderStageNeed('grass', <String>['Grass', 'GrassVertex', 'GrassVertexInstanced'])
+  static const ShaderStageNeed hair = ShaderStageNeed('hair', <String>['Hair'])
   static const ShaderStageNeed impostor = ShaderStageNeed('impostor', <String>['ImpostorVertex', 'Impostor'])
   static const ShaderStageNeed lambert = ShaderStageNeed('lambert', <String>['Lambert', 'LambertOpaque'])
   static const ShaderStageNeed pbrLayered = ShaderStageNeed('pbrLayered', <String>['PbrLayered', 'PbrLayeredOpaque'])
+  static const ShaderStageNeed subsurface = ShaderStageNeed('subsurface', <String>['Subsurface'])
+  static const ShaderStageNeed terrainLayers = ShaderStageNeed('terrainLayers', <String>['TerrainLayers'])
   static const ShaderStageNeed toon = ShaderStageNeed('toon', <String>['Toon', 'ToonOpaque'])
   static final ShaderStageNeed base
 
@@ -474,6 +479,13 @@ final class CausticInfoBlock extends UniformBlock
   final Float32List worldToClip
   final Float32List worldToMap
   final Float32List worldToTile
+  late final Map<String, Float32List> members
+
+final class ClothInfoBlock extends UniformBlock
+  ClothInfoBlock()
+  final Float32List sheenColor
+  final Float32List sheenFromAlbedo
+  final Float32List subsurfaceColor
   late final Map<String, Float32List> members
 
 final class CompositeInfoBlock extends UniformBlock
@@ -548,6 +560,7 @@ final class DofInfoBlock extends UniformBlock
   DofInfoBlock()
   final Float32List lens
   final Float32List params
+  final Float32List shape
   late final Map<String, Float32List> members
 
 final class DofTileInfoBlock extends UniformBlock
@@ -629,6 +642,29 @@ final class FxaaInfoBlock extends UniformBlock
   FxaaInfoBlock()
   final Float32List params
   final Float32List sharpen
+  late final Map<String, Float32List> members
+
+final class GrassInfoBlock extends UniformBlock
+  GrassInfoBlock()
+  final Float32List bladeHeight
+  final Float32List eye
+  final Float32List gust
+  final Float32List lod
+  final Float32List rootColor
+  final Float32List time
+  final Float32List tipColor
+  final Float32List translucency
+  final Float32List wind
+  late final Map<String, Float32List> members
+
+final class HairInfoBlock extends UniformBlock
+  HairInfoBlock()
+  final Float32List alongBitangent
+  final Float32List primaryShift
+  final Float32List primaryTint
+  final Float32List secondaryShift
+  final Float32List secondaryTint
+  final Float32List transmission
   late final Map<String, Float32List> members
 
 final class HighContrastInfoBlock extends UniformBlock
@@ -717,6 +753,11 @@ final class MaskInfoBlock extends UniformBlock
 final class MaterialParamsBlock extends UniformBlock
   MaterialParamsBlock()
   final Float32List viewport
+  late final Map<String, Float32List> members
+
+final class MaterialVertexInfoBlock extends UniformBlock
+  MaterialVertexInfoBlock()
+  final Float32List viewProjection
   late final Map<String, Float32List> members
 
 final class MorphInfoBlock extends UniformBlock
@@ -879,6 +920,7 @@ final class SkinInfoBlock extends UniformBlock
 final class SmaaInfoBlock extends UniformBlock
   SmaaInfoBlock()
   final Float32List params
+  final Float32List search
   late final Map<String, Float32List> members
 
 final class SoftParticleInfoBlock extends UniformBlock
@@ -910,6 +952,13 @@ final class SsaoInfoBlock extends UniformBlock
   final Float32List viewProjection
   late final Map<String, Float32List> members
 
+final class SubsurfaceInfoBlock extends UniformBlock
+  SubsurfaceInfoBlock()
+  final Float32List scatterPower
+  final Float32List subsurfaceColor
+  final Float32List thickness
+  late final Map<String, Float32List> members
+
 final class TemporalInfoBlock extends UniformBlock
   TemporalInfoBlock()
   final Float32List clip
@@ -917,6 +966,20 @@ final class TemporalInfoBlock extends UniformBlock
   final Float32List jitter
   final Float32List params
   final Float32List sceneTexel
+  late final Map<String, Float32List> members
+
+final class TerrainLayersInfoBlock extends UniformBlock
+  TerrainLayersInfoBlock()
+  final Float32List atlas
+  final Float32List heightOffset
+  final Float32List layer0
+  final Float32List layer1
+  final Float32List layer2
+  final Float32List layer3
+  final Float32List rule1
+  final Float32List rule2
+  final Float32List rule3
+  final Float32List soften
   late final Map<String, Float32List> members
 
 final class TileMaxInfoBlock extends UniformBlock
@@ -970,8 +1033,10 @@ final class ComputeKernel
   WorkgroupSize get workgroupSize
   final String source
   int get languageVersion
+  int get workgroupMemoryBytes
   int groupsFor(int invocations)
   late final List<KernelBinding> bindings
+  late final Set<String> inexactOperations
   static ComputeKernel parse(String source, {String? name})
   static List<ComputeKernel> parseAll(String source)
 
@@ -992,8 +1057,10 @@ final class KernelBinding
   String toString()
   TextureFormat get textureFormat
   final KernelBindingKind kind
+  final KernelUniformBlock? block
   final String element
   final String name
+  final bool atomic
   final bool writable
   final int index
 
@@ -1004,7 +1071,8 @@ final class KernelBindingKind
   static const KernelBindingKind buffer = KernelBindingKind._('buffer')
   static const KernelBindingKind image = KernelBindingKind._('image')
   static const KernelBindingKind texture = KernelBindingKind._('texture')
-  static const List<KernelBindingKind> values = <KernelBindingKind>[buffer, texture, image]
+  static const KernelBindingKind uniform = KernelBindingKind._('uniform')
+  static const List<KernelBindingKind> values = <KernelBindingKind>[buffer, texture, image, uniform]
 
 abstract base class KernelImage
   abstract int get height
@@ -1013,8 +1081,9 @@ abstract base class KernelImage
   const KernelImage()
 
 final class KernelInputs
-  KernelInputs({this.buffers = const <String, ByteData>{}, this.textures = const <String, KernelTexture>{}, this.images = const <String, KernelImage>{}})
+  KernelInputs({this.buffers = const <String, ByteData>{}, this.textures = const <String, KernelTexture>{}, this.images = const <String, KernelImage>{}, this.uniforms = const <String, ByteData>{}})
   final Map<String, ByteData> buffers
+  final Map<String, ByteData> uniforms
   final Map<String, KernelImage> images
   final Map<String, KernelTexture> textures
 
@@ -1031,6 +1100,21 @@ abstract base class KernelTexture
   abstract int get width
   abstract void load(int x, int y, Float32List rgba)
   const KernelTexture()
+
+final class KernelUniformBlock
+  ByteData pack(Map<String, Float32List> values)
+  KernelUniformMember? member(String name)
+  String toString()
+  final List<KernelUniformMember> members
+  final int sizeInBytes
+
+final class KernelUniformMember
+  String toString()
+  bool get isInteger
+  final String name
+  final String type
+  final int offsetInBytes
+  int get components
 
 final class WgslKernel
   String get entryPoint
@@ -1057,13 +1141,19 @@ final class WorkgroupSize
   int get hashCode
   int get invocations
 
+ShaderBundle engineKernelBundle()
+
+const String engineKernelSource = …
+
+final Map<String, ComputeKernel> engineKernels
+
 ShaderBundle kernelBundle(String name, Iterable<ComputeKernel> kernels)
 
 const String kernelEntryPoint = 'main'
 
 const int kernelLanguageFirstVersion = 1
 
-const int kernelLanguageVersion = 2
+const int kernelLanguageVersion = 3
 
 Map<String, ComputeKernel> kernelsOf(ShaderBundle bundle)
 

@@ -7,6 +7,7 @@ kernel other f3dmat 1
 kernel other fullscreen 1
 kernel other material 1
 kernel other param 1
+kernel other uniform 1
 kernel version 3
 kernel word abs 1
 kernel word atomic 2

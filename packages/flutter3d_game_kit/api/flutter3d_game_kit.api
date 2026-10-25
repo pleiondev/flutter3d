@@ -16,6 +16,31 @@ final class BestRun
   final int fewestPoses
   void watch(double seconds, {required Vector3 position, required double yaw, Vector3? up})
 
+final class ChunkCell
+  String toString()
+  bool operator ==(Object other)
+  const ChunkCell(this.x, this.z)
+  final int x
+  final int z
+  int get hashCode
+
+final class ChunkGrid<C>
+  C? operator [](ChunkCell cell)
+  ChunkGrid({required this.build, required this.drop})
+  Iterable<C> get chunks
+  Iterable<ChunkCell> get cells
+  final C Function(ChunkCell cell) build
+  final void Function(ChunkGridDrop<C> dropped) drop
+  int get length
+  void clear()
+  void cover(ChunkCell min, ChunkCell max)
+  void coverAround(double x, double z, {required double cellSize, required double radius, int? budget})
+
+final class ChunkGridDrop<C>
+  const ChunkGridDrop({required this.cell, required this.chunk})
+  final C chunk
+  final ChunkCell cell
+
 typedef Cue<T extends BusEvent> = void Function(CueContext<T> cue);
 
 final class CueContext<T extends BusEvent>
@@ -91,6 +116,54 @@ final class GhostNote
   static const String otherPhysics = 'otherPhysics'
   static const String otherSimulation = 'otherSimulation'
   static const String replayed = 'replayed'
+
+final class GrassChunk
+  final ChunkCell cell
+  final InstancedMeshNode? instances
+  final double height
+  int get drawn
+  int get grown
+
+final class GrassField
+  GrassChunk? chunkAt(ChunkCell cell)
+  GrassField({required this.ground, required this.blade, required this.material, this.settings = const GrassSettings(), this.seed = 0, String name = 'grass'})
+  Iterable<GrassChunk> get chunks
+  final GrassGround ground
+  final GrassSettings settings
+  final MeshGeometry blade
+  final RenderMaterial material
+  final SceneNode node
+  final int seed
+  int get drawn
+  void clear()
+  void update(Vector3 eye)
+
+final class GrassGround
+  const GrassGround({required this.height, this.slope, this.mask, this.maxSlope = 0.6, this.minHeight = double.negativeInfinity, this.maxHeight = double.infinity, this.slopeStep = 0.25})
+  double slopeAt(double x, double z)
+  double weightAt(double x, double z)
+  factory GrassGround.heightfield(Heightfield field, {double Function(double x, double z)? mask, double maxSlope = 0.6, double minHeight = double.negativeInfinity, double maxHeight = double.infinity})
+  final GroundHeight height
+  final double Function(double x, double z)? mask
+  final double Function(double x, double z)? slope
+  final double maxHeight
+  final double maxSlope
+  final double minHeight
+  final double slopeStep
+
+final class GrassSettings
+  GrassSettings copyWith({double? density, double? chunkSize, double? viewDistance, double? fullDensityDistance, double? minBladeHeight, double? maxBladeHeight, int? chunksPerUpdate})
+  bool operator ==(Object other)
+  const GrassSettings({this.density = 12.0, this.chunkSize = 8.0, this.viewDistance = 40.0, this.fullDensityDistance = 10.0, this.minBladeHeight = 0.25, this.maxBladeHeight = 0.55, this.chunksPerUpdate = 4})
+  double densityAt(double distance)
+  final double chunkSize
+  final double density
+  final double fullDensityDistance
+  final double maxBladeHeight
+  final double minBladeHeight
+  final double viewDistance
+  final int chunksPerUpdate
+  int get hashCode
 
 typedef GroundHeight = double Function(double x, double z);
 
@@ -261,6 +334,8 @@ RunGhost ghostOfRun(Level level, Demo demo, {required String body, required Simu
 const FormatSpec ghostTapeFormat = FormatSpec(id: 'f3d.ghostTape', version: ghostTapeFormatVersion, suffixes: <String>['.best.json'], fixture: 'test/fixtures/v<N>/run.best.json')
 
 const int ghostTapeFormatVersion = 1
+
+MeshData grassBladeMesh({int segments = 4, double width = 0.06})
 
 GhostTape tapeFromJson(Map<String, Object?> json)
 
@@ -506,6 +581,31 @@ final class Voice
 
 library package:flutter3d_game_kit/world.dart
 
+final class ChunkCell
+  String toString()
+  bool operator ==(Object other)
+  const ChunkCell(this.x, this.z)
+  final int x
+  final int z
+  int get hashCode
+
+final class ChunkGrid<C>
+  C? operator [](ChunkCell cell)
+  ChunkGrid({required this.build, required this.drop})
+  Iterable<C> get chunks
+  Iterable<ChunkCell> get cells
+  final C Function(ChunkCell cell) build
+  final void Function(ChunkGridDrop<C> dropped) drop
+  int get length
+  void clear()
+  void cover(ChunkCell min, ChunkCell max)
+  void coverAround(double x, double z, {required double cellSize, required double radius, int? budget})
+
+final class ChunkGridDrop<C>
+  const ChunkGridDrop({required this.cell, required this.chunk})
+  final C chunk
+  final ChunkCell cell
+
 final class Daylight
   Daylight({double hour = morning, this.secondsPerHour = defaultSecondsPerHour, this.sunIntensity = defaultSunIntensity, this.moonShare = defaultMoonShare, this.air = earth, Vector3? noon})
   SkySettings get sky
@@ -523,6 +623,54 @@ final class Daylight
   void light({required LightNode sun, required LightNode moon})
   void update(double dt)
 
+final class GrassChunk
+  final ChunkCell cell
+  final InstancedMeshNode? instances
+  final double height
+  int get drawn
+  int get grown
+
+final class GrassField
+  GrassChunk? chunkAt(ChunkCell cell)
+  GrassField({required this.ground, required this.blade, required this.material, this.settings = const GrassSettings(), this.seed = 0, String name = 'grass'})
+  Iterable<GrassChunk> get chunks
+  final GrassGround ground
+  final GrassSettings settings
+  final MeshGeometry blade
+  final RenderMaterial material
+  final SceneNode node
+  final int seed
+  int get drawn
+  void clear()
+  void update(Vector3 eye)
+
+final class GrassGround
+  const GrassGround({required this.height, this.slope, this.mask, this.maxSlope = 0.6, this.minHeight = double.negativeInfinity, this.maxHeight = double.infinity, this.slopeStep = 0.25})
+  double slopeAt(double x, double z)
+  double weightAt(double x, double z)
+  factory GrassGround.heightfield(Heightfield field, {double Function(double x, double z)? mask, double maxSlope = 0.6, double minHeight = double.negativeInfinity, double maxHeight = double.infinity})
+  final GroundHeight height
+  final double Function(double x, double z)? mask
+  final double Function(double x, double z)? slope
+  final double maxHeight
+  final double maxSlope
+  final double minHeight
+  final double slopeStep
+
+final class GrassSettings
+  GrassSettings copyWith({double? density, double? chunkSize, double? viewDistance, double? fullDensityDistance, double? minBladeHeight, double? maxBladeHeight, int? chunksPerUpdate})
+  bool operator ==(Object other)
+  const GrassSettings({this.density = 12.0, this.chunkSize = 8.0, this.viewDistance = 40.0, this.fullDensityDistance = 10.0, this.minBladeHeight = 0.25, this.maxBladeHeight = 0.55, this.chunksPerUpdate = 4})
+  double densityAt(double distance)
+  final double chunkSize
+  final double density
+  final double fullDensityDistance
+  final double maxBladeHeight
+  final double minBladeHeight
+  final double viewDistance
+  final int chunksPerUpdate
+  int get hashCode
+
 typedef GroundHeight = double Function(double x, double z);
 
 final class Horizon
@@ -537,3 +685,5 @@ final class Horizon
   final double surfaceCell
   static const double defaultFarDepth = 34.0
   void addTo(GraphicsDevice device, Scene scene, {required RenderMaterial floor, required RenderMaterial surface})
+
+MeshData grassBladeMesh({int segments = 4, double width = 0.06})

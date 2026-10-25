@@ -99,6 +99,59 @@ final class MissingToolException extends ResourceException
   const MissingToolException(this.message)
   final String message
 
+final class PipelineCheck
+  Map<String, Object?> toJson()
+  bool get isClean
+  const PipelineCheck({required this.profile, required this.facts, this.stepsOff = const <String>[], this.nodes = const <String>[], this.runs = const <String>[], this.cannotRun = const <SkippedPass>[], this.error})
+  final List<SkippedPass> cannotRun
+  final List<String> nodes
+  final List<String> runs
+  final List<String> stepsOff
+  final PipelineFacts facts
+  final PipelineProfile profile
+  final String? error
+
+final class PipelineDiff
+  List<String> get lines
+  Map<String, Object?> toJson()
+  bool get isEmpty
+  const PipelineDiff({this.added = const <String>[], this.removed = const <String>[], this.moved = const <PipelineNodeMove>[], this.changed = const <PipelineNodeChange>[], this.anchorsAdded = const <String>[], this.anchorsRemoved = const <String>[], this.offAdded = const <String>[], this.offRemoved = const <String>[], this.offWhenChanged = false})
+  final List<PipelineNodeChange> changed
+  final List<PipelineNodeMove> moved
+  final List<String> added
+  final List<String> anchorsAdded
+  final List<String> anchorsRemoved
+  final List<String> offAdded
+  final List<String> offRemoved
+  final List<String> removed
+  final bool offWhenChanged
+
+final class PipelineNodeChange
+  String toString()
+  bool operator ==(Object other)
+  const PipelineNodeChange({required this.node, required this.fields})
+  final List<String> fields
+  final String node
+  int get hashCode
+
+final class PipelineNodeMove
+  String toString()
+  bool operator ==(Object other)
+  const PipelineNodeMove({required this.node, required this.from, required this.to})
+  final String from
+  final String node
+  final String to
+  int get hashCode
+
+final class PipelineProfile
+  GraphicsDevice device()
+  const PipelineProfile(this.name, this.backend, {required this.colorAttachments, required this.compute, required this.about})
+  final BackendId backend
+  final String about
+  final String name
+  final bool compute
+  final int colorAttachments
+
 typedef ProcessProbe = String? Function(String executable, List<String> arguments);
 
 final class ProjectKind
@@ -117,9 +170,24 @@ final class ToolFailedException extends ResourceException
   const ToolFailedException(this.message)
   final String message
 
+final class VendorResult
+  Map<String, Object?> toJson()
+  const VendorResult({required this.pinned, required this.file, required this.generated, required this.bytes, required this.license, required this.rewritten, required this.notes, this.author, this.name})
+  final HubReference pinned
+  final List<String> notes
+  final Map<String, int> rewritten
+  final String file
+  final String generated
+  final String license
+  final String? author
+  final String? name
+  final int bytes
+
 const ExternalTool blender = …
 
-const List<String> cliCommands = <String>['convert', 'create', 'init', 'plugins', 'shaders', 'migrate', 'lights', 'lightmap', 'visibility', 'decode-worker', 'doctor', 'help']
+PipelineCheck checkPipeline(PipelineDocument document, PipelineProfile profile, {int tier = 0, Set<String> tags = const <String>{}, String? eye})
+
+const List<String> cliCommands = …
 
 Map<String, Object?> cliJson(String command, Map<String, Object?> body)
 
@@ -153,7 +221,11 @@ const String dartTested = '3.13.0'
 
 const String decodeWorkerUsage = …
 
+PipelineDiff diffPipelines(PipelineDocument from, PipelineDocument to)
+
 const String doctorUsage = …
+
+String drawPipelineGraph(PipelineDocument document, {String format = 'dot'})
 
 int exitCodeFor(Iterable<ConvertOutcome> outcomes)
 
@@ -179,6 +251,12 @@ const String lightsUsage = …
 
 const String migrateUsage = …
 
+const List<String> pipelineGraphFormats = <String>['dot', 'mermaid']
+
+const List<PipelineProfile> pipelineProfiles = …
+
+const String pipelineUsage = …
+
 const String pluginsUsage = …
 
 List<DoctorCheck> projectAssetChecks(Directory project)
@@ -191,19 +269,29 @@ List<DoctorCheck> projectShaderChecks(Directory project, {String? dart, String? 
 
 Map<String, String> projectTemplate(String name, {ProjectKind kind = ProjectKind.scene})
 
+const String renderUsage = …
+
 Future<int> runConvertCommand(List<String> arguments, {IOSink? out, IOSink? err})
 
 int runDoctor(List<String> arguments, {IOSink? out})
 
 List<DoctorCheck> runDoctorChecks({ProcessProbe probe = _probe, String? Function(ExternalTool tool)? locate, String? dartVersion, Directory? project})
 
+Future<int> runDoctorVendor(List<String> arguments, {Directory? project, HubClient? client, IOSink? out})
+
 Future<int> runFlutter3d(List<String> arguments)
 
+int runPipeline(List<String> arguments, {IOSink? out, IOSink? err})
+
 const String shadersUsage = …
+
+PipelineDocument standardPipeline({PipelineProfile? profile})
 
 String unknownOption(String option)
 
 const ExternalTool usdcat = …
+
+Future<VendorResult> vendorHubModel(HubReference reference, {required Directory project, HubClient? client, bool dryRun = false})
 
 const String visibilityUsage = …
 
@@ -280,7 +368,8 @@ final class TextureFamily
   static TextureFamily parse(String text)
   static TextureFamily? byName(String name)
   static TextureFamily? tryParse(String text)
-  static const List<TextureFamily> values = <TextureFamily>[auto, bc, etc2, universal, none]
+  static const List<TextureFamily> values = <TextureFamily>[auto, bc, etc2, astc, universal, none]
+  static const TextureFamily astc = TextureFamily._('astc')
   static const TextureFamily auto = TextureFamily._('auto')
   static const TextureFamily bc = TextureFamily._('bc')
   static const TextureFamily etc2 = TextureFamily._('etc2')
@@ -676,7 +765,8 @@ final class TextureFamily
   static TextureFamily parse(String text)
   static TextureFamily? byName(String name)
   static TextureFamily? tryParse(String text)
-  static const List<TextureFamily> values = <TextureFamily>[auto, bc, etc2, universal, none]
+  static const List<TextureFamily> values = <TextureFamily>[auto, bc, etc2, astc, universal, none]
+  static const TextureFamily astc = TextureFamily._('astc')
   static const TextureFamily auto = TextureFamily._('auto')
   static const TextureFamily bc = TextureFamily._('bc')
   static const TextureFamily etc2 = TextureFamily._('etc2')
