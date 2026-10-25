@@ -256,6 +256,84 @@ extension _GltfWriterMesh on GltfWriter {
   List<String?> _targetNamesFor(int surfaceIndex) =>
       _accessorsFor(document.surfaces[surfaceIndex].mesh).targetNames;
 
+  /// [set] as a primitive of its node's mesh: `LINES`, or `POINTS` for a set
+  /// of points, its positions, `COLOR_0` and indices written once per list
+  /// however many nodes share them.
+  ///
+  /// **Always `LINES`, never a strip or a loop.** The loader rewrote those as
+  /// the segments they draw, so the file draws what the document holds; a
+  /// reader gets the same picture from one more index a segment.
+  _LinePrimitive _linePrimitiveFor(ModelLines set) {
+    final positions = _lineAccessorCache[set.positions] ??= () {
+      final count = set.positions.length ~/ 3;
+      final min = <double>[double.infinity, double.infinity, double.infinity];
+      final max = <double>[
+        double.negativeInfinity,
+        double.negativeInfinity,
+        double.negativeInfinity,
+      ];
+      for (var p = 0; p < count; p++) {
+        for (var c = 0; c < 3; c++) {
+          final v = set.positions[p * 3 + c];
+          if (v < min[c]) min[c] = v;
+          if (v > max[c]) max[c] = v;
+        }
+      }
+      return _addAccessor(<String, Object?>{
+        'bufferView': _appendBufferView(set.positions, target: 34962),
+        'componentType': GltfComponentType.float.code,
+        'type': GltfAccessorType.vec3.name,
+        'count': count,
+        if (count > 0) 'min': min,
+        if (count > 0) 'max': max,
+      });
+    }();
+    final colors = switch (set.colors) {
+      final Float32List c =>
+        _lineAccessorCache[c] ??= _addAccessor(<String, Object?>{
+          'bufferView': _appendBufferView(c, target: 34962),
+          'componentType': GltfComponentType.float.code,
+          'type': GltfAccessorType.vec4.name,
+          'count': c.length ~/ 4,
+        }),
+      null => null,
+    };
+    final indices = _lineAccessorCache[set.indices] ??= () {
+      final narrow = set.indices.every((i) => i < 0xFFFF);
+      return _addAccessor(<String, Object?>{
+        'bufferView': _appendBufferView(
+          narrow ? Uint16List.fromList(set.indices) : set.indices,
+          target: 34963,
+        ),
+        'componentType':
+            (narrow
+                    ? GltfComponentType.unsignedShort
+                    : GltfComponentType.unsignedInt)
+                .code,
+        'type': GltfAccessorType.scalar.name,
+        'count': set.indices.length,
+      });
+    }();
+    final mode = set.points
+        ? GltfPrimitiveMode.points
+        : GltfPrimitiveMode.lines;
+    return _LinePrimitive(
+      node: set.node,
+      key:
+          'l$positions/$indices/${colors ?? ''}/${mode.code}/'
+          '${set.materialIndex ?? ''}',
+      primitive: <String, Object?>{
+        'attributes': <String, Object?>{
+          'POSITION': positions,
+          'COLOR_0': ?colors,
+        },
+        'indices': indices,
+        'material': ?set.materialIndex,
+        'mode': mode.code,
+      },
+    );
+  }
+
   _EncodedMesh _accessorsFor(MeshData mesh) {
     final cached = _meshAccessorCache[mesh];
     if (cached != null) return cached;
@@ -423,6 +501,21 @@ extension _GltfWriterMesh on GltfWriter {
     _meshAccessorCache[mesh] = result;
     return result;
   }
+}
+
+/// One of the document's `lines` as a glTF primitive, with the node that
+/// draws it and a [key] naming what it writes, so two nodes drawing the same
+/// lists share one mesh.
+final class _LinePrimitive {
+  const _LinePrimitive({
+    required this.node,
+    required this.key,
+    required this.primitive,
+  });
+
+  final int node;
+  final String key;
+  final Map<String, Object?> primitive;
 }
 
 /// glTF attribute accessors already written for one [MeshData], cached so a

@@ -164,6 +164,105 @@ void main() {
     expect(stage.drawn(), <bool>[false, false, false]);
   });
 
+  group('only the drawn window is there to hit', () {
+    // NDC x of each quad's middle, for a ray straight down the camera's axis.
+    double ndcOf(int quad, _Stage stage) {
+      final at = Vector3(-1.7 + quad * 1.7, 0.0, 0.0);
+      stage.camera.viewProjection(1.0).perspectiveTransform(at);
+      return at.x;
+    }
+
+    HitResult? cast(_Stage stage, int quad) =>
+        (Raycaster()
+              ..setFromNdc(stage.camera, ndcOf(quad, stage), 0.0, aspect: 1.0))
+            .intersectScene(stage.scene);
+
+    Future<MeshNode?> picked(_Stage stage, int quad) {
+      final u = (ndcOf(quad, stage) + 1.0) / 2.0;
+      final at = stage.renderer.pickPixel(u, 0.5);
+      stage.drawn();
+      return at;
+    }
+
+    test('a ray passes through the layers the range hides', () {
+      // Mutation: test every triangle of the buffer — the third quad is hit.
+      final stage = _Stage();
+      expect(cast(stage, 2)?.node, stage.node);
+      stage.node.drawRange = const DrawRange(count: 12);
+      expect(cast(stage, 0)?.node, stage.node);
+      expect(cast(stage, 1)?.node, stage.node);
+      expect(cast(stage, 2), isNull);
+    });
+
+    test('a ray skips the layers before the first index, and names the '
+        'triangle it hit by its place in the buffer', () {
+      // Mutation: start the loop at index 0 — the first quad is hit.
+      final stage = _Stage();
+      stage.node.drawRange = const DrawRange(first: 6, count: 6);
+      expect(cast(stage, 0), isNull);
+      expect(cast(stage, 2), isNull);
+      final hit = cast(stage, 1);
+      expect(hit?.node, stage.node);
+      expect(hit!.triangleIndex, inInclusiveRange(2, 3));
+    });
+
+    test('an empty range is hit nowhere', () {
+      final stage = _Stage();
+      stage.node.drawRange = const DrawRange(count: 0);
+      for (var q = 0; q < 3; q++) {
+        expect(cast(stage, q), isNull);
+      }
+    });
+
+    test('a ray meets only the copies the range draws', () {
+      // Mutation: test every copy of the batch — the second copy is hit.
+      final batch = InstancedMeshNode(
+        DeviceMesh.upload(
+          CpuDevice(
+            width: 4,
+            height: 4,
+            shaders: CpuShaderLibrary(builtinCpuShaders()),
+          ),
+          CuboidShape(size: Vector3.all(1.0)).build(),
+        ),
+        RenderMaterial(),
+        capacity: 2,
+      );
+      batch
+        ..addInstance(Matrix4.translationValues(-2.0, 0.0, 0.0))
+        ..addInstance(Matrix4.translationValues(2.0, 0.0, 0.0));
+      final camera = CameraNode()
+        ..setPosition(0.0, 0.0, 6.0)
+        ..lookAt(Vector3.zero());
+      final scene = Scene()
+        ..add(camera)
+        ..add(batch);
+      HitResult? at(double x) =>
+          (Raycaster()
+                ..ray.setFrom(Vector3(x, 0.0, 6.0), Vector3(0.0, 0.0, -1.0)))
+              .intersectScene(scene);
+      expect(at(2.0)?.instanceIndex, 1);
+      batch.drawRange = const DrawRange(instanceCount: 1);
+      expect(at(-2.0)?.instanceIndex, 0);
+      expect(at(2.0), isNull);
+      batch.drawRange = const DrawRange(instanceCount: 0);
+      expect(at(-2.0), isNull);
+    });
+
+    test('a click on a hidden layer picks nothing', () async {
+      // Mutation: the pick pass draws the whole buffer — the third quad is
+      // picked.
+      final stage = _Stage();
+      expect(await picked(stage, 2), stage.node);
+      stage.node.drawRange = const DrawRange(count: 12);
+      expect(await picked(stage, 1), stage.node);
+      expect(await picked(stage, 2), isNull);
+      stage.node.drawRange = const DrawRange(first: 6, count: 6);
+      expect(await picked(stage, 0), isNull);
+      expect(await picked(stage, 1), stage.node);
+    });
+  });
+
   test('the window is held inside the buffer', () {
     expect(
       const DrawRange(first: 6, count: 30).windowIn(18),

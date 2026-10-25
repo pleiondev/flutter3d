@@ -118,7 +118,10 @@
   a wireframe frames by its edges. They were left out with a warning
   before. `lines` is a getter with an empty default, as `splats` is, so a
   document written against rc.2 compiles as it was; `MeshData` stays
-  triangles.
+  triangles. `GltfWriter` writes them back on their nodes' meshes as
+  `LINES` (strips and loops as the segments they were read as) or
+  `POINTS`, with `COLOR_0` and the material, so an import and export keeps
+  a CAD model's edges; it no longer warns about them.
 - **Edges, wireframes and rays draw as lines, in one draw.**
   `LineSetNode` draws separate segments (pairs of points, or the pairs an
   index list names) or points as squares, coloured per point, `width`
@@ -133,7 +136,10 @@
   next frame and no upload. `instanceCount` draws the first instances of
   an instanced node, and `shadow` gives the shadow maps a window of their
   own: a cut-away still casts the whole model. Null, the default, draws
-  everything as before.
+  everything as before. What the range hides cannot be hit: the pick pass
+  draws the same window, and `Raycaster` tests only the triangles in it
+  and the copies it draws, so a click on a layer above the slider finds
+  what is under it.
 - **A pass of an application's own can tell marked parts from the rest.**
   `MeshNode.maskColor` writes its values, as data, into the new frame
   resource `FrameResourceIds.nodeMask` where the scene shows the node,

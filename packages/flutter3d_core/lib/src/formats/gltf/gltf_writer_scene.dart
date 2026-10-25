@@ -18,18 +18,42 @@ extension _GltfWriterScene on GltfWriter {
   /// translation/rotation/scale is already the local placement the hierarchy
   /// wants — using the surface's baked copy here would double-apply every
   /// ancestor's transform the moment a node has one.
-  _WrittenScene _writeScene(List<Map<String, Object?>> primitives) {
+  ///
+  /// [lines] are the document's `lines` as primitives, appended to their
+  /// node's mesh after its surfaces — a mesh of their own for a node that
+  /// draws no triangles.
+  _WrittenScene _writeScene(
+    List<Map<String, Object?>> primitives,
+    List<_LinePrimitive> lines,
+  ) {
     final meshes = <Map<String, Object?>>[];
     // Two nodes drawing the exact same surfaces — an instanced prop — write
     // one glTF mesh and both nodes point at it, which is the node half of the
     // plan's dedup ask (the accessor half is `_accessorsFor`'s cache).
     final meshIndexByShape = <String, int>{};
 
-    int? meshIndexFor(List<int> surfaces) {
-      if (surfaces.isEmpty) return null;
-      final key = surfaces.join(',');
+    final linesByNode = <int, List<_LinePrimitive>>{};
+    for (final line in lines) {
+      (linesByNode[line.node] ??= <_LinePrimitive>[]).add(line);
+    }
+
+    int? meshIndexFor(
+      List<int> surfaces, [
+      List<_LinePrimitive> lines = const <_LinePrimitive>[],
+    ]) {
+      if (surfaces.isEmpty && lines.isEmpty) return null;
+      final key = <String>[
+        surfaces.join(','),
+        for (final line in lines) line.key,
+      ].join('|');
       final existing = meshIndexByShape[key];
       if (existing != null) return existing;
+      if (surfaces.isEmpty) {
+        meshes.add(<String, Object?>{
+          'primitives': <Object?>[for (final line in lines) line.primitive],
+        });
+        return meshIndexByShape[key] = meshes.length - 1;
+      }
 
       // glTF puts default morph weights and target names on the mesh, one
       // level above where this document keeps them (on the surface, per
@@ -41,7 +65,10 @@ extension _GltfWriterScene on GltfWriter {
       final targetNames = _targetNamesFor(surfaces.first);
 
       meshes.add(<String, Object?>{
-        'primitives': <Object?>[for (final s in surfaces) primitives[s]],
+        'primitives': <Object?>[
+          for (final s in surfaces) primitives[s],
+          for (final line in lines) line.primitive,
+        ],
         if (weights.isNotEmpty) 'weights': weights,
         if (targetNames.any((name) => name != null))
           'extras': <String, Object?>{'targetNames': targetNames},
@@ -64,7 +91,7 @@ extension _GltfWriterScene on GltfWriter {
     }
 
     final nodes = <Map<String, Object?>>[
-      for (final node in document.nodes)
+      for (final (index, node) in document.nodes.indexed)
         <String, Object?>{
           if (node.name != null) 'name': node.name,
           'translation': <double>[
@@ -84,7 +111,10 @@ extension _GltfWriterScene on GltfWriter {
           'scale': <double>[node.scale.x, node.scale.y, node.scale.z],
           if (node.children.isNotEmpty) 'children': node.children,
           if (node.extras != null) 'extras': node.extras,
-          'mesh': ?meshIndexFor(node.surfaces),
+          'mesh': ?meshIndexFor(
+            node.surfaces,
+            linesByNode[index] ?? const <_LinePrimitive>[],
+          ),
           'camera': ?node.cameraIndex,
           if (node.lightIndex != null)
             'extensions': <String, Object?>{

@@ -516,7 +516,9 @@ extension _PickPass on Renderer {
           sampler: material.albedoSampler,
         );
 
-        pass.draw(instanceCount: instanced?.count ?? 1);
+        // Through the node's range, as the colour pass draws it: a layer a
+        // slicer hides is not there to be clicked.
+        pass.drawMeshNode(node, bound: mesh.indexCount);
       }
     }
     pass.submit();
