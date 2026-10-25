@@ -190,7 +190,12 @@ const List<String> materialTextureBindings = <String>[
 /// because the published 1.0.0-rc.1 already read version 3 without them:
 /// that release refuses a version 4 file by its version, and a version 3
 /// file keeps the names the injection points now take.
-const int materialLanguageVersion = 4;
+///
+/// **Version 5** (rc.3) is the frame's: the builtins `exp`, `atan2`,
+/// `reflect`, `refract` and `cross`. 1.0.0-rc.2 reads up to version 4 and
+/// refuses a version 5 file by its version; a version 4 file keeps every
+/// name version 5 takes, so a `let cross` in it still compiles.
+const int materialLanguageVersion = 5;
 
 /// The material language version that adds the `state`, `vertex`,
 /// `ambient` and `composite` blocks, the `fullscreen` and `compute` kinds,
@@ -204,6 +209,11 @@ const int materialLanguageUpdatesVersion = 3;
 /// The material language version that opens the engine's standard model:
 /// `lighting standard;`, the `surface` block and the `standard` input.
 const int materialLanguageStandardVersion = 4;
+
+/// The material language version that adds what a stage knows of the
+/// frame it is drawn in, and the builtins `exp`, `atan2`, `reflect`,
+/// `refract` and `cross`.
+const int materialLanguageFrameVersion = 5;
 
 /// `.f3dmat` in the format registry: text, versioned by an optional
 /// `f3dmat <N>` line, so it has no JSON envelope and no fixed magic.

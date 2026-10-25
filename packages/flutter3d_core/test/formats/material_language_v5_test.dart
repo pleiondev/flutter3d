@@ -1,0 +1,281 @@
+/// Version 5 of the material language: what a stage knows of the frame it
+/// is drawn in, and the builtins `exp`, `atan2`, `reflect`, `refract` and
+/// `cross`.
+///
+///     dart test test/formats/material_language_v5_test.dart
+library;
+
+import 'package:flutter3d_core/data_plugins.dart' show fullscreenMaterialWgsl;
+import 'package:flutter3d_core/formats.dart';
+import 'package:test/test.dart';
+
+/// A surface whose fragment body is [body], in language [version].
+String _surface(int version, String body) =>
+    '''
+f3dmat $version
+material Five {
+  fragment {
+$body
+  }
+}
+''';
+
+/// A fragment of a surface facing up, seen from above and to one side.
+MaterialSurfaceValues _fragment({
+  List<double> normal = const <double>[0, 1, 0],
+  List<double> view = const <double>[-0.6, 0.8, 0],
+}) => MaterialSurfaceValues(
+  inputs: <String, List<double>>{
+    'albedo': const <double>[0.5, 0.5, 0.5],
+    'alpha': const <double>[1],
+    'normal': normal,
+    'view': view,
+    'nDotV': const <double>[0.8],
+    'metallic': const <double>[0],
+    'roughness': const <double>[0.5],
+    'occlusion': const <double>[1],
+    'emissive': const <double>[0, 0, 0],
+    'ambient': const <double>[0, 0, 0],
+    'uv': const <double>[0.25, 0.75],
+    'world': const <double>[0, 0, 0],
+  },
+  sample: (slot, u, v) => const <double>[1, 1, 1, 1],
+);
+
+List<double> _run(String body, [MaterialSurfaceValues? at]) => evaluateMaterial(
+  specializeMaterial(
+    parseMaterial(_surface(materialLanguageFrameVersion, body)),
+    const MaterialVariant('Five'),
+  ),
+  at ?? _fragment(),
+);
+
+Matcher _near(List<double> expected) => pairwiseCompare(
+  expected,
+  (Object? a, Object? b) => ((a! as double) - (b! as double)).abs() < 1e-9,
+  'within 1e-9 of',
+);
+
+void main() {
+  group('the five builtins', () {
+    test('arrive with version 5, and leave their names free before it', () {
+      // Mutation: write any of them into `materialBuiltinVersions` at 1, and
+      // a version 4 file that binds `let cross` stops compiling.
+      for (final name in <String>[
+        'exp',
+        'atan2',
+        'reflect',
+        'refract',
+        'cross',
+      ]) {
+        expect(materialBuiltinVersions[name], materialLanguageFrameVersion);
+        final binds =
+            '    let $name = 2.0;\n    return vec4(albedo * $name, alpha);';
+        expect(
+          parseMaterial(_surface(materialLanguageFrameVersion - 1, binds)).name,
+          'Five',
+          reason: '$name is a name in version 4',
+        );
+        expect(
+          () => parseMaterial(_surface(materialLanguageFrameVersion, binds)),
+          throwsA(
+            isA<MaterialSyntaxException>().having(
+              (e) => e.message,
+              'message',
+              contains('is a builtin function'),
+            ),
+          ),
+          reason: '$name is a builtin in version 5',
+        );
+      }
+      expect(
+        () => parseMaterial(
+          _surface(4, '    return vec4(vec3(exp(nDotV)), alpha);'),
+        ),
+        throwsA(isA<MaterialSyntaxException>()),
+      );
+    });
+
+    test('compute on the software backend what GLSL computes', () {
+      // Mutation: swap atan2's arguments, drop the 2 from reflect, or let
+      // refract answer past the critical angle, and a component moves.
+      expect(
+        _run(
+          '    return vec4(atan2(normal.y, view.x), exp(nDotV), '
+          'atan2(view.x, normal.y), exp(0.0 - nDotV));',
+        ),
+        _near(<double>[
+          2.1112158270654806, // atan2(1, -0.6)
+          2.225540928492468, // e^0.8
+          -0.5404195002705842, // atan2(-0.6, 1)
+          0.44932896411722156, // e^-0.8
+        ]),
+      );
+      // The view turned round is the ray coming in; reflected in a floor it
+      // goes up again, its height turned over.
+      expect(
+        _run('    return vec4(reflect(0.0 - view, normal), 1.0);'),
+        _near(<double>[0.6, 0.8, 0, 1]),
+      );
+      // Into glass from air at a half: d = -0.8, k = 1 - 0.25 * 0.36.
+      expect(
+        _run('    return vec4(refract(0.0 - view, normal, 0.5), 1.0);'),
+        _near(<double>[0.3, -0.4 - (0.5 * -0.8 + 0.9539392014169457), 0, 1]),
+      );
+      // Out of glass at two, past the critical angle: nothing goes on.
+      expect(
+        _run('    return vec4(refract(0.0 - view, normal, 2.0), 1.0);'),
+        _near(<double>[0, 0, 0, 1]),
+      );
+      expect(
+        _run('    return vec4(cross(normal, view), 1.0);'),
+        _near(<double>[0, 0, 0.6, 1]),
+      );
+    });
+
+    test('are refused at a shape GLSL does not compile', () {
+      // Mutation: let the parser spread refract's ratio as it spreads
+      // mix's, and `refract(view, normal, vec3(…))` reaches glslang.
+      for (final call in <String>[
+        'reflect(nDotV, nDotV)',
+        'vec3(refract(view, normal, view).x)',
+        'vec3(refract(nDotV, nDotV, 0.5))',
+        'cross(view.xy, normal.xy).xxx',
+        'reflect(view, nDotV)',
+      ]) {
+        expect(
+          () => parseMaterial(
+            _surface(
+              materialLanguageFrameVersion,
+              '    return vec4($call, 1.0);',
+            ),
+          ),
+          throwsA(isA<MaterialSyntaxException>()),
+          reason: call,
+        );
+      }
+    });
+
+    test('are written in GLSL as GLSL spells them', () {
+      final glsl = emitMaterialFragment(
+        specializeMaterial(
+          parseMaterial(
+            _surface(
+              materialLanguageFrameVersion,
+              '    let a = atan2(normal.y, view.x);\n'
+              '    let r = refract(0.0 - view, normal, 0.5);\n'
+              '    return vec4(reflect(r, normal) + cross(view, normal) * '
+              'exp(a), 1.0);',
+            ),
+          ),
+          const MaterialVariant('Five'),
+        ),
+      );
+      // Mutation: write `atan2` as the language names it, and glslang
+      // refuses a function it has never heard of; spread the ratio, and it
+      // refuses `refract(vec3, vec3, vec3)`.
+      expect(glsl, contains('float a = atan(s.n.y, s.v.x);'));
+      expect(glsl, contains('vec3 r = refract((0.0 - s.v), s.n, 0.5);'));
+      expect(glsl, contains('reflect(r, s.n)'));
+      expect(glsl, contains('cross(s.v, s.n)'));
+      expect(glsl, contains('exp(a)'));
+      expect(glsl, isNot(contains('atan2')));
+    });
+
+    test('are written in WGSL as WGSL spells them', () {
+      final wgsl = fullscreenMaterialWgsl(
+        specializeMaterial(
+          parseMaterial('''
+f3dmat 5
+fullscreen Five {
+  fragment {
+    let c = sample(scene, uv);
+    let v = normalize(vec3(uv, 1.0));
+    let n = vec3(0.0, 0.0, 1.0);
+    let a = atan2(uv.y, uv.x);
+    let r = refract(0.0 - v, n, 0.5);
+    return vec4(c.rgb + reflect(r, n) + cross(v, n) * exp(a), c.a);
+  }
+}
+'''),
+          const MaterialVariant('Five'),
+        ),
+        uvLocation: 0,
+        from: 'five.f3dmat',
+      ).wgsl;
+      // Mutation: spell `atan2` GLSL's way here, and naga refuses `atan`
+      // of two arguments.
+      expect(wgsl, contains('atan2('));
+      expect(wgsl, isNot(contains('atan(')));
+      expect(wgsl, contains('refract('));
+      expect(wgsl, isNot(contains('vec3<f32>(0.5)')));
+      expect(wgsl, contains('reflect('));
+      expect(wgsl, contains('cross('));
+      expect(wgsl, contains('exp('));
+    });
+
+    test('are lowered to the kernel language, but atan2', () {
+      const source = '''
+f3dmat 5
+compute Bent {
+  kernel {
+    let i = normalize(vec3(uv.x - 0.5, -1.0, uv.y - 0.5));
+    let n = vec3(0.0, 1.0, 0.0);
+    let up = reflect(i, n);
+    let on = refract(i, n, 0.66);
+    let side = cross(i, n);
+    return vec4(up.y, 0.5 + 0.5 * on.x, 0.5 + 0.5 * side.z, exp(0.0 - uv.x));
+  }
+}
+''';
+      // Mutation: lower `reflect` without its 2, or `exp` as a power of 2,
+      // and the bytes part from the software evaluator's.
+      final program = parseMaterial(source);
+      final lowered = lowerMaterialCompute(program);
+      expect(lowered.source, startsWith('kernel 1\n'));
+      const size = 6;
+      final pixels = lowered.bake(size, size);
+      for (var y = 0; y < size; y++) {
+        for (var x = 0; x < size; x++) {
+          final uv = <double>[(x + 0.5) / size, (y + 0.5) / size];
+          final expected = evaluateMaterial(
+            program,
+            MaterialSurfaceValues(
+              inputs: <String, List<double>>{
+                'cell': <double>[x.toDouble(), y.toDouble()],
+                'size': const <double>[size * 1.0, size * 1.0],
+                'uv': uv,
+              },
+              sample: (slot, u, v) => const <double>[0, 0, 0, 0],
+            ),
+          );
+          for (var c = 0; c < 4; c++) {
+            final byte = pixels.rgba[(y * size + x) * 4 + c];
+            final want = (expected[c].clamp(0.0, 1.0) * 255).round();
+            expect(
+              (byte - want).abs(),
+              lessThanOrEqualTo(1),
+              reason: '$x,$y,$c',
+            );
+          }
+        }
+      }
+      // Mutation: lower atan2 as anything, and a stage computes on the GPU
+      // what the software backend would not.
+      expect(
+        () => lowerMaterialCompute(
+          parseMaterial(
+            source.replaceFirst('exp(0.0 - uv.x)', 'atan2(uv.y, uv.x)'),
+          ),
+        ),
+        throwsA(
+          isA<UnsupportedError>().having(
+            (e) => e.message,
+            'message',
+            contains('atan2'),
+          ),
+        ),
+      );
+    });
+  });
+}

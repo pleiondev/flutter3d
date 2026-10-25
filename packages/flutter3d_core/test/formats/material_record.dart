@@ -30,6 +30,9 @@ const List<String> materialRecordSources = <String>[
   // light block reading `standard`, and a plugin's light type in its loop.
   'test/fixtures/v4/rim_glow.f3dmat',
   'test/fixtures/v4/sheen_standard.f3dmat',
+  // Version 5: the frame's builtins, `exp`, `atan2`, `reflect`, `refract`
+  // and `cross`.
+  'test/fixtures/v5/rim_glow.f3dmat',
   '../flutter3d/test/fixtures/materials/hatch.f3dmat',
 ];
 

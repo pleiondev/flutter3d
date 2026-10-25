@@ -1,0 +1,51 @@
+// The rim material in version 5 of the material language: the version 4
+// rim, with what version 5 adds to the language spent on it, and never
+// rewritten once a release has read it.
+//
+// The rim turns round the view with `atan2`, fades with `exp` rather than
+// `pow(2.7182817, ...)`, and takes its glint from the view reflected in
+// the normal, a direction `cross` keeps level.
+f3dmat 5
+material RimGlow version 3 {
+  param float rimPower = 3.0;
+  uniform vec3 rimColor = vec3(0.2, 0.5, 1.0);
+  uniform float breath = 0.0;
+
+  updates {
+    2: rename rim -> rimColor;
+    3: scale rimColor 0.5;
+    3: remove pulse;
+  }
+
+  state {
+    blend additive;
+    depthWrite off;
+    depthLayer 1;
+    doubleSided on;
+    directional off;
+  }
+
+  vertex {
+    out world = world + normal * (0.02 * breath);
+  }
+
+  light {
+    return albedo;
+  }
+
+  composite {
+    return (direct + indirect) * occlusion + emissive;
+  }
+
+  fragment {
+    let facing = clamp(nDotV, 0.0, 1.0);
+    let rim = pow(1.0 - facing, rimPower);
+    let around = 0.5 + 0.5 * sin(4.0 * atan2(normal.z, normal.x));
+    let glint = reflect(0.0 - view, normal);
+    let level = length(cross(glint, vec3(0.0, 1.0, 0.0)));
+    let bent = refract(0.0 - view, normal, 0.75);
+    let soft = 1.0 - exp(-4.0 * (sceneDepth - viewDepth));
+    let under = rimColor * (0.1 * max(bent.y, 0.0));
+    return vec4(lit * (0.25 + 0.75 * facing) + rimColor * rim * around * level + under, soft);
+  }
+}

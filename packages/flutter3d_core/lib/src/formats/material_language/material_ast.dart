@@ -18,8 +18,11 @@
 /// it instead (D24).
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show
+        Dimension,
         ExpressionBuiltin,
         ExpressionCall,
         ExpressionConditional,
@@ -626,14 +629,17 @@ const MaterialInput materialLitInput = MaterialInput(
   since: 1,
 );
 
-/// The builtins a material may call, the sixteen every version so far has:
-/// `dot`, `length`, `normalize`, `mix`, `clamp`, `smoothstep`, `step`,
-/// `pow`, `min`, `max`, `abs`, `sqrt`, `floor`, `fract`, `sin` and `cos`.
+/// The builtins a material may call: the sixteen of version 1 (`dot`,
+/// `length`, `normalize`, `mix`, `clamp`, `smoothstep`, `step`, `pow`,
+/// `min`, `max`, `abs`, `sqrt`, `floor`, `fract`, `sin` and `cos`), and the
+/// five version 5 adds: `exp`, `atan2`, [materialReflect],
+/// [materialRefract] and [materialCross].
 ///
 /// **Fewer than the expression language has**, because each one is also a
-/// word every backend's shading language must have under the same name;
-/// `exp` and `atan2` join when a version of the material language says so.
-/// A name outside this list stays free for a `let`, as it always was.
+/// word every backend's shading language must have, under its name or one
+/// the emitter writes (`atan2` is GLSL's two-argument `atan`). A name
+/// outside this list, or of a version after the source's, stays free for a
+/// `let`, as it always was.
 const List<ExpressionBuiltin> materialBuiltins = <ExpressionBuiltin>[
   ExpressionBuiltin.dot,
   ExpressionBuiltin.length,
@@ -651,12 +657,103 @@ const List<ExpressionBuiltin> materialBuiltins = <ExpressionBuiltin>[
   ExpressionBuiltin.fract,
   ExpressionBuiltin.sin,
   ExpressionBuiltin.cos,
+  ExpressionBuiltin.exp,
+  ExpressionBuiltin.atan2,
+  materialReflect,
+  materialRefract,
+  materialCross,
 ];
 
+/// `reflect(i, n)`: the direction `i` leaves a surface of unit normal `n`
+/// in, `i - 2·dot(n, i)·n`, as GLSL and WGSL compute it — version 5. Two
+/// vectors of one width.
+const ExpressionBuiltin materialReflect = ExpressionBuiltin(
+  'reflect',
+  arity: 2,
+  apply: _reflect,
+  dimension: _pureVectors,
+  units: 'takes two vectors of one width',
+  componentWise: false,
+);
+
+/// `refract(i, n, eta)`: the direction `i` goes on in through a surface of
+/// unit normal `n`, by the ratio `eta` of the two indices of refraction,
+/// and nought past the critical angle — GLSL's and WGSL's — version 5. Two
+/// vectors of one width and a float.
+const ExpressionBuiltin materialRefract = ExpressionBuiltin(
+  'refract',
+  arity: 3,
+  apply: _refract,
+  dimension: _refractArguments,
+  units: 'takes two vectors of one width and a float',
+);
+
+/// `cross(a, b)`: the cross product of two `vec3`s — version 5.
+const ExpressionBuiltin materialCross = ExpressionBuiltin(
+  'cross',
+  arity: 2,
+  apply: _cross,
+  dimension: _threes,
+  units: 'takes two vec3s',
+  componentWise: false,
+);
+
+Dimension? _pureVectors(List<Expression> a) =>
+    a[0].type.components > 1 ? Dimension.none : null;
+
+// The parser spreads a float beside a vector for a component-wise builtin,
+// which is what lets `eta` be a float at all; this holds `i` and `n` to one
+// width and `eta` to a float, the one shape GLSL and WGSL compile. The
+// emitters write `eta` as it is, unspread.
+Dimension? _refractArguments(List<Expression> a) =>
+    a[0].type.components > 1 &&
+        a[1].type.components == a[0].type.components &&
+        a[2].type.components == 1
+    ? Dimension.none
+    : null;
+
+Dimension? _threes(List<Expression> a) =>
+    a[0].type.components == 3 ? Dimension.none : null;
+
+double _dotOf(List<double> a, List<double> b) {
+  var sum = 0.0;
+  for (var i = 0; i < a.length; i++) {
+    sum += a[i] * b[i];
+  }
+  return sum;
+}
+
+List<double> _reflect(List<List<double>> a) {
+  final [i, n] = a;
+  final d = 2.0 * _dotOf(n, i);
+  return <double>[for (var c = 0; c < i.length; c++) i[c] - d * n[c]];
+}
+
+List<double> _refract(List<List<double>> a) {
+  // `eta` arrives spread across the width; every component is the float.
+  final [i, n, spread] = a;
+  final eta = spread[0];
+  final d = _dotOf(n, i);
+  final k = 1.0 - eta * eta * (1.0 - d * d);
+  if (k < 0.0) return List<double>.filled(i.length, 0);
+  final along = eta * d + math.sqrt(k);
+  return <double>[for (var c = 0; c < i.length; c++) eta * i[c] - along * n[c]];
+}
+
+List<double> _cross(List<List<double>> a) {
+  final [x, y] = a;
+  return <double>[
+    x[1] * y[2] - x[2] * y[1],
+    x[2] * y[0] - x[0] * y[2],
+    x[0] * y[1] - x[1] * y[0],
+  ];
+}
+
 /// The language version each of [materialBuiltins] arrived in, by name:
-/// all sixteen are version 1's. A builtin a later version adds is written
-/// here with that version, and a source of an older one neither calls it
-/// nor has the name taken from a `let` or a parameter of its own.
+/// sixteen are version 1's and five version 5's. A builtin a later version
+/// adds is written here with that version, and a source of an older one
+/// neither calls it nor has the name taken from a `let` or a parameter of
+/// its own.
 const Map<String, int> materialBuiltinVersions = <String, int>{
   'dot': 1,
   'length': 1,
@@ -674,6 +771,11 @@ const Map<String, int> materialBuiltinVersions = <String, int>{
   'fract': 1,
   'sin': 1,
   'cos': 1,
+  'exp': 5,
+  'atan2': 5,
+  'reflect': 5,
+  'refract': 5,
+  'cross': 5,
 };
 
 /// The expression language's [ExpressionVisitor], with a method for each

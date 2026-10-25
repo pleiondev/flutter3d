@@ -82,9 +82,12 @@ f3dmat block TransmittanceInfo 1
 f3dmat block VelocityInfo 1
 f3dmat block VolumeFogInfo 1
 f3dmat builtin abs 1
+f3dmat builtin atan2 5
 f3dmat builtin clamp 1
 f3dmat builtin cos 1
+f3dmat builtin cross 5
 f3dmat builtin dot 1
+f3dmat builtin exp 5
 f3dmat builtin floor 1
 f3dmat builtin fract 1
 f3dmat builtin length 1
@@ -93,6 +96,8 @@ f3dmat builtin min 1
 f3dmat builtin mix 1
 f3dmat builtin normalize 1
 f3dmat builtin pow 1
+f3dmat builtin reflect 5
+f3dmat builtin refract 5
 f3dmat builtin sin 1
 f3dmat builtin smoothstep 1
 f3dmat builtin sqrt 1
@@ -475,7 +480,7 @@ f3dmat type float 1
 f3dmat type vec2 1
 f3dmat type vec3 1
 f3dmat type vec4 1
-f3dmat version 4
+f3dmat version 5
 f3dmat word alphaToCoverage 2
 f3dmat word ambient 2
 f3dmat word blend 2

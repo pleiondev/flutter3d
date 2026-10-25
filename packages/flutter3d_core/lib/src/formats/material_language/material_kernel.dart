@@ -478,6 +478,33 @@ final class _Lowering extends MaterialExpressionVisitor<String> {
         final v = _let(texts.single);
         if (n == 1) return '($v / abs($v))';
         return '($v / sqrt(${dot(v, v, n)}))';
+      // Version 5. The kernel language has `pow` and no `exp`, and nothing
+      // `atan2` could be written out of but a polynomial whose bits the
+      // other backends would not share, so a stage that calls it is refused
+      // by name.
+      case 'exp':
+        final e = width == 1
+            ? '2.718281828459045'
+            : 'vec$width(2.718281828459045)';
+        return 'pow($e, ${texts.single})';
+      case 'reflect':
+        final [i, n] = texts.map(_let).toList();
+        return '($i - $n * (2.0 * ${dot(n, i, width)}))';
+      case 'refract':
+        final [i, n, eta] = texts.map(_let).toList();
+        final d = _let(dot(n, i, width));
+        final k = _let('1.0 - $eta * $eta * (1.0 - $d * $d)');
+        return 'select($k < 0.0, vec$width(0.0), '
+            '$i * $eta - $n * ($eta * $d + sqrt(max($k, 0.0))))';
+      case 'cross':
+        final [a, b] = texts.map(_let).toList();
+        return 'vec3($a.y * $b.z - $a.z * $b.y, $a.z * $b.x - $a.x * $b.z, '
+            '$a.x * $b.y - $a.y * $b.x)';
+      case 'atan2':
+        throw UnsupportedError(
+          'a compute stage does not lower atan2: the kernel language has no '
+          'arctangent',
+        );
     }
     return visitUnknown(expression);
   }

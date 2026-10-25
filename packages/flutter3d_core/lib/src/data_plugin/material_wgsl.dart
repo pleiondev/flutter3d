@@ -610,14 +610,18 @@ final class _WgslWriter extends MaterialExpressionVisitor<String> {
       1,
       (int w, a) => a.type.components > w ? a.type.components : w,
     );
+    // `refract`'s ratio is a float in WGSL too, and stays one.
+    final spreads =
+        builtin.componentWise && !identical(builtin, materialRefract);
     String spread(Expression argument) {
       final text = this.expression(argument);
-      return builtin.componentWise && width > 1 && argument.type.components == 1
+      return spreads && width > 1 && argument.type.components == 1
           ? '${_type(ExpressionType.numeric[width]!)}($text)'
           : text;
     }
 
-    // The sixteen builtins are named in WGSL as they are in GLSL.
+    // Every builtin is named in WGSL as the language names it: version 5's
+    // `atan2` is WGSL's own, where GLSL spells it `atan`.
     return '${builtin.name}(${arguments.map(spread).join(', ')})';
   }
 
