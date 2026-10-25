@@ -26,7 +26,8 @@ final class EditorLegend extends StatelessWidget {
         const Text(
           'W A S D fly · Q E down and up · shift faster · '
           'scroll forward · drag to look · click to select, ⌘-click for more · '
-          'fields on the right · ⌘K every command',
+          'fields on the right · \\ split the view · [ ] terrain brush · '
+          '⌘K every command',
           style: TextStyle(color: Color(0xFFCBD3DD), fontSize: 12),
         ),
         const SizedBox(height: 2),
