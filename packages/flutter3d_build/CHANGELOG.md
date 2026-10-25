@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A plugin's importer reads its settings from the manifest.**
+  `AssetBuildManifest.settingsFor(path, plugin)` answers the
+  `<pluginId>.<setting>` keys of the rule that matches a file, for a
+  project's own importing `BuildStep`; `manifestImportSettings(root)` is
+  the same reading for the editor's MCP server
+  (`serveEditorMcp(importSettings:)`), matching a file under the sources
+  as the build does. The sample plugin's ember importer reads its
+  `acme_sample.reach`.
 - **The asset build says what took the bytes.** `AssetBuildReport.sizes`
   holds one `AssetSize` per model the build carries, converted or left
   alone, largest first: its bytes split into `geometry`, `textures`,

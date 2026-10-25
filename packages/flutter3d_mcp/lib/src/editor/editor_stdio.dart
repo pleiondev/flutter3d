@@ -41,6 +41,10 @@ import 'plugin_commands.dart';
 /// ```
 ///
 /// — which works for plugins that start under `dart run`, without Flutter.
+/// Such a `bin/` passes `importSettings: manifestImportSettings(
+/// Directory.current)` from `flutter3d_build` as well, so a plugin's importer
+/// reads its `<pluginId>.<setting>` keys from the project's
+/// `flutter3d_assets.yaml`, as the build's own steps do.
 ///
 /// A missing argument and an unreadable document are written to stderr and
 /// end the process non-zero, before the protocol starts, for the reason
@@ -48,6 +52,7 @@ import 'plugin_commands.dart';
 EditorMcpServer serveEditorMcp(
   List<String> arguments, {
   List<Flutter3dPlugin> plugins = const <Flutter3dPlugin>[],
+  ImportSettings? importSettings,
 }) {
   if (arguments.length != 1) {
     stderr.writeln(
@@ -76,6 +81,7 @@ EditorMcpServer serveEditorMcp(
     session = EditorSession(
       Editing.parse(File(path).readAsStringSync(), path: path),
       pieces: pieces,
+      importSettings: importSettings,
     );
   } catch (error) {
     stderr.writeln('could not open ${arguments.first}: $error');

@@ -55,6 +55,7 @@ import 'package:yaml/yaml.dart';
 import 'chunk_generate.dart';
 import 'convert.dart';
 import 'device_classes.dart';
+import 'layout.dart';
 
 /// Thrown by [AssetBuildManifest.parse] — always names the line the problem is
 /// on, because a manifest's own author is the one who reads this, not a
@@ -670,4 +671,41 @@ final class AssetBuildManifest {
     }
     return matched;
   }
+
+  /// What [plugin] is told about the source at [relativePath]: the
+  /// `<plugin>.<setting>` keys of the rule [ruleFor] picks, by setting name
+  /// without the id; empty when no rule matches or the rule says nothing to
+  /// [plugin]. What a project's `BuildStep` that imports a kind of file
+  /// reads, through `context.layout.manifest`, and what the editor's
+  /// importers are handed as `ImportRequest.settings`.
+  Map<String, Object?> settingsFor(String relativePath, String plugin) =>
+      ruleFor(relativePath)?.settingsOf(plugin) ?? const <String, Object?>{};
+}
+
+/// The settings a plugin's importer is handed for a file, read from the
+/// `flutter3d_assets.yaml` of [projectRoot]: what a project passes to the
+/// editor's MCP server (`serveEditorMcp(importSettings: …)`), so an
+/// importer run there reads the same rule a build would.
+///
+/// The returned function takes the file's path, absolute or relative to
+/// [projectRoot], and the plugin's id (the namespace an importer is
+/// published under, `acme_sample` of `acme_sample.embers`). A path under
+/// the sources directory is matched as the build matches it, relative to
+/// that directory; any other path relative to [projectRoot], and one
+/// outside it by its name. The manifest is read on each call, so an edit
+/// to it reaches the next import; a project without one says nothing.
+Map<String, Object?> Function(String path, String plugin)
+manifestImportSettings(Directory projectRoot) {
+  final root = projectRoot.absolute.path;
+  return (String path, String plugin) {
+    final manifest = AssetBuildManifest.readFrom(Directory(root));
+    final sources = AssetLayout(projectRoot: Directory(root)).sourcesDir.path;
+    final absolute = File(path).isAbsolute ? path : '$root/$path';
+    final relative = switch (absolute) {
+      final p when p.startsWith('$sources/') => p.substring(sources.length + 1),
+      final p when p.startsWith('$root/') => p.substring(root.length + 1),
+      final p => p.split(RegExp(r'[\\/]')).last,
+    };
+    return manifest.settingsFor(relative, plugin);
+  };
 }

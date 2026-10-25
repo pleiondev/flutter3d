@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **`asset.import` tells the importer its settings.** `EditorSession` and
+  `serveEditorMcp` take `importSettings`, an `ImportSettings` that answers
+  a file's path and the importer's plugin id with that plugin's settings,
+  handed to the importer as `ImportRequest.settings`. A project passes
+  `manifestImportSettings` from `flutter3d_build`, which reads its
+  `flutter3d_assets.yaml`; without one every importer is told nothing, as
+  before.
 - **`render.parity` holds the game's frame against the software
   reference.** The editor asks a running game's
   `ext.flutter3d.render.parity` and answers how many pixels differ and by
