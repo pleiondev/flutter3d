@@ -470,6 +470,52 @@ void main() {
       );
     });
 
+    test('a material block each stage declares in its own group pairs', () {
+      // The grass stage's sway reads `GrassInfo` in the vertex stage and its
+      // lighting reads it in the fragment stage, each in the group its stage
+      // owns. Refused, every grass draw threw before it reached the device.
+      final library = WebGpuShaderLibrary(_Compiler(), webGpuEngineShaders);
+      for (final vertex in <String>['GrassVertex', 'GrassVertexInstanced']) {
+        final pipeline =
+            createWebGpuPipeline(library[vertex]!, library['Grass']!).backend
+                as WebGpuPipeline;
+        final placed = <(int, bool, bool)>[
+          for (final (group, shape) in pipeline.groups.indexed)
+            for (final bound in shape.blocks)
+              if (bound.block.name == 'GrassInfo')
+                (group, bound.visibility.vertex, bound.visibility.fragment),
+        ];
+        expect(placed, <(int, bool, bool)>[
+          (0, true, false),
+          (1, false, true),
+        ], reason: vertex);
+      }
+    });
+
+    test('a block the stages place apart and lay out apart is refused', () {
+      final library = WebGpuShaderLibrary(
+        _Compiler(),
+        WebGpuSectionStages(
+          vertex: <String, WebGpuStage>{
+            'V': _stage('v', blocks: <WebGpuBlock>[_block('Shared', 0, 1, 48)]),
+          },
+          fragment: <String, WebGpuStage>{
+            'F': _stage('f', blocks: <WebGpuBlock>[_block('Shared', 1, 3, 32)]),
+          },
+        ),
+      );
+      expect(
+        () => createWebGpuPipeline(library['V']!, library['F']!),
+        throwsA(
+          isA<StateError>().having(
+            (StateError error) => error.message,
+            'message',
+            contains('Shared'),
+          ),
+        ),
+      );
+    });
+
     test('a sampler one name puts in two places is refused', () {
       final library = WebGpuShaderLibrary(
         _Compiler(),

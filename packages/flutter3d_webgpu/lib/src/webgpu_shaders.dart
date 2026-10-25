@@ -1006,6 +1006,18 @@ List<WebGpuVertexBuffer> _resolvedBuffers(
 /// group 1. The engine never pairs those two stages, so nothing draws wrong
 /// today; a backend that took the first of the two and said nothing would draw
 /// wrong the day something did.
+///
+/// **One block declared by both stages, each in its own group, is not that
+/// disagreement.** A material whose vertex stage reads its own parameters —
+/// the grass stage's sway reads `GrassInfo`, which its lighting reads too —
+/// declares the block once per stage, and each stage's copy lands in the
+/// group that stage owns. The encoder fills a block through the stage it is
+/// bound to, never through this map, and the renderer binds a material's
+/// blocks to its vertex stage as well as to its fragment stage, so both
+/// copies are filled. That is admitted when the two copies are laid out
+/// alike, member for member, and only then: `ProbeInfo` above is two blocks
+/// with different members, and stays refused. The map keeps the fragment
+/// stage's copy.
 Map<String, WebGpuBlock> _mergedBlocks(
   WebGpuShader vertex,
   WebGpuShader fragment,
@@ -1016,9 +1028,10 @@ Map<String, WebGpuBlock> _mergedBlocks(
   for (final block in fragment.stage.blocks) {
     final seen = merged[block.name];
     if (seen != null &&
-        (seen.group != block.group ||
-            seen.binding != block.binding ||
-            seen.sizeInBytes != block.sizeInBytes)) {
+        (seen.sizeInBytes != block.sizeInBytes ||
+            (seen.group == block.group
+                ? seen.binding != block.binding
+                : !_laidOutAlike(seen, block)))) {
       throw StateError(
         'the stages "${vertex.name}" and "${fragment.name}" both declare the '
         'uniform block "${block.name}" and put it in different places: '
@@ -1030,6 +1043,21 @@ Map<String, WebGpuBlock> _mergedBlocks(
     merged[block.name] = block;
   }
   return merged;
+}
+
+/// Whether [a] and [b] hold the same members at the same offsets, which is
+/// what makes two declarations of a block one block.
+bool _laidOutAlike(WebGpuBlock a, WebGpuBlock b) {
+  if (a.members.length != b.members.length) return false;
+  for (final (index, member) in a.members.indexed) {
+    final other = b.members[index];
+    if (member.name != other.name ||
+        member.offsetInBytes != other.offsetInBytes ||
+        member.sizeInBytes != other.sizeInBytes) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /// The texture-and-sampler pairs of both stages, by name, refusing a

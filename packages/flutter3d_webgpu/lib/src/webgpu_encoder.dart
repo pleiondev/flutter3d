@@ -876,7 +876,8 @@ abstract base class WebGpuRecorder extends PassEncoder {
         ),
         <JSNumber>[
           for (final bound in shape.blocks)
-            (_blocks[group]?[bound.block.binding]?.offset ?? 0).toJS,
+            if (layouts.isDynamic(group, bound.block.binding))
+              (_blocks[group]?[bound.block.binding]?.offset ?? 0).toJS,
         ].toJS,
       );
     }
