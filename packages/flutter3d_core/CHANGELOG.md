@@ -1,5 +1,19 @@
 ## 1.0.0-rc.3
 
+- **A pick names the splat or the point under the cursor, beside the
+  mesh.** `PickRequest(u, v, contributors: ContributorHits())` has the
+  frame that answers the pick ask every active contributor's new
+  `PassContributor.hitTest(ContributorHitContext)` along the ray through
+  the point; each answers a `ContributorHit` (the contributor, the node it
+  draws for, the element's index, the distance along the ray and the
+  position in the scene, each optional), held nearest first in the
+  `ContributorHits` before the pick's future completes. `PickResult` still
+  names a mesh and only a mesh. `SplatContributor` answers the splat the
+  ray passes within one deviation of, `PointCloudContributor` the point
+  whose square it crosses, sized in pixels through
+  `ContributorHitContext.metresPerPixel`. A contributor that does not
+  override `hitTest` is never hit, and a request without `contributors`
+  asks none.
 - **A round softbox throws a round highlight.** `AreaLightShape.disc`
   is a disc `width` across along +X and `height` along +Y (an ellipse
   where they differ), emitting from its −Z face as a panel does,
