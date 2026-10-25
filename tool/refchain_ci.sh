@@ -25,9 +25,11 @@
 #     godot            the Godot import check
 #     benchmarks       the `benchmark` tag, alone on the machine
 #     tapes            the physics tapes' digest column (Linux and Windows)
+#     wgpu-lavapipe    the wgpu drawing device and its sidecar through the
+#                      contract suite on Vulkan, Mesa's lavapipe
 #   Windows, x86-64, no GPU
-#     windows-native   the native physics suite under MSVC and the wgpu
-#                      sidecar on WARP
+#     windows-native   the native physics suite under MSVC, and the wgpu
+#                      sidecar and drawing device on Direct3D 12 through WARP
 #     desktop-windows  the desktop applications, built for Windows
 #   macOS, the only GPU
 #     gpu              the Impeller goldens, the conformance harness and the
@@ -209,6 +211,12 @@ linux_packages() {
   if [[ "$KIND" == full ]]; then
     needs ffmpeg ffmpeg
     python3 -c 'import PIL' 2>/dev/null || MISSING+=(python3-pil)
+  fi
+  if [[ "$KIND" == wgpu-lavapipe ]]; then
+    # wgpu-native loads the Vulkan loader, and the loader finds lavapipe by
+    # its ICD manifest.
+    [[ -e /usr/lib/x86_64-linux-gnu/libvulkan.so.1 ]] || MISSING+=(libvulkan1)
+    compgen -G '/usr/share/vulkan/icd.d/lvp_icd*.json' >/dev/null || MISSING+=(mesa-vulkan-drivers)
   fi
   case "$KIND" in
     full | goldens-web)
@@ -556,7 +564,18 @@ case "$KIND" in
     msvc
     flutter pub get
     each "cd packages/flutter3d_physics_native && flutter test" \
-      "cd packages/flutter3d_wgpu && F3D_WGPU_BACKEND=dx12 F3D_WGPU_FALLBACK=1 flutter test test/sidecar_test.dart"
+      "cd packages/flutter3d_wgpu && F3D_WGPU_BACKEND=dx12 F3D_WGPU_FALLBACK=1 flutter test test/sidecar_test.dart test/drawing_device_test.dart" \
+      "cd packages/flutter3d_app && F3D_WGPU_BACKEND=dx12 F3D_WGPU_FALLBACK=1 flutter test test/wgpu_drawing_conformance_test.dart"
+    exit $STATUS
+    ;;
+  wgpu-lavapipe)
+    # The Linux tier: the drawing device through the whole contract suite on
+    # Mesa's software Vulkan, asked for by name so that no adapter is a
+    # failure rather than a run of declined checks, then the engine's frame
+    # drawn and presented by copy.
+    flutter pub get
+    each "cd packages/flutter3d_wgpu && F3D_WGPU_BACKEND=vulkan F3D_WGPU_FALLBACK=1 flutter test test/sidecar_test.dart test/drawing_device_test.dart" \
+      "cd packages/flutter3d_app && F3D_WGPU_BACKEND=vulkan F3D_WGPU_FALLBACK=1 flutter test test/wgpu_drawing_conformance_test.dart test/wgpu_drawing_test.dart"
     exit $STATUS
     ;;
   gpu)
