@@ -287,7 +287,11 @@
   key, found and measured by two functions (`flutter3d_sim`'s `WorldCellGrid`
   has both). `ResourceCache.trim` evicts what nobody holds while the
   budget is over, which a release alone does not, and `unheldBytes` says
-  how much that could free.
+  how much that could free. `onEnter` and `onLeave` are each handed one
+  `CellChange`: the cell, its value, the viewer, the distance and a
+  `CellChangeReason` (`entered`, `outOfRange`, or `disposed` for every
+  cell `dispose` lets go), so a game keeps the state of a cell it walked
+  away from and not of a world it tore down.
 - **A marker reaches whoever listens.** `AnimationPlayer.onMarker` and
   `AnimationGraph.onMarker` hand back a `Registration` and tell each
   marker in clip order, once per pass, through a loop's wrap.

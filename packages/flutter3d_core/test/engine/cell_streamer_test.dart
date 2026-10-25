@@ -58,8 +58,8 @@ void main() {
       distanceTo: _distance,
       loadRadius: 15,
       unloadRadius: 25,
-      onEnter: (int cell, int value) => entered.add(cell),
-      onLeave: (int cell, int value) => left.add(cell),
+      onEnter: (CellChange<int, int> change) => entered.add(change.cell),
+      onLeave: (CellChange<int, int> change) => left.add(change.cell),
     );
     for (var x = 0.0; x <= 300; x += 5) {
       streamer.update(_at(x));
@@ -244,7 +244,7 @@ void main() {
       cellsWithin: _within,
       distanceTo: _distance,
       loadRadius: 5,
-      onLeave: (int cell, int value) => left.add(cell),
+      onLeave: (CellChange<int, int> change) => left.add(change.cell),
     );
     streamer.update(_at(8));
     await _settle();
@@ -253,6 +253,35 @@ void main() {
     expect(cache.referenceCount(0), 0);
     expect(cache.referenceCount(1), 0);
     expect(() => streamer.update(_at(8)), throwsStateError);
+  });
+
+  test('a change says why: entered, walked away from, or torn down', () async {
+    final cache = ResourceCache<int, int>(load: (int cell) async => cell * 7);
+    final changes = <CellChange<int, int>>[];
+    final streamer = CellStreamer<int, int>(
+      cache: cache,
+      cellsWithin: _within,
+      distanceTo: _distance,
+      loadRadius: 0,
+      onEnter: changes.add,
+      onLeave: changes.add,
+    );
+    streamer.update(_at(5));
+    await _settle();
+    streamer.update(_at(25));
+    await _settle();
+    streamer.dispose();
+    String line(CellChange<int, int> change) =>
+        '${change.reason.name} ${change.cell}=${change.value} '
+        'at ${change.viewer.x} ${change.distance}';
+    expect(changes.map(line), <String>[
+      'entered 0=0 at 5.0 0.0',
+      'outOfRange 0=0 at 25.0 15.0',
+      'entered 2=14 at 25.0 0.0',
+      'disposed 2=14 at 25.0 0.0',
+    ]);
+    expect(CellChangeReason.byName('outOfRange'), CellChangeReason.outOfRange);
+    expect(CellChangeReason.byName('evicted'), isNull);
   });
 
   test('refuses an unload radius inside the load radius', () {
