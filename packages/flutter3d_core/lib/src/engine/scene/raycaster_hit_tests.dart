@@ -19,6 +19,17 @@ extension _RaycasterHitTests on Raycaster {
     // non-unit, which is exactly right — it keeps t measured in world units.
     ray.transformInto(node.inverseSceneMatrix, _localRay);
 
+    // A node drawing an empty window of its buffer, or none of its copies,
+    // is drawn nowhere and hit nowhere — box answer included.
+    final range = node.drawRange;
+    if (range != null) {
+      final available = node is InstancedMeshNode ? node.count : 1;
+      if (range.windowIn(node.mesh.indexCount).count == 0 ||
+          range.instancesOf(available) == 0) {
+        return false;
+      }
+    }
+
     // A batch is tested a copy at a time, each where its own transform puts
     // the mesh: the triangles below are the mesh once, at the node, which is
     // where no instance of the batch need be.
@@ -75,12 +86,13 @@ extension _RaycasterHitTests on Raycaster {
     final box = batch.mesh.bounds;
     final meshCenter = box.center;
     final meshRadius = (box.max - box.min).length * 0.5;
-    final nodeRay = _nodeRay
-      ..setFrom(_localRay.origin, _localRay.direction);
+    final nodeRay = _nodeRay..setFrom(_localRay.origin, _localRay.direction);
 
     var nearest = best;
     var found = -1;
-    for (var i = 0; i < batch.count; i++) {
+    // The copies the node's range draws, from the first, and no more.
+    final drawn = batch.drawRange?.instancesOf(batch.count) ?? batch.count;
+    for (var i = 0; i < drawn; i++) {
       batch.readTransform(i, _instance);
       final s = _instance.storage;
       final scale = math.sqrt(
@@ -150,12 +162,18 @@ extension _RaycasterHitTests on Raycaster {
     final stride = skinned != null ? 3 : mesh.layout.floatsPerVertex;
     final vertices = skinned ?? mesh.vertices;
 
+    // Only the triangles the node's range draws, from the same first index
+    // the draw starts at, so a triangle outside the window is not hit.
+    final window = node.drawRange?.windowIn(indices.length);
+    final first = window?.first ?? 0;
+    final end = window == null ? indices.length : first + window.count;
+
     var nearest = best;
-    var nearestTriangle = -1;
+    var nearestFirst = -1;
     var nearestU = 0.0;
     var nearestV = 0.0;
 
-    for (var i = 0; i + 2 < indices.length; i += 3) {
+    for (var i = first; i + 2 < end; i += 3) {
       final ia = indices[i] * stride;
       final ib = indices[i + 1] * stride;
       final ic = indices[i + 2] * stride;
@@ -177,17 +195,17 @@ extension _RaycasterHitTests on Raycaster {
       if (_clipped(node, t)) continue;
 
       nearest = t;
-      nearestTriangle = i ~/ 3;
+      nearestFirst = i;
       nearestU = _bary.x;
       nearestV = _bary.y;
     }
 
-    if (nearestTriangle < 0) return false;
+    if (nearestFirst < 0) return false;
 
     _writeTriangleHit(
       node,
       mesh,
-      nearestTriangle,
+      nearestFirst,
       nearest,
       nearestU,
       nearestV,
@@ -212,10 +230,13 @@ extension _RaycasterHitTests on Raycaster {
     _hit.uv.setZero();
   }
 
+  /// [base] is the triangle's first index: a range may start a triangle at
+  /// an index that is not a multiple of three, and the corners are read
+  /// from where the draw read them.
   void _writeTriangleHit(
     MeshNode node,
     MeshData mesh,
-    int triangle,
+    int base,
     double t,
     double u,
     double v,
@@ -224,14 +245,13 @@ extension _RaycasterHitTests on Raycaster {
     _hit
       ..node = node
       ..distance = t
-      ..triangleIndex = triangle
+      ..triangleIndex = base ~/ 3
       ..approximate = false;
     ray.pointAt(t, _hit.point);
 
     final layout = mesh.layout;
     final stride = layout.floatsPerVertex;
     final vertices = mesh.vertices;
-    final base = triangle * 3;
     final ia = mesh.indices[base] * stride;
     final ib = mesh.indices[base + 1] * stride;
     final ic = mesh.indices[base + 2] * stride;
