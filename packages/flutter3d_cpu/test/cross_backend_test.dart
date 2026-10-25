@@ -305,7 +305,10 @@ const Map<String, double> _budgets = <String, double>{
   // spokes give each streak a harder start.
   'motion-blur-spin': 1.57,
   'rough-dielectrics': 0.46,
-  'rough-metals': 0.26,
+  // 0.336% since geometric specular anti-aliasing came on by default: the
+  // software backend takes the normal's turn per triangle, the GPU per
+  // pixel quad, and the widened highlights' edges land apart.
+  'rough-metals': 0.34,
   'scan-chunks': 0.57,
   'sheen-fabric': 0.39,
   // `P5`. 0.451% measured, the boxes' silhouettes and the row where the

@@ -156,7 +156,9 @@ const Map<String, double> _budgets = <String, double>{
   // 0.098% measured. It was 0.6 while this backend sampled a normal map's
   // base level where Impeller sampled its chain; the minification filter now
   // follows the sampler's `mipFilter`, and what is left is the silhouette.
-  'normal-mapping': 0.11,
+  // 0.210% since geometric specular anti-aliasing came on by default in
+  // rc.3: the widened highlight on the sphere's rim lands a pixel apart.
+  'normal-mapping': 0.22,
   'cube-shadow-mover': 0.4,
   'cube-shadow-lit': 0.4,
   // 0.274% measured on the teapot tessellated from Newell's patches: its
@@ -280,7 +282,8 @@ const Map<String, double> _budgets = <String, double>{
   // buffer; see `velocity-shapes` below.
   'motion-blur-spin': 0.01,
   'rough-dielectrics': 0.28,
-  'rough-metals': 0.14,
+  // 0.193% since geometric specular anti-aliasing came on by default.
+  'rough-metals': 0.2,
   'scan-chunks': 0.14,
   'sheen-fabric': 0.23,
   // 0.000% measured. It was 2.039%, and not sampling: the puff's hash used
@@ -346,7 +349,8 @@ const Map<String, double> _budgets = <String, double>{
   'high-contrast': 0.01,
   // 0.730% measured against Impeller on 2026-10-20, fifteen spheres'
   // silhouettes, which Impeller multisamples and WebGL2 here does not.
-  'occlusion-affects': 0.8,  // 41 R4. 0.079% each measured against Impeller on 2026-10-24: the boxes'
+  'occlusion-affects':
+      0.8, // 41 R4. 0.079% each measured against Impeller on 2026-10-24: the boxes'
   // silhouettes, which Impeller multisamples and WebGL2 here does not; the
   // shadows and their penumbras agree inside them.
   'light-shadow-rows': 0.09,
