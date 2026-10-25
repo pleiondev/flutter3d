@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A `<video>` element's frames copy into a texture.** The device is
+  `PlatformTextures<HTMLVideoElement>`: `textureFromPlatformImage` makes
+  an RGBA8 texture of the element's frame and `overwriteFromPlatformImage`
+  copies each later frame into it with `texSubImage2D`, inside the
+  context; a texture a pass drew takes the frame turned over.
 - **`VideoPlanes`** is in the generated GLSL. The device has no
   `textureWrites`, so `VideoTexture` converts YUV frames on the host here.
 - **A canvas per placement.** `WebGlFramePresenter` copies the frame onto

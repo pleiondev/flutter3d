@@ -383,4 +383,18 @@ void main() {
       );
     });
   });
+
+  test('a device that copies no platform image says so, and refuses one',
+      () {
+    // The browser devices copy a `<video>` element; the software device
+    // copies nothing (test/video_platform_image_web_test.dart holds the
+    // copy itself in a browser).
+    final screen = VideoTexture(_device(), width: 2, height: 2);
+    expect(screen.copiesPlatformImage(Object()), isFalse);
+    expect(
+      () => screen.writePlatformImage(Object()),
+      throwsUnsupportedError,
+    );
+    expect(screen.framesWritten, 0);
+  });
 }

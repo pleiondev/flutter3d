@@ -34,6 +34,11 @@ dependencies:
   # `ResourceException`, which `GpuDeviceException` extends.
   flutter3d_foundation: '>=1.0.0-rc.2 <1.1.0'
 
+  # The one DOM type a caller hands this device by name: the `<video>`
+  # element `PlatformTextures<HTMLVideoElement>` copies frames from, the
+  # same type the WebGL2 device takes, so one `is` asks both.
+  web: ^1.1.0
+
   # Declared before it is imported, which is deliberate. `PassEncoder` takes a
   # clear colour and a scissor as `Vector4`, so the encoder cannot be written
   # without this — and the encoder is the next thing written here. Adding it

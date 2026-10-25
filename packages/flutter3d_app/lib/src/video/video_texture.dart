@@ -5,6 +5,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart'
+    show PlatformTextures;
 
 import 'video_frame.dart';
 
@@ -40,8 +42,10 @@ import 'video_frame.dart';
 /// two-plane frame is read by its own colour equation ([YuvMatrix]) and
 /// range. The cost is a pass over the pixels in Dart and an upload per
 /// frame: a 720p camera at 30 frames a second is well within a phone, a 4K
-/// video is not. Frames the platform keeps on the GPU, shared without a
-/// copy, arrive through `PlatformTextures` in a later minor.
+/// video is not. A browser's `<video>` element is copied on the GPU
+/// instead, through [writePlatformImage]; frames a native platform keeps
+/// on the GPU, shared without a copy, arrive through `PlatformTextures` in
+/// a later minor.
 ///
 /// **Or converted on the GPU, given a [renderer].** A YUV frame's planes
 /// are then uploaded as they are, the luma as a one-channel texture and the
@@ -80,7 +84,10 @@ final class VideoTexture {
        _planesStage = _gpuStage(device, renderer),
        _renderer = renderer {
     _texture = TextureColorSpace.assign(
-      _planesStage == null
+      // One a pass can draw into and a copy can land in wherever the
+      // device makes such textures: the GPU conversion draws into it, and a
+      // platform image is copied into it.
+      !device.features.has(DeviceFeature.textureWrites)
           ? device.createTextureFromPixels(
               width: width,
               height: height,
@@ -355,6 +362,39 @@ final class VideoTexture {
         ? 1.0
         : 0.0;
   }
+
+  /// [image]'s current picture copied into [texture] on the GPU, with no
+  /// trip through host memory: a browser's `<video>` element
+  /// (`HTMLVideoElement` from `package:web`) on the WebGL2 and WebGPU
+  /// devices, called once per frame the page shows.
+  ///
+  ///     final screen = VideoTexture(device, width: 1280, height: 720);
+  ///     // Each frame, once the element has one:
+  ///     if (screen.copiesPlatformImage(video)) screen.writePlatformImage(video);
+  ///
+  /// The device copies it as it is (`PlatformTextures.overwriteFromPlatformImage`):
+  /// the picture must be [width] × [height], and is the browser's own
+  /// decode, already RGB. Throws an [UnsupportedError] where the device
+  /// takes no image of [image]'s type ([copiesPlatformImage] says), and the
+  /// device's `DeviceResourceException` for an element with no frame yet
+  /// or of another size; a [StateError] once disposed.
+  void writePlatformImage<I extends Object>(I image) {
+    if (_disposed) throw StateError('this VideoTexture was disposed');
+    final copier = device;
+    if (copier is! PlatformTextures<I>) {
+      throw UnsupportedError(
+        '${device.backendName} copies no $I into a texture; read its pixels '
+        'and write a VideoFrame instead',
+      );
+    }
+    copier.overwriteFromPlatformImage(texture, image);
+    _framesWritten++;
+  }
+
+  /// Whether [writePlatformImage] takes an image of [image]'s type on this
+  /// device.
+  bool copiesPlatformImage<I extends Object>(I image) =>
+      device is PlatformTextures<I>;
 
   /// Gives [texture] back to the device. A material still holding it must
   /// be given another first.

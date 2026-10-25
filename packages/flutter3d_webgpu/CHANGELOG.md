@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A `<video>` element's frames copy into a texture.** The device is
+  `PlatformTextures<HTMLVideoElement>`, through
+  `copyExternalImageToTexture`, into a texture it made from the element
+  or an RGBA8 one of its size that can be copied and drawn into. The
+  package now depends on `web` for the element's type.
 - **`VideoPlanes`** is in the generated WGSL, so a `VideoTexture` given
   the renderer converts YUV frames on the GPU.
 - **The engine's compute stages come from their kernels.** `PrefixSum` and
