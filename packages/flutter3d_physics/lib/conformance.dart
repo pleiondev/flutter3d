@@ -2,12 +2,12 @@
 /// a backend runs against itself.
 ///
 /// The contract says what a backend must *have*; what it must *do* with a
-/// `QueryFilter`, a body switched to kinematic, a `JointMotor` and a
-/// `CombineRule` is behaviour no signature carries, and a second backend
+/// `QueryFilter`, a body switched to kinematic, a `JointMotor`, a
+/// `CombineRule` and a push gathered by `applyForce` is behaviour no signature carries, and a second backend
 /// gets it subtly wrong in ways that read as a game's bug: a shot that
 /// passes the layer it should stop on, a ragdoll that drifts while it is
 /// frozen, a wheel its motor never turns, a ball that bounces off a floor
-/// its rule says is dead. So the behaviour is executable: a backend's test
+/// its rule says is dead, a thruster that pushes nothing. So the behaviour is executable: a backend's test
 /// suite runs [physicsBackendChecks] and finds out.
 ///
 /// ```dart
@@ -49,4 +49,5 @@ export 'src/conformance/physics_checks.dart'
         combineRuleChecks,
         jointMotorChecks,
         physicsBackendChecks,
+        pushChecks,
         queryFilterChecks;

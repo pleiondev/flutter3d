@@ -363,6 +363,9 @@ final class NativeDynamics extends RigidDynamics with WorldMirror {
     if (dt <= 0.0) return;
     _stand(dt);
     for (final body in bodies) {
+      // What a game pushed with since the last step (`applyForce`), as
+      // velocity, which the mirror then hands the core as a change.
+      if (!body.isAsleep) body.takePushes(dt);
       _mirrors[body]!.give(native, body);
     }
     if (forceFields.isNotEmpty) forceFields.apply(dt);

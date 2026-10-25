@@ -81,7 +81,7 @@ export 'src/inertia.dart';
 export 'src/physics_backend.dart';
 export 'src/push.dart';
 export 'src/query_filter.dart' hide bothFilters;
-export 'src/rigid_body.dart' hide RigidBodyIntegration;
+export 'src/rigid_body.dart' hide RigidBodyIntegration, RigidBodyPushes;
 export 'src/rigid_dynamics.dart';
 export 'src/snapshot.dart';
 export 'src/spatial_grid.dart';

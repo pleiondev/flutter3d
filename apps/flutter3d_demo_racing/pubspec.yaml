@@ -128,6 +128,12 @@ dev_dependencies:
   flutter3d_cpu:
     path: ../../packages/flutter3d_cpu
 
+  # `staging_test.dart`: the same race staged in a world on Rapier, where
+  # the library is built, to show the cars sweep on whichever backend the
+  # world was made for.
+  flutter3d_physics_rapier:
+    path: ../../packages/flutter3d_physics_rapier
+
   # `ap-12`: the build hook (`hook/build.dart`) that converts
   # `assets_src/models/*.glb` into `flutter3d_generated/*.f3d` on every
   # build — `path`, the same convention every other sibling package in

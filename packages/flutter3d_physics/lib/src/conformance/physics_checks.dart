@@ -137,12 +137,27 @@ const List<PhysicsCheck> combineRuleChecks = <PhysicsCheck>[
   ),
 ];
 
+/// The pushes a game gathers with `RigidBody.applyForce` and `applyTorque`:
+/// taken into the velocities by the next step, as `force · dt` of impulse,
+/// and forgotten after it.
+const List<PhysicsCheck> pushChecks = <PhysicsCheck>[
+  PhysicsCheck(
+    'a force gathered before a step pushes the body once, then is forgotten',
+    _force,
+  ),
+  PhysicsCheck(
+    'a torque gathered before a step turns the body once, then is forgotten',
+    _torque,
+  ),
+];
+
 /// Every check this version holds a backend to. A later version appends.
 const List<PhysicsCheck> physicsBackendChecks = <PhysicsCheck>[
   ...queryFilterChecks,
   ...bodyModeChecks,
   ...jointMotorChecks,
   ...combineRuleChecks,
+  ...pushChecks,
 ];
 
 // MARK: - The stage
@@ -790,5 +805,53 @@ void _frictionBetweenBodies(PhysicsBackend backend) {
   _grips(
     _slide(backend, friction: 0.0, rule: CombineRule.max, floorFriction: 1.0),
     'a frictionless block naming max on a gripping body',
+  );
+}
+
+// MARK: - Pushes
+
+/// A body falling through the air, far above the floor, with nothing to
+/// meet for the steps a push check takes.
+RigidBody _aloft(RigidDynamics dynamics, {bool canRotate = false}) =>
+    _body(dynamics, at: Vector3(0.0, 20.0, 0.0), canRotate: canRotate);
+
+void _force(PhysicsBackend backend) {
+  final (_, dynamics) = _stage(backend);
+  final body = _aloft(dynamics);
+  // A hundred newtons on ten kilograms for one step: a sixtieth of ten
+  // metres a second squared, along x, where gravity does nothing.
+  body.applyForce(Vector3(100.0, 0.0, 0.0));
+  _run(dynamics, 1);
+  const expected = 100.0 / 10.0 * _dt;
+  _near(body.velocity.x, expected, expected * 0.01, 'its speed after a push');
+  _run(dynamics, 5);
+  _near(
+    body.velocity.x,
+    expected,
+    expected * 0.01,
+    'its speed five steps after the push, which no step may take again',
+  );
+}
+
+void _torque(PhysicsBackend backend) {
+  final (_, dynamics) = _stage(backend);
+  final body = _aloft(dynamics, canRotate: true);
+  // Ten newton-metres about y for one step, on a cube whose moment there is
+  // m·(w² + d²)/12.
+  body.applyTorque(Vector3(0.0, 10.0, 0.0));
+  _run(dynamics, 1);
+  final expected = 10.0 / body.inertiaLocal.y * _dt;
+  _near(
+    body.angularVelocity.y,
+    expected,
+    expected * 0.02,
+    'its spin after a torque',
+  );
+  _run(dynamics, 5);
+  _near(
+    body.angularVelocity.y,
+    expected,
+    expected * 0.02,
+    'its spin five steps after the torque, which no step may take again',
   );
 }
