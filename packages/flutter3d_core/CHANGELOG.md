@@ -421,9 +421,6 @@
   baseline JPEG), or that reads through another UV set or transform than
   the diffuse, is named in a warning and the factors stand. A file that
   requires the extension loads.
-  diffuse texture as the base colour. The specular-glossiness texture is
-  named in a warning, not converted. A file that requires the extension
-  loads.
 - **Breaking: the material language reads version 5.**
   `materialLanguageVersion` is 5; every version 4 source reads as rc.2
   read it, and keeps every name version 5 takes. Code that compared a
