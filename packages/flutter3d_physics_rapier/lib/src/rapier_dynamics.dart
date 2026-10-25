@@ -112,6 +112,10 @@ final class RapierDynamics extends RigidDynamics
   final Pointer<RapierWorldRef> _w;
   bool _disposed = false;
 
+  /// Whether these dynamics have stepped or been restored: whether the
+  /// slots their bodies have are the ones a save of theirs names.
+  bool _ran = false;
+
   @override
   final CollisionWorld world;
 
@@ -221,6 +225,7 @@ final class RapierDynamics extends RigidDynamics
   @override
   void step(double dt) {
     if (dt <= 0.0) return;
+    _ran = true;
     _stand(dt);
     for (final body in bodies) {
       // What a game pushed with since the last step, as velocity, which the
@@ -492,14 +497,19 @@ final class RapierDynamics extends RigidDynamics
 
   /// What a save carries beyond the bodies' own: Rapier's world, warm
   /// starts, sleep and joints included, as bytes in base64; the world's
-  /// properties; where each mover was at the last step, which the next
-  /// step's speed for it is reckoned from; and the contacts the last step
-  /// had, so the step after a rewind tells begun from held as the run did.
+  /// properties; which of Rapier's slots each body and each standing
+  /// collider is, and where each standing one was at the last step, which
+  /// the next step's speed for a mover is reckoned from; and the contacts
+  /// the last step had, so the step after a rewind tells begun from held as
+  /// the run did.
   ///
-  /// **A rewind of this world, not a load into another.** The bytes name
-  /// bodies and colliders by the slots this dynamics gave them, so they are
-  /// restored into the dynamics that saved them, with the same bodies and
-  /// colliders in it, as a rollback does.
+  /// **A rewind of this world, or a load into one staged afresh.** The
+  /// bytes name bodies and colliders by slot, and the save says whose each
+  /// slot is in terms a world staged again has as well: a body by its place
+  /// among the bodies, its shape's kind and size and its mass; a standing
+  /// collider by its shape's kind and size and where it stands, to the bit.
+  /// A collider's world id is not used: it counts what was added, and a
+  /// world built twice counts differently.
   @override
   Object? saveState() {
     placeMovers();
@@ -511,21 +521,32 @@ final class RapierDynamics extends RigidDynamics
       return <String, Object?>{
         'rapier': base64Encode(bytes.asTypedList(count)),
         'world': world.properties.toJson(),
-        'movers': <Object?>[
+        'bodies': <Object?>[
+          for (final body in bodies)
+            <Object?>[_mirrors[body]!.slot, _bodyKey(body)],
+        ],
+        'standing': <Object?>[
           for (final MapEntry(key: collider, value: standing)
               in _standing.entries)
-            if (world.idOf(collider) case final id?)
-              <Object?>[id, standing._at.x, standing._at.y, standing._at.z],
+            <Object?>[
+              standing.slot,
+              _standingKey(collider),
+              standing._at.x,
+              standing._at.y,
+              standing._at.z,
+            ],
         ],
         'contacts': <Object?>[
           for (final contact in _touching.values)
-            <Object?>[
-              contact.idA,
-              contact.idB,
-              contact.feature,
-              ...contact.point.storage,
-              ...contact.normal.storage,
-            ],
+            if ((slotOfCollider(contact.a), slotOfCollider(contact.b))
+                case (final int a, final int b))
+              <Object?>[
+                a,
+                b,
+                contact.feature,
+                ...contact.point.storage,
+                ...contact.normal.storage,
+              ],
         ],
       };
     } finally {
@@ -533,8 +554,21 @@ final class RapierDynamics extends RigidDynamics
     }
   }
 
-  /// Back to what [saveState] gave, after the bodies' own `restore`. A
-  /// save that cannot be read changes nothing.
+  /// Back to what [saveState] gave, after the bodies' own `restore` and
+  /// with the world's colliders put back: the standing ones are matched to
+  /// Rapier's slots by where they stand.
+  ///
+  /// Into the dynamics that saved, as a rollback does, or into one staged
+  /// afresh and not stepped yet, with the same bodies added in the same
+  /// order and the same level, as a loaded game is: whichever slots the new
+  /// one gave them, each body and collider is matched to the one the save
+  /// names. A body added since is made again as it is now, a collider
+  /// standing since stands again at the next step, and whatever the save
+  /// holds that nothing here matches goes. Joints are the save's, under the
+  /// handles they had: a world staged afresh joins its bodies in the order
+  /// the saved one did.
+  ///
+  /// A save that cannot be read changes nothing.
   @override
   void restoreState(Object? saved) {
     final rapier = switch (saved) {
@@ -553,51 +587,183 @@ final class RapierDynamics extends RigidDynamics
       world.properties = WorldProperties.fromJson(json);
     }
     _pushedGravity = world.properties.gravity;
-    for (final body in bodies) {
-      _mirrors[body]!.fetch(_w, body);
+    _owners.clear();
+    _rematchBodies(_entries(saved['bodies'], 2));
+    _ran = true;
+    _rematchStanding(_entries(saved['standing'], 5));
+    final touching = <(int, int, int), StepContact>{};
+    for (final entry in _entries(saved['contacts'], 9)) {
+      final [slotA, slotB, feature, ...rest] = entry;
+      if (slotA is! int || slotB is! int || feature is! int) continue;
+      final a = _owners[slotA], b = _owners[slotB];
+      if (a == null || b == null) continue;
+      final idA = world.idOf(a), idB = world.idOf(b);
+      final v = <double>[
+        for (final n in rest)
+          if (n is num) n.toDouble(),
+      ];
+      if (idA == null || idB == null || v.length != 6) continue;
+      final contact = StepContact(
+        a: a,
+        b: b,
+        idA: idA,
+        idB: idB,
+        feature: feature,
+        phase: ContactPhase.persist,
+        point: Vector3(v[0], v[1], v[2]),
+        normal: Vector3(v[3], v[4], v[5]),
+        impulse: 0.0,
+        relativeVelocity: Vector3.zero(),
+      );
+      // Keyed as a step keys it, by the contact's own order of the two.
+      touching[(contact.idA, contact.idB, feature)] = contact;
     }
-    for (final MapEntry(key: collider, value: standing) in _standing.entries) {
-      standing.placed(collider);
+    _touching = touching;
+  }
+
+  /// The lists of [length] in [list], a save's; nothing for one that is
+  /// not a list.
+  static List<List<Object?>> _entries(Object? list, int length) => [
+    if (list is List<Object?>)
+      for (final entry in list)
+        if (entry is List<Object?> && entry.length == length) entry,
+  ];
+
+  /// Each body to the slot the save gave the body it is: in dynamics that
+  /// have stepped or been restored before (a rewind), the slot it has if
+  /// the save's body there is one like it; otherwise, and for any left, the
+  /// first like it not yet taken, in order (a world staged afresh). A body
+  /// the save does not have is made again as it is now; a body the save has
+  /// that nothing here is goes.
+  void _rematchBodies(List<List<Object?>> saved) {
+    final taken = List<bool>.filled(saved.length, false);
+    final matched = <RigidBody, int>{};
+    int? take(bool Function(int slot, Object? key) like) {
+      for (var i = 0; i < saved.length; i++) {
+        if (taken[i]) continue;
+        if (saved[i] case [final int slot, final key] when like(slot, key)) {
+          taken[i] = true;
+          return slot;
+        }
+      }
+      return null;
     }
-    if (saved case {'movers': final List<Object?> movers}) {
-      for (final entry in movers) {
-        if (entry case [final int id, final num x, final num y, final num z]) {
-          final collider = world.colliderOf(id);
-          _standing[collider]?._at.setValues(
-            x.toDouble(),
-            y.toDouble(),
-            z.toDouble(),
-          );
+
+    // Slots name the same body only in the dynamics that gave them out; in
+    // ones staged afresh the same numbers may be anyone's.
+    if (_ran) {
+      for (final body in bodies) {
+        final had = _mirrors[body]!.slot;
+        final key = _bodyKey(body);
+        if (take((slot, k) => slot == had && k == key) case final slot?) {
+          matched[body] = slot;
         }
       }
     }
-    final touching = <(int, int, int), StepContact>{};
-    if (saved case {'contacts': final List<Object?> contacts}) {
-      for (final entry in contacts) {
-        if (entry is! List<Object?> || entry.length != 9) continue;
-        final [idA, idB, feature, ...rest] = entry;
-        if (idA is! int || idB is! int || feature is! int) continue;
-        final a = world.colliderOf(idA), b = world.colliderOf(idB);
-        final v = <double>[
-          for (final n in rest)
-            if (n is num) n.toDouble(),
-        ];
-        if (a == null || b == null || v.length != 6) continue;
-        touching[(idA, idB, feature)] = StepContact(
-          a: a,
-          b: b,
-          idA: idA,
-          idB: idB,
-          feature: feature,
-          phase: ContactPhase.persist,
-          point: Vector3(v[0], v[1], v[2]),
-          normal: Vector3(v[3], v[4], v[5]),
-          impulse: 0.0,
-          relativeVelocity: Vector3.zero(),
-        );
+    for (final body in bodies) {
+      if (matched.containsKey(body)) continue;
+      final key = _bodyKey(body);
+      if (take((_, k) => k == key) case final slot?) matched[body] = slot;
+    }
+    for (var i = 0; i < saved.length; i++) {
+      if (taken[i]) continue;
+      if (saved[i] case [final int slot, ...]) f3drBodyRemove(_w, slot);
+    }
+    for (final body in bodies) {
+      final slot = matched[body];
+      if (slot == null) {
+        _mirrors[body] = _mirrorFor(body);
+        continue;
+      }
+      // Not written in: what the library has there is the save's body,
+      // contact numbers and all, and a write would be a change the next
+      // step answers by meeting its contacts anew.
+      if (_mirrors[body]!.slot != slot) {
+        _mirrors[body] = _Mirror(slot)..remember(body);
+      }
+      _owners[slot] = body.collider;
+      _mirrors[body]!.fetch(_w, body);
+    }
+  }
+
+  /// Each collider that stands to the slot of the one the save has standing
+  /// where it stands, with the same shape, the first not yet taken, and
+  /// where the save says it was at the last step. One the save does not
+  /// have stands again at the next step; one the save has that nothing
+  /// here matches goes.
+  void _rematchStanding(List<List<Object?>> saved) {
+    final taken = List<bool>.filled(saved.length, false);
+    _standing.clear();
+    void match(Collider collider) {
+      if (collider.kind == ColliderKind.trigger) return;
+      if (_byCollider.containsKey(collider)) return;
+      if (_standing.containsKey(collider)) return;
+      final key = _standingKey(collider);
+      for (var i = 0; i < saved.length; i++) {
+        if (taken[i]) continue;
+        if (saved[i] case [
+          final int slot,
+          final String k,
+          final num x,
+          final num y,
+          final num z,
+        ] when k == key) {
+          taken[i] = true;
+          final standing = _Standing(slot, collider.shape)..placed(collider);
+          standing._at.setValues(x.toDouble(), y.toDouble(), z.toDouble());
+          _standing[collider] = standing;
+          _owners[slot] = collider;
+          return;
+        }
       }
     }
-    _touching = touching;
+
+    world.statics.forEach(match);
+    world.movers.forEach(match);
+    for (var i = 0; i < saved.length; i++) {
+      if (taken[i]) continue;
+      if (saved[i] case [final int slot, ...]) f3drBodyRemove(_w, slot);
+    }
+    // What stood since, or stands nowhere in the save, stands at the next
+    // query or step rather than on a revision counted before the restore.
+    _revision = -1;
+  }
+
+  /// What tells a body in a world staged again, beside its place among the
+  /// bodies: its shape's kind and size and its mass, to the bit.
+  static String _bodyKey(RigidBody body) =>
+      '${_shapeKey(body.collider.shape)} ${_bitsOf(body.mass)}';
+
+  /// What tells a standing collider in a world staged again: its shape's
+  /// kind and size, and where it stands, to the bit.
+  static String _standingKey(Collider collider) {
+    final at = collider.position;
+    return '${_shapeKey(collider.shape)} ${_bitsOf(at.x)} ${_bitsOf(at.y)} '
+        '${_bitsOf(at.z)}';
+  }
+
+  /// A shape's kind as a number no build renames, and its bounds' half
+  /// extents: the same text on the VM and in a web build.
+  static String _shapeKey(CollisionShape shape) {
+    final kind = switch (shape) {
+      CollisionBox() => 0,
+      CollisionSphere() => 1,
+      CollisionCapsule() => 2,
+      CollisionWedge() => 3,
+      CollisionHeightfield() => 4,
+      _ => 5,
+    };
+    final half = shape.boundsHalfExtents;
+    return '$kind ${_bitsOf(half.x)} ${_bitsOf(half.y)} ${_bitsOf(half.z)}';
+  }
+
+  static final ByteData _scratch = ByteData(8);
+
+  /// The 64 bits of [value], in hex.
+  static String _bitsOf(double value) {
+    _scratch.setFloat64(0, value);
+    return '${_scratch.getUint32(0).toRadixString(16).padLeft(8, '0')}'
+        '${_scratch.getUint32(4).toRadixString(16).padLeft(8, '0')}';
   }
 
   /// Lets the Rapier world go; nothing here may be used after.
@@ -653,12 +819,17 @@ final class _Mirror {
     _kinematic = body.isKinematic;
   }
 
-  /// The body's numbers in a contact, into the library, and remembered.
-  void surface(Pointer<RapierWorldRef> w, RigidBody body) {
+  /// The body's numbers in a contact, remembered as the library's.
+  void remember(RigidBody body) {
     _friction = body.friction;
     _restitution = body.restitution;
     _frictionRule = body.frictionCombine;
     _restitutionRule = body.restitutionCombine;
+  }
+
+  /// The body's numbers in a contact, into the library, and remembered.
+  void surface(Pointer<RapierWorldRef> w, RigidBody body) {
+    remember(body);
     f3drBodySetSurface(
       w,
       slot,

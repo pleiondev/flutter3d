@@ -15,3 +15,8 @@
 - **`applyForce` and `applyTorque` push a body on Rapier.** The pushes
   gathered since the last step go into the velocity Rapier is handed, as
   the reference takes them; the push checks hold it.
+- **A save loads into a world staged afresh.** `saveState` names each
+  body by its place among the bodies, shape and mass, and each standing
+  collider by its shape and where it stands, so `restoreState` matches
+  them to Rapier's slots in dynamics just made, whatever slots those gave
+  out, and a rewind goes on stepping to the saved run's bits.
