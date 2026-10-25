@@ -56,7 +56,8 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
         Lightmap,
         ShareBundle,
         Snapshot,
-        TelemetryUpload;
+        TelemetryUpload,
+        ruleFormat;
 import 'package:flutter3d_voxel/flutter3d_voxel.dart' show VoxelWorld;
 
 import '../convert/report.dart' show convertReportFormat;
@@ -85,6 +86,7 @@ const Map<String, List<FormatSpec>> formatsByPackage =
         ShareBundle.format,
         InputTape.format,
         TelemetryUpload.format,
+        ruleFormat,
       ],
       'flutter3d_particles': <FormatSpec>[EffectDocument.format],
       'flutter3d_plugin_runtime': <FormatSpec>[DataPluginDocument.format],

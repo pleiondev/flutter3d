@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`migrate --data` and `doctor` know the rule document.** A project's
+  `.f3d.rule` files are counted and lifted with the simulation's other
+  formats.
 - **Breaking: `TextureFamily.values` gains `astc`,** after `etc2`. Every
   family before keeps its name, and `auto` never picks it; a `switch`
   that names each family adds it.
