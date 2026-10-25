@@ -1,3 +1,10 @@
+## 1.0.0-rc.3
+
+- **A lesson's answers reach the gradebook in one line.**
+  `CheckReporter.recordAttempt` sends what a `CheckSession` took, the same
+  `CheckAttempt` a lesson viewer's `onAnswered` hands over:
+  `session.onAnswer((a) => unawaited(reporter.recordAttempt(a)))`.
+
 ## 1.0.0-rc.2
 
 - **The engine's number, outside the 1.0 promise.** Its signatures carry

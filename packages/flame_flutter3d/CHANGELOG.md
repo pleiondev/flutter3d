@@ -1,3 +1,10 @@
+## 1.0.0-rc.3
+
+- **`ChunkStreamer` is one row of `ChunkGrid`.** The scrolling streamer
+  keeps its pieces by the game kit's open-world rule, so the edges are
+  decided in one place; its API and its order of building and dropping
+  are unchanged.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, the bridge speaks the engine's new

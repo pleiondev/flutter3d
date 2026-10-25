@@ -612,6 +612,10 @@ for compiler in dart2js dart2wasm; do
   step "test flutter3d_physics_native (browser threads, $compiler)" in_dir packages/flutter3d_physics_native \
     env CHROME_EXECUTABLE="$PWD/packages/flutter3d_physics_native/tool/chrome_sab.sh" \
     dart test -p chrome -c "$compiler" test/web_threads_test.dart
+  # Rapier as WebAssembly: loaded once, the shared scene to the native
+  # library's digest, a rewind to the bits and every backend check.
+  step "test flutter3d_physics_rapier (browser, $compiler)" in_dir packages/flutter3d_physics_rapier \
+    dart test -p chrome -c "$compiler" test/web_test.dart
 done
 # The game layer's input files, named for the reason the application layer's
 # are above: the saves, the settings document and the timeline's service

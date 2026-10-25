@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A view's time is the time its materials read.** `Flutter3dView` hands
+  the renderer what its `TimeSource` answered, summed since the view
+  began, as the frame's `MaterialTime`, so a world slowed, stepped by hand
+  or replayed from a log draws its version 5 materials at the world's
+  time.
 - **A label is set by the platform's text engine.**
   `FlutterTextRasterizer` is the `TextRasterizer` a `TextAtlas` takes in an
   app: the run laid out and drawn by `dart:ui` with the app's fonts,
