@@ -66,6 +66,7 @@ import 'package:flutter3d_plugin_api/internal.dart'
 
 import 'parity_probe.dart';
 import 'render_inspection.dart';
+import 'scene_extensions.dart';
 
 /// Registers `ext.flutter3d.render.*` against whatever [renderer] answers at
 /// the moment of each request — null while the game's renderer has not
@@ -78,7 +79,8 @@ import 'render_inspection.dart';
 ///
 /// [scene], when given, is what `memory` adds the meshes and textures of —
 /// the renderer holds neither, so without it the report covers the
-/// renderer's own targets, pool and pipelines.
+/// renderer's own targets, pool and pipelines — and what
+/// `ext.flutter3d.scene.*` inspects ([registerSceneExtensions]).
 ///
 /// [parityFrame], when given, answers what the game draws — its scene,
 /// views, size and settings — for `parity`, which draws that frame on the
@@ -95,6 +97,8 @@ void registerRenderExtensions(
   _inspector.timeout = timeout;
   _inspector.scene = scene ?? () => null;
   _inspector.parityFrame = parityFrame ?? () => null;
+  // The scene a game hands over here is the one its inspector reads too.
+  if (scene != null) registerSceneExtensions(scene);
   if (_registered) return;
   _registered = true;
 
@@ -300,7 +304,8 @@ void registerRenderExtensions(
           answer['refused']! as String,
         )
       : developer.ServiceExtensionResponse.result(jsonEncode(answer));
-  const noRenderer = 'the game has no renderer yet; ask again once it is drawing';
+  const noRenderer =
+      'the game has no renderer yet; ask again once it is drawing';
   registerFlutter3dExtension('ext.flutter3d.render.stalls', (
     method,
     parameters,

@@ -174,6 +174,8 @@ export 'src/diagnostics/issues.dart';
 export 'src/diagnostics/parity_probe.dart';
 export 'src/diagnostics/render_extensions.dart';
 export 'src/diagnostics/render_inspection.dart';
+export 'src/diagnostics/scene_extensions.dart';
+export 'src/diagnostics/scene_inspection.dart';
 export 'src/hot_swap/hot_swap.dart';
 export 'src/l10n/app_localizations.dart';
 export 'src/level/level_loader.dart';

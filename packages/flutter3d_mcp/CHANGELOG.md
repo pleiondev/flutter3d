@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **An agent reads and edits the running game's scene.** `scene.tree`,
+  `scene.node` and `scene.set` ask the game's `ext.flutter3d.scene.*`:
+  the tree with the path that names each node, a node's properties, and
+  a write of `values` onto it (position, rotation, scale, visibility,
+  layers, a mesh's tint and shadow, a light's colour, intensity and
+  range). They join the tools of schema 1.4.0.
 - **`asset.import` tells the importer its settings.** `EditorSession` and
   `serveEditorMcp` take `importSettings`, an `ImportSettings` that answers
   a file's path and the importer's plugin id with that plugin's settings,

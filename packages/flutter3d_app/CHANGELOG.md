@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **A running scene can be inspected and tuned from outside.**
+  `registerSceneExtensions(scene)` puts `ext.flutter3d.scene.tree`,
+  `scene.node` and `scene.set` on the VM service: the tree with a path
+  for every node, one node's transform, layers and its mesh's or light's
+  properties, and a write of any of them, all or nothing.
+  `registerRenderExtensions(scene:)` registers them with its scene. The
+  answers are `sceneTree`, `sceneNode` and `sceneSet`, plain functions of
+  a scene and the parameters, with `sceneWritable` listing what is
+  written.
 - **A widget in the scene keeps its colours.**
   `WidgetTexture(displayReferred:)` and its `material(texture)`, and
   `WidgetSurface(displayReferred:)`, off by default: the widget is drawn

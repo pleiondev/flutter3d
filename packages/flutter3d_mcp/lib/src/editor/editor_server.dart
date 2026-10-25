@@ -33,8 +33,9 @@ const String editorMcpVersion = '1.0.0-rc.2';
 /// 1.0.0-rc.1 published 1.2.0.
 ///
 /// 1.4.0 with `editor.events`, what happened to the document after a
-/// cursor: the events the editor's plugins hear, after 1.0.0-rc.2
-/// published 1.3.0.
+/// cursor: the events the editor's plugins hear, and `scene.tree`,
+/// `scene.node` and `scene.set`, the running game's scene read and tuned,
+/// after 1.0.0-rc.2 published 1.3.0.
 const String editorMcpSchemaVersion = '1.4.0';
 
 /// What each of [editorTools] is published as, `area.verb`, and what it does
@@ -114,6 +115,10 @@ const Map<String, ToolName> editorToolNames = <String, ToolName>{
     hints: ToolHints.writes,
   ),
   'save': ToolName('level.save', hints: ToolHints.destroys),
+  'scene.node': ToolName('scene.node', hints: ToolHints.reads),
+  // Changes the running game's scene, which no undo here takes back.
+  'scene.set': ToolName('scene.set', hints: ToolHints(openWorld: true)),
+  'scene.tree': ToolName('scene.tree', hints: ToolHints.reads),
   'screenshot': ToolName('view.screenshot', hints: ToolHints.reads),
   'select': ToolName('selection.set', hints: ToolHints.writes),
   'setBehaviour': ToolName('behavior.set', hints: ToolHints.writes),
