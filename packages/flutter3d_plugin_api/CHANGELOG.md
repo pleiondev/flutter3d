@@ -25,7 +25,9 @@
   (`document.saving`) with a `toJson`, so a log or an agent reads it
   without a runtime type.
 - **A fault is an event.** `PluginFaulted`, `PluginFaultKind` and the
-  `PluginFaultSource` mixin report a node or a system that threw.
+  `PluginFaultSource` mixin report a node or a system that threw, and a
+  listener (`PluginFaultKind.listener`), such as a plugin's on the
+  editor's events, which costs only its own hearing.
 - **Systems run when they should, in sets.** `SystemSettings(runIf:,
   inSet:)`, `SystemSetSettings` and `LoopRegistry.configureSet` (with a
   default) leave `addSystem`'s signature unchanged. `TestLoop` and

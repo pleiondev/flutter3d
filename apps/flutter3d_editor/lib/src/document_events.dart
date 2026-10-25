@@ -5,7 +5,7 @@ import 'package:flutter3d_editor_play/attach.dart'
     show PlayRunning, PlayState, PlayStopped, PlayedGame;
 import 'package:flutter3d_plugin_api/editor.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
-    show Registration;
+    show PluginFaulted, Registration;
 
 import 'editor_log.dart';
 import 'editor_plugins.dart';
@@ -41,9 +41,15 @@ final class DocumentEvents {
     _hearingFaults?.cancel();
     final events = installed.pieces.events;
     _events = events;
-    _hearingFaults = events.onFault(
-      (EditorEventFault fault) => log.add('plugins: $fault', error: true),
-    );
+    _hearingFaults = events.onFault((PluginFaulted fault) {
+      final who = fault.plugin == null
+          ? 'the application'
+          : 'plugin "${fault.plugin}"';
+      log.add(
+        'plugins: $who threw hearing ${fault.subject}: ${fault.error}',
+        error: true,
+      );
+    });
   }
 
   /// Installs [installed] in place of the plugins hearing now, around the

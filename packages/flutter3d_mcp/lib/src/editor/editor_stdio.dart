@@ -8,7 +8,7 @@ import 'dart:io';
 
 import 'package:dart_mcp/stdio.dart';
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart'
-    show EditorEventFault, EditorPieces, Editing;
+    show EditorPieces, Editing;
 import 'package:flutter3d_mcp/kit.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -94,7 +94,12 @@ EditorMcpServer serveEditorMcp(
   shareCommands(pieces, tools, session);
   // A listener that throws is said where the server's own log goes, not
   // into the protocol stream.
-  session.events.onFault((EditorEventFault fault) => stderr.writeln(fault));
+  session.events.onFault((PluginFaulted fault) {
+    final who = fault.plugin == null
+        ? 'the application'
+        : 'plugin "${fault.plugin}"';
+    stderr.writeln('$who threw hearing ${fault.subject}: ${fault.error}');
+  });
   final server = EditorMcpServer(
     stdioChannel(input: stdin, output: stdout),
     session: session,

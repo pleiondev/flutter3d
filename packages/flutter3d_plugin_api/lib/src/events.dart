@@ -206,11 +206,12 @@ final class EventDecodeContext {
   final int version;
 }
 
-/// What a [PluginFaulted] says failed: a render node, or a loop system.
+/// What a [PluginFaulted] says failed: a render node, a loop system, or a
+/// listener.
 ///
 /// An open value class rather than an enum (ARCHITECTURE.md §13.1): a later
 /// minor may report another kind — a subscriber, an assimilation — and a
-/// `switch` written against two values would break on it.
+/// `switch` written against the values it knows would break on it.
 final class PluginFaultKind {
   const PluginFaultKind._(this.name);
 
@@ -220,9 +221,18 @@ final class PluginFaultKind {
   /// A system added to the loop (`LoopRegistry.addSystem`).
   static const PluginFaultKind system = PluginFaultKind._('system');
 
+  /// A listener on a registry that says events to plugins, such as the
+  /// editor's `EditorEventRegistry`: it costs only its own hearing of the
+  /// event it threw on, and is not left out.
+  static const PluginFaultKind listener = PluginFaultKind._('listener');
+
   /// Every value this version names, in declaration order. A later
   /// version appends; nothing is removed or renamed within a major.
-  static const List<PluginFaultKind> values = <PluginFaultKind>[node, system];
+  static const List<PluginFaultKind> values = <PluginFaultKind>[
+    node,
+    system,
+    listener,
+  ];
 
   /// The value called [name], or null for a name this version does not
   /// know.
@@ -233,7 +243,7 @@ final class PluginFaultKind {
     return null;
   }
 
-  /// The kind's name, `node` or `system`.
+  /// The kind's name, `node`, `system` or `listener`.
   final String name;
 
   @override
@@ -272,10 +282,11 @@ final class PluginFaulted extends BusEvent {
   /// application's own.
   final String? plugin;
 
-  /// The name of what failed: the node's or the system's.
+  /// The name of what failed: the node's or the system's, or for a
+  /// listener the name of the event it was hearing.
   final String subject;
 
-  /// Whether [subject] is a node or a system.
+  /// Whether [subject] is a node, a system or a listener's event.
   final PluginFaultKind kind;
 
   /// What it threw.

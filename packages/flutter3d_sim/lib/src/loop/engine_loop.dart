@@ -197,15 +197,28 @@ final class EngineLoop extends LoopRegistry {
 
   /// Publishes on the frame channel what every [PluginFaultSource] among
   /// [registries] reports: a renderer's quarantined nodes beside this
-  /// loop's own quarantined systems.
+  /// loop's own quarantined systems. A registry's companions are looked
+  /// through as a plugin's `maybeRegistry` looks, so the editor's events,
+  /// which come with its pieces, report their listeners' throws here too;
+  /// a source reached twice is heard once.
   ///
   /// **Held weakly.** A renderer outlives the loops it is lent to — a page
   /// of product cards over one — and a listener that held the bus would
   /// keep every loop it ever served; one whose bus is gone takes itself
   /// off at the next fault.
   void _hearFaults(Iterable<PluginRegistry> registries) {
+    Iterable<PluginRegistry> withCompanions(Iterable<PluginRegistry> of) =>
+        of.expand(
+          (registry) => <PluginRegistry>[
+            registry,
+            ...withCompanions(registry.companions),
+          ],
+        );
     final bus = WeakReference<EventBus>(events);
-    for (final source in registries.whereType<PluginFaultSource>()) {
+    final sources = withCompanions(
+      registries,
+    ).whereType<PluginFaultSource>().toSet();
+    for (final source in sources) {
       late final Registration listening;
       listening = source.onFault((PluginFaulted fault) {
         final target = bus.target;

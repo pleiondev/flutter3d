@@ -6,8 +6,11 @@
   `opened`, `closed`, `undo` and `redo`, which make the event from the
   `Editing`; `noteSelection` says the selection only when it differs from
   what it last said. Listeners hear in install order, the application's
-  first, and one that throws is reported to `onFault` as an
-  `EditorEventFault` and costs nobody else their event.
+  first, and one that throws is reported to `onFault` as a
+  `PluginFaulted` of kind `listener`, the event's name its `subject`, and
+  costs nobody else their event. `EditorEvents` is a `PluginFaultSource`,
+  so a loop it is handed to, alone or with the pieces, publishes the
+  fault on its frame channel.
 - **The picture splits into panes.** `EditorViewports` cuts it as a
   `ViewportLayout` (`single`, `sideBySide`, `stacked`, `quad`), each pane a
   `ViewportPane` looking a `ViewAngle`: the fly camera's `perspective`, or
