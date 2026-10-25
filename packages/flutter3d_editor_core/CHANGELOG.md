@@ -8,6 +8,14 @@
   what it last said. Listeners hear in install order, the application's
   first, and one that throws is reported to `onFault` as an
   `EditorEventFault` and costs nobody else their event.
+- **The picture splits into panes.** `EditorViewports` cuts it as a
+  `ViewportLayout` (`single`, `sideBySide`, `stacked`, `quad`), each pane a
+  `ViewportPane` looking a `ViewAngle`: the fly camera's `perspective`, or
+  the flat `top`, `front` and `side`. It answers which pane a pointer is in
+  and where (`local`, `press`, as a `PaneHit`), and a flat pane traces a
+  click along its own axis from above the pixel (`flatRay`), pans under the
+  pointer and zooms about it. Four panes are kept whatever the layout, so
+  the plan is where it was left.
 
 ## 1.0.0-rc.2
 
