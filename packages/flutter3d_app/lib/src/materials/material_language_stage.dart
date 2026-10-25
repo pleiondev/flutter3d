@@ -79,7 +79,7 @@ final class MaterialProgramStage extends CpuFragmentShader {
     // lights gathered through the block — as the emitted shader does.
     final light = program.light;
     if (light != null) applyCommonMaps(s, v, bindings, c);
-    final inputs = _surfaceInputs(s, v);
+    final inputs = _surfaceInputs(s, v, c);
     // `P8`: the draw's `MaterialParams`, which is `RenderMaterial.parameters`,
     // member by member as the GLSL reads its block — or the block of the
     // material's own a uniform names (D21).
@@ -224,12 +224,15 @@ final class MaterialProgramStage extends CpuFragmentShader {
   }
 }
 
-/// The surface's inputs as a block reads them, from [s] and the varyings
-/// [v].
+/// The surface's inputs as a block reads them, from [s], the varyings [v]
+/// and the fragment's place [c] — version 5's `fragCoord`, from the top
+/// left as the rasteriser counts it.
 Map<String, List<double>> _surfaceInputs(
   Surface s,
   Float32List v,
+  FragmentContext c,
 ) => <String, List<double>>{
+  materialFragCoordInput.name: <double>[c.coord.x, c.coord.y],
   'albedo': <double>[s.albedo.x, s.albedo.y, s.albedo.z],
   'alpha': <double>[s.alpha],
   'normal': <double>[s.normal.x, s.normal.y, s.normal.z],
@@ -259,8 +262,8 @@ Map<String, List<double>> _surfaceInputs(
 /// textures are the draw's, and the light row a `lighttype` reads is the
 /// light being sampled now.
 final class _StandardHooks extends PbrHooks {
-  _StandardHooks(this.program, this.bindings, FragmentContext c)
-    : _footprint = uvFootprint(c),
+  _StandardHooks(this.program, this.bindings, this._context)
+    : _footprint = uvFootprint(_context),
       uniforms = <String, List<double>>{
         for (final parameter in program.parameters)
           if (parameter.uniform)
@@ -271,6 +274,7 @@ final class _StandardHooks extends PbrHooks {
   final ShaderBindings bindings;
   final Map<String, List<double>> uniforms;
   final UvFootprint _footprint;
+  final FragmentContext _context;
   Float32List _varyings = Float32List(0);
   double _kind = 0.0;
   Vector4 _params = Vector4.zero();
@@ -294,7 +298,7 @@ final class _StandardHooks extends PbrHooks {
     final outputs = evaluateMaterialSurface(
       program,
       MaterialSurfaceValues(
-        inputs: _surfaceInputs(s, v),
+        inputs: _surfaceInputs(s, v, _context),
         uniforms: uniforms,
         sample: _sample,
       ),
@@ -346,7 +350,7 @@ final class _StandardHooks extends PbrHooks {
       program,
       MaterialSurfaceValues(
         inputs: <String, List<double>>{
-          ..._surfaceInputs(s, _varyings),
+          ..._surfaceInputs(s, _varyings, _context),
           'lightDir': <double>[
             light.direction.x,
             light.direction.y,
@@ -682,6 +686,7 @@ final class MaterialFullscreenStage extends CpuFragmentShader {
     final w = v[1];
     final inputs = <String, List<double>>{
       'uv': <double>[u, w],
+      materialFragCoordInput.name: <double>[c.coord.x, c.coord.y],
       if (program.inputsUsed.contains('sceneDepth'))
         'sceneDepth': <double>[
           switch (bindings.textures['surface_texture']) {

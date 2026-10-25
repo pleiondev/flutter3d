@@ -30,6 +30,15 @@ const List<String> materialRecordSources = <String>[
   // light block reading `standard`, and a plugin's light type in its loop.
   'test/fixtures/v4/rim_glow.f3dmat',
   'test/fixtures/v4/sheen_standard.f3dmat',
+  // Version 5: the frame's builtins, `exp`, `atan2`, `reflect`, `refract`
+  // and `cross`, the frame's time, a card the vertex block turns to the
+  // camera, grass that sways with a global wind, a heat map through
+  // `colormap`, and a full-screen stage reading `sampleDepth`.
+  'test/fixtures/v5/rim_glow.f3dmat',
+  'test/fixtures/v5/card.f3dmat',
+  'test/fixtures/v5/grass.f3dmat',
+  'test/fixtures/v5/heat.f3dmat',
+  'test/fixtures/v5/edges.f3dmat',
   '../flutter3d/test/fixtures/materials/hatch.f3dmat',
 ];
 
@@ -164,6 +173,13 @@ MaterialSurfaceValues _surface(double facing) => MaterialSurfaceValues(
     'tube': <double>[1],
     // Version 3's standard model: its own answer to the light.
     'standard': <double>[0.4, 0.3, 0.2],
+    // Version 5's place on the target.
+    'fragCoord': <double>[3.5, 2.5],
+  },
+  // Version 5's frame, as the renderer fills it: a second and a half in,
+  // the ninetieth frame.
+  uniforms: const <String, List<double>>{
+    'f3d_frame': <double>[1.5, 0.016, 90, 0],
   },
   sample: (slot, u, v) => <double>[u, v, 0.5, 1],
 );

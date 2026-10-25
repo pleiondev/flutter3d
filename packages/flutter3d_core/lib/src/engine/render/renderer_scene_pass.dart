@@ -416,6 +416,10 @@ extension _ScenePasses on Renderer {
       );
 
       camera.readViewOrigin(cameraPosition);
+      // Version 5 of the material language: the camera and the size a
+      // stage's `vertex` block faces what it draws to, this view's.
+      _materialCamera(camera);
+      _materialViewport(viewRect.width, viewRect.height);
 
       lightOverflow = lightOverflowCount;
 

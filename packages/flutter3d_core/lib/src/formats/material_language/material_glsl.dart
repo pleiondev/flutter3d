@@ -25,6 +25,7 @@ library;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show
         Expression,
+        ExpressionBuiltin,
         ExpressionBinary,
         ExpressionCall,
         ExpressionConstant,
@@ -810,6 +811,12 @@ String _emitFullscreen(MaterialProgram program) {
     ..writeln()
     ..writeln('out vec4 frag_color;')
     ..writeln();
+  // Version 5's `fragCoord`, counted from the top of the target.
+  if (program.inputsUsed.contains(materialFragCoordInput.name)) {
+    out
+      ..writeln('#include <lib/frag_coord.glsl>')
+      ..writeln();
+  }
   for (final slot in program.textures) {
     out.writeln('uniform sampler2D ${slot.bindingName};');
   }
@@ -1190,14 +1197,18 @@ final class _GlslExpressions extends MaterialExpressionVisitor<String> {
       (int widest, argument) =>
           argument.type.components > widest ? argument.type.components : widest,
     );
+    // `refract`'s ratio is a float in every overload, and stays one.
+    final spreads =
+        builtin.componentWise && !identical(builtin, materialRefract);
     String spread(Expression argument) {
       final text = _glsl(argument);
-      return builtin.componentWise && width > 1 && argument.type.components == 1
+      return spreads && width > 1 && argument.type.components == 1
           ? '${ExpressionType.numeric[width]!.name}($text)'
           : text;
     }
 
-    return '${builtin.name}(${arguments.map(spread).join(', ')})';
+    return '${_glslName(builtin)}'
+        '(${arguments.map(spread).join(', ')})';
   }
 
   @override
@@ -1399,3 +1410,8 @@ void _materialRowLights(
     ..writeln('}')
     ..writeln();
 }
+
+/// What GLSL calls [builtin]: its own name, but for `atan2`, which GLSL
+/// spells as the two-argument `atan` — version 5.
+String _glslName(ExpressionBuiltin builtin) =>
+    identical(builtin, ExpressionBuiltin.atan2) ? 'atan' : builtin.name;

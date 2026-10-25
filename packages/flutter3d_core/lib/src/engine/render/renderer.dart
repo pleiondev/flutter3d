@@ -86,6 +86,8 @@ import 'identity_indices.dart';
 import 'light_clusters.dart';
 import 'light_types.dart';
 import 'material.dart';
+import 'material_globals.dart';
+import 'material_time.dart';
 import 'memory_report.dart';
 import 'mirror_view.dart';
 import 'object_id_frame.dart';
@@ -114,6 +116,8 @@ import 'static_bake_key.dart';
 //
 // What `Renderer.captureObjectIds` answers with, for the same reason.
 export 'frame_pacing.dart';
+export 'material_globals.dart';
+export 'material_time.dart';
 export 'object_id_frame.dart';
 export 'physical_camera.dart';
 export 'pick.dart';
@@ -131,6 +135,7 @@ part 'renderer_fog_pass.dart';
 part 'renderer_frame_nodes.dart';
 part 'renderer_irradiance_pass.dart';
 part 'renderer_light_list.dart';
+part 'renderer_material_frame.dart';
 part 'renderer_material_stages.dart';
 part 'renderer_memory.dart';
 part 'renderer_mesh_encode.dart';
@@ -5188,7 +5193,16 @@ final class Renderer with RenderServices {
     // name — bloom's threshold and its upsample — keeps only what that stage
     // has. An application's stage has no layout here and takes its map as it
     // is.
-    draw.uniforms.forEach((block, members) {
+    draw.uniforms.forEach((block, given) {
+      // Version 5: a stage written in the material language reads the
+      // frame's time and its target's rows through its `MaterialParams`.
+      final members = block == materialParametersBlock
+          ? _withMaterialFrame(
+              null,
+              given,
+              rows: _rowsFromBottom(draw.target),
+            )
+          : given;
       final layout = draw.fragment.layouts?[block];
       pass.bindUniformBlock(
         draw.fragment,
@@ -5950,7 +5964,21 @@ final class Renderer with RenderServices {
     _evictIdleViewStates();
     _followOrigin(scene);
     _viewState = _stateFor(views.first);
+    // Version 5 of the material language: the frame's time and globals,
+    // from the view's own settings when they hold them and the frame's
+    // otherwise.
+    final clock = settings.extension(MaterialTime.slot);
+    final globals = settings.extension(MaterialGlobals.slot);
     settings = views.first.settings.settings ?? settings;
+    final viewClock = settings.extension(MaterialTime.slot);
+    final viewGlobals = settings.extension(MaterialGlobals.slot);
+    _beginMaterialFrame(
+      viewClock.isRendererClock ? clock : viewClock,
+      views.first,
+      width,
+      height,
+      globals: viewGlobals.values.isEmpty ? globals : viewGlobals,
+    );
     // Without the steps whose addon was switched off, and those the first
     // view's pipeline switches off; the same object while none was. See
     // `RendererSteps.provide` and `CameraViewSettings.pipeline`.

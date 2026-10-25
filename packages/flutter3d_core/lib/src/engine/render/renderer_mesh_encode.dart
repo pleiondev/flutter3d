@@ -1677,15 +1677,22 @@ extension _MeshEncode on Renderer {
               member: (_lightTypeCodes[member] ??= Float32List(1))
                 ..[0] = (lightTypes.codeNamed(type) ?? -1).toDouble(),
           };
+    // Version 5: the frame's time and the camera, written over what the
+    // material holds for the members its stage reads them through.
+    final framed = _withMaterialFrame(
+      material.lighting,
+      parameters,
+      rows: _targetOrigin[0],
+    );
     final blocks = material.lighting.slots.blocks;
     if (blocks.isEmpty) {
-      encoder.bindUniformBlock(stage, material.parameterBlock, parameters);
+      encoder.bindUniformBlock(stage, material.parameterBlock, framed);
       return;
     }
     for (final block in blocks) {
       final members = <String, Float32List>{
         for (final member in block.members)
-          member.name: ?(parameters[member.name] ?? _slotDefault(member)),
+          member.name: ?(framed[member.name] ?? _slotDefault(member)),
       };
       if (members.isNotEmpty) {
         encoder.bindUniformBlock(stage, block.name, members);

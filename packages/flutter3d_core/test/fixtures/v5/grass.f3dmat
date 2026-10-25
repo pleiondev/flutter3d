@@ -1,0 +1,26 @@
+// Grass in version 5 of the material language: blades that sway with a
+// wind the application sets once a frame for every material that reads it,
+// out of step with each other by where they stand, in the frame's time.
+f3dmat 5
+material Grass {
+  uniform vec3 tint = vec3(0.3, 0.6, 0.2);
+
+  globals {
+    float wind = 0.2;
+    vec3 season = vec3(1.0);
+  }
+
+  state {
+    doubleSided on;
+  }
+
+  vertex {
+    let phase = time * 1.7 + origin.x * 0.3 + origin.z * 0.2;
+    let sway = wind * sin(phase) * position.y;
+    out position = position + vec3(sway, 0.0, sway * 0.5);
+  }
+
+  fragment {
+    return vec4(albedo * tint * season, alpha);
+  }
+}

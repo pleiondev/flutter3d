@@ -58,6 +58,11 @@ String materialVocabularySnapshot() {
     'composite': materialCompositeInputs,
     'fullscreen': materialFullscreenInputs,
     'compute': materialComputeInputs,
+    // Version 5's: the frame in every block but a kernel, where on the
+    // target in a fragment, and the camera in the vertex block.
+    'frame': materialFrameInputs,
+    'fragment': const <MaterialInput>[materialFragCoordInput],
+    'camera': materialCameraInputs,
   };
   final lines = <String>[
     'f3dmat version $materialLanguageVersion',

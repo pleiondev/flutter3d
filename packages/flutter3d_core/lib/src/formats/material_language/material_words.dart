@@ -46,11 +46,16 @@ const Map<String, int> materialWordVersions = <String, int>{
   'kernel': 2,
   'updates': 3,
   'surface': 4,
+  'globals': 5,
   // Statements.
   'let': 1,
   'return': 1,
   'out': 2,
   'sample': 1,
+  // Version 5's calls beside `sample`: a colour map, and the scene's depth
+  // away from a full-screen stage's own pixel.
+  'colormap': 5,
+  'sampleDepth': 5,
   // The `state` block's settings and its two switch words.
   'blend': 2,
   'cutoff': 2,

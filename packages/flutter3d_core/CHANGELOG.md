@@ -409,6 +409,36 @@
   baseline JPEG), or that reads through another UV set or transform than
   the diffuse, is named in a warning and the factors stand. A file that
   requires the extension loads.
+  diffuse texture as the base colour. The specular-glossiness texture is
+  named in a warning, not converted. A file that requires the extension
+  loads.
+- **Breaking: the material language reads version 5.**
+  `materialLanguageVersion` is 5; every version 4 source reads as rc.2
+  read it, and keeps every name version 5 takes. Code that compared a
+  source's version with the constant reads the newer number.
+- **A material reads the frame it is drawn in.** In a `f3dmat 5` source,
+  `time`, `deltaTime` and `frame` in every block, `fragCoord` (pixels from
+  the top left, on every backend) on the fragment side, and
+  `cameraPosition`, `cameraRight`, `cameraUp` and `viewport` in the vertex
+  block, for cards and glyphs that face the eye. The time is the frame's
+  `MaterialTime` (`MaterialTime.slot` in `RenderSettings`), which a view
+  fills from its `TimeSource`, so a replay draws its materials as they
+  were; settings that hold none read the renderer's clock.
+- **Materials share globals the frame sets once.** `globals { float wind
+  = 0.2; }` declares a value every material reads alike, at a default;
+  `MaterialGlobals.slot` in `RenderSettings` sets it for the frame, and a
+  level carries it as numbers under its name.
+- **Five more builtins.** `exp`, `atan2`, `reflect`, `refract` and
+  `cross` in version 5, on every backend and in the software evaluator;
+  in a computed texture `atan2` is refused by name, since the kernel
+  language has no arctangent.
+- **A material reads a colour map.** `colormap(lut, value, lo, hi)` in
+  version 5 is the colour a table texture holds for a value on a scale,
+  clamped to its ends: a heat map, a stress plot, height bands.
+- **A full-screen stage reads depth away from its pixel.**
+  `sampleDepth(uv)` in a version 5 full-screen stage is the scene's depth
+  at `uv`, as `sceneDepth` is at the pixel, for eye-dome lighting and
+  normals from depth.
 
 ## 1.0.0-rc.2
 

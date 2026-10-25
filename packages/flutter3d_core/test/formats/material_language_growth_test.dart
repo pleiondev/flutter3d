@@ -20,6 +20,8 @@ const Map<String, List<MaterialInput>> _lists = <String, List<MaterialInput>>{
   'materialCompositeInputs': materialCompositeInputs,
   'materialFullscreenInputs': materialFullscreenInputs,
   'materialComputeInputs': materialComputeInputs,
+  'materialFrameInputs': materialFrameInputs,
+  'materialCameraInputs': materialCameraInputs,
 };
 
 String _surface(int version, String declaration) =>

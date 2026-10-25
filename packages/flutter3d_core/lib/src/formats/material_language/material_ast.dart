@@ -18,8 +18,11 @@
 /// it instead (D24).
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show
+        Dimension,
         ExpressionBuiltin,
         ExpressionCall,
         ExpressionConditional,
@@ -117,6 +120,14 @@ final class MaterialTextureSlot {
   /// and each backend's binding plan binds.
   bool get isOwn => bindingName.startsWith(materialOwnTexturePrefix);
 }
+
+/// The surface buffer as a full-screen stage's `sampleDepth` reads it —
+/// version 5: its depth along the view axis in `a`, bound under the name the
+/// stage binds it under for `sceneDepth`.
+const MaterialTextureSlot materialSurfaceDepthSlot = MaterialTextureSlot(
+  'surface',
+  'surface_texture',
+);
 
 /// What the binding of a texture of a material's own starts with:
 /// `texture fur;` is bound as `material_fur`.
@@ -365,6 +376,113 @@ const List<MaterialInput> materialComputeInputs = <MaterialInput>[
   MaterialInput('cell', ExpressionType.vec2, 'f3d_cell', since: 2),
   MaterialInput('size', ExpressionType.vec2, 'f3d_size', since: 2),
   MaterialInput('uv', ExpressionType.vec2, 'f3d_uv', since: 2),
+];
+
+/// The `MaterialParams` member a version 5 stage reads the frame from: x
+/// the frame's time in seconds, y the seconds since the frame before, z the
+/// frame's number, and w the target's rows where its row zero is the
+/// bottom (nought where it is the top), which turns `gl_FragCoord` into
+/// [materialFragCoordInput].
+///
+/// **A member the renderer fills, as a `lighttype`'s code is.** The parser
+/// declares it, a `vec4` at nought, in a source that reads [materialFrameInputs]
+/// or `fragCoord`, so every backend binds it as it binds the material's own
+/// uniforms; the renderer writes it on every draw over whatever the
+/// material holds, from `MaterialTime` in the frame's settings or its own
+/// clock. A typed accessor leaves it out, as it leaves every `f3d_` member.
+const String materialFrameMember = 'f3d_frame';
+
+/// What the `MaterialParams` member of a `globals` declaration starts with
+/// — version 5: `globals { float wind = 0.0; }` is the member
+/// `f3d_global_wind`, at the default the declaration gives, which the
+/// renderer writes over with the frame's `MaterialGlobals` value for `wind`
+/// where it has one.
+const String materialGlobalPrefix = 'f3d_global_';
+
+/// The `MaterialParams` members a version 5 `vertex` block reads the camera
+/// from, by the input each answers: `cameraPosition`, `cameraRight` and
+/// `cameraUp` in scene space, and `viewport` in pixels. Declared by the
+/// parser in a source that reads them and filled by the renderer, as
+/// [materialFrameMember] is.
+const Map<String, String> materialCameraMembers = <String, String>{
+  'cameraPosition': 'f3d_camera_position',
+  'cameraRight': 'f3d_camera_right',
+  'cameraUp': 'f3d_camera_up',
+  'viewport': 'f3d_viewport',
+};
+
+/// What every block of a surface and a full-screen stage reads of the frame
+/// it is drawn in — version 5: `time`, the frame's time in seconds, which a
+/// view takes from its `TimeSource`, so a replay draws what it drew;
+/// `deltaTime`, the seconds since the frame before; and `frame`, the
+/// frame's number, a whole number held as a float. Each is a component of
+/// [materialFrameMember]. A kernel reads none: it computes a texture, not a
+/// frame.
+const List<MaterialInput> materialFrameInputs = <MaterialInput>[
+  MaterialInput(
+    'time',
+    ExpressionType.float,
+    'material_params.f3d_frame.x',
+    since: 5,
+  ),
+  MaterialInput(
+    'deltaTime',
+    ExpressionType.float,
+    'material_params.f3d_frame.y',
+    since: 5,
+  ),
+  MaterialInput(
+    'frame',
+    ExpressionType.float,
+    'material_params.f3d_frame.z',
+    since: 5,
+  ),
+];
+
+/// Where on its target the fragment being shaded is, in pixels from the top
+/// left, at the pixel's centre — version 5: the fragment body, the light,
+/// ambient, composite and surface blocks, and a full-screen stage. Counted
+/// from the top on every backend, so a screen-space pattern (a dither, a
+/// hatch, scan lines) lands on the same rows on WebGL2 as on Metal.
+const MaterialInput materialFragCoordInput = MaterialInput(
+  'fragCoord',
+  ExpressionType.vec2,
+  'FragCoordFromTop(material_params.f3d_frame.w)',
+  since: 5,
+);
+
+/// What a `vertex` block reads of the camera it is drawn for — version 5,
+/// for what faces the eye: a billboard, a glyph, a halo. `cameraPosition`
+/// is where the camera is, `cameraRight` and `cameraUp` its unit axes, all
+/// in scene space as `world` is; `viewport` the view's size in pixels. In
+/// the shadow passes and the depth pre-draw they stay the first view's, so a
+/// billboard casts the shadow of what is drawn rather than of a card turned
+/// to the light. Each is [materialCameraMembers]' member.
+const List<MaterialInput> materialCameraInputs = <MaterialInput>[
+  MaterialInput(
+    'cameraPosition',
+    ExpressionType.vec3,
+    'material_params.f3d_camera_position',
+    since: 5,
+  ),
+  MaterialInput(
+    'cameraRight',
+    ExpressionType.vec3,
+    'material_params.f3d_camera_right',
+    since: 5,
+  ),
+  MaterialInput(
+    'cameraUp',
+    ExpressionType.vec3,
+    'material_params.f3d_camera_up',
+    since: 5,
+  ),
+  MaterialInput(
+    'viewport',
+    ExpressionType.vec2,
+    'material_params.f3d_viewport',
+    since: 5,
+  ),
 ];
 
 /// What a source is — version 2 adds the two kinds after `material`.
@@ -626,14 +744,17 @@ const MaterialInput materialLitInput = MaterialInput(
   since: 1,
 );
 
-/// The builtins a material may call, the sixteen every version so far has:
-/// `dot`, `length`, `normalize`, `mix`, `clamp`, `smoothstep`, `step`,
-/// `pow`, `min`, `max`, `abs`, `sqrt`, `floor`, `fract`, `sin` and `cos`.
+/// The builtins a material may call: the sixteen of version 1 (`dot`,
+/// `length`, `normalize`, `mix`, `clamp`, `smoothstep`, `step`, `pow`,
+/// `min`, `max`, `abs`, `sqrt`, `floor`, `fract`, `sin` and `cos`), and the
+/// five version 5 adds: `exp`, `atan2`, [materialReflect],
+/// [materialRefract] and [materialCross].
 ///
 /// **Fewer than the expression language has**, because each one is also a
-/// word every backend's shading language must have under the same name;
-/// `exp` and `atan2` join when a version of the material language says so.
-/// A name outside this list stays free for a `let`, as it always was.
+/// word every backend's shading language must have, under its name or one
+/// the emitter writes (`atan2` is GLSL's two-argument `atan`). A name
+/// outside this list, or of a version after the source's, stays free for a
+/// `let`, as it always was.
 const List<ExpressionBuiltin> materialBuiltins = <ExpressionBuiltin>[
   ExpressionBuiltin.dot,
   ExpressionBuiltin.length,
@@ -651,12 +772,103 @@ const List<ExpressionBuiltin> materialBuiltins = <ExpressionBuiltin>[
   ExpressionBuiltin.fract,
   ExpressionBuiltin.sin,
   ExpressionBuiltin.cos,
+  ExpressionBuiltin.exp,
+  ExpressionBuiltin.atan2,
+  materialReflect,
+  materialRefract,
+  materialCross,
 ];
 
+/// `reflect(i, n)`: the direction `i` leaves a surface of unit normal `n`
+/// in, `i - 2·dot(n, i)·n`, as GLSL and WGSL compute it — version 5. Two
+/// vectors of one width.
+const ExpressionBuiltin materialReflect = ExpressionBuiltin(
+  'reflect',
+  arity: 2,
+  apply: _reflect,
+  dimension: _pureVectors,
+  units: 'takes two vectors of one width',
+  componentWise: false,
+);
+
+/// `refract(i, n, eta)`: the direction `i` goes on in through a surface of
+/// unit normal `n`, by the ratio `eta` of the two indices of refraction,
+/// and nought past the critical angle — GLSL's and WGSL's — version 5. Two
+/// vectors of one width and a float.
+const ExpressionBuiltin materialRefract = ExpressionBuiltin(
+  'refract',
+  arity: 3,
+  apply: _refract,
+  dimension: _refractArguments,
+  units: 'takes two vectors of one width and a float',
+);
+
+/// `cross(a, b)`: the cross product of two `vec3`s — version 5.
+const ExpressionBuiltin materialCross = ExpressionBuiltin(
+  'cross',
+  arity: 2,
+  apply: _cross,
+  dimension: _threes,
+  units: 'takes two vec3s',
+  componentWise: false,
+);
+
+Dimension? _pureVectors(List<Expression> a) =>
+    a[0].type.components > 1 ? Dimension.none : null;
+
+// The parser spreads a float beside a vector for a component-wise builtin,
+// which is what lets `eta` be a float at all; this holds `i` and `n` to one
+// width and `eta` to a float, the one shape GLSL and WGSL compile. The
+// emitters write `eta` as it is, unspread.
+Dimension? _refractArguments(List<Expression> a) =>
+    a[0].type.components > 1 &&
+        a[1].type.components == a[0].type.components &&
+        a[2].type.components == 1
+    ? Dimension.none
+    : null;
+
+Dimension? _threes(List<Expression> a) =>
+    a[0].type.components == 3 ? Dimension.none : null;
+
+double _dotOf(List<double> a, List<double> b) {
+  var sum = 0.0;
+  for (var i = 0; i < a.length; i++) {
+    sum += a[i] * b[i];
+  }
+  return sum;
+}
+
+List<double> _reflect(List<List<double>> a) {
+  final [i, n] = a;
+  final d = 2.0 * _dotOf(n, i);
+  return <double>[for (var c = 0; c < i.length; c++) i[c] - d * n[c]];
+}
+
+List<double> _refract(List<List<double>> a) {
+  // `eta` arrives spread across the width; every component is the float.
+  final [i, n, spread] = a;
+  final eta = spread[0];
+  final d = _dotOf(n, i);
+  final k = 1.0 - eta * eta * (1.0 - d * d);
+  if (k < 0.0) return List<double>.filled(i.length, 0);
+  final along = eta * d + math.sqrt(k);
+  return <double>[for (var c = 0; c < i.length; c++) eta * i[c] - along * n[c]];
+}
+
+List<double> _cross(List<List<double>> a) {
+  final [x, y] = a;
+  return <double>[
+    x[1] * y[2] - x[2] * y[1],
+    x[2] * y[0] - x[0] * y[2],
+    x[0] * y[1] - x[1] * y[0],
+  ];
+}
+
 /// The language version each of [materialBuiltins] arrived in, by name:
-/// all sixteen are version 1's. A builtin a later version adds is written
-/// here with that version, and a source of an older one neither calls it
-/// nor has the name taken from a `let` or a parameter of its own.
+/// sixteen are version 1's and five version 5's. A builtin a later version
+/// adds is written here with that version, and a source of an older one
+/// neither calls it nor has the name taken from a `let` or a parameter of
+/// its own.
 const Map<String, int> materialBuiltinVersions = <String, int>{
   'dot': 1,
   'length': 1,
@@ -674,6 +886,11 @@ const Map<String, int> materialBuiltinVersions = <String, int>{
   'fract': 1,
   'sin': 1,
   'cos': 1,
+  'exp': 5,
+  'atan2': 5,
+  'reflect': 5,
+  'refract': 5,
+  'cross': 5,
 };
 
 /// The expression language's [ExpressionVisitor], with a method for each
@@ -1058,6 +1275,15 @@ final class MaterialProgram {
 
   /// Whether the material is lit by the engine's standard model.
   bool get isStandard => lighting == materialStandardLighting;
+
+  /// What the `globals` block declares — version 5: each global's
+  /// `MaterialParams` member ([materialGlobalPrefix] and its name), by the
+  /// name the block gives it.
+  Map<String, MaterialParameter> get globals => <String, MaterialParameter>{
+    for (final parameter in parameters)
+      if (parameter.name.startsWith(materialGlobalPrefix))
+        parameter.name.substring(materialGlobalPrefix.length): parameter,
+  };
 
   /// The `surface` block — version 4, beside `lighting standard`: `let`s
   /// and [MaterialOutput]s of [materialSurfaceOutputs], run once per
