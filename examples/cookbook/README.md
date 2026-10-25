@@ -54,7 +54,8 @@ when a file is added to `lib/` without a line in its table and in the one
 above. `tool/ci.sh` runs it with the other examples, and the root `analyze`
 step reads every recipe.
 
-Nine recipes have checks of their own beside it: the data colours read
+Ten recipes have checks of their own beside it: the product page shows the
+robot in a viewer with its label on the head, the data colours read
 back as the table's two ends, the lamps never have a light past the eight a
 draw is lit by, the sparks sit where their formula puts them, the isolate's
 PNG is the size asked for with something drawn in it, the see-through view
