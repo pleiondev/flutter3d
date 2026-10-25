@@ -32,10 +32,13 @@ const List<String> materialRecordSources = <String>[
   'test/fixtures/v4/sheen_standard.f3dmat',
   // Version 5: the frame's builtins, `exp`, `atan2`, `reflect`, `refract`
   // and `cross`, the frame's time, a card the vertex block turns to the
-  // camera, and grass that sways with a global wind.
+  // camera, grass that sways with a global wind, a heat map through
+  // `colormap`, and a full-screen stage reading `sampleDepth`.
   'test/fixtures/v5/rim_glow.f3dmat',
   'test/fixtures/v5/card.f3dmat',
   'test/fixtures/v5/grass.f3dmat',
+  'test/fixtures/v5/heat.f3dmat',
+  'test/fixtures/v5/edges.f3dmat',
   '../flutter3d/test/fixtures/materials/hatch.f3dmat',
 ];
 

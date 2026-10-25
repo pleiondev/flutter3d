@@ -534,4 +534,156 @@ compute Waves {
       );
     });
   });
+
+  group('colormap', () {
+    const heat = '''
+f3dmat 5
+material Heat {
+  uniform float lo = 0.0;
+  uniform float hi = 2.0;
+  texture lut;
+  fragment { return vec4(colormap(lut, world.y, lo, hi).rgb, alpha); }
+}
+''';
+
+    test('reads the table across its width, clamped to its ends', () {
+      final program = specializeMaterial(
+        parseMaterial(heat),
+        const MaterialVariant('Heat'),
+      );
+      List<double> at(double height) {
+        final values = _fragment();
+        return evaluateMaterial(
+          program,
+          MaterialSurfaceValues(
+            inputs: <String, List<double>>{
+              ...values.inputs,
+              'world': <double>[0, height, 0],
+            },
+            // The texel is where it was read: u in red, v in green.
+            sample: (slot, u, v) => <double>[u, v, 0, 1],
+          ),
+        );
+      }
+
+      // Mutation: map the value without the range, or read the table at
+      // its top row, and a scale reads the wrong colour.
+      expect(at(0.5), _near(<double>[0.25, 0.5, 0, 1]));
+      expect(at(-1), _near(<double>[0, 0.5, 0, 1]));
+      expect(at(5), _near(<double>[1, 0.5, 0, 1]));
+      expect(
+        emitMaterialFragment(program),
+        contains(
+          'texture(material_lut, vec2(clamp(((v_world_position.y - '
+          'material_params.lo) / (material_params.hi - material_params.lo)), '
+          '0.0, 1.0), 0.5))',
+        ),
+      );
+    });
+
+    test('is version 5, and a fragment\'s', () {
+      expect(
+        () => parseMaterial(heat.replaceFirst('f3dmat 5', 'f3dmat 4')),
+        throwsA(isA<MaterialSyntaxException>()),
+      );
+      expect(
+        () => parseMaterial(heat.replaceFirst(
+          'fragment {',
+          'vertex { out world = world * colormap(lut, 0.5, 0.0, 1.0).x; } fragment {',
+        )),
+        throwsA(
+          isA<MaterialSyntaxException>().having(
+            (e) => e.message,
+            'message',
+            contains('binds no texture'),
+          ),
+        ),
+      );
+      expect(
+        () => parseMaterial(heat.replaceFirst('world.y, lo', 'world, lo')),
+        throwsA(isA<MaterialSyntaxException>()),
+      );
+    });
+  });
+
+  group('sampleDepth', () {
+    const edges = '''
+f3dmat 5
+fullscreen Edges {
+  fragment {
+    let c = sample(scene, uv);
+    let rise = sampleDepth(uv + vec2(0.01, 0.0)) - sceneDepth;
+    return vec4(c.rgb * clamp(1.0 - abs(rise), 0.0, 1.0), c.a);
+  }
+}
+''';
+
+    test('reads the surface buffer away from the pixel, the sky where '
+        'nothing was drawn', () {
+      final program = specializeMaterial(
+        parseMaterial(edges),
+        const MaterialVariant('Edges'),
+      );
+      // Mutation: leave the stage reading the surface buffer unsaid, and
+      // the frame never binds it.
+      expect(describeMaterial(program).readsSurfaceBuffer, isTrue);
+      final glsl = emitMaterialFragment(program);
+      expect(
+        'uniform sampler2D surface_texture;'.allMatches(glsl),
+        hasLength(1),
+      );
+      expect(glsl, contains('texture(surface_texture, (v_uv + vec2(0.01, 0.0))).w'));
+      List<double> depthAt(double stored) => evaluateMaterial(
+        specializeMaterial(
+          parseMaterial('''
+f3dmat 5
+fullscreen Depth {
+  fragment {
+    let c = sample(scene, uv);
+    return vec4(sampleDepth(uv), c.a, 0.0, 0.0);
+  }
+}
+'''),
+          const MaterialVariant('Depth'),
+        ),
+        MaterialSurfaceValues(
+          inputs: const <String, List<double>>{
+            'uv': <double>[0.5, 0.5],
+            'sceneDepth': <double>[1],
+            'fragCoord': <double>[0.5, 0.5],
+          },
+          sample: (slot, u, v) => slot.bindingName == 'surface_texture'
+              ? <double>[0, 0, 0, stored]
+              : const <double>[0, 0, 0, 1],
+        ),
+      );
+      expect(depthAt(4)[0], 4);
+      expect(depthAt(0)[0], 1000000);
+      final wgsl = fullscreenMaterialWgsl(
+        program,
+        uvLocation: 0,
+        from: 'edges.f3dmat',
+      ).wgsl;
+      expect(wgsl, contains('textureSample(surface_texture_tex, surface_texture_smp'));
+    });
+
+    test("is a full-screen stage's, from version 5", () {
+      expect(
+        () => parseMaterial(edges.replaceFirst('f3dmat 5', 'f3dmat 4')),
+        throwsA(isA<MaterialSyntaxException>()),
+      );
+      expect(
+        () => parseMaterial(
+          _surface(5, '    return vec4(vec3(sampleDepth(uv)), alpha);'),
+        ),
+        throwsA(
+          isA<MaterialSyntaxException>().having(
+            (e) => e.message,
+            'message',
+            contains('full-screen stage'),
+          ),
+        ),
+      );
+    });
+  });
 }

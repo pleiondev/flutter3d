@@ -269,6 +269,13 @@
   `cross` in version 5, on every backend and in the software evaluator;
   in a computed texture `atan2` is refused by name, since the kernel
   language has no arctangent.
+- **A material reads a colour map.** `colormap(lut, value, lo, hi)` in
+  version 5 is the colour a table texture holds for a value on a scale,
+  clamped to its ends: a heat map, a stress plot, height bands.
+- **A full-screen stage reads depth away from its pixel.**
+  `sampleDepth(uv)` in a version 5 full-screen stage is the scene's depth
+  at `uv`, as `sceneDepth` is at the pixel, for eye-dome lighting and
+  normals from depth.
 
 ## 1.0.0-rc.2
 

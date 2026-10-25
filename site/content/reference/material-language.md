@@ -31,7 +31,7 @@ Each construct below is read only in a file whose version has it. A version 1 fi
 - **Version 2** adds the `state`, `vertex`, `ambient` and `composite` blocks, the `fullscreen` and `compute` kinds, the scene inputs (`sceneDepth`, `viewDepth`, `scenePosition`), and a material's own blocks and textures: `uniform(Hair) vec3 tint = ...;` is a member of a block called `Hair`, and `texture fur;` a texture of the material's own, bound as `material_fur`. It reserves names starting `f3d_` for the generated stage.
 - **Version 3** adds what a light block knows of the light (`lightKind`, `lightParams` and `lighttype`), the `instance` input of the vertex block, which is then drawn on instanced and lightmapped draws too, and a material's own version with its `updates`.
 - **Version 4** adds the [standard model's injection points](#injecting-into-the-standard-model): `lighting standard;`, the `surface` block and the `standard` input of the light block.
-- **Version 5** adds [the frame](#the-frame): `time`, `deltaTime` and `frame` in every block, `fragCoord` in the fragment-side ones, the camera in the vertex block, and a `globals` block; and five builtins, `exp`, `atan2`, `reflect`, `refract` and `cross`, beside the sixteen of version 1 (`dot`, `length`, `normalize`, `mix`, `clamp`, `smoothstep`, `step`, `pow`, `min`, `max`, `abs`, `sqrt`, `floor`, `fract`, `sin`, `cos`). `atan2(y, x)` is written as GLSL's two-argument `atan`, and `refract(i, n, eta)` takes two vectors of one width and a float.
+- **Version 5** adds [the frame](#the-frame): `time`, `deltaTime` and `frame` in every block, `fragCoord` in the fragment-side ones, the camera in the vertex block, and a `globals` block; [`colormap`](#colour-maps); [`sampleDepth`](#full-screen-stages) in a full-screen stage; and five builtins, `exp`, `atan2`, `reflect`, `refract` and `cross`, beside the sixteen of version 1 (`dot`, `length`, `normalize`, `mix`, `clamp`, `smoothstep`, `step`, `pow`, `min`, `max`, `abs`, `sqrt`, `floor`, `fract`, `sin`, `cos`). `atan2(y, x)` is written as GLSL's two-argument `atan`, and `refract(i, n, eta)` takes two vectors of one width and a float.
 
 A version 4 file keeps every name version 5 takes: `let time = …` or `uniform float time` still compiles under `f3dmat 4`.
 
@@ -55,7 +55,7 @@ An update is `rename a -> b`, `scale a <factor>` or `remove a`, under the versio
 
 ## What a source holds
 
-**Not in the language yet.** Uniform arrays (until then, a texture written through `writeTexture` carries a table), `sampleDepth` for reading the scene's depth at a point other than the fragment's own, writing depth from a fragment (`out depth`) and loops. A stage that needs a loop today is a [computed texture](#computed-textures) lowered to the kernel language, which has them, on the backends that run compute. The built-in `time` and the camera are version 5's: `Kelp` above sets a `uniform float time` of its own, which a version 5 file reads as [`time`](#the-frame) instead.
+**Not in the language yet.** Uniform arrays (until then, a texture written through `writeTexture` carries a table), writing depth from a fragment (`out depth`) and loops. A stage that needs a loop today is a [computed texture](#computed-textures) lowered to the kernel language, which has them, on the backends that run compute. The built-in `time` and the camera are version 5's: `Kelp` above sets a `uniform float time` of its own, which a version 5 file reads as [`time`](#the-frame) instead.
 
 A source is one of three kinds, each named by the word it opens with:
 
@@ -219,6 +219,25 @@ fullscreen DepthFog {
 
 A full-screen stage reads `uv`, from the top left, and the picture as the texture `scene`, which it must sample. It may also read `sceneDepth`, the scene's depth at the pixel. Its declared textures are bound by the names it gives them, and every one must be sampled, because a stage that drops a sampler which the engine still binds crashes natively on Metal. `describeMaterial(...).readsSurfaceBuffer` says whether it reads the depth, which is `FullscreenEffect.readsSurface`. Such an effect needs the surface buffer, and on a device without one the frame skips it and reports why.
 
+From version 5 a full-screen stage also reads the scene's depth away from its own pixel: `sampleDepth(uv)` is what `sceneDepth` reads, at `uv`, a million where nothing was drawn. A stage that compares a pixel's depth with its neighbours' (eye-dome lighting for a point cloud, normals from depth) reads both:
+
+```f3dmat
+f3dmat 5
+fullscreen Edges {
+  uniform float strength = 4.0;
+  uniform vec2 texel = vec2(0.001, 0.0013);
+  fragment {
+    let c = sample(scene, uv);
+    let right = sampleDepth(uv + vec2(texel.x, 0.0));
+    let up = sampleDepth(uv + vec2(0.0, texel.y));
+    let rise = (max(sceneDepth - right, 0.0) + max(sceneDepth - up, 0.0)) / max(sceneDepth, 0.001);
+    return vec4(c.rgb * exp(0.0 - strength * rise), c.a);
+  }
+}
+```
+
+It reads the surface buffer as `sceneDepth` does, so the effect is one that `readsSurface`.
+
 A plugin's render step can be one of these: in a `.f3dplugin`, `"shaders": {"material": "fog.f3dmat"}` in place of a stage per backend. `RuntimeShaders` builds it for whatever backend the engine draws with, its uniforms at their defaults under `MaterialParams`. On WebGPU this needs `webGpuFullscreenUvLocation()` from `flutter3d_webgpu`.
 
 ## Computed textures
@@ -303,6 +322,22 @@ The application sets them once a frame, `settings.withExtension(MaterialGlobals.
 
 Each of these is a member of `MaterialParams` the parser declares and the renderer fills on every draw (`f3d_frame`, `f3d_camera_…`, `f3d_global_<name>`), so every backend binds it as it binds the material's own uniforms. A typed accessor leaves them out.
 
+## Colour maps
+
+`colormap(lut, value, lo, hi)` reads the colour the texture `lut` holds for `value` on a scale from `lo` at its left edge to `hi` at its right, clamped to the two ends, along the middle of its rows: a heat map, a stress plot, a terrain's height bands. It is a `sample`, so `lut` is a texture the material declares (`texture lut;`, bound as `material_lut`), and a vertex block cannot call it.
+
+```f3dmat
+f3dmat 5
+material Heat {
+  uniform float lo = 0.0;
+  uniform float hi = 2.0;
+  texture lut;
+  fragment { return vec4(colormap(lut, world.y, lo, hi).rgb, alpha); }
+}
+```
+
+`RenderSettings.dataColors()` draws the colours it reads as written, with the edges still smoothed.
+
 ## Typed accessors
 
 The build writes `lib/materials.g.dart`, with an extension type per material that declares a `uniform`, named for the material. It is a typed view over the same `RenderMaterial.parameters` map. For the `Kelp` material at the top of this page it is, abridged:
@@ -345,6 +380,8 @@ A misspelt member is a compile error rather than a uniform that silently never m
 | `time`, `deltaTime`, `frame`, `globals` | build | build, run time | build, run time (in a `vertex` block, build) | build, run time |
 | `fragCoord` | build | build, run time | build, run time where the host stage has the fragment's position | build, run time |
 | `cameraPosition`, `cameraRight`, `cameraUp`, `viewport` | build | build, run time | build; run time refused: no vertex stage to splice into | build, run time |
+| `colormap` | build | build, run time | build; run time refused for a surface (its table is a texture of its own) | build, run time |
+| `sampleDepth` | build | build, run time | build, run time | build, run time |
 | `exp`, `atan2`, `reflect`, `refract`, `cross` | build | build, run time | build, run time; in a `compute` stage, `atan2` refused (the kernel language has no arctangent) | build, run time |
 | `compute` | refused, naming `DeviceFeature.compute`; baked on the CPU at load | refused, naming `DeviceFeature.compute`; baked on the CPU at load | build, run time, lowered to the kernel language | build, run time, lowered to the kernel language |
 

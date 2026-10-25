@@ -3246,6 +3246,99 @@ void main() {
   at 0.05: 0.240000000000, 0.240000000000, 0.0400000000000, 0.900000000000
   at 0.5: 0.240000000000, 0.240000000000, 0.0400000000000, 0.900000000000
   at 0.95: 0.240000000000, 0.240000000000, 0.0400000000000, 0.900000000000
+== test/fixtures/v5/heat.f3dmat
+name Heat v5 material inputs [alpha, world]
+params [lo:float=[0.0] uniform MaterialParams, hi:float=[2.0] uniform MaterialParams]
+textures [lut=material_lut]
+fragment:
+  let colour = sample:lut(construct:vec2(call:clamp:float(binary:/:float(binary:-:float(swizzle:float[1](input:world:vec3), param:lo:float), binary:-:float(param:hi:float, param:lo:float)), const:float[0.0], const:float[1.0]), const:float[0.5]))
+  return construct:vec4(swizzle:vec3[0, 1, 2](local:colour:vec4), input:alpha:float)
+--- glsl
+#version 460 core
+
+// Generated from a material written in the material language
+// — gfx-84n. The source is the thing to edit; this file is
+// what the shader build compiles and what the three GPU
+// backends translate. The software backend evaluates the same
+// tree instead of reading this.
+#define F3D_NO_POINT_SHADOW
+#define F3D_NO_LIGHT_LIST
+#include <lib/surface.glsl>
+
+uniform MaterialParams {
+  float lo;
+  float hi;
+}
+material_params;
+
+uniform sampler2D material_lut;
+
+// Never called: this material returns the light its surface
+// emits rather than gathering any. The prototypes in
+// surface.glsl still have to be satisfied.
+vec3 ShadeLight(Surface s, LightSample light) {
+  return s.albedo;
+}
+
+float LightVisibility(Surface s, LightSample light, int i) {
+  return 1.0;
+}
+
+void main() {
+  Surface s = ReadSurface();
+  vec4 colour = texture(material_lut, vec2(clamp(((v_world_position.y - material_params.lo) / (material_params.hi - material_params.lo)), 0.0, 1.0), 0.5));
+  vec4 result = vec4(colour.xyz, s.alpha);
+  WriteSurface(result.rgb, result.a);
+}
+
+--- evaluated
+  at 0.05: 0.00000000000, 0.500000000000, 0.500000000000, 0.900000000000
+  at 0.5: 0.00000000000, 0.500000000000, 0.500000000000, 0.900000000000
+  at 0.95: 0.00000000000, 0.500000000000, 0.500000000000, 0.900000000000
+== test/fixtures/v5/edges.f3dmat
+name Edges v5 fullscreen inputs [sceneDepth, uv]
+params [strength:float=[4.0] uniform MaterialParams, texel:vec2=[0.001, 0.0013] uniform MaterialParams]
+textures [scene=scene_texture]
+fragment:
+  let c = sample:scene(input:uv:vec2)
+  let here = input:sceneDepth:float
+  let right = binary:+:float(swizzle:float[3](sample:surface(binary:+:vec2(input:uv:vec2, construct:vec2(swizzle:float[0](param:texel:vec2), const:float[0.0])))), binary:*:float(binary:-:float(const:float[1.0], call:step:float(const:float[1e-30], swizzle:float[3](sample:surface(binary:+:vec2(input:uv:vec2, construct:vec2(swizzle:float[0](param:texel:vec2), const:float[0.0])))))), const:float[1000000.0]))
+  let up = binary:+:float(swizzle:float[3](sample:surface(binary:+:vec2(input:uv:vec2, construct:vec2(const:float[0.0], swizzle:float[1](param:texel:vec2))))), binary:*:float(binary:-:float(const:float[1.0], call:step:float(const:float[1e-30], swizzle:float[3](sample:surface(binary:+:vec2(input:uv:vec2, construct:vec2(const:float[0.0], swizzle:float[1](param:texel:vec2))))))), const:float[1000000.0]))
+  let rise = binary:/:float(binary:+:float(call:max:float(binary:-:float(local:here:float, local:right:float), const:float[0.0]), call:max:float(binary:-:float(local:here:float, local:up:float), const:float[0.0])), call:max:float(local:here:float, const:float[0.001]))
+  let shade = call:exp:float(binary:-:float(const:float[0.0], binary:*:float(param:strength:float, local:rise:float)))
+  return construct:vec4(binary:*:vec3(swizzle:vec3[0, 1, 2](local:c:vec4), local:shade:float), swizzle:float[3](local:c:vec4))
+--- glsl
+#version 460 core
+
+// Generated from a full-screen stage written in the material
+// language, version 2. The source is the thing to edit.
+
+in vec2 v_uv;
+
+out vec4 frag_color;
+
+uniform sampler2D scene_texture;
+// The surface buffer: in a, the depth along the view axis.
+uniform sampler2D surface_texture;
+
+uniform MaterialParams {
+  float strength;
+  vec2 texel;
+}
+material_params;
+
+void main() {
+  float f3d_stored = textureLod(surface_texture, v_uv, 0.0).a;
+  float f3d_scene_depth = f3d_stored > 0.0 ? f3d_stored : 1000000.0;
+  vec4 c = texture(scene_texture, v_uv);
+  float here = f3d_scene_depth;
+  float right = (texture(surface_texture, (v_uv + vec2(material_params.texel.x, 0.0))).w + ((1.0 - step(1e-30, texture(surface_texture, (v_uv + vec2(material_params.texel.x, 0.0))).w)) * 1000000.0));
+  float up = (texture(surface_texture, (v_uv + vec2(0.0, material_params.texel.y))).w + ((1.0 - step(1e-30, texture(surface_texture, (v_uv + vec2(0.0, material_params.texel.y))).w)) * 1000000.0));
+  float rise = ((max((here - right), 0.0) + max((here - up), 0.0)) / max(here, 0.001));
+  float shade = exp((0.0 - (material_params.strength * rise)));
+  frag_color = vec4((c.xyz * shade), c.w);
+}
+
 == ../flutter3d/test/fixtures/materials/hatch.f3dmat
 name Hatch v3 material inputs []
 params [inkColor:vec3=[0.1, 0.1, 0.1] uniform MaterialParams, spacing:float=[4.0] uniform MaterialParams]

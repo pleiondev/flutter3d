@@ -21,20 +21,24 @@ import 'package:test/test.dart';
 /// The version 5 fixtures: every builtin version 5 adds and the frame's
 /// time, in a material that lights itself; a card the vertex block turns to
 /// the camera, with scan lines counted by `fragCoord`; and grass that sways
-/// with a global wind.
+/// with a global wind; a heat map through `colormap`; and a full-screen
+/// stage reading the scene's depth away from its pixel with `sampleDepth`.
 String _fixture(String name) =>
     File('../flutter3d_core/test/fixtures/v5/$name.f3dmat').readAsStringSync();
 
 void main() {
-  for (final (name, stage) in <(String, String)>[
-    ('rim_glow', 'RimGlow'),
-    ('card', 'Card'),
-    ('grass', 'Grass'),
+  for (final (name, stages) in <(String, List<String>)>[
+    ('rim_glow', <String>['RimGlow', 'RimGlowVertex']),
+    ('card', <String>['Card', 'CardVertex']),
+    ('grass', <String>['Grass', 'GrassVertex']),
+    ('heat', <String>['Heat']),
+    ('edges', <String>['Edges']),
   ]) {
     test('version 5 compiles on Impeller, WebGL2 and WebGPU: $name', () {
       // Mutation: write `atan2` into the GLSL as the language names it,
-      // spread `refract`'s ratio into a vector, or read the camera from a
-      // block the vertex stage does not declare, and no backend compiles it.
+      // spread `refract`'s ratio into a vector, read the camera from a
+      // block the vertex stage does not declare, or declare the surface
+      // buffer twice for `sampleDepth`, and no backend compiles it.
       final MaterialCompilers located;
       try {
         located = MaterialCompilers.locate();
@@ -53,7 +57,7 @@ void main() {
       );
       expect(bundle.section(ShaderBundle.impellerSection), isNotNull);
       expect(bundle.section(ShaderBundle.webglSection), isNotNull);
-      expect(bundle.names, containsAll(<String>[stage, '${stage}Vertex']));
+      expect(bundle.names, containsAll(stages));
       if (located.wgsl != null) {
         expect(bundle.section(ShaderBundle.webgpuSection), isNotNull);
       }

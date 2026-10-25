@@ -492,6 +492,7 @@ f3dmat version 5
 f3dmat word alphaToCoverage 2
 f3dmat word ambient 2
 f3dmat word blend 2
+f3dmat word colormap 5
 f3dmat word composite 2
 f3dmat word compute 2
 f3dmat word cutoff 2
@@ -521,6 +522,7 @@ f3dmat word remove 3
 f3dmat word rename 3
 f3dmat word return 1
 f3dmat word sample 1
+f3dmat word sampleDepth 5
 f3dmat word scale 3
 f3dmat word standard 4
 f3dmat word state 2

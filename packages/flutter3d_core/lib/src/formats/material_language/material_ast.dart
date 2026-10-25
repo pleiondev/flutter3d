@@ -121,6 +121,14 @@ final class MaterialTextureSlot {
   bool get isOwn => bindingName.startsWith(materialOwnTexturePrefix);
 }
 
+/// The surface buffer as a full-screen stage's `sampleDepth` reads it —
+/// version 5: its depth along the view axis in `a`, bound under the name the
+/// stage binds it under for `sceneDepth`.
+const MaterialTextureSlot materialSurfaceDepthSlot = MaterialTextureSlot(
+  'surface',
+  'surface_texture',
+);
+
 /// What the binding of a texture of a material's own starts with:
 /// `texture fur;` is bound as `material_fur`.
 const String materialOwnTexturePrefix = 'material_';

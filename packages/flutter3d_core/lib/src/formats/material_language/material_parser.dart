@@ -102,8 +102,11 @@ library;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show
         Expression,
+        ExpressionBinary,
         ExpressionBuiltin,
+        ExpressionCall,
         ExpressionConstant,
+        ExpressionConstruct,
         ExpressionScope,
         ExpressionSyntax,
         ExpressionSwizzle,
@@ -1711,7 +1714,10 @@ final class _Parser extends ExpressionParser {
         where: token,
       );
     }
-    if (builtinNamed(name) != null || name == 'sample') {
+    if (builtinNamed(name) != null ||
+        name == 'sample' ||
+        (version >= materialLanguageFrameVersion &&
+            (name == 'colormap' || name == 'sampleDepth'))) {
       fail('"$name" is a builtin function.', where: token);
     }
     if (ExpressionType.numeric.values.any((t) => t.name == name)) {
@@ -1905,8 +1911,130 @@ final class _Parser extends ExpressionParser {
   /// `sample(slot, uv)`, the one call that reads something outside the
   /// material.
   @override
-  Expression? parseSpecialCall(ExpressionToken name) =>
-      name.text == 'sample' ? sampleCall(name) : null;
+  Expression? parseSpecialCall(ExpressionToken name) => switch (name.text) {
+    'sample' => sampleCall(name),
+    'colormap' when version >= materialLanguageFrameVersion => colormapCall(
+      name,
+    ),
+    'sampleDepth' when version >= materialLanguageFrameVersion =>
+      sampleDepthCall(name),
+    _ => null,
+  };
+
+  /// `colormap(lut, value, lo, hi)` — version 5: the colour [lut] holds for
+  /// `value` on a scale from `lo` at its left edge to `hi` at its right,
+  /// clamped to the two ends, read along the middle of its rows. A sample,
+  /// written as one, so every backend reads the table as it reads any
+  /// texture.
+  Expression colormapCall(ExpressionToken token) {
+    final body = block;
+    if (body != null && !body.samples) {
+      fail(
+        'a ${body.what} cannot read a colour map: the vertex stage binds no '
+        'texture.',
+        where: token,
+      );
+    }
+    expectToken('(', '"(" after colormap');
+    final slotToken = expectToken('name', 'the colour map\'s texture');
+    final slot =
+        textureNamed(slotToken.text) ??
+        fail(
+          '"${slotToken.text}" is not a texture this material declares.',
+          where: slotToken,
+        );
+    sampled.add(slot.name);
+    Expression scalar(String what) {
+      expectToken(',', '"," and $what');
+      final value = parseExpression();
+      if (value.type != ExpressionType.float) {
+        fail(
+          'colormap takes $what as a float, not a ${value.type}.',
+          where: token,
+        );
+      }
+      return value;
+    }
+
+    final value = scalar('the value');
+    final lo = scalar('the value at the left edge');
+    final hi = scalar('the value at the right edge');
+    expectToken(')', '")" after colormap');
+    const float = ExpressionType.float;
+    final across = ExpressionCall(ExpressionBuiltin.clamp, <Expression>[
+      ExpressionBinary(
+        '/',
+        ExpressionBinary('-', value, lo, float),
+        ExpressionBinary('-', hi, lo, float),
+        float,
+      ),
+      const ExpressionConstant(<double>[0], float),
+      const ExpressionConstant(<double>[1], float),
+    ], float);
+    return MaterialSample(
+      slot,
+      ExpressionConstruct(<Expression>[
+        across,
+        const ExpressionConstant(<double>[0.5], float),
+      ], ExpressionType.vec2),
+    );
+  }
+
+  /// `sampleDepth(uv)` — version 5, in a full-screen stage: the scene's
+  /// depth along the view axis at [uv] rather than at the stage's own
+  /// pixel, in metres, a million where nothing was drawn — what `sceneDepth`
+  /// reads at the pixel. Read from the surface buffer, which the stage then
+  /// binds as it binds it for `sceneDepth`.
+  Expression sampleDepthCall(ExpressionToken token) {
+    if (kind != MaterialStageKind.fullscreen) {
+      fail(
+        'sampleDepth reads the scene\'s depth in a full-screen stage; a '
+        'translucent surface reads it behind its own fragment as '
+        'sceneDepth.',
+        where: token,
+      );
+    }
+    expectToken('(', '"(" after sampleDepth');
+    final uv = parseExpression();
+    if (uv.type != ExpressionType.vec2) {
+      fail(
+        'sampleDepth takes a vec2 of coordinates, not a ${uv.type}.',
+        where: token,
+      );
+    }
+    expectToken(')', '")" after sampleDepth');
+    // The surface buffer's binding, as `sceneDepth` reads it: the stage
+    // declares it once, and this reads it through `sample`.
+    inputsUsed.add('sceneDepth');
+    const float = ExpressionType.float;
+    final stored = ExpressionSwizzle(
+      MaterialSample(materialSurfaceDepthSlot, uv),
+      const <int>[3],
+      float,
+    );
+    // Nought stored is nothing drawn, read as the sky's million metres:
+    // `step` is one from the smallest depth on, so the sum is the depth
+    // where one was stored and the million where none was.
+    return ExpressionBinary(
+      '+',
+      stored,
+      ExpressionBinary(
+        '*',
+        ExpressionBinary(
+          '-',
+          const ExpressionConstant(<double>[1], float),
+          ExpressionCall(ExpressionBuiltin.step, <Expression>[
+            const ExpressionConstant(<double>[1e-30], float),
+            stored,
+          ], float),
+          float,
+        ),
+        const ExpressionConstant(<double>[1000000], float),
+        float,
+      ),
+      float,
+    );
+  }
 
   /// A material's names, in the order a body sees them: its `let`s, its
   /// parameters, then the inputs of the body being read; and a sentence

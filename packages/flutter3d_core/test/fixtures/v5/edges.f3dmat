@@ -1,0 +1,19 @@
+// Eye-dome lighting in version 5 of the material language: a full-screen
+// stage that darkens a pixel by how far it stands behind its neighbours,
+// their depths read with `sampleDepth`, which gives a point cloud the edges
+// it lacks.
+f3dmat 5
+fullscreen Edges {
+  uniform float strength = 4.0;
+  uniform vec2 texel = vec2(0.001, 0.0013);
+
+  fragment {
+    let c = sample(scene, uv);
+    let here = sceneDepth;
+    let right = sampleDepth(uv + vec2(texel.x, 0.0));
+    let up = sampleDepth(uv + vec2(0.0, texel.y));
+    let rise = (max(here - right, 0.0) + max(here - up, 0.0)) / max(here, 0.001);
+    let shade = exp(0.0 - strength * rise);
+    return vec4(c.rgb * shade, c.a);
+  }
+}

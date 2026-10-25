@@ -1,0 +1,14 @@
+// A heat map in version 5 of the material language: a scalar read off the
+// surface, its height here, coloured through a table the application binds,
+// on a scale whose ends a slider moves.
+f3dmat 5
+material Heat {
+  uniform float lo = 0.0;
+  uniform float hi = 2.0;
+  texture lut;
+
+  fragment {
+    let colour = colormap(lut, world.y, lo, hi);
+    return vec4(colour.rgb, alpha);
+  }
+}
