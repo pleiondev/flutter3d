@@ -17,7 +17,11 @@ import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_impeller/flutter3d_impeller.dart';
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart'
-    show WgpuDrawingDevice, registerWgpuDrawingBackend;
+    show
+        WgpuBackend,
+        WgpuDrawing,
+        WgpuDrawingDevice,
+        registerWgpuDrawingBackend;
 
 import 'backend_report.dart';
 import 'cpu_frame_presenter.dart';
@@ -180,3 +184,18 @@ Widget presentFrame(
     ),
   };
 }
+
+/// The API under [device], by the lower-case names a plugin manifest's
+/// `nativeApis` uses, or null where the backend does not say.
+///
+/// Only the wgpu drawing device says: its adapter names the API it opened
+/// on. Impeller does not tell which of Metal, Vulkan or OpenGL ES it chose,
+/// and the software rasteriser runs on none of them.
+String? nativeApiOf(GraphicsDevice device) =>
+    switch (WgpuDrawing.adapterInfo(device)?.backend) {
+      WgpuBackend.dx12 => 'dx12',
+      WgpuBackend.vulkan => 'vulkan',
+      WgpuBackend.metal => 'metal',
+      WgpuBackend.gl => 'gles',
+      _ => null,
+    };

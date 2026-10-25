@@ -44,7 +44,7 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
 
 import '../backend_native.dart'
     if (dart.library.js_interop) '../backend_web.dart'
-    show platformDevices, presentFrame, presentsInOneWidget;
+    show nativeApiOf, platformDevices, presentFrame, presentsInOneWidget;
 import '../declarative/scene_widgets.dart' show Tap3D;
 import '../device/device_readings.dart' show DeviceReadings;
 import '../l10n/app_localizations.dart';
@@ -809,6 +809,16 @@ class _Flutter3dViewState extends State<Flutter3dView>
         // by: a plugin for another backend is installed switched off, with
         // the reason.
         backend: device.backendId,
+        // What the device reports, by the names every manifest's `requires`
+        // and `nativeApis` use: a plugin the device does not meet is
+        // installed switched off, with the key that refused it.
+        pluginDevice: PluginDevice(
+          features: <String>{
+            for (final feature in device.features.all) feature.name,
+          },
+          limits: device.limits.toMap(),
+          nativeApi: nativeApiOf(device),
+        ),
         registries: <PluginRegistry>[
           ...plugins.registries,
           renderer.renderSteps,

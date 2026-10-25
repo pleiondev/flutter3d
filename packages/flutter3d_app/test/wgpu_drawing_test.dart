@@ -13,8 +13,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_app/src/backend_native.dart' show nativeApiOf;
 import 'package:flutter3d_app/src/wgpu_engine_stages.dart';
 import 'package:flutter3d_app/src/wgpu_frame_presenter.dart';
+import 'package:flutter3d_hardware/testing.dart' show FakeBackend;
 import 'package:flutter3d_testing/flutter3d_testing.dart';
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,5 +133,24 @@ void main() {
     expect(Uint8List.sublistView(bytes).sublist(0, 4), <int>[0, 0, 255, 255]);
     await tester.pumpWidget(const SizedBox.shrink());
     device.dispose();
+  });
+
+  test('it tells a plugin manifest the API its adapter runs on', () async {
+    // Mutation: answer null for every device, and a plugin whose
+    // `nativeApis` excludes this one runs on it all the same.
+    final GraphicsDevice device;
+    try {
+      device = await _wgpu(const DeviceRequest(width: 4, height: 4));
+    } on DeviceUnavailableException catch (refused) {
+      markTestSkipped('no wgpu adapter here: ${refused.message}');
+      return;
+    }
+    addTearDown(device.dispose);
+    final backend = WgpuDrawing.adapterInfo(device)!.backend;
+    expect(
+      nativeApiOf(device),
+      backend == WgpuBackend.gl ? 'gles' : backend.name,
+    );
+    expect(nativeApiOf(FakeBackend()), isNull);
   });
 }
