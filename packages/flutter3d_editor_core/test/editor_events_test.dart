@@ -129,7 +129,7 @@ void main() {
 
   // Mutation: `emit` without the try, so the first throw ends the round.
   test('a listener that throws costs its own hearing, and is reported', () {
-    final faults = <EditorEventFault>[];
+    final faults = <PluginFaulted>[];
     final events = EditorEvents()..onFault(faults.add);
     final heard = <String>[];
     events.forPlugin(_Scope('acme.broken', 0)).listen((_) {
@@ -140,9 +140,33 @@ void main() {
     });
     events.emit(const EditorDocumentClosed('/a.json'));
     expect(heard, <String>['document.closed']);
-    expect(faults.single.plugin, 'acme.broken');
-    expect(faults.single.event.name, 'document.closed');
-    expect('${faults.single}', contains('acme.broken'));
+    final fault = faults.single;
+    expect(fault.plugin, 'acme.broken');
+    expect(fault.subject, 'document.closed');
+    expect(fault.kind, PluginFaultKind.listener);
+    expect(fault.quarantined, isFalse);
+    expect(fault.error, isA<StateError>());
+    expect(PluginFaultKind.byName('listener'), PluginFaultKind.listener);
+  });
+
+  // Mutation: the loop hearing only the registries it is handed, not their
+  // companions, so the editor's events (a companion of its pieces) never
+  // reach the bus; or `EditorEvents` without `PluginFaultSource`.
+  test('a plugin listener that throws is published on the frame channel', () {
+    final pieces = EditorPieces();
+    final loop = EngineLoop(
+      input: InputState(),
+      registries: <PluginRegistry>[pieces],
+    );
+    final published = <PluginFaulted>[];
+    loop.events.onFrame<PluginFaulted>('test', (d) => published.add(d.event));
+    pieces.events.forPlugin(_Scope('acme.broken', 0)).listen((_) {
+      throw StateError('broken');
+    });
+    pieces.events.emit(const EditorDocumentClosed('/a.json'));
+    loop.frame(0.0);
+    expect(published.single.plugin, 'acme.broken');
+    expect(published.single.kind, PluginFaultKind.listener);
   });
 
   // Mutation: `_only` not narrowing, so every `on…` hears every event.
@@ -273,4 +297,35 @@ void main() {
       },
     );
   });
+
+  // Mutation: `EditorEvent.path` a `String` again, so an event about the
+  // project has to invent a document; or `toJson` writing `path: null`.
+  test('an event about no one document carries no path', () {
+    final events = EditorEvents();
+    final heard = <EditorEvent>[];
+    events.listen(heard.add);
+    events.emit(const _ProjectOpened());
+    final event = heard.single;
+    expect(event.path, isNull);
+    expect(event.toJson(), <String, Object?>{
+      'event': 'project.opened',
+      'root': '/game',
+    });
+    expect('$event', 'project.opened');
+    // A document event still hands its reader a String.
+    final String closed = const EditorDocumentClosed('/a.json').path;
+    expect(closed, '/a.json');
+  });
+}
+
+/// An event a later editor might say, about the project rather than one
+/// document.
+final class _ProjectOpened extends EditorEvent {
+  const _ProjectOpened() : super(null);
+
+  @override
+  String get name => 'project.opened';
+
+  @override
+  Map<String, Object?> get details => const <String, Object?>{'root': '/game'};
 }

@@ -42,9 +42,11 @@
   judged on into `<package>.conformance.json`, an optional key of
   version 1, and the render suite keeps the one already there, so
   `plugin.report` and `doctor` show it.
-- **`plugin.lifecycle`** fails a plugin with a faulted system or node over
-  thirty frames and a switch off and on: a quarantined system or node
-  stops no loop, so no other check would see it.
+- **Breaking: `pluginCheckNames` gains `plugin.lifecycle`** at its end,
+  and the badge asks for it: a plugin with a faulted system or node over
+  thirty frames and a switch off and on fails. A quarantined system or
+  node stops no loop, so no other check would see it; the eight checks
+  before keep their names and order.
 
 ## 1.0.0-rc.2
 

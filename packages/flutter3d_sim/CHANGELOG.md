@@ -25,7 +25,9 @@
   `EngineLoop.frame`.** It is quarantined, listed in
   `EngineLoop.quarantinedSystems` and published as a `PluginFaulted`, as
   rc.2's contract said it would be from rc.3. A step-phase system still
-  fails the step.
+  fails the step. The loop hears every `PluginFaultSource` among its
+  registries and their companions, so the editor's events, which come
+  with its pieces, are heard too.
 - **Breaking: `EngineLoop.time` is a getter and a setter.** It was a field
   of the same type; every read and write compiles as it did, and a
   `VirtualTime` set there is journalled.
@@ -75,6 +77,9 @@
   time to reach it, `Steering.flock` adds separation, alignment and
   cohesion by `FlockWeights`; each answers the velocity a body wants in
   plan, the preferred velocity `Avoidance.velocity` takes.
+- **Breaking: `simFormats` gains the rule document's format** at its end,
+  so a `FormatRegistry` built from it knows `.f3d.rule` files; the eight
+  formats before keep their order.
 
 ## 1.0.0-rc.2
 

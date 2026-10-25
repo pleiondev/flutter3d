@@ -806,17 +806,21 @@ abstract base class EditorCommandValue {
 /// **Named by a stable word, as a command is**: [name] is what an agent
 /// reads over MCP and what [toJson] writes under `event`, so a listener that
 /// keeps a log, or a tool server that forwards it, needs no runtime type.
-/// [path] is the document's, as the editor opened it.
+/// [path] is the document's, as the editor opened it, or null for an event
+/// about the project or the editor rather than one document; each document
+/// event narrows it to a `String`.
 ///
 /// `base` and extended by the editor alone, so an event added in a 1.x
 /// release is a new class beside these, and a listener that tests for the
 /// ones it knows meets nothing it has to handle.
 abstract base class EditorEvent {
-  /// An event about the document at [path].
+  /// An event about the document at [path], or about no one document when
+  /// [path] is null.
   const EditorEvent(this.path);
 
-  /// The document it is about, as the editor opened it.
-  final String path;
+  /// The document it is about, as the editor opened it, or null for an
+  /// event about the project or the editor rather than one document.
+  final String? path;
 
   /// Its stable word: `selection.changed`, `document.saved`.
   String get name;
@@ -825,15 +829,19 @@ abstract base class EditorEvent {
   /// default.
   Map<String, Object?> get details => const <String, Object?>{};
 
-  /// The event as a map: [name] under `event`, [path], then [details].
+  /// The event as a map: [name] under `event`, [path] when there is one,
+  /// then [details].
   Map<String, Object?> toJson() => <String, Object?>{
     'event': name,
-    'path': path,
+    'path': ?path,
     ...details,
   };
 
   @override
-  String toString() => '$name $path';
+  String toString() => switch (path) {
+    final path? => '$name $path',
+    null => name,
+  };
 }
 
 /// One thing selected in an editor's document: which of its lists, where in
@@ -878,9 +886,13 @@ final class EditorSelectedPiece {
 final class EditorSelectionChanged extends EditorEvent {
   /// [selection] is now what is selected in the document at [path].
   EditorSelectionChanged(
-    super.path, {
+    String super.path, {
     required List<EditorSelectedPiece> selection,
   }) : selection = List<EditorSelectedPiece>.unmodifiable(selection);
+
+  /// The document whose selection changed.
+  @override
+  String get path => super.path!;
 
   /// What is selected now, the primary first; empty for nothing.
   final List<EditorSelectedPiece> selection;
@@ -897,7 +909,11 @@ final class EditorSelectionChanged extends EditorEvent {
 /// A document was opened, and is the one the editor now edits.
 final class EditorDocumentOpened extends EditorEvent {
   /// The document at [path] opened.
-  const EditorDocumentOpened(super.path);
+  const EditorDocumentOpened(String super.path);
+
+  /// The document that opened.
+  @override
+  String get path => super.path!;
 
   @override
   String get name => 'document.opened';
@@ -912,7 +928,11 @@ final class EditorDocumentOpened extends EditorEvent {
 /// itself fails.
 final class EditorDocumentSaving extends EditorEvent {
   /// The document at [path] is about to be written to [to].
-  const EditorDocumentSaving(super.path, {required this.to});
+  const EditorDocumentSaving(String super.path, {required this.to});
+
+  /// The document about to be written.
+  @override
+  String get path => super.path!;
 
   /// Where it is written: [path] for a save, another file for a copy.
   final String to;
@@ -927,7 +947,11 @@ final class EditorDocumentSaving extends EditorEvent {
 /// A document was written, to [to].
 final class EditorDocumentSaved extends EditorEvent {
   /// The document at [path] was written to [to].
-  const EditorDocumentSaved(super.path, {required this.to});
+  const EditorDocumentSaved(String super.path, {required this.to});
+
+  /// The document that was written.
+  @override
+  String get path => super.path!;
 
   /// Where it was written: [path] for a save, another file for a copy.
   final String to;
@@ -943,7 +967,11 @@ final class EditorDocumentSaved extends EditorEvent {
 /// away. Nothing more is said about [path] until it opens again.
 final class EditorDocumentClosed extends EditorEvent {
   /// The document at [path] closed.
-  const EditorDocumentClosed(super.path);
+  const EditorDocumentClosed(String super.path);
+
+  /// The document that closed.
+  @override
+  String get path => super.path!;
 
   @override
   String get name => 'document.closed';
@@ -972,7 +1000,11 @@ final class EditorPlayStopped extends EditorEvent {
 /// history calls it, `move by 0.25, 0, 0`.
 final class EditorUndone extends EditorEvent {
   /// The step [step] of the document at [path] was undone.
-  const EditorUndone(super.path, {required this.step});
+  const EditorUndone(String super.path, {required this.step});
+
+  /// The document whose step was undone.
+  @override
+  String get path => super.path!;
 
   /// What the history calls the step.
   final String step;
@@ -987,7 +1019,11 @@ final class EditorUndone extends EditorEvent {
 /// A step undone was made again: [step] is what the history calls it.
 final class EditorRedone extends EditorEvent {
   /// The step [step] of the document at [path] was redone.
-  const EditorRedone(super.path, {required this.step});
+  const EditorRedone(String super.path, {required this.step});
+
+  /// The document whose step was redone.
+  @override
+  String get path => super.path!;
 
   /// What the history calls the step.
   final String step;

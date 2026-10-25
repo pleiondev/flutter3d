@@ -7,37 +7,6 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 
 import 'editing.dart';
 
-/// A listener that threw while hearing [event]: whose it was, and what it
-/// threw.
-final class EditorEventFault {
-  /// [plugin]'s listener threw [error] while hearing [event]; [plugin] is
-  /// null for one the application added.
-  const EditorEventFault({
-    required this.event,
-    required this.plugin,
-    required this.error,
-    required this.stackTrace,
-  });
-
-  /// What it was hearing.
-  final EditorEvent event;
-
-  /// The id of the plugin whose listener it was, or null for the
-  /// application's.
-  final String? plugin;
-
-  /// What it threw.
-  final Object error;
-
-  /// Where.
-  final StackTrace stackTrace;
-
-  @override
-  String toString() =>
-      '${plugin == null ? 'the application' : 'plugin "$plugin"'} threw '
-      'hearing ${event.name}: $error';
-}
-
 /// What happens to an editor's document, said to whoever listens: the slot a
 /// plugin finds with `host.maybeRegistry<EditorEventRegistry>()`, which
 /// `EditorPieces` brings along as a companion, as it brings `EditorHints`.
@@ -48,14 +17,16 @@ final class EditorEventFault {
 /// application from its keys and panels, the MCP editor server from its
 /// tools. Listeners hear it in order, the application's first, then each
 /// plugin's by install order, and a listener that throws is reported to
-/// [onFault] and costs nobody else their hearing.
+/// [onFault] as a [PluginFaulted] of kind [PluginFaultKind.listener] and
+/// costs nobody else their hearing. Being a [PluginFaultSource], it reaches
+/// the bus of a loop it is handed to as a quarantined system's fault does.
 ///
 /// **The selection is said when it differs**, not each time something
 /// selects: [noteSelection] compares what is selected now with what it last
 /// said for the document, so an editor calls it after anything that may
 /// have changed the selection (a click, a tool, an undo) and a plugin hears
 /// one event per change.
-final class EditorEvents extends EditorEventRegistry {
+final class EditorEvents extends EditorEventRegistry with PluginFaultSource {
   /// An editor's registry, with no listeners.
   EditorEvents() : _store = _EventStore(), _scope = null;
 
@@ -66,13 +37,16 @@ final class EditorEvents extends EditorEventRegistry {
   final _EventStore _store;
   final PluginScope? _scope;
 
-  /// Hears each listener that throws, with the event and its plugin, until
-  /// the answer is cancelled; the editor application writes it to its
-  /// console. With nobody hearing, a throw goes unsaid, though it still
-  /// costs only that listener. Shared by every plugin's view.
-  Registration onFault(void Function(EditorEventFault fault) hear) {
-    _store.faults.add(hear);
-    return Registration(() => _store.faults.remove(hear));
+  /// Hears each listener that throws, until the answer is cancelled: its
+  /// plugin as [PluginFaulted.plugin], the event it was hearing as
+  /// [PluginFaulted.subject], never quarantined. The editor application
+  /// writes it to its console. With nobody hearing, a throw goes unsaid,
+  /// though it still costs only that listener. Shared by every plugin's
+  /// view.
+  @override
+  Registration onFault(void Function(PluginFaulted fault) listener) {
+    _store.faults.add(listener);
+    return Registration(() => _store.faults.remove(listener));
   }
 
   @override
@@ -94,11 +68,13 @@ final class EditorEvents extends EditorEventRegistry {
       try {
         listener.hear(event);
       } on Object catch (error, stackTrace) {
-        final fault = EditorEventFault(
-          event: event,
+        final fault = PluginFaulted(
           plugin: listener.scope?.manifest.id,
+          subject: event.name,
+          kind: PluginFaultKind.listener,
           error: error,
           stackTrace: stackTrace,
+          quarantined: false,
         );
         for (final hear in List.of(_store.faults)) {
           hear(fault);
@@ -183,8 +159,8 @@ final class _EventStore {
   final List<_Listener> listeners = <_Listener>[];
   final Map<String, List<EditorSelectedPiece>> selections =
       <String, List<EditorSelectedPiece>>{};
-  final List<void Function(EditorEventFault fault)> faults =
-      <void Function(EditorEventFault fault)>[];
+  final List<void Function(PluginFaulted fault)> faults =
+      <void Function(PluginFaulted fault)>[];
   int sequence = 0;
 }
 
