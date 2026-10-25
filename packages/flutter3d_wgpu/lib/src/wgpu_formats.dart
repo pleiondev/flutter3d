@@ -560,12 +560,12 @@ int wgpuViewDimension(TextureDimension dimension) => switch (dimension) {
 
 /// The view dimension a binding of [dimension] declares.
 int wgpuBindingDimension(WgslTextureDimension dimension) => switch (dimension) {
-  WgslTextureDimension.d2 => WgpuViewDimension.d2,
   WgslTextureDimension.cube => WgpuViewDimension.cube,
   WgslTextureDimension.d1 => WgpuViewDimension.d1,
   WgslTextureDimension.d2Array => WgpuViewDimension.d2Array,
   WgslTextureDimension.d3 => WgpuViewDimension.d3,
   WgslTextureDimension.cubeArray => WgpuViewDimension.cubeArray,
+  _ => WgpuViewDimension.d2,
 };
 
 /// `WGPUBlendFactor`, or null for the two WebGPU cannot form.

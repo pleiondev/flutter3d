@@ -1783,7 +1783,7 @@ final class WgpuDevice extends WgpuDrawingDevice {
         WgslTextureDimension.d2Array => TextureDimension.d2Array,
         WgslTextureDimension.d3 => TextureDimension.d3,
         WgslTextureDimension.d1 => TextureDimension.d1,
-        WgslTextureDimension.d2 => TextureDimension.d2,
+        _ => TextureDimension.d2,
       };
       final layers = shape == TextureDimension.cube ? 6 : 1;
       final handle = _allocate(
