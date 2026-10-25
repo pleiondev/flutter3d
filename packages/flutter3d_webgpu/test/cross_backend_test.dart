@@ -325,6 +325,10 @@ const Map<String, String> _refused = <String, String>{
       'same frame for an unbound ltc_texture: the grass stage\'s Metal '
       'reflection drops the LTC table, so the engine binds nothing there '
       'while the browser program still declares it',
+  'grass-field':
+      'no verdict in ninety seconds on 2026-10-25, for grass-blades\' reason: '
+      'the instanced grass stage, refused by WebGL2 for the same unbound '
+      'ltc_texture',
 };
 
 void main() {

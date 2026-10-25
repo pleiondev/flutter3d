@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_game_kit/world.dart'
+    show GrassField, GrassGround, GrassSettings, grassBladeMesh;
 import 'package:flutter3d_particles/flutter3d_particles.dart';
 
 import 'golden_scene.dart';
@@ -862,6 +864,102 @@ abstract final class GoldenBreadth {
   }
 
   // ------------------------------------------------------------------- 5D
+
+  /// `grass-field`: a `GrassField` streamed round the eye over a gentle
+  /// rise, its kit's own blade drawn instanced through the grass stage —
+  /// each chunk one batch, thinned by its distance — and lit from behind.
+  ///
+  /// The blades are the kit's (`grassBladeMesh`, widened so a blade is
+  /// several pixels across rather than an edge) and stand where the
+  /// ground's rules let them, so the picture is the field as a game gets it
+  /// rather than a patch built for the frame: the rise's flanks are past the
+  /// slope limit and bare, its crest and the flat round it grown over.
+  static Future<GoldenStaged> grassField(GoldenStage stage) async {
+    final device = stage.device;
+    stage.sun.isVisible = false;
+    stage.scene.ambientIntensity = 0.15 * LightNode.legacyUnit;
+    final eye = Vector3(0.0, 1.6, 6.0);
+    double rise(double x, double z) =>
+        2.2 * math.exp(-((x - 0.5) * (x - 0.5) + (z + 4.0) * (z + 4.0)) / 3.0);
+    const n = 40;
+    const size = 24.0;
+    final vertices = <double>[];
+    for (var j = 0; j <= n; j++) {
+      for (var i = 0; i <= n; i++) {
+        final x = (i / n - 0.5) * size, z = (j / n - 0.5) * size;
+        const e = 0.01;
+        final normal = Vector3(
+          rise(x - e, z) - rise(x + e, z),
+          2.0 * e,
+          rise(x, z - e) - rise(x, z + e),
+        )..normalize();
+        vertices.addAll(<double>[
+          x, rise(x, z), z, //
+          normal.x, normal.y, normal.z,
+          i / n, j / n,
+          1, 0, 0, 1,
+          1, 1, 1, 1,
+        ]);
+      }
+    }
+    final field = GrassField(
+      ground: GrassGround(height: rise, maxSlope: 0.5),
+      blade: DeviceMesh.upload(device, grassBladeMesh(width: 0.22)),
+      material: RenderMaterial(
+        lighting: LightingModel.grass,
+        baseColor: LinearColor.fromSrgb(0.4, 0.65, 0.25, 1.0),
+        roughness: 0.7,
+        doubleSided: true,
+        parameters: _parameters(<String, List<double>>{
+          // The kit's blade is a metre tall before its instance scales it.
+          'bladeHeight': const <double>[1.0],
+          'wind': const <double>[1.0, 0.3, 0.1, 1.5],
+          'eye': <double>[eye.x, eye.y, eye.z],
+          'time': const <double>[1.25],
+        }),
+      ),
+      settings: const GrassSettings(
+        density: 14.0,
+        chunkSize: 6.0,
+        viewDistance: 18.0,
+        fullDensityDistance: 6.0,
+        chunksPerUpdate: 64,
+      ),
+      seed: 7,
+    )..update(eye);
+    return GoldenStaged(
+      nodes: <SceneNode>[
+        MeshNode(
+          DeviceMesh.upload(
+            device,
+            MeshData(
+              layout: VertexLayout.standard,
+              vertices: Float32List.fromList(vertices),
+              indices: Uint32List.fromList(<int>[
+                for (var j = 0; j < n; j++)
+                  for (var i = 0; i < n; i++) ...<int>[
+                    j * (n + 1) + i,
+                    (j + 1) * (n + 1) + i,
+                    j * (n + 1) + i + 1,
+                    j * (n + 1) + i + 1,
+                    (j + 1) * (n + 1) + i,
+                    (j + 1) * (n + 1) + i + 1,
+                  ],
+              ]),
+            ),
+          ),
+          RenderMaterial(
+            baseColor: LinearColor.fromSrgb(0.22, 0.18, 0.1, 1.0),
+            roughness: 0.9,
+          ),
+        ),
+        field.node,
+        _directional(Vector3(0.3, -0.5, 1.0), intensity: 3.0),
+      ],
+      everyFrame: (_, _) => _look(stage.camera, eye, Vector3(0.0, 0.6, -2.0)),
+    );
+  }
+
 
   /// `ribbon-trail`: two trails laid along fixed paths — a spiral facing
   /// the eye and tapering, and a wave lying flat on the floor in a colour

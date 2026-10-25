@@ -1546,6 +1546,17 @@ final List<GoldenScene> kGoldenScenes = <GoldenScene>[
     stage: GoldenBreadth.grass,
   ),
 
+  // 5D. A grass field streamed in chunks and drawn instanced.
+  const GoldenScene(
+    name: 'grass-field',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.grassField,
+  ),
+
   // 5D. Two ribbon trails laid along fixed paths.
   const GoldenScene(
     name: 'ribbon-trail',

@@ -404,8 +404,12 @@ const Map<String, double> _budgets = <String, double>{
   'hair-strands': 0.48,
   'terrain-layers': 0.36,
   'grass-blades': 8.4,
-  // 5D: 0.755% along the two ribbons' edges.
+  // 5D: 0.755% along the two ribbons' edges; 10.800% for the grass field,
+  // the instanced blades' edges and the far blades a pixel or two wide,
+  // which Impeller multisamples into a haze and this rasteriser draws or
+  // misses. The near blades' insides agree.
   'ribbon-trail': 0.83,
+  'grass-field': 11.9,
 };
 
 /// How far apart two channels may be before the pixel counts as differing.
