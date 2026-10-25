@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **A caller's effect can read its own last frame.**
+  `FullscreenEffect(history: true)` binds what the effect drew the frame
+  before as `history_texture` (`historySlot` renames it), kept by the
+  node at the picture's shape, so trails, afterimages and accumulating
+  effects need no engine change. `resetHistory()` starts over after a
+  cut; `historyFrames` says how many frames the history spans. A device
+  without texture copies draws the stage twice instead. Off by default.
 - **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that
