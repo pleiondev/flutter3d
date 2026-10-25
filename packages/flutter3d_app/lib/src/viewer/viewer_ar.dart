@@ -1,7 +1,88 @@
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, immutable, kIsWeb;
+    show TargetPlatform, VoidCallback, defaultTargetPlatform, immutable, kIsWeb;
 
 import 'ar_launch.dart';
+
+/// Which way a [ViewerAr] takes the model into AR.
+///
+/// An open set: a route a later version adds does not break a `switch`
+/// written today.
+final class ViewerArRoute {
+  const ViewerArRoute._(this.name);
+
+  /// Apple's Quick Look, with a USDZ, on an iPhone or an iPad.
+  static const ViewerArRoute quickLook = ViewerArRoute._('quickLook');
+
+  /// Google's Scene Viewer, with a GLB, on Android.
+  static const ViewerArRoute sceneViewer = ViewerArRoute._('sceneViewer');
+
+  /// AR inside the page through WebXR. Named so a launcher or a button can
+  /// tell it apart once a viewer offers it; no viewer takes it yet.
+  static const ViewerArRoute webXr = ViewerArRoute._('webXr');
+
+  /// Every route this version knows, in declaration order; a later version
+  /// appends.
+  static const List<ViewerArRoute> values = <ViewerArRoute>[
+    quickLook,
+    sceneViewer,
+    webXr,
+  ];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static ViewerArRoute? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The route's name, as it is declared.
+  final String name;
+
+  @override
+  String toString() => 'ViewerArRoute.$name';
+}
+
+/// What [ViewerAr.launch] is asked to open: the address, the route it
+/// takes, and the title.
+///
+/// A final class, so what a later minor tells a launcher arrives as a
+/// member and no launcher written today breaks.
+final class ViewerArLaunch {
+  /// [uri] opened by [route], titled [title].
+  const ViewerArLaunch({required this.uri, required this.route, this.title});
+
+  /// The address to open.
+  final Uri uri;
+
+  /// The viewer that address opens.
+  final ViewerArRoute route;
+
+  /// The name the viewer shows, from [ViewerAr.title].
+  final String? title;
+
+  @override
+  String toString() => 'ViewerArLaunch($route, $uri)';
+}
+
+/// What a `ModelViewer3D`'s `arButtonBuilder` builds the AR button from:
+/// how to open AR, and the route it takes.
+///
+/// A final class, so what a later minor tells a button (the title, a
+/// fallback) arrives as a member and no builder written today breaks.
+final class ViewerArButton {
+  /// A button for [route] that opens AR through [open].
+  const ViewerArButton({required this.route, required this._open});
+
+  final VoidCallback _open;
+
+  /// The viewer the button opens: label it, or pick its icon, by this.
+  final ViewerArRoute route;
+
+  /// Opens AR, as the default button does when pressed.
+  void open() => _open();
+}
 
 /// How a `ModelViewer3D` hands its model to the phone's own AR viewer:
 /// Quick Look with a USDZ on an iPhone or an iPad, Scene Viewer with a GLB
@@ -11,7 +92,7 @@ import 'ar_launch.dart';
 ///       src: 'https://example.com/chair.glb',
 ///       ar: ViewerAr(
 ///         usdz: Uri.parse('https://example.com/chair.usdz'),
-///         launch: (Uri uri) => launchUrl(uri), // url_launcher
+///         launch: (ViewerArLaunch ar) => launchUrl(ar.uri), // url_launcher
 ///       ),
 ///     )
 ///
@@ -44,9 +125,9 @@ final class ViewerAr {
   /// The name Scene Viewer shows above the model.
   final String? title;
 
-  /// Opens an address in an app; answers whether it did. Null in an app
-  /// offers no AR; a browser launches without it.
-  final Future<bool> Function(Uri uri)? launch;
+  /// Opens the [ViewerArLaunch]'s address in an app; answers whether it
+  /// did. Null in an app offers no AR; a browser launches without it.
+  final Future<bool> Function(ViewerArLaunch launch)? launch;
 
   /// Where a browser on Android without Scene Viewer goes instead; null
   /// stays on the page.
@@ -114,20 +195,32 @@ final class ViewerAr {
     }
   }
 
+  /// The route AR takes on [platform]: Quick Look on Apple's phones and
+  /// tablets, Scene Viewer on Android, null where there is no system AR.
+  /// Whether there is a file to open is [addressFor]'s question.
+  static ViewerArRoute? routeFor(TargetPlatform platform) => switch (platform) {
+    TargetPlatform.iOS => ViewerArRoute.quickLook,
+    TargetPlatform.android => ViewerArRoute.sceneViewer,
+    TargetPlatform.fuchsia ||
+    TargetPlatform.linux ||
+    TargetPlatform.macOS ||
+    TargetPlatform.windows => null,
+  };
+
   /// Whether a viewer of [source] offers AR here.
   bool isAvailable({String? source}) =>
       addressFor(defaultTargetPlatform, web: kIsWeb, source: source) != null;
 
   /// Opens AR for a viewer of [source] here; answers whether it opened.
   Future<bool> open({String? source}) async {
-    final address = addressFor(
-      defaultTargetPlatform,
-      web: kIsWeb,
-      source: source,
-    );
-    if (address == null) return false;
+    final platform = defaultTargetPlatform;
+    final address = addressFor(platform, web: kIsWeb, source: source);
+    final route = routeFor(platform);
+    if (address == null || route == null) return false;
     final opener = launch;
-    if (opener != null) return opener(address);
+    if (opener != null) {
+      return opener(ViewerArLaunch(uri: address, route: route, title: title));
+    }
     return launchArInBrowser(
       address,
       quickLook: defaultTargetPlatform == TargetPlatform.iOS,

@@ -181,7 +181,9 @@
   `Hotspot3D`s to surface points an `onTap` hands it; takes `variant`,
   `parts` and a `ViewerEnvironment` preset; captures a still
   (`ModelViewer3DController.capture`); and opens Quick Look or Scene Viewer
-  through `ViewerAr`, from an app or a web page. In a list it yields: a
+  through `ViewerAr`, from an app or a web page, handing a launcher a
+  `ViewerArLaunch` and an `arButtonBuilder` a `ViewerArButton`, each
+  naming its `ViewerArRoute`. In a list it yields: a
   vertical drag scrolls, the turntable holds while the page moves, and the
   wheel scrolls rather than zooms. Under a `Flutter3dScope` a page of
   viewers reads a model once.

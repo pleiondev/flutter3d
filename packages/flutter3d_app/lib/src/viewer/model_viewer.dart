@@ -5,7 +5,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show ValueListenable, immutable;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, defaultTargetPlatform, immutable;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
@@ -246,10 +247,10 @@ final class ModelViewer3D extends StatefulWidget {
   /// AR.
   final ViewerAr? ar;
 
-  /// What stands in the corner as the AR button, given the callback that
-  /// opens AR; null draws a small labelled button. Shown only where [ar]
-  /// can open.
-  final Widget Function(BuildContext context, VoidCallback openAr)?
+  /// What stands in the corner as the AR button, given a [ViewerArButton]
+  /// that opens AR and names the route it takes; null draws a small
+  /// labelled button. Shown only where [ar] can open.
+  final Widget Function(BuildContext context, ViewerArButton button)?
   arButtonBuilder;
 
   /// The view's device: one to borrow, where to open one; under a
@@ -909,7 +910,14 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
               right: 12.0,
               bottom: 12.0,
               child:
-                  widget.arButtonBuilder?.call(context, _openArPressed) ??
+                  widget.arButtonBuilder?.call(
+                    context,
+                    ViewerArButton(
+                      // Available means a platform with a route.
+                      route: ViewerAr.routeFor(defaultTargetPlatform)!,
+                      open: _openArPressed,
+                    ),
+                  ) ??
                   _ArButton(onPressed: _openArPressed),
             ),
         ],

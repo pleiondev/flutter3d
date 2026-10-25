@@ -12,6 +12,8 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart' show StringCodec;
 import 'package:flutter/widgets.dart';
@@ -727,7 +729,90 @@ void main() {
   group('AR', () {
     final glb = Uri.parse('https://example.com/chair.glb');
     final usdz = Uri.parse('https://example.com/chair.usdz');
-    Future<bool> opens(Uri uri) async => true;
+    Future<bool> opens(ViewerArLaunch launch) async => true;
+
+    test('the launcher is told the address, the route and the title', () async {
+      // Mutation: hand the launcher the bare address, or name the route by
+      // anything but the platform, and it cannot tell Quick Look from
+      // Scene Viewer.
+      final told = <ViewerArLaunch>[];
+      final ar = ViewerAr(
+        usdz: usdz,
+        glb: glb,
+        title: 'Chair',
+        launch: (ViewerArLaunch launch) async {
+          told.add(launch);
+          return true;
+        },
+      );
+      try {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        expect(await ar.open(), isTrue);
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        expect(await ar.open(), isTrue);
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        expect(await ar.open(), isFalse);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+      expect(told.map((l) => l.route), <ViewerArRoute>[
+        ViewerArRoute.quickLook,
+        ViewerArRoute.sceneViewer,
+      ]);
+      expect(told.first.uri, usdz);
+      expect(told.last.uri.host, 'arvr.google.com');
+      expect(told.map((l) => l.title), everyElement('Chair'));
+      expect(ViewerArRoute.byName('webXr'), ViewerArRoute.webXr);
+      expect(ViewerArRoute.byName('lens'), isNull);
+    });
+
+    testWidgets('the AR button is built from the route it opens', (
+      tester,
+    ) async {
+      final controller = ModelViewer3DController();
+      addTearDown(controller.dispose);
+      final told = <ViewerArLaunch>[];
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        await tester.pumpWidget(
+          _app(
+            ModelViewer3D(
+              src: 'mem:tri.gltf',
+              controller: controller,
+              device: DeviceSettings(
+                device: _device(),
+                presenter: _noPresenter,
+              ),
+              view: _view,
+              plugins: PluginSettings(
+                registries: <ModelDecoders>[_withMemory()],
+              ),
+              ar: ViewerAr(
+                usdz: usdz,
+                launch: (ViewerArLaunch launch) async {
+                  told.add(launch);
+                  return true;
+                },
+              ),
+              arButtonBuilder: (BuildContext context, ViewerArButton button) =>
+                  GestureDetector(
+                    onTap: button.open,
+                    child: Text('AR ${button.route.name}'),
+                  ),
+            ),
+          ),
+        );
+        await _settle(tester, () => controller.progress.isDone);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.text('AR quickLook'), findsOneWidget);
+        await tester.tap(find.text('AR quickLook'));
+        await tester.pump();
+        expect(told.single.route, ViewerArRoute.quickLook);
+        await tester.pumpWidget(const SizedBox());
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
 
     test(
       'Quick Look on iOS, Scene Viewer on Android, nothing on a desktop',
