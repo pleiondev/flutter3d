@@ -1,5 +1,5 @@
 ---
-description: The .f3dmat material language, version 4. Surfaces, the light, ambient and composite hooks, plugin light types, the vertex block that also moves the shadow, state in the file, the scene behind a translucent surface, a material's own version and updates, full-screen stages for render steps, computed textures lowered to the kernel language, typed accessors, and what each backend does with each construct.
+description: The .f3dmat material language, version 5. Surfaces, the light, ambient and composite hooks, plugin light types, the vertex block that also moves the shadow, state in the file, the scene behind a translucent surface, a material's own version and updates, full-screen stages for render steps, computed textures lowered to the kernel language, the frame a stage is drawn in (time, the camera, globals), typed accessors, and what each backend does with each construct.
 ---
 
 # The material language
@@ -24,12 +24,16 @@ Put it under `assets_src/` and the build hook compiles it into `flutter3d_genera
 
 ## Versions
 
-The first line may name the version: `f3dmat 1`, `f3dmat 2`, `f3dmat 3` or `f3dmat 4`. A file without that line is version 1. A build reads every version up to its own `materialLanguageVersion`, which is 4 in 1.0, and refuses a newer file with the version that reads it. Version 4 is the standard model's injection points; the 1.0.0-rc.1 published on 2026-10-14 reads up to version 3.
+The first line may name the version: `f3dmat 1` up to `f3dmat 5`. A file without that line is version 1. A build reads every version up to its own `materialLanguageVersion`, which is 5 from 1.0.0-rc.3, and refuses a newer file with the version that reads it. Version 4 is the standard model's injection points, which the 1.0.0-rc.1 published on 2026-10-14 does not read; version 5 is [the frame](#the-frame), which 1.0.0-rc.2 does not read.
 
 Each construct below is read only in a file whose version has it. A version 1 file keeps every name it used, so a `let sceneDepth` written before version 2 still compiles.
 
 - **Version 2** adds the `state`, `vertex`, `ambient` and `composite` blocks, the `fullscreen` and `compute` kinds, the scene inputs (`sceneDepth`, `viewDepth`, `scenePosition`), and a material's own blocks and textures: `uniform(Hair) vec3 tint = ...;` is a member of a block called `Hair`, and `texture fur;` a texture of the material's own, bound as `material_fur`. It reserves names starting `f3d_` for the generated stage.
-- **Version 3** adds what a light block knows of the light (`lightKind`, `lightParams` and `lighttype`), the `instance` input of the vertex block, which is then drawn on instanced and lightmapped draws too, a material's own version with its `updates`, and the [standard model's injection points](#injecting-into-the-standard-model): `lighting standard;`, the `surface` block and the `standard` input of the light block.
+- **Version 3** adds what a light block knows of the light (`lightKind`, `lightParams` and `lighttype`), the `instance` input of the vertex block, which is then drawn on instanced and lightmapped draws too, and a material's own version with its `updates`.
+- **Version 4** adds the [standard model's injection points](#injecting-into-the-standard-model): `lighting standard;`, the `surface` block and the `standard` input of the light block.
+- **Version 5** adds [the frame](#the-frame): `time`, `deltaTime` and `frame` in every block, `fragCoord` in the fragment-side ones, the camera in the vertex block, and a `globals` block; and five builtins, `exp`, `atan2`, `reflect`, `refract` and `cross`, beside the sixteen of version 1 (`dot`, `length`, `normalize`, `mix`, `clamp`, `smoothstep`, `step`, `pow`, `min`, `max`, `abs`, `sqrt`, `floor`, `fract`, `sin`, `cos`). `atan2(y, x)` is written as GLSL's two-argument `atan`, and `refract(i, n, eta)` takes two vectors of one width and a float.
+
+A version 4 file keeps every name version 5 takes: `let time = …` or `uniform float time` still compiles under `f3dmat 4`.
 
 A material's own version is not the language's. `material Hatch version 3 { ... }` counts the changes to one material's parameters, and its `updates` block says how a value an instance set for an older version carries forward:
 
@@ -51,7 +55,7 @@ An update is `rename a -> b`, `scale a <factor>` or `remove a`, under the versio
 
 ## What a source holds
 
-**Not in the language yet.** Four inputs that effects often ask for come in rc.3: a built-in `time` (today a `uniform float time` that the application sets each frame, as `Kelp` above does), the camera's position and direction in the vertex block, uniform arrays, and `sampleDepth` for reading the scene's depth at a point other than the fragment's own. Writing depth from a fragment (`out depth`) and loops come in 1.x. A stage that needs a loop today is a [computed texture](#computed-textures) lowered to the kernel language, which has them, on the backends that run compute.
+**Not in the language yet.** Uniform arrays (until then, a texture written through `writeTexture` carries a table), `sampleDepth` for reading the scene's depth at a point other than the fragment's own, writing depth from a fragment (`out depth`) and loops. A stage that needs a loop today is a [computed texture](#computed-textures) lowered to the kernel language, which has them, on the backends that run compute. The built-in `time` and the camera are version 5's: `Kelp` above sets a `uniform float time` of its own, which a version 5 file reads as [`time`](#the-frame) instead.
 
 A source is one of three kinds, each named by the word it opens with:
 
@@ -237,7 +241,7 @@ A `compute` stage computes a texture texel by texel. Its kernel runs once per te
 
 - a `uniform` is read from an `f32` buffer called `params`, each uniform's components one after another in the order the source declares them. `MaterialComputeKernel.parameterBytes` packs it; a `param` is folded at its default;
 - `sample(t, uv)` is bilinear between the four texels around `uv` of the texture's base level, clamped to its edge, with the texture bound under its binding name;
-- `mix`, `smoothstep`, `step`, `fract`, `dot`, `length` and `normalize` are written out in arithmetic, and `sin`, `cos` and `pow` are the kernel language's own;
+- `mix`, `smoothstep`, `step`, `fract`, `dot`, `length` and `normalize` are written out in arithmetic, and `sin`, `cos` and `pow` are the kernel language's own; of version 5's builtins, `exp` is `pow` of e, and `reflect`, `refract` and `cross` are written out, while `atan2` is refused, since the kernel language has no arctangent; a kernel reads none of [the frame's](#the-frame) inputs or globals;
 - an invocation past the target's edge does nothing, so the target need not be a multiple of the workgroup.
 
 The material receives the result as an input. The texture the stage writes is an ordinary texture, bound to a surface's own `texture` slot like any other.
@@ -251,6 +255,53 @@ final stage = await ripples.load(device); // bind target, params; dispatch
 ```
 
 **Impeller and WebGL2 have no compute pipelines.** There `MaterialComputeKernel.load` and `RuntimeShaders` refuse the stage with an `UnsupportedCapabilityException` naming `DeviceFeature.compute`. The fallback is to compute the texture on the CPU at load: `ripples.bake(width, height, parameters: ...)` runs the same kernel in Dart and answers its RGBA8 texels, which are uploaded as any texture is. A uniform that changes every frame has no such fallback.
+
+## The frame
+
+From version 5 a stage knows the frame it is drawn in.
+
+- `time`, `deltaTime` and `frame`, read in every block of a surface and in a full-screen stage: the frame's time in seconds, the seconds since the frame before, and the frame's number, a whole number held as a float.
+- `fragCoord`, read in the fragment body, the `light`, `ambient`, `composite` and `surface` blocks and a full-screen stage: where on its target the fragment is, in pixels from the top left at the pixel's centre, on every backend, so a dither, a hatch or a scan line lands on the same rows on WebGL2 as on Metal.
+- `cameraPosition`, `cameraRight` and `cameraUp`, read in the vertex block: where the camera is and its unit axes, in scene space as `world` is; and `viewport`, the view's size in pixels. In the shadow passes and the depth pre-draw they stay the first view's, so a card casts the shadow of what is drawn.
+
+A card that faces the camera at a fixed size in pixels, a label or a glyph, is the corners of a quad turned to the camera's axes:
+
+```f3dmat
+f3dmat 5
+material Card {
+  uniform vec3 tint = vec3(1.0, 0.9, 0.6);
+  uniform float pixels = 24.0;
+  state { blend alpha; doubleSided on; }
+  vertex {
+    let size = pixels * length(cameraPosition - origin) / max(viewport.y, 1.0);
+    out world = origin + (position.x * cameraRight + position.z * cameraUp) * size;
+  }
+  fragment {
+    let scan = 0.75 + 0.25 * step(0.5, fract(fragCoord.y * 0.5));
+    return vec4(tint * scan, alpha * (0.8 + 0.2 * sin(6.0 * time)));
+  }
+}
+```
+
+**The time is the view's.** `Flutter3dView` hands the renderer what its `TimeSource` answered, summed since the view began, as `MaterialTime` in the frame's settings, so a world slowed, stepped by hand or replayed from a log draws its materials at the world's time, and a replay draws the frame it drew. Code that drives a `Renderer` itself sets it the same way, `settings.withExtension(MaterialTime.slot, MaterialTime(seconds: t, deltaSeconds: dt, frame: n))`; settings that hold none read the renderer's own clock.
+
+**Globals are one value for every material.** A wind, a wetness, a season: a `globals` block declares the ones a material reads, each with a default, and a body reads it by name.
+
+```f3dmat
+f3dmat 5
+material Grass {
+  globals { float wind = 0.2; }
+  vertex {
+    let sway = wind * sin(time * 1.7 + origin.x * 0.3) * position.y;
+    out position = position + vec3(sway, 0.0, 0.0);
+  }
+  fragment { return vec4(albedo, alpha); }
+}
+```
+
+The application sets them once a frame, `settings.withExtension(MaterialGlobals.slot, const MaterialGlobals({'wind': [0.4]}))`, and a level's `renderSettings` section carries them as numbers under each name. A global the frame leaves out, or sets at another width than the global's, reads the material's default.
+
+Each of these is a member of `MaterialParams` the parser declares and the renderer fills on every draw (`f3d_frame`, `f3d_camera_…`, `f3d_global_<name>`), so every backend binds it as it binds the material's own uniforms. A typed accessor leaves them out.
 
 ## Typed accessors
 
@@ -291,6 +342,10 @@ A misspelt member is a compile error rather than a uniform that silently never m
 | `sceneDepth`, `scenePosition` | build | build, run time | build; run time refused: the host stage binds no scene depth | build, run time |
 | `viewDepth` | build | build, run time | build, run time | build, run time |
 | `fullscreen` | build; run time refused (`impellerc` does not ship with a game) | build, run time | build, run time | build, run time |
+| `time`, `deltaTime`, `frame`, `globals` | build | build, run time | build, run time (in a `vertex` block, build) | build, run time |
+| `fragCoord` | build | build, run time | build, run time where the host stage has the fragment's position | build, run time |
+| `cameraPosition`, `cameraRight`, `cameraUp`, `viewport` | build | build, run time | build; run time refused: no vertex stage to splice into | build, run time |
+| `exp`, `atan2`, `reflect`, `refract`, `cross` | build | build, run time | build, run time; in a `compute` stage, `atan2` refused (the kernel language has no arctangent) | build, run time |
 | `compute` | refused, naming `DeviceFeature.compute`; baked on the CPU at load | refused, naming `DeviceFeature.compute`; baked on the CPU at load | build, run time, lowered to the kernel language | build, run time, lowered to the kernel language |
 
 Every refusal is an exception or a `RuntimeShaders.statuses` entry with the sentence from this table. Nothing is ever silently drawn wrong.
