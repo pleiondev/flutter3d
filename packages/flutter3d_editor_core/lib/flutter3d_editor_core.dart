@@ -75,5 +75,6 @@ export 'src/plugin_assets.dart';
 export 'src/plugin_gizmos.dart';
 export 'src/scaffold.dart';
 export 'src/scaffold_templates.dart';
+export 'src/terrain_editing.dart';
 export 'src/viewports.dart';
 export 'src/vocabulary.dart';
