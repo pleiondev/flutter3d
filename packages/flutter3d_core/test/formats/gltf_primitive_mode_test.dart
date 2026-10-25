@@ -164,6 +164,18 @@ void main() {
     },
   );
 
+  test('a file written from it names the lines it does not carry', () async {
+    final asset = await GltfLoader().load(_gltf(<int>[1]));
+    expect(
+      F3dWriter(asset).warnings.where((w) => w.contains('line or point')),
+      hasLength(1),
+    );
+    expect(
+      GltfWriter(asset).warnings.where((w) => w.contains('line or point')),
+      hasLength(1),
+    );
+  });
+
   test('a document with no lines says so by default', () {
     expect(_Plain().lines, isEmpty);
   });
