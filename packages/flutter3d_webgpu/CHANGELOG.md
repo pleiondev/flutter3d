@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **The engine's stages cut by `RenderSettings.clipping`.** The
+  generated table carries `lib/clip.glsl` in every stage that reads a
+  surface, the depth pre-draw and the id stage.
 - **The engine's compute stages come from their kernels.** `PrefixSum` and
   the splat sort's passes are translated from `engineKernels` as any
   loaded kernel is; a kernel stage reflects its uniform blocks and binds

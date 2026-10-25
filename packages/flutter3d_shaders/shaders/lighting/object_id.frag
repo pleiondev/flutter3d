@@ -22,6 +22,7 @@
 // No fog: shadow_depth.frag gives the reason.
 #define F3D_NO_FOG
 #include <lib/color.glsl>
+#include <lib/clip.glsl>
 
 uniform IdInfo {
   /// xyz: the id, low byte first, each as a fraction of 255. w: unused.
@@ -50,5 +51,7 @@ void main() {
                   id_info.mask.y * v_color.a;
     if (alpha < cutoff) discard;
   }
+  // And what a section cut took away: a click there reaches what is behind.
+  if (ClippedAway(v_world_position)) discard;
   frag_color = vec4(id_info.id.xyz, 1.0);
 }

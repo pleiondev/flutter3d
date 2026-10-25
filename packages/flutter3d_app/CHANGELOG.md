@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **A label is set by the platform's text engine.**
+  `FlutterTextRasterizer` is the `TextRasterizer` a `TextAtlas` takes in an
+  app: the run laid out and drawn by `dart:ui` with the app's fonts,
+  shaped and ordered for right-to-left text, broken only at newlines, and
+  read back as coverage. It answers asynchronously, so labels come from
+  `TextNode.load` and `TextNode.setText`.
 - **A widget in the scene keeps its colours.**
   `WidgetTexture(displayReferred:)` and its `material(texture)`, and
   `WidgetSurface(displayReferred:)`, off by default: the widget is drawn

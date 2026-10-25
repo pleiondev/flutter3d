@@ -21,6 +21,9 @@
 
 #include <lib/color.glsl>
 #include <lib/frag_coord.glsl>
+#ifndef F3D_OPAQUE
+#include <lib/clip.glsl>
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -418,6 +421,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for

@@ -12,6 +12,15 @@
 ///
 /// **Rebuilt only when something moved**: the camera, the node, the points
 /// or the cut. A still view of a still cloud costs one draw.
+///
+/// **Eye-dome lighting on the host, a point at a time** ([EyeDomeLighting],
+/// off by default). A scan has no normals to light, so a flat-coloured cloud
+/// reads as a stain; shading each point by how far it sits behind the
+/// front-most points round it on screen brings the shape out. The depths
+/// are gathered on a grid of the screen while the squares are built, and
+/// each point's colour is darkened before it is written, so it costs no
+/// stage, no pass and no depth read on any of the four backends, and is
+/// rebuilt with the squares and only then.
 library;
 
 import 'dart:math' as math;
@@ -37,6 +46,42 @@ import 'splat_contributor.dart' show SplatLens;
 /// Floats a vertex in `VertexLayout.positionColorTexcoord`: xyz, rgba, uv.
 const int _floatsPerVertex = 9;
 
+/// How [PointCloudContributor.eyeDome] shades a cloud: each point darkened by
+/// how far, in powers of two of its distance, it sits behind the front-most
+/// points [radius] pixels round it, as `exp(-300 × strength × response)`,
+/// the response the mean of those steps over the eight around.
+///
+/// A point in front of everything round it, or alone, keeps its colour: the
+/// shading falls on the far side of every edge, which is where a silhouette
+/// and a step in a surface show. The radius is about a point's own size on
+/// screen, so the neighbours compared are the next points over.
+///
+/// **A point is compared with the points of its own cloud**, at its centre:
+/// a mesh in front of the cloud, or a second cloud, casts no shade on it,
+/// and a square is one shade across. That is the price of doing it on the
+/// host; a per-pixel pass reading the scene's depth is a later addition.
+final class EyeDomeLighting {
+  /// Shading of [strength] (nought draws flat) over [radius] pixels.
+  const EyeDomeLighting({this.strength = 0.4, this.radius = 2.0})
+    : assert(strength >= 0.0, 'a negative strength would lighten'),
+      assert(radius > 0.0, 'the neighbours are at least a pixel away');
+
+  /// How dark a step behind a neighbour makes a point.
+  final double strength;
+
+  /// How far, in pixels, a point looks for the points it is compared with.
+  final double radius;
+
+  @override
+  bool operator ==(Object other) =>
+      other is EyeDomeLighting &&
+      other.strength == strength &&
+      other.radius == radius;
+
+  @override
+  int get hashCode => Object.hash(strength, radius);
+}
+
 /// Draws one [PointCloudNode] in the scene pass — added with
 /// `Renderer.renderSteps.addContributor`, as a splat cloud is.
 final class PointCloudContributor extends PassContributor {
@@ -45,6 +90,10 @@ final class PointCloudContributor extends PassContributor {
 
   /// The cloud drawn.
   final PointCloudNode node;
+
+  /// Eye-dome lighting for the cloud; null, the default, draws every point
+  /// flat in its own colour.
+  EyeDomeLighting? eyeDome;
 
   final ParticleInfoBlock _particleInfo = ParticleInfoBlock();
   final Float32List _fog = Float32List(4);
@@ -69,6 +118,14 @@ final class PointCloudContributor extends PassContributor {
   double _builtHeight = -1.0;
   double _builtSize = -1.0;
   int _builtBudget = -1;
+  double _builtWidth = -1.0;
+  EyeDomeLighting? _builtEyeDome;
+
+  // Eye-dome lighting's scratch: each drawn point's cell and log depth, and
+  // the front-most log depth of every cell.
+  Int32List _domeCell = Int32List(0);
+  Float32List _domeDepth = Float32List(0);
+  Float32List _domeGrid = Float32List(0);
 
   /// How many points the last frame drew.
   int get drawnPoints => _points;
@@ -114,12 +171,14 @@ final class PointCloudContributor extends PassContributor {
     final forward = Vector3(-m[8], -m[9], -m[10])..normalize();
     final eye = camera.readViewOrigin();
     final height = frame.height * view.viewportFraction.height;
+    final width = frame.width * view.viewportFraction.width;
 
     _build(
       frame.settings,
       viewProjection,
       camera.sceneMatrix,
       frame.origin,
+      width,
       height,
       right,
       up,
@@ -193,6 +252,7 @@ final class PointCloudContributor extends PassContributor {
     Matrix4 viewProjection,
     Matrix4 cameraMatrix,
     WorldPosition origin,
+    double width,
     double height,
     Vector3 right,
     Vector3 up,
@@ -209,6 +269,8 @@ final class PointCloudContributor extends PassContributor {
         _builtHeight == height &&
         _builtSize == node.pointSize &&
         _builtBudget == node.budget &&
+        _builtWidth == width &&
+        _builtEyeDome == eyeDome &&
         _sameMatrix(_builtFor, viewProjection)) {
       return;
     }
@@ -219,6 +281,8 @@ final class PointCloudContributor extends PassContributor {
     _builtHeight = height;
     _builtSize = node.pointSize;
     _builtBudget = node.budget;
+    _builtWidth = width;
+    _builtEyeDome = eyeDome;
     _builtFor.setFrom(viewProjection);
 
     final most = node.selectRuns(viewProjection, height, _runs);
@@ -241,6 +305,20 @@ final class PointCloudContributor extends PassContributor {
     final half = node.pointSize * 0.5;
     final out = _vertices;
     final probe = Vector3.zero();
+    final dome = eyeDome != null && eyeDome!.strength > 0.0 ? eyeDome : null;
+    final vp = viewProjection.storage;
+    // The grid's cells are the radius across, made coarser where a huge
+    // target would ask for millions of them.
+    var cell = math.max(dome?.radius ?? 1.0, 1.0);
+    while ((width / cell).ceil() * (height / cell).ceil() > 1 << 22) {
+      cell *= 2.0;
+    }
+    final columns = dome == null ? 0 : (width / cell).ceil();
+    final rows = dome == null ? 0 : (height / cell).ceil();
+    if (dome != null && _domeCell.length < most) {
+      _domeCell = Int32List(math.max(most, _domeCell.length * 2));
+      _domeDepth = Float32List(_domeCell.length);
+    }
     var o = 0;
     var drawn = 0;
     for (final run in _runs) {
@@ -294,10 +372,82 @@ final class PointCloudContributor extends PassContributor {
           out[o + 8] = 0.0;
           o += _floatsPerVertex;
         }
+        if (dome != null) {
+          _domeCell[drawn] = -1;
+          final cw = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+          final depth =
+              (x - eye.x) * forward.x +
+              (y - eye.y) * forward.y +
+              (z - eye.z) * forward.z;
+          if (cw > 0.0 && depth > 0.0) {
+            final cx =
+                (((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / cw * 0.5 +
+                            0.5) *
+                        width /
+                        cell)
+                    .floor();
+            final cy =
+                (((vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / cw * 0.5 +
+                            0.5) *
+                        height /
+                        cell)
+                    .floor();
+            if (cx >= 0 && cy >= 0 && cx < columns && cy < rows) {
+              _domeCell[drawn] = cy * columns + cx;
+              _domeDepth[drawn] = math.log(depth) * math.log2e;
+            }
+          }
+        }
         drawn++;
       }
     }
     _points = drawn;
+    if (dome != null) _shadeEyeDome(dome, drawn, columns, rows);
+  }
+
+  /// Darkens each of the [drawn] points' four corners by how far it sits
+  /// behind the front-most point of the eight cells round its own, on the
+  /// grid of [columns] × [rows] the build filled.
+  void _shadeEyeDome(EyeDomeLighting dome, int drawn, int columns, int rows) {
+    final cells = columns * rows;
+    if (_domeGrid.length < cells) _domeGrid = Float32List(cells);
+    final grid = _domeGrid..fillRange(0, cells, double.infinity);
+    for (var i = 0; i < drawn; i++) {
+      final c = _domeCell[i];
+      if (c >= 0 && _domeDepth[i] < grid[c]) grid[c] = _domeDepth[i];
+    }
+    final k = 300.0 * dome.strength / 8.0;
+    final out = _vertices;
+    for (var i = 0; i < drawn; i++) {
+      final c = _domeCell[i];
+      if (c < 0) continue;
+      final cx = c % columns;
+      final cy = c ~/ columns;
+      final own = _domeDepth[i];
+      var response = 0.0;
+      for (var dy = -1; dy <= 1; dy++) {
+        final ny = cy + dy;
+        if (ny < 0 || ny >= rows) continue;
+        for (var dx = -1; dx <= 1; dx++) {
+          final nx = cx + dx;
+          if ((dx == 0 && dy == 0) || nx < 0 || nx >= columns) continue;
+          final step = own - grid[ny * columns + nx];
+          // An empty cell is infinitely far, and the step towards it is
+          // negative: a point at the edge of the cloud is not darkened by
+          // the sky beside it.
+          if (step > 0.0) response += step;
+        }
+      }
+      if (response == 0.0) continue;
+      final shade = math.exp(-k * response);
+      var o = i * 4 * _floatsPerVertex;
+      for (var corner = 0; corner < 4; corner++) {
+        out[o + 3] *= shade;
+        out[o + 4] *= shade;
+        out[o + 5] *= shade;
+        o += _floatsPerVertex;
+      }
+    }
   }
 
   bool _clipTest(
