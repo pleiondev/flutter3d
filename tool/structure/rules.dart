@@ -5093,6 +5093,20 @@ const Map<String, String> namesComputeBackends = <String, String>{
       'has, beside the composition root that opened the device',
   'flutter3d/example/lib/src/spike/backend_web.dart':
       'the example\'s own composition root, which opens WebGPU to show it',
+  'flutter3d_app/lib/src/backend_native.dart':
+      'the native build\'s composition root: it registers the wgpu drawing '
+      'device on Linux and Windows and presents its frames by copy, so '
+      'nothing above it names wgpu',
+  'flutter3d_app/lib/src/wgpu_engine_stages.dart':
+      'the engine\'s WGSL table handed to the wgpu drawing device the '
+      'composition root opens; it opens nothing itself',
+  'flutter3d_app/lib/src/wgpu_frame_presenter.dart':
+      'presents a frame of the wgpu drawing device the composition root '
+      'opened, by reading it back into an image',
+  'flutter3d_app/lib/src/xr/web_xr_session_web.dart':
+      'the WebXR session hands the browser\'s layer a frame from the WebGL2 '
+      'or WebGPU device the composition root opened, through each backend\'s '
+      'canvas; it opens no device',
   'flutter3d_effects/lib/src/liquid_kernel_placement.dart':
       'the liquid\'s placement: it builds the native lanes when '
       '`FrameCompute.placeHosted` answers that they run the work, and only '
@@ -5442,6 +5456,9 @@ List<Finding> _noStaticComputeCaches() {
 /// The compute encoders that check nothing themselves, each with why: an
 /// encoder that hands every call to another one, which checks it.
 const Map<String, String> delegatingComputeEncoders = <String, String>{
+  'flutter3d_hardware/lib/src/validating_device.dart _ValidatingCompute':
+      'checks the HAL\'s rules of use and hands each call to the wrapped '
+      'device\'s own encoder, which makes the range and dispatch checks',
   'flutter3d_hardware/lib/src/trace/recording_device.dart _RecordingComputeEncoder':
       'records each call and hands it to the device\'s own encoder, which '
       'makes the checks',
@@ -5505,6 +5522,36 @@ List<Finding> _computeEncodersCheck() {
 /// the descriptor to another device or encoder which checks it, keyed
 /// `path Class.member`, with why.
 const Map<String, String> delegatingDescriptorCreators = <String, String>{
+  'flutter3d_hardware/lib/src/validating_device.dart ValidatingDevice.createPipelineFrom':
+      'checks the HAL\'s rules of use and hands the descriptor to the '
+      'wrapped device, which checks it',
+  'flutter3d_hardware/lib/src/validating_device.dart ValidatingDevice.createPipelineFromAsync':
+      'checks the HAL\'s rules of use and hands the descriptor to the '
+      'wrapped device, which checks it',
+  'flutter3d_hardware/lib/src/validating_device.dart ValidatingDevice.createRenderBundleEncoder':
+      'checks the HAL\'s rules of use and hands the descriptor to the '
+      'wrapped device, which checks it',
+  'flutter3d_hardware/lib/src/validating_device.dart ValidatingDevice.createComputePipelineFrom':
+      'checks the HAL\'s rules of use and hands the descriptor to the '
+      'wrapped device, which checks it',
+  'flutter3d_hardware/lib/src/validating_device.dart ValidatingDevice.createComputePipelineFromAsync':
+      'checks the HAL\'s rules of use and hands the descriptor to the '
+      'wrapped device, which checks it',
+  'flutter3d_hardware/lib/src/validating_device.dart _ValidatingPass.drawIndexed':
+      'checks the HAL\'s rules of use and hands the descriptor to the '
+      'wrapped device, which checks it',
+  'flutter3d_hardware/lib/src/validating_device.dart _ValidatingPass.multiDraw':
+      'checks the HAL\'s rules of use and hands the descriptor to the '
+      'wrapped device, which checks it',
+  'flutter3d_hardware/lib/src/validating_device.dart _ValidatingTransfer.copyTextureToTexture':
+      'checks the HAL\'s rules of use and hands the descriptor to the '
+      'wrapped device, which checks it',
+  'flutter3d_hardware/lib/src/validating_device.dart _ValidatingTransfer.copyBufferToTexture':
+      'checks the HAL\'s rules of use and hands the descriptor to the '
+      'wrapped device, which checks it',
+  'flutter3d_hardware/lib/src/validating_device.dart _ValidatingTransfer.copyTextureToBuffer':
+      'checks the HAL\'s rules of use and hands the descriptor to the '
+      'wrapped device, which checks it',
   'flutter3d_hardware/lib/src/trace/recording_device.dart RecordingDevice.createPipelineFrom':
       'records the call and hands the descriptor to the inner device, which '
       'checks it',

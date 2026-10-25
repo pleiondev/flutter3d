@@ -301,6 +301,10 @@ const Map<String, String> flatDartPackages = <String, String>{
 /// every package` fails on an inversion not here, and on an entry here the
 /// order no longer inverts.
 const Map<String, String> devDependencyPublishedLater = <String, String>{
+  'flutter3d_post -> flutter3d_conformance_render':
+      '`render_conformance_test.dart` holds the post addons\' render steps to '
+      'the plugin render checks; the checks run a plugin through the app '
+      'layer, which the post package may not depend on',
   'flutter3d_app -> flutter3d_build':
       '`level_loader_test.dart` loads levels with lightmaps baked for the '
       'test; the baker is a build step and the loader may not depend on a '
@@ -487,6 +491,18 @@ const Map<String, String> notARigCamera = <String, String>{
 /// checks this list the way it checks every other: a name here that is not a
 /// package is a rule that has outlived its subject.
 const Map<String, String> notARepeatableStep = <String, String>{
+  'flutter3d_viewer_kit':
+      'tools, not a step: a gizmo turns and a navigation cube aims when a '
+      'person asks, and the sines that place a ring or an orbit angle are '
+      'geometry, not a clock',
+  'flutter3d_openxr':
+      'a headset\'s session, not a step: it hands the runtime\'s display '
+      'time to the frame and paces itself on the runtime\'s clock, which an '
+      'XrFrame carries into the run as input',
+  'flutter3d_hub':
+      'a download and a cache, not a step: a model is fetched before a run '
+      'reads it, and the time in a temporary file\'s name only keeps two '
+      'writers apart',
   'flutter3d_core':
       'a renderer draws a frame; the clock it reads is the frame\'s. Its '
       'geometry turns a lathe profile with `math.sin` once, when a shape is '
@@ -977,6 +993,20 @@ const Map<String, String> wireFraming = <String, String>{
 /// the next one has to be argued for rather than typed.
 const Map<String, Map<String, String>>
 boundaryEnumExempt = <String, Map<String, String>>{
+  'flutter3d_viewer_kit/lib/src/transform_gizmo.dart': <String, String>{
+    'TransformGizmoSpace':
+        'closed by what it names: the scene\'s axes or the node\'s own, and '
+        'there is no third frame a gizmo\'s axes can be read in',
+    'TransformGizmoAxis':
+        'closed by what it names: the three axes of space and the middle '
+        'that is all three at once',
+  },
+  'flutter3d_wgpu/lib/src/wgsl_stages.dart': <String, String>{
+    'WgslTextureDimension':
+        'machinery mirroring WGSL\'s own texture dimensions, which the '
+        'reflection the engine generates writes and the drawing device '
+        'reads; a dimension WGSL adds comes with a new section version',
+  },
   'flutter3d_shaders/lib/src/kernel/kernel_parser.dart': <String, String>{
     '_Kind':
         'private to the kernel parser: what a token of the source is, which '
@@ -1146,6 +1176,12 @@ const Map<String, String> boundaryEnumPackageExempt = <String, String>{};
 /// file that stops being one of those stops being exempt.
 const Map<String, Map<String, String>>
 portableStepExempt = <String, Map<String, String>>{
+  'flutter3d_wgpu': <String, String>{
+    'lib/src/wgpu_draw_device.dart':
+        'the drawing device\'s mip arithmetic and its readback\'s colour '
+        'conversion: what a frame looks like, which no snapshot or tape '
+        'holds; the sidecar\'s compute half is in other files',
+  },
   // The modeller's server was excused whole while it was a package of its
   // own (`notARepeatableStep` said "a server that answers a host"); in
   // `flutter3d_mcp` beside the kit and the level editor's server, the one
@@ -1380,6 +1416,9 @@ liveVectorGetterAllowed = <String, Map<String, String>>{
   'flutter3d_physics_native/lib/src/native_dynamics.dart': <String, String>{
     'NativeDynamics.gravity': '`WorldProperties.gravity` answers a copy',
   },
+  'flutter3d_physics_rapier/lib/src/rapier_dynamics.dart': <String, String>{
+    'RapierDynamics.gravity': '`WorldProperties.gravity` answers a copy',
+  },
   'flutter3d_sim/lib/src/actors/brain.dart': <String, String>{
     'Mind.focus': '`ActorSystem.focus` answers a copy',
     'Mind.toFocus': '`ActorSystem.toFocus` answers a copy',
@@ -1453,6 +1492,16 @@ liveVectorGetterAllowed = <String, Map<String, String>>{
     'LineStripNode.localBounds':
         'live: the object\'s own cache, read-only by contract; '
         'gathered from the points when read',
+  },
+  'flutter3d_core/lib/src/engine/scene/point_cloud_node.dart': <String, String>{
+    'PointCloudNode.ownBounds':
+        'live: the object\'s own cache, read-only by contract; '
+        'gathered from the points when read after they changed',
+  },
+  'flutter3d_particles/lib/src/ribbon_trail.dart': <String, String>{
+    'RibbonTrailNode.localBounds':
+        'live: the object\'s own cache, read-only by contract; '
+        'gathered from the trail\'s points when read',
   },
   'flutter3d_core/lib/src/engine/scene/morph_state.dart': <String, String>{
     'MorphState.growth':
@@ -1528,6 +1577,13 @@ const Map<String, Map<String, String>> worldLiteralExempt =
             'an erosion drop\'s unitless gain on its fall, a parameter of the '
             'algorithm and not any world\'s gravity',
       },
+      'flutter3d_core/lib/src/engine/animation/graph/spring_bone_goal.dart':
+          <String, String>{
+            '1.0':
+                'a spring joint\'s default gravityDir, straight down as the '
+                'VRM format writes it: a unit direction scaled by the joint\'s '
+                'own gravityPower, not any world\'s gravity',
+          },
       'flutter3d_effects/lib/src/liquid_view.dart': <String, String>{
         '1.2':
             'the air in `mistShare`\'s correlation: the density the '
@@ -1926,6 +1982,18 @@ const Map<String, String> readsSimulationWorld = <String, String>{
 /// Version constants that number something other than a file a reader opens,
 /// by `path#constant`, with the reason.
 const Map<String, String> notAVersionedFormat = <String, String>{
+  'packages/flutter3d_viewer_kit/lib/src/bookmarks.dart#formatVersion':
+      'the version inside a map an application keeps with its own state '
+      'wherever it keeps it, which no engine reader opens as a file: '
+      '`BookmarkShelf.fromJson` reads every version up to it and refuses a '
+      'newer one, which bookmarks_test holds',
+  'packages/flutter3d_app/lib/src/diagnostics/parity_probe.dart#fileVersion':
+      'the parity probe\'s report, written into a bug report for a person or '
+      'a tool to read; nothing in the engine reads one back',
+  'packages/flutter3d_wgpu/lib/src/wgsl_stages.dart#wgslSectionVersion':
+      'the version of the webgpu section `flutter3d_shaders` writes, whose '
+      'own format and fixtures are that package\'s; this reader mirrors it, '
+      'reads every version up to it and refuses a newer one',
   'packages/flutter3d_shaders/lib/src/kernel_version.dart#kernelLanguageVersion':
       'the kernel language, which is source text inside a bundle\'s kernel '
       'section and no file a reader opens: the section has its own version '
@@ -2037,6 +2105,9 @@ const Map<String, String> notAVersionedFormat = <String, String>{
 /// simulation meets. A seam can be named here without being found by shape,
 /// as `EduDataSource` is: a sensor read synchronously, once a step.
 const Map<String, String> edgeFakes = <String, String>{
+  'OpenXrRuntime': 'flutter3d_openxr:FakeOpenXrRuntime',
+  'HubTransport': 'flutter3d_hub:MemoryHubTransport',
+  'HubCache': 'flutter3d_hub:MemoryHubCache',
   'SimulationHandle': 'flutter3d_testing:ScriptedSimulation',
   'TelemetrySink': 'flutter3d_testing:RecordingTelemetrySink',
   'EduDataSource': 'flutter3d_testing:ScriptedDataSource',
@@ -2174,6 +2245,16 @@ const Map<String, String> exceptionNamePending = <String, String>{};
 /// a refusal, a placement, a backend, a format or a policy is open, and is in
 /// [openedSets] instead. Each type here says the same in its own doc.
 const Map<String, String> closedForGood = <String, String>{
+  'TransformGizmoAxis':
+      'the three axes of space and the middle that is all three at once; a '
+      'gizmo has no fourth handle along an axis',
+  'TransformGizmoSpace':
+      'the scene\'s axes or the node\'s own: there is no third frame a '
+      'gizmo\'s axes can be read in',
+  'WgslTextureDimension':
+      'WGSL\'s own texture dimensions, which the engine\'s reflection writes '
+      'and the wgpu drawing device reads; a dimension WGSL adds comes with a '
+      'new section version, read by a new reader',
   'AgsActivityProgress':
       'the five values of IMS Assignment and Grade Services 2.0: the '
       'specification carries its own version, and another value is another '
@@ -2381,6 +2462,58 @@ const Map<String, String> closedSetPending = <String, String>{};
 /// methods are a fixed shape no minor will grow, or that nobody outside the
 /// engine implements. [hookParametersPending] holds the debts.
 const Map<String, String> hookParametersAllowed = <String, String>{
+  'HubCache.write':
+      'flutter3d_hub: a cache keeps a file under its hash, the shape of a key-value store\'s put; a later minor adds members with default bodies',
+  'HubTransportRequest.onProgress':
+      'flutter3d_hub: bytes so far and bytes in all, as `HttpClientResponse`\'s progress and `AssetRead`\'s callback are',
+  'CellStreamer.cellsWithin':
+      'flutter3d_core: the cells within a radius of a point, a function of the two, the shape `WorldCellGrid.cellsWithin` has as a tear-off',
+  'CellStreamer.distanceTo':
+      'flutter3d_core: a cell\'s distance from a point, a function of the two, the shape `WorldCellGrid.distanceTo` has as a tear-off',
+  'CellStreamer.onEnter':
+      'flutter3d_core: a cell and the value the cache answered for it, the two things entering means',
+  'CellStreamer.onLeave':
+      'flutter3d_core: a cell and the value it held, the two things leaving means',
+  'TextRasterizer.rasterize':
+      'flutter3d_core: a run of text, its style and its direction, the three inputs every platform\'s text engine takes; a later minor adds a member with a default body that calls this one',
+  'GrassGround.mask':
+      'flutter3d_game_kit: a painted mask\'s value at x and z, a function of the point, as a heightfield\'s sample',
+  'GrassGround.slope':
+      'flutter3d_game_kit: the ground\'s slope at x and z, a function of the point, as a heightfield\'s sample',
+  'OpenXrRuntime.imageHandle':
+      'flutter3d_openxr: a swapchain and an image index, the two halves of OpenXR\'s image, in the shape of the C call it wraps',
+  'OpenXrRuntime.releaseImage':
+      'flutter3d_openxr: a swapchain and an image index, in the shape of the C call it wraps',
+  'OpenXrRuntime.writeImage':
+      'flutter3d_openxr: a swapchain, an image, a layer and the bytes, in the shape of the C copy it wraps',
+  'OpenXrRuntime.waitFrame':
+      'flutter3d_openxr: `xrWaitFrame`, which takes nothing the session knows',
+  'OpenXrRuntime.pollEvents':
+      'flutter3d_openxr: `xrPollEvent`, which takes nothing',
+  'OpenXrRuntime.beginSession':
+      'flutter3d_openxr: `xrBeginSession`, whose view configuration the runtime chose when the session was made',
+  'OpenXrRuntime.dispose':
+      'flutter3d_openxr: ends the instance it holds; there is nothing a caller could hand it',
+  'OpenXrRuntime.endSession':
+      'flutter3d_openxr: `xrEndSession`, which takes nothing',
+  'OpenXrRuntime.requestExit':
+      'flutter3d_openxr: `xrRequestExitSession`, which takes nothing',
+  'Environment3D.onError':
+      'flutter3d_app: Flutter\'s error shape, `(Object, StackTrace)`, as `ImageStreamListener.onError`',
+  'ModelViewer3D.errorBuilder':
+      'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`, as `Model3D.errorBuilder`; the failure is the object that grows',
+  'ModelViewer3D.progressBuilder':
+      'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`; `ModelViewerProgress` is the object that grows',
+  'ModelViewer3D.arButtonBuilder':
+      'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`; what is handed is the object that grows',
+  'FakeXrSession.hitTest':
+      'flutter3d_app: a test\'s scripted answer to a ray, the session\'s last frame and the request, the two things a hit is worked out from',
+  'FakeXrSession.hitsFor':
+      'flutter3d_app: a test\'s scripted answer, for FakeXrSession.hitTest\'s reason',
+  'BothSidesShade':
+      'flutter3d_cpu: the shading of one light on both sides of a surface, in the shape of the GLSL function it transcribes',
+  'DeviceReadings.sample':
+      'flutter3d_app: the platform call it mirrors, which takes nothing',
   'ActionBinding.withSource':
       'flutter3d_game: a binding copied with another source and part, a value\'s own copyWith',
   'AnimationPointerSink':
@@ -2773,6 +2906,62 @@ const String _ownStateKey =
 /// stays the path it reads. `ProjectToolRun` and `OfferedTool.run` were
 /// given a `ToolCall`.
 const Map<String, String> hookValueParameters = <String, String>{
+  'HubCache.model':
+      'flutter3d_hub: the reference it is asked about, whose own members it reads',
+  'HubCache.read':
+      'flutter3d_hub: the hash of the file asked for, the key of a key-value store',
+  'HubCache.keepModel':
+      'flutter3d_hub: the resolved model kept whole, a document with its own members',
+  'HubCache.remove':
+      'flutter3d_hub: the hash of the file to drop, the key of a key-value store',
+  'CellStreamer.priorityOf':
+      'flutter3d_core: a cell\'s distance from the viewer turned into a priority, a function of one number',
+  'CellStreamer.expectedSize':
+      'flutter3d_core: the bytes a cell is expected to take, asked of the cell\'s key',
+  'ValueTracer.readFloats':
+      'flutter3d_core: the texture whose texels are read back, a handle of the hardware interface',
+  'ValueTracer.onTrace':
+      'flutter3d_core: one record of what a frame\'s trace found, made for the listener',
+  'ValidatingDevice.onViolation':
+      'flutter3d_hardware: one record of a broken rule, made for the listener',
+  'CaptionTable.translate':
+      'flutter3d_game: a caption key turned into words, a function of one name',
+  'ChunkGrid.build':
+      'flutter3d_game_kit: the cell to build, whose own members it reads',
+  'ChunkGrid.drop':
+      'flutter3d_game_kit: the cell let go with what it built, made for the call',
+  'OpenXrRuntime.swapchainFence':
+      'flutter3d_openxr: a swapchain\'s handle, in the shape of the C call it wraps',
+  'OpenXrRuntime.createSwapchain':
+      'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
+  'OpenXrRuntime.createSession':
+      'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s call',
+  'OpenXrRuntime.acquireImage':
+      'flutter3d_openxr: a swapchain\'s handle, in the shape of the C call it wraps',
+  'OpenXrRuntime.destroySwapchain':
+      'flutter3d_openxr: a swapchain\'s handle, in the shape of the C call it wraps',
+  'OpenXrRuntime.endFrame':
+      'flutter3d_openxr: the frame\'s end, an object that grows by members, the one input of `xrEndFrame`',
+  'OpenXrRuntime.vibrate':
+      'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s haptics',
+  'FakeOpenXrRuntime.frameAt':
+      'flutter3d_openxr: a test\'s scripted frame for a frame number, a function of one number',
+  'GameStrings.translatorFor':
+      'flutter3d_game_ui: a key turned into words, a function of one name',
+  'PhysicsCheck.check':
+      'flutter3d_physics: the backend a check is asked of, the one thing it is about',
+  'Environment3D.onCubeLoaded':
+      'flutter3d_app: a creation callback handed what was created, the one thing it is called to hear',
+  'EnvironmentSource.load':
+      'flutter3d_app: the device the cube is made on, as a constructor would be handed it',
+  'ModelViewer3D.onLoaded':
+      'flutter3d_app: a creation callback handed the model it loaded, as `Model3D.onLoaded`',
+  'ModelViewer3D.onProgress':
+      'flutter3d_app: Flutter\'s `ValueChanged` shape, the load\'s progress heard by the widget that owns it',
+  'ModelViewer3D.onTap':
+      'flutter3d_app: one record of a tap, made for the listener, whose own members a later minor adds to',
+  'ViewerAr.launch':
+      'flutter3d_app: the address to open, in the shape of the platform call it wraps (`launchUrl`)',
   'Announce': 'flutter3d_game_ui: a sentence to say aloud, $_valueChanged',
   'AssetSourceFactory':
       'flutter3d_core: a source made from the rest of a URI after its scheme, $_ioSeam',
@@ -3654,6 +3843,12 @@ const Map<String, String> nameCollisionAllowed = <String, String>{
 /// the whole document over, or text a person typed that `double.tryParse`
 /// would answer null for too.
 const Map<String, String> nullAsErrorAllowed = <String, String>{
+  'NavLinkDef.fromEntity':
+      'absent: the entity is not a `nav_link`, or names no `to`; a level keeps every other entity, and a link it cannot read is one it does not have',
+  'HubCache.read':
+      'absent: the file is not in the cache, which the client then fetches; a file that is there and short fails the hash the client checks',
+  'MemoryHubCache.read': 'absent: as HubCache.read',
+  'DirectoryHubCache.read': 'absent: as HubCache.read',
   'SaveFile.read':
       'absent: nothing saved in the slot; a document that is there and does '
       'not read is a SaveNotRead, the sealed answer, with its reason',
@@ -3774,6 +3969,12 @@ const Map<String, List<String>> facadeShowListsHeld = <String, List<String>>{
 /// out, as `facade:Name`, each with why a caller of the facade never writes
 /// it: they stay public in the package that declares them, one import away.
 final Map<String, String> facadeLeavesOut = <String, String>{
+  'flutter3d:ClipUniforms':
+      'how the renderer packs a section cut into its uniform block, which '
+      '`RenderSettings.clipping` fills; a caller writes `ClippingSettings` '
+      'and never the packing',
+  for (final name in _halValidation) 'flutter3d:$name': _halValidationReason,
+  for (final name in _hubClient) 'flutter3d:$name': _hubClientReason,
   for (final name in <String>[..._computePlacement, ..._computeDoor])
     'flutter3d:$name': _placementReason,
   for (final name in _computeKernelFacts) 'flutter3d:$name': _kernelFactsReason,
@@ -4222,6 +4423,8 @@ facadeGapFromAllowed = <String, Map<String, String>>{
 /// writes it.
 final Map<String, String> facadeGapAllowed = <String, String>{
   for (final facade in facadePackages.keys)
+    for (final name in _halValidation) '$facade:$name': _halValidationReason,
+  for (final facade in facadePackages.keys)
     for (final name in _computePlacement) '$facade:$name': _placementReason,
   for (final facade in facadePackages.keys)
     '$facade:ComputeRequirement': _requirementReason,
@@ -4532,6 +4735,37 @@ const List<String> _computeDoor = <String>[
 
 /// What a kernel's author and the conformance suite read in the hardware
 /// layer: the portable profile and the tolerances, which no game writes.
+/// The HAL's contract held to a caller on any backend, which a test or a
+/// tool wraps a device in.
+const List<String> _halValidation = <String>[
+  'HalContractViolation',
+  'HalRule',
+  'ValidatingDevice',
+];
+
+const String _halValidationReason =
+    'a test\'s or a tool\'s wrapper that holds a caller to the HAL\'s '
+    'contract (`ValidatingDevice`), which a game a facade serves never '
+    'writes; a test imports `flutter3d_hardware`';
+
+/// The hub's client and its seams.
+const List<String> _hubClient = <String>[
+  'HttpHubServer',
+  'HubCache',
+  'HubClient',
+  'HubTransport',
+  'HubTransportRequest',
+  'HubTransportResponse',
+  'MemoryHubCache',
+  'MemoryHubTransport',
+];
+
+const String _hubClientReason =
+    'the hub\'s client and its seams, which an application meets only to '
+    'point the client somewhere else (a cache directory, a test\'s fake hub) '
+    'and imports `flutter3d_hub` for; it loads a model through '
+    '`HubAssetSource` or a `hub:` path, which the facade gives';
+
 const List<String> _computeKernelFacts = <String>[
   'KernelTolerance',
   'PortableComputeProfile',
@@ -4571,6 +4805,8 @@ const List<String> _kernelLanguage = <String>[
   'KernelImage',
   'KernelInputs',
   'KernelTexture',
+  'KernelUniformBlock',
+  'KernelUniformMember',
   'WgslKernel',
   'WorkgroupId',
 ];
@@ -5189,6 +5425,8 @@ const Map<String, String> settingsTimeAllowed = <String, String>{};
 /// engine reaches each through a reference a game or a test can replace
 /// (`PadDevice`, `MouseCapture`, `replayAfterHotSwap(hotSwap:)`).
 const Map<String, String> processWideSingletons = <String, String>{
+  'DeviceReadings.instance':
+      'the platform\'s own thermal and power readings, one per process; a test sets it to a ScriptedDeviceReadings and puts it back',
   'Gamepad.instance':
       'the platform plugin\'s channel to the controllers, one per process; '
       'the game reads it through `PadDevice`, which a test replaces',

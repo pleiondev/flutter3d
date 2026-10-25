@@ -94,7 +94,13 @@ const List<String> kGenreWords = <String>[
 ///     finds nothing; `reloadAll` of our own still fires.
 ///   * `shouldReload` is Flutter's `LocalizationsDelegate` member, which
 ///     `Flutter3dGameLocalizations.delegate` has to override by that name.
-const Set<String> kProtocolNames = <String>{'reloadSources', 'shouldReload'};
+///   * `dashed` is Graphviz's line style, which `flutter3d pipeline graph`
+///     writes into a DOT graph for an optional read.
+const Set<String> kProtocolNames = <String>{
+  'reloadSources',
+  'shouldReload',
+  'dashed',
+};
 
 final RegExp _camel = RegExp(r'[A-Z]+(?![a-z])|[A-Z][a-z0-9]*|[a-z0-9]+');
 final RegExp _identifier = RegExp(r'[A-Za-z_][A-Za-z0-9_]*');
@@ -2011,7 +2017,7 @@ List<DeclaredFormat> formatSpecsIn(String source) {
 /// and no table lists is a format nobody declared.
 final RegExp _formatVersionConstant = RegExp(
   r'\bconst\s+int\s+(formatVersion|sectionVersion|fileVersion|'
-  r'(?![a-z]*Abi|abi|api|engine|genre|base|\w*Schema)[a-z]\w*[a-z0-9]Version)\s*=\s*'
+  r'(?!\w*Abi|abi|api|engine|genre|base|\w*Schema)[a-z]\w*[a-z0-9]Version)\s*=\s*'
   r'(\d+)\s*;',
 );
 
@@ -2032,7 +2038,7 @@ Map<String, int> formatVersionsIn(String source) => <String, int>{
 /// engine's own simulation version and a schema's.
 final RegExp _exactVersionGate = RegExp(
   r'\b\w+\s*!=\s*(?:\w+\.)?(formatVersion|sectionVersion|'
-  r'(?![a-z]*Abi|abi|api|engine|genre|base|\w*Schema)[a-z]\w*[a-z0-9]Version)\b',
+  r'(?!\w*Abi|abi|api|engine|genre|base|\w*Schema)[a-z]\w*[a-z0-9]Version)\b',
 );
 
 /// The 1-based lines of [source] that gate a read on the exact version —
@@ -5103,6 +5109,14 @@ List<Finding> proveDetectorsWork() {
     formatVersionsIn('const int abiVersion = 36;').isEmpty,
     'the C core\'s ABI number',
     'an ABI is matched exactly by design, and is not a file a reader opens',
+  );
+  quiet(
+    'format versions',
+    formatVersionsIn('const int openXrAbiVersion = 3;').isEmpty &&
+        exactVersionGatesIn('if (abi != openXrAbiVersion) {}').isEmpty,
+    'a shim\'s ABI number with a word before it',
+    'a native shim\'s ABI is matched exactly by design, whatever it is '
+        'prefixed with',
   );
   fires(
     'exact version gates',

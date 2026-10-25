@@ -401,6 +401,9 @@ const Map<String, String> wrapperNeedNotForward = <String, String>{
       'builds the refusal in the device\'s own name; a wrapper refusing for '
       'itself names itself, and the device below names itself',
   'refuseResource': 'the same, for a resource refusal',
+  'extension':
+      'answers from `extensions`, which a wrapper forwards; the lookup '
+      'itself holds nothing of the device below',
 };
 
 /// What `HAL.md` must keep saying, and why (decisions 90 and 91).

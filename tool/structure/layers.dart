@@ -58,6 +58,7 @@ const Map<String, int> packageLayers = <String, int>{
   // L4: the native core with no renderer under it, the simulation, and what
   // stands on the core alone.
   'flutter3d_physics_native': 4,
+  'flutter3d_physics_rapier': 4,
   'flutter3d_sim': 4,
   'flutter3d_particles': 4,
   'flutter3d_audio': 4,
@@ -78,6 +79,7 @@ const Map<String, int> packageLayers = <String, int>{
   'flutter3d_net': 5,
   'flutter3d_plugin_runtime': 5,
   'flutter3d_voxel': 5,
+  'flutter3d_viewer_kit': 5,
   // L6: the views of the elements, the application and the editor's core,
   // both over the level scene.
   'flutter3d_effects': 6,
@@ -99,6 +101,7 @@ const Map<String, int> packageLayers = <String, int>{
   'flutter3d_game_strategy': 7,
   'flutter3d_mcp': 7,
   'flutter3d_stereo': 7,
+  'flutter3d_openxr': 7,
   'flame_multiplayer_dashwire': 7,
   // L8: what stands on the game or on the tools.
   'flutter3d_game_ui': 8,
