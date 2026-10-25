@@ -142,11 +142,16 @@ void main() {
     expect(lines.colors, <double>[1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1]);
   });
 
-  test('the node places them', () async {
+  test('the node places them, and they take room in the bounds', () async {
     final asset = await GltfLoader().load(
       _gltf(<int>[1], translation: <double>[0, 5, 0]),
     );
     expect(asset.lines.single.transform.getTranslation().y, 5.0);
+    // Mutation: leave lines out of `computeBounds` — a wireframe with no
+    // surface frames as an empty box at the origin.
+    final bounds = asset.computeBounds();
+    expect(bounds.min.y, 5.0);
+    expect(bounds.max.x, 1.0);
   });
 
   test(

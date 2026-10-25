@@ -359,6 +359,23 @@ abstract base class ModelDocument {
       }
     }
 
+    // Lines and points take room too: a wireframe with no surface at all is
+    // framed by its edges, not by nothing.
+    for (final set in lines) {
+      final p = set.positions;
+      for (final index in set.indices) {
+        corner.setValues(p[index * 3], p[index * 3 + 1], p[index * 3 + 2]);
+        set.transform.transform3(corner);
+        any = true;
+        if (corner.x < minX) minX = corner.x;
+        if (corner.y < minY) minY = corner.y;
+        if (corner.z < minZ) minZ = corner.z;
+        if (corner.x > maxX) maxX = corner.x;
+        if (corner.y > maxY) maxY = corner.y;
+        if (corner.z > maxZ) maxZ = corner.z;
+      }
+    }
+
     if (!any) return Aabb3();
     return Aabb3.minMax(Vector3(minX, minY, minZ), Vector3(maxX, maxY, maxZ));
   }
