@@ -321,7 +321,8 @@
   every move of its loads as an `AssetLoadState`, an open set (queued,
   loading, decoded, uploaded, failed), and `loadStateOf` answers one key;
   a loader says decoded through `reportLoadState`, and
-  `decodeModelInIsolate` tells the same states to `onLoadState`. A
+  `decodeModelInIsolate` tells the same moves to `onLoadState`, as
+  `AssetLoadTransition`s keyed by the source. A
   failure is said once, through `onIssue`, and the state carries no
   error.
 - **The device is told each frame's number and its end.**

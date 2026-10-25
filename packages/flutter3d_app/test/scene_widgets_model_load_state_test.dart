@@ -47,7 +47,7 @@ void main() {
   ) async {
     // Mutation: drop the call in `_place`, and a viewer's bar never ends.
     final arrived = Completer<ModelAsset>();
-    final states = <AssetLoadState>[];
+    final told = <AssetLoadTransition<String>>[];
     late GraphicsDevice device;
     await _pump(
       tester,
@@ -56,20 +56,24 @@ void main() {
           device = d;
           return arrived.future;
         },
-        onLoadState: states.add,
+        onLoadState: told.add,
       ),
     );
-    expect(states, <AssetLoadState>[AssetLoadState.loading]);
+    expect(told.map((t) => t.state), <AssetLoadState>[AssetLoadState.loading]);
 
     arrived.complete(
       await ModelAsset.fromDocument(const PlainModelDocument(), device: device),
     );
     await tester.pump();
     await tester.pump();
-    expect(states, <AssetLoadState>[
+    expect(told.map((t) => t.state), <AssetLoadState>[
       AssetLoadState.loading,
       AssetLoadState.uploaded,
     ]);
+    // Each move says where it came from, keyed as the node is named.
+    expect(told.first.previous, isNull);
+    expect(told.last.previous, AssetLoadState.loading);
+    expect(told.map((t) => t.key), everyElement('model'));
   });
 
   testWidgets('a load that fails ends failed, and why goes where it went '
@@ -81,7 +85,7 @@ void main() {
       Model3D(
         load: (GraphicsDevice device) async =>
             throw const FormatException('not a model'),
-        onLoadState: states.add,
+        onLoadState: (AssetLoadTransition<String> t) => states.add(t.state),
         onError: failures.add,
       ),
     );
@@ -102,7 +106,7 @@ void main() {
       tester,
       Model3D(
         load: (GraphicsDevice device) => arrived.future,
-        onLoadState: states.add,
+        onLoadState: (AssetLoadTransition<String> t) => states.add(t.state),
       ),
     );
     await tester.pumpWidget(const SizedBox());

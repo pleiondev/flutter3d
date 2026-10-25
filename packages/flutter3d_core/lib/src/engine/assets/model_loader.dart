@@ -63,22 +63,38 @@ export 'asset_source.dart';
 /// [onLoadState] is told where the load stands: [AssetLoadState.loading]
 /// as it starts, [AssetLoadState.decoded] with the document in hand, or
 /// [AssetLoadState.failed]; uploading the document is its caller's, which
-/// says [AssetLoadState.uploaded] itself. A failure is said once to
-/// [onIssue], naming the file, and thrown as before; a load called off is
-/// not a failure anybody is told of.
+/// says [AssetLoadState.uploaded] itself. Each is an [AssetLoadTransition]
+/// keyed by the request's source key, with the state before it. A failure
+/// is said once to [onIssue], naming the file, and thrown as before; a load
+/// called off is not a failure anybody is told of.
 Future<ModelDocument> decodeModelInIsolate(
   ModelLoadRequest request, {
   AssetRead read = AssetRead.whole,
-  void Function(AssetLoadState state)? onLoadState,
+  void Function(AssetLoadTransition<String> transition)? onLoadState,
   IssueSink? onIssue,
 }) async {
-  onLoadState?.call(AssetLoadState.loading);
+  final key = request.source.key;
+  onLoadState?.call(
+    AssetLoadTransition<String>(key: key, state: AssetLoadState.loading),
+  );
   try {
     final document = await _decode(request, read);
-    onLoadState?.call(AssetLoadState.decoded);
+    onLoadState?.call(
+      AssetLoadTransition<String>(
+        key: key,
+        state: AssetLoadState.decoded,
+        previous: AssetLoadState.loading,
+      ),
+    );
     return document;
   } catch (error) {
-    onLoadState?.call(AssetLoadState.failed);
+    onLoadState?.call(
+      AssetLoadTransition<String>(
+        key: key,
+        state: AssetLoadState.failed,
+        previous: AssetLoadState.loading,
+      ),
+    );
     if (error is! ResourceLoadCanceledException) {
       onIssue?.call(
         Issue(

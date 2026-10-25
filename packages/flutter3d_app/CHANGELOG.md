@@ -109,7 +109,8 @@
   frame's seconds).
 - **`Light3D.area`, and every light's own shadow** (`shadow:`).
 - **A model widget says how far its load has come.**
-  `Model3D(onLoadState:)`: loading, decoded, uploaded or failed, beside
+  `Model3D(onLoadState:)`: loading, decoded, uploaded or failed, each an
+  `AssetLoadTransition` keyed by the source with the state before, beside
   `onProgress`'s bytes.
 - **Hot swap reaches sources, pipelines and levels, and runs on a file
   change.** `HotSwap.watch` (with `fileChanges` on a desktop) swaps once a

@@ -166,19 +166,26 @@ void main() {
   group('decodeModelInIsolate', () {
     test('says loading, then failed, and the failure through the '
         'sink', () async {
-      final states = <AssetLoadState>[];
+      final told = <AssetLoadTransition<String>>[];
       final issues = <Issue>[];
       await expectLater(
         decodeModelInIsolate(
           const ModelLoadRequest(source: _Missing()),
-          onLoadState: states.add,
+          onLoadState: told.add,
           onIssue: issues.add,
         ),
         throwsStateError,
       );
-      expect(states, <AssetLoadState>[
+      expect(told.map((t) => t.state), <AssetLoadState>[
         AssetLoadState.loading,
         AssetLoadState.failed,
+      ]);
+      // Keyed by the source, each with the state before, as the cache's
+      // transitions are.
+      expect(told.map((t) => t.key), everyElement(contains('missing.glb')));
+      expect(told.map((t) => t.previous), <AssetLoadState?>[
+        null,
+        AssetLoadState.loading,
       ]);
       expect(issues.single.message, contains('missing.glb'));
     });
