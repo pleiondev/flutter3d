@@ -99,6 +99,8 @@ const Map<String, ToolName> editorToolNames = <String, ToolName>{
   'render_draws': ToolName('render.draws', hints: ToolHints.reads),
   'render.graph': ToolName('render.graph', hints: ToolHints.reads),
   'render_memory': ToolName('render.memory', hints: ToolHints.reads),
+  // Writes over whatever file is at the path it is given, when given one.
+  'render_parity': ToolName('render.parity', hints: ToolHints.destroys),
   'render_pass_output': ToolName('render.passOutput', hints: ToolHints.reads),
   'render_passes': ToolName('render.passes', hints: ToolHints.reads),
   'render_pick': ToolName('render.pick', hints: ToolHints.reads),
