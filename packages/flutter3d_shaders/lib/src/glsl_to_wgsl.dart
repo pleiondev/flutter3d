@@ -467,12 +467,12 @@ const int maxInterStageVariables = 16;
 /// a material's plain uniforms are members of, which the engine's polyline
 /// stage declares under the same name for the same reason.
 ///
-/// **Nor the blocks and textures of the engine's own slot-table models**
-/// (D49, D50): the subsurface, cloth, hair, terrain and grass stages declare
-/// theirs in their own headers, which no material's stage includes, so a
-/// plugin's `uniform(Hair)` is no more the engine's `Hair` than two plugins'
-/// are each other's. Taken out by name, as they were free before those
-/// stages existed.
+/// **Nor the textures of the engine's own slot-table models** (D49, D50):
+/// the subsurface and terrain stages declare theirs in their own headers,
+/// which no material's stage includes, so a plugin's `material_layers` is
+/// its own. Taken out by name, as they were free before those stages
+/// existed. Their blocks are in the engine's shape (`HairInfo`), which a
+/// material's own may not take, so a plugin's `uniform(Hair)` stays free.
 final Set<String> _engineBindingNames = <String>{
   for (final stage in stageBindings.values) ...<String>{
     ...stage.blocks,
@@ -480,18 +480,13 @@ final Set<String> _engineBindingNames = <String>{
   },
 }..removeAll(const <String>{'MaterialParams', ..._modelOwnBindingNames});
 
-/// The blocks and textures only the engine's slot-table models bind — see
+/// The textures only the engine's slot-table models bind — see
 /// [_engineBindingNames] — and `MaterialVertexInfo`, which the grass stage
 /// declares as a material's vertex stage does.
 const Set<String> _modelOwnBindingNames = <String>{
-  'Subsurface',
   'material_thickness',
-  'Cloth',
-  'Hair',
-  'TerrainLayers',
   'material_layers',
   'material_layer_mask',
-  'Grass',
   'MaterialVertexInfo',
 };
 

@@ -126,7 +126,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   'CausticSurface': StageBindings(blocks: <String>{}, samplers: <String>{}),
   'Cloth': StageBindings(
     blocks: <String>{
-      'Cloth',
+      'ClothInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -151,7 +151,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'ClothDebug': StageBindings(
     blocks: <String>{
-      'Cloth',
+      'ClothInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -247,7 +247,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     blocks: <String>{
       'FogInfo',
       'FragInfo',
-      'Grass',
+      'GrassInfo',
       'IrradianceInfo',
       'LightListInfo',
       'PointShadow',
@@ -271,7 +271,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     blocks: <String>{
       'FogInfo',
       'FragInfo',
-      'Grass',
+      'GrassInfo',
       'IrradianceInfo',
       'LightListInfo',
       'PointShadow',
@@ -292,13 +292,18 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     },
   ),
   'GrassVertex': StageBindings(
-    blocks: <String>{'FrameInfo', 'Grass', 'MaterialVertexInfo', 'MorphInfo'},
+    blocks: <String>{
+      'FrameInfo',
+      'GrassInfo',
+      'MaterialVertexInfo',
+      'MorphInfo',
+    },
     samplers: <String>{'morph_texture'},
   ),
   'GrassVertexInstanced': StageBindings(
     blocks: <String>{
       'FrameInfo',
-      'Grass',
+      'GrassInfo',
       'MaterialVertexInfo',
       'MorphInfo',
       'MorphInstanceInfo',
@@ -309,7 +314,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     blocks: <String>{
       'FogInfo',
       'FragInfo',
-      'Hair',
+      'HairInfo',
       'IrradianceInfo',
       'LightListInfo',
       'PointShadow',
@@ -334,7 +339,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     blocks: <String>{
       'FogInfo',
       'FragInfo',
-      'Hair',
+      'HairInfo',
       'IrradianceInfo',
       'LightListInfo',
       'PointShadow',
@@ -923,7 +928,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
       'IrradianceInfo',
       'LightListInfo',
       'PointShadow',
-      'Subsurface',
+      'SubsurfaceInfo',
     },
     samplers: <String>{
       'base_color_texture',
@@ -949,7 +954,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
       'IrradianceInfo',
       'LightListInfo',
       'PointShadow',
-      'Subsurface',
+      'SubsurfaceInfo',
     },
     samplers: <String>{
       'base_color_texture',
@@ -992,7 +997,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
       'IrradianceInfo',
       'LightListInfo',
       'PointShadow',
-      'TerrainLayers',
+      'TerrainLayersInfo',
     },
     samplers: <String>{
       'base_color_texture',
@@ -1019,7 +1024,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
       'IrradianceInfo',
       'LightListInfo',
       'PointShadow',
-      'TerrainLayers',
+      'TerrainLayersInfo',
     },
     samplers: <String>{
       'base_color_texture',

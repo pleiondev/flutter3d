@@ -4,7 +4,7 @@
 #ifndef GRASS_BLOCK_GLSL_
 #define GRASS_BLOCK_GLSL_
 
-uniform Grass {
+uniform GrassInfo {
   /// The colour at a blade's root, over the base colour; the texture
   /// coordinate's v runs from nought at the root to one at the tip.
   vec3 rootColor;

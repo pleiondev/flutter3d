@@ -20,7 +20,7 @@
 #include <lib/lit_models.glsl>
 
 /// The model's own block, through the slot table — D21.
-uniform Hair {
+uniform HairInfo {
   /// The cuticle's highlight colour.
   vec3 primaryTint;
   /// How far the cuticle's highlight is shifted along the normal.

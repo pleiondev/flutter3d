@@ -3499,7 +3499,7 @@ void ApplyMorph(inout vec3 position, inout vec3 normal, inout vec4 tangent) {
 #ifndef GRASS_BLOCK_GLSL_
 #define GRASS_BLOCK_GLSL_
 
-layout(std140) uniform Grass {
+layout(std140) uniform GrassInfo {
   /// The colour at a blade's root, over the base colour; the texture
   /// coordinate's v runs from nought at the root to one at the tip.
   vec3 rootColor;
@@ -3977,7 +3977,7 @@ in vec4 i_data;
 #ifndef GRASS_BLOCK_GLSL_
 #define GRASS_BLOCK_GLSL_
 
-layout(std140) uniform Grass {
+layout(std140) uniform GrassInfo {
   /// The colour at a blade's root, over the base colour; the texture
   /// coordinate's v runs from nought at the root to one at the tip.
   vec3 rootColor;
@@ -21902,6 +21902,12 @@ bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
 const float kSpecularAaVariance = 0.15;
 const float kSpecularAaThreshold = 0.2;
 
+/// The roughness the surface ended up with before
+/// [SpecularAntiAliasedRoughness] widened it: what the diffuse lobe reads,
+/// since the widening is the specular lobe's and a smooth EON surface stays
+/// Lambert.
+float g_diffuse_roughness = 1.0;
+
 /// [roughness], perceptual, widened by how fast the interpolated normal
 /// turns across the pixel — `A6`, geometric specular anti-aliasing
 /// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
@@ -22097,7 +22103,7 @@ vec3 ShadeLight(Surface s, LightSample light) {
   if (EonDiffuse()) {
     // `L8`: on the direction to the light rather than `n_dot_l`, which for
     // a rectangle is a form factor and not a cosine.
-    diffuse = EonLobe(diffuseColor, s.roughness,
+    diffuse = EonLobe(diffuseColor, g_diffuse_roughness,
                       clamp(dot(s.n, light.l), 1e-4, 1.0), s.n_dot_v,
                       dot(light.l, s.v)) *
               (vec3(1.0) - f);
@@ -22141,6 +22147,7 @@ void main() {
   // `A6`: after every map and the hook, so the lobe is widened from the
   // roughness the surface ended up with; before any light or the
   // environment reads it, so both see the same lobe.
+  g_diffuse_roughness = s.roughness;
   s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
@@ -22150,7 +22157,7 @@ void main() {
   // through — is reflected by the EON lobe's albedo at this view rather than
   // by the colour itself.
   if (EonDiffuse()) {
-    diffuseColor = EonAlbedo(diffuseColor, s.roughness, s.n_dot_v);
+    diffuseColor = EonAlbedo(diffuseColor, g_diffuse_roughness, s.n_dot_v);
   }
 
   // Ambient occlusion darkens indirect light. By default it is applied to the
@@ -26008,6 +26015,12 @@ bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
 const float kSpecularAaVariance = 0.15;
 const float kSpecularAaThreshold = 0.2;
 
+/// The roughness the surface ended up with before
+/// [SpecularAntiAliasedRoughness] widened it: what the diffuse lobe reads,
+/// since the widening is the specular lobe's and a smooth EON surface stays
+/// Lambert.
+float g_diffuse_roughness = 1.0;
+
 /// [roughness], perceptual, widened by how fast the interpolated normal
 /// turns across the pixel — `A6`, geometric specular anti-aliasing
 /// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
@@ -26203,7 +26216,7 @@ vec3 ShadeLight(Surface s, LightSample light) {
   if (EonDiffuse()) {
     // `L8`: on the direction to the light rather than `n_dot_l`, which for
     // a rectangle is a form factor and not a cosine.
-    diffuse = EonLobe(diffuseColor, s.roughness,
+    diffuse = EonLobe(diffuseColor, g_diffuse_roughness,
                       clamp(dot(s.n, light.l), 1e-4, 1.0), s.n_dot_v,
                       dot(light.l, s.v)) *
               (vec3(1.0) - f);
@@ -26247,6 +26260,7 @@ void main() {
   // `A6`: after every map and the hook, so the lobe is widened from the
   // roughness the surface ended up with; before any light or the
   // environment reads it, so both see the same lobe.
+  g_diffuse_roughness = s.roughness;
   s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
@@ -26256,7 +26270,7 @@ void main() {
   // through — is reflected by the EON lobe's albedo at this view rather than
   // by the colour itself.
   if (EonDiffuse()) {
-    diffuseColor = EonAlbedo(diffuseColor, s.roughness, s.n_dot_v);
+    diffuseColor = EonAlbedo(diffuseColor, g_diffuse_roughness, s.n_dot_v);
   }
 
   // Ambient occlusion darkens indirect light. By default it is applied to the
@@ -41548,6 +41562,12 @@ bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
 const float kSpecularAaVariance = 0.15;
 const float kSpecularAaThreshold = 0.2;
 
+/// The roughness the surface ended up with before
+/// [SpecularAntiAliasedRoughness] widened it: what the diffuse lobe reads,
+/// since the widening is the specular lobe's and a smooth EON surface stays
+/// Lambert.
+float g_diffuse_roughness = 1.0;
+
 /// [roughness], perceptual, widened by how fast the interpolated normal
 /// turns across the pixel — `A6`, geometric specular anti-aliasing
 /// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
@@ -41743,7 +41763,7 @@ vec3 ShadeLight(Surface s, LightSample light) {
   if (EonDiffuse()) {
     // `L8`: on the direction to the light rather than `n_dot_l`, which for
     // a rectangle is a form factor and not a cosine.
-    diffuse = EonLobe(diffuseColor, s.roughness,
+    diffuse = EonLobe(diffuseColor, g_diffuse_roughness,
                       clamp(dot(s.n, light.l), 1e-4, 1.0), s.n_dot_v,
                       dot(light.l, s.v)) *
               (vec3(1.0) - f);
@@ -41787,6 +41807,7 @@ void main() {
   // `A6`: after every map and the hook, so the lobe is widened from the
   // roughness the surface ended up with; before any light or the
   // environment reads it, so both see the same lobe.
+  g_diffuse_roughness = s.roughness;
   s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
@@ -41796,7 +41817,7 @@ void main() {
   // through — is reflected by the EON lobe's albedo at this view rather than
   // by the colour itself.
   if (EonDiffuse()) {
-    diffuseColor = EonAlbedo(diffuseColor, s.roughness, s.n_dot_v);
+    diffuseColor = EonAlbedo(diffuseColor, g_diffuse_roughness, s.n_dot_v);
   }
 
   // Ambient occlusion darkens indirect light. By default it is applied to the
@@ -45651,6 +45672,12 @@ bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
 const float kSpecularAaVariance = 0.15;
 const float kSpecularAaThreshold = 0.2;
 
+/// The roughness the surface ended up with before
+/// [SpecularAntiAliasedRoughness] widened it: what the diffuse lobe reads,
+/// since the widening is the specular lobe's and a smooth EON surface stays
+/// Lambert.
+float g_diffuse_roughness = 1.0;
+
 /// [roughness], perceptual, widened by how fast the interpolated normal
 /// turns across the pixel — `A6`, geometric specular anti-aliasing
 /// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
@@ -45846,7 +45873,7 @@ vec3 ShadeLight(Surface s, LightSample light) {
   if (EonDiffuse()) {
     // `L8`: on the direction to the light rather than `n_dot_l`, which for
     // a rectangle is a form factor and not a cosine.
-    diffuse = EonLobe(diffuseColor, s.roughness,
+    diffuse = EonLobe(diffuseColor, g_diffuse_roughness,
                       clamp(dot(s.n, light.l), 1e-4, 1.0), s.n_dot_v,
                       dot(light.l, s.v)) *
               (vec3(1.0) - f);
@@ -45890,6 +45917,7 @@ void main() {
   // `A6`: after every map and the hook, so the lobe is widened from the
   // roughness the surface ended up with; before any light or the
   // environment reads it, so both see the same lobe.
+  g_diffuse_roughness = s.roughness;
   s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
@@ -45899,7 +45927,7 @@ void main() {
   // through — is reflected by the EON lobe's albedo at this view rather than
   // by the colour itself.
   if (EonDiffuse()) {
-    diffuseColor = EonAlbedo(diffuseColor, s.roughness, s.n_dot_v);
+    diffuseColor = EonAlbedo(diffuseColor, g_diffuse_roughness, s.n_dot_v);
   }
 
   // Ambient occlusion darkens indirect light. By default it is applied to the
@@ -61181,6 +61209,12 @@ bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
 const float kSpecularAaVariance = 0.15;
 const float kSpecularAaThreshold = 0.2;
 
+/// The roughness the surface ended up with before
+/// [SpecularAntiAliasedRoughness] widened it: what the diffuse lobe reads,
+/// since the widening is the specular lobe's and a smooth EON surface stays
+/// Lambert.
+float g_diffuse_roughness = 1.0;
+
 /// [roughness], perceptual, widened by how fast the interpolated normal
 /// turns across the pixel — `A6`, geometric specular anti-aliasing
 /// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
@@ -61376,7 +61410,7 @@ vec3 ShadeLight(Surface s, LightSample light) {
   if (EonDiffuse()) {
     // `L8`: on the direction to the light rather than `n_dot_l`, which for
     // a rectangle is a form factor and not a cosine.
-    diffuse = EonLobe(diffuseColor, s.roughness,
+    diffuse = EonLobe(diffuseColor, g_diffuse_roughness,
                       clamp(dot(s.n, light.l), 1e-4, 1.0), s.n_dot_v,
                       dot(light.l, s.v)) *
               (vec3(1.0) - f);
@@ -61420,6 +61454,7 @@ void main() {
   // `A6`: after every map and the hook, so the lobe is widened from the
   // roughness the surface ended up with; before any light or the
   // environment reads it, so both see the same lobe.
+  g_diffuse_roughness = s.roughness;
   s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
@@ -61429,7 +61464,7 @@ void main() {
   // through — is reflected by the EON lobe's albedo at this view rather than
   // by the colour itself.
   if (EonDiffuse()) {
-    diffuseColor = EonAlbedo(diffuseColor, s.roughness, s.n_dot_v);
+    diffuseColor = EonAlbedo(diffuseColor, g_diffuse_roughness, s.n_dot_v);
   }
 
   // Ambient occlusion darkens indirect light. By default it is applied to the
@@ -65285,6 +65320,12 @@ bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
 const float kSpecularAaVariance = 0.15;
 const float kSpecularAaThreshold = 0.2;
 
+/// The roughness the surface ended up with before
+/// [SpecularAntiAliasedRoughness] widened it: what the diffuse lobe reads,
+/// since the widening is the specular lobe's and a smooth EON surface stays
+/// Lambert.
+float g_diffuse_roughness = 1.0;
+
 /// [roughness], perceptual, widened by how fast the interpolated normal
 /// turns across the pixel — `A6`, geometric specular anti-aliasing
 /// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
@@ -65480,7 +65521,7 @@ vec3 ShadeLight(Surface s, LightSample light) {
   if (EonDiffuse()) {
     // `L8`: on the direction to the light rather than `n_dot_l`, which for
     // a rectangle is a form factor and not a cosine.
-    diffuse = EonLobe(diffuseColor, s.roughness,
+    diffuse = EonLobe(diffuseColor, g_diffuse_roughness,
                       clamp(dot(s.n, light.l), 1e-4, 1.0), s.n_dot_v,
                       dot(light.l, s.v)) *
               (vec3(1.0) - f);
@@ -65524,6 +65565,7 @@ void main() {
   // `A6`: after every map and the hook, so the lobe is widened from the
   // roughness the surface ended up with; before any light or the
   // environment reads it, so both see the same lobe.
+  g_diffuse_roughness = s.roughness;
   s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
@@ -65533,7 +65575,7 @@ void main() {
   // through — is reflected by the EON lobe's albedo at this view rather than
   // by the colour itself.
   if (EonDiffuse()) {
-    diffuseColor = EonAlbedo(diffuseColor, s.roughness, s.n_dot_v);
+    diffuseColor = EonAlbedo(diffuseColor, g_diffuse_roughness, s.n_dot_v);
   }
 
   // Ambient occlusion darkens indirect light. By default it is applied to the
@@ -80822,6 +80864,12 @@ bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
 const float kSpecularAaVariance = 0.15;
 const float kSpecularAaThreshold = 0.2;
 
+/// The roughness the surface ended up with before
+/// [SpecularAntiAliasedRoughness] widened it: what the diffuse lobe reads,
+/// since the widening is the specular lobe's and a smooth EON surface stays
+/// Lambert.
+float g_diffuse_roughness = 1.0;
+
 /// [roughness], perceptual, widened by how fast the interpolated normal
 /// turns across the pixel — `A6`, geometric specular anti-aliasing
 /// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
@@ -81017,7 +81065,7 @@ vec3 ShadeLight(Surface s, LightSample light) {
   if (EonDiffuse()) {
     // `L8`: on the direction to the light rather than `n_dot_l`, which for
     // a rectangle is a form factor and not a cosine.
-    diffuse = EonLobe(diffuseColor, s.roughness,
+    diffuse = EonLobe(diffuseColor, g_diffuse_roughness,
                       clamp(dot(s.n, light.l), 1e-4, 1.0), s.n_dot_v,
                       dot(light.l, s.v)) *
               (vec3(1.0) - f);
@@ -81061,6 +81109,7 @@ void main() {
   // `A6`: after every map and the hook, so the lobe is widened from the
   // roughness the surface ended up with; before any light or the
   // environment reads it, so both see the same lobe.
+  g_diffuse_roughness = s.roughness;
   s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
@@ -81070,7 +81119,7 @@ void main() {
   // through — is reflected by the EON lobe's albedo at this view rather than
   // by the colour itself.
   if (EonDiffuse()) {
-    diffuseColor = EonAlbedo(diffuseColor, s.roughness, s.n_dot_v);
+    diffuseColor = EonAlbedo(diffuseColor, g_diffuse_roughness, s.n_dot_v);
   }
 
   // Ambient occlusion darkens indirect light. By default it is applied to the
@@ -84927,6 +84976,12 @@ bool SpecularAntiAliasing() { return frag_info.target_origin.z > 1.5; }
 const float kSpecularAaVariance = 0.15;
 const float kSpecularAaThreshold = 0.2;
 
+/// The roughness the surface ended up with before
+/// [SpecularAntiAliasedRoughness] widened it: what the diffuse lobe reads,
+/// since the widening is the specular lobe's and a smooth EON surface stays
+/// Lambert.
+float g_diffuse_roughness = 1.0;
+
 /// [roughness], perceptual, widened by how fast the interpolated normal
 /// turns across the pixel — `A6`, geometric specular anti-aliasing
 /// (Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing",
@@ -85122,7 +85177,7 @@ vec3 ShadeLight(Surface s, LightSample light) {
   if (EonDiffuse()) {
     // `L8`: on the direction to the light rather than `n_dot_l`, which for
     // a rectangle is a form factor and not a cosine.
-    diffuse = EonLobe(diffuseColor, s.roughness,
+    diffuse = EonLobe(diffuseColor, g_diffuse_roughness,
                       clamp(dot(s.n, light.l), 1e-4, 1.0), s.n_dot_v,
                       dot(light.l, s.v)) *
               (vec3(1.0) - f);
@@ -85166,6 +85221,7 @@ void main() {
   // `A6`: after every map and the hook, so the lobe is widened from the
   // roughness the surface ended up with; before any light or the
   // environment reads it, so both see the same lobe.
+  g_diffuse_roughness = s.roughness;
   s.roughness = SpecularAntiAliasedRoughness(s.roughness);
 
   float metallic = clamp(s.metallic, 0.0, 1.0);
@@ -85175,7 +85231,7 @@ void main() {
   // through — is reflected by the EON lobe's albedo at this view rather than
   // by the colour itself.
   if (EonDiffuse()) {
-    diffuseColor = EonAlbedo(diffuseColor, s.roughness, s.n_dot_v);
+    diffuseColor = EonAlbedo(diffuseColor, g_diffuse_roughness, s.n_dot_v);
   }
 
   // Ambient occlusion darkens indirect light. By default it is applied to the
@@ -112814,7 +112870,7 @@ vec3 LmStrand(Surface s, bool along_bitangent) {
 
 
 /// The model's own block, through the slot table — D21.
-layout(std140) uniform Subsurface {
+layout(std140) uniform SubsurfaceInfo {
   /// The colour the light comes out of the material.
   vec3 subsurfaceColor;
   /// Nought to one: how much of the light is kept from coming through.
@@ -116155,7 +116211,7 @@ vec3 LmStrand(Surface s, bool along_bitangent) {
 
 
 /// The model's own block, through the slot table — D21.
-layout(std140) uniform Subsurface {
+layout(std140) uniform SubsurfaceInfo {
   /// The colour the light comes out of the material.
   vec3 subsurfaceColor;
   /// Nought to one: how much of the light is kept from coming through.
@@ -119488,7 +119544,7 @@ vec3 LmStrand(Surface s, bool along_bitangent) {
 
 
 /// The model's own block, through the slot table — D21.
-layout(std140) uniform Cloth {
+layout(std140) uniform ClothInfo {
   /// The sheen's colour, or its tint over the base colour's root.
   vec3 sheenColor;
   /// How far the sheen follows the base colour: one is `sheenColor` times
@@ -122807,7 +122863,7 @@ vec3 LmStrand(Surface s, bool along_bitangent) {
 
 
 /// The model's own block, through the slot table — D21.
-layout(std140) uniform Cloth {
+layout(std140) uniform ClothInfo {
   /// The sheen's colour, or its tint over the base colour's root.
   vec3 sheenColor;
   /// How far the sheen follows the base colour: one is `sheenColor` times
@@ -126128,7 +126184,7 @@ vec3 LmStrand(Surface s, bool along_bitangent) {
 
 
 /// The model's own block, through the slot table — D21.
-layout(std140) uniform Hair {
+layout(std140) uniform HairInfo {
   /// The cuticle's highlight colour.
   vec3 primaryTint;
   /// How far the cuticle's highlight is shifted along the normal.
@@ -129454,7 +129510,7 @@ vec3 LmStrand(Surface s, bool along_bitangent) {
 
 
 /// The model's own block, through the slot table — D21.
-layout(std140) uniform Hair {
+layout(std140) uniform HairInfo {
   /// The cuticle's highlight colour.
   vec3 primaryTint;
   /// How far the cuticle's highlight is shifted along the normal.
@@ -132785,7 +132841,7 @@ vec3 LmStrand(Surface s, bool along_bitangent) {
 
 
 /// The model's own block, through the slot table — D21.
-layout(std140) uniform TerrainLayers {
+layout(std140) uniform TerrainLayersInfo {
   /// Each layer's tint in rgb and roughness in a; layer nought the ground.
   vec4 layer0;
   vec4 layer1;
@@ -136166,7 +136222,7 @@ vec3 LmStrand(Surface s, bool along_bitangent) {
 
 
 /// The model's own block, through the slot table — D21.
-layout(std140) uniform TerrainLayers {
+layout(std140) uniform TerrainLayersInfo {
   /// Each layer's tint in rgb and roughness in a; layer nought the ground.
   vec4 layer0;
   vec4 layer1;
@@ -139539,7 +139595,7 @@ vec3 LmStrand(Surface s, bool along_bitangent) {
 #ifndef GRASS_BLOCK_GLSL_
 #define GRASS_BLOCK_GLSL_
 
-layout(std140) uniform Grass {
+layout(std140) uniform GrassInfo {
   /// The colour at a blade's root, over the base colour; the texture
   /// coordinate's v runs from nought at the root to one at the tip.
   vec3 rootColor;
@@ -142873,7 +142929,7 @@ vec3 LmStrand(Surface s, bool along_bitangent) {
 #ifndef GRASS_BLOCK_GLSL_
 #define GRASS_BLOCK_GLSL_
 
-layout(std140) uniform Grass {
+layout(std140) uniform GrassInfo {
   /// The colour at a blade's root, over the base colour; the texture
   /// coordinate's v runs from nought at the root to one at the tip.
   vec3 rootColor;

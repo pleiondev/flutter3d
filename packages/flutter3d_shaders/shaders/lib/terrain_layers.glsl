@@ -27,7 +27,7 @@
 #include <lib/lit_models.glsl>
 
 /// The model's own block, through the slot table — D21.
-uniform TerrainLayers {
+uniform TerrainLayersInfo {
   /// Each layer's tint in rgb and roughness in a; layer nought the ground.
   vec4 layer0;
   vec4 layer1;

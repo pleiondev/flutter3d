@@ -245,7 +245,7 @@ final class LightingModel {
   /// the light scattered back and carried through to the far side, in its
   /// own colour, strongest looking into a light behind it.
   ///
-  /// **Its numbers are its slot table's** (D21): a `Subsurface` block —
+  /// **Its numbers are its slot table's** (D21): a `SubsurfaceInfo` block —
   /// `subsurfaceColor` (white), `thickness` (0.5: nought a sheet of paper,
   /// one solid stone) and `scatterPower` (12.234, how narrow the light
   /// carried straight through is) — set through `RenderMaterial.parameters`,
@@ -265,7 +265,7 @@ final class LightingModel {
     slots: MaterialSlotTable(
       blocks: <MaterialBlockSlot>[
         MaterialBlockSlot(
-          name: 'Subsurface',
+          name: 'SubsurfaceInfo',
           members: <MaterialBlockMember>[
             MaterialBlockMember(
               name: 'subsurfaceColor',
@@ -302,7 +302,7 @@ final class LightingModel {
   /// highlight; with a subsurface colour the base wraps past the terminator
   /// and takes that colour there.
   ///
-  /// Its `Cloth` block (D21): `sheenColor` (white), `sheenFromAlbedo` (one:
+  /// Its `ClothInfo` block (D21): `sheenColor` (white), `sheenFromAlbedo` (one:
   /// the sheen is `sheenColor` times the base colour's square root, so a red
   /// velvet shines a paler red; nought takes `sheenColor` as it is) and
   /// `subsurfaceColor` (black, no wrap). For [subsurface]'s reason not in
@@ -314,7 +314,7 @@ final class LightingModel {
     slots: MaterialSlotTable(
       blocks: <MaterialBlockSlot>[
         MaterialBlockSlot(
-          name: 'Cloth',
+          name: 'ClothInfo',
           members: <MaterialBlockMember>[
             MaterialBlockMember(
               name: 'sheenColor',
@@ -347,7 +347,7 @@ final class LightingModel {
   /// tangent, so the mesh needs tangents; the highlights' width is the
   /// material's roughness.
   ///
-  /// Its `Hair` block (D21): `primaryTint` (white), `primaryShift` (0.05),
+  /// Its `HairInfo` block (D21): `primaryTint` (white), `primaryShift` (0.05),
   /// `secondaryTint` (white, over the hair's colour), `secondaryShift`
   /// (−0.1), `transmission` (0.5) and `alongBitangent` (nought; one where
   /// the cards run along the bitangent). For [subsurface]'s reason not in
@@ -359,7 +359,7 @@ final class LightingModel {
     slots: MaterialSlotTable(
       blocks: <MaterialBlockSlot>[
         MaterialBlockSlot(
-          name: 'Hair',
+          name: 'HairInfo',
           members: <MaterialBlockMember>[
             MaterialBlockMember(
               name: 'primaryTint',
@@ -410,7 +410,7 @@ final class LightingModel {
   /// on what is steeper than about 25°, snow above 60 m, and a fourth layer
   /// (sand) off.
   ///
-  /// Its `TerrainLayers` block (D21): `layer0` to `layer3` (rgb the tint, a
+  /// Its `TerrainLayersInfo` block (D21): `layer0` to `layer3` (rgb the tint, a
   /// the roughness), `rule1` to `rule3` (heights from x to y, slopes —
   /// nought flat, one a wall — from z to w), `soften` (x metres of height
   /// and y of slope each band's edge is softened over; z nought for the
@@ -430,7 +430,7 @@ final class LightingModel {
     slots: MaterialSlotTable(
       blocks: <MaterialBlockSlot>[
         MaterialBlockSlot(
-          name: 'TerrainLayers',
+          name: 'TerrainLayersInfo',
           members: <MaterialBlockMember>[
             MaterialBlockMember(
               name: 'layer0',
@@ -514,7 +514,7 @@ final class LightingModel {
   ///
   /// A blade mesh stands on its root at the mesh's own y of nought, up to
   /// `bladeHeight`, with the texture coordinate's v nought at the root and
-  /// one at the tip. Its `Grass` block (D21), read by both stages:
+  /// one at the tip. Its `GrassInfo` block (D21), read by both stages:
   /// `rootColor` and `tipColor` over the base colour, `translucency` (0.6),
   /// `bladeHeight` (one), `wind` (xy its direction across x and z, z how
   /// far it pushes a tip in metres, w how fast its ripples run in radians a
@@ -535,7 +535,7 @@ final class LightingModel {
     slots: MaterialSlotTable(
       blocks: <MaterialBlockSlot>[
         MaterialBlockSlot(
-          name: 'Grass',
+          name: 'GrassInfo',
           members: <MaterialBlockMember>[
             MaterialBlockMember(
               name: 'rootColor',

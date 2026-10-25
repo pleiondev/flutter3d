@@ -169,7 +169,7 @@ final class ClothShader extends CpuFragmentShader {
   const ClothShader();
 
   /// The model's block, as the slot table names it.
-  static const String block = 'Cloth';
+  static const String block = 'ClothInfo';
 
   @override
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {
@@ -253,7 +253,7 @@ final class SubsurfaceShader extends CpuFragmentShader {
   const SubsurfaceShader();
 
   /// The model's block, as the slot table names it.
-  static const String block = 'Subsurface';
+  static const String block = 'SubsurfaceInfo';
 
   @override
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {
@@ -365,7 +365,7 @@ final class HairShader extends CpuFragmentShader {
   const HairShader();
 
   /// The model's block, as the slot table names it.
-  static const String block = 'Hair';
+  static const String block = 'HairInfo';
 
   /// `StrandHighlight`.
   static double highlight(Vector3 t, Vector3 v, Vector3 l, double exponent) {
@@ -457,7 +457,7 @@ final class TerrainLayersShader extends CpuFragmentShader {
   const TerrainLayersShader();
 
   /// The model's block, as the slot table names it.
-  static const String block = 'TerrainLayers';
+  static const String block = 'TerrainLayersInfo';
 
   @override
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {
@@ -600,7 +600,7 @@ final class GrassShader extends CpuFragmentShader {
   const GrassShader();
 
   /// The stage's block, as the slot table names it.
-  static const String block = 'Grass';
+  static const String block = 'GrassInfo';
 
   @override
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {

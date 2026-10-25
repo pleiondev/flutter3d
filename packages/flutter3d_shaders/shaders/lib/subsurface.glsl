@@ -22,7 +22,7 @@
 #include <lib/lit_models.glsl>
 
 /// The model's own block, through the slot table — D21.
-uniform Subsurface {
+uniform SubsurfaceInfo {
   /// The colour the light comes out of the material.
   vec3 subsurfaceColor;
   /// Nought to one: how much of the light is kept from coming through.

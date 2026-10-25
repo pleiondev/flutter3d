@@ -23,7 +23,7 @@ void main() {
 
   test('every twin does, beside the stage it twins', () {
     final twins = fragment.keys.where((name) => name.endsWith('Debug'));
-    expect(twins, hasLength(13));
+    expect(twins, hasLength(18));
     for (final twin in twins) {
       final wgsl = fragment[twin]!.wgsl;
       expect(wgsl, contains('WriteDebugView'), reason: twin);

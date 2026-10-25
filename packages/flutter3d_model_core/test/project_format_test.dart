@@ -1808,13 +1808,13 @@ void main() {
               'alphaCutoff': 0.5,
               'doubleSided': false,
               'unlit': false,
-              'lightingModel': 'Subsurface',
+              'lightingModel': 'Iridescence',
             },
           ],
         });
 
         expect(warningsOf(bytes).single, contains('lightingModel'));
-        expect(warningsOf(bytes).single, contains('Subsurface'));
+        expect(warningsOf(bytes).single, contains('Iridescence'));
         expect(opened(bytes).materials.single.surface.lightingModel, isNull);
       },
     );

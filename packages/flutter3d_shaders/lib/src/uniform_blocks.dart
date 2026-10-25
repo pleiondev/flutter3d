@@ -1225,7 +1225,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'Cloth': <String, Map<String, UniformMemberLayout>>{
-        'Cloth': <String, UniformMemberLayout>{
+        'ClothInfo': <String, UniformMemberLayout>{
           'sheenColor': UniformMemberLayout(
             offset: 0,
             byteLength: 12,
@@ -1515,7 +1515,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'ClothDebug': <String, Map<String, UniformMemberLayout>>{
-        'Cloth': <String, UniformMemberLayout>{
+        'ClothInfo': <String, UniformMemberLayout>{
           'sheenColor': UniformMemberLayout(
             offset: 0,
             byteLength: 12,
@@ -2333,7 +2333,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             type: 'Vector4',
           ),
         },
-        'Grass': <String, UniformMemberLayout>{
+        'GrassInfo': <String, UniformMemberLayout>{
           'rootColor': UniformMemberLayout(
             offset: 0,
             byteLength: 12,
@@ -2659,7 +2659,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             type: 'Vector4',
           ),
         },
-        'Grass': <String, UniformMemberLayout>{
+        'GrassInfo': <String, UniformMemberLayout>{
           'rootColor': UniformMemberLayout(
             offset: 0,
             byteLength: 12,
@@ -2857,7 +2857,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             type: 'Matrix',
           ),
         },
-        'Grass': <String, UniformMemberLayout>{
+        'GrassInfo': <String, UniformMemberLayout>{
           'rootColor': UniformMemberLayout(
             offset: 0,
             byteLength: 12,
@@ -2957,7 +2957,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             type: 'Matrix',
           ),
         },
-        'Grass': <String, UniformMemberLayout>{
+        'GrassInfo': <String, UniformMemberLayout>{
           'rootColor': UniformMemberLayout(
             offset: 0,
             byteLength: 12,
@@ -3193,7 +3193,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             type: 'Vector4',
           ),
         },
-        'Hair': <String, UniformMemberLayout>{
+        'HairInfo': <String, UniformMemberLayout>{
           'primaryTint': UniformMemberLayout(
             offset: 0,
             byteLength: 12,
@@ -3501,7 +3501,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             type: 'Vector4',
           ),
         },
-        'Hair': <String, UniformMemberLayout>{
+        'HairInfo': <String, UniformMemberLayout>{
           'primaryTint': UniformMemberLayout(
             offset: 0,
             byteLength: 12,
@@ -9655,7 +9655,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             type: 'Vector4',
           ),
         },
-        'Subsurface': <String, UniformMemberLayout>{
+        'SubsurfaceInfo': <String, UniformMemberLayout>{
           'subsurfaceColor': UniformMemberLayout(
             offset: 0,
             byteLength: 12,
@@ -9945,7 +9945,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             type: 'Vector4',
           ),
         },
-        'Subsurface': <String, UniformMemberLayout>{
+        'SubsurfaceInfo': <String, UniformMemberLayout>{
           'subsurfaceColor': UniformMemberLayout(
             offset: 0,
             byteLength: 12,
@@ -10279,7 +10279,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             type: 'Vector4',
           ),
         },
-        'TerrainLayers': <String, UniformMemberLayout>{
+        'TerrainLayersInfo': <String, UniformMemberLayout>{
           'layer0': UniformMemberLayout(
             offset: 0,
             byteLength: 16,
@@ -10611,7 +10611,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             type: 'Vector4',
           ),
         },
-        'TerrainLayers': <String, UniformMemberLayout>{
+        'TerrainLayersInfo': <String, UniformMemberLayout>{
           'layer0': UniformMemberLayout(
             offset: 0,
             byteLength: 16,

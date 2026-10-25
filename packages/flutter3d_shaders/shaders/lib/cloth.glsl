@@ -16,7 +16,7 @@
 #include <lib/lit_models.glsl>
 
 /// The model's own block, through the slot table — D21.
-uniform Cloth {
+uniform ClothInfo {
   /// The sheen's colour, or its tint over the base colour's root.
   vec3 sheenColor;
   /// How far the sheen follows the base colour: one is `sheenColor` times

@@ -134,13 +134,16 @@ void main() {
     });
 
     test('each declares its numbers in a block of its own', () {
-      expect(LightingModel.subsurface.slots.blocks.single.name, 'Subsurface');
+      expect(
+        LightingModel.subsurface.slots.blocks.single.name,
+        'SubsurfaceInfo',
+      );
       expect(
         LightingModel.subsurface.slots.textures.single.binding,
         'material_thickness',
       );
-      expect(LightingModel.cloth.slots.blocks.single.name, 'Cloth');
-      expect(LightingModel.hair.slots.blocks.single.name, 'Hair');
+      expect(LightingModel.cloth.slots.blocks.single.name, 'ClothInfo');
+      expect(LightingModel.hair.slots.blocks.single.name, 'HairInfo');
     });
   });
 

@@ -119,11 +119,11 @@ final class CausticInfoBlock extends UniformBlock {
   };
 }
 
-/// `Cloth`.
-final class ClothBlock extends UniformBlock {
+/// `ClothInfo`.
+final class ClothInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name
-  /// `Cloth`.
-  ClothBlock() : super('Cloth');
+  /// `ClothInfo`.
+  ClothInfoBlock() : super('ClothInfo');
 
   /// `sheenColor`: Vector3, at byte 0.
   final Float32List sheenColor = Float32List(3);
@@ -676,11 +676,11 @@ final class FxaaInfoBlock extends UniformBlock {
   };
 }
 
-/// `Grass`.
-final class GrassBlock extends UniformBlock {
+/// `GrassInfo`.
+final class GrassInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name
-  /// `Grass`.
-  GrassBlock() : super('Grass');
+  /// `GrassInfo`.
+  GrassInfoBlock() : super('GrassInfo');
 
   /// `rootColor`: Vector3, at byte 0.
   final Float32List rootColor = Float32List(3);
@@ -723,11 +723,11 @@ final class GrassBlock extends UniformBlock {
   };
 }
 
-/// `Hair`.
-final class HairBlock extends UniformBlock {
+/// `HairInfo`.
+final class HairInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name
-  /// `Hair`.
-  HairBlock() : super('Hair');
+  /// `HairInfo`.
+  HairInfoBlock() : super('HairInfo');
 
   /// `primaryTint`: Vector3, at byte 0.
   final Float32List primaryTint = Float32List(3);
@@ -1693,11 +1693,11 @@ final class SsaoInfoBlock extends UniformBlock {
   };
 }
 
-/// `Subsurface`.
-final class SubsurfaceBlock extends UniformBlock {
+/// `SubsurfaceInfo`.
+final class SubsurfaceInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name
-  /// `Subsurface`.
-  SubsurfaceBlock() : super('Subsurface');
+  /// `SubsurfaceInfo`.
+  SubsurfaceInfoBlock() : super('SubsurfaceInfo');
 
   /// `subsurfaceColor`: Vector3, at byte 0.
   final Float32List subsurfaceColor = Float32List(3);
@@ -1747,11 +1747,11 @@ final class TemporalInfoBlock extends UniformBlock {
   };
 }
 
-/// `TerrainLayers`.
-final class TerrainLayersBlock extends UniformBlock {
+/// `TerrainLayersInfo`.
+final class TerrainLayersInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name
-  /// `TerrainLayers`.
-  TerrainLayersBlock() : super('TerrainLayers');
+  /// `TerrainLayersInfo`.
+  TerrainLayersInfoBlock() : super('TerrainLayersInfo');
 
   /// `layer0`: Vector4, at byte 0.
   final Float32List layer0 = Float32List(4);
