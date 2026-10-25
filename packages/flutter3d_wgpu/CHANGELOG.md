@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **An indexed draw reads its counts from a buffer on the drawing
+  device.** It lists `indirectDraw`, and `drawIndirect` draws the twenty
+  bytes of a buffer made with `BufferUsage.indirect` against the bound
+  index buffer, so a culling pass on the sidecar or the CPU can decide what
+  is drawn. Multi-draw-indirect and a first instance in the arguments are
+  still declined by name.
 - **The drawing device draws four samples.** It lists
   `offscreenMultisample` and `alphaToCoverage`, `maxSampleCount` is four
   and `preferredSampleCount` is four, the count the engine's goldens were
@@ -42,7 +48,7 @@
   draw, uniform blocks in a frame arena bound with dynamic offsets, a
   `sampler2D` as two bindings. It passes the contract suite on Metal with
   everything it does not list declined by name: no compute
-  (the sidecar computes), no storage in render stages, no indirect draws,
+  (the sidecar computes), no storage in render stages, no indirect draws
   queries or render bundles yet. `registerWgpuDrawingBackend` adds it to
   a registry under `BackendId.wgpu`; its frame is shown by copy.
 - **A refused submit no longer ends the process.** wgpu-native aborts on

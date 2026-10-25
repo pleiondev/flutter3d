@@ -687,6 +687,50 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     );
   }
 
+  /// An indexed draw whose twenty bytes of counts [arguments] holds, against
+  /// the bound index buffer; wgpu reads them when the pass runs.
+  @override
+  void drawIndirect(StorageBuffer arguments, {int offsetInBytes = 0}) {
+    _open();
+    _features.require(DeviceFeature.indirectDraw, backend: _backend);
+    debugCheckLive(arguments, 'drawIndirect');
+    if (!arguments.usage.contains(BufferUsage.indirect)) {
+      throw ArgumentError.value(
+        arguments.usage,
+        'arguments',
+        'an indirect buffer is made with BufferUsage.indirect',
+      );
+    }
+    if (offsetInBytes % 4 != 0 ||
+        offsetInBytes < 0 ||
+        offsetInBytes + 20 > arguments.lengthInBytes) {
+      throw RangeError(
+        'twenty bytes from $offsetInBytes, a multiple of 4, do not lie inside '
+        'a ${arguments.lengthInBytes}-byte buffer',
+      );
+    }
+    final indices = _indexBuffer;
+    if (indices == null) {
+      throw StateError(
+        'an indirect draw is indexed, and no index buffer is bound',
+      );
+    }
+    if (!_prepare()) return;
+    d.f3d_wgpu_render_index_buffer(
+      _pass,
+      indices.buffer.pointer,
+      wgpuIndexFormat(_indexType),
+      indices.offset,
+      indices.length - indices.length % wgpuIndexSize(_indexType),
+    );
+    d.f3d_wgpu_render_draw_indirect(
+      _pass,
+      (arguments.backend as _Buffer).pointer,
+      offsetInBytes,
+      1,
+    );
+  }
+
   /// One [drawIndexed] per entry, as the contract allows.
   @override
   void multiDraw(List<IndexedDraw> draws) {

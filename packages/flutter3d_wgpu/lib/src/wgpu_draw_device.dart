@@ -19,9 +19,10 @@
 ///
 /// **Four samples, and what is not here yet.** A render target of four
 /// samples resolves through its pass or `resolveTexture`, as on the
-/// browser's WebGPU. Storage in render stages, indirect draws, queries and
-/// render bundles are refused by name, as the base class does for a device
-/// without them; each is a feature a later release can list.
+/// browser's WebGPU, and an indexed draw reads its counts from a buffer.
+/// Storage in render stages, multi-draw-indirect, queries and render
+/// bundles are refused by name, as the base class does for a device without
+/// them; each is a feature a later release can list.
 library;
 
 import 'dart:async';
@@ -316,6 +317,7 @@ final class WgpuDevice extends WgpuDrawingDevice {
     DeviceFeature.uniformBuffers,
     DeviceFeature.offscreenMultisample,
     DeviceFeature.alphaToCoverage,
+    DeviceFeature.indirectDraw,
     if (_has(WgpuFeature.float32Filterable)) DeviceFeature.float32Filterable,
     if (_has(WgpuFeature.float32Blendable)) DeviceFeature.float32Blendable,
     if (_has(WgpuFeature.rg11b10UfloatRenderable))
