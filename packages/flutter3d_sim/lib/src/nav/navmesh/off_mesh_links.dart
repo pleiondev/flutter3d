@@ -51,8 +51,8 @@ final class NavLinkDef {
   /// has no `to`.
   ///
   /// `at` is [start]; the properties are `to` (three numbers, [end]),
-  /// `kind` (text, `link` when absent), `oneWay` (true for a link climbed
-  /// up only) and `cost` (metres of walking).
+  /// `kind` (text, `link` when absent), `bidirectional` (false for a link
+  /// climbed from [start] to [end] only) and `cost` (metres of walking).
   static NavLinkDef? fromEntity(EntityDef entity) {
     if (entity.type != entityType) return null;
     final to = entity.properties['to'];
@@ -68,7 +68,7 @@ final class NavLinkDef {
         (to[2] as num).toDouble(),
       ),
       kind: kind is String && kind.isNotEmpty ? kind : 'link',
-      bidirectional: entity.properties['oneWay'] != true,
+      bidirectional: entity.properties['bidirectional'] != false,
       cost: entity.number('cost'),
     );
   }

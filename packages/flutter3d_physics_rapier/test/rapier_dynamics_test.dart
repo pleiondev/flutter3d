@@ -9,6 +9,8 @@ import 'dart:typed_data';
 import 'package:flutter3d_physics/backend.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_rapier/flutter3d_physics_rapier.dart';
+import 'package:flutter3d_physics_rapier/src/rapier_dynamics.dart'
+    show RapierDynamicsNative;
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 

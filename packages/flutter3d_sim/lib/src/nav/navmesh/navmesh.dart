@@ -442,7 +442,7 @@ final class NavMesh {
     // Only when there are some, so a walked mesh keeps the digest it had
     // before links existed; and the jumps apart from the authored links, so
     // a mesh with jumps keeps the digest it had before those existed.
-    final jumps = links.where((link) => !link.authored);
+    final jumps = links.where((link) => !link.isAuthored);
     if (jumps.isNotEmpty) {
       digest.add(<double>[
         for (final link in jumps) ...<double>[
@@ -457,7 +457,7 @@ final class NavMesh {
         ],
       ]);
     }
-    final authored = links.where((link) => link.authored);
+    final authored = links.where((link) => link.isAuthored);
     if (authored.isNotEmpty) {
       digest.add(<Object?>[
         for (final link in authored) ...<Object?>[
@@ -704,7 +704,7 @@ final class NavMesh {
         'NavMeshConfig.tileSize to bake a part of it again',
       );
     }
-    if (links.any((link) => !link.authored)) {
+    if (links.any((link) => !link.isAuthored)) {
       throw UnsupportedError('a mesh with jumps is baked again whole');
     }
     if (settings.minIslandCells > 1) {

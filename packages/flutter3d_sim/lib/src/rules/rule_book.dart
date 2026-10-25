@@ -125,7 +125,8 @@ final class RuleIndicator {
   List<double> get color =>
       state == RuleState.normal ? const <double>[0, 0, 0] : severity.color;
 
-  /// 1 while it waits for a person, 0.5 once acknowledged, 0 when normal.
+  /// How hard the indicator flashes, a fraction: 1 while it waits for a
+  /// person, 0.5 once acknowledged, 0 when normal.
   double get flash => switch (state) {
     RuleState.normal => 0,
     RuleState.acknowledged => 0.5,

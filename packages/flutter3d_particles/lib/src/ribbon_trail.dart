@@ -15,7 +15,7 @@ import 'package:vector_math/vector_math.dart';
 /// for a streak that should thin as it flies away. A ribbon is [width]
 /// metres across where it was laid, narrowing to nothing at its tail when
 /// [taper] says, and its colour's alpha falls from the head's to nought over
-/// [lifetime] seconds, so the trail is as long as the point's recent path
+/// [lifetimeSeconds], so the trail is as long as the point's recent path
 /// and no longer.
 ///
 /// **Turned to face the eye**, unless [normal] says which way it lies: each
@@ -29,7 +29,7 @@ import 'package:vector_math/vector_math.dart';
 /// laid points the newest one follows the head, so a slow mover's trail is
 /// smooth and a fast one's has no gaps.
 final class RibbonTrail {
-  /// A trail with room for [capacity] points, each living [lifetime]
+  /// A trail with room for [capacity] points, each living [lifetimeSeconds]
   /// seconds, [width] metres across in [color], a point laid every
   /// [spacing] metres.
   ///
@@ -37,7 +37,7 @@ final class RibbonTrail {
   /// width or spacing that is not above nought.
   RibbonTrail({
     this.capacity = 64,
-    this.lifetime = 0.5,
+    this.lifetimeSeconds = 0.5,
     this.width = 0.2,
     this.spacing = 0.05,
     this.color = LinearColor.white,
@@ -47,10 +47,10 @@ final class RibbonTrail {
     if (capacity < 2) {
       throw ArgumentError.value(capacity, 'capacity', 'a ribbon of one point');
     }
-    if (!(lifetime > 0.0) || !(width > 0.0) || !(spacing > 0.0)) {
+    if (!(lifetimeSeconds > 0.0) || !(width > 0.0) || !(spacing > 0.0)) {
       throw ArgumentError(
         'A ribbon needs a lifetime, a width and a spacing above nought; '
-        'it was given $lifetime s, $width m and $spacing m.',
+        'it was given $lifetimeSeconds s, $width m and $spacing m.',
       );
     }
     _x = Float64List(capacity);
@@ -65,7 +65,7 @@ final class RibbonTrail {
   final int capacity;
 
   /// How long a point lasts after it is laid, in seconds.
-  final double lifetime;
+  final double lifetimeSeconds;
 
   /// How wide the trail is laid, in metres, unless [moveTo] says.
   final double width;
@@ -165,12 +165,12 @@ final class RibbonTrail {
   }
 
   /// Ages every point by [dt] seconds and lets go of the ones older than
-  /// [lifetime].
+  /// [lifetimeSeconds].
   void update(double dt) {
     for (var i = 0; i < _count; i++) {
       _age[_slot(i)] += dt;
     }
-    while (_count > 0 && _age[_first] >= lifetime) {
+    while (_count > 0 && _age[_first] >= lifetimeSeconds) {
       _first = (_first + 1) % capacity;
       _count--;
     }
@@ -239,7 +239,7 @@ final class RibbonTrail {
         side.setValues(1.0, 0.0, 0.0);
       }
       side.normalize();
-      final fade = (_age[s] / lifetime).clamp(0.0, 1.0);
+      final fade = (_age[s] / lifetimeSeconds).clamp(0.0, 1.0);
       final half = 0.5 * _w[s] * (taper ? 1.0 - fade : 1.0);
       final c = _colors[s];
       final alpha = c.a * (1.0 - fade);

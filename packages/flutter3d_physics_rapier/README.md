@@ -6,7 +6,7 @@
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_rapier/flutter3d_physics_rapier.dart';
 
-final backend = RapierPhysics.available ? const RapierPhysics() : const DartPhysics();
+final backend = RapierPhysics.isAvailable ? const RapierPhysics() : const DartPhysics();
 final world = CollisionWorld(backend: backend);
 final dynamics = backend.dynamics(DynamicsRequest(world));
 final crate = dynamics.add(RigidBody(world: world, shape: CollisionBox(Vector3.all(0.5)), position: at));
@@ -28,10 +28,10 @@ The physics-backend conformance checks (`package:flutter3d_physics/conformance.d
 
 It steps to bits of its own: the same on every platform (Rapier is built with its enhanced determinism), but not the reference's nor `flutter3d_physics_native`'s, so a recording replays only on Rapier. Cloth and liquids stay the reference's. A push gathered by `applyForce` or `applyTorque` is the reference integrator's and does not reach Rapier; an impulse does. A measured pair in the world's material catalogue does not override the rules here yet.
 
-There is no browser build yet: `RapierPhysics.available` is false on the web, and a game falls back to another backend. The library compiles to wasm32; the binding for it is the next step.
+There is no browser build yet: `RapierPhysics.isAvailable` is false on the web, and a game falls back to another backend. The library compiles to wasm32; the binding for it is the next step.
 
 ## Building
 
-There is nothing to build by hand when a prebuilt library exists for the target: the package's hook fetches the one the release pins, checking its sha256. Where there is none, the hook builds `native/` with cargo, if a Rust toolchain is installed (`rustup target add` the target first, for a phone). With neither, it says why and builds nothing, and `RapierPhysics.available` is false.
+There is nothing to build by hand when a prebuilt library exists for the target: the package's hook fetches the one the release pins, checking its sha256. Where there is none, the hook builds `native/` with cargo, if a Rust toolchain is installed (`rustup target add` the target first, for a phone). With neither, it says why and builds nothing, and `RapierPhysics.isAvailable` is false.
 
 `dart run tool/build_prebuilt.dart <out>` builds the release's files for every target this machine can link and prints the table the hook checks them against.

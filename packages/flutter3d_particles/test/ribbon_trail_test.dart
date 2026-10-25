@@ -53,7 +53,7 @@ void main() {
     });
 
     test('a point lives its lifetime and no longer', () {
-      final trail = RibbonTrail(lifetime: 0.5, spacing: 0.1)
+      final trail = RibbonTrail(lifetimeSeconds: 0.5, spacing: 0.1)
         ..moveTo(Vector3.zero())
         ..moveTo(Vector3(1.0, 0.0, 0.0))
         ..moveTo(Vector3(2.0, 0.0, 0.0));
@@ -103,7 +103,7 @@ void main() {
     });
 
     test('fades and narrows from the head to the tail', () {
-      final trail = RibbonTrail(lifetime: 1.0, width: 0.2, capacity: 8)
+      final trail = RibbonTrail(lifetimeSeconds: 1.0, width: 0.2, capacity: 8)
         ..moveTo(Vector3.zero())
         ..update(0.5)
         ..moveTo(Vector3(1.0, 0.0, 0.0));
@@ -135,7 +135,7 @@ void main() {
       ..projection = const OrthographicProjection(height: 4.0)
       ..setPosition(0.0, 0.0, 5.0);
     final trail = RibbonTrail(
-      lifetime: 1.0,
+      lifetimeSeconds: 1.0,
       width: 1.0,
       spacing: 0.25,
       capacity: 64,

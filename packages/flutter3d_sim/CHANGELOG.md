@@ -1,6 +1,6 @@
 ## 1.0.0-rc.3
 
-- **A level streams by cells.** `CellGrid` keys a `WorldPosition` by the
+- **A level streams by cells.** `WorldCellGrid` keys a `WorldPosition` by the
   cell it lies in (columns, or cubes when `layered`), measures from a point
   to a cell and lists the cells within a radius, nearest first, in the
   shapes `CellStreamer` takes. `LevelCells.split` cuts a level into a

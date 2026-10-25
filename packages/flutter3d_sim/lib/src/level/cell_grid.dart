@@ -7,13 +7,13 @@ import 'dart:math' as math;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show WorldPosition;
 
-/// Which cell of a [CellGrid]: whole steps of the grid's size from its
+/// Which cell of a [WorldCellGrid]: whole steps of the grid's size from its
 /// origin, along X and Z, and along Y for a layered grid.
 ///
 /// **A key, not a place.** Integers, so two positions a millimetre apart
 /// on either side of an edge get different keys and two in one cell the
 /// same, at any distance from the origin; the grid turns a key back into a
-/// place ([CellGrid.cornerOf]).
+/// place ([WorldCellGrid.cornerOf]).
 final class CellKey implements Comparable<CellKey> {
   /// The cell [x] steps along X and [z] along Z from the grid's origin,
   /// and [y] up for a layered grid (0 for a grid of columns).
@@ -85,13 +85,13 @@ final class CellKey implements Comparable<CellKey> {
 /// [distanceTo] and [cellsWithin] have the shapes a streaming scheduler
 /// takes as functions (`CellStreamer` in `flutter3d_core`), so a grid's
 /// tear-offs are handed to it as they are.
-final class CellGrid {
+final class WorldCellGrid {
   /// Cells of [size] metres a side, counted from [origin], in columns or,
   /// when [layered], in cubes.
   ///
   /// Throws an [ArgumentError] for a size that is not a positive, finite
   /// number of metres.
-  CellGrid(
+  WorldCellGrid(
     this.size, {
     this.origin = WorldPosition.origin,
     this.layered = false,
@@ -174,5 +174,5 @@ final class CellGrid {
 
   @override
   String toString() =>
-      'CellGrid($size m${layered ? ', layered' : ''} from $origin)';
+      'WorldCellGrid($size m${layered ? ', layered' : ''} from $origin)';
 }

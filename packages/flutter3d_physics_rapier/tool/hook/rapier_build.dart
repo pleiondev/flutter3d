@@ -9,7 +9,7 @@
 /// checkout with a Rust toolchain builds `native/` itself, with the lock
 /// file's versions, so a contributor needs nothing fetched. With neither,
 /// [rapierLibrary] says why and answers null, and the hook builds nothing:
-/// `RapierPhysics.available` is then false and a game stays on another
+/// `RapierPhysics.isAvailable` is then false and a game stays on another
 /// backend, which is what an application without Rust should get rather
 /// than a failed build.
 library;

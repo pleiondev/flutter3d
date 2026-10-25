@@ -11,7 +11,7 @@
 /// checks (`package:flutter3d_physics/conformance.dart`) say so in its
 /// tests.
 ///
-/// Ask [RapierPhysics.available] first: the library is built by the
+/// Ask [RapierPhysics.isAvailable] first: the library is built by the
 /// package's hook, prebuilt where the release has one, by cargo where Rust
 /// is installed, and is not there in the browser yet.
 library;

@@ -85,6 +85,15 @@ final class DroppedHand {
   /// Every value this version names, in declaration order.
   static const List<DroppedHand> values = <DroppedHand>[hold, release];
 
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static DroppedHand? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
   /// The stable name.
   final String name;
 

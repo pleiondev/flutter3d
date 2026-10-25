@@ -9,14 +9,14 @@ import 'package:test/test.dart';
 
 void main() {
   test('the library is built for this machine', () {
-    expect(RapierPhysics.available, isTrue);
+    expect(RapierPhysics.isAvailable, isTrue);
   });
 
   for (final check in physicsBackendChecks) {
     test(check.name, () {
       try {
         check.run(const RapierPhysics());
-      } on PhysicsCheckDeclined catch (declined) {
+      } on PhysicsCheckDeclinedException catch (declined) {
         markTestSkipped('$declined');
       }
     });

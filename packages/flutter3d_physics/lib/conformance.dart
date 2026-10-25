@@ -15,7 +15,7 @@
 ///   test(check.name, () {
 ///     try {
 ///       check.run(const MyPhysics());
-///     } on PhysicsCheckDeclined catch (declined) {
+///     } on PhysicsCheckDeclinedException catch (declined) {
 ///       markTestSkipped('$declined');
 ///     }
 ///   });
@@ -30,9 +30,9 @@
 ///
 /// **A check may decline**: one about joints on a backend that is not a
 /// `JointPhysics`, or about motors on one whose `motorTypes` lacks the
-/// joint, throws [PhysicsCheckDeclined] instead of failing, and the harness
+/// joint, throws [PhysicsCheckDeclinedException] instead of failing, and the harness
 /// says which backend declined and why. A failure throws
-/// [PhysicsCheckFailure] with what was seen.
+/// [PhysicsCheckFailedException] with what was seen.
 ///
 /// **As stable as the main library**, and plain Dart with no dependency on
 /// a test framework, so any harness runs it.
@@ -43,8 +43,8 @@ import 'src/physics_backend.dart';
 export 'src/conformance/physics_checks.dart'
     show
         PhysicsCheck,
-        PhysicsCheckDeclined,
-        PhysicsCheckFailure,
+        PhysicsCheckDeclinedException,
+        PhysicsCheckFailedException,
         bodyModeChecks,
         combineRuleChecks,
         jointMotorChecks,

@@ -1,6 +1,8 @@
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show DocumentFormatException;
 import 'package:flutter3d_sim/flutter3d_sim.dart' show Level;
 
 /// A game's own words, by key and by language: what its levels, cues and
@@ -50,11 +52,11 @@ final class GameStrings {
           for (final MapEntry(key: k, value: v) in rows.entries)
             '$k': v is String
                 ? v
-                : throw FormatException(
+                : throw DocumentFormatException(
                     'the words for "$k" in "$key" must be text, not $v',
                   ),
         },
-        _ => throw FormatException(
+        _ => throw DocumentFormatException(
           'a string table\'s "$key" must be an object of keys, not $value',
         ),
       },
@@ -71,7 +73,7 @@ final class GameStrings {
           },
           fallback: fallback,
         ),
-        final other => throw FormatException(
+        final other => throw DocumentFormatException(
           'a level\'s "strings" must be an object of languages, not $other',
         ),
       };

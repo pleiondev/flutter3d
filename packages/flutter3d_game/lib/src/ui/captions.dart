@@ -68,7 +68,7 @@ final class Caption {
 ///
 /// **Held by step, not by clock**, as `SpokenEvents` keeps its quiet, so a
 /// replay shows the same lines at the same steps and a paused game keeps
-/// its captions up. A game calls [advance] with each step it runs; a step
+/// its captions up. A game calls [stepTo] with each step it runs; a step
 /// behind the newest line (a scrub back) clears what was ahead of it.
 ///
 /// The same line said again while it shows is held longer rather than
@@ -108,7 +108,7 @@ final class CaptionLog extends ChangeNotifier {
   }
 
   /// Drops the lines whose hold is over at [step], and those said after it.
-  void advance(int step) {
+  void stepTo(int step) {
     final before = _lines.length;
     _lines.removeWhere(
       (line) => line.step > step || step - line.step >= holdSteps,

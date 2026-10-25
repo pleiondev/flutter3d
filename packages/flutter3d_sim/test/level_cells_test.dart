@@ -74,9 +74,9 @@ final class _Doors {
 }
 
 void main() {
-  group('CellGrid', () {
+  group('WorldCellGrid', () {
     test('keys a position by the cell it lies in, west of the origin too', () {
-      final grid = CellGrid(10);
+      final grid = WorldCellGrid(10);
       expect(grid.cellOf(const WorldPosition(0, 0, 0)), const CellKey(0, 0));
       expect(
         grid.cellOf(const WorldPosition(9.99, 50, 3)),
@@ -92,7 +92,7 @@ void main() {
     });
 
     test('keeps a millimetre apart ten thousand kilometres out', () {
-      final grid = CellGrid(100, origin: const WorldPosition(1e7, 0, 1e7));
+      final grid = WorldCellGrid(100, origin: const WorldPosition(1e7, 0, 1e7));
       expect(
         grid.cellOf(const WorldPosition(1e7 + 99.999, 0, 1e7)),
         const CellKey(0, 0),
@@ -104,7 +104,7 @@ void main() {
     });
 
     test('layers in height only when asked to', () {
-      final grid = CellGrid(10, layered: true);
+      final grid = WorldCellGrid(10, layered: true);
       expect(
         grid.cellOf(const WorldPosition(1, -0.5, 1)),
         const CellKey(0, 0, y: -1),
@@ -114,7 +114,7 @@ void main() {
         closeTo(20, 1e-9),
       );
       expect(
-        CellGrid(
+        WorldCellGrid(
           10,
         ).distanceTo(const CellKey(0, 0), const WorldPosition(5, 99, 5)),
         0,
@@ -122,7 +122,7 @@ void main() {
     });
 
     test('measures from a point to the nearest edge of a cell', () {
-      final grid = CellGrid(10);
+      final grid = WorldCellGrid(10);
       const at = WorldPosition(5, 0, 5);
       expect(grid.distanceTo(const CellKey(0, 0), at), 0);
       expect(grid.distanceTo(const CellKey(1, 0), at), closeTo(5, 1e-9));
@@ -133,7 +133,7 @@ void main() {
     });
 
     test('lists the cells within a radius, nearest first', () {
-      final grid = CellGrid(10);
+      final grid = WorldCellGrid(10);
       final near = grid.cellsWithin(const WorldPosition(5, 0, 5), 6);
       expect(near.first, const CellKey(0, 0));
       expect(near.toSet(), <CellKey>{
@@ -151,10 +151,10 @@ void main() {
     });
 
     test('refuses a size that is no size', () {
-      expect(() => CellGrid(0), throwsArgumentError);
-      expect(() => CellGrid(double.infinity), throwsArgumentError);
+      expect(() => WorldCellGrid(0), throwsArgumentError);
+      expect(() => WorldCellGrid(double.infinity), throwsArgumentError);
       expect(
-        () => CellGrid(10).cellsWithin(WorldPosition.origin, double.nan),
+        () => WorldCellGrid(10).cellsWithin(WorldPosition.origin, double.nan),
         throwsArgumentError,
       );
     });
@@ -178,7 +178,7 @@ void main() {
 
   group('LevelCells', () {
     test('puts each brush, light and entity in the cell it stands in', () {
-      final cells = LevelCells.split(_strip(), CellGrid(20));
+      final cells = LevelCells.split(_strip(), WorldCellGrid(20));
       expect(cells.cells.keys, <CellKey>[
         for (var x = 0; x < 5; x++) CellKey(x, 0),
       ]);
@@ -198,7 +198,7 @@ void main() {
     });
 
     test('keeps what is everywhere in the shared part', () {
-      final cells = LevelCells.split(_strip(), CellGrid(20));
+      final cells = LevelCells.split(_strip(), WorldCellGrid(20));
       // The slab is wider than a cell: it would vanish with the cell its
       // middle is in. The sun has no position at all.
       expect(cells.shared.brushes.map((b) => b.id), <String>['slab']);
@@ -213,7 +213,7 @@ void main() {
 
     test('joins back into the level it was cut from', () {
       final level = _strip();
-      final joined = LevelCells.split(level, CellGrid(20)).join();
+      final joined = LevelCells.split(level, WorldCellGrid(20)).join();
       expect(joined.toJson(), level.toJson());
       expect(joined.digestHex, level.digestHex);
     });

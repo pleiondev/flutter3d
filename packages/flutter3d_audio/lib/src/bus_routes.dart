@@ -108,6 +108,8 @@ final class _Bus {
   _Bus({required this.parent, required this.gain, required this.effects});
 
   final AudioBus? parent;
+
+  /// A linear gain.
   final double gain;
   final List<BusEffect> effects;
 

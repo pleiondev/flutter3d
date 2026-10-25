@@ -1,6 +1,6 @@
 name: flutter3d_physics_rapier
 description: "Rapier as a flutter3d physics backend: the same bodies, queries and joints as flutter3d_physics, stepped by rapier3d through dart:ffi."
-version: 1.0.0-rc.3
+version: 1.0.0-rc.2
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues

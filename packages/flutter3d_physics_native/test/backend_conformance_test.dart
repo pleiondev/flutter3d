@@ -14,7 +14,7 @@ void main() {
     test(check.name, () {
       try {
         check.run(NativePhysics());
-      } on PhysicsCheckDeclined catch (declined) {
+      } on PhysicsCheckDeclinedException catch (declined) {
         markTestSkipped('$declined');
       }
     });

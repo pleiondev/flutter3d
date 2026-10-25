@@ -61,7 +61,7 @@ void main() {
       expect(route.jumps, hasLength(1));
       final crossed = route.crossings.single;
       expect(crossed.kind, 'ladder');
-      expect(crossed.authored, isTrue);
+      expect(crossed.isAuthored, isTrue);
       expect(crossed.rise, closeTo(3.0, 0.11));
       // The leg it marks starts at the foot and ends at the top.
       final i = route.jumps.single;
@@ -183,7 +183,7 @@ void main() {
         offMeshLinks: const <NavLinkDef>[],
       );
       expect(b.digest, a.digest);
-      expect(b.links.every((l) => !l.authored), isTrue);
+      expect(b.links.every((l) => !l.isAuthored), isTrue);
     });
 
     test('is kept when part of a tiled mesh is baked again', () {

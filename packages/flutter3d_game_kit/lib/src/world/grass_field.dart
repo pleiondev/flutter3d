@@ -66,10 +66,10 @@ final class GrassGround {
   /// The steepest ground grass grows on, radians.
   final double maxSlope;
 
-  /// The lowest ground grass grows on, m: above the shore.
+  /// The lowest ground grass grows on, in metres: above the shore.
   final double minHeight;
 
-  /// The highest ground grass grows on, m: below the snow.
+  /// The highest ground grass grows on, in metres: below the snow.
   final double maxHeight;
 
   /// How far apart the two samples are that a slope is worked out from,
@@ -122,7 +122,7 @@ final class GrassSettings {
   /// A chunk's side, m: the unit grass is streamed in, and one draw.
   final double chunkSize;
 
-  /// How far from the eye a chunk is kept, m; past it there is no grass.
+  /// How far from the eye a chunk is kept, in metres; past it there is no grass.
   final double viewDistance;
 
   /// How far from the eye every blade of a chunk is drawn, m. Further out a
@@ -130,10 +130,10 @@ final class GrassSettings {
   /// blades to the pixel stay about the same.
   final double fullDensityDistance;
 
-  /// The shortest blade, m.
+  /// The shortest blade, in metres.
   final double minBladeHeight;
 
-  /// The tallest blade, m.
+  /// The tallest blade, in metres.
   final double maxBladeHeight;
 
   /// The most chunks one [GrassField.update] builds, nearest first: a
@@ -149,6 +149,47 @@ final class GrassSettings {
     final r = fullDensityDistance / distance;
     return r * r;
   }
+
+  /// A copy with the given fields replaced; null leaves a field as it is.
+  GrassSettings copyWith({
+    double? density,
+    double? chunkSize,
+    double? viewDistance,
+    double? fullDensityDistance,
+    double? minBladeHeight,
+    double? maxBladeHeight,
+    int? chunksPerUpdate,
+  }) => GrassSettings(
+    density: density ?? this.density,
+    chunkSize: chunkSize ?? this.chunkSize,
+    viewDistance: viewDistance ?? this.viewDistance,
+    fullDensityDistance: fullDensityDistance ?? this.fullDensityDistance,
+    minBladeHeight: minBladeHeight ?? this.minBladeHeight,
+    maxBladeHeight: maxBladeHeight ?? this.maxBladeHeight,
+    chunksPerUpdate: chunksPerUpdate ?? this.chunksPerUpdate,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is GrassSettings &&
+      other.density == density &&
+      other.chunkSize == chunkSize &&
+      other.viewDistance == viewDistance &&
+      other.fullDensityDistance == fullDensityDistance &&
+      other.minBladeHeight == minBladeHeight &&
+      other.maxBladeHeight == maxBladeHeight &&
+      other.chunksPerUpdate == chunksPerUpdate;
+
+  @override
+  int get hashCode => Object.hash(
+    density,
+    chunkSize,
+    viewDistance,
+    fullDensityDistance,
+    minBladeHeight,
+    maxBladeHeight,
+    chunksPerUpdate,
+  );
 }
 
 /// Grass over a terrain: blades scattered where the ground's grass layer
@@ -315,7 +356,7 @@ final class GrassChunk {
   /// Its square of the ground.
   final ChunkCell cell;
 
-  /// The mean height of its blades' roots, m: where its distance from the
+  /// The mean height of its blades' roots, in metres: where its distance from the
   /// eye is measured from.
   final double height;
 

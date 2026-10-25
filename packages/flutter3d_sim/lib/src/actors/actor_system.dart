@@ -842,7 +842,7 @@ final class ActorSystem {
       final dx = takeOff.x - _feet.x;
       final dz = takeOff.z - _feet.z;
       if (body.isGrounded &&
-          route.crossings.first.authored &&
+          route.crossings.first.isAuthored &&
           dx * dx + dz * dz <= within * within) {
         // At the foot of a link the level put there — a ladder, a door —
         // the body is carried to its far end in the step it arrives. No

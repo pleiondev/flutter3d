@@ -11,4 +11,4 @@
 - **The library comes prebuilt or from cargo.** The build hook fetches the
   pinned release's binary for the target and checks its sha256, or builds
   `native/` with cargo where Rust is installed; with neither it builds
-  nothing and `RapierPhysics.available` is false. Not in the browser yet.
+  nothing and `RapierPhysics.isAvailable` is false. Not in the browser yet.

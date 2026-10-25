@@ -87,7 +87,7 @@ final class NavMeshLink {
   final double? cost;
 
   /// Whether the level put this link here rather than the bake finding it.
-  bool get authored => kind != null;
+  bool get isAuthored => kind != null;
 
   @override
   String toString() =>

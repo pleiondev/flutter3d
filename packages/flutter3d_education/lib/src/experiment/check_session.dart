@@ -28,11 +28,20 @@ final class CheckOutcome {
     revealed,
   ];
 
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static CheckOutcome? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
   /// The stable name.
   final String name;
 
   /// Whether the question is settled: [correct] or [revealed].
-  bool get settled => this != asking;
+  bool get isSettled => this != asking;
 
   @override
   String toString() => 'CheckOutcome.$name';
@@ -71,10 +80,10 @@ final class CheckAttempt {
   final CheckOutcome outcome;
 
   /// Whether [question] accepts [response].
-  bool get correct => outcome == CheckOutcome.correct;
+  bool get isCorrect => outcome == CheckOutcome.correct;
 
   /// Whether this answer settled the question, right or out of attempts.
-  bool get settles => outcome.settled;
+  bool get settles => outcome.isSettled;
 
   @override
   String toString() => 'CheckAttempt($id #$attempt: ${outcome.name})';
@@ -132,7 +141,7 @@ final class CheckSession {
   /// How many attempts the question [id] has left: none once settled.
   int remaining(String id) => switch (questions[id]) {
     null => 0,
-    _ when outcomeOf(id).settled => 0,
+    _ when outcomeOf(id).isSettled => 0,
     final question => question.attempts - (_attempts[id] ?? 0),
   };
 
@@ -144,7 +153,7 @@ final class CheckSession {
       _outcomes.values.where((o) => o == CheckOutcome.correct).length;
 
   /// Whether every question is settled.
-  bool get complete => settled == questions.length;
+  bool get isComplete => settled == questions.length;
 
   /// Hands every answer from now on to [listener], until cancelled.
   Registration onAnswer(void Function(CheckAttempt attempt) listener) {
@@ -160,7 +169,7 @@ final class CheckSession {
     if (question == null) {
       throw ArgumentError.value(id, 'id', 'not a question here');
     }
-    if (outcomeOf(id).settled) {
+    if (outcomeOf(id).isSettled) {
       throw StateError('"$id" is settled: ${outcomeOf(id).name}');
     }
     final attempt = (_attempts[id] ?? 0) + 1;
@@ -170,7 +179,7 @@ final class CheckSession {
         : attempt >= question.attempts
         ? CheckOutcome.revealed
         : CheckOutcome.asking;
-    if (outcome.settled) _outcomes[id] = outcome;
+    if (outcome.isSettled) _outcomes[id] = outcome;
     final answered = CheckAttempt(
       id: id,
       question: question,

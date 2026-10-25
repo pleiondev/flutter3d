@@ -30,13 +30,13 @@ final class FlockWeights {
   });
 
   /// How strongly a body moves away from neighbours nearer than
-  /// [separationDistance].
+  /// [separationDistance], a weight against [alignment] and [cohesion].
   final double separation;
 
-  /// How strongly a body takes up its neighbours' mean velocity.
+  /// How strongly a body takes up its neighbours' mean velocity, a weight.
   final double alignment;
 
-  /// How strongly a body moves towards its neighbours' middle.
+  /// How strongly a body moves towards its neighbours' middle, a weight.
   final double cohesion;
 
   /// How near a neighbour has to be to push, in metres.

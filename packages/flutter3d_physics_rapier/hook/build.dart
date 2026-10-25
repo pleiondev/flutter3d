@@ -1,7 +1,7 @@
 // Gives `lib/src/rapier_bindings.dart` the Rapier library for the target:
 // the pinned release's prebuilt binary, or `native/` built by cargo, or
 // nothing — see `tool/hook/rapier_build.dart`. Nothing is not a failure:
-// `RapierPhysics.available` is then false and a game stays on another
+// `RapierPhysics.isAvailable` is then false and a game stays on another
 // backend.
 import 'package:code_assets/code_assets.dart';
 import 'package:hooks/hooks.dart';

@@ -341,6 +341,15 @@ final class ContactCueKind {
     roll,
   ];
 
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static ContactCueKind? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
   /// The stable name.
   final String name;
 

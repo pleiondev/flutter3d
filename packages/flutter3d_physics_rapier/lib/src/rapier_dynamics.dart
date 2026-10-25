@@ -152,12 +152,6 @@ final class RapierDynamics extends RigidDynamics
   /// The collider the library's [slot] stands for.
   Collider? colliderOfSlot(int slot) => _owners[slot];
 
-  /// The world the library holds, for the backend's joints.
-  Pointer<RapierWorldRef> get native {
-    if (_disposed) throw StateError('RapierDynamics used after dispose');
-    return _w;
-  }
-
   @override
   RigidBody add(RigidBody body) {
     bodies.add(body);
@@ -924,5 +918,15 @@ final class RapierWorldSweeps extends WorldSweeps {
     } finally {
       calloc.free(scratch);
     }
+  }
+}
+
+/// The world the library holds, for the backend's joints: this package's
+/// own reach into a [RapierDynamics], which its barrel does not export.
+extension RapierDynamicsNative on RapierDynamics {
+  /// The library's world; a [StateError] once disposed.
+  Pointer<RapierWorldRef> get native {
+    if (_disposed) throw StateError('RapierDynamics used after dispose');
+    return _w;
   }
 }

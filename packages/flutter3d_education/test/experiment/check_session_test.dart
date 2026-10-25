@@ -29,7 +29,7 @@ void main() {
     expect(second.outcome, CheckOutcome.revealed);
     expect(second.settles, isTrue);
     expect(session.remaining('shorten'), 0);
-    expect(session.complete, isTrue);
+    expect(session.isComplete, isTrue);
     expect(session.correct, 0);
     // A settled question takes no more answers: the attempts do not come
     // back when the student steps away and returns.
@@ -39,7 +39,7 @@ void main() {
   test('an accepted answer settles it, ignoring case and white space', () {
     final session = CheckSession.forExperiment(_pendulum());
     final attempt = session.answer('shorten', '  Halved ');
-    expect(attempt.correct, isTrue);
+    expect(attempt.isCorrect, isTrue);
     expect(session.outcomeOf('shorten'), CheckOutcome.correct);
     expect(session.correct, 1);
   });

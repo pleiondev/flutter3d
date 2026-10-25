@@ -17,7 +17,7 @@ const int _surface = 3;
 /// there, hinges and sliders driven by a [JointMotor].
 ///
 /// Chosen per world, as every backend is: `CollisionWorld(backend:
-/// const RapierPhysics())`, after asking [available]. Cloth and liquids stay
+/// const RapierPhysics())`, after asking [isAvailable]. Cloth and liquids stay
 /// the reference's (`DartCloth`, `DartFluid`): Rapier has neither.
 ///
 /// **Not the reference's bits, nor the C core's.** A run recorded on
@@ -33,7 +33,7 @@ final class RapierPhysics extends PhysicsBackend with JointPhysics {
   /// the surface this side speaks. False in the browser for now, and where
   /// the hook found neither a prebuilt library nor a toolchain, which it
   /// said while building.
-  static bool get available => _available ??= _probe();
+  static bool get isAvailable => _available ??= _probe();
   static bool? _available;
 
   static bool _probe() {
@@ -50,13 +50,13 @@ final class RapierPhysics extends PhysicsBackend with JointPhysics {
   String get name => 'rapier';
 
   /// The request's world's bodies in a Rapier world, its rays and sweeps
-  /// cast there too. Throws a [StateError] where Rapier is not [available].
+  /// cast there too. Throws a [StateError] where Rapier is not [isAvailable].
   @override
   RigidDynamics dynamics(DynamicsRequest request) {
-    if (!available) {
+    if (!isAvailable) {
       throw StateError(
         'the Rapier library is not built for this platform: '
-        'RapierPhysics.available is false',
+        'RapierPhysics.isAvailable is false',
       );
     }
     final world = request.world;
@@ -69,10 +69,10 @@ final class RapierPhysics extends PhysicsBackend with JointPhysics {
   /// level and movers stand in Rapier, brought up to date at the end of
   /// every `CollisionWorld.update`, and nothing is stepped. Nothing for a
   /// world whose rays are cast elsewhere already, or where Rapier is not
-  /// [available].
+  /// [isAvailable].
   @override
   void attach(CollisionWorld world) {
-    if (!available || _attached[world] != null || world.rays != null) return;
+    if (!isAvailable || _attached[world] != null || world.rays != null) return;
     _attached[world] = RapierDynamics(world: world);
   }
 

@@ -108,7 +108,7 @@ final class ActorHealthBar extends StatelessWidget {
   /// The fill's colour; null for [GameUiTheme.accent].
   final Color? color;
 
-  /// See [ActorHud.lift].
+  /// In logical pixels; see [ActorHud.lift].
   final double lift;
 
   /// See [ActorHud.clamp].

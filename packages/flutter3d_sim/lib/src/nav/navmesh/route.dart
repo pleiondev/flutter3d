@@ -55,7 +55,7 @@ final class NavMeshRoute {
 
   /// The link each of [jumps] crosses, in the same order: a jump the bake
   /// found, or a ladder or a door the level put there
-  /// ([NavMeshLink.authored]), which a body crosses its own way.
+  /// ([NavMeshLink.isAuthored]), which a body crosses its own way.
   final List<NavMeshLink> crossings;
 
   /// False when the goal cannot be reached from the start. The route then
@@ -171,7 +171,7 @@ NavMeshRoute? findRoute(
       if (closed[q] != 0 || price(mesh.areaOf(q)).isInfinite) continue;
       // An authored link is the level's way, taken by any body; a jump is
       // the body's own, taken within its reach.
-      if (!link.authored &&
+      if (!link.isAuthored &&
           (jumps == null || !jumps.takes(rise: link.rise, gap: link.gap))) {
         continue;
       }

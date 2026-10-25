@@ -139,7 +139,7 @@ void main() {
     await _answer(tester, 'Top');
 
     expect(find.text('Верно.'), findsOneWidget);
-    expect(heard.map((a) => (a.id, a.attempt, a.correct)), <Object>[
+    expect(heard.map((a) => (a.id, a.attempt, a.isCorrect)), <Object>[
       ('second', 1, false),
       ('second', 2, true),
     ]);

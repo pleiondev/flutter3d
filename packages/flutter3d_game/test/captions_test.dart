@@ -52,11 +52,11 @@ void main() {
       log.add('[Footsteps]', step: 10);
       expect(log.lines.map((c) => c.text), <String>['[Footsteps]']);
       expect(told, 1);
-      log.advance(129);
+      log.stepTo(129);
       expect(log.lines, hasLength(1));
       // Mutation: never expire — the first footstep of a level stays up
       // for the whole run.
-      log.advance(130);
+      log.stepTo(130);
       expect(log.lines, isEmpty);
       expect(told, 2);
     });
@@ -66,7 +66,7 @@ void main() {
         ..add('[Footsteps]', step: 10)
         ..add('[Footsteps]', step: 50);
       expect(log.lines, hasLength(1));
-      log.advance(100);
+      log.stepTo(100);
       expect(log.lines, hasLength(1), reason: 'held from step 50');
     });
 
@@ -80,7 +80,7 @@ void main() {
 
     test('a run scrubbed back clears what was ahead of it', () {
       final log = CaptionLog()..add('[Footsteps]', step: 500);
-      log.advance(20);
+      log.stepTo(20);
       expect(log.lines, isEmpty);
     });
   });

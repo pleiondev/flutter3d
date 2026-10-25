@@ -59,7 +59,7 @@ void main() {
       test(check.name, () {
         try {
           check.run(const DartPhysics());
-        } on PhysicsCheckDeclined catch (declined) {
+        } on PhysicsCheckDeclinedException catch (declined) {
           markTestSkipped('$declined');
         }
       });
@@ -70,7 +70,7 @@ void main() {
     for (final check in jointMotorChecks) {
       expect(
         () => check.run(const DartPhysics()),
-        throwsA(isA<PhysicsCheckDeclined>()),
+        throwsA(isA<PhysicsCheckDeclinedException>()),
       );
     }
   });
@@ -82,7 +82,7 @@ void main() {
     ]) {
       expect(
         () => check.run(const _Inert()),
-        throwsA(isA<PhysicsCheckFailure>()),
+        throwsA(isA<PhysicsCheckFailedException>()),
         reason: check.name,
       );
     }

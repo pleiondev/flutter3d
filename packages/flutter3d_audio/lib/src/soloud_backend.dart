@@ -522,7 +522,12 @@ SoLoudBackend adoptSoLoud(SoLoud soloud, {IssueSink? onIssue}) =>
 final class _Levels {
   const _Levels(this.gain, this.muffle, this.rate);
 
+  /// A linear gain.
   final double gain;
+
+  /// How much is muffled, a fraction.
   final double muffle;
+
+  /// The playback rate, a factor.
   final double rate;
 }

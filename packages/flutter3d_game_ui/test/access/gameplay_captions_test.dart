@@ -124,7 +124,7 @@ void main() {
     await tester.pump();
     // Mutation: a strip that does not listen keeps showing nothing.
     expect(find.text('[Footsteps]'), findsOneWidget);
-    log.advance(1000);
+    log.stepTo(1000);
     await tester.pump();
     expect(find.text('[Footsteps]'), findsNothing);
   });

@@ -1,3 +1,5 @@
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show CapabilityException;
 import 'package:flutter3d_matter/flutter3d_matter.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -22,8 +24,8 @@ final class PhysicsCheck {
   final void Function(PhysicsBackend backend) _check;
 
   /// Runs the check on worlds made with [backend]. Throws a
-  /// [PhysicsCheckFailure] when the backend does not do what it should, and
-  /// a [PhysicsCheckDeclined] when it lacks what the check is about.
+  /// [PhysicsCheckFailedException] when the backend does not do what it should, and
+  /// a [PhysicsCheckDeclinedException] when it lacks what the check is about.
   void run(PhysicsBackend backend) => _check(backend);
 
   @override
@@ -31,25 +33,29 @@ final class PhysicsCheck {
 }
 
 /// A check the backend did not pass, and what was seen.
-final class PhysicsCheckFailure implements Exception {
+final class PhysicsCheckFailedException extends CapabilityException {
   /// A failure saying [message].
-  const PhysicsCheckFailure(this.message);
+  const PhysicsCheckFailedException(this.message);
 
   /// What was expected and what was seen.
+  @override
   final String message;
 
   @override
-  String toString() => 'PhysicsCheckFailure: $message';
+  String toString() => 'PhysicsCheckFailedException: $message';
 }
 
 /// A check the backend was not asked, because it lacks what the check is
 /// about: joints, or a motor on a kind of joint.
-final class PhysicsCheckDeclined implements Exception {
+final class PhysicsCheckDeclinedException extends CapabilityException {
   /// Declined for [reason].
-  const PhysicsCheckDeclined(this.reason);
+  const PhysicsCheckDeclinedException(this.reason);
 
   /// What the backend lacks.
   final String reason;
+
+  @override
+  String get message => 'declined: $reason';
 
   @override
   String toString() => 'declined: $reason';
@@ -144,7 +150,7 @@ const List<PhysicsCheck> physicsBackendChecks = <PhysicsCheck>[
 const double _dt = 1.0 / 60.0;
 
 void _expect(bool held, String message) {
-  if (!held) throw PhysicsCheckFailure(message);
+  if (!held) throw PhysicsCheckFailedException(message);
 }
 
 void _near(double actual, double expected, double tolerance, String what) {
@@ -182,6 +188,8 @@ RigidBody _body(
   RigidDynamics dynamics, {
   required Vector3 at,
   CollisionShape? shape,
+
+  /// In kilograms.
   double mass = 10.0,
   bool canRotate = false,
   bool kinematic = false,
@@ -243,8 +251,8 @@ final class _Queries {
   late final CollisionWorld world;
   late final Collider wall, trigger, body;
 
-  static final Vector3 _origin = Vector3(0.0, 1.0, 0.0);
-  static final Vector3 _along = Vector3(1.0, 0.0, 0.0);
+  static Vector3 get _origin => Vector3(0.0, 1.0, 0.0);
+  static Vector3 get _along => Vector3(1.0, 0.0, 0.0);
   static final CollisionBox _probe = CollisionBox(Vector3.all(0.05));
 
   /// What a ray along +x meets under [filter], or null.
@@ -451,14 +459,16 @@ void _pushes(PhysicsBackend backend) {
 
 JointPhysics _joints(PhysicsBackend backend) {
   if (backend is! JointPhysics) {
-    throw PhysicsCheckDeclined('${backend.name} has no joints');
+    throw PhysicsCheckDeclinedException('${backend.name} has no joints');
   }
   return backend as JointPhysics;
 }
 
 void _drives(JointPhysics joints, JointType type, String backend) {
   if (!joints.jointTypes.contains(type) || !joints.motorTypes.contains(type)) {
-    throw PhysicsCheckDeclined('$backend drives no ${type.name} with a motor');
+    throw PhysicsCheckDeclinedException(
+      '$backend drives no ${type.name} with a motor',
+    );
   }
 }
 
@@ -470,6 +480,8 @@ void _drives(JointPhysics joints, JointType type, String backend) {
   PhysicsBackend backend,
   JointType type, {
   JointMotor? motor,
+
+  /// In kilograms.
   double mass = 10.0,
 }) {
   final (_, dynamics) = _stage(backend);
@@ -528,7 +540,9 @@ void _refused(PhysicsBackend backend) {
       if (!joints.motorTypes.contains(type)) type,
   ];
   if (undriven.isEmpty) {
-    throw PhysicsCheckDeclined('${backend.name} drives every joint it has');
+    throw PhysicsCheckDeclinedException(
+      '${backend.name} drives every joint it has',
+    );
   }
   final type = undriven.first;
   var refused = false;

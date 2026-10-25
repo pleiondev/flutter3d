@@ -1,4 +1,4 @@
-/// A level cut along a [CellGrid] into what is everywhere and what stands
+/// A level cut along a [WorldCellGrid] into what is everywhere and what stands
 /// in each cell: the documents a streamed world loads and unloads.
 library;
 
@@ -32,7 +32,7 @@ final class LevelCells {
   LevelCells._(this.grid, this.shared, this.cells, this._placed, this._order);
 
   /// [level] cut along [grid].
-  factory LevelCells.split(Level level, CellGrid grid) {
+  factory LevelCells.split(Level level, WorldCellGrid grid) {
     // Ids are unique within a kind, not across kinds, so each is filed under
     // its kind.
     final order = <String, int>{};
@@ -111,7 +111,7 @@ final class LevelCells {
   }
 
   /// The grid the level was cut along.
-  final CellGrid grid;
+  final WorldCellGrid grid;
 
   /// What is everywhere: the level-wide settings and what has no single
   /// cell, under the level's own name.

@@ -48,7 +48,7 @@ class _CheckPromptState extends State<CheckPrompt> {
   }
 
   void _submit() {
-    if (widget.session.outcomeOf(widget.id).settled) return;
+    if (widget.session.outcomeOf(widget.id).isSettled) return;
     setState(() => widget.session.answer(widget.id, _controller.text));
   }
 
