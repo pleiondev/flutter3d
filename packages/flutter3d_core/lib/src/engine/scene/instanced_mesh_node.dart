@@ -51,7 +51,9 @@ import 'mesh_node.dart';
 /// * **Sorted as one.** A translucent batch sorts by the node, not by each
 ///   instance, so overlapping translucent instances may draw in the wrong
 ///   order within the batch.
-/// * **Picked as a box.** A ray hits the batch's bounds, not the instances.
+///
+/// A ray and a tap find the copy they hit: `HitResult.instanceIndex` and
+/// `PickResult.instance` name it by its index here.
 final class InstancedMeshNode extends MeshNode {
   /// A batch of [capacity] instances of [mesh] drawn with [material], each
   /// slot starting at the node's own transform with a white tint.

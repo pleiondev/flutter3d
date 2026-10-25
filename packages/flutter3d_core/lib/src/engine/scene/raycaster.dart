@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d_core/geometry.dart';
@@ -34,6 +35,7 @@ final class HitResult {
     required this.triangleIndex,
     required this.approximate,
     required this._origin,
+    this.instanceIndex,
   });
 
   /// The mesh hit.
@@ -58,6 +60,12 @@ final class HitResult {
   /// Index of the triangle that was hit, or `-1` for an approximate hit.
   final int triangleIndex;
 
+  /// Which instance of [node] was hit, when it is an `InstancedMeshNode`:
+  /// its index in the batch, the one `InstancedMeshNode.readTransform`
+  /// takes, as `PickResult.instance` answers it on the GPU. Null for a mesh
+  /// that is not instanced.
+  final int? instanceIndex;
+
   /// True when the mesh had no CPU-side geometry and the hit is against its
   /// bounding box instead.
   ///
@@ -80,7 +88,9 @@ final class HitResult {
   @override
   String toString() =>
       'HitResult(${node?.name ?? 'none'} at $distance, '
-      'triangle $triangleIndex${approximate ? ', approximate' : ''})';
+      'triangle $triangleIndex'
+      '${instanceIndex == null ? '' : ', instance $instanceIndex'}'
+      '${approximate ? ', approximate' : ''})';
 }
 
 /// What [Raycaster] writes while it tests candidates, reused from cast to
@@ -98,10 +108,14 @@ final class _HitScratch {
   int triangleIndex = -1;
   bool approximate = false;
 
+  /// The instance hit, or -1 for a mesh that is not instanced.
+  int instanceIndex = -1;
+
   void _reset() {
     node = null;
     distance = double.infinity;
     triangleIndex = -1;
+    instanceIndex = -1;
     approximate = false;
     point.setZero();
     normal.setZero();
@@ -117,6 +131,7 @@ final class _HitScratch {
     triangleIndex: triangleIndex,
     approximate: approximate,
     origin: origin,
+    instanceIndex: instanceIndex < 0 ? null : instanceIndex,
   );
 }
 
@@ -261,6 +276,16 @@ final class Raycaster {
   final Matrix4 _inverseViewProjection = Matrix4.identity();
   final Vector3 _nearPoint = Vector3.zero();
   final Vector3 _farPoint = Vector3.zero();
+
+  // One instance of a batch under test: its transform in the node's space,
+  // that inside the node's in the scene's, the inverse that brings the ray
+  // into the mesh's own space, and its normal matrix.
+  final Matrix4 _instance = Matrix4.identity();
+  final Matrix4 _instanceScene = Matrix4.identity();
+  final Matrix4 _instanceInverse = Matrix4.identity();
+  final Matrix4 _instanceNormal = Matrix4.identity();
+  final Vector3 _instanceCenter = Vector3.zero();
+  final LocalRay _nodeRay = LocalRay.zero();
 
   /// Aims the ray through a point in normalized device coordinates.
   ///
