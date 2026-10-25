@@ -49,6 +49,7 @@ import 'webgl_textures.dart';
 import 'webgl_transfer.dart';
 import 'webgl_types.dart';
 import 'webgl_video.dart';
+import 'webgl_xr.dart';
 
 export 'webgl_bundle.dart';
 export 'webgl_encoder.dart';
@@ -76,6 +77,13 @@ final class WebGlDevice extends GraphicsDevice
   Stream<GpuFrameTimings> get gpuTimings => _timings.stream;
 
   WebGlDevice._(this._gl, this._canvas, this._library);
+
+  /// What it offers beyond the HAL: [WebGlXrCanvas], the canvas a WebXR
+  /// session copies its frames from.
+  @override
+  late final Iterable<DeviceExtension> extensions = <DeviceExtension>[
+    webGlXrCanvasOf(this),
+  ];
 
   /// Synchronous, so a listener hears a frame inside the [beginFrame] that
   /// read it.

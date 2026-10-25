@@ -68,8 +68,11 @@ void main() {
       ),
     );
     // Mutation: hand back a canvas nothing was copied into — every pixel
-    // reads transparent.
-    final canvas = device.canvasShowing(frame);
+    // reads transparent. Leave it out of the device's extensions, and a
+    // wrapped device has no canvas to hand over.
+    final xr = ValidatingDevice(device).extension<WebGpuXrCanvas>()!;
+    expect(xr.name, 'webgpu.xrCanvas');
+    final canvas = xr.canvasShowing(frame);
     expect(canvas.getProperty<JSNumber>('width'.toJS).toDartInt, 4);
     final read = globalContext.callMethod<JSFunction>(
       'eval'.toJS,

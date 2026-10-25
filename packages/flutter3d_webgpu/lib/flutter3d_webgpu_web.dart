@@ -29,8 +29,9 @@ export 'src/webgpu_interop.dart' show GpuDeviceException;
 export 'src/webgpu_shaders.dart' show WgslModuleCompiler;
 
 /// The canvas a WebXR session in `flutter3d_app` copies this device's
-/// frames from: an element, so no WebGPU type is in the signature.
-export 'src/webgpu_xr.dart';
+/// frames from, as the device's extension: an element, so no WebGPU type is
+/// in the signature.
+export 'src/webgpu_xr.dart' show WebGpuXrCanvas;
 
 // The encoder, the JavaScript bindings (`GPU*`), the allocators and the
 // handle types are not exported since 1.0: they are this backend's own

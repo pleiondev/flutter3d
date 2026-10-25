@@ -58,6 +58,15 @@ const String _fakeXr = r'''
       this.options = options;
       session.gl = gl;
       session.layer = this;
+      // What each upload into the session's context was made from: an
+      // element the device handed over, or pixels read back.
+      session.uploads = [];
+      const texImage2D = gl.texImage2D;
+      gl.texImage2D = function (...args) {
+        const source = args[args.length - 1];
+        session.uploads.push(ArrayBuffer.isView(source) ? 'pixels' : 'element');
+        return texImage2D.apply(gl, args);
+      };
     }
     getViewport(view) { return view.viewport; }
   };
@@ -184,6 +193,7 @@ extension type _FakeSession._(JSObject _) implements JSObject {
   external JSArray<JSObject> get anchors;
   external JSArray<JSObject> get hitSources;
   external bool get ended;
+  external JSArray<JSString> get uploads;
   external void tick(double time);
   external void select(String type, JSObject source);
   external JSArray<JSNumber> pixel(int x, int y);
@@ -282,13 +292,16 @@ void main() {
     expect(plane.depth, 1.0);
     expect(plane.pose.position.z, closeTo(-2.0, 1e-6));
 
-    // The engine draws: the left eye red over green, the right blue.
-    final device = await WebGlDevice.open(
+    // The engine draws: the left eye red over green, the right blue. The
+    // device is wrapped, as a debug build wraps it, and still hands its
+    // canvas over rather than a readback.
+    final webgl = await WebGlDevice.open(
       width: 8,
       height: 4,
       sources: webGlEngineShaders,
     );
-    addTearDown(device.dispose);
+    addTearDown(webgl.dispose);
+    final device = ValidatingDevice(webgl);
     final swapchain = session.createSwapchain(
       const XrSwapchainRequest(
         width: 64,
@@ -338,6 +351,9 @@ void main() {
     // Mutation: drop `UNPACK_FLIP_Y_WEBGL` and the left eye is green over
     // red; blit from slot 0 for every view and the right eye is red.
     expect(session.framesShown, shown + 1);
+    // Mutation: find the canvas by the device's class, and the wrapped
+    // device's frame arrives as pixels read back.
+    expect(fake.uploads.toDart.map((u) => u.toDart), <String>['element']);
     // GL's rows count up from the bottom: y 3 is the viewport's top row.
     expect(_rgba(fake.pixel(1, 3)), red);
     expect(_rgba(fake.pixel(1, 0)), green);
