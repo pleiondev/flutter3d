@@ -52,6 +52,43 @@ extension _GltfWriterLightsCameras on GltfWriter {
       },
   };
 
+  /// `extensions.EXT_lights_image_based.lights`, the write side of
+  /// `_decodeImageLights`: each light's levels as the indices of the
+  /// document's images, which [_writeImages] writes in the document's own
+  /// order, so an index read is the index written.
+  ///
+  /// **A light with no levels is written as it is** rather than dropped:
+  /// a scene names its light by index, and dropping one would move the
+  /// scene onto the next. The reader warns about it again on the way back.
+  List<Map<String, Object?>> _writeImageLights() {
+    if (document.imageLights.isNotEmpty) {
+      _extensionsUsed.add('EXT_lights_image_based');
+    }
+    return <Map<String, Object?>>[
+      for (final light in document.imageLights) _imageLightJson(light),
+    ];
+  }
+
+  Map<String, Object?> _imageLightJson(ModelImageLight light) {
+    final q = light.rotation;
+    final unturned = q.x == 0.0 && q.y == 0.0 && q.z == 0.0 && q.w == 1.0;
+    return <String, Object?>{
+      if (light.name != null) 'name': light.name,
+      // Identity and one are the extension's defaults, left out as the
+      // punctual lights leave out theirs.
+      if (!unturned) 'rotation': <double>[q.x, q.y, q.z, q.w],
+      if (light.intensity != 1.0) 'intensity': light.intensity,
+      if (light.irradianceCoefficients.isNotEmpty)
+        'irradianceCoefficients': <Object?>[
+          for (final c in light.irradianceCoefficients) <double>[...c],
+        ],
+      'specularImageSize': light.specularImageSize,
+      'specularImages': <Object?>[
+        for (final level in light.specularImages) <int>[...level],
+      ],
+    };
+  }
+
   /// glTF's own `cameras`, core rather than an extension.
   List<Map<String, Object?>> _writeCameras() => <Map<String, Object?>>[
     for (final camera in document.cameras) _cameraJson(camera),

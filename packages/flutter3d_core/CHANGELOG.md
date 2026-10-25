@@ -47,6 +47,10 @@
   cube (an environment built from a Radiance file) is read as the linear
   light it holds instead of being decoded from sRGB a second time.
   Eight-bit cubes draw as before.
+- **A glTF written back keeps its environment.** `GltfWriter` writes
+  `ModelDocument.imageLights` as `EXT_lights_image_based` and the light
+  the scene names on its scene, so a file read and written again is lit
+  the same.
 - **Terrain and grass.** `LightingModel.terrainLayers` lays rock on what
   is steep, snow on what is high and a painted mask over both, its layers
   and rules in a `TerrainLayersInfo` block and its atlas and mask through

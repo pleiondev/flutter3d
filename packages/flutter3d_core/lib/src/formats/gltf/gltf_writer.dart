@@ -176,7 +176,15 @@ final class GltfWriter {
     final skins = _writeSkins();
     final animations = _writeAnimations();
     final lights = _writeLights();
+    final imageLights = _writeImageLights();
     final cameras = _writeCameras();
+    // The light the scene is lit by, on the one scene this writer writes.
+    if (document.sceneImageLight case final int named
+        when scenes.isNotEmpty && named < imageLights.length) {
+      scenes.first['extensions'] = <String, Object?>{
+        'EXT_lights_image_based': <String, Object?>{'light': named},
+      };
+    }
     if (document.variants.isNotEmpty) {
       _extensionsUsed.add('KHR_materials_variants');
     }
@@ -210,7 +218,10 @@ final class GltfWriter {
         'extensionsUsed': _extensionsUsed.toList(),
       if (_extensionsRequired.isNotEmpty)
         'extensionsRequired': _extensionsRequired.toList(),
-      if (lights.isNotEmpty || document.variants.isNotEmpty || xmp != null)
+      if (lights.isNotEmpty ||
+          imageLights.isNotEmpty ||
+          document.variants.isNotEmpty ||
+          xmp != null)
         'extensions': <String, Object?>{
           if (xmp != null)
             xmpExtension: <String, Object?>{
@@ -218,6 +229,8 @@ final class GltfWriter {
             },
           if (lights.isNotEmpty)
             'KHR_lights_punctual': <String, Object?>{'lights': lights},
+          if (imageLights.isNotEmpty)
+            'EXT_lights_image_based': <String, Object?>{'lights': imageLights},
           if (document.variants.isNotEmpty)
             'KHR_materials_variants': <String, Object?>{
               'variants': <Object?>[
