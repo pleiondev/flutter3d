@@ -116,10 +116,12 @@
   machine the file keeps (or `animationMachine:` one given), with its
   parameters on a `Model3DController`. `onMarker:` hears a footstep.
   `rootMotion:` lets a walk move the model or hands its travel to a
-  callback.
+  callback as a `RootMotionDelta` (the translation, the turn and the
+  frame's seconds).
 - **`Light3D.area`, and every light's own shadow** (`shadow:`).
 - **A model widget says how far its load has come.**
-  `Model3D(onLoadState:)`: loading, decoded, uploaded or failed, beside
+  `Model3D(onLoadState:)`: loading, decoded, uploaded or failed, each an
+  `AssetLoadTransition` keyed by the source with the state before, beside
   `onProgress`'s bytes.
 - **Hot swap reaches sources, pipelines and levels, and runs on a file
   change.** `HotSwap.watch` (with `fileChanges` on a desktop) swaps once a
@@ -128,7 +130,9 @@
   the reason on Impeller; `loadPipeline` swaps an `f3d.pipeline`
   document, keeping the old one when the new will not apply;
   `registerLevel` rebuilds a level with the loop's state kept by its
-  snapshot. The report lists `compiled`, `pipelines` and `levels`, names
+  snapshot. A compiler of the game's own is handed a
+  `MaterialCompileRequest` (source, file, backend) and a rebuild a
+  `LevelRebuildRequest` (bytes, file, loop). The report lists `compiled`, `pipelines` and `levels`, names
   every refusal, and `lastReport` (`ext.flutter3d.assets.swap` with
   `last=true`) keeps it for a tool.
 - **A data plugin draws under a bare `Flutter3dView`.** With no
@@ -146,7 +150,9 @@
   `OrbitCamera3D` gains pitch and yaw limits. `Model3D` takes `asset:`,
   `variant:`, `parts:` (`Part3D`), `morphs:` and `shareMaterials:`.
   `onHover` and `onLongPress` join `onTap`, and `Scene3D(gestures:)` lets
-  a part claim a drag.
+  a part claim a drag, whose end (`Drag3DEnd`) carries the release
+  velocity and whether the gesture was lost. `flyTo` takes a
+  `WorldPosition`, as `target` answers one.
 - **A label follows a node.** `Anchored3D` pins a Flutter widget over a
   point of the scene, hidden behind walls, optionally clamped, with a
   leader line.
@@ -188,7 +194,9 @@
   `Hotspot3D`s to surface points an `onTap` hands it; takes `variant`,
   `parts` and a `ViewerEnvironment` preset; captures a still
   (`ModelViewer3DController.capture`); and opens Quick Look or Scene Viewer
-  through `ViewerAr`, from an app or a web page. In a list it yields: a
+  through `ViewerAr`, from an app or a web page, handing a launcher a
+  `ViewerArLaunch` and an `arButtonBuilder` a `ViewerArButton`, each
+  naming its `ViewerArRoute`. In a list it yields: a
   vertical drag scrolls, the turntable holds while the page moves, and the
   wheel scrolls rather than zooms. Under a `Flutter3dScope` a page of
   viewers reads a model once.

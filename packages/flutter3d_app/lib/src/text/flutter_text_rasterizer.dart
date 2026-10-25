@@ -37,11 +37,8 @@ final class FlutterTextRasterizer extends TextRasterizer {
   static const int maxSide = 4096;
 
   @override
-  Future<RasterizedText> rasterize(
-    String text,
-    TextNodeStyle style,
-    TextDirection3D direction,
-  ) async {
+  Future<RasterizedText> rasterize(TextRasterRequest request) async {
+    final TextRasterRequest(:text, :style, :direction) = request;
     final rtl = direction == TextDirection3D.rtl;
     final weight =
         ui.FontWeight.values[(style.fontWeight / 100).round().clamp(1, 9) - 1];

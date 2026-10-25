@@ -14,6 +14,8 @@
   scrolling game's streamer does along one axis, on two: `coverAround`
   keeps the cells within a radius of the eye built, nearest first and at
   most `budget` a call, and drops the rest; `cover` keeps a rectangle.
+  `build` is handed a `ChunkGridBuild` and `drop` a `ChunkGridDrop`, each
+  an object a minor adds to.
 
 ## 1.0.0-rc.2
 

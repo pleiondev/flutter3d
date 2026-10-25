@@ -16,9 +16,11 @@ final class _Log {
   final List<ChunkCell> dropped = <ChunkCell>[];
 
   late final ChunkGrid<String> grid = ChunkGrid<String>(
-    build: (cell) {
-      built.add(cell);
-      return '$cell';
+    // Mutation: hand the builder the bare cell, and a ring or a budget a
+    // later minor adds has nowhere to go.
+    build: (ChunkGridBuild request) {
+      built.add(request.cell);
+      return '${request.cell}';
     },
     drop: (d) => dropped.add(d.cell),
   );

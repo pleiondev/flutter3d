@@ -173,10 +173,12 @@
   resource it declared only as read, or touches one it never named, is
   reported as `undeclaredWrite` or `undeclaredRead` with the node's name.
   On any other device nothing changes.
-- **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
-  its end, and `PipelineNode.keys` gains `when`, which a node now reads.
-  Every value and key before keeps its name and order; a `switch` that
-  lists every value by hand adds the new one.
+- **Breaking: three open lists grow.** `PhotoAlpha.values` gains `glow` at
+  its end, `PipelineNode.keys` gains `when`, which a node now reads, and
+  `LightingModel.values` gains `subsurface`, `cloth`, `hair`,
+  `terrainLayers`, `grass` and `shadowCatcher` after `normals`. Every
+  value and key before keeps its name and order; a `switch` that lists
+  every value by hand adds the new ones.
 - **A hub model loads.** `HubAssetSource.read` reads through
   `HubClient.shared` (the device's cache, then the hub and its mirrors,
   every file hash-checked) with the source's `cache` policy, and tells
@@ -257,12 +259,14 @@
 - **Cards turn to the eye, and text stands in the scene.**
   `BillboardNode` turns a card to each view before its list is built
   (`BillboardMode.screen`, `axial`, `fixed`) and can hold a height in
-  pixels (`screenHeight`); `SpriteNode` draws a frame of a sheet on one.
+  pixels (`screenHeight`), told the view it faces as one `BillboardView`;
+  `SpriteNode` draws a frame of a sheet on one.
   `TextNode` draws a label from a signed distance field in a shared
   `TextAtlas`, cut sharp at any size by the alpha cut every stage has; a
   `TextRasterizer` (the platform's text engine, injected) lays the run
-  out, and `TextDirection3D.auto` reads right-to-left text from its first
-  strong letter. A rasteriser that answers later fills the atlas through
+  out from one `TextRasterRequest`, which later inputs to layout join as
+  members, and `TextDirection3D.auto` reads right-to-left text from its
+  first strong letter. A rasteriser that answers later fills the atlas through
   `TextAtlas.load`, `TextNode.load` and `TextNode.setText`.
   `Scene.billboards` lists the cards.
 - **A model can be cut open.** `RenderSettings.clipping` takes a
@@ -364,7 +368,8 @@
   every move of its loads as an `AssetLoadState`, an open set (queued,
   loading, decoded, uploaded, failed), and `loadStateOf` answers one key;
   a loader says decoded through `reportLoadState`, and
-  `decodeModelInIsolate` tells the same states to `onLoadState`. A
+  `decodeModelInIsolate` tells the same moves to `onLoadState`, as
+  `AssetLoadTransition`s keyed by the source. A
   failure is said once, through `onIssue`, and the state carries no
   error.
 - **The device is told each frame's number and its end.**

@@ -225,7 +225,7 @@ void main() {
         OrbitCamera3D(distance: 4.0, pitch: 0.0, controller: orbit),
       ]);
       orbit.flyTo(
-        target: Vector3(0.0, 1.0, 0.0),
+        target: const WorldPosition(0.0, 1.0, 0.0),
         distance: 2.0,
         yaw: math.pi / 2,
         duration: Duration.zero,
@@ -234,6 +234,22 @@ void main() {
       expect(_eye(scene).x, closeTo(2.0, 1e-5));
       expect(_eye(scene).y, closeTo(1.0, 1e-5));
       expect(orbit.yaw, closeTo(math.pi / 2, 1e-9));
+
+      // The target is a place in the world, the getter's type: under a
+      // shifted origin it lands where the world says, and flying to the
+      // target the controller reads holds it.
+      scene.scene.shiftOrigin(const WorldPosition(10.0, 0.0, 0.0));
+      orbit.flyTo(
+        target: const WorldPosition(0.0, 1.0, 0.0),
+        duration: Duration.zero,
+      );
+      await tester.pump();
+      expect(_eye(scene).x, closeTo(-8.0, 1e-5), reason: 'in scene space');
+      orbit.flyTo(target: orbit.target, duration: Duration.zero);
+      await tester.pump();
+      expect(orbit.target.x, closeTo(0.0, 1e-6));
+      expect(orbit.target.y, closeTo(1.0, 1e-6));
+      scene.scene.shiftOrigin(WorldPosition.origin);
 
       orbit.reset(duration: const Duration(milliseconds: 100));
       await _refreshes(tester, 12);
@@ -614,7 +630,7 @@ void main() {
       // Mutation: ask `claimDrag` and then grab the orbit anyway, and the
       // camera swings while the handle is dragged.
       final updates = <Drag3DUpdate>[];
-      var ended = 0;
+      final ends = <Drag3DEnd>[];
       final scene = await _pump(
         tester,
         _device(),
@@ -624,19 +640,55 @@ void main() {
         ],
         gestures: Scene3DGestures(
           claimDrag: (Tap3D start) => start.hit.node?.name == 'handle'
-              ? Drag3D(onUpdate: updates.add, onEnd: () => ended++)
+              ? Drag3D(onUpdate: updates.add, onEnd: ends.add)
               : null,
         ),
       );
       await tester.dragFrom(_middle, const Offset(-60.0, 0.0));
       await tester.pump();
       expect(updates, isNotEmpty);
-      expect(ended, 1);
+      expect(ends, hasLength(1));
+      expect(ends.single.canceled, isFalse);
+      expect(ends.single.localPosition, updates.last.localPosition);
       expect(_eye(scene).x, closeTo(0.0, 1e-9));
 
       await tester.dragFrom(_empty, const Offset(-60.0, 0.0));
       await tester.pump();
       expect(_eye(scene).x.abs(), greaterThan(0.1));
+    });
+
+    testWidgets('a claimed drag ends with its release velocity, or as lost '
+        'when the pointer is cancelled', (tester) async {
+      // Mutation: hand `onEnd` a zero velocity, or never read the pointer's
+      // cancel, and the fling or the loss is not told.
+      final ends = <Drag3DEnd>[];
+      await _pump(
+        tester,
+        _device(),
+        <Widget>[
+          const OrbitCamera3D(distance: 5.0, pitch: 0.0, damping: null),
+          Mesh3D(shape: CuboidShape(), material: _grey, name: 'handle'),
+        ],
+        gestures: Scene3DGestures(
+          claimDrag: (Tap3D start) => Drag3D(onEnd: ends.add),
+        ),
+      );
+      await tester.flingFrom(_middle, const Offset(-80.0, 0.0), 1000.0);
+      await tester.pump();
+      expect(ends, hasLength(1));
+      expect(ends.single.canceled, isFalse);
+      expect(ends.single.velocity.dx, lessThan(-100.0));
+
+      final gesture = await tester.startGesture(_middle);
+      await gesture.moveBy(const Offset(-30.0, 0.0));
+      await tester.pump();
+      await gesture.moveBy(const Offset(-30.0, 0.0));
+      await tester.pump();
+      await gesture.cancel();
+      await tester.pump();
+      expect(ends, hasLength(2));
+      expect(ends.last.canceled, isTrue);
+      expect(ends.last.velocity, Offset.zero);
     });
 
     testWidgets('by default every drag turns the orbit', (tester) async {

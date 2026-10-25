@@ -38,7 +38,10 @@
 - **Testable without a headset.** Every native call sits behind
   `OpenXrRuntime`; `package:flutter3d_openxr/testing.dart` has
   `FakeOpenXrRuntime`, which answers in OpenXR's order and keeps every
-  call.
+  call. Each call takes one request object (`OpenXrImageAcquire`,
+  `OpenXrImageRef`, `OpenXrImageWrite`, `OpenXrSwapchainRef`,
+  `OpenXrImageRelease` beside the session's and the frame's), so a depth
+  swapchain or a layer per view adds members, not parameters.
 - **The build hook brings what it needs.** The shim in `csrc/` is compiled
   against the pinned OpenXR SDK 1.1.63 and Vulkan headers, each checked by
   its sha256, and the Khronos loader ships with the app on Android and

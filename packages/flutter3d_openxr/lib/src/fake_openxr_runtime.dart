@@ -221,8 +221,8 @@ final class FakeOpenXrRuntime extends OpenXrRuntime {
   }
 
   @override
-  int acquireImage(int swapchain) {
-    final chain = swapchains[swapchain];
+  int acquireImage(OpenXrImageAcquire request) {
+    final chain = swapchains[request.swapchain];
     if (chain.held != null) {
       throw const OpenXrException(
         'xrAcquireSwapchainImage',
@@ -237,18 +237,19 @@ final class FakeOpenXrRuntime extends OpenXrRuntime {
   }
 
   @override
-  NativeHandle? imageHandle(int swapchain, int image) => zeroCopyImages
+  NativeHandle? imageHandle(OpenXrImageRef image) => zeroCopyImages
       ? NativeHandle(
           NativeHandleKind.androidHardwareBuffer,
-          0x1000 + swapchain * 16 + image,
+          0x1000 + image.swapchain * 16 + image.image,
         )
       : null;
 
   @override
-  NativeHandle? swapchainFence(int swapchain) => null;
+  NativeHandle? swapchainFence(OpenXrSwapchainRef swapchain) => null;
 
   @override
-  void writeImage(int swapchain, int image, int layer, ByteData texels) {
+  void writeImage(OpenXrImageWrite write) {
+    final OpenXrImageWrite(:swapchain, :image, :layer, :texels) = write;
     final chain = swapchains[swapchain];
     if (chain.held != image) {
       throw StateError('image $image of swapchain $swapchain is not held');
@@ -259,8 +260,8 @@ final class FakeOpenXrRuntime extends OpenXrRuntime {
   }
 
   @override
-  void releaseImage(int swapchain, {int fenceValue = 0}) {
-    final chain = swapchains[swapchain];
+  void releaseImage(OpenXrImageRelease release) {
+    final chain = swapchains[release.swapchain];
     if (chain.held == null) {
       throw const OpenXrException(
         'xrReleaseSwapchainImage',
@@ -270,7 +271,7 @@ final class FakeOpenXrRuntime extends OpenXrRuntime {
     }
     chain
       ..held = null
-      ..releases.add(fenceValue);
+      ..releases.add(release.fenceValue);
   }
 
   @override

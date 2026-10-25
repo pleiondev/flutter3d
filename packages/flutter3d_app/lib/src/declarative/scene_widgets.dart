@@ -1565,7 +1565,12 @@ final class Model3D extends Spatial3D {
   /// With [onProgress], what a viewer's progress reads: the bytes while the
   /// file arrives, then the stages after it. A widget gone while it loads
   /// is told nothing more.
-  final void Function(AssetLoadState state)? onLoadState;
+  ///
+  /// Handed an [AssetLoadTransition] whose `key` is [source] (the asset's
+  /// name for [asset], `'model'` for a [load] of the caller's own) and whose
+  /// `previous` is the state before, as `ResourceCache.loadStates` hands
+  /// one; what a later minor says about a load joins it as a member.
+  final void Function(AssetLoadTransition<String> transition)? onLoadState;
 
   /// Told once when the model will not load: the file is missing, it is
   /// not a model, the loader threw. With this and [errorBuilder] both null
@@ -1787,7 +1792,20 @@ class _Model3DState extends _SpatialState<Model3D, SceneNode>
     return decoded;
   }
 
-  void _tellLoadState(AssetLoadState state) => widget.onLoadState?.call(state);
+  /// Where the load stood when [Model3D.onLoadState] was last told.
+  AssetLoadState? _loadState;
+
+  void _tellLoadState(AssetLoadState state) {
+    final previous = _loadState;
+    _loadState = state;
+    widget.onLoadState?.call(
+      AssetLoadTransition<String>(
+        key: widget.source ?? widget.asset?.name ?? 'model',
+        state: state,
+        previous: previous,
+      ),
+    );
+  }
 
   /// Why the model is not there, once its load failed.
   Model3DFailure? _failure;

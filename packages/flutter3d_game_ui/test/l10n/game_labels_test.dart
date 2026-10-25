@@ -15,12 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// A rasteriser that draws every run as one block, answering at once.
 final class _Blocks extends TextRasterizer {
   @override
-  RasterizedText rasterize(
-    String text,
-    TextNodeStyle style,
-    TextDirection3D direction,
-  ) {
-    final width = 4 * text.length + 1;
+  RasterizedText rasterize(TextRasterRequest request) {
+    final width = 4 * request.text.length + 1;
     return RasterizedText(
       width: width,
       height: 8,
@@ -33,12 +29,8 @@ final class _Blocks extends TextRasterizer {
 /// [_Blocks], a turn later.
 final class _Later extends TextRasterizer {
   @override
-  Future<RasterizedText> rasterize(
-    String text,
-    TextNodeStyle style,
-    TextDirection3D direction,
-  ) =>
-      Future<RasterizedText>(() => _Blocks().rasterize(text, style, direction));
+  Future<RasterizedText> rasterize(TextRasterRequest request) =>
+      Future<RasterizedText>(() => _Blocks().rasterize(request));
 }
 
 final GameStrings _strings = GameStrings(<String, Map<String, String>>{

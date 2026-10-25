@@ -470,20 +470,21 @@ final class NativeOpenXrRuntime extends OpenXrRuntime {
   }
 
   @override
-  int acquireImage(int swapchain) {
-    final index = f3d_xr_acquire(_live, swapchain);
+  int acquireImage(OpenXrImageAcquire request) {
+    final index = f3d_xr_acquire(_live, request.swapchain);
     _check('xrAcquireSwapchainImage', index);
     return index;
   }
 
   @override
-  NativeHandle? imageHandle(int swapchain, int image) => null;
+  NativeHandle? imageHandle(OpenXrImageRef image) => null;
 
   @override
-  NativeHandle? swapchainFence(int swapchain) => null;
+  NativeHandle? swapchainFence(OpenXrSwapchainRef swapchain) => null;
 
   @override
-  void writeImage(int swapchain, int image, int layer, ByteData texels) {
+  void writeImage(OpenXrImageWrite write) {
+    final OpenXrImageWrite(:swapchain, :image, :layer, :texels) = write;
     final length = texels.lengthInBytes;
     if (length > _stagingLength) {
       if (_staging != nullptr) malloc.free(_staging);
@@ -498,8 +499,10 @@ final class NativeOpenXrRuntime extends OpenXrRuntime {
   }
 
   @override
-  void releaseImage(int swapchain, {int fenceValue = 0}) =>
-      _check('xrReleaseSwapchainImage', f3d_xr_release(_live, swapchain));
+  void releaseImage(OpenXrImageRelease release) => _check(
+    'xrReleaseSwapchainImage',
+    f3d_xr_release(_live, release.swapchain),
+  );
 
   @override
   void destroySwapchain(int swapchain) {

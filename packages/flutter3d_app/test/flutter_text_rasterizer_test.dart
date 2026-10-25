@@ -32,11 +32,15 @@ int _solid(RasterizedText run) => run.coverage.where((c) => c == 255).length;
 
 void main() {
   const rasterizer = FlutterTextRasterizer();
+  Future<RasterizedText> set(String text, TextDirection3D direction) =>
+      rasterizer.rasterize(
+        TextRasterRequest(text: text, style: _style, direction: direction),
+      );
 
   test('a run comes back as ink, an em a glyph, with its baseline', () async {
     // Mutation: read the red channel instead of alpha, or skip the paint;
     // the coverage is then empty.
-    final run = await rasterizer.rasterize('Hi', _style, TextDirection3D.ltr);
+    final run = await set('Hi', TextDirection3D.ltr);
     const margin = 4; // an eighth of 32
     expect(run.width, 2 * 32 + 2 * margin);
     expect(_solid(run), greaterThan(2 * 32 * 20));
@@ -45,12 +49,8 @@ void main() {
   });
 
   test('a line breaks at a newline and nowhere else', () async {
-    final one = await rasterizer.rasterize('ab', _style, TextDirection3D.ltr);
-    final two = await rasterizer.rasterize(
-      'ab\nab',
-      _style,
-      TextDirection3D.ltr,
-    );
+    final one = await set('ab', TextDirection3D.ltr);
+    final two = await set('ab\nab', TextDirection3D.ltr);
     expect(two.width, one.width);
     // Lines are `lineHeight` ems apart: 1.2 × 32.
     expect(two.height - one.height, closeTo(1.2 * 32, 1.0));
@@ -59,16 +59,8 @@ void main() {
   test('right to left sets a short line against the right edge', () async {
     // Mutation: always lay the paragraph out left to right; the short line
     // then sits at the left in both.
-    final ltr = await rasterizer.rasterize(
-      'a\naaa',
-      _style,
-      TextDirection3D.ltr,
-    );
-    final rtl = await rasterizer.rasterize(
-      'a\naaa',
-      _style,
-      TextDirection3D.rtl,
-    );
+    final ltr = await set('a\naaa', TextDirection3D.ltr);
+    final rtl = await set('a\naaa', TextDirection3D.rtl);
     expect(rtl.width, ltr.width);
     final firstLine = ltr.baseline.floor();
     expect(_inkColumn(ltr, 0, firstLine), lessThan(ltr.width / 2));

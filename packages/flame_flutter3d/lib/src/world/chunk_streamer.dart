@@ -1,5 +1,5 @@
 import 'package:flutter3d_game_kit/world.dart'
-    show ChunkCell, ChunkGrid, ChunkGridDrop;
+    show ChunkCell, ChunkGrid, ChunkGridBuild, ChunkGridDrop;
 
 /// The pieces of an endless world that are built right now, by index: a
 /// river's stretches, a road's segments, a scrolling level's screens.
@@ -25,7 +25,7 @@ final class ChunkStreamer<C> {
   /// them go with [drop].
   ChunkStreamer({required this.build, required this.drop}) {
     _grid = ChunkGrid<C>(
-      build: (ChunkCell cell) => build(cell.x),
+      build: (ChunkGridBuild request) => build(request.cell.x),
       drop: (ChunkGridDrop<C> gone) =>
           drop(ChunkDrop<C>(index: gone.cell.x, chunk: gone.chunk)),
     );

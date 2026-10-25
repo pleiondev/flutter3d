@@ -98,7 +98,7 @@ final class ModelAnimator {
           ? _clipTravel(player, from)
           : null;
     }
-    if (delta != null && delta.length2 > 0.0) _travel(delta);
+    if (delta != null && delta.length2 > 0.0) _travel(delta, seconds);
   }
 
   /// The clip's own extracted travel from [from] to where the playhead is
@@ -120,9 +120,9 @@ final class ModelAnimator {
       ?..negate();
   }
 
-  /// The root's travel [delta], in the pose's space, given to the model or
-  /// to the callback.
-  void _travel(Vector3 delta) {
+  /// The root's travel [delta] over [seconds] of the frame, in the pose's
+  /// space, given to the model or to the callback.
+  void _travel(Vector3 delta, double seconds) {
     final root = instance.root;
     // The pose's space is the instance root's own; the model's node holds
     // the root, and the widget's position is in the node's parent.
@@ -132,7 +132,12 @@ final class ModelAnimator {
     }
     if (rootMotion.onDelta case final onDelta?) {
       final node = root.parent;
-      onDelta(node == null ? inNode : node.localMatrix.rotate3(inNode));
+      onDelta(
+        RootMotionDelta(
+          translation: node == null ? inNode : node.localMatrix.rotate3(inNode),
+          seconds: seconds,
+        ),
+      );
     }
   }
 

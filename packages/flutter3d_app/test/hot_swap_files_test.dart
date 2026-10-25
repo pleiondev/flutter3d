@@ -107,7 +107,8 @@ void main() {
         ..registerLevel(
           'assets_src/levels/yard.level.json',
           read: () async => Uint8List.fromList(<int>[2]),
-          rebuild: (Uint8List bytes) async => throw StateError('no floor'),
+          rebuild: (LevelRebuildRequest request) async =>
+              throw StateError('no floor'),
           loadedFrom: Uint8List.fromList(<int>[1]),
         );
       expect(swap.lastReport, isNull);
@@ -217,6 +218,38 @@ void main() {
       expect(report.refused.single, contains('assets_src/fx/paint.f3dmat'));
       expect(report.refused.single, contains('build hook'));
     });
+
+    test('a compiler of the game\'s own is told the source, the file and '
+        'the backend', () async {
+      // Mutation: hand the hook the text alone, and a compiler that serves
+      // two backends cannot tell which this swap is for.
+      final swap = HotSwap(enabled: true);
+      var source = 'material Paint { fragment { return vec4(1.0); } }';
+      final library = _Library();
+      final asked = <MaterialCompileRequest>[];
+      swap.registerMaterialSource(
+        'assets_src/fx/paint.f3dmat',
+        library,
+        backend: 'cpu',
+        readSource: () async => source,
+        compile: (MaterialCompileRequest request) {
+          asked.add(request);
+          return const ShaderBundle(
+            name: 'paint',
+            sdk: '',
+            stages: <ShaderBundleStage>[],
+          );
+        },
+        loadedFrom: source,
+      );
+      source = 'material Paint { fragment { return vec4(0.5); } }';
+      final report = await swap.swap();
+      expect(report.compiled, <String>['assets_src/fx/paint.f3dmat']);
+      expect(asked.single.source, source);
+      expect(asked.single.from, 'assets_src/fx/paint.f3dmat');
+      expect(asked.single.backend, 'cpu');
+      expect(library.refreshes, hasLength(1));
+    });
   });
 
   group('a pipeline document', () {
@@ -281,13 +314,15 @@ void main() {
       loop.runSteps(4);
       final before = loop.digest();
       final built = <int>[];
+      final asked = <LevelRebuildRequest>[];
       var current = Uint8List.fromList(<int>[1]);
       final swap = HotSwap(enabled: true);
       swap.registerLevel(
         'assets_src/levels/crypt.level.json',
         read: () async => current,
-        rebuild: (Uint8List bytes) async {
-          built.add(bytes.first);
+        rebuild: (LevelRebuildRequest request) async {
+          asked.add(request);
+          built.add(request.bytes.first);
           // A new level starts with nothing in it.
           spawned.forEach(loop.world.despawn);
         },
@@ -300,6 +335,9 @@ void main() {
       final report = await swap.swap();
       expect(report.levels, <String>['assets_src/levels/crypt.level.json']);
       expect(built, <int>[2]);
+      // The rebuild is told which file and which run, not the bytes alone.
+      expect(asked.single.path, 'assets_src/levels/crypt.level.json');
+      expect(asked.single.loop, same(loop));
       expect(loop.world.length, 3);
       expect(loop.digest(), before);
     });
@@ -313,7 +351,7 @@ void main() {
       swap.registerLevel(
         'assets_src/levels/crypt.level.json',
         read: () async => current,
-        rebuild: (Uint8List bytes) async =>
+        rebuild: (LevelRebuildRequest request) async =>
             throw const FormatException('a brush with no faces'),
         loop: loop,
         loadedFrom: current,

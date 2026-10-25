@@ -271,8 +271,11 @@ final class HotSwap {
       WeakReference<LoadedShaderLibrary>(library),
       readSource,
       compile ??
-          (String source, {required String from}) =>
-              runtimeMaterialBundle(source, backend: backend, from: from),
+          (MaterialCompileRequest request) => runtimeMaterialBundle(
+            request.source,
+            backend: request.backend,
+            from: request.from,
+          ),
       backend,
       loadedFrom == null ? null : _textFingerprint(loadedFrom),
       onRefreshed,
@@ -1207,7 +1210,15 @@ final class HotSwap {
       return null;
     }
     try {
-      final bytes = source.compile(text, from: source.path).encode();
+      final bytes = source
+          .compile(
+            MaterialCompileRequest(
+              source: text,
+              from: source.path,
+              backend: source.backend,
+            ),
+          )
+          .encode();
       library.refresh(bytes);
       source.onRefreshed?.call(bytes);
     } on RuntimeShadersException catch (refusal) {

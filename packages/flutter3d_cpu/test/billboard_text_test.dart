@@ -119,6 +119,27 @@ BillboardNode _card(
   screenHeight: screenHeight,
 );
 
+/// A card that keeps every view it is turned to, as a subclass that adds
+/// its own turn would read it.
+final class _ToldCard extends BillboardNode {
+  _ToldCard(GraphicsDevice device)
+    : super(
+        DeviceMesh.upload(device, billboardQuad()),
+        RenderMaterial(
+          lighting: LightingModel.unlit,
+          baseColor: const LinearColor(1, 0, 0),
+        ),
+      );
+
+  final List<BillboardView> told = <BillboardView>[];
+
+  @override
+  void faceView(BillboardView view) {
+    told.add(view);
+    super.faceView(view);
+  }
+}
+
 /// The card's front, +Z, in the world.
 Vector3 _facing(SceneNode node) {
   final m = node.sceneMatrix;
@@ -132,11 +153,8 @@ final class _BlockRasterizer extends TextRasterizer {
   final List<(String, TextDirection3D)> calls = <(String, TextDirection3D)>[];
 
   @override
-  RasterizedText rasterize(
-    String text,
-    TextNodeStyle style,
-    TextDirection3D direction,
-  ) {
+  RasterizedText rasterize(TextRasterRequest request) {
+    final TextRasterRequest(:text, :style, :direction) = request;
     calls.add((text, direction));
     final em = style.fontSize.round();
     final advance = em ~/ 2;
@@ -168,11 +186,8 @@ final class _LaterRasterizer extends TextRasterizer {
   final _BlockRasterizer _now = _BlockRasterizer();
 
   @override
-  Future<RasterizedText> rasterize(
-    String text,
-    TextNodeStyle style,
-    TextDirection3D direction,
-  ) => Future<RasterizedText>(() => _now.rasterize(text, style, direction));
+  Future<RasterizedText> rasterize(TextRasterRequest request) =>
+      Future<RasterizedText>(() => _now.rasterize(request));
 }
 
 void main() {
@@ -203,6 +218,20 @@ void main() {
       it.scene.add(screen);
       it.draw();
       expect(_facing(screen).y, greaterThan(0.5));
+    });
+
+    test('a card of its own is told the view it is turned to', () {
+      // Mutation: face the cards with anything but the view's camera and
+      // pixels, and the override sees another camera or size.
+      final it = _Stage(eye: Vector3(5.0, 0.0, 0.0));
+      final card = _ToldCard(it.device);
+      it.scene.add(card);
+      it.draw();
+      final told = card.told.single;
+      expect(told.camera, same(it.camera));
+      expect(told.viewportWidth, _size.toDouble());
+      expect(told.viewportHeight, _size.toDouble());
+      expect(_facing(card).x, closeTo(1.0, 1e-5), reason: 'still turned');
     });
 
     test('a fixed card is left as its node placed it', () {

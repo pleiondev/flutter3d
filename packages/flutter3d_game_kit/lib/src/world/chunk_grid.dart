@@ -19,8 +19,9 @@ final class ChunkGrid<C> {
   /// them go with [drop].
   ChunkGrid({required this.build, required this.drop});
 
-  /// Makes the piece at a cell, adding whatever it holds to the game.
-  final C Function(ChunkCell cell) build;
+  /// Makes the piece at the request's cell, adding whatever it holds to the
+  /// game.
+  final C Function(ChunkGridBuild request) build;
 
   /// Takes the piece at a cell out of the game, and lets go of what it
   /// holds.
@@ -47,7 +48,9 @@ final class ChunkGrid<C> {
     for (var z = min.z; z <= max.z; z++) {
       for (var x = min.x; x <= max.x; x++) {
         final cell = ChunkCell(x, z);
-        if (!_chunks.containsKey(cell)) _chunks[cell] = build(cell);
+        if (!_chunks.containsKey(cell)) {
+          _chunks[cell] = build(ChunkGridBuild(cell: cell));
+        }
       }
     }
   }
@@ -90,7 +93,7 @@ final class ChunkGrid<C> {
         ? missing.length
         : math.min(budget, missing.length);
     for (final (cell, _) in missing.take(count)) {
-      _chunks[cell] = build(cell);
+      _chunks[cell] = build(ChunkGridBuild(cell: cell));
     }
   }
 
@@ -124,6 +127,19 @@ final class ChunkCell {
 
   @override
   String toString() => 'ChunkCell($x, $z)';
+}
+
+/// What [ChunkGrid.build] is handed: the cell to build.
+///
+/// **One object, as [ChunkGridDrop] is, so a minor can say more** (how far
+/// the cell is from the eye, the ring of detail it falls in, the frame's
+/// budget) without breaking a game written against 1.0.
+final class ChunkGridBuild {
+  /// The piece at [cell].
+  const ChunkGridBuild({required this.cell});
+
+  /// The cell to build the piece at.
+  final ChunkCell cell;
 }
 
 /// What [ChunkGrid.drop] is handed: the piece let go, and its cell.
