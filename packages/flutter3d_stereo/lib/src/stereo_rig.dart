@@ -106,15 +106,19 @@ final class StereoRig {
   /// (the history is per view since 1.0, not per camera).
   ///
   /// Left in the left half, right in the right, which is the arrangement a
-  /// projection layer expects and the one a phone in a holder needs.
+  /// projection layer expects and the one a phone in a holder needs. Each
+  /// view says which eye it is (`CameraViewSettings.eye`, the [Eye.label]),
+  /// so a pipeline's `when: {eye: [...]}` holds for the right one.
   late final List<CameraView> views = <CameraView>[
     CameraView(
       camera: _left,
       viewportFraction: const ViewportRect(0.0, 0.0, 0.5, 1.0),
+      settings: CameraViewSettings(eye: Eye.left.label),
     ),
     CameraView(
       camera: _right,
       viewportFraction: const ViewportRect(0.5, 0.0, 0.5, 1.0),
+      settings: CameraViewSettings(eye: Eye.right.label),
     ),
   ];
 

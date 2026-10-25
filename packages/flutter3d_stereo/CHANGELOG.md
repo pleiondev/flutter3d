@@ -1,3 +1,10 @@
+## 1.0.0-rc.3
+
+- **Each eye of a `StereoRig` says which eye it is.** Its two views carry
+  `CameraViewSettings.eye` (`left`, `right`), so a pipeline's
+  `when: {eye: [...]}` holds for the right view without the application
+  tagging them itself.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a head can be turned by a test.**
