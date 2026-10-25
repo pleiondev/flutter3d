@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **`FragInfo` gains the bound probe's box.** `probe_position`,
+  `probe_box_center` and `probe_box_half` are appended, so every offset
+  before them stays; `ProbeBoxDirection` in `surface.glsl` projects a
+  direction onto the box, and the metal-rough stages read their
+  reflection and the coat's through it. With `probe_position.w` nought,
+  as every draw without a boxed probe writes, a direction comes back as
+  it went in.
 - **Breaking: the open lists grow, and the kernel language is at 3.**
   `ShaderStageNeed.values` and `ShaderStageNeed.engine` gain `subsurface`,
   `cloth`, `hair`, `terrainLayers` and `grass` at their end;

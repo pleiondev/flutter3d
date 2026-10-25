@@ -4922,8 +4922,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -7122,8 +7171,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -9849,8 +9947,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -12918,8 +13065,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -15992,8 +16188,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -19090,8 +19335,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -22216,10 +22510,15 @@ void main() {
     // thing from the other side and states what it costs.
     vec3 irradiance =
         textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
-    vec3 prefiltered = textureLod(environment_texture,
-                                  EnvironmentDirection(reflected),
-                                  s.roughness * levels)
-                           .rgb;
+    // `F1`: a box-projected probe's reflection is read towards where the ray
+    // meets the room's wall; the irradiance, a lobe as wide as the room, is
+    // not, and with no box neither is anything.
+    vec3 prefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(
+                       ProbeBoxDirection(v_world_position, reflected)),
+                   s.roughness * levels)
+            .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -22268,11 +22567,12 @@ void main() {
                frag_info.material.z * indirectOcclusion;
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
-    vec3 coatPrefiltered = textureLod(environment_texture,
-                                      EnvironmentDirection(
-                                          reflect(-s.v, g_coat_n)),
-                                      g_coat_roughness * levels)
-                               .rgb;
+    vec3 coatPrefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(ProbeBoxDirection(
+                       v_world_position, reflect(-s.v, g_coat_n))),
+                   g_coat_roughness * levels)
+            .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
     coatAmbient = coatPrefiltered * (kDielectricF0 * coatAb.x + coatAb.y) *
                   g_coat *
@@ -23203,8 +23503,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -26329,10 +26678,15 @@ void main() {
     // thing from the other side and states what it costs.
     vec3 irradiance =
         textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
-    vec3 prefiltered = textureLod(environment_texture,
-                                  EnvironmentDirection(reflected),
-                                  s.roughness * levels)
-                           .rgb;
+    // `F1`: a box-projected probe's reflection is read towards where the ray
+    // meets the room's wall; the irradiance, a lobe as wide as the room, is
+    // not, and with no box neither is anything.
+    vec3 prefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(
+                       ProbeBoxDirection(v_world_position, reflected)),
+                   s.roughness * levels)
+            .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -26381,11 +26735,12 @@ void main() {
                frag_info.material.z * indirectOcclusion;
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
-    vec3 coatPrefiltered = textureLod(environment_texture,
-                                      EnvironmentDirection(
-                                          reflect(-s.v, g_coat_n)),
-                                      g_coat_roughness * levels)
-                               .rgb;
+    vec3 coatPrefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(ProbeBoxDirection(
+                       v_world_position, reflect(-s.v, g_coat_n))),
+                   g_coat_roughness * levels)
+            .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
     coatAmbient = coatPrefiltered * (kDielectricF0 * coatAb.x + coatAb.y) *
                   g_coat *
@@ -27288,8 +27643,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -30360,8 +30764,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -32571,8 +33024,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -35638,8 +36140,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -38750,8 +39301,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -41876,10 +42476,15 @@ void main() {
     // thing from the other side and states what it costs.
     vec3 irradiance =
         textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
-    vec3 prefiltered = textureLod(environment_texture,
-                                  EnvironmentDirection(reflected),
-                                  s.roughness * levels)
-                           .rgb;
+    // `F1`: a box-projected probe's reflection is read towards where the ray
+    // meets the room's wall; the irradiance, a lobe as wide as the room, is
+    // not, and with no box neither is anything.
+    vec3 prefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(
+                       ProbeBoxDirection(v_world_position, reflected)),
+                   s.roughness * levels)
+            .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -41928,11 +42533,12 @@ void main() {
                frag_info.material.z * indirectOcclusion;
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
-    vec3 coatPrefiltered = textureLod(environment_texture,
-                                      EnvironmentDirection(
-                                          reflect(-s.v, g_coat_n)),
-                                      g_coat_roughness * levels)
-                               .rgb;
+    vec3 coatPrefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(ProbeBoxDirection(
+                       v_world_position, reflect(-s.v, g_coat_n))),
+                   g_coat_roughness * levels)
+            .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
     coatAmbient = coatPrefiltered * (kDielectricF0 * coatAb.x + coatAb.y) *
                   g_coat *
@@ -42860,8 +43466,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -45986,10 +46641,15 @@ void main() {
     // thing from the other side and states what it costs.
     vec3 irradiance =
         textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
-    vec3 prefiltered = textureLod(environment_texture,
-                                  EnvironmentDirection(reflected),
-                                  s.roughness * levels)
-                           .rgb;
+    // `F1`: a box-projected probe's reflection is read towards where the ray
+    // meets the room's wall; the irradiance, a lobe as wide as the room, is
+    // not, and with no box neither is anything.
+    vec3 prefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(
+                       ProbeBoxDirection(v_world_position, reflected)),
+                   s.roughness * levels)
+            .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -46038,11 +46698,12 @@ void main() {
                frag_info.material.z * indirectOcclusion;
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
-    vec3 coatPrefiltered = textureLod(environment_texture,
-                                      EnvironmentDirection(
-                                          reflect(-s.v, g_coat_n)),
-                                      g_coat_roughness * levels)
-                               .rgb;
+    vec3 coatPrefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(ProbeBoxDirection(
+                       v_world_position, reflect(-s.v, g_coat_n))),
+                   g_coat_roughness * levels)
+            .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
     coatAmbient = coatPrefiltered * (kDielectricF0 * coatAb.x + coatAb.y) *
                   g_coat *
@@ -46945,8 +47606,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -50019,8 +50729,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -52228,8 +52987,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -55297,8 +56105,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -58397,8 +59254,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -61523,10 +62429,15 @@ void main() {
     // thing from the other side and states what it costs.
     vec3 irradiance =
         textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
-    vec3 prefiltered = textureLod(environment_texture,
-                                  EnvironmentDirection(reflected),
-                                  s.roughness * levels)
-                           .rgb;
+    // `F1`: a box-projected probe's reflection is read towards where the ray
+    // meets the room's wall; the irradiance, a lobe as wide as the room, is
+    // not, and with no box neither is anything.
+    vec3 prefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(
+                       ProbeBoxDirection(v_world_position, reflected)),
+                   s.roughness * levels)
+            .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -61575,11 +62486,12 @@ void main() {
                frag_info.material.z * indirectOcclusion;
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
-    vec3 coatPrefiltered = textureLod(environment_texture,
-                                      EnvironmentDirection(
-                                          reflect(-s.v, g_coat_n)),
-                                      g_coat_roughness * levels)
-                               .rgb;
+    vec3 coatPrefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(ProbeBoxDirection(
+                       v_world_position, reflect(-s.v, g_coat_n))),
+                   g_coat_roughness * levels)
+            .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
     coatAmbient = coatPrefiltered * (kDielectricF0 * coatAb.x + coatAb.y) *
                   g_coat *
@@ -62508,8 +63420,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -65634,10 +66595,15 @@ void main() {
     // thing from the other side and states what it costs.
     vec3 irradiance =
         textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
-    vec3 prefiltered = textureLod(environment_texture,
-                                  EnvironmentDirection(reflected),
-                                  s.roughness * levels)
-                           .rgb;
+    // `F1`: a box-projected probe's reflection is read towards where the ray
+    // meets the room's wall; the irradiance, a lobe as wide as the room, is
+    // not, and with no box neither is anything.
+    vec3 prefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(
+                       ProbeBoxDirection(v_world_position, reflected)),
+                   s.roughness * levels)
+            .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -65686,11 +66652,12 @@ void main() {
                frag_info.material.z * indirectOcclusion;
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
-    vec3 coatPrefiltered = textureLod(environment_texture,
-                                      EnvironmentDirection(
-                                          reflect(-s.v, g_coat_n)),
-                                      g_coat_roughness * levels)
-                               .rgb;
+    vec3 coatPrefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(ProbeBoxDirection(
+                       v_world_position, reflect(-s.v, g_coat_n))),
+                   g_coat_roughness * levels)
+            .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
     coatAmbient = coatPrefiltered * (kDielectricF0 * coatAb.x + coatAb.y) *
                   g_coat *
@@ -66595,8 +67562,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -69670,8 +70686,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -71881,8 +72946,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -74951,8 +76065,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -78052,8 +79215,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -81178,10 +82390,15 @@ void main() {
     // thing from the other side and states what it costs.
     vec3 irradiance =
         textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
-    vec3 prefiltered = textureLod(environment_texture,
-                                  EnvironmentDirection(reflected),
-                                  s.roughness * levels)
-                           .rgb;
+    // `F1`: a box-projected probe's reflection is read towards where the ray
+    // meets the room's wall; the irradiance, a lobe as wide as the room, is
+    // not, and with no box neither is anything.
+    vec3 prefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(
+                       ProbeBoxDirection(v_world_position, reflected)),
+                   s.roughness * levels)
+            .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -81230,11 +82447,12 @@ void main() {
                frag_info.material.z * indirectOcclusion;
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
-    vec3 coatPrefiltered = textureLod(environment_texture,
-                                      EnvironmentDirection(
-                                          reflect(-s.v, g_coat_n)),
-                                      g_coat_roughness * levels)
-                               .rgb;
+    vec3 coatPrefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(ProbeBoxDirection(
+                       v_world_position, reflect(-s.v, g_coat_n))),
+                   g_coat_roughness * levels)
+            .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
     coatAmbient = coatPrefiltered * (kDielectricF0 * coatAb.x + coatAb.y) *
                   g_coat *
@@ -82164,8 +83382,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -85290,10 +86557,15 @@ void main() {
     // thing from the other side and states what it costs.
     vec3 irradiance =
         textureLod(environment_texture, EnvironmentDirection(s.n), levels).rgb;
-    vec3 prefiltered = textureLod(environment_texture,
-                                  EnvironmentDirection(reflected),
-                                  s.roughness * levels)
-                           .rgb;
+    // `F1`: a box-projected probe's reflection is read towards where the ray
+    // meets the room's wall; the irradiance, a lobe as wide as the room, is
+    // not, and with no box neither is anything.
+    vec3 prefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(
+                       ProbeBoxDirection(v_world_position, reflected)),
+                   s.roughness * levels)
+            .rgb;
     vec2 ab = EnvBrdf(s.roughness, s.n_dot_v);
 
     // Scaled by the strength in the slot the flat term above reads, which is
@@ -85342,11 +86614,12 @@ void main() {
                frag_info.material.z * indirectOcclusion;
     // The coat reflects the environment too, on its own normal and at its
     // own roughness, over what it lets through of the layer beneath.
-    vec3 coatPrefiltered = textureLod(environment_texture,
-                                      EnvironmentDirection(
-                                          reflect(-s.v, g_coat_n)),
-                                      g_coat_roughness * levels)
-                               .rgb;
+    vec3 coatPrefiltered =
+        textureLod(environment_texture,
+                   EnvironmentDirection(ProbeBoxDirection(
+                       v_world_position, reflect(-s.v, g_coat_n))),
+                   g_coat_roughness * levels)
+            .rgb;
     vec2 coatAb = EnvBrdf(g_coat_roughness, g_coat_n_dot_v);
     coatAmbient = coatPrefiltered * (kDielectricF0 * coatAb.x + coatAb.y) *
                   g_coat *
@@ -86252,8 +87525,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -104980,8 +106302,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -107809,8 +109180,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -110477,8 +111897,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -113818,8 +115287,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -117151,8 +118669,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -120470,8 +122037,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -123791,8 +125407,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -127117,8 +128782,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -130448,8 +132162,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -133829,8 +135592,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -137197,8 +139009,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }
@@ -140531,8 +142392,57 @@ layout(std140) uniform FragInfo {
   /// Appended for the reason `ambient_sky` was: every offset above stays
   /// where the four backends already agree on it.
   vec4 debug_view;
+
+  /// xyz: where the bound reflection probe captured its cube, in scene
+  /// space. w: one when the probe's reflections are box-projected — `F1`,
+  /// `ReflectionProbeNode.box` — and nought otherwise: the scene's
+  /// environment, or a probe with no box, read along the bare direction.
+  ///
+  /// Appended, with the two after it, for the reason `ambient_sky` was.
+  vec4 probe_position;
+
+  /// xyz: the centre of the probe's box, in scene space. w: the box's turn
+  /// about +Y, in radians: a room is turned about the vertical, so that is
+  /// the one turn a box keeps.
+  vec4 probe_box_center;
+
+  /// xyz: half the box's size along its own axes, in metres. w: unused.
+  vec4 probe_box_half;
 }
 frag_info;
+
+/// [d] corrected for the parallax of the bound probe's box — `F1`.
+///
+/// A probe's cube is the room seen from one point, and read along [d] alone
+/// it shows the wall that point sees in that direction, wherever the
+/// fragment stands. With a box, the ray from the fragment along [d] is
+/// followed to the box's wall, and the cube is read towards where it hits,
+/// from where the probe captured: a floor's reflection shows the wall
+/// behind it in place rather than the wall behind the probe. Outside the
+/// box, or with no box, [d] comes back as it went in.
+vec3 ProbeBoxDirection(vec3 position, vec3 d) {
+  if (frag_info.probe_position.w <= 0.0) return d;
+  float turn = frag_info.probe_box_center.w;
+  float c = cos(turn);
+  float s = sin(turn);
+  // Into the box's own frame: scene space turned back by its turn.
+  vec3 p = position - frag_info.probe_box_center.xyz;
+  p = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  vec3 r = vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z);
+  vec3 h = frag_info.probe_box_half.xyz;
+  if (any(greaterThan(abs(p), h))) return d;
+  // Never a division by nought: a lane along no axis reaches its wall at
+  // a distance far past the others.
+  vec3 safe = r + vec3(equal(r, vec3(0.0))) * 1e-6;
+  vec3 far = max((h - p) / safe, (-h - p) / safe);
+  float t = max(min(min(far.x, far.y), far.z), 0.0);
+  vec3 hit = p + r * t;
+  vec3 o = frag_info.probe_position.xyz - frag_info.probe_box_center.xyz;
+  o = vec3(c * o.x - s * o.z, o.y, s * o.x + c * o.z);
+  vec3 local = hit - o;
+  // Back out to scene space: turned forward by the box's turn.
+  return vec3(c * local.x + s * local.z, local.y, -s * local.x + c * local.z);
+}
 
 /// The bias a material map is read with — see `target_origin.y`.
 float MaterialLodBias() { return frag_info.target_origin.y; }

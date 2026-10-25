@@ -1,5 +1,15 @@
 ## 1.0.0-rc.3
 
+- **A probe in a room reflects its walls in place.**
+  `ReflectionProbeNode.box` takes a `ProbeBox` (`size`, `center` from the
+  probe, `blendDistance`): the metal-rough stages follow the reflected
+  ray from the fragment to the box's wall and read the cube towards that
+  point, so a floor near the door reflects the wall behind itself and not
+  the one behind the probe. A mesh whose bounds centre is in a box takes
+  that probe (the more weight, then the smaller box) instead of the
+  nearest by `radius`; the box turns with the probe about the vertical.
+  `boxWeightAt` and `boxTurn` answer what the renderer asks. Probes with
+  no box draw as before.
 - **A warming phone lowers its quality before it throttles.**
   `AdaptiveQuality.recordFrame(thermalPressure:)` takes the device's
   thermal pressure (`DeviceReading.thermalPressure` from `flutter3d_app`),

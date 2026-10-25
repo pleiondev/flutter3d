@@ -164,6 +164,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -430,6 +448,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -704,6 +740,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -970,6 +1024,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -1392,6 +1464,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -1678,6 +1768,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -2332,6 +2440,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'GrassInfo': <String, UniformMemberLayout>{
           'rootColor': UniformMemberLayout(
@@ -2654,6 +2780,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -3192,6 +3336,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'HairInfo': <String, UniformMemberLayout>{
           'primaryTint': UniformMemberLayout(
@@ -3496,6 +3658,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -3836,6 +4016,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'LightListInfo': <String, UniformMemberLayout>{
           'list': UniformMemberLayout(
@@ -4070,6 +4268,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -4356,6 +4572,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -4622,6 +4856,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -4896,6 +5148,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -5162,6 +5432,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -6324,6 +6612,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -6594,6 +6900,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -6860,6 +7184,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -7208,6 +7550,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -7548,6 +7908,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -7896,6 +8274,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -8240,6 +8636,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -8506,6 +8920,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -9002,6 +9434,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -9534,6 +9984,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -9820,6 +10288,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -10158,6 +10644,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -10486,6 +10990,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -10822,6 +11344,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -11088,6 +11628,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -11362,6 +11920,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
         'IrradianceInfo': <String, UniformMemberLayout>{
           'origin': UniformMemberLayout(
@@ -11628,6 +12204,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -11902,6 +12496,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
       },
       'UnlitDebug': <String, Map<String, UniformMemberLayout>>{
@@ -12048,6 +12660,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -12202,6 +12832,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
       },
       'UnlitOpaqueDebug': <String, Map<String, UniformMemberLayout>>{
@@ -12348,6 +12996,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',
@@ -12966,6 +13632,24 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'debug_view': UniformMemberLayout(
             offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',

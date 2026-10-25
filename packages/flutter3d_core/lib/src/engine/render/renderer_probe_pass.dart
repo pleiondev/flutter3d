@@ -54,9 +54,65 @@ final class _ProbeBinding {
     required this.intensity,
     required this.texture,
     required this.levels,
+    this.node,
+    this.boxCenter,
+    this.boxHalf,
+    this.boxTurn = 0.0,
   });
 
+  /// The binding of [node], with its box read off it in scene space where
+  /// it has one.
+  factory _ProbeBinding.of(
+    ReflectionProbeNode node, {
+    required TextureHandle texture,
+    required int levels,
+  }) {
+    final position = node.readScenePosition();
+    final box = node.box;
+    if (box == null) {
+      return _ProbeBinding(
+        position: position,
+        radius: node.radius,
+        intensity: node.intensity,
+        texture: texture,
+        levels: levels,
+        node: node,
+      );
+    }
+    final turn = node.boxTurn;
+    final c = math.cos(turn);
+    final s = math.sin(turn);
+    return _ProbeBinding(
+      position: position,
+      radius: node.radius,
+      intensity: node.intensity,
+      texture: texture,
+      levels: levels,
+      node: node,
+      boxCenter: vm.Vector3(
+        position.x + c * box.center.x + s * box.center.z,
+        position.y + box.center.y,
+        position.z - s * box.center.x + c * box.center.z,
+      ),
+      boxHalf: box.size * 0.5,
+      boxTurn: turn,
+    );
+  }
+
   final vm.Vector3 position;
+
+  /// The probe this binds, or null for one made up of others.
+  final ReflectionProbeNode? node;
+
+  /// The box's centre in scene space, or null for a probe without a box.
+  final vm.Vector3? boxCenter;
+
+  /// Half the box's size along its own axes, in metres; null with
+  /// [boxCenter].
+  final vm.Vector3? boxHalf;
+
+  /// The box's turn about +Y, in radians.
+  final double boxTurn;
 
   /// In metres.
   final double radius;
@@ -84,15 +140,38 @@ final class _SceneProbes {
 
   final List<_ProbeBinding> bindings;
 
-  /// The nearest probe whose radius reaches [at], or null.
+  /// The probe a draw centred at [at] reads, or null for the scene's
+  /// environment.
   ///
-  /// Nearest by the distance to the probe rather than by any blend: one probe
-  /// per object, chosen where the object is, which is what the plan asked for
-  /// first and what a car and a mirror ball both want.
+  /// **A box that holds [at] first** (`F1`): the boxed probe with the most
+  /// weight there, the smaller box between two that both hold it fully, so
+  /// an alcove wins over the hall it opens off. Otherwise the nearest probe
+  /// with no box whose radius reaches [at]: one probe per object, chosen
+  /// where the object is, which is what a car and a mirror ball both want.
   _ProbeBinding? nearest(vm.Vector3 at) {
+    _ProbeBinding? boxed;
+    var boxedWeight = 0.0;
+    var boxedVolume = double.infinity;
+    for (final probe in bindings) {
+      final node = probe.node;
+      final box = node?.box;
+      if (node == null || box == null) continue;
+      final weight = node.boxWeightAt(at)!;
+      if (weight <= 0.0) continue;
+      final volume = box.volume;
+      if (weight > boxedWeight ||
+          (weight == boxedWeight && volume < boxedVolume)) {
+        boxed = probe;
+        boxedWeight = weight;
+        boxedVolume = volume;
+      }
+    }
+    if (boxed != null) return boxed;
+
     _ProbeBinding? best;
     var bestDistance = double.infinity;
     for (final probe in bindings) {
+      if (probe.boxCenter != null) continue;
       final distance = probe.position.distanceToSquared(at);
       if (probe.radius > 0.0 && distance > probe.radius * probe.radius) {
         continue;
@@ -119,6 +198,35 @@ extension _ProbePasses on Renderer {
   /// Cubes go back through [_retireProbesNotIn], when the probe leaves.
   _ProbeState _probeStateFor(ReflectionProbeNode probe) =>
       _probeStates[probe] ??= _newProbeState(probe);
+
+  /// Writes [probe]'s box into `FragInfo`'s three probe members — `F1`:
+  /// the capture point and the flag, the box's centre and turn, its half
+  /// size. A draw with no probe, or a probe with no box, writes the flag
+  /// nought and the stage reads the cube by direction alone.
+  void _writeProbeBox(_ProbeBinding? probe) {
+    final position = _fragInfo.probePosition;
+    final center = probe?.boxCenter;
+    final half = probe?.boxHalf;
+    if (probe == null || center == null || half == null) {
+      position[3] = 0.0;
+      return;
+    }
+    position
+      ..[0] = probe.position.x
+      ..[1] = probe.position.y
+      ..[2] = probe.position.z
+      ..[3] = 1.0;
+    _fragInfo.probeBoxCenter
+      ..[0] = center.x
+      ..[1] = center.y
+      ..[2] = center.z
+      ..[3] = probe.boxTurn;
+    _fragInfo.probeBoxHalf
+      ..[0] = half.x
+      ..[1] = half.y
+      ..[2] = half.z
+      ..[3] = 0.0;
+  }
 
   /// Two cubes for a probe seen for the first time: the six views and the
   /// chain filtered out of them.

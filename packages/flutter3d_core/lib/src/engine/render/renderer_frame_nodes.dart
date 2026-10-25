@@ -914,10 +914,8 @@ final class _SceneNode extends RenderNode {
               case final _ProbeState state when state.whole)
             if (resources.tryTexture(FrameResourceIds.reflectionProbe(i))
                 case final TextureHandle texture)
-              _ProbeBinding(
-                position: scene.probes[i].readScenePosition(),
-                radius: scene.probes[i].radius,
-                intensity: scene.probes[i].intensity,
+              _ProbeBinding.of(
+                scene.probes[i],
                 texture: texture,
                 levels: state.levels,
               ),

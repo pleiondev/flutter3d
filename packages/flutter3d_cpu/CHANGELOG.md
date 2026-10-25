@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Box-projected probes draw here too.** The metal-rough stage reads
+  the reflection and the coat's through `probeBoxDirection`, operation for
+  operation with `ProbeBoxDirection`.
 - **The software device widens a highlight where the normal turns.** The
   metal-rough stage applies the same specular anti-aliasing as the GPU
   stages, from the normal's gradient across each triangle, which the

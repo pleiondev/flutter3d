@@ -984,6 +984,9 @@ extension _MeshEncode on Renderer {
               scene.environmentRotation,
             )
           : environmentLevels.toDouble();
+      // `F1`: the bound probe's box, which `ProbeBoxDirection` projects the
+      // reflection onto; w nought reads the cube by direction alone.
+      _writeProbeBox(probe);
 
       // `gfx-15n`, and it rides here for the reason `surface.glsl` gives:
       // this is the last unspent component of a block six shaders share, and

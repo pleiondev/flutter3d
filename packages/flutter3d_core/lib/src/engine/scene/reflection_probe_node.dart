@@ -1,9 +1,86 @@
+import 'dart:math' as math;
+
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
     show DeviceFeature, GraphicsDevice;
+import 'package:vector_math/vector_math.dart' as vm;
 
 import 'mesh_node.dart';
 import 'scene.dart';
 import 'scene_node.dart';
+
+/// The room a [ReflectionProbeNode] stands in, as a box — `F1`: what its
+/// reflections are projected onto, and the volume it lights and blends
+/// across.
+///
+/// **Box projection.** A cube captured at one point and read by direction
+/// alone puts every wall at infinity: a floor near the door reflects the
+/// wall behind the probe, not the one behind itself. With a box, the
+/// reflected ray is followed from the fragment to the box's wall and the
+/// cube is read towards that point, so the walls stay where they are as
+/// the eye and the surface move. The box should hug the room's walls; a box
+/// smaller than the room pulls the reflection in, a larger one pushes it
+/// out towards the bare cube.
+///
+/// **Blend volume.** A mesh whose bounds centre is inside the box takes
+/// this probe instead of the nearest by [ReflectionProbeNode.radius]. Within
+/// [blendDistance] of the box's walls the probe's weight falls to nought,
+/// and a mesh in two boxes' bands takes both, mixed by weight, so walking
+/// through a doorway crosses from one room's reflection to the next instead
+/// of snapping. Where the boxes overlap without bands the smaller box wins,
+/// an alcove over the hall it opens off.
+///
+/// In the probe's own frame: [center] is from the probe's position, and the
+/// box turns with the probe about the vertical. A tilt is not kept; a room
+/// stands on its floor.
+final class ProbeBox {
+  /// A box of [size] around [center], fading over [blendDistance] inside
+  /// its walls.
+  ///
+  /// Asserts a size above nought on every axis and a blend distance of
+  /// nought or more.
+  ProbeBox({
+    required vm.Vector3 size,
+    vm.Vector3? center,
+    this.blendDistance = 0.0,
+  }) : size = vm.Vector3.copy(size),
+       center = center == null ? vm.Vector3.zero() : vm.Vector3.copy(center),
+       assert(
+         size.x > 0.0 && size.y > 0.0 && size.z > 0.0,
+         'a box needs room on every axis',
+       ),
+       assert(blendDistance >= 0.0, 'a blend cannot reach outside the box');
+
+  /// The box's extent along the probe's own axes, in metres. A copy;
+  /// changing it changes the box.
+  final vm.Vector3 size;
+
+  /// The box's centre relative to the probe, in the probe's own frame, in
+  /// metres: a probe hung at head height in a room whose box sits on the
+  /// floor. A copy; changing it changes the box.
+  final vm.Vector3 center;
+
+  /// How far inside the walls the probe's weight falls from one to nought,
+  /// in metres. Nought is a hard edge.
+  final double blendDistance;
+
+  /// How much of [ReflectionProbeNode]'s light a point at [local] takes, in
+  /// the box's frame (from its centre, along its axes): one deep inside,
+  /// falling to nought over [blendDistance] towards the walls, nought
+  /// outside.
+  double weightAt(vm.Vector3 local) {
+    final inside = math.min(
+      size.x * 0.5 - local.x.abs(),
+      math.min(size.y * 0.5 - local.y.abs(), size.z * 0.5 - local.z.abs()),
+    );
+    if (inside < 0.0) return 0.0;
+    if (blendDistance <= 0.0) return 1.0;
+    return math.min(1.0, inside / blendDistance);
+  }
+
+  /// The box's volume, in cubic metres: what decides between two boxes that
+  /// both hold a point fully.
+  double get volume => size.x * size.y * size.z;
+}
 
 /// A point the scene is reflected from.
 ///
@@ -14,12 +91,12 @@ import 'scene_node.dart';
 /// probe parented to a car goes where the car goes, and a probe placed in a
 /// room stays in it.
 ///
-/// **One per object, the nearest, and no blending.** A lit mesh takes the
-/// probe nearest its bounds' centre among those whose [radius] reaches it,
-/// and falls back to the scene's environment when none does. Two probes
-/// blended across a boundary would be the next thing to build once something
-/// asks for it; the first iteration is the one that draws a reflection at
-/// all.
+/// **One per object, the nearest, unless a box says otherwise.** A lit mesh
+/// takes the probe nearest its bounds' centre among those whose [radius]
+/// reaches it, and falls back to the scene's environment when none does. A
+/// probe with a [box] instead lights what stands in the box, projects its
+/// reflections onto the box's walls, and blends with a neighbour's across
+/// the box's [ProbeBox.blendDistance] — see [ProbeBox].
 ///
 /// Two ways of keeping one current, chosen by [refreshFaceEveryFrame]:
 ///
@@ -48,6 +125,7 @@ final class ReflectionProbeNode extends SceneNode {
     this.refreshFaceEveryFrame = false,
     this.near = 0.05,
     this.far = 200.0,
+    this.box,
     super.name,
   }) : assert(faceSize >= 4, 'a face needs room for a chain below it'),
        assert(levels >= 1, 'a probe with no levels reflects one roughness'),
@@ -56,8 +134,44 @@ final class ReflectionProbeNode extends SceneNode {
 
   /// How far a mesh may be from this probe and still reflect it, measured to
   /// the mesh's bounds centre. Zero reaches everything.
-  /// In metres.
+  /// In metres. Not read while there is a [box], which says where the probe
+  /// reaches instead.
   double radius;
+
+  /// The room this probe stands in: its reflections projected onto the
+  /// box's walls, and the volume it lights and blends across. Null, the
+  /// default, is a probe read by direction alone and reaching [radius], as
+  /// before boxes.
+  ProbeBox? box;
+
+  /// The weight this probe's light has at [scenePoint] (scene space): what
+  /// [ProbeBox.weightAt] says in the box's frame, or null without a [box].
+  ///
+  /// The renderer's own question, asked of each mesh's bounds centre.
+  double? boxWeightAt(vm.Vector3 scenePoint) {
+    final box = this.box;
+    if (box == null) return null;
+    final m = sceneMatrix.storage;
+    final turn = boxTurn;
+    final c = math.cos(turn);
+    final s = math.sin(turn);
+    // The box's centre, the probe's position plus its offset turned.
+    final cx = m[12] + c * box.center.x + s * box.center.z;
+    final cy = m[13] + box.center.y;
+    final cz = m[14] - s * box.center.x + c * box.center.z;
+    final px = scenePoint.x - cx;
+    final pz = scenePoint.z - cz;
+    return box.weightAt(
+      vm.Vector3(c * px - s * pz, scenePoint.y - cy, s * px + c * pz),
+    );
+  }
+
+  /// The probe's turn about +Y in scene space, in radians: the one turn a
+  /// [box] follows. Read off where the probe's own x axis points.
+  double get boxTurn {
+    final m = sceneMatrix.storage;
+    return math.atan2(-m[2], m[0]);
+  }
 
   /// How strongly what this probe captured lights the surfaces that read it.
   ///
