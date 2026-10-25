@@ -87,6 +87,21 @@ void main() {
     expect(stage.declared.samplers, <String>{'probe_texture'});
   });
 
+  test('every texture dimension is found by its spelling, and no other', () {
+    // Mutation: drop a dimension from `values`, or have the lookup throw
+    // instead of answering null, and a section naming it, or one naming a
+    // dimension a later version adds, is misread here.
+    for (final dimension in WgslTextureDimension.values) {
+      expect(WgslTextureDimension.byWireName(dimension.wireName), dimension);
+    }
+    expect(
+      WgslTextureDimension.values.map((d) => d.wireName).toSet(),
+      hasLength(WgslTextureDimension.values.length),
+    );
+    expect(WgslTextureDimension.byWireName('multisampled-2d'), isNull);
+    expect(WgslTextureDimension.byWireName('2D'), isNull);
+  });
+
   test('a section it cannot read is refused naming what is wrong', () {
     // Mutation: read a version from the future as this one, and a bundle
     // packed by a newer engine has its reflection misread.

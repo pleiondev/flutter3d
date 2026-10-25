@@ -55,9 +55,7 @@ Map<String, WgslStage> _converted({
             group: s.group,
             textureBinding: s.textureBinding,
             samplerBinding: s.samplerBinding,
-            dimension: WgslTextureDimension.values.firstWhere(
-              (WgslTextureDimension d) => d.wireName == s.dimension.gpuName,
-            ),
+            dimension: WgslTextureDimension.byWireName(s.dimension.gpuName)!,
             comparison: s.comparison,
           ),
       ],

@@ -68,6 +68,7 @@ import 'webgpu_shaders.dart';
 import 'webgpu_timer.dart';
 import 'webgpu_transfer.dart';
 import 'webgpu_types.dart';
+import 'webgpu_xr.dart';
 
 /// What this backend calls itself in a refusal.
 const String _backend = 'WebGPU';
@@ -644,6 +645,13 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
 
   @override
   Stream<GpuFrameTimings> get gpuTimings => _timings.stream;
+
+  /// What it offers beyond the HAL: [WebGpuXrCanvas], the canvas a WebXR
+  /// session copies its frames from.
+  @override
+  late final Iterable<DeviceExtension> extensions = <DeviceExtension>[
+    webGpuXrCanvasOf(this),
+  ];
 
   @override
   ComputePipelineHandle createComputePipeline(ShaderHandle shader) {

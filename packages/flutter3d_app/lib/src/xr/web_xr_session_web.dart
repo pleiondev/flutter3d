@@ -14,10 +14,8 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart'
     show XrControl, XrControlReading, XrPlane, XrPoseSources;
-import 'package:flutter3d_webgl/flutter3d_webgl.dart'
-    show WebGlDevice, WebGlXrSource;
-import 'package:flutter3d_webgpu/flutter3d_webgpu_web.dart'
-    show WebGpuDevice, WebGpuXrSource;
+import 'package:flutter3d_webgl/flutter3d_webgl.dart' show WebGlXrCanvas;
+import 'package:flutter3d_webgpu/flutter3d_webgpu_web.dart' show WebGpuXrCanvas;
 import 'package:vector_math/vector_math.dart' show Quaternion, Vector3;
 import 'package:web/web.dart' as web;
 
@@ -157,11 +155,7 @@ extension type _Viewport._(JSObject _) implements JSObject {
 /// The items of an array-like browser object (`XRInputSourceArray`, a
 /// frozen array), in order.
 List<T> _items<T extends JSAny?>(JSObject list) => <T>[
-  for (
-    var i = 0;
-    i < list.getProperty<JSNumber>('length'.toJS).toDartInt;
-    i++
-  )
+  for (var i = 0; i < list.getProperty<JSNumber>('length'.toJS).toDartInt; i++)
     list.getProperty<T>(i.toJS),
 ];
 
@@ -223,8 +217,9 @@ final class _PendingAnchor {
 /// **The picture is copied into the browser's layer.** The engine draws
 /// each frame's views into the swapchain's image as for any runtime; when
 /// the image is handed back, its views are copied side by side into a
-/// canvas (`canvasShowing` on WebGL2 and WebGPU, a read back through host
-/// memory on any other device), uploaded into this session's own
+/// canvas (the `WebGlXrCanvas` or `WebGpuXrCanvas` extension, found
+/// through any wrapper; a read back through host memory on a device with
+/// neither), uploaded into this session's own
 /// XR-compatible WebGL2 context, and blitted into each view's viewport of
 /// the `XRWebGLLayer` in the browser's next animation frame, which is the
 /// only place WebXR lets a page draw. So a frame is shown in the browser's
@@ -1200,25 +1195,18 @@ final class _WebXrSwapchain extends XrSwapchain {
       );
     }
     copies.submit();
-    switch (device) {
-      case final WebGlDevice gl:
-        session._upload(gl.canvasShowing(target), width * views, height, views);
-      case final WebGpuDevice gpu:
-        session._upload(
-          gpu.canvasShowing(target),
-          width * views,
-          height,
-          views,
-        );
-      default:
-        final pixels = await device.readback(target);
-        session._upload(
-          Uint8List.sublistView(pixels).toJS,
-          width * views,
-          height,
-          views,
-        );
-    }
+    // By extension, not by the device's class, so a wrapped device (a
+    // `ValidatingDevice`, a `MaskedDevice`) still hands over its canvas
+    // instead of falling back to a readback every frame.
+    final source = switch ((
+      device.extension<WebGlXrCanvas>(),
+      device.extension<WebGpuXrCanvas>(),
+    )) {
+      (final WebGlXrCanvas gl, _) => gl.canvasShowing(target),
+      (_, final WebGpuXrCanvas gpu) => gpu.canvasShowing(target),
+      _ => Uint8List.sublistView(await device.readback(target)).toJS,
+    };
+    session._upload(source, width * views, height, views);
   }
 
   @override

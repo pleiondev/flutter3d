@@ -36,8 +36,7 @@ void main() {
     makeDevice: ({required int width, required int height}) async {
       try {
         return await WgpuDrawing.open(
-          width: width,
-          height: height,
+          request: DeviceRequest(width: width, height: height),
           stages: wgpuEngineStages,
           backend: _asked,
           fallbackAdapter: _fallback,

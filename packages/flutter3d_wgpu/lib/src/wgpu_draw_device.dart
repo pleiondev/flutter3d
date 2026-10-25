@@ -180,14 +180,12 @@ final class _Pipeline {
 /// Opens the drawing device on [backend] (the platform's own, in order, when
 /// null), compiling [stages] as its library — the engine's WGSL, which
 /// `flutter3d_webgpu/engine_shaders.dart` holds — or throws
-/// [DeviceUnavailableException] saying why.
+/// [DeviceUnavailableException] saying why. Its size is [request]'s.
 WgpuDevice openWgpuDevice({
-  required int width,
-  required int height,
+  required DeviceRequest request,
   WgslStages stages = const WgslStages(),
   WgpuBackend? backend,
   bool fallbackAdapter = false,
-  DeviceRequest? request,
 }) {
   final passedOver = <BackendPassedOver>[];
   final gpu = openWgpuNative(
@@ -196,7 +194,7 @@ WgpuDevice openWgpuDevice({
     request: request,
     passedOver: passedOver,
   );
-  return WgpuDevice._(gpu, stages, width, height, passedOver);
+  return WgpuDevice._(gpu, stages, request.width, request.height, passedOver);
 }
 
 /// What the drawing device offers beyond the HAL: the adapter it opened on,
@@ -1783,7 +1781,7 @@ final class WgpuDevice extends WgpuDrawingDevice {
         WgslTextureDimension.d2Array => TextureDimension.d2Array,
         WgslTextureDimension.d3 => TextureDimension.d3,
         WgslTextureDimension.d1 => TextureDimension.d1,
-        WgslTextureDimension.d2 => TextureDimension.d2,
+        _ => TextureDimension.d2,
       };
       final layers = shape == TextureDimension.cube ? 6 : 1;
       final handle = _allocate(

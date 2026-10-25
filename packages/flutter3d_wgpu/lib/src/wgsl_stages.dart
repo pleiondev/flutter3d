@@ -120,29 +120,59 @@ final class WgslBlock {
 
 /// Which shape of texture a sampler reads, by WebGPU's
 /// `GPUTextureViewDimension` spelling, which is what the section carries.
-enum WgslTextureDimension {
+///
+/// An open set: a later section version may name more (an external, a
+/// storage or a multisampled binding), so a switch over it keeps a default.
+final class WgslTextureDimension {
+  const WgslTextureDimension._(this.wireName);
+
   /// A 2D texture, or one face or layer viewed alone.
-  d2('2d'),
+  static const WgslTextureDimension d2 = WgslTextureDimension._('2d');
 
   /// A whole cube map.
-  cube('cube'),
+  static const WgslTextureDimension cube = WgslTextureDimension._('cube');
 
   /// A 1D texture.
-  d1('1d'),
+  static const WgslTextureDimension d1 = WgslTextureDimension._('1d');
 
   /// A 2D array.
-  d2Array('2d-array'),
+  static const WgslTextureDimension d2Array = WgslTextureDimension._(
+    '2d-array',
+  );
 
   /// A volume.
-  d3('3d'),
+  static const WgslTextureDimension d3 = WgslTextureDimension._('3d');
 
   /// An array of cubes.
-  cubeArray('cube-array');
+  static const WgslTextureDimension cubeArray = WgslTextureDimension._(
+    'cube-array',
+  );
 
-  const WgslTextureDimension(this.wireName);
+  /// Every dimension this version names, in declaration order. A later
+  /// version appends.
+  static const List<WgslTextureDimension> values = <WgslTextureDimension>[
+    d2,
+    cube,
+    d1,
+    d2Array,
+    d3,
+    cubeArray,
+  ];
+
+  /// The dimension the section spells [name], or null for one this version
+  /// does not know.
+  static WgslTextureDimension? byWireName(String name) {
+    for (final dimension in values) {
+      if (dimension.wireName == name) return dimension;
+    }
+    return null;
+  }
 
   /// The section's spelling.
   final String wireName;
+
+  @override
+  String toString() => 'WgslTextureDimension($wireName)';
 }
 
 /// One texture-and-sampler pair: two WGSL bindings under one GLSL name.
@@ -387,11 +417,9 @@ WgslSampler _sampler(String where, Object? value) {
       '$where has a sampler with no sampler binding',
       json['sampler'],
     ),
-    dimension: WgslTextureDimension.values.firstWhere(
-      (candidate) => candidate.wireName == dimension,
-      orElse: () =>
-          throw WgslStagesException('$where names the dimension "$dimension"'),
-    ),
+    dimension:
+        WgslTextureDimension.byWireName(dimension) ??
+        (throw WgslStagesException('$where names the dimension "$dimension"')),
     comparison: switch (json['comparison']) {
       null => false,
       final bool flag => flag,

@@ -32,12 +32,10 @@ WgpuAdapterInfo? sidecarAdapterInfo(GraphicsDevice device) => null;
 
 /// See `WgpuDrawing.open`: refused, saying why.
 Future<GraphicsDevice> openDrawing({
-  required int width,
-  required int height,
+  required DeviceRequest request,
   required WgslStages stages,
   WgpuBackend? backend,
   bool fallbackAdapter = false,
-  DeviceRequest? request,
 }) async => throw const DeviceUnavailableException(
   'there is no wgpu device in the browser: the browser draws through its '
   'own WebGPU or WebGL2',
