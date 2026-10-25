@@ -3061,6 +3061,8 @@ final class _ScenePass {
     this.msaaSamples = 1,
     this.msaaDeclined,
     this.deferred,
+    this.multiviewViews = 0,
+    this.multiviewDeclined,
   });
 
   final int culled;
@@ -3076,4 +3078,9 @@ final class _ScenePass {
   /// pass on a frame split around a copy of the scene — `M3` — and null on
   /// every other.
   final List<_DeferredTransparency>? deferred;
+
+  /// `RenderSettings.multiview`: how many views the pass drew at once, and
+  /// why none where it was asked and declined.
+  final int multiviewViews;
+  final String? multiviewDeclined;
 }

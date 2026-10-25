@@ -145,6 +145,8 @@ Future<void> checkLinking(GraphicsDevice device) async {
       'RenderTextureEncode',
       // A video frame's two planes into the picture a material reads.
       'VideoPlanes',
+      // The room's depth taking the scene away where the room is nearer.
+      'EnvironmentOcclusion',
       'BloomThreshold',
       'BloomDownsample',
       'BloomUpsample',

@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **Multiview here, when asked for.** `CpuDevice(multiview: true)` reports
+  `DeviceFeature.multiview` up to `CpuDevice.maxMultiviewViews` (four): a
+  pass with a view mask clears each view's layer and rasterises every
+  draw once per view, into its layer of each attachment and depth, through
+  its `viewTransforms`. Off by default, so a stereo frame here still takes
+  the per-view path and every recorded picture stays as it was.
+- **`EnvironmentOcclusionShader`** draws the `EnvironmentOcclusion`
+  stage here.
 - **Disc lights draw here too.** `rectangleFormFactor` and
   `ltcRectangle` take any number of corners, which leaves every panel's
   arithmetic as it was, and `discClosestPoint` and `discOctagonScale`

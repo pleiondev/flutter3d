@@ -72,6 +72,14 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
   /// [withhold] takes any implemented feature away, so a test can see a refusal
   /// with real pixels behind it. [materialCompiler] compiles a bundle's
   /// material stages; null refuses such a bundle.
+  ///
+  /// [multiview] (off by default; since 1.0.0-rc.3) adds that feature, up
+  /// to [maxMultiviewViews] views: a pass with a view mask rasterises each
+  /// draw once per view, into that view's layer of every attachment and
+  /// through its `RenderPassDescriptor.viewTransforms`. Off, a stereo frame
+  /// here takes the path every device without multiview takes, and the
+  /// pictures recorded on this backend stay that path's; on, the same frame
+  /// drawn the other way is what a test compares with it.
   CpuDevice({
     required this.width,
     required this.height,
@@ -81,11 +89,17 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
     bool supportsIndependentBlend = true,
     Iterable<DeviceFeature> withhold = const <DeviceFeature>[],
     this.materialCompiler,
+    bool multiview = false,
   }) : features = DeviceFeatures(<DeviceFeature>[
          ..._implemented,
          if (supportsIndependentBlend) DeviceFeature.independentBlend,
+         if (multiview) DeviceFeature.multiview,
        ]).without(withhold),
        limits = DeviceLimits(
+         maxMultiviewViews:
+             multiview && !withhold.contains(DeviceFeature.multiview)
+             ? maxMultiviewViews
+             : 0,
          maxColorAttachments: maxColorAttachments,
          maxColorAttachmentBytesPerSample: maxColorAttachments * 16,
          maxSampleCount: 1,
@@ -94,6 +108,11 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
        );
 
   bool _standsInForGpu = false;
+
+  /// How many views a pass draws at once with `multiview` on: four, a
+  /// headset's two eyes with a sharper inset for each, which is the most
+  /// any runtime asks for.
+  static const int maxMultiviewViews = 4;
 
   /// Everything this rasteriser really does, whatever a test withholds.
   ///
@@ -115,8 +134,9 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
   ///  * `shaderF16`, `subgroups`, `clipDistances` — shader-language features,
   ///    and a Dart stage has no shader language to have them in.
   ///  * `uniformBytes` — see `uniformBytesRefusal`.
-  ///  * `multiview` — a pass here draws one view; the frame graph's
-  ///    fallback, one pass per view, is what a stereo frame takes.
+  ///  * `multiview` — a constructor argument, off unless asked for: a
+  ///    stereo frame takes the fallback, one pass per view, as on the GPUs
+  ///    without it, unless a test asks for the other path.
   ///  * `sharedTextures`, `sharedBuffers`, `sharedFences` — the textures and
   ///    buffers are Dart lists with no native handle to export, so a
   ///    `SharedTexture` here takes the copy through host memory.

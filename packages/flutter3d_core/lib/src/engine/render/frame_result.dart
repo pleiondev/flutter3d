@@ -194,6 +194,8 @@ final class FrameResult {
     required this.skinnedDraws,
     this.shadowsDenied = 0,
     this.batchedDraws = 0,
+    this.multiviewViews = 0,
+    this.multiviewDeclined,
     this.wireframeDeclined = false,
     this.alphaToCoverageDeclined = false,
     this.targetBytes = 0,
@@ -273,6 +275,8 @@ final class FrameResult {
     skinnedDraws: skinnedDraws,
     shadowsDenied: shadowsDenied,
     batchedDraws: batchedDraws,
+    multiviewViews: multiviewViews,
+    multiviewDeclined: multiviewDeclined,
     wireframeDeclined: wireframeDeclined,
     alphaToCoverageDeclined: alphaToCoverageDeclined,
     targetBytes: targetBytes,
@@ -293,6 +297,17 @@ final class FrameResult {
   /// hundred, so the saving needs a number: this is `100` for that frame, and
   /// `drawCalls` is the figure it came off.
   final int batchedDraws;
+
+  /// How many views the scene pass drew in one pass, through
+  /// `DeviceFeature.multiview` — since 1.0.0-rc.3. Nought for a frame that
+  /// drew its views a viewport at a time, which is every frame unless
+  /// `RenderSettings.multiview` asks and the frame and the device allow.
+  final int multiviewViews;
+
+  /// Why a frame that asked for `RenderSettings.multiview` drew its views a
+  /// viewport at a time, in a sentence; null when it did not ask, or drew
+  /// them in one pass — since 1.0.0-rc.3.
+  final String? multiviewDeclined;
 
   /// What actually smoothed the edges — `gfx-20n`.
   ///

@@ -8,10 +8,11 @@
 /// (`FrameContext.views`, from the runtime's poses and angles). A runtime
 /// wants each view in a layer of its own image, so the last node of the
 /// frame copies each view's rectangle into its layer: the one-pass-per-view
-/// path every device with texture copies has. A device with
-/// `DeviceFeature.multiview` could draw the views into the layers in one
-/// pass instead; the scene pass does not do that yet, and the copy is the
-/// path a runtime gets on every backend.
+/// path every device with texture copies has. With
+/// `RenderSettings.multiview`, on a device with `DeviceFeature.multiview`,
+/// the scene pass draws the views into the layers of a target of its own in
+/// one pass and copies them to their rectangles; the picture this node
+/// reads is the same either way.
 library;
 
 import 'dart:typed_data';
@@ -21,9 +22,15 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show RenderAnchor;
+// The generated uniform tables are shared by the engine and its backends,
+// released together, and are nobody else's API since 1.0.
+// ignore: implementation_imports
+import 'package:flutter3d_shaders/internal.dart'
+    show EnvironmentOcclusionInfoBlock;
 
 import 'frame_graph.dart';
 import 'frame_plan.dart';
+import 'pass_contributor.dart' show FullscreenDraw;
 import 'render_node.dart';
 
 /// The node that hands each view of a frame to the layer of a runtime's
@@ -151,22 +158,41 @@ final class ProjectionLayerNode extends RenderNode {
 /// measures it: [width] × [height] distances in meters, row-major from the
 /// top left, for the view at [view].
 ///
-/// Infinity where the runtime saw nothing: nothing there occludes.
+/// Infinity where the runtime saw nothing: nothing there occludes, and
+/// neither does nought, which is how some runtimes say the same.
 final class EnvironmentDepth {
-  /// [distances] over [width] × [height], which must hold exactly as many.
+  /// [distances] over [width] × [height], which must hold exactly as many;
+  /// [fromView], when given, six numbers.
   EnvironmentDepth({
     required this.width,
     required this.height,
     required this.distances,
     this.view = 0,
-  }) {
+    Float32List? fromView,
+  }) : fromView = fromView ?? Float32List.fromList(_identity) {
     if (width < 1 || height < 1 || distances.length != width * height) {
       throw ArgumentError(
         'a depth image of ${width}x$height holds ${width * height} '
         'distances, not ${distances.length}',
       );
     }
+    if (this.fromView.length != 6) {
+      throw ArgumentError(
+        'fromView is two affine rows, six numbers, not '
+        '${this.fromView.length}',
+      );
+    }
   }
+
+  static const List<double> _identity = <double>[1, 0, 0, 0, 1, 0];
+
+  /// How the image sits on its view, since 1.0.0-rc.3: the image's u and v,
+  /// both nought to one from the top left, as two affine rows of the view's
+  /// own, `[a, b, c, d, e, f]` for `u' = a·u + b·v + c` and
+  /// `v' = d·u + e·v + f`. The identity, the default, where the image covers
+  /// the view's field exactly; a runtime that measures a wider or a turned
+  /// field says so here (WebXR's `normDepthBufferFromNormView`).
+  final Float32List fromView;
 
   /// Distances across.
   final int width;
@@ -188,8 +214,8 @@ final class EnvironmentDepth {
 /// each frame; this uploads it as one `r32Float` texture of meters and
 /// writes it under [id], before the opaque scene. A frame with no depth
 /// gets a single texel at infinity, so a reader never starves. The engine's
-/// own passes do not read it yet: a plugin's node or a material that
-/// declares [id] does, and the graph orders it after this one.
+/// own reader is [EnvironmentOcclusionNode]; a plugin's node or a material
+/// that declares [id] reads it too, and the graph orders it after this one.
 final class EnvironmentDepthNode extends RenderNode {
   /// A node with no depth yet.
   EnvironmentDepthNode();
@@ -251,6 +277,152 @@ final class EnvironmentDepthNode extends RenderNode {
       upload.release();
     }
     _uploaded.clear();
+  }
+}
+
+/// The node that hides the scene behind the real world: where the room's
+/// depth ([EnvironmentDepthNode]) is nearer than what the scene drew, the
+/// scene's light is taken away, colour and alpha together, so a runtime
+/// that shows its camera's picture behind the frame shows the hand held in
+/// front of a model, the table leg in front of a chair — since 1.0.0-rc.3.
+///
+/// **The surface buffer's depth against the room's**, both metres along the
+/// view axis, per pixel of the view [environment]'s depth was measured from
+/// (`EnvironmentDepth.view`, placed on it by `EnvironmentDepth.fromView`);
+/// the frame's other views pass through. The scene is kept whole up to the
+/// room's depth and gone [feather] metres behind it, so the coarse edge of a
+/// depth image fades instead of flickering.
+///
+/// **What it costs is the surface buffer.** It reads it, so the scene pass
+/// attaches it, and a scene pass with it attached does not multisample. A
+/// device that cannot attach it skips this pass, and says so, as it skips
+/// every reader of the buffer; a bundle built before the
+/// `EnvironmentOcclusion` stage existed draws the picture unchanged.
+///
+/// After the whole scene and before any post step (`RenderAnchor.afterScene`),
+/// so a hidden light does not bloom. Off unless added: an AR session adds it
+/// with the depth node when depth occlusion is asked for.
+final class EnvironmentOcclusionNode extends RenderNode {
+  /// A node hiding the scene behind what [environment] uploads, faded over
+  /// [feather] metres.
+  EnvironmentOcclusionNode({required this.environment, double feather = 0.05})
+    : _feather = _checkedFeather(feather);
+
+  /// The depth it compares with: the node that uploads it, which says which
+  /// view it was measured from and how it sits on that view.
+  final EnvironmentDepthNode environment;
+
+  /// The name of the stage it draws with.
+  static const String stage = 'EnvironmentOcclusion';
+
+  /// How far behind the room's depth the scene is gone entirely, in metres,
+  /// above nought: 5 cm unless set.
+  double get feather => _feather;
+  set feather(double value) => _feather = _checkedFeather(value);
+  double _feather;
+
+  static double _checkedFeather(double value) {
+    if (!(value > 0.0) || !value.isFinite) {
+      throw ArgumentError.value(value, 'feather', 'is not above nought');
+    }
+    return value;
+  }
+
+  final EnvironmentOcclusionInfoBlock _info = EnvironmentOcclusionInfoBlock();
+  GraphicsDevice? _stageDevice;
+  ShaderHandle? _stage;
+
+  @override
+  String get name => 'environment occlusion';
+
+  @override
+  List<ResourceId> get reads => const <ResourceId>[
+    FrameResourceIds.hdrColor,
+    FrameResourceIds.surfaceBuffer,
+    EnvironmentDepthNode.id,
+  ];
+
+  @override
+  List<ResourceId> get writes => const <ResourceId>[FrameResourceIds.hdrColor];
+
+  @override
+  RenderAnchor get defaultAnchor => RenderAnchor.afterScene;
+
+  /// Once a frame: one depth image, for the one view it was measured from.
+  @override
+  ViewRuns get viewRuns => ViewRuns.once;
+
+  @override
+  void execute(RenderFrame frame) {
+    final source = frame.resources.texture(FrameResourceIds.hdrColor);
+    final stage = _stageOn(frame.device);
+    final measured = environment.depth;
+    final views = frame.views;
+    final index = measured?.view ?? 0;
+    if (stage == null || measured == null || index >= views.length) {
+      frame.resources.provide(FrameResourceIds.hdrColor, source);
+      return;
+    }
+    final rect = views[index].viewport;
+    final from = measured.fromView;
+    _info.viewRect
+      ..[0] = rect.x
+      ..[1] = rect.y
+      ..[2] = rect.width
+      ..[3] = rect.height;
+    _info.depthU
+      ..[0] = from[0]
+      ..[1] = from[1]
+      ..[2] = from[2];
+    _info.depthV
+      ..[0] = from[3]
+      ..[1] = from[4]
+      ..[2] = from[5];
+    _info.params
+      ..[0] = _feather
+      ..[1] = 1.0;
+    final target = frame.resources.transient(
+      RenderTargetDescriptor(
+        width: source.width,
+        height: source.height,
+        format: source.format,
+      ),
+    );
+    frame.services.drawFullscreen(
+      FullscreenDraw(
+        target: target,
+        fragment: stage,
+        textures: <String, TextureHandle>{
+          'scene_texture': source,
+          'surface_texture': frame.resources.texture(
+            FrameResourceIds.surfaceBuffer,
+          ),
+          'environment_depth_texture': frame.resources.texture(
+            EnvironmentDepthNode.id,
+          ),
+        },
+        uniforms: <String, Map<String, Float32List>>{_info.name: _info.members},
+        sampler: SamplerDescriptor.nearestClamp,
+      ),
+    );
+    frame.resources.provide(FrameResourceIds.hdrColor, target);
+  }
+
+  /// The stage on [device], looked up once per device; null where the
+  /// bundle predates it.
+  ShaderHandle? _stageOn(GraphicsDevice device) {
+    if (!identical(device, _stageDevice)) {
+      _stageDevice = device;
+      _stage = device.shaders[stage];
+    }
+    return _stage;
+  }
+
+  /// The stage went with the device; the next frame looks it up again.
+  @override
+  void restored(RestoredContext context) {
+    _stageDevice = null;
+    _stage = null;
   }
 }
 

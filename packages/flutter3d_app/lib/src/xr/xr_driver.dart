@@ -166,6 +166,12 @@ final class XrDriver {
   /// The node that puts the room's depth in the frame.
   final EnvironmentDepthNode environmentDepth = EnvironmentDepthNode();
 
+  /// The node that hides the scene where the room's depth is nearer than
+  /// it, in the frame with [environmentDepth]: its feather is the caller's
+  /// to set. Since 1.0.0-rc.3.
+  late final EnvironmentOcclusionNode environmentOcclusion =
+      EnvironmentOcclusionNode(environment: environmentDepth);
+
   /// The session driven, as the view's XR settings name it.
   XrSession get session => settings.session;
 
@@ -246,7 +252,9 @@ final class XrDriver {
     if (session.capabilities.contains(XrCapability.depthOcclusion) &&
         (request.required.contains(XrCapability.depthOcclusion) ||
             request.optional.contains(XrCapability.depthOcclusion))) {
-      _steps.add(renderer.renderSteps.addNode(environmentDepth));
+      _steps
+        ..add(renderer.renderSteps.addNode(environmentDepth))
+        ..add(renderer.renderSteps.addNode(environmentOcclusion));
     }
     _running = true;
     _ask();

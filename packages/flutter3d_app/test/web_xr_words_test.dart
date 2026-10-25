@@ -80,6 +80,7 @@ void main() {
     expect(webXrFeature(XrCapability.anchors), 'anchors');
     expect(webXrFeature(XrCapability.hands), 'hand-tracking');
     expect(webXrFeature(XrCapability.planes), 'plane-detection');
+    expect(webXrFeature(XrCapability.depthOcclusion), 'depth-sensing');
     // Not asked by a feature: what this session does not implement is not
     // asked for at all, and is refused before the browser is.
     expect(webXrFeature(XrCapability.eyeGaze), isNull);
@@ -110,6 +111,43 @@ void main() {
       webXrFeatureCapabilities(ar: false),
       isNot(contains(XrCapability.passthrough)),
     );
+  });
+
+  test('the room\'s depth is asked for on the CPU and read in metres', () {
+    // Mutation: ask without `depthSensing`, and the browser refuses the
+    // session; offer depth in VR, and a VR request that names it is let
+    // through to be refused by the browser.
+    expect(webXrDepthSensing()['usagePreference'], <String>['cpu-optimized']);
+    expect(
+      webXrFeatureCapabilities(ar: true),
+      contains(XrCapability.depthOcclusion),
+    );
+    expect(
+      webXrFeatureCapabilities(ar: false),
+      isNot(contains(XrCapability.depthOcclusion)),
+    );
+    expect(
+      webXrGranted(XrCapability.immersiveAr, const <String>['depth-sensing']),
+      contains(XrCapability.depthOcclusion),
+    );
+    // Millimetres in sixteen bits, nought where nothing was measured.
+    // Mutation: keep nought as a distance, and the unmeasured texel
+    // hides everything behind the camera.
+    final metres = webXrDepthMeters(const <int>[1500, 0, 250], 0.001);
+    expect(metres[0], closeTo(1.5, 1e-6));
+    expect(metres[1], double.infinity);
+    expect(metres[2], closeTo(0.25, 1e-6));
+    // A depth image turned a quarter and shifted, column-major: u' = 1 - v
+    // and v' = u. Mutation: read the matrix row-major, and the turn goes
+    // the other way.
+    final fromView = webXrDepthFromView(const <double>[
+      0, 1, 0, 0, //
+      -1, 0, 0, 0, //
+      0, 0, 1, 0, //
+      1, 0, 0, 1, //
+    ]);
+    expect(fromView, <double>[0, -1, 1, 1, 0, 0]);
+    expect(() => webXrDepthFromView(const <double>[1, 0]), throwsArgumentError);
   });
 
   test('an xr-standard gamepad reads as the engine\'s controls', () {

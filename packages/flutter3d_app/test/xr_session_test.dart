@@ -235,9 +235,7 @@ void main() {
     await _settle(tester, () => session.ended.length >= 4);
     expect(engine!.simulation, isA<IsolateSimulation>());
     Object? sources;
-    unawaited(
-      engine!.simulation.ask('test.sources').then((s) => sources = s),
-    );
+    unawaited(engine!.simulation.ask('test.sources').then((s) => sources = s));
     await _settle(tester, () => sources != null);
     expect(sources, contains(XrPoseSources.head));
     await tester.pumpWidget(const SizedBox());
@@ -469,6 +467,52 @@ void main() {
         expect(origin.children, isEmpty, reason: 'the eyes are taken away');
       },
     );
+
+    test('depth occlusion asked for hides the scene behind the room', () async {
+      // Mutation: add the depth node alone, and the room's depth reaches
+      // the frame with nothing in it that hides a thing behind it.
+      Future<List<String>> passes({required bool asked}) async {
+        final device = _device();
+        final scene = Scene();
+        final origin = SceneNode(name: 'stage');
+        scene.add(origin);
+        final renderer = Renderer.create(device: device);
+        final driver = XrDriver(
+          settings: XrSettings(
+            session: FakeXrSession(),
+            request: XrSessionRequest(
+              mode: XrCapability.immersiveAr,
+              optional: <XrCapability>{if (asked) XrCapability.depthOcclusion},
+            ),
+            swapchain: const XrSwapchainRequest(width: 16, height: 16),
+          ),
+          renderer: renderer,
+          origin: origin,
+        );
+        final input = InputState();
+        await driver.start(input: input);
+        await settle();
+        driver.beginFrame(input);
+        final result = renderer.render(
+          width: 32,
+          height: 16,
+          scene: scene,
+          views: driver.views,
+        );
+        await driver.endFrame();
+        await driver.close();
+        return <String>[for (final pass in result.passes) pass.name];
+      }
+
+      expect(
+        await passes(asked: true),
+        containsAll(<String>['environment depth', 'environment occlusion']),
+      );
+      expect(
+        await passes(asked: false),
+        isNot(contains('environment occlusion')),
+      );
+    });
 
     test('a panel is sent only as a layer kind the session composes', () async {
       final device = _device();

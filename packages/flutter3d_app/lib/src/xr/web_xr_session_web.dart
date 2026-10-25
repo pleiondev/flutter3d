@@ -8,6 +8,7 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
+import 'package:flutter3d_core/flutter3d_core.dart' show EnvironmentDepth;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show RigidPose, UnsupportedCapabilityException;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
@@ -46,6 +47,8 @@ extension type _Session._(JSObject _) implements JSObject {
   external String? get visibilityState;
   external JSPromise<_HitTestSource> requestHitTestSource(JSObject options);
   external void addEventListener(String type, JSFunction listener);
+  external String? get depthUsage;
+  external String? get depthDataFormat;
 }
 
 extension type _Frame._(JSObject _) implements JSObject {
@@ -55,6 +58,15 @@ extension type _Frame._(JSObject _) implements JSObject {
   external JSPromise<_Anchor> createAnchor(JSObject pose, JSObject space);
   external _Pose? getJointPose(JSObject joint, JSObject base);
   external JSObject? get detectedPlanes;
+  external _DepthInformation? getDepthInformation(_View view);
+}
+
+extension type _DepthInformation._(JSObject _) implements JSObject {
+  external int get width;
+  external int get height;
+  external double get rawValueToMeters;
+  external JSArrayBuffer get data;
+  external _Transform get normDepthBufferFromNormView;
 }
 
 extension type _Pose._(JSObject _) implements JSObject {
@@ -73,6 +85,7 @@ extension type _View._(JSObject _) implements JSObject {
 extension type _Transform._(JSObject _) implements JSObject {
   external _Point get position;
   external _Point get orientation;
+  external JSFloat32Array get matrix;
 }
 
 extension type _Point._(JSObject _) implements JSObject {
@@ -223,9 +236,10 @@ final class _PendingAnchor {
 /// controls from an `xr-standard` gamepad (and a tap, as the trigger),
 /// [hitTest], [placeAnchor] where the browser has anchors (kept between
 /// sessions where it persists them), planes, and haptics where a gamepad
-/// has an actuator. What it does not give yet it refuses by name before
-/// the browser is asked: light estimation, depth, scene meshes, eye gaze,
-/// quad and cylinder layers.
+/// has an actuator, and the room's depth from the first view where the
+/// browser grants `depth-sensing` on the CPU. What it does not give yet it
+/// refuses by name before the browser is asked: light estimation, scene
+/// meshes, eye gaze, quad and cylinder layers.
 final class WebXrSession extends XrSession {
   /// A session over the browser's `navigator.xr`, or over [system] when a
   /// test hands a stand-in for it.
@@ -391,6 +405,9 @@ final class WebXrSession extends XrSession {
                 for (final capability in request.optional)
                   ?webXrFeature(capability),
               ],
+              if (request.required.contains(XrCapability.depthOcclusion) ||
+                  request.optional.contains(XrCapability.depthOcclusion))
+                'depthSensing': webXrDepthSensing(),
             }.jsify()!
             as JSObject;
     final asked = (xr as _System).requestSession(mode, init);
@@ -569,6 +586,40 @@ final class WebXrSession extends XrSession {
     _anchors.clear();
   }
 
+  /// The room's depth from the first view, on a session granted
+  /// `depth-sensing` on the CPU; null otherwise, and on a frame the browser
+  /// has none for. One view's: a phone has one, and a headset's second
+  /// view goes unoccluded until `XrFrame` carries a depth per view.
+  EnvironmentDepth? _depth(_Frame frame, _Session session, List<_View> views) {
+    if (views.isEmpty ||
+        !_capabilities.contains(XrCapability.depthOcclusion) ||
+        session.depthUsage != 'cpu-optimized') {
+      return null;
+    }
+    final _DepthInformation? found;
+    try {
+      found = frame.getDepthInformation(views.first);
+    } on Object {
+      // Not active this frame, or the view is not this frame's: no depth.
+      return null;
+    }
+    if (found == null || found.width < 1 || found.height < 1) return null;
+    final buffer = found.data.toDart;
+    final count = found.width * found.height;
+    final List<num> raw = switch (session.depthDataFormat) {
+      'float32' => Float32List.view(buffer, 0, count),
+      _ => Uint16List.view(buffer, 0, count),
+    };
+    return EnvironmentDepth(
+      width: found.width,
+      height: found.height,
+      distances: webXrDepthMeters(raw, found.rawValueToMeters),
+      fromView: webXrDepthFromView(
+        found.normDepthBufferFromNormView.matrix.toDart,
+      ),
+    );
+  }
+
   /// The browser's animation frame: the next one asked for first, the frame
   /// read, what waited on it answered, and the newest picture shown.
   void _onFrame(JSNumber time, JSObject frameObject) {
@@ -609,6 +660,7 @@ final class WebXrSession extends XrSession {
       inputs: _inputs(),
       planes: planes,
       lostPlanes: lost,
+      depth: _depth(frame, session, views),
     );
     final waiting = _waiting;
     if (waiting != null) {

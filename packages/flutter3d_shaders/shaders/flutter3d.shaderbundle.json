@@ -367,6 +367,10 @@
     "type": "fragment",
     "file": "shaders/post/video_planes.frag"
   },
+  "EnvironmentOcclusion": {
+    "type": "fragment",
+    "file": "shaders/post/environment_occlusion.frag"
+  },
   "ShadowDistance": {
     "type": "fragment",
     "file": "shaders/lighting/shadow_distance.frag"

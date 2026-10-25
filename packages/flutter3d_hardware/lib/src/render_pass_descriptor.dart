@@ -7,6 +7,8 @@
 /// verbs this file's nouns are for.
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show LinearColor, UnsupportedCapabilityException;
 import 'package:meta/meta.dart';
@@ -907,6 +909,7 @@ final class RenderPassDescriptor {
     this.occlusionQuerySet,
     this.timestampWrites,
     this.viewMask,
+    this.viewTransforms,
   }) : assert(
          viewMask == null || (viewMask > 0 && viewMask <= 0xFFFFFFFF),
          'a view mask names at least one view, in 32 bits',
@@ -922,6 +925,26 @@ final class RenderPassDescriptor {
   /// [views] and [forView] are how a caller draws the same views one pass
   /// at a time instead, and `ViewPasses` decides between the two.
   final int? viewMask;
+
+  /// For each of [views], lowest first, a clip-space transform the device
+  /// applies to the position every vertex stage writes, in that view, after
+  /// the stage: sixteen numbers, column-major. Null, the default, leaves the
+  /// position as the stage wrote it, for a stage that reads its view index
+  /// and places each view itself. Since 1.0.0-rc.3.
+  ///
+  /// **What lets a stage written for one view draw them all.** A caller
+  /// binds the first view's matrices, as it would for a pass of that view
+  /// alone, and hands each view the matrix that takes the first view's clip
+  /// space to its own (its view-projection times the inverse of the
+  /// first's), so one recorded draw lands in every layer where that view
+  /// would have put it. What the stage computes from its matrices beside the
+  /// position (a direction to the eye, a level of detail) stays the first
+  /// view's.
+  ///
+  /// Only with a [viewMask], and one per view it names; [checkFeatures]
+  /// refuses anything else. [forView] carries none: a pass of one view binds
+  /// that view's own matrices.
+  final List<Float32List>? viewTransforms;
 
   /// The view indices [viewMask] names, lowest first; `[0]` without one.
   List<int> get views {
@@ -978,6 +1001,15 @@ final class RenderPassDescriptor {
     );
   }
 
+  /// The transform [viewTransforms] hands view [view], or null where it
+  /// hands none: no transforms, or a view the mask does not name.
+  Float32List? viewTransformFor(int view) {
+    final transforms = viewTransforms;
+    if (transforms == null) return null;
+    final index = views.indexOf(view);
+    return index < 0 || index >= transforms.length ? null : transforms[index];
+  }
+
   /// The [QueryType.occlusion] set `PassEncoder.beginOcclusionQuery` writes
   /// into, or null for a pass that asks none. `DeviceFeature.occlusionQuery`.
   final QuerySet? occlusionQuerySet;
@@ -1015,7 +1047,8 @@ final class RenderPassDescriptor {
   /// [ClearColor] whose kind is not its format's: a float clear on an
   /// integer target, or an integer one on a float target. Backends disagree
   /// about what such a clear does (WebGL2 does nothing), so none does it.
-  /// Since 1.0.0-rc.1.
+  /// Since 1.0.0-rc.1. And, since 1.0.0-rc.3, for [viewTransforms] without
+  /// a [viewMask], or not one of sixteen numbers for each of its views.
   ///
   /// **For a backend's `beginRenderPass`, beside [checkAttachmentLimit]**,
   /// so that every backend refuses the same descriptors in the same words.
@@ -1072,6 +1105,26 @@ final class RenderPassDescriptor {
       DeviceFeature.timestampQuery,
       'this pass names timestamp writes',
     );
+    final transforms = viewTransforms;
+    if (transforms != null) {
+      if (viewMask == null) {
+        throw ArgumentError.value(
+          transforms.length,
+          'viewTransforms',
+          'a pass with no view mask draws one view, as its stage places it',
+        );
+      }
+      final count = views.length;
+      if (transforms.length != count ||
+          transforms.any((Float32List m) => m.length != 16)) {
+        throw ArgumentError.value(
+          transforms.length,
+          'viewTransforms',
+          'the view mask names $count views, and each takes a matrix of '
+              'sixteen numbers',
+        );
+      }
+    }
     // 1.0: a multiview pass on a device without it is refused here, in the
     // same words on every backend; `ViewPasses` draws the views instead.
     need(

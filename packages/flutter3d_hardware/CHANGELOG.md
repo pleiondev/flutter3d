@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **One recorded draw can land in every view.**
+  `RenderPassDescriptor.viewTransforms` gives each view of a `viewMask` a
+  clip-space matrix the device applies to the position a vertex stage
+  writes, so a draw encoded with the first view's matrices lands in each
+  layer where that view would have put it; `viewTransformFor` reads one
+  back. `checkFeatures` refuses transforms without a mask or not sixteen
+  numbers for each of its views, and `forView` carries none.
 - **A platform image copies into a texture it already has.**
   `PlatformTextures.overwriteFromPlatformImage(target, image)` copies the
   image's current picture into an RGBA8 texture of its size on the GPU, so

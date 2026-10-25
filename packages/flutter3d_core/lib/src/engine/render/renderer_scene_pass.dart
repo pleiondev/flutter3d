@@ -106,15 +106,29 @@ extension _ScenePasses on Renderer {
         displayTarget != null &&
         _DisplayPasses._holdsDisplayReferred(scene, ordered);
     final keeps = defers || display;
-    final msaa = surfaceIsRead || keeps ? null : _hdrMsaa;
+    // `A2.8`: one convention for the frame's depth, which every pass that
+    // loads it after this one reads back from the field.
+    final reversed = _reversedFor(settings);
+    // `RenderSettings.multiview`: the views in the layers of one target, in
+    // one pass, where the frame and the device allow — see
+    // `renderer_multiview.dart`. Nor multisampled then: a multiview pass
+    // resolves nothing on WebGL2, the one backend that draws one.
+    final (frame: layered, declined: multiviewDeclined) = _multiviewFor(
+      scene: scene,
+      ordered: ordered,
+      settings: settings,
+      width: width,
+      height: height,
+      surfaceIsRead: surfaceIsRead || albedoIsRead,
+      keeps: keeps,
+      reversed: reversed,
+    );
+    final msaa = surfaceIsRead || keeps || layered != null ? null : _hdrMsaa;
     final deferred = <_DeferredTransparency>[];
     final displayViews = <_DeferredTransparency>[];
     // The clear color is linear light, as the scene target holds, and the
     // composite pass encodes it on the way out with everything else.
     final clear = ClearColor.fromLinear(ordered.first.clearColor);
-    // `A2.8`: one convention for the frame's depth, which every pass that
-    // loads it after this one reads back from the field.
-    final reversed = _reversedFor(settings);
     _depthReversed = reversed;
     _fittedNears.clear();
     final farDepth = _DepthConvention._farDepth(reversed: reversed);
@@ -149,7 +163,20 @@ extension _ScenePasses on Renderer {
 
     final pass = _turnDepth(
       device.beginRenderPass(
-        RenderPassDescriptor(
+        layered != null
+            ? RenderPassDescriptor(
+                label: _passLabel,
+                colors: <ColorTarget>[
+                  ColorTarget(texture: layered.color, clearValue: clear),
+                ],
+                depth: DepthTarget(
+                  texture: layered.depth,
+                  clearValue: farDepth,
+                ),
+                viewMask: layered.viewMask,
+                viewTransforms: layered.transforms,
+              )
+            : RenderPassDescriptor(
           label: _passLabel,
           colors: <ColorTarget>[
             colorAttachment,
@@ -181,12 +208,12 @@ extension _ScenePasses on Renderer {
                       : _depthStencil!,
                   clearValue: farDepth,
                 ),
-        ),
+              ),
       ),
       reversed: reversed,
     );
 
-    _targetOrigin[0] = _rowsFromBottom(hdr);
+    _targetOrigin[0] = _rowsFromBottom(layered?.color ?? hdr);
     // `R2`: while a resolve reconstructs the picture, the material maps are
     // read at the sharpness of the output rather than of the scene — the
     // scale's octaves, and half a level more, because the history averages
@@ -210,10 +237,18 @@ extension _ScenePasses on Renderer {
     // either side of the wipe, and the column between them — the share of
     // the width times the width of the target the materials draw into,
     // which is the scene's and not the output's under a render scale.
-    _beginDebugViews(settings, hdr.width);
+    _beginDebugViews(settings, layered?.rect.width ?? hdr.width);
     final cameraPosition = vm.Vector3.zero();
+    // A multiview pass walks the first view alone: its one render list and
+    // its draws are every view's, carried to each by the pass's transforms.
+    final walked = layered == null ? ordered.length : 1;
+    if (layered != null) {
+      for (final view in ordered) {
+        _fittedNears.add(view.camera.projection.near);
+      }
+    }
 
-    for (var viewNumber = 0; viewNumber < ordered.length; viewNumber++) {
+    for (var viewNumber = 0; viewNumber < walked; viewNumber++) {
       final view = ordered[viewNumber];
       // Per view rather than once: the debug overlay at the end of each view
       // leaves the pass in line-drawing state, so the next view has to
@@ -229,12 +264,11 @@ extension _ScenePasses on Renderer {
       final wireframe =
           settings.wireframe && device.features.has(DeviceFeature.wireframe);
 
-      // What the view may write: its rectangle of the target.
-      final targetRect = Renderer._viewportPixels(
-        view.viewportFraction,
-        width,
-        height,
-      );
+      // What the view may write: its rectangle of the target, or with the
+      // views in layers, the whole of its layer.
+      final targetRect =
+          layered?.rect ??
+          Renderer._viewportPixels(view.viewportFraction, width, height);
       // What it draws through: the same rectangle, or for a window of a
       // larger frame drawn exactly — `CameraViewSettings.window` — the whole
       // frame, placed so the window lands on the target, with the camera's
@@ -333,10 +367,13 @@ extension _ScenePasses on Renderer {
         );
       }
       developer.Timeline.finishSync();
-      final frustum = _DepthConvention._viewFrustum(viewProjection);
+      final frustum =
+          layered?.frustum ?? _DepthConvention._viewFrustum(viewProjection);
 
       final visibleBefore = scene.meshes.length;
       developer.Timeline.startSync('Renderer.occlusion');
+      // None in a multiview pass: a reading taken from the first view would
+      // hide from the others what they can see.
       final occlusion = _occlusionFor(
         scene: scene,
         view: view,
@@ -344,6 +381,7 @@ extension _ScenePasses on Renderer {
         frustum: frustum,
         aspect: viewRect.width / viewRect.height,
         views: ordered.length,
+        cull: layered == null,
       );
       developer.Timeline.finishSync();
       developer.Timeline.startSync('RenderList.build');
@@ -374,20 +412,26 @@ extension _ScenePasses on Renderer {
       // A view drawn as part of a larger picture brings the plane the whole
       // picture was fitted to (`CameraViewSettings.depthNear`), so every
       // part draws one surface at one depth.
-      final near = !reversed
+      //
+      // A multiview pass draws every view at its camera's own plane: one
+      // fit for one view would be the wrong fit for the others, and the
+      // transforms were made from those matrices.
+      final near = !reversed || layered != null
           ? camera.projection.near
           : switch (view.settings.depthNear) {
               final pinned? => math.max(pinned, camera.projection.near),
               null => _fittedNear(view, contributors),
             };
-      _fittedNears.add(near);
-      final drawMatrix = _rasterViewProjection(
-        camera,
-        viewRect,
-        settings,
-        reversed: reversed,
-        near: near,
-      );
+      if (layered == null) _fittedNears.add(near);
+      final drawMatrix =
+          layered?.drawMatrices.first ??
+          _rasterViewProjection(
+            camera,
+            viewRect,
+            settings,
+            reversed: reversed,
+            near: near,
+          );
       // A backdrop is passed over by the fit and drawn through the camera's
       // own plane, or a fitted plane past its few metres would cut it away —
       // see `_isBackdrop`. Made only when the planes differ and one is drawn.
@@ -407,13 +451,17 @@ extension _ScenePasses on Renderer {
       }
 
       // `C9`: a split mesh's clusters are culled against what its node was,
-      // at the draw, with the matrix the draw uses.
-      _clusterView = _ClusterView(
-        view: viewNumber,
-        frustum: frustum,
-        viewProjection: viewProjection,
-        occlusion: occlusion,
-      );
+      // at the draw, with the matrix the draw uses. Not in a multiview pass,
+      // whose one draw is every view's: a cluster facing away from the first
+      // eye may face the second.
+      _clusterView = layered != null
+          ? null
+          : _ClusterView(
+              view: viewNumber,
+              frustum: frustum,
+              viewProjection: viewProjection,
+              occlusion: occlusion,
+            );
 
       camera.readViewOrigin(cameraPosition);
       // Version 5 of the material language: the camera and the size a
@@ -698,6 +746,9 @@ extension _ScenePasses on Renderer {
     pass.submit();
     stopwatch.stop();
     developer.Timeline.finishSync();
+    // Each view's layer to its rectangle of the scene target, before
+    // anything after this pass reads it.
+    if (layered != null) _unfoldViews(layered, hdr);
 
     // `A3`: the display-referred layer, while the depth is the opaque
     // half's and before anything after this pass loads it.
@@ -735,6 +786,8 @@ extension _ScenePasses on Renderer {
       lightOverflow: lightOverflow,
       submitMicros: stopwatch.elapsedMicroseconds,
       deferred: split ? deferred : null,
+      multiviewViews: layered?.views ?? 0,
+      multiviewDeclined: multiviewDeclined,
       // `gfx-20n`. What the pass drew with, not what was asked for: `msaa`
       // above is null whenever the surface buffer is attached, and that is
       // the case a caller cannot otherwise see.
@@ -748,7 +801,10 @@ extension _ScenePasses on Renderer {
           ? null
           : (!device.features.has(DeviceFeature.offscreenMultisample)
                 ? 'this device has no multisampled offscreen target'
-                : (surfaceIsRead
+                : (layered != null
+                ? 'the views are drawn in one multiview pass '
+                      '(RenderSettings.multiview), which multisamples nothing'
+                : surfaceIsRead
                       ? 'a pass in this frame reads the surface buffer, and '
                             'attachments in one target must agree on sample '
                             'count'
@@ -785,12 +841,14 @@ extension _ScenePasses on Renderer {
     required vm.Frustum frustum,
     required double aspect,
     required int views,
+    bool cull = true,
   }) {
     final mode = settings.wireframe ? OcclusionMode.none : settings.occlusion;
     if (mode != OcclusionMode.hiZ && _hiZ != null) {
       _hiZ!.reset();
       _hiZEpoch++;
     }
+    if (!cull) return null;
     final camera = view.camera;
     switch (mode) {
       case OcclusionMode.none:

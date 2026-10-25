@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A multiview pass places each view through its transform.** A pass
+  with `RenderPassDescriptor.viewTransforms` links its programs through
+  `withViewTransforms`: the vertex stage's `main` renamed and called from
+  one that multiplies `gl_Position` by the matrix of
+  `f3d_view_transforms` that `gl_ViewID_OVR` picks, set from the pass when
+  the program is bound, so the engine's own stages draw a stereo pair in
+  one pass.
+- **`EnvironmentOcclusion`** is in the generated table.
 - **The engine's stages cut by `RenderSettings.clipping`.** The
   generated table carries `lib/clip.glsl` in every stage that reads a
   surface, the depth pre-draw and the id stage.
