@@ -119,6 +119,29 @@ final class CausticInfoBlock extends UniformBlock {
   };
 }
 
+/// `ClipInfo`.
+final class ClipInfoBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `ClipInfo`.
+  ClipInfoBlock() : super('ClipInfo');
+
+  /// `clip_params`: Vector4, at byte 0.
+  final Float32List clipParams = Float32List(4);
+
+  /// `clip_planes`: 6 × Vector4, at byte 16.
+  final Float32List clipPlanes = Float32List(24);
+
+  /// `clip_box`: Matrix, at byte 112.
+  final Float32List clipBox = Float32List(16);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'clip_params': clipParams,
+    'clip_planes': clipPlanes,
+    'clip_box': clipBox,
+  };
+}
+
 /// `ClothInfo`.
 final class ClothInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name
@@ -1883,6 +1906,33 @@ final class VelocityInfoBlock extends UniformBlock {
   @override
   late final Map<String, Float32List> members = <String, Float32List>{
     'target': target,
+  };
+}
+
+/// `VideoPlanesInfo`.
+final class VideoPlanesInfoBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `VideoPlanesInfo`.
+  VideoPlanesInfoBlock() : super('VideoPlanesInfo');
+
+  /// `red`: Vector4, at byte 0.
+  final Float32List red = Float32List(4);
+
+  /// `green`: Vector4, at byte 16.
+  final Float32List green = Float32List(4);
+
+  /// `blue`: Vector4, at byte 32.
+  final Float32List blue = Float32List(4);
+
+  /// `params`: Vector4, at byte 48.
+  final Float32List params = Float32List(4);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'red': red,
+    'green': green,
+    'blue': blue,
+    'params': params,
   };
 }
 

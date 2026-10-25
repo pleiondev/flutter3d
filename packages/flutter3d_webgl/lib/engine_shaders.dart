@@ -2407,7 +2407,10 @@ layout(std140) uniform FrameInfo {
 frame_info;
 
 layout(std140) uniform MaterialParams {
-  /// xy: the render target in pixels. zw unused.
+  /// xy: the render target in pixels. z: above nought, the half widths are
+  /// metres in the world rather than pixels. w: above nought, a factor on
+  /// every half width, so a line's width is one number written here rather
+  /// than a rebuilt buffer. Both nought, the line is as it always was.
   vec4 viewport;
 }
 params;
@@ -2476,7 +2479,26 @@ void main() {
       ? vec2(-dir.y, dir.x) / dirLength
       : vec2(1.0, 0.0);
 
+  // `params.viewport.w`, a width for the whole line, and `z`, the half
+  // widths in metres: a metre at this point is the length of the clip y row
+  // of `mvp` (the projection's vertical scale times the node's scale) in
+  // pixels, over this point's w, and the node's own scale divided back out.
+  if (params.viewport.w > 0.0) halfWidth *= params.viewport.w;
+  if (params.viewport.z > 0.0) {
+    vec3 row = vec3(frame_info.mvp[0][1], frame_info.mvp[1][1],
+                    frame_info.mvp[2][1]);
+    float scale = max(length(frame_info.model[0].xyz), 1e-9);
+    halfWidth *= length(row) / scale * viewport.y * 0.5 / here.w;
+  }
+
   vec2 offset = segmentNormal * halfWidth * side;
+  // A point (`LineSetNode`'s points): before, here and after the same, and
+  // the distance along the line negative, -1 on the lower edge and -2 on the
+  // upper — a square turned to the eye. A line's distance is never
+  // negative, so a line's own coincident points keep the sliver above.
+  if (dirLength <= 1e-9 && texcoord.x < 0.0) {
+    offset = vec2(side, texcoord.x < -1.5 ? 1.0 : -1.0) * halfWidth;
+  }
 
   // Back from pixels to clip space, at this point's own w, so the offset is the
   // same number of pixels at every depth.
@@ -2979,7 +3001,8 @@ layout(location = 0) in vec3 position;
 /// The world-space view ray at this corner.
 layout(location = 1) in vec3 corner_ray;
 
-/// rgb: what the sampled cube is multiplied by. a: unused.
+/// rgb: what the sampled cube is multiplied by. a: how much of the sRGB
+/// decode to apply, one for an eight-bit image and nought for a float cube.
 layout(location = 2) in vec4 tint;
 
 out vec3 v_ray;
@@ -4602,6 +4625,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -5160,6 +5238,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -6983,6 +7065,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -7541,6 +7678,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -9891,6 +10032,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -10449,6 +10645,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -13141,6 +13341,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -13699,6 +13954,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -16396,6 +16655,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -16954,6 +17268,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -19675,6 +19993,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -20233,6 +20606,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -23977,6 +24354,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -24535,6 +24967,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -28251,6 +28687,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -28809,6 +29300,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -31504,6 +31999,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -32062,6 +32612,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -33896,6 +34450,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -34454,6 +35063,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -37144,6 +37757,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -37702,6 +38370,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -40437,6 +41109,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -40995,6 +41722,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -44736,6 +45467,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -45294,6 +46080,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -49010,6 +49800,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -49568,6 +50413,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -52265,6 +53114,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -52823,6 +53727,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -54655,6 +55563,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -55213,6 +56176,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -57905,6 +58872,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -58463,6 +59485,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -61186,6 +62212,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -61744,6 +62825,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -65486,6 +66571,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -66044,6 +67184,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -69762,6 +70906,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -70320,6 +71519,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -73018,6 +74221,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -73576,6 +74834,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -75410,6 +76672,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -75968,6 +77285,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -78661,6 +79982,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -79219,6 +80595,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -81943,6 +83323,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -82501,6 +83936,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -86244,6 +87683,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -86802,6 +88296,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -90521,6 +92019,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -91079,6 +92632,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -93731,6 +95288,59 @@ void WriteDisplayColor(vec3 displayColor, float alpha) {
 
 #endif  // COLOR_GLSL_
 
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
 
 /// The base colour map, whose alpha is the mask: the lit stage's own slot.
 uniform sampler2D base_color_texture;
@@ -93785,6 +95395,9 @@ void main() {
     bool kept = share >= 0.0 ? pattern < share : pattern >= 1.0 + share;
     if (!kept) discard;
   }
+  // The section cut, as `ReadSurface` makes it: the lit draw after this one
+  // is the opaque variant, which leaves the cut to this stage.
+  if (ClippedAway(v_world_position)) discard;
   frag_color = vec4(0.0);
 }
 
@@ -99608,10 +101221,25 @@ layout(std140) uniform ReflectionInfo {
   /// — see the end of [main]. x: its levels, nought when the lit pass read
   /// none. y: the strength it was read at, `Scene.ambientIntensity` times
   /// `Scene.environmentIntensity`. z: its turn about +Y in radians,
-  /// `Scene.environmentRotation`. w: unused.
+  /// `Scene.environmentRotation`. w: the draw's part — see [kWhole].
   vec4 environment;
 }
 reflection_info;
+
+/// What `environment.w` asks of a draw. **Whole**, nought: the picture with
+/// its reflection, at the picture's size, as this pass always drew it.
+/// Under `ReflectionSettings.resolutionScale` the march runs smaller and
+/// the pass is two draws: **delta**, one, marches at the smaller size and
+/// writes only what the reflection changes — signed, since a hit takes the
+/// environment's share away — and **apply**, two, at the picture's size,
+/// adds that change, read filtered from `surface_texture`, where the
+/// renderer binds it for this draw, to the picture.
+const float kWhole = 0.0;
+const float kDelta = 1.0;
+const float kApply = 2.0;
+
+/// Which part [kWhole] names this draw is, rounded.
+float DrawPart() { return floor(reflection_info.environment.w + 0.5); }
 
 /// [d] turned back by [turn] radians about +Y: where the environment, turned
 /// by [turn], keeps what arrives along [d]. `EnvironmentDirection` in
@@ -99695,14 +101323,28 @@ vec2 UvOf(vec3 at) {
 }
 
 void main() {
+  float part = DrawPart();
+  float debugView = reflection_info.screen.w;
+  bool debugOnly = debugView > 0.5;
+  if (part == kApply) {
+    // The smaller draw's change, filtered up: a debug view's value as it
+    // stands, or added to the picture. The clamp at nought is the whole
+    // draw's, which takes the environment away only as far as there is.
+    vec3 change = texture(surface_texture, v_uv).rgb;
+    vec3 picture = texture(scene_texture, v_uv).rgb;
+    frag_color =
+        vec4(debugOnly ? change : max(picture + change, vec3(0.0)), 1.0);
+    return;
+  }
+  bool delta = part == kDelta;
+
   vec4 surface = texture(surface_texture, v_uv);
   vec3 scene = texture(scene_texture, v_uv).rgb;
 
   // Nothing was drawn here: the buffer is cleared to zero and a zero alpha is
-  // the sky, not a surface at the near plane.
-  float debugView = reflection_info.screen.w;
-  bool debugOnly = debugView > 0.5;
-  vec3 background = debugOnly ? vec3(0.0) : scene;
+  // the sky, not a surface at the near plane. A delta draw changes nothing
+  // wherever the whole draw would show the picture as it was.
+  vec3 background = debugOnly || delta ? vec3(0.0) : scene;
 
   if (surface.a <= 0.0) {
     frag_color = vec4(background, 1.0);
@@ -99929,7 +101571,9 @@ void main() {
   vec3 replaced = environment * confidence * fresnel;
   vec3 composed = levels > 0.0 ? max(scene + reflection - replaced, vec3(0.0))
                                : scene + reflection;
-  vec3 shown = composed;
+  // A delta draw's change, unclamped: the apply draw clamps against the
+  // picture at its own size. [replaced] is nought where no levels were read.
+  vec3 shown = delta ? reflection - replaced : composed;
   if (debugView > 2.5) {
     // How far the ray went before it hit, a share of the march's reach;
     // black where it found nothing.
@@ -104687,6 +106331,62 @@ void main() {
 }
 
 ''',
+    'VideoPlanes': r'''#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+precision highp samplerCube;
+
+// A video or camera frame's luma and chroma planes turned into the RGB a
+// material samples: `VideoTexture`'s conversion on the GPU.
+//
+// **Two planes in, one picture out.** The luma is a one-channel texture at
+// the frame's size and the chroma a two-channel one at half size (NV12's U
+// then V; NV21 swaps them, and a three-plane frame is interleaved into this
+// shape on the host). The colour equation and the range are three rows of
+// an affine matrix the host builds from the frame's standard, so one stage
+// reads BT.601, 709 and 2020 in the video range or the full one.
+//
+// **Gamma-encoded out, as it came in.** Video's R'G'B' is what the output
+// texture holds, recorded as sRGB, so a colour slot decodes it the way it
+// decodes a picture loaded from a file. Nothing here linearises it.
+//
+// **Read at the nearest texel**, chroma included, as the host conversion
+// reads it: a frame converted on the GPU and the same frame converted on the
+// host are the same picture to within rounding.
+precision highp float;
+
+in vec2 v_uv;
+
+layout(location = 0) out vec4 frag_color;
+
+uniform sampler2D luma_texture;
+uniform sampler2D chroma_texture;
+
+layout(std140) uniform VideoPlanesInfo {
+  /// Red as weights of luma, the first chroma channel and the second, and a
+  /// constant: the range's offsets and scales folded in.
+  vec4 red;
+  /// Green, the same way.
+  vec4 green;
+  /// Blue, the same way.
+  vec4 blue;
+  /// x: one where the chroma plane holds V before U (NV21). yzw unused.
+  vec4 params;
+}
+planes_info;
+
+void main() {
+  float luma = textureLod(luma_texture, v_uv, 0.0).r;
+  vec2 chroma = textureLod(chroma_texture, v_uv, 0.0).rg;
+  if (planes_info.params.x > 0.5) chroma = chroma.yx;
+  vec4 ycc = vec4(luma, chroma, 1.0);
+  vec3 rgb = vec3(dot(planes_info.red, ycc), dot(planes_info.green, ycc),
+                  dot(planes_info.blue, ycc));
+  frag_color = vec4(clamp(rgb, vec3(0.0), vec3(1.0)), 1.0);
+}
+
+''',
     'ShadowDistance': r'''#version 300 es
 precision highp float;
 precision highp int;
@@ -107545,10 +109245,17 @@ void main() {
   // colour texture, and the same rule a vertex colour is exempt from. Without
   // this a photographed sky arrives with its midtones lifted, which reads as
   // haze rather than as a colour-space mistake.
+  //
+  // **Unless the cube is light already.** A float cube, an environment built
+  // from a Radiance file above all, holds linear radiance, and decoding it
+  // again crushes its shadows and blows its highlights. The tint's alpha says
+  // how much of the decode to apply: one for an image, nought for a float
+  // cube — the renderer knows the format, the shader does not.
   vec3 texel = texture(sky_texture, normalize(v_ray)).rgb;
-  vec3 linear = mix(texel / 12.92,
-                    pow((texel + 0.055) / 1.055, vec3(2.4)),
-                    step(vec3(0.04045), texel));
+  vec3 decoded = mix(texel / 12.92,
+                     pow((texel + 0.055) / 1.055, vec3(2.4)),
+                     step(vec3(0.04045), texel));
+  vec3 linear = mix(texel, decoded, v_tint.a);
 
   frag_color = vec4(linear * v_tint.rgb, 1.0);
 }
@@ -107993,6 +109700,13 @@ precision highp samplerCube;
 // renderer decodes `r + g·256 + b·65536`, and zero is the clear colour, which
 // is what "nothing here" reads as.
 //
+// An instanced batch whose copies are numbered (`mask.z` one) takes a run of
+// ids, one a copy: the stage adds the instance's index to the batch's first
+// id. The index comes in `v_instance.x`, which the renderer fills with it in
+// the copy of the instance records it binds for this pass alone — the vertex
+// stages hand those four numbers to the fragment as they are, so none of them
+// changes. That run is encoding revision 2 of `f3d.object_ids`.
+//
 // One attachment, not two: the target is the id texture and there is no
 // surface buffer beside it, so the second output is left undeclared the way the
 // shadow passes leave it — see `shadow_depth.frag`.
@@ -108421,14 +110135,74 @@ void WriteDisplayColor(vec3 displayColor, float alpha) {
 
 #endif  // COLOR_GLSL_
 
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+
+// Declared after the header's inputs, so it takes the location every vertex
+// stage gives it, after `v_lightmap_uv` — as a material that reads
+// `instance` declares it.
+in vec4 v_instance;
 
 layout(std140) uniform IdInfo {
-  /// xyz: the id, low byte first, each as a fraction of 255. w: unused.
+  /// xyz: the id, low byte first, each as a fraction of 255 — the batch's
+  /// first when its copies are numbered. w: unused.
   vec4 id;
 
   /// x: the material's alpha cutoff, negative when it is not masked — the
   /// encoding `FragInfo.material2.x` uses. y: the tint's alpha, the
-  /// `base_color.a` the scene pass multiplies the texel by. zw: unused.
+  /// `base_color.a` the scene pass multiplies the texel by. z: one when the
+  /// draw's copies are numbered, nought otherwise. w: unused.
   vec4 mask;
 }
 id_info;
@@ -108449,7 +110223,22 @@ void main() {
                   id_info.mask.y * v_color.a;
     if (alpha < cutoff) discard;
   }
-  frag_color = vec4(id_info.id.xyz, 1.0);
+  // And what a section cut took away: a click there reaches what is behind.
+  if (ClippedAway(v_world_position)) discard;
+  if (id_info.mask.z < 0.5) {
+    frag_color = vec4(id_info.id.xyz, 1.0);
+    return;
+  }
+  // Exact in highp float, whose 24 bits hold every id the target can: the
+  // bytes back to a whole number, the copy's index added (rounded, since a
+  // varying is interpolated even when it is the same at every corner), and
+  // split into bytes again by powers of two, which divide without error.
+  vec3 first = floor(id_info.id.xyz * 255.0 + 0.5);
+  float id = first.x + first.y * 256.0 + first.z * 65536.0 +
+             floor(v_instance.x + 0.5);
+  vec3 bytes =
+      vec3(mod(id, 256.0), mod(floor(id / 256.0), 256.0), floor(id / 65536.0));
+  frag_color = vec4(bytes / 255.0, 1.0);
 }
 
 ''',
@@ -109492,6 +111281,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -110050,6 +111894,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -112502,6 +114350,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -113060,6 +114963,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -115351,6 +117258,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -115909,6 +117871,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -118873,6 +120839,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -119431,6 +121452,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -122387,6 +124412,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -122945,6 +125025,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -125887,6 +127971,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -126445,6 +128584,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -129389,6 +131532,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -129947,6 +132145,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -132896,6 +135098,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -133454,6 +135711,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -136408,6 +138669,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -136966,6 +139282,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -139970,6 +142290,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -140528,6 +142903,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -143519,6 +145898,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -144077,6 +146511,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
@@ -147034,6 +149472,61 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+#ifndef F3D_OPAQUE
+// --- lib/clip.glsl ---
+// The section cut, `RenderSettings.clipping`: the block and the one test every
+// stage that reads a surface makes with it.
+//
+// **The layout is `ClipUniforms`' in flutter3d_core**, member for member, and
+// `clippedAway` in flutter3d_cpu is the same test in Dart. A plane keeps the
+// side its normal points into; the box is a matrix into the box's own space,
+// where it is the cube from -1 to 1, so a turned box costs nothing more.
+//
+// **Only where the stage may discard anyway.** The opaque variants
+// (`F3D_OPAQUE`) never include this: a `discard` anywhere in a stage turns off
+// early depth and hidden-surface removal for every draw through it, cut or
+// not. A cut node is drawn through the stage that discards instead, and only
+// while the cut is on; see `opaqueStage` in `renderer_mesh_encode.dart`.
+//
+// Include it only from a stage that calls `ClippedAway`: a block declared and
+// not read stays visible to reflection with no buffer behind it, and binding
+// it is a native crash on Metal (`surface.glsl` says more).
+
+#ifndef CLIP_GLSL_
+#define CLIP_GLSL_
+
+layout(std140) uniform ClipInfo {
+  /// x: how many of [clip_planes] cut. y: the box, nought none, one keep its
+  /// inside, minus one cut its inside away. zw: unused.
+  vec4 clip_params;
+
+  /// xyz: the normal, w: the offset, in scene space; a point is kept where
+  /// `dot(n, p) + w` is not negative.
+  vec4 clip_planes[6];
+
+  /// A scene point into the box's own space.
+  mat4 clip_box;
+}
+clip_info;
+
+/// Whether the scene-space point [p] is on the side a cut takes away.
+bool ClippedAway(vec3 p) {
+  int count = int(clip_info.clip_params.x);
+  for (int i = 0; i < 6; i++) {
+    if (i >= count) break;
+    vec4 plane = clip_info.clip_planes[i];
+    if (dot(plane.xyz, p) + plane.w < 0.0) return true;
+  }
+  float mode = clip_info.clip_params.y;
+  if (mode == 0.0) return false;
+  vec3 local = (clip_info.clip_box * vec4(p, 1.0)).xyz;
+  bool inside = all(lessThanEqual(abs(local), vec3(1.0)));
+  return inside != (mode > 0.0);
+}
+
+#endif  // CLIP_GLSL_
+
+#endif
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -147592,6 +150085,10 @@ Surface ReadSurface() {
     // out of the cutoff, so a shift of the origin keeps every speck.
     if (s.alpha < HashedAlphaNoise(v_world_position, cutoff)) discard;
   }
+  // The section cut, beside the mask's and after the texel, so the sample's
+  // derivatives are taken before any fragment of the quad leaves. What it
+  // takes away is gone from the colour, the surface buffer and the lights.
+  if (ClippedAway(v_world_position)) discard;
 #endif
   // **Between -1 and nought is the blend mode**, which `WriteSurface` weights
   // by its alpha: see [g_premultiply]. The engine writes -0.5 for it, -1 for
