@@ -886,7 +886,10 @@ final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives {
     layers?.readOnMaps(s, b, c);
     final hooks = this.hooks;
     hooks?.surface(PbrSurfaceContext._(s, v, b, c));
-    // `A6`: after the maps and the hook, before any light reads it.
+    // `A6`: after the maps and the hook, before any light reads it. The
+    // diffuse lobe keeps the roughness from before the widening, as
+    // `g_diffuse_roughness` does.
+    final diffuseRoughness = s.roughness;
     s.roughness = specularAntiAliasedRoughness(s.roughness, v, b, c);
     final specularStrength = b.vec4('FragInfo', 'material', Vector4.zero()).w;
     // `EnergyCompensation()` — `L1`.
@@ -983,7 +986,7 @@ final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives {
             // `L8`: on the direction to the light, as `pbr.glsl` has it.
             ? (eonLobe(
                 diffuseColour,
-                s.roughness,
+                diffuseRoughness,
                 s.normal.dot(light.direction).clamp(1e-4, 1.0),
                 s.nDotV,
                 light.direction.dot(s.view),
@@ -1033,7 +1036,7 @@ final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives {
     // `L8`: light from everywhere alike meets the EON lobe's albedo at this
     // view rather than the colour itself.
     final diffuseColour = eon
-        ? eonAlbedo(s.albedo * (1.0 - metallic), s.roughness, s.nDotV)
+        ? eonAlbedo(s.albedo * (1.0 - metallic), diffuseRoughness, s.nDotV)
         : s.albedo * (1.0 - metallic);
     var ambient = (diffuseColour.clone()..multiply(s.ambient)).scaled(
       indirectOcclusion,
