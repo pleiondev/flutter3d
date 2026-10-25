@@ -132,6 +132,10 @@
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that
   lists every value by hand adds the new one.
+- **Breaking: `LightingModel.values` gains six models** at its end
+  (`subsurface`, `cloth`, `hair`, `terrainLayers`, `grass`,
+  `shadowCatcher`); `builtIn` is unchanged, and the eleven before keep
+  their order.
 - **A hub model loads.** `HubAssetSource.read` reads through
   `HubClient.shared` (the device's cache, then the hub and its mirrors,
   every file hash-checked) with the source's `cache` policy, and tells

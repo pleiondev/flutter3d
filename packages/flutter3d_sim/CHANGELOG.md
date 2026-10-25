@@ -71,6 +71,9 @@
   time to reach it, `Steering.flock` adds separation, alignment and
   cohesion by `FlockWeights`; each answers the velocity a body wants in
   plan, the preferred velocity `Avoidance.velocity` takes.
+- **Breaking: `simFormats` gains the rule document's format** at its end,
+  so a `FormatRegistry` built from it knows `.f3d.rule` files; the eight
+  formats before keep their order.
 
 ## 1.0.0-rc.2
 
