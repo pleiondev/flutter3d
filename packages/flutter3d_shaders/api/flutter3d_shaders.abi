@@ -25,6 +25,7 @@ entry DepthPredraw fragment
 entry DepthPyramid fragment
 entry DofTileMax fragment
 entry Easu fragment
+entry EnvironmentOcclusion fragment
 entry EvsmFilter fragment
 entry FieldDecay fragment
 entry FullscreenVertex vertex
@@ -236,6 +237,8 @@ fragment DofTileMax in 0 vec2 v_uv
 fragment DofTileMax out 0 vec4 frag_color
 fragment Easu in 0 vec2 v_uv
 fragment Easu out 0 vec4 frag_color
+fragment EnvironmentOcclusion in 0 vec2 v_uv
+fragment EnvironmentOcclusion out 0 vec4 frag_color
 fragment EvsmFilter in 0 vec2 v_uv
 fragment EvsmFilter out 0 vec4 frag_color
 fragment FieldDecay in 0 vec2 v_uv
@@ -1247,6 +1250,14 @@ stage Easu block EasuInfo member source 0 16 1 Vector4
 stage Easu block FragCoordInfo
 stage Easu block FragCoordInfo member origin 0 16 1 Vector4
 stage Easu sampler source_texture sampler2D
+stage EnvironmentOcclusion block EnvironmentOcclusionInfo
+stage EnvironmentOcclusion block EnvironmentOcclusionInfo member depth_u 16 16 1 Vector4
+stage EnvironmentOcclusion block EnvironmentOcclusionInfo member depth_v 32 16 1 Vector4
+stage EnvironmentOcclusion block EnvironmentOcclusionInfo member params 48 16 1 Vector4
+stage EnvironmentOcclusion block EnvironmentOcclusionInfo member view_rect 0 16 1 Vector4
+stage EnvironmentOcclusion sampler environment_depth_texture sampler2D
+stage EnvironmentOcclusion sampler scene_texture sampler2D
+stage EnvironmentOcclusion sampler surface_texture sampler2D
 stage EvsmFilter block EvsmFilterInfo
 stage EvsmFilter block EvsmFilterInfo member axis 0 16 1 Vector4
 stage EvsmFilter block EvsmFilterInfo member tile 16 16 1 Vector4
