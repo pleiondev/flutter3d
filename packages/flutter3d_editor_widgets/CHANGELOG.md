@@ -1,3 +1,11 @@
+## 1.0.0-rc.3
+
+- **A picture cut into panes wears its frames.** `PaneFrames` draws over
+  the picture the line between panes, an edge round the active one and
+  each pane's name in its corner, tappable through `onLabelTap`. The panes
+  are plain rectangles of one picture, so the frames take none of its
+  pointer and a single pane is the picture alone.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a panel runs a typed command.** A panel id

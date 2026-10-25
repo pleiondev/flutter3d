@@ -6,7 +6,8 @@
 /// row-level sizing. And the shell an editor's window is made of: panels
 /// docked around a picture (`DockLayout`) and a command palette
 /// (`showCommandPalette`), with the panels plugins add to it
-/// (`EditorPanels`).
+/// (`EditorPanels`), and the frames over a picture cut into panes
+/// (`PaneFrames`).
 ///
 /// Depends on `flutter` and `flutter3d_formats`, for the `RangeHint`/
 /// `ColorHint`/`TextureHint`/`EnumHint`/`EnumHintValue`/`MaterialHint` a
@@ -27,6 +28,7 @@ export 'src/field_row.dart';
 export 'src/hint_text_box.dart';
 export 'src/number_expression.dart';
 export 'src/number_field.dart';
+export 'src/pane_frames.dart';
 export 'src/range_slider_field.dart';
 export 'src/section_label.dart';
 export 'src/texture_path_field.dart';

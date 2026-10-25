@@ -83,6 +83,12 @@ dependencies:
   flutter3d_app:
     path: ../../packages/flutter3d_app
 
+  # `meshDataOf`, the one interleaving of a `BrushSurface` into the engine's
+  # vertex layout: the level's ground is drawn through it while it is
+  # sculpted, as the level's brushes are.
+  flutter3d_level_scene:
+    path: ../../packages/flutter3d_level_scene
+
   # What a brush is, for picking one by pointing at it.
 
   # The surface a frame reaches Flutter through, the screens no game owns, and
