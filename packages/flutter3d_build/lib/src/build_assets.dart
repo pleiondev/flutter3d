@@ -109,6 +109,12 @@ final class AssetSize {
   }
 
   /// The names [byKind] and [toJson] use, in order.
+  ///
+  /// **An open list: a later version appends.** A kind it adds (audio,
+  /// shaders) takes its bytes out of [other] and shows under its own name,
+  /// with a field to match; a reader that walks this list and [byKind]
+  /// rather than the four fields keeps up without a change, and every
+  /// part still adds up to [bytes].
   static const List<String> kinds = <String>[
     'geometry',
     'textures',
