@@ -1,5 +1,20 @@
 ## 1.0.0-rc.3
 
+- **A warming phone lowers its quality before it throttles.**
+  `AdaptiveQuality.recordFrame(thermalPressure:)` takes the device's
+  thermal pressure (`DeviceReading.thermalPressure` from `flutter3d_app`),
+  and above `AdaptiveQualitySettings.thermalStart` (the warm step) the
+  budget aimed at shrinks towards `thermalShare` of it where the system
+  throttles hard. `QualityContext` carries the pressure to a policy. Null,
+  as every caller of rc.2 passes, is the whole budget.
+- **One effect off before every effect thinner.**
+  `AdaptiveQuality.recordFrame(passes:)` takes the frame's timed passes;
+  with them, a row that stops fitting is kept by switching off the
+  costliest of `AdaptiveQualitySettings.sheddable` that ran (the fog, the
+  shafts, the screen-space effects, the lens's), and the row only drops
+  when none is left. `stepsShed` names them, `apply` draws without them,
+  and they come back, last first, once there is room. Without `passes`
+  the controller behaves as before.
 - **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that

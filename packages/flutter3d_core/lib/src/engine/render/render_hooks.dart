@@ -31,7 +31,9 @@ import '../scene/camera_node.dart';
 import '../scene/lod_group.dart';
 import '../scene/mesh_node.dart';
 import 'compute_step.dart';
+import 'frame_result.dart' show FramePass;
 import 'quality_table.dart';
+import 'render_step.dart' show RenderStep;
 import 'render_view.dart';
 import 'shadow_settings.dart';
 
@@ -343,7 +345,24 @@ final class QualityContext {
     required this.motion,
     required this.current,
     required this.choice,
+    this.thermalPressure,
+    this.passes,
+    this.stepsShed = const <RenderStep>{},
   });
+
+  /// How close the device is to throttling, as the frame was recorded: nought
+  /// cool, one where the system throttles hard (Android's thermal headroom,
+  /// or the thermal state on the same scale; `DeviceReading.thermalPressure`
+  /// in `flutter3d_app`). Null where nobody said.
+  final double? thermalPressure;
+
+  /// The frame's passes with their times (`FrameResult.passes`), where the
+  /// caller handed them to `AdaptiveQuality.recordFrame`; null otherwise.
+  final List<FramePass>? passes;
+
+  /// The optional steps the engine's rule has switched off to keep the row,
+  /// in the order it switched them (`AdaptiveQuality.stepsShed`).
+  final Set<RenderStep> stepsShed;
 
   /// The quality table chosen from.
   final QualityTable table;
