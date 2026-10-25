@@ -207,7 +207,9 @@ void main() {
       ]);
     });
 
-    // The pair that drew no grass: twelve blocks on an adapter with ten.
+    // The pair that drew no grass: twelve blocks on an adapter with ten when
+    // it was found, eleven since the section cut rides in FragInfo, so one
+    // still takes a fixed offset.
     test('fits the instanced grass pair on the adapter it was found on', () {
       final library = WebGpuShaderLibrary(_Compiler(), webGpuEngineShaders);
       final pipeline =
@@ -227,7 +229,7 @@ void main() {
             if (!fixed[index].contains(bound.block.binding)) bound,
       ];
       expect(dynamic, hasLength(_m3.maxDynamicUniformBuffersPerPipelineLayout));
-      expect(fixed[0], hasLength(2));
+      expect(fixed[0], hasLength(1));
       expect(webgpuLayoutProblem(pipeline.name, groups, _m3), isNull);
     });
   });
