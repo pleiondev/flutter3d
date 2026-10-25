@@ -758,16 +758,22 @@ mixin _SceneGestures on State<Scene3D> implements _SceneHost {
   }
 
   /// The nearest surface under [at], through the camera drawn through.
+  ///
+  /// The frame's section cuts are honoured: a tap on the half a clip plane
+  /// or box takes away reaches what the cut opened, as the picture shows.
   HitResult? _cast(Offset at) {
     final size = viewSize;
     if (size == null || size.isEmpty) return null;
-    return (Raycaster()..setFromScreen(
-          _drawnThrough,
-          at.dx,
-          at.dy,
-          width: size.width,
-          height: size.height,
-        ))
+    final view = widget.view;
+    return (Raycaster()
+          ..setFromScreen(
+            _drawnThrough,
+            at.dx,
+            at.dy,
+            width: size.width,
+            height: size.height,
+          )
+          ..clipping = (view.camera.settings ?? view.settings).clipping)
         .intersectScene(scene);
   }
 
