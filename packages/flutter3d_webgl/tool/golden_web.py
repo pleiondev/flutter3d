@@ -236,7 +236,10 @@ def main(argv):
         port = server.server_address[1]
         threading.Thread(target=server.serve_forever, daemon=True).start()
 
-        profile = os.path.join("/tmp", "flutter3d-golden-web-profile")
+        # Under $TMPDIR when it is set: Chrome's profile grows to hundreds
+        # of megabytes over a pass, and the system disk may not have them.
+        profile = os.path.join(os.environ.get("TMPDIR") or "/tmp",
+                               "flutter3d-golden-web-profile")
         shutil.rmtree(profile, ignore_errors=True)
 
         passed, failed, stalled = 0, [], []
