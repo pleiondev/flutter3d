@@ -784,6 +784,21 @@ fields a `bindings:` entry maps to material parameters. The event names
 `rule.*` and the system names `flutter3d.rules` and
 `flutter3d.rules.acknowledge` are the engine's.
 
+### Streamed levels
+
+**`f3d.levelCells`** is a streamed level's cell manifest
+(`LevelCellManifest` in `flutter3d_sim`, `<level>.cells.json`, v1): the
+level's name, the grid it was cut along (`size`, `origin`, `layered`), the
+cells that have a file and whether the ground streams with them. Unknown
+keys at the top and inside `grid` are kept and written back.
+
+**`strings`** is an optional top-level key of `f3d.level`, owned by
+`flutter3d_game_ui`: the level's own string table,
+`{language: {key: words}}`, read by `GameStrings.inLevel`. An entry that
+is not a language and a row that is not text are kept and written back,
+not refused, and a lookup falls through them to the next language and
+then to the key. The core never uses this key for anything else.
+
 ### Wasm render modules
 
 **Wasm render nodes arrived in ABI 3** (`wasmRenderAbi`), and the host
@@ -1001,6 +1016,14 @@ minor", below).
 keeps, and a draw binds by it; `uniformBlocks` gives every block's members,
 offsets and sizes as std140 laid them out. Both are generated after every
 shader change and both only grow in a minor.
+
+**Eight blocks a draw on WebGPU.** Every engine fragment stage drawn over
+the mesh vertex stage binds at most 8 uniform blocks, every one with a
+dynamic offset, on WebGPU. The section cut is carried in FragInfo's last
+members (`clip_params`, `clip_planes`, `clip_box`), declared in every
+variant, and only `DepthPredraw` and `ObjectId` bind a `ClipInfo` block. A
+pair over the adapter's dynamic limit still draws: the blocks past it
+take a fixed offset in a bind group made for the draw.
 
 **Checked, not only promised.** `packages/flutter3d_shaders/api/flutter3d_shaders.abi`
 holds the whole ABI one fact a line: each entry point and its kind, each
@@ -1630,12 +1653,29 @@ what it shows, and what two of them may share.
   size times the view count, not at the widget's size. Under
   `SimulationPlacement.isolate`, each XR frame's external readings reach
   the placed simulation's loop before the step that takes them.
+- **A multiview pass places each view through its own matrix.** A pass
+  may carry `viewTransforms`, one clip-space matrix per view of its mask;
+  the device applies each to the position the vertex stage writes in that
+  view, after the stage. Without them, a stage places each view itself
+  through its view index.
+- **Multiview changes how a stereo frame is drawn, never what.**
+  `RenderSettings.multiview` (off by default) draws the views as the
+  per-viewport path draws them, except that what a stage computes from the
+  camera besides the position is the first view's. A frame it cannot serve
+  draws a viewport at a time and says why in `FrameResult.multiviewDeclined`.
+- **The room hides the scene where it is nearer.** An AR session that asks
+  for `depthOcclusion` hides the scene wherever the room's depth
+  (`EnvironmentDepth`: metres along the view axis, nought or infinity where
+  unmeasured) is nearer than the surface buffer's, in the view the depth
+  was measured from, colour and alpha together.
 - **A draw range is a window of one buffer.** `MeshNode.drawRange` draws
   `count` indices from `first` through the HAL's index window on every
   backend. The colour, motion, outline and pick passes draw that window,
   and the shadow passes draw `shadow` when it is given. A window past the
   end is drawn to the end. A ranged node is never batched or
-  cluster-culled.
+  cluster-culled. What a node's `drawRange` does not draw is not hit: the
+  pick pass draws the same window, and `Raycaster` tests only the
+  triangles and instances in it.
 - **A line's width is pixels or metres.** `LineSetNode` and `ModelLines`
   hold float32 points in their node's space; the width is pixels, or
   metres with `PointSizing.scene`, read by `PolylineVertex` from
@@ -1923,7 +1963,15 @@ engine's number and why.
 - **A render node that throws is quarantined, and its first failure is
   reported once**, through `RendererSteps.onFault`, as a `PluginFaulted`.
   The engine's loop republishes every such report from a
-  `PluginFaultSource` among its registries on the frame channel.
+  `PluginFaultSource` among its registries and their companions on the
+  frame channel.
+- **An editor listener that throws costs only its own hearing.** Its
+  plugin is reported as a `PluginFaulted` of kind `listener`, whose
+  subject is the event's name, never quarantined; the listeners after it
+  still hear the event.
+- **Only render nodes are told of a restore in 1.0.** A contributor, a
+  workload, a field upload or a skinning hook a plugin adds is not; a
+  minor may give them a `restored` with an empty default body.
 - **After a device loss, the renderer calls `RenderNode.restored` on every
   node placed through `RendererSteps`**, in placement order, application
   nodes first. It does so once `recoverFromLoss` has re-run the
@@ -1997,9 +2045,21 @@ the surface buffer's depth say theirs in the sections above.
 ### Views and frames
 
 - **Picking.** `Renderer.pick(PickRequest)` answers a `PickResult`, and
-  `pickPixel` is its node. A minor adds what a pick reports (a depth, a
-  world position, a contributor) as fields of `PickResult` and
-  `PickRequest`, never as a second pick method. An instanced batch answers
+  `pickPixel` is its node. A minor adds what a pick reports about a mesh
+  (a depth, a world position) as fields of `PickResult` and `PickRequest`,
+  never as a second pick method. **`PickResult` names a mesh and only a
+  mesh**: what a contributor draws (a splat, a point of a cloud, anything a
+  `PassContributor` encodes) answers from the same pick as a
+  `ContributorHit` in the `ContributorHits` handed as
+  `PickRequest.contributors`. The frame that answers the pick asks each
+  active contributor's `PassContributor.hitTest(ContributorHitContext)`
+  along the ray through the point and fills the holder nearest first
+  before the pick's future completes. A request without one asks no
+  contributor, and a contributor that does not override `hitTest` is never
+  hit. `ContributorHit` (contributor, node, element, distance, position)
+  and `ContributorHitContext` grow by optional fields and members. A
+  contributor hit is not occluded by a mesh, nor cut by the section: the
+  caller compares distances. An instanced batch answers
   as the batch, with `PickResult.instance` naming the copy; `Raycaster`
   answers the same copy as `HitResult.instanceIndex`, and a point of a
   `PointCloudNode` through `Raycaster.intersectPoints` as `PointHit.index`.
@@ -2024,10 +2084,11 @@ the surface buffer's depth say theirs in the sections above.
   when the server gave a validator, and its entries live in the reading
   isolate.
 - **Meshes.** `MeshData` is a triangle list for all of 1.x; lines and
-  points arrive as members of `ModelDocument` of their own, as `splats`
-  did, never as a topology field a 1.0 writer or hook would read as
-  triangles. Until then a glTF primitive of lines or points is dropped
-  with a load warning naming it.
+  points are `ModelDocument.lines`, a member of their own, as `splats`
+  is, never a topology field a 1.0 writer or hook would read as
+  triangles. The glTF writer writes them back as LINES and POINTS
+  primitives; strips and loops come back as the segments the loader made
+  of them.
 - **A field's grid.** `FieldTransform.cellSize` is the spacing on all
   three axes; a minor may add per-axis spacing and an orientation, and
   `cellSize` then throws for a transform that has them, so a 1.0 reader

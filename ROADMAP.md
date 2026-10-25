@@ -52,9 +52,11 @@ draws on the wgpu drawing device.
 
 The tag waits for:
 
-- **What rc.3 still has to land**: multiview in the scene pass and the
-  occlusion pass that reads the environment's depth, and the additive
-  recheck.
+- **What rc.3 still has to land**: its proofs. The additive recheck is
+  done. Multiview in the scene pass (`RenderSettings.multiview`, off by
+  default) and the occlusion pass over the environment's depth
+  (`EnvironmentOcclusionNode`, fed by WebXR depth sensing) are in and
+  proven headless; they wait on Quest, WebXR and ARCore.
 - **Green.** The full local `tool/ci.sh` and the forge's jobs, and seven
   green nights.
 - **Proof on hardware** (R0, all of it), and the new looks recorded on the
@@ -91,14 +93,15 @@ plugin builds.
     `media_kit` in an outside `flutter3d_video`; XR controls reaching a
     game whose simulation runs in an isolate. OpenXR's zero-copy swapchain import, which needs a
     backend that imports a `VkImage`; foveation, anchors, planes, scene
-    mesh, light estimation, depth occlusion and eye gaze; WebXR's DOM
+    mesh, light estimation, depth occlusion on OpenXR and ARCore (WebXR
+    has it in rc.3), per-eye occlusion, multisampled multiview, and eye gaze; WebXR's DOM
     overlay, light estimation and layers; a zero-copy WebXR layer.
   - **The viewers.** The modeller, the share page, the gallery and the MCP
     render on `ModelViewer3D`; section caps (`ClipPlane.cap`) and shadows
     that follow a cut; eye-dome lighting per pixel, so meshes and other
     clouds shade a cloud; BCF viewpoints; `EdgeSettings`, screen-space
-    feature edges independent of the looks; the glTF and `.f3d` writers
-    writing lines back.
+    feature edges independent of the looks; the `.f3d` writer writing lines
+    back, as the glTF writer does from rc.3.
   - **The renderer.** Bent normals and specular occlusion, a depth-mip
     chain for the occlusion pass, linear fog with sky blend and sun
     in-scatter, SMAA's diagonal search and the shadow map as an input to a
@@ -110,8 +113,9 @@ plugin builds.
     is needed); an r32Float surface depth where float32 is renderable; a
     `depthGap` debug channel; float and depth readback in the HAL, so the
     NaN tracer checks on every backend and `PickResult.depth` and
-    `position` can be read; a contributor (splats, glyphs) answering a pick
-    through `PassContributor.hitTest`, and `SceneEncodeRequest` with a
+    `position` can be read; the section cut and the meshes in front applied
+    to a contributor's pick (`PassContributor.hitTest` answers from rc.3,
+    uncut and unoccluded), particles answering it, and `SceneEncodeRequest` with a
     layer mask, a mesh list, a cull mode and an override stage; 16-bit
     integer single-channel formats; eight active morph targets chosen per
     draw out of any number.
@@ -127,7 +131,7 @@ plugin builds.
   - **Physics and games.** Carved navmesh obstacles, perception memory and
     teams; sounding contacts on every demo; run-time retargeting of a clip
     onto another skeleton; a `flutter3d cells` command over the build's
-    `writeLevelCells`.
+    `writeLevelCells`; sub-emitters written in an `.f3dfx` effect.
   - **Tools.** GPU, memory and network panels in the inspector; a Basis
     encoder; a plugin's model decoder handed its import settings in the
     build; a scene inspector in `flutter3d_sim_mcp`; `parityFrame`
