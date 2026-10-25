@@ -10,9 +10,9 @@ import 'scene.dart';
 import 'scene_node.dart';
 
 /// What shape an area light ([LightType.area]) is — `F18`: the rectangle it
-/// always was, or a tube.
+/// always was, a tube or a disc.
 ///
-/// A set a later version may add to (a disc is the next), so a `final class`
+/// A set a later version may add to, so a `final class`
 /// with const values rather than an enum: compare against the values, not
 /// with a `switch` that names every case.
 final class AreaLightShape {
@@ -33,8 +33,22 @@ final class AreaLightShape {
   /// a tube much longer than it is wide hardly shows.
   static const AreaLightShape tube = AreaLightShape._('tube');
 
+  /// A disc [LightNode.width] across along the node's local +X and
+  /// [LightNode.height] along +Y (an ellipse where they differ), emitting
+  /// from its −Z face as a panel does: a round softbox, a ring light, a
+  /// downlight.
+  ///
+  /// Integrated as the octagon of its own area, so its diffuse is within a
+  /// fraction of a per cent of the disc's and its highlight is round where
+  /// a panel's is square.
+  static const AreaLightShape disc = AreaLightShape._('disc');
+
   /// Every shape, in the order they are listed above.
-  static const List<AreaLightShape> values = <AreaLightShape>[rectangle, tube];
+  static const List<AreaLightShape> values = <AreaLightShape>[
+    rectangle,
+    tube,
+    disc,
+  ];
 
   /// The shape called [name], or null for a name this version does not know.
   static AreaLightShape? byName(String name) {
@@ -266,7 +280,8 @@ final class LightNode extends SceneNode {
   double height = 1.0;
 
   /// The shape of an area light: [AreaLightShape.rectangle], as it always
-  /// was, or [AreaLightShape.tube] — `F18`. Ignored by every other kind.
+  /// was, [AreaLightShape.tube] or [AreaLightShape.disc] — `F18`. Ignored by
+  /// every other kind.
   AreaLightShape areaShape = AreaLightShape.rectangle;
 
   /// The rectangle's half-width vector in scene space, i.e. local +X scaled by

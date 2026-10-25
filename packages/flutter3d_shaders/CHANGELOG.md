@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **`SampleLight` lights a disc.** A light row of code 5 is a panel's row
+  read as an ellipse on its two half-axes: `OctagonFormFactor` for the
+  diffuse, `DiscClosestPoint` for the representative point, `LtcOctagon`
+  in `ltc.glsl` for the integrated lobe, and the clear coat integrates
+  over the same octagon (`g_disc`, `g_disc_corners`).
 - **`SampleLight` lights a tube.** A light row of code 4 is a tube: its
   half-length in `direction.xyz` and its radius in `cone.x`, turned to
   face each point and integrated as the rectangle path integrates a

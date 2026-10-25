@@ -384,7 +384,9 @@ precision highp float;
 /// over the corners `SampleLight` kept; over `n_dot_l` for the base's reason.
 float CoatLobe(Surface s, LightSample light) {
   if (light.integrated > 0.5) {
-    vec3 ltc = LtcRectangle(g_coat_n, s.v, g_coat_roughness, g_rect_corners);
+    vec3 ltc =
+        g_disc ? LtcOctagon(g_coat_n, s.v, g_coat_roughness, g_disc_corners)
+               : LtcRectangle(g_coat_n, s.v, g_coat_roughness, g_rect_corners);
     return ltc.x *
            (kDielectricF0 * ltc.y + (1.0 - kDielectricF0) * ltc.z) *
            frag_info.material.w /

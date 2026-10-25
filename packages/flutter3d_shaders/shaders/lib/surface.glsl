@@ -593,6 +593,38 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
   return max(-total * 0.5, 0.0);
 }
 
+/// [RectangleFormFactor] over an octagon — `F18`'s disc, eight corners
+/// wound as the rectangle's four. Convex as the rectangle is, so the same
+/// cut holds: one edge leaving the hemisphere, one entering it, and one
+/// along the horizon closing it.
+float OctagonFormFactor(vec3 corners[8], vec3 n) {
+  float total = 0.0;
+  vec3 exit = vec3(0.0);
+  vec3 entry = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    vec3 a = corners[i];
+    vec3 b = corners[i == 7 ? 0 : i + 1];
+    float ha = dot(a, n);
+    float hb = dot(b, n);
+    float d = ha - hb;
+    vec3 q = a + (b - a) * (abs(d) > 1e-12 ? ha / d : 0.0);
+    bool aAbove = ha > 0.0;
+    bool bAbove = hb > 0.0;
+    total += aAbove || bAbove
+                 ? LambertEdge(aAbove ? a : q, bAbove ? b : q, n)
+                 : 0.0;
+    exit = aAbove && !bAbove ? q : exit;
+    entry = !aAbove && bAbove ? q : entry;
+  }
+  total += LambertEdge(exit, entry, n);
+  return max(-total * 0.5, 0.0);
+}
+
+/// How far out an octagon's corners sit, in the disc's radii, for the
+/// octagon to have the disc's area: `sqrt(π / (2√2))`. An octagon inscribed
+/// in the disc would be a tenth dimmer.
+#define kDiscOctagonScale 1.0539073
+
 /// Where on the rectangle the specular lobe is really looking — `gfx-77n`.
 ///
 /// **The representative point, which is an approximation, unlike the diffuse
@@ -640,6 +672,33 @@ vec3 RectangleClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
   return centre + halfWidth * u + halfHeight * v;
 }
 
+/// [RectangleClosestPoint] for a disc (an ellipse, when its two half-axes
+/// differ) — `F18`: the point clamped radially into it, so the highlight is
+/// round where the panel's is square.
+vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
+                      vec3 world, vec3 mirror) {
+  vec3 n = cross(halfWidth, halfHeight);
+  float nLen = length(n);
+  if (nLen < 1e-12) return centre;
+  n /= nLen;
+  vec3 toPlane = centre - world;
+  float denom = dot(mirror, n);
+  vec3 onPlane;
+  if (abs(denom) < 1e-5) {
+    onPlane = toPlane - n * dot(toPlane, n);
+  } else {
+    float t = dot(toPlane, n) / denom;
+    onPlane = t > 0.0 ? mirror * t : toPlane - n * dot(toPlane, n);
+  }
+  vec3 offset = onPlane - toPlane;
+  float wLen2 = max(dot(halfWidth, halfWidth), 1e-12);
+  float hLen2 = max(dot(halfHeight, halfHeight), 1e-12);
+  vec2 uv = vec2(dot(offset, halfWidth) / wLen2, dot(offset, halfHeight) / hLen2);
+  float r = length(uv);
+  uv = r > 1.0 ? uv / r : uv;
+  return centre + halfWidth * uv.x + halfHeight * uv.y;
+}
+
 #ifdef F3D_LTC
 #include <lib/ltc.glsl>
 
@@ -650,6 +709,11 @@ vec3 RectangleClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
 vec3 g_rect_corners[4];
+
+/// Whether that light was a disc, whose corners are [g_disc_corners]
+/// instead — `F18`.
+bool g_disc = false;
+vec3 g_disc_corners[8];
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -750,7 +814,10 @@ LightSample SampleLight(int index, Surface s) {
     // its axis by its diameter across, turned about the axis to face the
     // point; `cone.x` is its radius. Turned so, its face is towards the
     // point from every side, so it is never behind.
-    bool tube = type > 3.5;
+    bool tube = type > 3.5 && type < 4.5;
+    // And a disc, code 5, an ellipse on the same two half-axes the panel
+    // has, integrated as the octagon of its own area.
+    bool disc = type > 4.5;
     if (tube) {
       vec3 across = cross(halfWidth, toCentre);
       float acrossLength = length(across);
@@ -777,12 +844,23 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
+    vec3 octagon[8];
+    if (disc) {
+      for (int k = 0; k < 8; k++) {
+        float angle = float(k) * 0.78539816;
+        octagon[k] = toCentre + (halfWidth * cos(angle) +
+                                 halfHeight * sin(angle)) *
+                                    kDiscOctagonScale;
+      }
+      formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
+    }
 
     // Radiance rather than intensity: `intensity` means the same thing for
     // every kind of light, so a panel's is spread over its own area here.
     // Enlarging a window at a fixed rating then dims it per square metre and
     // leaves the room as bright, which is what the number is supposed to mean.
-    float area = length(cross(halfWidth, halfHeight)) * 4.0;
+    float area =
+        length(cross(halfWidth, halfHeight)) * (disc ? 3.14159265 : 4.0);
     float radiance = area > 1e-9 ? 1.0 / area : 0.0;
 
     // The range window only. A punctual light needs the inverse square as
@@ -796,8 +874,11 @@ LightSample SampleLight(int index, Surface s) {
     }
 
     vec3 mirror = reflect(-s.v, s.n);
-    vec3 representative = RectangleClosestPoint(
-        position.xyz, halfWidth, halfHeight, v_world_position, mirror);
+    vec3 representative =
+        disc ? DiscClosestPoint(position.xyz, halfWidth, halfHeight,
+                                v_world_position, mirror)
+             : RectangleClosestPoint(position.xyz, halfWidth, halfHeight,
+                                     v_world_position, mirror);
     vec3 toPoint = representative - v_world_position;
     float pointDistance = length(toPoint);
     light.l = pointDistance > 1e-6 ? toPoint / pointDistance : s.n;
@@ -811,10 +892,13 @@ LightSample SampleLight(int index, Surface s) {
     // `L7`: the specular over the whole panel rather than at one point of
     // it. The diffuse keeps the exact form factor above.
     light.integrated = 1.0;
-    light.ltc = LtcRectangle(s.n, s.v, s.roughness, corners);
+    light.ltc = disc ? LtcOctagon(s.n, s.v, s.roughness, octagon)
+                     : LtcRectangle(s.n, s.v, s.roughness, corners);
 #ifdef F3D_LAYERED
     // Kept for the clear coat's own integral; see [g_rect_corners].
     g_rect_corners = corners;
+    g_disc = disc;
+    if (disc) g_disc_corners = octagon;
 #endif
 #endif
     return light;

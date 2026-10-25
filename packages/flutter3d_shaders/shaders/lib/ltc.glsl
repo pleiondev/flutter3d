@@ -87,4 +87,41 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   return vec3(max(len * sphere, 0.0), fit.x, fit.y);
 }
 
+/// [LtcRectangle] over the octagon with corners [corners], wound the same
+/// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
+/// the same edges summed, the same sphere for the horizon; eight edges
+/// where the rectangle has four.
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+  vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
+                 sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
+  vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
+  vec4 fit = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 1.0), 0.0);
+  vec3 along = v - n * dot(v, n);
+  float alongLength = length(along);
+  vec3 t1 = alongLength > 1e-5
+                ? along / alongLength
+                : normalize(cross(n, abs(n.z) < 0.999 ? vec3(0.0, 0.0, 1.0)
+                                                      : vec3(1.0, 0.0, 0.0)));
+  vec3 t2 = cross(n, t1);
+  mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
+                   vec3(inverse.z, 0.0, inverse.w));
+  vec3 l[8];
+  for (int i = 0; i < 8; i++) {
+    vec3 p = corners[i];
+    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+  }
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+  }
+  vec3 f = -sum;
+  float len = length(f);
+  float z = len > 1e-9 ? f.z / len : 0.0;
+  float sphere =
+      textureLod(ltc_texture, LtcUv(z * 0.5 + 0.5, clamp(len, 0.0, 1.0), 1.0),
+                 0.0)
+          .w;
+  return vec3(max(len * sphere, 0.0), fit.x, fit.y);
+}
+
 #endif  // LTC_GLSL_

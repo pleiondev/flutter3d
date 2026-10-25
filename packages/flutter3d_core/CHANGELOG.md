@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **A round softbox throws a round highlight.** `AreaLightShape.disc`
+  is a disc `width` across along +X and `height` along +Y (an ellipse
+  where they differ), emitting from its −Z face as a panel does,
+  integrated as the octagon of its own area: its diffuse is within half a
+  per cent of the disc's and its highlight is round. `ShaderLightType.disc`
+  is its code.
 - **A strip light lights all round.** `LightNode.areaShape` takes
   `AreaLightShape.tube` beside the `rectangle` it always was: a tube
   `width` long along the node's +X and `height` across, lit as the

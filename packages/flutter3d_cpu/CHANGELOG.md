@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **Disc lights draw here too.** `rectangleFormFactor` and
+  `ltcRectangle` take any number of corners, which leaves every panel's
+  arithmetic as it was, and `discClosestPoint` and `discOctagonScale`
+  mirror the GLSL.
 - **Tube lights draw here too**, in `sampleLight`'s rectangle branch.
 - **`ProbeBlendShader`** draws the `ProbeBlend` stage here.
 - **Box-projected probes draw here too.** The metal-rough stage reads

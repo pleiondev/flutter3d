@@ -107,7 +107,7 @@ void main() {
 
   test('the shape is an open set read by name', () {
     expect(AreaLightShape.byName('tube'), AreaLightShape.tube);
-    expect(AreaLightShape.byName('disc'), isNull);
+    expect(AreaLightShape.byName('sphere'), isNull);
     expect(LightNode(type: LightType.area).areaShape, AreaLightShape.rectangle);
   });
 }

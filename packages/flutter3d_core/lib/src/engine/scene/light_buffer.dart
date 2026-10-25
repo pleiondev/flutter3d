@@ -36,13 +36,20 @@ abstract final class ShaderLightType {
   /// A code the shader compares, not a quantity: it has no unit.
   static const double tube = 4.0;
 
+  /// `F18`: an area light whose `LightNode.areaShape` is a disc; its row is
+  /// a panel's, its two half-axes the disc's.
+  /// A code the shader compares, not a quantity: it has no unit.
+  static const double disc = 5.0;
+
   /// Returns the code the shader compares for [light]: [of] its type, and
-  /// [tube] for an area light shaped as one.
-  static double ofLight(LightNode light) =>
-      light.type.base == LightType.area &&
-          light.areaShape == AreaLightShape.tube
-      ? tube
-      : of(light.type);
+  /// [tube] or [disc] for an area light of that shape.
+  static double ofLight(LightNode light) {
+    if (light.type.base != LightType.area) return of(light.type);
+    final shape = light.areaShape;
+    if (shape == AreaLightShape.tube) return tube;
+    if (shape == AreaLightShape.disc) return disc;
+    return area;
+  }
 
   /// Returns the code the shader compares for [type]'s base kind.
   static double of(LightType type) => switch (type.base) {
