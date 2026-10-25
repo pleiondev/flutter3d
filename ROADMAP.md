@@ -98,14 +98,17 @@ plugin builds.
     r32Float surface depth where float32 is renderable; a cube sky that
     turns with the environment, and an HDR environment shown as the sky; a
     `depthGap` debug channel; float readback in the HAL, so the NaN tracer
-    checks on every backend.
+    checks on every backend; 16-bit integer single-channel formats; eight
+    active morph targets chosen per draw out of any number.
   - **The backends.** One Dart layer over `webgpu.h` for the wgpu and WebGPU
     encoders; MSAA, compute, indirect draws, queries and bundles on the wgpu
     drawing device; `ValidatingDevice` wired into the frame graph; rumble
     on Windows and Linux; low-power mode on Android.
   - **Physics and games.** Rapier in the browser; carved navmesh
     obstacles, perception memory and teams; trails per particle;
-    sounding contacts on every demo.
+    sounding contacts on every demo; run-time retargeting of a clip onto
+    another skeleton; a `TextNode` label read through a game's string
+    table; a held or dropped player's input in each genre kit's step.
   - **Editors and lessons.** The stock editor drawing a data plugin's node;
     split viewports and terrain sculpting in the level editor; a lesson's
     questions in the headset viewer and scored through LTI end to end.
