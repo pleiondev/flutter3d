@@ -243,8 +243,15 @@ final class TransformGizmo
   void cancel()
   void drawInto(MeshOverlay overlay, ViewScale view)
 
-enum TransformGizmoAxis
-  values: x, y, z, uniform
+final class TransformGizmoAxis
+  String toString()
+  final String name
+  static TransformGizmoAxis? byName(String name)
+  static const List<TransformGizmoAxis> values = <TransformGizmoAxis>[x, y, z, uniform]
+  static const TransformGizmoAxis uniform = TransformGizmoAxis._('uniform')
+  static const TransformGizmoAxis x = TransformGizmoAxis._('x')
+  static const TransformGizmoAxis y = TransformGizmoAxis._('y')
+  static const TransformGizmoAxis z = TransformGizmoAxis._('z')
 
 final class TransformGizmoChange
   final Matrix4 after
@@ -284,8 +291,13 @@ final class TransformGizmoSnapping
   final double translate
   static const TransformGizmoSnapping none = TransformGizmoSnapping()
 
-enum TransformGizmoSpace
-  values: world, local
+final class TransformGizmoSpace
+  String toString()
+  final String name
+  static TransformGizmoSpace? byName(String name)
+  static const List<TransformGizmoSpace> values = <TransformGizmoSpace>[world, local]
+  static const TransformGizmoSpace local = TransformGizmoSpace._('local')
+  static const TransformGizmoSpace world = TransformGizmoSpace._('world')
 
 final class ViewBookmark
   BookmarkApplied applyTo({OrbitController? orbit, ElementTree? tree, ExplodedView? exploded, double seconds = 0.0})

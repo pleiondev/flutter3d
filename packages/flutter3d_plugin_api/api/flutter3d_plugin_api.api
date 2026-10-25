@@ -22,22 +22,26 @@ abstract base class EditorCommandValue
 
 final class EditorDocumentClosed extends EditorEvent
   String get name
-  const EditorDocumentClosed(super.path)
+  String get path
+  const EditorDocumentClosed(String super.path)
 
 final class EditorDocumentOpened extends EditorEvent
   String get name
-  const EditorDocumentOpened(super.path)
+  String get path
+  const EditorDocumentOpened(String super.path)
 
 final class EditorDocumentSaved extends EditorEvent
   Map<String, Object?> get details
   String get name
-  const EditorDocumentSaved(super.path, {required this.to})
+  String get path
+  const EditorDocumentSaved(String super.path, {required this.to})
   final String to
 
 final class EditorDocumentSaving extends EditorEvent
   Map<String, Object?> get details
   String get name
-  const EditorDocumentSaving(super.path, {required this.to})
+  String get path
+  const EditorDocumentSaving(String super.path, {required this.to})
   final String to
 
 abstract base class EditorEvent
@@ -46,7 +50,7 @@ abstract base class EditorEvent
   String toString()
   abstract String get name
   const EditorEvent(this.path)
-  final String path
+  final String? path
 
 abstract base class EditorEventRegistry extends PluginRegistry
   Registration onDocumentClosed(void Function(EditorDocumentClosed event) listener)
@@ -83,7 +87,8 @@ final class EditorPlayStopped extends EditorEvent
 final class EditorRedone extends EditorEvent
   Map<String, Object?> get details
   String get name
-  const EditorRedone(super.path, {required this.step})
+  String get path
+  const EditorRedone(String super.path, {required this.step})
   final String step
 
 final class EditorSelectedPiece
@@ -97,15 +102,17 @@ final class EditorSelectedPiece
   int get hashCode
 
 final class EditorSelectionChanged extends EditorEvent
-  EditorSelectionChanged(super.path, {required List<EditorSelectedPiece> selection})
+  EditorSelectionChanged(String super.path, {required List<EditorSelectedPiece> selection})
   Map<String, Object?> get details
   String get name
+  String get path
   final List<EditorSelectedPiece> selection
 
 final class EditorUndone extends EditorEvent
   Map<String, Object?> get details
   String get name
-  const EditorUndone(super.path, {required this.step})
+  String get path
+  const EditorUndone(String super.path, {required this.step})
   final String step
 
 final class EntityKindHints
@@ -546,7 +553,8 @@ final class PluginFaultKind
   String toString()
   final String name
   static PluginFaultKind? byName(String name)
-  static const List<PluginFaultKind> values = <PluginFaultKind>[node, system]
+  static const List<PluginFaultKind> values = <PluginFaultKind>[node, system, listener]
+  static const PluginFaultKind listener = PluginFaultKind._('listener')
   static const PluginFaultKind node = PluginFaultKind._('node')
   static const PluginFaultKind system = PluginFaultKind._('system')
 

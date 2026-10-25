@@ -25,7 +25,7 @@ final class WgpuBackend
   static const WgpuBackend vulkan = WgpuBackend._('vulkan')
 
 abstract final class WgpuDrawing
-  static Future<GraphicsDevice> open({required int width, required int height, required WgslStages stages, WgpuBackend? backend, bool fallbackAdapter = false, DeviceRequest? request})
+  static Future<GraphicsDevice> open({required DeviceRequest request, required WgslStages stages, WgpuBackend? backend, bool fallbackAdapter = false})
   static WgpuAdapterInfo? adapterInfo(GraphicsDevice device)
 
 abstract base class WgpuDrawingDevice extends GraphicsDevice
@@ -92,10 +92,17 @@ final class WgslStagesException extends Flutter3dFormatException
   const WgslStagesException(this.message)
   final String message
 
-enum WgslTextureDimension
-  values: d2, cube, d1, d2Array, d3, cubeArray
-  const WgslTextureDimension(this.wireName)
+final class WgslTextureDimension
+  String toString()
   final String wireName
+  static WgslTextureDimension? byWireName(String name)
+  static const List<WgslTextureDimension> values = <WgslTextureDimension>[d2, cube, d1, d2Array, d3, cubeArray]
+  static const WgslTextureDimension cube = WgslTextureDimension._('cube')
+  static const WgslTextureDimension cubeArray = WgslTextureDimension._('cube-array')
+  static const WgslTextureDimension d1 = WgslTextureDimension._('1d')
+  static const WgslTextureDimension d2 = WgslTextureDimension._('2d')
+  static const WgslTextureDimension d2Array = WgslTextureDimension._('2d-array')
+  static const WgslTextureDimension d3 = WgslTextureDimension._('3d')
 
 WgslStages decodeWgslStages(ByteData bytes)
 

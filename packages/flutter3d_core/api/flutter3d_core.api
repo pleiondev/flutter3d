@@ -723,9 +723,15 @@ base class BillboardNode extends MeshNode
   BillboardMode mode
   BillboardNode(super.mesh, super.material, {this.mode = BillboardMode.screen, this.screenHeight, super.name})
   double? screenHeight
-  void faceView(CameraNode camera, {required double viewportWidth, required double viewportHeight})
+  void faceView(BillboardView view)
   void onAttachedToScene(Scene scene)
   void onDetachedFromScene(Scene scene)
+
+final class BillboardView
+  const BillboardView({required this.camera, required this.viewportWidth, required this.viewportHeight})
+  final CameraNode camera
+  final double viewportHeight
+  final double viewportWidth
 
 final class BlendPoint
   const BlendPoint(this.at, this.clip, {this.y = 0.0})
@@ -879,6 +885,24 @@ final class CapturedPass
   final int triangles
   static CapturedPass fromJson(Map<String, Object?> json)
 
+final class CellChange<K, V>
+  String toString()
+  const CellChange({required this.cell, required this.value, required this.viewer, required this.reason, required this.distance})
+  final CellChangeReason reason
+  final K cell
+  final V value
+  final WorldPosition viewer
+  final double distance
+
+final class CellChangeReason
+  String toString()
+  final String name
+  static CellChangeReason? byName(String name)
+  static const CellChangeReason disposed = CellChangeReason._('disposed')
+  static const CellChangeReason entered = CellChangeReason._('entered')
+  static const CellChangeReason outOfRange = CellChangeReason._('outOfRange')
+  static const List<CellChangeReason> values = <CellChangeReason>[entered, outOfRange, disposed]
+
 final class CellGrid
   CellGrid({required this.columns, required this.rows, this.cell = 1.0})
   MeshData? mesh({required Vector3 Function(double x, double y) place, double? depth, LinearColor? color})
@@ -910,8 +934,8 @@ final class CellStreamer<K, V>
   final double loadRadius
   final double unloadRadius
   final int Function(K cell)? expectedSize
-  final void Function(K cell, V value)? onEnter
-  final void Function(K cell, V value)? onLeave
+  final void Function(CellChange<K, V> change)? onEnter
+  final void Function(CellChange<K, V> change)? onLeave
   static ResourcePriority priorityByDistance(double distance)
   void dispose()
   void update(WorldPosition viewer)
@@ -1176,6 +1200,32 @@ final class ContributorFrame extends FrameContext
   final bool reversedDepth
   final bool temporal
   final vm.Matrix4? viewProjection
+
+final class ContributorHit
+  String toString()
+  const ContributorHit(this.contributor, {this.node, this.element, this.distance, this.position})
+  final PassContributor contributor
+  final SceneNode? node
+  final Vector3? position
+  final double? distance
+  final int? element
+
+final class ContributorHitContext
+  ContributorHitContext({required this.ray, required this.view, required this.request, required this.viewportWidth, required this.viewportHeight, this.viewIndex = 0})
+  double metresPerPixel(double depth)
+  final CameraView view
+  final LocalRay ray
+  final PickRequest request
+  final double viewportHeight
+  final double viewportWidth
+  final int viewIndex
+
+final class ContributorHits
+  ContributorHit? get nearest
+  ContributorHits()
+  List<ContributorHit> get all
+  bool get answered
+  void fill(List<ContributorHit> hits)
 
 abstract base mixin class ContributorLights
   ContributorLights()
@@ -1737,8 +1787,9 @@ final class EnvironmentCube
   final int levels
 
 final class EnvironmentDepth
-  EnvironmentDepth({required this.width, required this.height, required this.distances, this.view = 0})
+  EnvironmentDepth({required this.width, required this.height, required this.distances, this.view = 0, Float32List? fromView})
   final Float32List distances
+  final Float32List fromView
   final int height
   final int view
   final int width
@@ -1765,6 +1816,20 @@ abstract final class EnvironmentMap
   static List<List<ByteData>>? prefilter(List<ByteData> faces, {required int size, int levels = 4, int samples = 64})
   static bool isSupportedOn(GraphicsDevice device)
   static int diffuseLevel(int levels)
+
+final class EnvironmentOcclusionNode extends RenderNode
+  EnvironmentOcclusionNode({required this.environment, double feather = 0.05})
+  List<ResourceId> get reads
+  List<ResourceId> get writes
+  RenderAnchor get defaultAnchor
+  String get name
+  ViewRuns get viewRuns
+  double get feather
+  final EnvironmentDepthNode environment
+  set feather(double value)
+  static const String stage = 'EnvironmentOcclusion'
+  void execute(RenderFrame frame)
+  void restored(RestoredContext context)
 
 final class ExportReport
   String toString()
@@ -2331,7 +2396,7 @@ final class FrameResources
 final class FrameResult
   FrameResult toHeld()
   PassSkip? skipReasonOf(String name)
-  const FrameResult({required this.frame, required this.cpuMicros, required this.submitMicros, required this.drawCalls, required this.triangles, required this.instances, required this.culled, required this.pipelineSwitches, required this.debugLines, required this.lights, required this.lightsDropped, required this.pipelines, required this.shadowCasters, required this.skinnedDraws, this.shadowsDenied = 0, this.batchedDraws = 0, this.wireframeDeclined = false, this.alphaToCoverageDeclined = false, this.targetBytes = 0, this.exposure = RenderSettings.defaultExposure, this.passes = const <FramePass>[], this.resources = const <FrameResourceUse>[], this.skipped = const <SkippedPass>[], this.antiAliasing = const EffectiveAntiAliasing(msaaSamples: 1, fxaa: false, msaaDeclined: null), this.pipelineStalls = const <PipelineStall>[], this.pipelineRefusals = const <PipelineRefusedException>[], this.nodeFailures = const <NodeFailure>[], this.held = false})
+  const FrameResult({required this.frame, required this.cpuMicros, required this.submitMicros, required this.drawCalls, required this.triangles, required this.instances, required this.culled, required this.pipelineSwitches, required this.debugLines, required this.lights, required this.lightsDropped, required this.pipelines, required this.shadowCasters, required this.skinnedDraws, this.shadowsDenied = 0, this.batchedDraws = 0, this.multiviewViews = 0, this.multiviewDeclined, this.wireframeDeclined = false, this.alphaToCoverageDeclined = false, this.targetBytes = 0, this.exposure = RenderSettings.defaultExposure, this.passes = const <FramePass>[], this.resources = const <FrameResourceUse>[], this.skipped = const <SkippedPass>[], this.antiAliasing = const EffectiveAntiAliasing(msaaSamples: 1, fxaa: false, msaaDeclined: null), this.pipelineStalls = const <PipelineStall>[], this.pipelineRefusals = const <PipelineRefusedException>[], this.nodeFailures = const <NodeFailure>[], this.held = false})
   double get ev100
   final EffectiveAntiAliasing antiAliasing
   final List<FramePass> passes
@@ -2340,6 +2405,7 @@ final class FrameResult
   final List<PipelineRefusedException> pipelineRefusals
   final List<PipelineStall> pipelineStalls
   final List<SkippedPass> skipped
+  final String? multiviewDeclined
   final TextureHandle frame
   final bool alphaToCoverageDeclined
   final bool held
@@ -2353,6 +2419,7 @@ final class FrameResult
   final int instances
   final int lights
   final int lightsDropped
+  final int multiviewViews
   final int pipelineSwitches
   final int pipelines
   final int shadowCasters
@@ -4421,6 +4488,7 @@ final class PassContribution
 
 abstract base class PassContributor
   Aabb3? boundsFor(ContributorBoundsContext context)
+  ContributorHit? hitTest(ContributorHitContext context)
   abstract void encode(ContributorFrame frame)
   bool get isActive
   bool get isOverlay
@@ -4602,7 +4670,8 @@ final class PhysicalSkyRay
   final bool ground
 
 final class PickRequest
-  const PickRequest(this.u, this.v)
+  const PickRequest(this.u, this.v, {this.contributors})
+  final ContributorHits? contributors
   final double u
   final double v
 
@@ -4809,6 +4878,7 @@ final class PointCloud
 
 final class PointCloudContributor extends PassContributor
   Aabb3? boundsFor(ContributorBoundsContext context)
+  ContributorHit? hitTest(ContributorHitContext context)
   EyeDomeLighting? eyeDome
   PointCloudContributor(this.node)
   bool get isActive
@@ -5219,7 +5289,7 @@ abstract base mixin class RenderServices
   abstract void encodeScene(SceneEncodeRequest request)
 
 final class RenderSettings
-  RenderSettings copyWith({double? specular, double? exposure, bool? wireframe, bool? backfaceCulling, bool? batchIdenticalDraws, DebugDrawSettings? debug, List<SceneNode>? highlighted, List<InstanceRef>? highlightedInstances, bool? tonemap, TonemapCurve? tonemapCurve, AntiAliasSettings? antiAlias, BloomSettings? bloom, LookSettings? look, ShadowSettings? shadows, bool? surfaceBuffer, bool? showSurfaceBuffer, bool? showShadowMap, bool? showStaticShadowMap, bool? showVelocity, bool? showPointShadowDebug, ReflectionSettings? reflections, AmbientOcclusionSettings? ambientOcclusion, ContactShadowSettings? contactShadows, FogSettings? fog, SkySettings? sky, int? anisotropy, double? lightFadeBand, AutoExposureSettings? autoExposure, XraySettings? xray, double? renderScale, SpatialUpscaleSettings? spatialUpscale, LocalExposureSettings? localExposure, OutputTransform? outputTransform, Duration? frameWorkBudget, bool? energyCompensation, bool? specularAntiAliasing, DiffuseModel? diffuseModel, bool? clusteredLights, bool? aliasTargets, OcclusionMode? occlusion, LightShaftSettings? lightShafts, VolumetricFogSettings? volumetricFog, DepthOfFieldSettings? depthOfField, MotionBlurSettings? motionBlur, PlanarReflectionSettings? planarReflections, DecalSettings? decals, ViewportShadingSettings? viewportShading, HighContrastSettings? highContrast, DebugViewSettings? debugView, TransparencyMode? transparency, bool? reflectionProbes, bool? renderTextures, bool? irradianceUpdates, bool? reversedDepth, Set<RenderStep>? stepsOff, PhysicalCamera? camera, bool? physicalCamera, SettingsExtensions? extensions, TelemetryLevel? telemetry, ClippingSettings? clipping, bool clearCamera = false})
+  RenderSettings copyWith({double? specular, double? exposure, bool? wireframe, bool? backfaceCulling, bool? batchIdenticalDraws, bool? multiview, DebugDrawSettings? debug, List<SceneNode>? highlighted, List<InstanceRef>? highlightedInstances, bool? tonemap, TonemapCurve? tonemapCurve, AntiAliasSettings? antiAlias, BloomSettings? bloom, LookSettings? look, ShadowSettings? shadows, bool? surfaceBuffer, bool? showSurfaceBuffer, bool? showShadowMap, bool? showStaticShadowMap, bool? showVelocity, bool? showPointShadowDebug, ReflectionSettings? reflections, AmbientOcclusionSettings? ambientOcclusion, ContactShadowSettings? contactShadows, FogSettings? fog, SkySettings? sky, int? anisotropy, double? lightFadeBand, AutoExposureSettings? autoExposure, XraySettings? xray, double? renderScale, SpatialUpscaleSettings? spatialUpscale, LocalExposureSettings? localExposure, OutputTransform? outputTransform, Duration? frameWorkBudget, bool? energyCompensation, bool? specularAntiAliasing, DiffuseModel? diffuseModel, bool? clusteredLights, bool? aliasTargets, OcclusionMode? occlusion, LightShaftSettings? lightShafts, VolumetricFogSettings? volumetricFog, DepthOfFieldSettings? depthOfField, MotionBlurSettings? motionBlur, PlanarReflectionSettings? planarReflections, DecalSettings? decals, ViewportShadingSettings? viewportShading, HighContrastSettings? highContrast, DebugViewSettings? debugView, TransparencyMode? transparency, bool? reflectionProbes, bool? renderTextures, bool? irradianceUpdates, bool? reversedDepth, Set<RenderStep>? stepsOff, PhysicalCamera? camera, bool? physicalCamera, SettingsExtensions? extensions, TelemetryLevel? telemetry, ClippingSettings? clipping, bool clearCamera = false})
   RenderSettings dataColors()
   RenderSettings forMeasurement()
   RenderSettings forStereo()
@@ -5228,7 +5298,7 @@ final class RenderSettings
   RenderSettings without(Set<RenderStep> steps, {Iterable<RenderStep> also = const <RenderStep>[]})
   T extension<T extends Object>(SettingsSlot<T> slot)
   bool operator ==(Object other)
-  const RenderSettings({this.specular = 1.0, this.exposure = defaultExposure, this.wireframe = false, this.backfaceCulling = true, this.batchIdenticalDraws = false, this.debug = const DebugDrawSettings(), this.highlighted = const <SceneNode>[], this.highlightedInstances = const <InstanceRef>[], this.tonemap = true, this.tonemapCurve = TonemapCurve.neutral, this.antiAlias = const AntiAliasSettings(), this.bloom = const BloomSettings(), this.look = const LookSettings(), this.shadows = const ShadowSettings(), this.surfaceBuffer = false, this.showSurfaceBuffer = false, this.showShadowMap = false, this.showStaticShadowMap = false, this.showVelocity = false, this.showPointShadowDebug = false, this.reflections = const ReflectionSettings(), this.ambientOcclusion = const AmbientOcclusionSettings(), this.contactShadows = const ContactShadowSettings(), this.fog = const FogSettings(), this.sky = const SkySettings(), this.anisotropy = 1, this.lightFadeBand = 0.0, this.autoExposure = const AutoExposureSettings(), this.xray = const XraySettings(), this.renderScale = 1.0, this.spatialUpscale = const SpatialUpscaleSettings(), this.localExposure = const LocalExposureSettings(), this.outputTransform = OutputTransform.sdr, this.frameWorkBudget = Duration.zero, this.energyCompensation = false, this.specularAntiAliasing = true, this.diffuseModel = DiffuseModel.lambert, this.clusteredLights = true, this.aliasTargets = false, this.occlusion = OcclusionMode.none, this.lightShafts = const LightShaftSettings(), this.volumetricFog = const VolumetricFogSettings(), this.depthOfField = const DepthOfFieldSettings(), this.motionBlur = const MotionBlurSettings(), this.planarReflections = const PlanarReflectionSettings(), this.decals = const DecalSettings(), this.viewportShading = const ViewportShadingSettings(), this.highContrast = const HighContrastSettings(), this.debugView = const DebugViewSettings(), this.transparency = TransparencyMode.sorted, this.reflectionProbes = true, this.renderTextures = true, this.irradianceUpdates = true, this.reversedDepth = true, this.stepsOff = const <RenderStep>{}, this.camera, this.physicalCamera = true, this.extensions = const SettingsExtensions(), this.telemetry = TelemetryLevel.timings, this.clipping = const ClippingSettings()})
+  const RenderSettings({this.specular = 1.0, this.exposure = defaultExposure, this.wireframe = false, this.backfaceCulling = true, this.batchIdenticalDraws = false, this.multiview = false, this.debug = const DebugDrawSettings(), this.highlighted = const <SceneNode>[], this.highlightedInstances = const <InstanceRef>[], this.tonemap = true, this.tonemapCurve = TonemapCurve.neutral, this.antiAlias = const AntiAliasSettings(), this.bloom = const BloomSettings(), this.look = const LookSettings(), this.shadows = const ShadowSettings(), this.surfaceBuffer = false, this.showSurfaceBuffer = false, this.showShadowMap = false, this.showStaticShadowMap = false, this.showVelocity = false, this.showPointShadowDebug = false, this.reflections = const ReflectionSettings(), this.ambientOcclusion = const AmbientOcclusionSettings(), this.contactShadows = const ContactShadowSettings(), this.fog = const FogSettings(), this.sky = const SkySettings(), this.anisotropy = 1, this.lightFadeBand = 0.0, this.autoExposure = const AutoExposureSettings(), this.xray = const XraySettings(), this.renderScale = 1.0, this.spatialUpscale = const SpatialUpscaleSettings(), this.localExposure = const LocalExposureSettings(), this.outputTransform = OutputTransform.sdr, this.frameWorkBudget = Duration.zero, this.energyCompensation = false, this.specularAntiAliasing = true, this.diffuseModel = DiffuseModel.lambert, this.clusteredLights = true, this.aliasTargets = false, this.occlusion = OcclusionMode.none, this.lightShafts = const LightShaftSettings(), this.volumetricFog = const VolumetricFogSettings(), this.depthOfField = const DepthOfFieldSettings(), this.motionBlur = const MotionBlurSettings(), this.planarReflections = const PlanarReflectionSettings(), this.decals = const DecalSettings(), this.viewportShading = const ViewportShadingSettings(), this.highContrast = const HighContrastSettings(), this.debugView = const DebugViewSettings(), this.transparency = TransparencyMode.sorted, this.reflectionProbes = true, this.renderTextures = true, this.irradianceUpdates = true, this.reversedDepth = true, this.stepsOff = const <RenderStep>{}, this.camera, this.physicalCamera = true, this.extensions = const SettingsExtensions(), this.telemetry = TelemetryLevel.timings, this.clipping = const ClippingSettings()})
   double get cameraExposure
   final AmbientOcclusionSettings ambientOcclusion
   final AntiAliasSettings antiAlias
@@ -5272,6 +5342,7 @@ final class RenderSettings
   final bool clusteredLights
   final bool energyCompensation
   final bool irradianceUpdates
+  final bool multiview
   final bool physicalCamera
   final bool reflectionProbes
   final bool renderTextures
@@ -6218,6 +6289,7 @@ final class SplatComposite
 
 final class SplatContributor extends PassContributor
   Aabb3? boundsFor(ContributorBoundsContext context)
+  ContributorHit? hitTest(ContributorHitContext context)
   SplatCloud get cloud
   SplatComposite composite
   SplatContributor(SplatCloud cloud, {this.node, this.composite = SplatComposite.automatic})
@@ -6561,8 +6633,14 @@ final class TextNodeStyle
   final int fontWeight
   int get hashCode
 
+final class TextRasterRequest
+  const TextRasterRequest({required this.text, required this.style, required this.direction})
+  final String text
+  final TextDirection3D direction
+  final TextNodeStyle style
+
 abstract base class TextRasterizer
-  abstract FutureOr<RasterizedText> rasterize(String text, TextNodeStyle style, TextDirection3D direction)
+  abstract FutureOr<RasterizedText> rasterize(TextRasterRequest request)
   const TextRasterizer()
 
 final class Texture3DField extends FieldStorage
@@ -7084,7 +7162,7 @@ Future<ModelDocument> decodeModel(ModelLoadRequest request, {AssetRead read = As
 
 Future<ModelDocument> decodeModelBytes(ModelLoadRequest request, Uint8List bytes, AssetUriResolver resolveUri)
 
-Future<ModelDocument> decodeModelInIsolate(ModelLoadRequest request, {AssetRead read = AssetRead.whole, void Function(AssetLoadState state)? onLoadState, IssueSink? onIssue})
+Future<ModelDocument> decodeModelInIsolate(ModelLoadRequest request, {AssetRead read = AssetRead.whole, void Function(AssetLoadTransition<String> transition)? onLoadState, IssueSink? onIssue})
 
 Vector3 decodeOctahedral(double u, double v, [Vector3? out])
 

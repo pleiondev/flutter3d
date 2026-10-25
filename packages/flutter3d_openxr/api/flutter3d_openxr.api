@@ -93,6 +93,27 @@ final class OpenXrHandData
   final RigidPose? grip
   final String? profile
 
+final class OpenXrImageAcquire
+  const OpenXrImageAcquire({required this.swapchain})
+  final int swapchain
+
+final class OpenXrImageRef
+  const OpenXrImageRef({required this.swapchain, required this.image})
+  final int image
+  final int swapchain
+
+final class OpenXrImageRelease
+  const OpenXrImageRelease({required this.swapchain, this.fenceValue = 0})
+  final int fenceValue
+  final int swapchain
+
+final class OpenXrImageWrite
+  const OpenXrImageWrite({required this.swapchain, required this.image, this.layer = 0, required this.texels})
+  final ByteData texels
+  final int image
+  final int layer
+  final int swapchain
+
 abstract final class OpenXrLayerSubmit
 
 final class OpenXrOpenRequest
@@ -123,21 +144,21 @@ final class OpenXrQuadSubmit extends OpenXrLayerSubmit
 abstract base class OpenXrRuntime
   abstract Future<OpenXrFrameData> waitFrame()
   abstract List<OpenXrEvent> pollEvents()
-  abstract NativeHandle? imageHandle(int swapchain, int image)
-  abstract NativeHandle? swapchainFence(int swapchain)
+  abstract NativeHandle? imageHandle(OpenXrImageRef image)
+  abstract NativeHandle? swapchainFence(OpenXrSwapchainRef swapchain)
   abstract OpenXrSwapchainInfo createSwapchain(OpenXrSwapchainCreate create)
   abstract OpenXrSystemInfo create(OpenXrOpenRequest request)
   abstract OpenXrSystemInfo createSession(OpenXrSessionCreate create)
-  abstract int acquireImage(int swapchain)
+  abstract int acquireImage(OpenXrImageAcquire request)
   abstract void beginSession()
   abstract void destroySwapchain(int swapchain)
   abstract void dispose()
   abstract void endFrame(OpenXrFrameEnd end)
   abstract void endSession()
-  abstract void releaseImage(int swapchain, {int fenceValue = 0})
+  abstract void releaseImage(OpenXrImageRelease release)
   abstract void requestExit()
   abstract void vibrate(OpenXrVibration vibration)
-  abstract void writeImage(int swapchain, int image, int layer, ByteData texels)
+  abstract void writeImage(OpenXrImageWrite write)
   const OpenXrRuntime()
   factory OpenXrRuntime.native()
 
@@ -220,6 +241,10 @@ final class OpenXrSwapchainInfo
   final int id
   final int imageCount
 
+final class OpenXrSwapchainRef
+  const OpenXrSwapchainRef({required this.swapchain})
+  final int swapchain
+
 final class OpenXrSystemInfo
   OpenXrSystemInfo({required this.runtimeName, required this.systemName, required Set<String> extensions, required List<OpenXrViewSize> views, required Set<OpenXrBlendMode> blendModes, required Set<String> swapchainFormats, this.runtimeVersion = '', this.handTracking = false, Set<XrSpace>? spaces, List<double> refreshRates = const <double>[]})
   final List<OpenXrViewSize> views
@@ -261,8 +286,8 @@ final class FakeOpenXrRuntime extends OpenXrRuntime
   FakeOpenXrRuntime({OpenXrSystemInfo? system, OpenXrFrameData Function(int index)? frameAt, this.zeroCopyImages = false, this.failOpen})
   Future<OpenXrFrameData> waitFrame()
   List<OpenXrEvent> pollEvents()
-  NativeHandle? imageHandle(int swapchain, int image)
-  NativeHandle? swapchainFence(int swapchain)
+  NativeHandle? imageHandle(OpenXrImageRef image)
+  NativeHandle? swapchainFence(OpenXrSwapchainRef swapchain)
   OpenXrOpenRequest? opened
   OpenXrSessionCreate? created
   OpenXrSwapchainInfo createSwapchain(OpenXrSwapchainCreate create)
@@ -277,7 +302,7 @@ final class FakeOpenXrRuntime extends OpenXrRuntime
   final OpenXrFrameData Function(int index) frameAt
   final OpenXrSystemInfo system
   final bool zeroCopyImages
-  int acquireImage(int swapchain)
+  int acquireImage(OpenXrImageAcquire request)
   int get framesWaited
   static OpenXrFrameData standardFrame(int index)
   static OpenXrSystemInfo quest({Set<OpenXrBlendMode> blendModes = const <OpenXrBlendMode>{OpenXrBlendMode.opaque}, Set<String>? extensions, Set<XrSpace>? spaces})
@@ -288,10 +313,10 @@ final class FakeOpenXrRuntime extends OpenXrRuntime
   void endSession()
   void moveTo(int state)
   void push(OpenXrEvent event)
-  void releaseImage(int swapchain, {int fenceValue = 0})
+  void releaseImage(OpenXrImageRelease release)
   void requestExit()
   void vibrate(OpenXrVibration vibration)
-  void writeImage(int swapchain, int image, int layer, ByteData texels)
+  void writeImage(OpenXrImageWrite write)
 
 final class FakeOpenXrSwapchain
   Iterable<FakeOpenXrLayer> get writtenLayers

@@ -91,6 +91,7 @@ final class WebGpuDevice extends GraphicsDevice with WgslModuleCompiler, Encoded
   int get preferredSampleCount
   late final DeviceFeatures features
   late final DeviceLimits limits
+  late final Iterable<DeviceExtension> extensions
   late final String viewType
   static Future<WebGpuDevice> open({required int width, required int height, WebGpuSectionStages? stages, Future<ByteData?> Function(String key)? loadAsset, DeviceRequest? request})
   static const int warmStateLimit = 32
@@ -121,8 +122,9 @@ final class WebGpuFramePresenter extends StatelessWidget
   final TextureHandle frame
   final WebGpuDevice device
 
-extension WebGpuXrSource on WebGpuDevice
+final class WebGpuXrCanvas extends DeviceExtension
   JSObject canvasShowing(TextureHandle frame)
+  String get name
 
 abstract base mixin class WgslModuleCompiler
   WgslModuleCompiler()

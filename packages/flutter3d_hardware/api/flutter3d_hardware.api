@@ -1226,11 +1226,13 @@ base mixin RenderBundleEncoder on PassEncoder
   abstract RenderBundle finish({String? label})
 
 final class RenderPassDescriptor
+  Float32List? viewTransformFor(int view)
   List<int> get views
   RenderPassDescriptor forView(int view)
-  const RenderPassDescriptor({required this.colors, this.depth, this.label, this.occlusionQuerySet, this.timestampWrites, this.viewMask})
+  const RenderPassDescriptor({required this.colors, this.depth, this.label, this.occlusionQuerySet, this.timestampWrites, this.viewMask, this.viewTransforms})
   final DepthTarget? depth
   final List<ColorTarget> colors
+  final List<Float32List>? viewTransforms
   final PassTimestampWrites? timestampWrites
   final QuerySet? occlusionQuerySet
   final String? label

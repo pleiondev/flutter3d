@@ -29,12 +29,16 @@ final class ChunkGrid<C>
   ChunkGrid({required this.build, required this.drop})
   Iterable<C> get chunks
   Iterable<ChunkCell> get cells
-  final C Function(ChunkCell cell) build
+  final C Function(ChunkGridBuild request) build
   final void Function(ChunkGridDrop<C> dropped) drop
   int get length
   void clear()
   void cover(ChunkCell min, ChunkCell max)
   void coverAround(double x, double z, {required double cellSize, required double radius, int? budget})
+
+final class ChunkGridBuild
+  const ChunkGridBuild({required this.cell})
+  final ChunkCell cell
 
 final class ChunkGridDrop<C>
   const ChunkGridDrop({required this.cell, required this.chunk})
@@ -594,12 +598,16 @@ final class ChunkGrid<C>
   ChunkGrid({required this.build, required this.drop})
   Iterable<C> get chunks
   Iterable<ChunkCell> get cells
-  final C Function(ChunkCell cell) build
+  final C Function(ChunkGridBuild request) build
   final void Function(ChunkGridDrop<C> dropped) drop
   int get length
   void clear()
   void cover(ChunkCell min, ChunkCell max)
   void coverAround(double x, double z, {required double cellSize, required double radius, int? budget})
+
+final class ChunkGridBuild
+  const ChunkGridBuild({required this.cell})
+  final ChunkCell cell
 
 final class ChunkGridDrop<C>
   const ChunkGridDrop({required this.cell, required this.chunk})

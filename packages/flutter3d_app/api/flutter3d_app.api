@@ -130,8 +130,15 @@ final class DidNotStart extends StatelessWidget
 
 final class Drag3D
   const Drag3D({this.onUpdate, this.onEnd})
-  final VoidCallback? onEnd
+  final void Function(Drag3DEnd end)? onEnd
   final void Function(Drag3DUpdate update)? onUpdate
+
+final class Drag3DEnd
+  String toString()
+  const Drag3DEnd({required this.localPosition, required this.velocity, required this.canceled})
+  final Offset localPosition
+  final Offset velocity
+  final bool canceled
 
 final class Drag3DUpdate
   String toString()
@@ -291,7 +298,7 @@ final class Flutter3dViewFailure
   final StackTrace? stackTrace
 
 final class FlutterTextRasterizer extends TextRasterizer
-  Future<RasterizedText> rasterize(String text, TextNodeStyle style, TextDirection3D direction)
+  Future<RasterizedText> rasterize(TextRasterRequest request)
   const FlutterTextRasterizer()
   static const int maxSide = 4096
 
@@ -444,7 +451,13 @@ final class LevelLoader
   static const int tilingAnisotropy = LevelScene.tilingAnisotropy
   void rebuildBrushes(LoadedLevel loaded, {required GraphicsDevice device, required List<Brush> brushes, List<int>? origins})
 
-typedef LevelRebuild = Future<void> Function(Uint8List bytes);
+typedef LevelRebuild = Future<void> Function(LevelRebuildRequest request);
+
+final class LevelRebuildRequest
+  const LevelRebuildRequest({required this.bytes, required this.path, this.loop})
+  final EngineLoop? loop
+  final String path
+  final Uint8List bytes
 
 final class Light3D extends Spatial3D
   State<Light3D> createState()
@@ -547,7 +560,13 @@ final class Material3D extends StatefulWidget
   final double? roughness
   final void Function(engine.RenderMaterial material)? onCreated
 
-typedef MaterialSourceCompile = ShaderBundle Function(String source, {required String from});
+final class MaterialCompileRequest
+  const MaterialCompileRequest({required this.source, required this.from, this.backend})
+  final String from
+  final String source
+  final String? backend
+
+typedef MaterialSourceCompile = ShaderBundle Function(MaterialCompileRequest request);
 
 typedef MaterialSourceRead = Future<String?> Function();
 
@@ -623,7 +642,7 @@ final class Model3D extends Spatial3D
   final bool respectReduceMotion
   final bool shareMaterials
   final double speed
-  final void Function(AssetLoadState state)? onLoadState
+  final void Function(AssetLoadTransition<String> transition)? onLoadState
   final void Function(AssetProgress progress)? onProgress
   final void Function(Hover3D hover)? onHover
   final void Function(Model3DFailure failure)? onError
@@ -691,7 +710,7 @@ final class ModelViewer3D extends StatefulWidget
   final ViewerEnvironment environment
   final Widget Function(BuildContext context, Model3DFailure failure)? errorBuilder
   final Widget Function(BuildContext context, ModelViewerProgress progress)? progressBuilder
-  final Widget Function(BuildContext context, VoidCallback openAr)? arButtonBuilder
+  final Widget Function(BuildContext context, ViewerArButton button)? arButtonBuilder
   final Widget? poster
   final bool autoRotate
   final bool pans
@@ -827,7 +846,7 @@ final class OrbitCamera3DController extends ChangeNotifier
   set isEnabled(bool value)
   static const Duration defaultDuration = Duration(milliseconds: 400)
   static const double defaultAutoRotateSpeed = 0.4
-  void flyTo({Vector3? target, double? distance, double? yaw, double? pitch, Duration duration = defaultDuration})
+  void flyTo({WorldPosition? target, double? distance, double? yaw, double? pitch, Duration duration = defaultDuration})
   void frame(Aabb3 bounds, {double margin = 1.25, Duration duration = defaultDuration})
   void pan(Offset delta)
   void reset({Duration duration = defaultDuration})
@@ -954,12 +973,18 @@ final class RendererFailure extends StatelessWidget
 final class RootMotion
   String toString()
   bool get isOn
-  const RootMotion.callback(void Function(Vector3 delta) this.onDelta, {this.joint})
+  const RootMotion.callback(void Function(RootMotionDelta delta) this.onDelta, {this.joint})
   const RootMotion.moveNode({this.joint})
   final String? joint
   final bool moves
-  final void Function(Vector3 delta)? onDelta
+  final void Function(RootMotionDelta delta)? onDelta
   static const RootMotion off = RootMotion._off()
+
+final class RootMotionDelta
+  RootMotionDelta({required this.translation, Quaternion? rotation, required this.seconds})
+  final Quaternion rotation
+  final Vector3 translation
+  final double seconds
 
 final class Scene3D extends StatefulWidget
   State<Scene3D> createState()
@@ -1238,7 +1263,7 @@ final class ViewSettings
   bool isAvailable({String? source})
   bool operator ==(Object other)
   const ViewerAr({this.usdz, this.glb, this.title, this.launch, this.fallback})
-  final Future<bool> Function(Uri uri)? launch
+  final Future<bool> Function(ViewerArLaunch launch)? launch
   final String? title
   final Uri? fallback
   final Uri? glb
@@ -1247,6 +1272,28 @@ final class ViewSettings
   static Uri quickLookUrl(Uri usdz)
   static Uri sceneViewerIntent(Uri glb, {String? title, Uri? fallback})
   static Uri sceneViewerUrl(Uri glb, {String? title})
+  static ViewerArRoute? routeFor(TargetPlatform platform)
+
+final class ViewerArButton
+  const ViewerArButton({required this.route, required VoidCallback this._open})
+  final ViewerArRoute route
+  void open()
+
+final class ViewerArLaunch
+  String toString()
+  const ViewerArLaunch({required this.uri, required this.route, this.title})
+  final String? title
+  final Uri uri
+  final ViewerArRoute route
+
+final class ViewerArRoute
+  String toString()
+  final String name
+  static ViewerArRoute? byName(String name)
+  static const List<ViewerArRoute> values = <ViewerArRoute>[quickLook, sceneViewer, webXr]
+  static const ViewerArRoute quickLook = ViewerArRoute._('quickLook')
+  static const ViewerArRoute sceneViewer = ViewerArRoute._('sceneViewer')
+  static const ViewerArRoute webXr = ViewerArRoute._('webXr')
 
 @immutable final class ViewerEnvironment
   String toString()
@@ -1406,6 +1453,7 @@ final class XrDriver
   final SceneNode origin
   final XrSettings settings
   int get framesEnded
+  late final EnvironmentOcclusionNode environmentOcclusion
 
 final class XrFieldOfView
   OffAxisProjection projection({double near = 0.05, double far = 500.0})

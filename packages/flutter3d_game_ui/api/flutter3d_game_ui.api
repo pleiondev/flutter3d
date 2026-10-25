@@ -359,13 +359,15 @@ final class GameLabels
 
 final class GameStrings
   GameStrings merged(GameStrings over)
-  GameStrings(Map<String, Map<String, String>> byLanguage, {this.fallback = 'en'})
+  GameStrings(Map<String, Map<String, String>> byLanguage, {this.fallback = 'en', Map<String, Object?> unknown = const <String, Object?>{}})
   List<String> missingIn(String language)
+  Map<String, Object?> toJson()
   Set<String> get languages
   String Function(String keyOrText) translatorFor(Locale locale)
   String resolve(String keyOrText, Locale locale)
   factory GameStrings.fromJson(Map<String, Object?> json, {String fallback = 'en'})
   final Map<String, Map<String, String>> byLanguage
+  final Map<String, Object?> unknown
   final String fallback
   static GameStrings? inLevel(Level level, {String fallback = 'en'})
   static GameStrings? maybeOf(BuildContext context)
@@ -1371,13 +1373,15 @@ final class GameLabels
 
 final class GameStrings
   GameStrings merged(GameStrings over)
-  GameStrings(Map<String, Map<String, String>> byLanguage, {this.fallback = 'en'})
+  GameStrings(Map<String, Map<String, String>> byLanguage, {this.fallback = 'en', Map<String, Object?> unknown = const <String, Object?>{}})
   List<String> missingIn(String language)
+  Map<String, Object?> toJson()
   Set<String> get languages
   String Function(String keyOrText) translatorFor(Locale locale)
   String resolve(String keyOrText, Locale locale)
   factory GameStrings.fromJson(Map<String, Object?> json, {String fallback = 'en'})
   final Map<String, Map<String, String>> byLanguage
+  final Map<String, Object?> unknown
   final String fallback
   static GameStrings? inLevel(Level level, {String fallback = 'en'})
   static GameStrings? maybeOf(BuildContext context)

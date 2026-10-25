@@ -128,6 +128,10 @@ final class EasuShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const EasuShader()
 
+final class EnvironmentOcclusionShader extends CpuFragmentShader
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
+  const EnvironmentOcclusionShader()
+
 final class FieldDecayShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings bindings, FragmentContext c)
   const FieldDecayShader()
@@ -616,9 +620,7 @@ Map<String, CpuStage> builtinCpuShaders()
 
 const String clipInfoBlock = 'ClipInfo'
 
-const Set<String> clipStages = …
-
-bool clippedAway(Float32List v, ShaderBindings b)
+bool clippedAway(Float32List v, ShaderBindings b, {String block = clipInfoBlock})
 
 ClusterSpan clusterAt(ShaderBindings bindings, Vector3 world)
 
@@ -655,6 +657,8 @@ double fogDistance(ShaderBindings b, double x, double y, double z)
 double fogTransmittance(ShaderBindings b, double x, double y, double z)
 
 double fract(double x)
+
+const String fragInfoClipBlock = 'FragInfo'
 
 Vector3 grassMove(ShaderBindings b, Vector3 world, Vector3 foot, double along, Vector3 blade, {required bool thins})
 
@@ -760,8 +764,6 @@ VogelTap vogelDisc(int i, int n, double turn)
 
 double weightedBlendedWeight(double alpha, Float32List v, ShaderBindings b)
 
-StageBindings? withClipBlock(String name, StageBindings? kept)
-
 Vector3 worldAtDepth(Matrix4 inverse, Vector3 eye, Vector3 axis, double u, double v, double depth)
 
 Vector4? writeDebugView(FragmentContext c, Float32List v, ShaderBindings b, Surface s, Vector3 lit, {bool transformed = false, Vector3? geometric})
@@ -806,7 +808,7 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback
   CommandEncoder beginRenderPass(RenderPassDescriptor descriptor)
   ComputeEncoder beginComputePass({String? label, PassTimestampWrites? timestampWrites})
   ComputePipelineHandle createComputePipeline(ShaderHandle shader)
-  CpuDevice({required this.width, required this.height, required this.shaders, int maxColorAttachments = 3, this.hdrOutputFormats = const <TextureFormat>[], bool supportsIndependentBlend = true, Iterable<DeviceFeature> withhold = const <DeviceFeature>[], this.materialCompiler})
+  CpuDevice({required this.width, required this.height, required this.shaders, int maxColorAttachments = 3, this.hdrOutputFormats = const <TextureFormat>[], bool supportsIndependentBlend = true, Iterable<DeviceFeature> withhold = const <DeviceFeature>[], this.materialCompiler, bool multiview = false})
   DepthRange get depthRange
   Float32List readHdrPixels(TextureHandle texture)
   FramebufferOrigin get framebufferOrigin
@@ -842,6 +844,7 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback
   final int height
   final int width
   int get preferredSampleCount
+  static const int maxMultiviewViews = 4
   void beginFrame()
   void dispose()
   void onFrameComplete(void Function() whenDone)

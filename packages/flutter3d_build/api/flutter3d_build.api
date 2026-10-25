@@ -854,7 +854,7 @@ const String initUsage = …
 
 double lodScreenFraction(double ratio)
 
-Map<String, Object?> Function(String path, String plugin) manifestImportSettings(Directory projectRoot)
+ImportSettingsLookup manifestImportSettings(Directory projectRoot)
 
 List<String> markerEntries(String package, Object? value)
 

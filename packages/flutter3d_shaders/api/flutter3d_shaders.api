@@ -584,6 +584,14 @@ final class EasuInfoBlock extends UniformBlock
   final Float32List source
   late final Map<String, Float32List> members
 
+final class EnvironmentOcclusionInfoBlock extends UniformBlock
+  EnvironmentOcclusionInfoBlock()
+  final Float32List depthU
+  final Float32List depthV
+  final Float32List params
+  final Float32List viewRect
+  late final Map<String, Float32List> members
+
 final class EvsmFilterInfoBlock extends UniformBlock
   EvsmFilterInfoBlock()
   final Float32List axis
@@ -620,6 +628,9 @@ final class FragInfoBlock extends UniformBlock
   final Float32List ambientSky
   final Float32List baseColor
   final Float32List cameraPosition
+  final Float32List clipBox
+  final Float32List clipParams
+  final Float32List clipPlanes
   final Float32List debugView
   final Float32List emissive
   final Float32List frameParams

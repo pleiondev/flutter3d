@@ -1723,18 +1723,21 @@ final class Level extends FormatDocument
   static const int formatVersion = 5
   void requireMaterials(MaterialCatalog materials)
 
-final class LevelCellManifest
-  LevelCellManifest({required this.level, required this.grid, required List<CellKey> cells, this.streamsGround = false})
+final class LevelCellManifest extends FormatDocument
+  FormatSpec get spec
+  LevelCellManifest({required this.level, required this.grid, required List<CellKey> cells, this.streamsGround = false, super.unknown, Map<String, Object?> gridUnknown = const <String, Object?>{}})
   Map<String, Object?> toJson()
   String fileOf(CellKey cell)
   String get file
   String get sharedFile
   factory LevelCellManifest.fromJson(Map<String, Object?> json)
   final List<CellKey> cells
+  final Map<String, Object?> gridUnknown
   final String level
   final WorldCellGrid grid
   final bool streamsGround
-  static const String format = 'flutter3d.levelCells'
+  static const FormatSpec format = FormatSpec(id: 'f3d.levelCells', version: formatVersion, suffixes: <String>['.cells.json'], fixture: 'test/fixtures/v<N>/world.cells.json')
+  static const int formatVersion = 1
 
 final class LevelCells
   CellKey? cellOfEntity(String id)

@@ -66,7 +66,13 @@ typedef EditorTool = OfferedTool<EditorSession, Answer>;
 
 typedef GameAsk = Future<GameExtensionReply> Function(String vmService, String method, {Map<String, String> args});
 
-typedef ImportSettingsLookup = Map<String, Object?> Function(String path, String plugin);
+typedef ImportSettingsLookup = Map<String, Object?> Function(ImportSettingsQuery query);
+
+final class ImportSettingsQuery
+  String toString()
+  const ImportSettingsQuery({required this.path, required this.plugin})
+  final String path
+  final String plugin
 
 final class LevelCamera
   String toString()
@@ -242,7 +248,13 @@ typedef EditorTool = OfferedTool<EditorSession, Answer>;
 
 typedef GameAsk = Future<GameExtensionReply> Function(String vmService, String method, {Map<String, String> args});
 
-typedef ImportSettingsLookup = Map<String, Object?> Function(String path, String plugin);
+typedef ImportSettingsLookup = Map<String, Object?> Function(ImportSettingsQuery query);
+
+final class ImportSettingsQuery
+  String toString()
+  const ImportSettingsQuery({required this.path, required this.plugin})
+  final String path
+  final String plugin
 
 final class LevelCamera
   String toString()
@@ -555,6 +567,14 @@ final class AnsweredCall<A>
   final Duration elapsed
   final Map<String, Object?> arguments
   final String toolName
+
+typedef ImportSettingsLookup = Map<String, Object?> Function(ImportSettingsQuery query);
+
+final class ImportSettingsQuery
+  String toString()
+  const ImportSettingsQuery({required this.path, required this.plugin})
+  final String path
+  final String plugin
 
 final class LoopbackMcpServer
   Future<void> close()
