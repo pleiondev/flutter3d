@@ -1,6 +1,7 @@
 import 'package:flutter3d/flutter3d.dart';
 
 import 'golden_breadth.dart';
+import 'golden_effects.dart';
 import 'golden_extras.dart';
 import 'golden_scene.dart';
 import 'golden_stages.dart';
@@ -1566,6 +1567,50 @@ final List<GoldenScene> kGoldenScenes = <GoldenScene>[
     bloom: false,
     ground: false,
     stage: GoldenBreadth.ribbonTrail,
+  ),
+
+  // A2. Two shockwave rings held at their start over a board of hues. See
+  // `GoldenEffects` for these four.
+  const GoldenScene(
+    name: 'post-shockwave',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenEffects.shockwave,
+  ),
+
+  // B7. The same board as a deutan sees it, beside it as it came.
+  const GoldenScene(
+    name: 'color-vision',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenEffects.colorVision,
+  ),
+
+  // A3. Bloom and an additive sprite over a transparent ground.
+  const GoldenScene(
+    name: 'glow-overlay',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    ground: false,
+    stage: GoldenEffects.glowOverlay,
+    configure: GoldenEffects.glowOverlaySettings,
+  ),
+
+  // 5B. A ball and a cube cut by a plane and a box, on a whole floor.
+  const GoldenScene(
+    name: 'section-clip',
+    source: 'Cube',
+    lights: <String>{'none'},
+    ground: false,
+    stage: GoldenEffects.sectionClip,
+    configure: GoldenEffects.sectionClipSettings,
   ),
 ];
 

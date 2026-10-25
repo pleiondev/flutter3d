@@ -277,6 +277,12 @@ const Map<String, double> _budgets = <String, double>{
   // stopped being refused; see [_refused].
   'grass-blades': 0.01,
   'grass-field': 0.01,
+  // flutter3d_post's two steps, the glow and the cuts: 0 of 172800 each,
+  // measured against Impeller on 2026-10-25.
+  'post-shockwave': 0.01,
+  'color-vision': 0.01,
+  'glow-overlay': 0.01,
+  'section-clip': 0.01,
 };
 
 /// Scenes this set holds no picture of, and why the picture was refused.

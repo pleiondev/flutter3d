@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart' show BoxFit, FilterQuality;
 import 'package:flutter3d_app/flutter3d_app.dart' show openDevice;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_webgl/flutter3d_webgl.dart';
+import 'package:flutter3d_webgpu/flutter3d_webgpu.dart'
+    show webGpuFullscreenUvLocation;
 import 'package:flutter3d_webgpu/flutter3d_webgpu_web.dart';
 
 import 'golden_store.dart';
@@ -133,3 +135,9 @@ Future<String?> deviceErrors(GraphicsDevice device) async => switch (device) {
   final WebGpuDevice gpu => await gpu.debugDrainErrors(where: 'WebGPU'),
   _ => null,
 };
+
+/// Where WebGPU's full-screen vertex stage hands over the coordinates, which
+/// `RuntimeShaders` writes a full-screen stage's WGSL to meet; null on
+/// WebGL2, which translates the stage against the engine's headers instead.
+int? fullscreenUvLocation(GraphicsDevice device) =>
+    device is WebGpuDevice ? webGpuFullscreenUvLocation() : null;

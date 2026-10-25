@@ -12,6 +12,7 @@ final class GoldenStage {
     required this.renderer,
     required this.scene,
     required this.camera,
+    required this.view,
     required this.orbit,
     required this.sun,
   });
@@ -34,6 +35,10 @@ final class GoldenStage {
   /// The demo's camera, which a staged scene may place itself in
   /// [GoldenStaged.everyFrame].
   final CameraNode camera;
+
+  /// The demo's one view of [camera], for the scene that clears to
+  /// something other than the demo's slate: a transparent ground.
+  final CameraView view;
 
   /// The demo's directional light, which casts. A staged scene turns it off
   /// or aims it; the three lamps are switched by [GoldenScene.lights].

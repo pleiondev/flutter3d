@@ -740,6 +740,7 @@ class _SpikePageState extends State<_SpikePage>
           renderer: renderer,
           scene: _scene,
           camera: _camera,
+          view: _view,
           orbit: _orbit,
           sun: _sun,
         ),

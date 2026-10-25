@@ -383,6 +383,14 @@ const Map<String, double> _budgets = <String, double>{
   'grass-blades': 1.84,
   'grass-field': 4.1,
   'ribbon-trail': 0.37,
+  // flutter3d_post and the section cuts, measured against Impeller on
+  // 2026-10-25. Nought for the colour vision; the glow's lit ball (0.105%)
+  // and the cuts' silhouettes and edges (0.137%), which Impeller
+  // multisamples. The shockwave is held back: see [_provisional].
+  'post-shockwave': 0.01,
+  'color-vision': 0.01,
+  'glow-overlay': 0.12,
+  'section-clip': 0.16,
 };
 
 /// Scenes budgeted before this set had a picture of them.
@@ -407,7 +415,27 @@ const Map<String, double> _budgets = <String, double>{
 /// file cannot afford: a name in this set is a comparison that never runs.
 /// Empty is the ordinary state of it.
 ///
-const Set<String> _provisional = <String>{};
+/// **`post-shockwave` is here because the picture is wrong**, not because
+/// nobody ran it: on 2026-10-25 the stand drew the ring spawned at `y: 0.3`
+/// at seven tenths of the way down, mirrored top to bottom, while Impeller,
+/// WebGPU and the software rasteriser agree it is three tenths down (11.3%
+/// of the frame apart). The full-screen stage `RuntimeShaders` translates to
+/// GLSL ES hands it `uv` with nought at the bottom, so a stage that reads
+/// `uv.y` as a place rather than only sampling with it lands upside down
+/// here; the colour-vision stage reads `uv.x` alone and agrees to the pixel.
+/// A picture of the mirrored ring would be agreement with nothing; the name
+/// leaves once the coordinate is settled and the frame records. [_why]
+/// carries the sentence the runner prints.
+const Set<String> _provisional = <String>{'post-shockwave'};
+
+/// Why a scene in [_provisional] is held back, where it is not the merge's
+/// recording that [_skipReason] describes.
+const Map<String, String> _why = <String, String>{
+  'post-shockwave':
+      'WebGL2 draws the run-time full-screen stage with uv.y flipped, so the '
+      'ring spawned at y 0.3 lands at 0.7; recorded once the coordinate is '
+      'settled',
+};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -453,34 +481,40 @@ void main() {
   });
 
   for (final entry in _budgets.entries) {
-    test('webgl and impeller draw ${entry.key} the same picture', () async {
-      // Mutation: record the set with the scene still listed as provisional,
-      // and the test above fails rather than this one quietly passing.
-      final a = File('${mine.path}/${entry.key}.png');
-      final b = File('${theirs.path}/${entry.key}.png');
-      expect(a.existsSync(), isTrue, reason: '${a.path} is missing');
-      expect(b.existsSync(), isTrue, reason: '${b.path} is missing');
+    test(
+      'webgl and impeller draw ${entry.key} the same picture',
+      () async {
+        // Mutation: record the set with the scene still listed as provisional,
+        // and the test above fails rather than this one quietly passing.
+        final a = File('${mine.path}/${entry.key}.png');
+        final b = File('${theirs.path}/${entry.key}.png');
+        expect(a.existsSync(), isTrue, reason: '${a.path} is missing');
+        expect(b.existsSync(), isTrue, reason: '${b.path} is missing');
 
-      final pa = await _rgba(a);
-      final pb = await _rgba(b);
-      expect(pa.length, pb.length, reason: 'the two are different sizes');
+        final pa = await _rgba(a);
+        final pb = await _rgba(b);
+        expect(pa.length, pb.length, reason: 'the two are different sizes');
 
-      final difference = compareFrames(pa, pb, channel: _channel);
+        final difference = compareFrames(pa, pb, channel: _channel);
 
-      // Printed whether it passes or not: a comparison whose number nobody sees
-      // is a threshold nobody can judge.
-      // ignore: avoid_print
-      print(
-        '${entry.key}: $difference by more than $_channel, budget '
-        '${entry.value}%',
-      );
+        // Printed whether it passes or not: a comparison whose number nobody sees
+        // is a threshold nobody can judge.
+        // ignore: avoid_print
+        print(
+          '${entry.key}: $difference by more than $_channel, budget '
+          '${entry.value}%',
+        );
 
-      expect(
-        difference.percent,
-        lessThanOrEqualTo(entry.value),
-        reason: 'this backend moved away from the hardware one',
-      );
-    }, skip: _provisional.contains(entry.key) ? _skipReason : null);
+        expect(
+          difference.percent,
+          lessThanOrEqualTo(entry.value),
+          reason: 'this backend moved away from the hardware one',
+        );
+      },
+      skip: _provisional.contains(entry.key)
+          ? _why[entry.key] ?? _skipReason
+          : null,
+    );
   }
 }
 

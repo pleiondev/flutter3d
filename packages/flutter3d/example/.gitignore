@@ -43,3 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# The engine's GLSL headers as JSON, written by tool/build_material.dart
+# beside the bundles the root ignores: generated from flutter3d_shaders, so
+# a copy here would only fall behind it.
+/assets/shaders/engine_glsl.json

@@ -32,3 +32,8 @@ String get kBackendName => kUseCpuBackend ? 'cpu' : 'impeller';
 /// to read, and fail loudly instead. The browser backends answer for real; see
 /// `backend_web.dart`.
 Future<String?> deviceErrors(GraphicsDevice device) async => null;
+
+/// Where the full-screen vertex stage hands a run-time WGSL stage its
+/// coordinates, for `RuntimeShaders`: null here, where no device is
+/// WebGPU's. See `backend_web.dart`.
+int? fullscreenUvLocation(GraphicsDevice device) => null;
