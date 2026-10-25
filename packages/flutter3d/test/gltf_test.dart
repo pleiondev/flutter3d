@@ -649,11 +649,15 @@ void main() {
       expect(asset.surfaces.single.mesh.triangleCount, 2);
     });
 
-    test('skips line and point topologies with a warning', () async {
+    test('reads line and point topologies as lines, not surfaces', () async {
+      // Since rc.3 a LINES, LINE_LOOP, LINE_STRIP or POINTS primitive is read
+      // into the asset's lines and drawn, where rc.2 skipped it with a
+      // warning.
       for (final mode in <int>[0, 1, 2, 3]) {
         final asset = await GltfLoader().load(quadGlb(mode: mode));
         expect(asset.surfaces, isEmpty, reason: 'mode $mode');
-        expect(asset.warnings, isNotEmpty, reason: 'mode $mode');
+        expect(asset.lines, hasLength(1), reason: 'mode $mode');
+        expect(asset.lines.single.points, mode == 0, reason: 'mode $mode');
       }
     });
 
