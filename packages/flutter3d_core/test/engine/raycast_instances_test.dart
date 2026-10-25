@@ -92,16 +92,16 @@ void main() {
     // Mutation: use the node's normal matrix for an instance's hit — the
     // normal comes back along x; leave the node's transform out of the
     // copy's — the ray at x = 10 misses.
-    final scene = Scene();
-    scene.add(
-      _cubes(<Matrix4>[
-        Matrix4.compose(
-          Vector3.zero(),
-          Quaternion.axisAngle(Vector3(0.0, 1.0, 0.0), math.pi / 2),
-          Vector3.all(2.0),
-        ),
-      ]),
-    )..setPosition(10.0, 0.0, 0.0);
+    final scene = Scene()
+      ..add(
+        _cubes(<Matrix4>[
+          Matrix4.compose(
+            Vector3.zero(),
+            Quaternion.axisAngle(Vector3(0.0, 1.0, 0.0), math.pi / 2),
+            Vector3.all(2.0),
+          ),
+        ])..setPosition(10.0, 0.0, 0.0),
+      );
 
     final hit = _down(scene, 10.0, 0.5)!;
     expect(hit.instanceIndex, 0);
