@@ -938,10 +938,10 @@ final class TerrainStroke
   bool dab(double x, double z, {double scale = 1.0})
   bool finish()
   final Editing editing
+  final Heightfield field
   final TerrainBrush brush
   final TerrainTool tool
   int get dabs
-  late final Heightfield field
   static TerrainStroke? begin(Editing editing, TerrainTool tool, TerrainBrush brush)
 
 final class TerrainTool
@@ -998,10 +998,10 @@ final class ViewAngle
   final String name
   static ViewAngle? byName(String name)
   static const List<ViewAngle> values = <ViewAngle>[perspective, top, front, side]
-  static const ViewAngle front = ViewAngle._('front', (0.0, 0.0, -1.0), (0.0, 1.0, 0.0))
-  static const ViewAngle perspective = ViewAngle._('perspective', (0.0, 0.0, -1.0), (0.0, 1.0, 0.0))
-  static const ViewAngle side = ViewAngle._('side', (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
-  static const ViewAngle top = ViewAngle._('top', (0.0, -1.0, 0.0), (0.0, 0.0, -1.0))
+  static const ViewAngle front = ViewAngle._('front', <double>[0.0, 0.0, -1.0], <double>[0.0, 1.0, 0.0])
+  static const ViewAngle perspective = ViewAngle._('perspective', <double>[0.0, 0.0, -1.0], <double>[0.0, 1.0, 0.0])
+  static const ViewAngle side = ViewAngle._('side', <double>[-1.0, 0.0, 0.0], <double>[0.0, 1.0, 0.0])
+  static const ViewAngle top = ViewAngle._('top', <double>[0.0, -1.0, 0.0], <double>[0.0, 0.0, -1.0])
 
 final class ViewportLayout
   String toString()
@@ -1022,7 +1022,7 @@ final class ViewportPane
   Vector3 get eye
   ViewAngle angle
   ViewportPane({required this.angle, Vector3? center, this.span = 24.0})
-  double metresPerPixel(double heightPixels)
+  double metersPerPixel(double heightPixels)
   double span
   final Vector3 center
   static const double far = standOff * 2.0

@@ -57,7 +57,7 @@ final class EditorSession
   factory EditorSession.open(String path)
   final Editing editing
   final EditorPieces pieces
-  final ImportSettings? importSettings
+  final ImportSettingsLookup? importSettings
   final PlaySession play
   final ProjectRoot root
   static const String author = 'packages/flutter3d_editor_mcp'
@@ -66,7 +66,7 @@ typedef EditorTool = OfferedTool<EditorSession, Answer>;
 
 typedef GameAsk = Future<GameExtensionReply> Function(String vmService, String method, {Map<String, String> args});
 
-typedef ImportSettings = Map<String, Object?> Function(String path, String plugin);
+typedef ImportSettingsLookup = Map<String, Object?> Function(String path, String plugin);
 
 final class LevelCamera
   String toString()
@@ -158,7 +158,7 @@ const Map<String, ToolName> editorToolNames = …
 
 List<EditorTool> get editorTools
 
-EditorMcpServer serveEditorMcp(List<String> arguments, {List<Flutter3dPlugin> plugins = const <Flutter3dPlugin>[], ImportSettings? importSettings})
+EditorMcpServer serveEditorMcp(List<String> arguments, {List<Flutter3dPlugin> plugins = const <Flutter3dPlugin>[], ImportSettingsLookup? importSettings})
 
 Registration shareCommands(EditorPieces pieces, McpTools tools, EditorSession session)
 
@@ -233,7 +233,7 @@ final class EditorSession
   factory EditorSession.open(String path)
   final Editing editing
   final EditorPieces pieces
-  final ImportSettings? importSettings
+  final ImportSettingsLookup? importSettings
   final PlaySession play
   final ProjectRoot root
   static const String author = 'packages/flutter3d_editor_mcp'
@@ -242,7 +242,7 @@ typedef EditorTool = OfferedTool<EditorSession, Answer>;
 
 typedef GameAsk = Future<GameExtensionReply> Function(String vmService, String method, {Map<String, String> args});
 
-typedef ImportSettings = Map<String, Object?> Function(String path, String plugin);
+typedef ImportSettingsLookup = Map<String, Object?> Function(String path, String plugin);
 
 final class LevelCamera
   String toString()
@@ -512,7 +512,7 @@ const String schemaToolName = 'flutter3d.schema'
 
 const String schemaVersionMetaKey = 'flutter3d/schemaVersion'
 
-EditorMcpServer serveEditorMcp(List<String> arguments, {List<Flutter3dPlugin> plugins = const <Flutter3dPlugin>[], ImportSettings? importSettings})
+EditorMcpServer serveEditorMcp(List<String> arguments, {List<Flutter3dPlugin> plugins = const <Flutter3dPlugin>[], ImportSettingsLookup? importSettings})
 
 ModelMcpServer? serveModelMcp(List<String> arguments, {McpTools? projectTools})
 

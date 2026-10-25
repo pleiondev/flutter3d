@@ -169,12 +169,14 @@ final class ReflectionSettings {
   /// reflection may bleed a pixel or two past a silhouette.
   final double resolutionScale;
 
-  /// [resolutionScale] held between a quarter and one.
+  /// [resolutionScale] held between a quarter and one, a fraction of the
+  /// picture's size.
   double get resolvedResolutionScale => resolutionScale.isNaN
       ? 1.0
       : resolutionScale.clamp(minResolutionScale, 1.0);
 
-  /// The smallest [resolutionScale] the pass runs at.
+  /// The smallest [resolutionScale] the pass runs at, a fraction of the
+  /// picture's size.
   static const double minResolutionScale = 0.25;
 
   /// Returns a copy with the given fields replaced; null leaves a field as

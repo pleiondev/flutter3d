@@ -177,6 +177,15 @@ void main() {
     expect(_ember.subEmitters, isEmpty);
     expect(SubEmitterTrigger.values, hasLength(4));
   });
+
+  test('a trigger is found by its name, and an unknown one is not', () {
+    // Mutation: compare names case-blind, or answer birth for anything — a
+    // document naming a later version's trigger would fire the wrong one.
+    for (final trigger in SubEmitterTrigger.values) {
+      expect(SubEmitterTrigger.byName(trigger.name), same(trigger));
+    }
+    expect(SubEmitterTrigger.byName('ricochet'), isNull);
+  });
 }
 
 ParticleEffect _echoOf(List<SubEmitter> subs) => ParticleEffect(

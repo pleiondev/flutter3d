@@ -545,7 +545,7 @@ extension RigidBodyPushes on RigidBody {
   /// since the last step, taken into the velocities over a step of [dt]
   /// seconds and forgotten, as the reference's step takes them. Whether
   /// there were any. Called once a step, before the step, not by a game.
-  bool takePushes(double dt) => drainForces(dt);
+  bool drainPushes(double dt) => drainForces(dt);
 }
 
 /// The integrator's own steps on a [RigidBody], which the dynamics call

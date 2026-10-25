@@ -33,7 +33,7 @@ export 'package:flutter3d_mcp/kit.dart' show Answer;
 /// What a plugin's importer is told about a file: [path], as the session
 /// resolved it, and [plugin], the importer's namespace, in; the plugin's
 /// own settings for that file, by name without its id, out.
-typedef ImportSettings =
+typedef ImportSettingsLookup =
     Map<String, Object?> Function(String path, String plugin);
 
 /// One level document, open, with the editor's own verbs on it.
@@ -109,7 +109,7 @@ final class EditorSession {
   /// the file's path and the plugin's id (the namespace the importer is
   /// published under) in, its `<pluginId>.<setting>` settings out, without
   /// the id. Null hands every importer none.
-  final ImportSettings? importSettings;
+  final ImportSettingsLookup? importSettings;
 
   /// The commands this editor reads: its own, and those the project's
   /// plugins added, each published as `<namespace>.<name>`. What the

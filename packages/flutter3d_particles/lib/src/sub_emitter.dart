@@ -33,6 +33,15 @@ final class SubEmitterTrigger {
     collision,
   ];
 
+  /// The trigger called [name], or null for one this version does not know:
+  /// what a reader of an effect document that names its triggers asks.
+  static SubEmitterTrigger? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
   /// The trigger's name, as its constant is called.
   final String name;
 

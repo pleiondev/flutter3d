@@ -79,7 +79,9 @@ export 'package:flutter3d_particles/flutter3d_particles.dart'
         ParticleTurbulence,
         ParticleWind,
         Range,
-        SphereEmitter;
+        SphereEmitter,
+        SubEmitter,
+        SubEmitterTrigger;
 export 'package:flutter3d_physics/flutter3d_physics.dart'
     show
         ClothObstacle,

@@ -1716,7 +1716,7 @@ void unmountWidgetTree(BuildOwner build, RenderObjectToWidgetElement<RenderBox> 
 export package:flutter3d_level_scene/flutter3d_level_scene.dart show LevelBatching
   LevelBatching
 
-export package:flutter3d_particles/flutter3d_particles.dart show BoxEmitter, ConeEmitter, CurveKey, DriftEmitter, Flipbook, FlipbookCell, GradientKey, KeyEase, Particle, ParticleAffector, ParticleBirth, ParticleColorGradient, ParticleColorOverLife, ParticleCurve, ParticleDrag, ParticleEffect, ParticleEmitter, ParticleFade, ParticleGradient, ParticleGravity, ParticlePlaneCollision, ParticleSizeCurve, ParticleSizeOverLife, ParticleSpin, ParticleStep, ParticleSystem, ParticleTurbulence, ParticleWind, Range, SphereEmitter
+export package:flutter3d_particles/flutter3d_particles.dart show BoxEmitter, ConeEmitter, CurveKey, DriftEmitter, Flipbook, FlipbookCell, GradientKey, KeyEase, Particle, ParticleAffector, ParticleBirth, ParticleColorGradient, ParticleColorOverLife, ParticleCurve, ParticleDrag, ParticleEffect, ParticleEmitter, ParticleFade, ParticleGradient, ParticleGravity, ParticlePlaneCollision, ParticleSizeCurve, ParticleSizeOverLife, ParticleSpin, ParticleStep, ParticleSystem, ParticleTurbulence, ParticleWind, Range, SphereEmitter, SubEmitter, SubEmitterTrigger
   BoxEmitter
   ConeEmitter
   CurveKey
@@ -1747,6 +1747,8 @@ export package:flutter3d_particles/flutter3d_particles.dart show BoxEmitter, Con
   ParticleWind
   Range
   SphereEmitter
+  SubEmitter
+  SubEmitterTrigger
 
 export package:flutter3d_physics/flutter3d_physics.dart show ClothObstacle, CollisionWorld, ContactPhase, JetObstacle, Layers, ObstacleTouch, PhysicsBackend, StepContact, SweptContact, WorldMirror
   ClothObstacle

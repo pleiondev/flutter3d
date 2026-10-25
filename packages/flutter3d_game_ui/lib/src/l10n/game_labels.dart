@@ -76,7 +76,9 @@ final class GameLabels {
   }
 
   /// [apply] in the language of [context]: its [Localizations]' locale,
-  /// the platform's without one.
+  /// the platform's without one. For a game's widget that holds the labels
+  /// and re-texts them from `didChangeDependencies` when the app's locale
+  /// changes.
   void applyIn(BuildContext context) => apply(
     Localizations.maybeLocaleOf(context) ?? PlatformDispatcher.instance.locale,
   );

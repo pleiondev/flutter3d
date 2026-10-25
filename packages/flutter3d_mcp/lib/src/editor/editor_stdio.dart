@@ -52,7 +52,7 @@ import 'plugin_commands.dart';
 EditorMcpServer serveEditorMcp(
   List<String> arguments, {
   List<Flutter3dPlugin> plugins = const <Flutter3dPlugin>[],
-  ImportSettings? importSettings,
+  ImportSettingsLookup? importSettings,
 }) {
   if (arguments.length != 1) {
     stderr.writeln(

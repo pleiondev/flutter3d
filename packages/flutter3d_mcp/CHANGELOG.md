@@ -7,10 +7,10 @@
   layers, a mesh's tint and shadow, a light's colour, intensity and
   range). They join the tools of schema 1.4.0.
 - **`asset.import` tells the importer its settings.** `EditorSession` and
-  `serveEditorMcp` take `importSettings`, an `ImportSettings` that answers
-  a file's path and the importer's plugin id with that plugin's settings,
-  handed to the importer as `ImportRequest.settings`. A project passes
-  `manifestImportSettings` from `flutter3d_build`, which reads its
+  `serveEditorMcp` take `importSettings`, an `ImportSettingsLookup` that
+  answers a file's path and the importer's plugin id with that plugin's
+  settings, handed to the importer as `ImportRequest.settings`. A project
+  passes `manifestImportSettings` from `flutter3d_build`, which reads its
   `flutter3d_assets.yaml`; without one every importer is told nothing, as
   before.
 - **`render.parity` holds the game's frame against the software

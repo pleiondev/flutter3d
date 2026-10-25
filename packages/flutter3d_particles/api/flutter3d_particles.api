@@ -190,7 +190,7 @@ final class Particle
   double birthSize
   double get life
   double gravity
-  double lastHitAge
+  double lastHitAgeSeconds
   double lifetimeSeconds
   double rotation
   double seed
@@ -546,6 +546,7 @@ final class SubEmitter
 final class SubEmitterTrigger
   String toString()
   final String name
+  static SubEmitterTrigger? byName(String name)
   static const List<SubEmitterTrigger> values = <SubEmitterTrigger>[birth, trail, death, collision]
   static const SubEmitterTrigger birth = SubEmitterTrigger._('birth')
   static const SubEmitterTrigger collision = SubEmitterTrigger._('collision')

@@ -2,6 +2,9 @@
 /// material language.
 library;
 
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show Flutter3dFormatException;
+
 import 'render_settings.dart' show RenderSettings, SettingsSlot;
 
 /// What every material's `globals { … }` block reads for one frame, by the
@@ -35,13 +38,15 @@ import 'render_settings.dart' show RenderSettings, SettingsSlot;
 /// of another width is not bound, and the material reads its default.
 final class MaterialGlobals {
   /// The globals [values], by name.
-  const MaterialGlobals([this.values = const <String, List<double>>{}]);
+  const MaterialGlobals(this.values);
 
   /// Each global's value, by the name a `globals` block declares it under.
   final Map<String, List<double>> values;
 
   /// No globals: every material reads the defaults it declares.
-  static const MaterialGlobals none = MaterialGlobals();
+  static const MaterialGlobals none = MaterialGlobals(
+    <String, List<double>>{},
+  );
 
   /// Where [RenderSettings] carries the frame's [MaterialGlobals], and a
   /// level's `renderSettings` section writes them, each global a list of
@@ -65,10 +70,12 @@ final class MaterialGlobals {
   };
 
   /// The globals [json] holds, as [toJsonOf] writes them. Throws a
-  /// [FormatException] for anything else.
+  /// [MaterialGlobalsFormatException] for anything else.
   static MaterialGlobals fromJsonOf(Object? json) {
     if (json is! Map<String, Object?>) {
-      throw const FormatException('material globals are an object');
+      throw const MaterialGlobalsFormatException(
+        'material globals are an object',
+      );
     }
     return MaterialGlobals(<String, List<double>>{
       for (final MapEntry(:key, :value) in json.entries)
@@ -77,7 +84,7 @@ final class MaterialGlobals {
             List<double>.unmodifiable(<double>[
               for (final n in numbers) (n! as num).toDouble(),
             ]),
-          _ => throw FormatException(
+          _ => throw MaterialGlobalsFormatException(
             'the material global "$key" is a list of numbers',
           ),
         },
@@ -107,4 +114,17 @@ final class MaterialGlobals {
 
   @override
   String toString() => 'MaterialGlobals($values)';
+}
+
+/// Material globals written as JSON that [MaterialGlobals.fromJsonOf]
+/// cannot read: not an object, or a global that is not a list of numbers.
+final class MaterialGlobalsFormatException extends Flutter3dFormatException {
+  /// A refusal whose [message] says what in the JSON is wrong.
+  const MaterialGlobalsFormatException(this.message);
+
+  @override
+  final String message;
+
+  @override
+  String toString() => 'MaterialGlobalsFormatException: $message';
 }

@@ -224,7 +224,7 @@ final class RapierDynamics extends RigidDynamics with WorldMirror {
     for (final body in bodies) {
       // What a game pushed with since the last step, as velocity, which the
       // mirror then hands Rapier as a change.
-      if (!body.isAsleep) body.takePushes(dt);
+      if (!body.isAsleep) body.drainPushes(dt);
       _mirrors[body]!.give(_w, body);
     }
     _pushGravity();

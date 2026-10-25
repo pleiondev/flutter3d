@@ -66,8 +66,9 @@ final class ParticleStep {
   /// (a dead drop touching down again from the hair above the floor it
   /// stopped at) and fires nothing.
   void collide(Vector3 normal) {
-    final settling = particle.ageSeconds - particle.lastHitAge < settleSeconds;
-    particle.lastHitAge = particle.ageSeconds;
+    final settling =
+        particle.ageSeconds - particle.lastHitAgeSeconds < settleSeconds;
+    particle.lastHitAgeSeconds = particle.ageSeconds;
     if (settling) return;
     particle.collided = true;
     final length = normal.length;

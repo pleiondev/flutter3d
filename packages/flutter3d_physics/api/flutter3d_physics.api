@@ -12,7 +12,7 @@ extension CollisionWorldStepping on CollisionWorld
   void reindex()
 
 extension RigidBodyPushes on RigidBody
-  bool takePushes(double dt)
+  bool drainPushes(double dt)
 
 library package:flutter3d_physics/conformance.dart
 

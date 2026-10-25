@@ -19,30 +19,30 @@ final class ViewAngle {
   /// The fly camera's own view, with depth.
   static const ViewAngle perspective = ViewAngle._(
     'perspective',
-    (0.0, 0.0, -1.0),
-    (0.0, 1.0, 0.0),
+    <double>[0.0, 0.0, -1.0],
+    <double>[0.0, 1.0, 0.0],
   );
 
   /// The plan: from above, looking straight down, with −Z (north on a map
   /// of the level) at the top of the pane.
   static const ViewAngle top = ViewAngle._(
     'top',
-    (0.0, -1.0, 0.0),
-    (0.0, 0.0, -1.0),
+    <double>[0.0, -1.0, 0.0],
+    <double>[0.0, 0.0, -1.0],
   );
 
   /// The front elevation: from +Z looking along −Z, up the world's up.
   static const ViewAngle front = ViewAngle._(
     'front',
-    (0.0, 0.0, -1.0),
-    (0.0, 1.0, 0.0),
+    <double>[0.0, 0.0, -1.0],
+    <double>[0.0, 1.0, 0.0],
   );
 
   /// The side elevation: from +X looking along −X, up the world's up.
   static const ViewAngle side = ViewAngle._(
     'side',
-    (-1.0, 0.0, 0.0),
-    (0.0, 1.0, 0.0),
+    <double>[-1.0, 0.0, 0.0],
+    <double>[0.0, 1.0, 0.0],
   );
 
   /// Every value this version names, in declaration order. A later version
@@ -65,18 +65,18 @@ final class ViewAngle {
   /// The stable name: what a saved layout writes for this value.
   final String name;
 
-  final (double, double, double) _forward;
-  final (double, double, double) _up;
+  final List<double> _forward;
+  final List<double> _up;
 
   /// Whether the pane is drawn with an orthographic projection.
   bool get isFlat => !identical(this, perspective);
 
   /// Which way a flat pane looks, as a new unit vector. For [perspective]
   /// the fly camera says, and this is only its home direction.
-  Vector3 get forward => Vector3(_forward.$1, _forward.$2, _forward.$3);
+  Vector3 get forward => Vector3(_forward[0], _forward[1], _forward[2]);
 
   /// Which way is up on the pane, as a new unit vector.
-  Vector3 get up => Vector3(_up.$1, _up.$2, _up.$3);
+  Vector3 get up => Vector3(_up[0], _up[1], _up[2]);
 
   /// Which way is right on the pane: [forward] crossed with [up], the same
   /// order the fly camera builds its own right in.
@@ -107,20 +107,14 @@ final class ViewportLayout {
   /// Two panes side by side: the picture on the left, the plan on the right.
   static const ViewportLayout sideBySide = ViewportLayout._(
     'sideBySide',
-    <PaneRect>[
-      PaneRect(0.0, 0.0, 0.5, 1.0),
-      PaneRect(0.5, 0.0, 0.5, 1.0),
-    ],
+    <PaneRect>[PaneRect(0.0, 0.0, 0.5, 1.0), PaneRect(0.5, 0.0, 0.5, 1.0)],
     <ViewAngle>[ViewAngle.perspective, ViewAngle.top],
   );
 
   /// Two panes, one over the other: the picture above, the front below.
   static const ViewportLayout stacked = ViewportLayout._(
     'stacked',
-    <PaneRect>[
-      PaneRect(0.0, 0.0, 1.0, 0.5),
-      PaneRect(0.0, 0.5, 1.0, 0.5),
-    ],
+    <PaneRect>[PaneRect(0.0, 0.0, 1.0, 0.5), PaneRect(0.0, 0.5, 1.0, 0.5)],
     <ViewAngle>[ViewAngle.perspective, ViewAngle.front],
   );
 
@@ -260,8 +254,8 @@ final class ViewportPane {
   /// plane is twice this.
   static const double standOff = 1000.0;
 
-  /// The smallest and largest [span] a zoom reaches: a hand's width, and
-  /// more than any level this repository ships.
+  /// The smallest and largest [span] a zoom reaches, in metres: a hand's
+  /// width, and more than any level this repository ships.
   static const double minSpan = 0.5, maxSpan = 4000.0;
 
   /// A flat pane's near and far planes, in metres from its [eye].
@@ -271,7 +265,7 @@ final class ViewportPane {
   Vector3 get eye => center - angle.forward * standOff;
 
   /// Metres per pixel on a flat pane [heightPixels] tall.
-  double metresPerPixel(double heightPixels) =>
+  double metersPerPixel(double heightPixels) =>
       heightPixels <= 0.0 ? 0.0 : span / heightPixels;
 
   /// The ray a press at [at] (pixels from the pane's own top left) is traced
@@ -284,7 +278,7 @@ final class ViewportPane {
   /// point a kilometre up, and hit what is under the middle of the pane.
   PaneRay flatRay(Vector2 at, Vector2 size) {
     final forward = angle.forward;
-    final metres = metresPerPixel(size.y);
+    final metres = metersPerPixel(size.y);
     final dx = (at.x - size.x / 2.0) * metres;
     final dy = (size.y / 2.0 - at.y) * metres;
     final from = eye
@@ -296,7 +290,7 @@ final class ViewportPane {
   /// Slides a flat pane by a drag of [by] pixels on a pane [heightPixels]
   /// tall, so what was under the pointer stays under it.
   void pan(Vector2 by, double heightPixels) {
-    final metres = metresPerPixel(heightPixels);
+    final metres = metersPerPixel(heightPixels);
     center
       ..addScaled(angle.right, -by.x * metres)
       ..addScaled(angle.up, by.y * metres);

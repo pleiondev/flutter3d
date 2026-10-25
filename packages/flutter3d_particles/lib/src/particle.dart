@@ -101,7 +101,7 @@ final class Particle {
   /// The [ageSeconds] of the last hit an affector reported, fired or not;
   /// minus infinity before the first. What tells a landing from its settling
   /// (`ParticleStep.collide`).
-  double lastHitAge = double.negativeInfinity;
+  double lastHitAgeSeconds = double.negativeInfinity;
 
   /// How hard the world this particle is in pulls it down, m/s²: its
   /// system's `ParticleSystem.gravity`, handed over each step, and what a

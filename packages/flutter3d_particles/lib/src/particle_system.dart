@@ -588,7 +588,7 @@ final class ParticleSystem {
       ..affectors = effect.affectors
       ..generation = generation
       ..collided = false
-      ..lastHitAge = double.negativeInfinity
+      ..lastHitAgeSeconds = double.negativeInfinity
       ..subEmitters = generation < SubEmitter.maxDepth
           ? effect.subEmitters
           : const <SubEmitter>[];
@@ -663,7 +663,7 @@ final class ParticleSystem {
 
   final List<_SubEmission> _pending = <_SubEmission>[];
   int _pendingCount = 0;
-  static final Vector3 _upAxis = Vector3(0.0, 1.0, 0.0);
+  final Vector3 _upAxis = Vector3(0.0, 1.0, 0.0);
 
   /// Runs one step of [dt] seconds as it is, with no sub-stepping and no
   /// emission: ages every live particle, retires those past their lifetime,
@@ -1028,6 +1028,8 @@ final class _SubEmission {
   int count = 0;
   int generation = 0;
   Object? source;
+
+  /// The share of the parent's velocity each child starts with, a fraction.
   double inherit = 0.0;
   final Vector3 at = Vector3.zero();
   final Vector3 direction = Vector3.zero();

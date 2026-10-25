@@ -3345,13 +3345,18 @@ final class MaterialGlobals
   MaterialGlobals withValue(String name, List<double> value)
   String toString()
   bool operator ==(Object other)
-  const MaterialGlobals([this.values = const <String, List<double>>{}])
+  const MaterialGlobals(this.values)
   final Map<String, List<double>> values
   int get hashCode
   static MaterialGlobals fromJsonOf(Object? json)
   static Object? toJsonOf(MaterialGlobals globals)
-  static const MaterialGlobals none = MaterialGlobals()
+  static const MaterialGlobals none = MaterialGlobals(<String, List<double>>{})
   static const SettingsSlot<MaterialGlobals> slot = SettingsSlot<MaterialGlobals>('flutter3d_core.materialGlobals', defaults: none, toJson: toJsonOf, fromJson: fromJsonOf)
+
+final class MaterialGlobalsFormatException extends Flutter3dFormatException
+  String toString()
+  const MaterialGlobalsFormatException(this.message)
+  final String message
 
 final class MaterialHint
   const MaterialHint(this.kind, {this.label, this.help})

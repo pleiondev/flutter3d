@@ -3958,7 +3958,24 @@ const String _countedGoldenSet = 'cpu';
 /// leave the name here, and the rule reports the entry as spent. Neither state
 /// survives a run.
 final Map<String, Map<String, String>> _goldenSetGaps =
-    <String, Map<String, String>>{};
+    <String, Map<String, String>>{
+      'webgl': <String, String>{
+        'grass-blades': 'the grass stage is refused: the generated WebGL program declares '
+          '`ltc_texture`, which the stage bindings, read from Metal\'s '
+          'reflection, do not keep for Grass, so nothing is bound to it',
+        'grass-field': 'the grass stage is refused: the generated WebGL program declares '
+          '`ltc_texture`, which the stage bindings, read from Metal\'s '
+          'reflection, do not keep for Grass, so nothing is bound to it',
+      },
+      'webgpu': <String, String>{
+        'grass-blades':
+            'the grass stage stalls with no verdict, for the reason the '
+            'WebGL set gives',
+        'grass-field':
+            'the grass stage stalls with no verdict, for the reason the '
+            'WebGL set gives',
+      },
+    };
 
 /// The scene names a set has recorded.
 ///

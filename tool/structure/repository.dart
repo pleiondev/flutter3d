@@ -1503,6 +1503,16 @@ liveVectorGetterAllowed = <String, Map<String, String>>{
         'live: the object\'s own cache, read-only by contract; '
         'gathered from the trail\'s points when read',
   },
+  'flutter3d_particles/lib/src/particle_trails.dart': <String, String>{
+    'ParticleTrailsNode.localBounds':
+        'live: the object\'s own cache, read-only by contract; '
+        'gathered from every trail\'s points when read',
+  },
+  'flutter3d_core/lib/src/engine/scene/line_set_node.dart': <String, String>{
+    'LineSetNode.localBounds':
+        'live: the object\'s own cache, read-only by contract; '
+        'gathered from the points drawn when read',
+  },
   'flutter3d_core/lib/src/engine/scene/morph_state.dart': <String, String>{
     'MorphState.growth':
         'live: the object\'s own cache, read-only by contract; '
@@ -2023,6 +2033,10 @@ const Map<String, String> notAVersionedFormat = <String, String>{
       'the `.f3dmat` version that opened the standard model to a material, '
       'one `f3dmatFormat` already lists; its fixtures are v4/rim_glow.f3dmat '
       'and v4/sheen_standard.f3dmat',
+  'packages/flutter3d_core/lib/src/formats/material_language/material_parser.dart#materialLanguageFrameVersion':
+      'the `.f3dmat` version that brought the frame\'s time, the camera, '
+      'globals and the five builtins, 5, which is `materialLanguageVersion` '
+      'and one `f3dmatFormat` already lists; its fixtures are under v5/',
   'packages/flutter3d_core/lib/src/formats/material_language/material_ast.dart#materialLanguageVariantsVersion':
       'the `.f3dmat` version from which a vertex block has its instanced '
       'and lightmapped halves, 3, one `f3dmatFormat` already lists; its '
@@ -2462,6 +2476,11 @@ const Map<String, String> closedSetPending = <String, String>{};
 /// methods are a fixed shape no minor will grow, or that nobody outside the
 /// engine implements. [hookParametersPending] holds the debts.
 const Map<String, String> hookParametersAllowed = <String, String>{
+  'ImportSettingsLookup':
+      'flutter3d_mcp: the manifest\'s own lookup, which '
+      '`manifestImportSettings` in flutter3d_build answers; a path and a '
+      'plugin id are its key, as a map\'s get is, and nobody writes one by '
+      'hand',
   'HubCache.write':
       'flutter3d_hub: a cache keeps a file under its hash, the shape of a key-value store\'s put; a later minor adds members with default bodies',
   'HubTransportRequest.onProgress':
@@ -4028,7 +4047,6 @@ final Map<String, String> facadeLeavesOut = <String, String>{
 };
 
 const List<String> _hardwareExtensionSide = <String>[
-  'IndexWindow',
   'MipChain',
   'PipelineStatistic',
   'SharedBuffer',
@@ -4931,6 +4949,12 @@ final Map<String, String> thirdPartyTypeAllowed = <String, String>{
       'platform implementation of a Flutter plugin extends',
   'pad_input:PlatformInterface':
       'the federated plugin base, as in `flutter3d_pointer_lock`',
+  'flutter3d_webgl:HTMLVideoElement':
+      '`package:web`\'s, the Dart team\'s binding of the browser\'s DOM: '
+      'the device copies a `<video>` element\'s frame into a texture through '
+      '`PlatformTextures`, whose image type is the platform\'s own',
+  'flutter3d_webgpu:HTMLVideoElement':
+      '`package:web`\'s, as in `flutter3d_webgl`',
   'flutter3d_net:WebSocketChannel':
       'the channel `web_socket_channel` opens, which `WebSocketTransport` '
       'wraps so a caller with its own (a test, a proxy) passes it; the Dart '

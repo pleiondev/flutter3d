@@ -29,7 +29,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_core/data_plugins.dart' show RuntimeShaders;
-import 'package:flutter3d_core/flutter3d_core.dart' show MaterialTime;
 import 'package:flutter3d_particles/flutter3d_particles.dart'
     show ParticleSystem;
 import 'package:flutter3d_sim/flutter3d_sim.dart'

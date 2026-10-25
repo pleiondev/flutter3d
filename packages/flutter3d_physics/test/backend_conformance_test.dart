@@ -96,7 +96,7 @@ final class _Unpushed extends RigidDynamics {
     for (final body in bodies) {
       final velocity = body.velocity.clone();
       final spin = body.angularVelocity.clone();
-      body.takePushes(dt);
+      body.drainPushes(dt);
       body.velocity.setFrom(velocity);
       body.angularVelocity.setFrom(spin);
     }

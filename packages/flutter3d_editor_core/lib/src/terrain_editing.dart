@@ -200,17 +200,26 @@ abstract final class TerrainPicking {
 /// once, at [finish], and undo puts the ground back the way it was before
 /// the press, as one step named for the tool.
 final class TerrainStroke {
-  TerrainStroke._(this.editing, this.tool, this.brush, Heightfield ground)
-    : _samples = ground.copyOfSamples(),
-      _ground = ground {
-    field = Heightfield(
-      columns: ground.columns,
-      rows: ground.rows,
-      cellSize: ground.cellSize,
-      heights: _samples,
-      origin: ground.origin,
-    );
-  }
+  TerrainStroke._(
+    Editing editing,
+    TerrainTool tool,
+    TerrainBrush brush,
+    Heightfield ground,
+  ) : this._over(editing, tool, brush, ground, ground.copyOfSamples());
+
+  TerrainStroke._over(
+    this.editing,
+    this.tool,
+    this.brush,
+    this._ground,
+    this._samples,
+  ) : field = Heightfield(
+        columns: _ground.columns,
+        rows: _ground.rows,
+        cellSize: _ground.cellSize,
+        heights: _samples,
+        origin: _ground.origin,
+      );
 
   /// A stroke of [tool] with [brush] over [editing]'s ground, or null when
   /// the level has no ground or [tool] paints rather than sculpts.
@@ -238,13 +247,14 @@ final class TerrainStroke {
 
   /// The ground as the stroke has left it so far, sharing the working
   /// samples: what to draw while the pointer is down.
-  late final Heightfield field;
+  final Heightfield field;
 
   /// The height the first dab landed on, which [TerrainTool.flatten] pulls
   /// toward for the rest of the stroke.
   double? _level;
 
-  /// How many dabs changed anything.
+  /// How many dabs changed anything: for an editor's status line, or a
+  /// tool that reports what a stroke did.
   int get dabs => _dabs;
   int _dabs = 0;
 
