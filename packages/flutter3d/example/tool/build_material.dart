@@ -6,6 +6,13 @@
 // The same `compileMaterial` the build hook runs for a game's
 // `assets_src/**/*.f3dmat`, called directly: this example does not use the
 // hook, and its golden runner wants the bundle at a fixed asset path.
+//
+// flutter3d_post's `assets_src/` is compiled beside the example's own, as
+// the hook would compile an installed plugin's, so the shockwave and
+// colour-vision goldens find their stages on Impeller; and the engine's GLSL
+// headers are written out as JSON, which WebGL2 translates those stages
+// against in a browser, where there is no disk to read them from.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter3d_build_hooks/flutter3d_build_hooks.dart';
@@ -16,9 +23,16 @@ void main() {
   final engine = loadShaders(from: example.path);
   final compilers = MaterialCompilers.locate();
   final scratch = Directory.systemTemp.createTempSync('f3dmat');
+  final sources = <File>[
+    for (final folder in <String>[
+      '${example.path}/shaders',
+      '${example.path}/../../flutter3d_post/assets_src',
+    ])
+      for (final file in Directory(folder).listSync())
+        if (file is File && file.path.endsWith('.f3dmat')) file,
+  ];
   try {
-    for (final file in Directory('${example.path}/shaders').listSync()) {
-      if (file is! File || !file.path.endsWith('.f3dmat')) continue;
+    for (final file in sources) {
       final name = file.uri.pathSegments.last.replaceAll('.f3dmat', '');
       final bundle = compileMaterial(
         file.readAsStringSync(),
@@ -34,6 +48,9 @@ void main() {
         '${bundle.sections.keys.join(', ')}',
       );
     }
+    final headers = File('${example.path}/assets/shaders/engine_glsl.json')
+      ..writeAsStringSync(jsonEncode(engine.sources));
+    stdout.writeln('wrote ${headers.path}: ${engine.sources.length} headers');
   } on MaterialBuildException catch (error) {
     stderr.writeln(error);
     exit(1);

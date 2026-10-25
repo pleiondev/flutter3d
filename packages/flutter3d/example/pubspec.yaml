@@ -68,6 +68,12 @@ dependencies:
     path: ../../flutter3d_build
   flutter3d_mesh:
     path: ../../flutter3d_mesh
+  # The shockwave and colour-vision goldens install the two addons as an
+  # application does, into a loop of their own beside the renderer.
+  flutter3d_post:
+    path: ../../flutter3d_post
+  flutter3d_sim:
+    path: ../../flutter3d_sim
   # Only the golden runner needs it, to insist its output directory is
   # absolute — a bundled macOS app runs from the filesystem root.
   path: ^1.9.0
@@ -111,3 +117,11 @@ flutter:
     - assets/shaders/rim_glow.f3dshaders
     - assets/shaders/toon_hook.f3dshaders
     - assets/shaders/instance_tint.f3dshaders
+    # flutter3d_post's two full-screen stages, compiled by the same script
+    # from that package's assets_src/, for Impeller, which compiles nothing
+    # while the application runs.
+    - assets/shaders/post_shockwave.f3dshaders
+    - assets/shaders/post_color_vision.f3dshaders
+    # And the engine's GLSL headers, which WebGL2 builds the same two stages
+    # against in a browser.
+    - assets/shaders/engine_glsl.json
