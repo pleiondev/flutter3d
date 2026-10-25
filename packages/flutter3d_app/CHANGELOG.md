@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **A browser's depth reaches the frame.** `WebXrSession` asks for
+  `depth-sensing` on the CPU (floats, or sixteen-bit integers) when a
+  request names `XrCapability.depthOcclusion`, and hands the first view's
+  depth image to each frame as an `EnvironmentDepth` in metres, nought read
+  as unmeasured and `normDepthBufferFromNormView` as `fromView`. Depth is
+  offered in `immersive-ar` only.
 - **An AR session that asks for depth occlusion is occluded by it.**
   `XrDriver` adds `environmentOcclusion` with the depth node when the
   session offers `XrCapability.depthOcclusion` and the request names it,

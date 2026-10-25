@@ -97,6 +97,18 @@ const String _fakeXr = r'''
     }
     getJointPose(joint, base) { return null; }
     get detectedPlanes() { return this.session.planes; }
+    getDepthInformation(view) {
+      if (!this.session.init.depthSensing) throw new DOMException('no depth');
+      return {
+        width: 2,
+        height: 1,
+        rawValueToMeters: 0.001,
+        data: new Uint16Array([1500, 0]).buffer,
+        normDepthBufferFromNormView: {
+          matrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
+        },
+      };
+    }
   }
   class Session extends EventTarget {
     constructor(mode, init) {
@@ -120,6 +132,8 @@ const String _fakeXr = r'''
       }]);
       this.enabledFeatures = ['viewer', 'local']
         .concat(init.requiredFeatures || [], init.optionalFeatures || []);
+      this.depthUsage = init.depthSensing ? 'cpu-optimized' : undefined;
+      this.depthDataFormat = init.depthSensing ? 'luminance-alpha' : undefined;
     }
     requestReferenceSpace(type) { return Promise.resolve({ kind: type }); }
     requestAnimationFrame(callback) {
@@ -380,6 +394,38 @@ void main() {
     await session.end();
     expect(session.state, XrSessionState.ended);
     expect(fake.ended, isTrue);
+  });
+
+  test('the room\'s depth is asked for on the CPU and arrives in metres', () async {
+    // Mutation: leave `depthSensing` out of the request, and a browser
+    // refuses the session; read the data as floats, and the millimetres
+    // come back as nonsense.
+    final system = _system();
+    final session = WebXrSession(system: system);
+    await session.begin(
+      const XrSessionRequest(
+        mode: XrCapability.immersiveAr,
+        optional: <XrCapability>{XrCapability.depthOcclusion},
+      ),
+    );
+    final fake = system.last;
+    final optional = fake.init.getProperty<JSArray<JSString>>(
+      'optionalFeatures'.toJS,
+    );
+    expect(optional.toDart.map((f) => f.toDart), contains('depth-sensing'));
+    expect(
+      fake.init.getProperty<JSObject?>('depthSensing'.toJS),
+      isNotNull,
+    );
+    expect(session.capabilities, contains(XrCapability.depthOcclusion));
+    final next = session.waitFrame();
+    fake.tick(1000);
+    final depth = (await next).depth!;
+    expect(depth.width, 2);
+    expect(depth.distances[0], closeTo(1.5, 1e-6));
+    expect(depth.distances[1], double.infinity);
+    expect(depth.fromView, <double>[1, 0, 0, 0, 1, 0]);
+    await session.end();
   });
 
   test('what this session cannot give is refused before the browser is '

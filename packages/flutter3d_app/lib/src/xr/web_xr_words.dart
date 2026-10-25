@@ -8,6 +8,7 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter3d_sim/flutter3d_sim.dart'
     show XrControl, XrControlReading, XrHand, XrHandJoint, XrPlaneOrientation;
@@ -32,19 +33,63 @@ String? webXrFeature(XrCapability capability) => switch (capability) {
   XrCapability.anchors => 'anchors',
   XrCapability.hands => 'hand-tracking',
   XrCapability.planes => 'plane-detection',
+  XrCapability.depthOcclusion => 'depth-sensing',
   _ => null,
 };
 
 /// What a session over WebXR can give beside its mode: every capability
-/// with a feature ([webXrFeature]), haptics, and passthrough in
-/// `immersive-ar`.
+/// with a feature ([webXrFeature]), haptics, and passthrough and the room's
+/// depth in `immersive-ar`.
 Set<XrCapability> webXrFeatureCapabilities({required bool ar}) =>
     <XrCapability>{
       for (final capability in XrCapability.values)
-        if (webXrFeature(capability) != null) capability,
+        if (webXrFeature(capability) != null &&
+            (ar || capability != XrCapability.depthOcclusion))
+          capability,
       XrCapability.haptics,
       if (ar) XrCapability.passthrough,
     };
+
+/// The `depthSensing` member a session that asks for `depth-sensing` must
+/// carry, or the browser refuses it: depth read on the CPU, as floats where
+/// the browser has them and as sixteen-bit integers where it has not.
+/// Since 1.0.0-rc.3.
+Map<String, Object> webXrDepthSensing() => <String, Object>{
+  'usagePreference': <String>['cpu-optimized'],
+  'dataFormatPreference': <String>['float32', 'luminance-alpha'],
+};
+
+/// A depth image the browser handed (`XRCPUDepthInformation`) in metres:
+/// each raw value of [raw] times [rawValueToMeters], and nought, which is
+/// how WebXR says it measured nothing there, as infinity, which is how
+/// `EnvironmentDepth` says it. Since 1.0.0-rc.3.
+Float32List webXrDepthMeters(List<num> raw, double rawValueToMeters) =>
+    Float32List.fromList(<double>[
+      for (final value in raw)
+        value > 0 ? value * rawValueToMeters : double.infinity,
+    ]);
+
+/// `EnvironmentDepth.fromView` from a depth image's
+/// `normDepthBufferFromNormView`, column-major as WebXR hands it: both
+/// coordinate systems count from the top left, so the transform's upper
+/// two rows, without its z column, are the six numbers. Since 1.0.0-rc.3.
+Float32List webXrDepthFromView(List<double> matrix) {
+  if (matrix.length != 16) {
+    throw ArgumentError.value(
+      matrix.length,
+      'matrix',
+      'a rigid transform\'s matrix has 16 numbers',
+    );
+  }
+  return Float32List.fromList(<double>[
+    matrix[0],
+    matrix[4],
+    matrix[12],
+    matrix[1],
+    matrix[5],
+    matrix[13],
+  ]);
+}
 
 /// The capabilities a session in [mode] that the browser granted [enabled]
 /// features (`XRSession.enabledFeatures`) has.
