@@ -17,6 +17,10 @@ each of them wrote its own.
 - **A view can be saved whole.** `ViewBookmark` keeps the orbit, the hidden
   parts, the `ViewSections` and the explode factor, and `BookmarkShelf` writes
   them as versioned JSON.
+- **Sections are drawn by the renderer's cut.** `ViewSections.toClipping()`
+  hands the planes and the box to `RenderSettings.clipping`, the box as one
+  `ClipBox` so all six plane slots stay free, and a tap through the cut half
+  of a part reaches the part behind it.
 - **Any node has handles.** `TransformGizmo` moves, turns and scales a
   `SceneNode` in world or local axes, with snapping steps, and hands back one
   change per drag.
