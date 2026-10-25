@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **The shapes of a collision world draw as lines.** `DebugDrawColliders`
+  on `DebugDraw` adds `addOrientedBox`, `addCapsule` and `addContact` (a
+  cross and its normal), each turned by an optional `Quaternion`, and
+  `ColliderColors` names a colour for level geometry, a moving and a
+  sleeping body, a trigger and a contact. `flutter3d` exports both.
 - **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that

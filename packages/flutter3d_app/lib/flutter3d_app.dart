@@ -170,6 +170,7 @@ export 'src/backend_native.dart'
     show fixedResolution, openDevice, platformDevices, presentFrame;
 export 'src/declarative/scene_widgets.dart';
 export 'src/device/device_readings.dart';
+export 'src/diagnostics/collision_overlay.dart';
 export 'src/diagnostics/issues.dart';
 export 'src/diagnostics/parity_probe.dart';
 export 'src/diagnostics/render_extensions.dart';

@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **The collision world draws over the scene.** `CollisionOverlay(world,
+  dynamics:)`, handed to `Renderer.addDebugLines`, draws every collider as
+  its shape where the physics holds it, turned with its body and coloured
+  by what it is, and the last step's contacts as a cross and a normal;
+  `colliders` and `contacts` switch either off. It reads and changes
+  nothing, and stays on the scene when either origin shifts.
 - **A running scene can be inspected and tuned from outside.**
   `registerSceneExtensions(scene)` puts `ext.flutter3d.scene.tree`,
   `scene.node` and `scene.set` on the VM service: the tree with a path
