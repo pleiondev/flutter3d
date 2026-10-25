@@ -45,6 +45,7 @@ import 'src/ghost_car.dart';
 import 'src/hud.dart';
 import 'src/looks.dart';
 import 'src/net_race_screen.dart';
+import 'src/parity.dart';
 import 'src/photo_mode.dart';
 import 'src/race_cubit.dart';
 import 'src/race_readout.dart';
@@ -929,7 +930,15 @@ class _RaceScreenState extends State<_RaceScreen> {
     // just adds an entry nothing ever asks for.
     registerTimelineExtensions(_timeline, bugReport: _remoteBugReport);
     // `P12`: the frame this game draws, pass by pass and draw by draw.
-    registerRenderExtensions(() => _renderer);
+    registerRenderExtensions(
+      () => _renderer,
+      parityFrame: () => parityFrameOf(
+        scene: _scene,
+        view: _view,
+        pixels: _windowPixels(),
+        settings: _raceSettings(),
+      ),
+    );
     unawaited(_loadCircuit(device));
   }
 
@@ -1461,6 +1470,12 @@ class _RaceScreenState extends State<_RaceScreen> {
       ),
     );
   }
+
+  /// The window's size in physical pixels, the frame the view draws; none
+  /// once the screen has gone.
+  Size _windowPixels() => mounted
+      ? MediaQuery.sizeOf(context) * MediaQuery.devicePixelRatioOf(context)
+      : Size.zero;
 
   /// Draws the photo at [scale] times the window and saves it.
   Future<void> _takePhoto(int scale) async {

@@ -43,6 +43,7 @@ import 'src/frame_effects.dart';
 import 'src/high_contrast_rings.dart';
 import 'src/hud.dart';
 import 'src/layers.dart';
+import 'src/parity.dart';
 import 'src/photo_mode.dart';
 import 'src/reactions.dart';
 import 'src/run_cubit.dart';
@@ -493,6 +494,12 @@ class _GameScreenState extends State<_GameScreen> {
     );
   }
 
+  /// The window's size in physical pixels, the frame the view draws; none
+  /// once the screen has gone.
+  Size _windowPixels() => mounted
+      ? MediaQuery.sizeOf(context) * MediaQuery.devicePixelRatioOf(context)
+      : Size.zero;
+
   /// Draws the photo at [scale] times the window and saves it.
   Future<void> _takePhoto(int scale) async {
     final renderer = _renderer;
@@ -583,7 +590,15 @@ class _GameScreenState extends State<_GameScreen> {
     }
     // `P12`: the frame this game draws, pass by pass and draw by draw, for
     // whichever renderer is open when somebody asks.
-    registerRenderExtensions(() => _renderer);
+    registerRenderExtensions(
+      () => _renderer,
+      parityFrame: () => parityFrameOf(
+        scene: _loaded?.scene,
+        view: _engine?.view,
+        pixels: _windowPixels(),
+        settings: _frameSettings?.call(),
+      ),
+    );
 
     _settings = GameSettingsController(
       settings: _config,
