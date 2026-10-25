@@ -329,3 +329,13 @@ entries:
       asks that no system or node of the plugin faults over thirty frames
       and a switch off and on; a plugin that held the badge and has none
       that throws keeps it.
+
+  - id: plugin_api-PluginManifest-engineNamespaces
+    package: flutter3d_plugin_api
+    symbol: PluginManifest.engineNamespaces
+    kind: none
+    reason: >-
+      The engine's namespaces gain flutter3d_openxr, flutter3d_physics_rapier
+      and flutter3d_viewer_kit, the packages rc.3 publishes; every name
+      before stays. A plugin from outside never held one of those names,
+      since the engine's packages hold them on pub.dev.

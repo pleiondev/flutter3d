@@ -15,6 +15,10 @@
 - **Breaking: `PluginManifest.reservedKeys` is empty.** The four keys it
   held are read now; code that checked a key against it reads the key from
   the manifest.
+- **Breaking: `PluginManifest.engineNamespaces` names rc.3's new
+  packages.** `flutter3d_openxr`, `flutter3d_physics_rapier` and
+  `flutter3d_viewer_kit` join it, so a manifest under one of those names
+  is the engine's; every name before stays.
 - **A plugin hears what happens in the editor.** `EditorEventRegistry`
   in `editor.dart`, found with `host.maybeRegistry<EditorEventRegistry>()`,
   says when the selection changes, a document opens, is about to be

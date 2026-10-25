@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3250 places,
+only in a major version. To get there, and on to this release, the API changed in 3251 places,
 386 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -235,7 +235,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 19 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 19 nothing to do.*
+*Generated from `flutter3d_build/lib/migrations/` — 20 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 20 nothing to do.*
 
 ### `flutter3d_build`
 
@@ -268,6 +268,7 @@ carried out:
 
 ### `flutter3d_plugin_api`
 
+- <a id="plugin_api-PluginManifest-engineNamespaces"></a>**`PluginManifest.engineNamespaces`** (nothing to do). The engine's namespaces gain flutter3d_openxr, flutter3d_physics_rapier and flutter3d_viewer_kit, the packages rc.3 publishes; every name before stays. A plugin from outside never held one of those names, since the engine's packages hold them on pub.dev.
 - <a id="plugin_api-PluginManifest-reservedKeys"></a>**`PluginManifest.reservedKeys`** (nothing to do). The four keys it held (optionalDependsOn, conflicts, requires, permissionReasons) are read now, so the set is empty. Code that checked a key against it reads the key from the manifest instead.
 
 ### `flutter3d_shaders`
