@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A sign in the scene speaks the player's language.** `GameLabels`
+  remembers the key each `TextNode` says and sets its text to the words
+  of a `GameStrings` table in the locale applied (`apply`, `applyIn`
+  with a context, `applyLater` for an atlas that answers later), again
+  whenever the locale or the table changes.
 - **A health bar follows its actor and hides behind a wall.** `ActorHud`
   stands a widget over a node or a `WorldPosition` in a `Scene3D`, lifted
   above it, kept at the edge of the view while the actor is off it and
