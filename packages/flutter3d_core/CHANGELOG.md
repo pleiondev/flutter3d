@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A pass of an application's own can tell marked parts from the rest.**
+  `MeshNode.maskColor` writes its values, as data, into the new frame
+  resource `FrameResourceIds.nodeMask` where the scene shows the node,
+  and `FullscreenEffect(readsNodeMask: true)` reads it as
+  `node_mask_texture`: a configurator's glow round the picked part, a
+  scanner's tint over enemies. The mask is registered only on a frame
+  where a placed node reads it and drawn only when something is marked;
+  otherwise the reader gets a transparent texel.
 - **Reflections can march at half the picture's size.**
   `ReflectionSettings.resolutionScale` (a quarter to one, default one)
   runs the march on a smaller target that holds only the change the

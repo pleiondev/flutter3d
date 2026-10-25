@@ -31,6 +31,7 @@ void main() {
       FrameResourceIds.sceneColor,
       FrameResourceIds.objectIds,
       FrameResourceIds.outlineMask,
+      FrameResourceIds.nodeMask,
       FrameResourceIds.frame,
       FrameResourceIds.skinnedVertices,
       FrameResourceIds.computedVertices,

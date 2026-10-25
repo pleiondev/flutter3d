@@ -65,6 +65,7 @@ final class FullscreenEffect extends RenderNode {
     this.parameters,
     this.history = false,
     this.historySlot = defaultHistorySlot,
+    this.readsNodeMask = false,
   }) : defaultAnchor = RenderAnchor.afterScene,
        _target = FrameResourceIds.hdrColor;
 
@@ -86,6 +87,7 @@ final class FullscreenEffect extends RenderNode {
     this.parameters,
     this.history = false,
     this.historySlot = defaultHistorySlot,
+    this.readsNodeMask = false,
   }) : defaultAnchor = RenderAnchor.beforePresent,
        _target = FrameResourceIds.frame;
 
@@ -117,6 +119,7 @@ final class FullscreenEffect extends RenderNode {
     MaterialParameters? parameters,
     SamplerDescriptor sampler = SamplerDescriptor.linearClamp,
     bool history = false,
+    bool readsNodeMask = false,
   }) {
     final bindings = materials.stages[stage];
     if (bindings == null || bindings.kind != MaterialStageKind.fullscreen) {
@@ -132,6 +135,7 @@ final class FullscreenEffect extends RenderNode {
       for (final binding in bindings.textureBindings)
         if (binding != 'scene_texture' &&
             !(history && binding == defaultHistorySlot) &&
+            !(readsNodeMask && binding == nodeMaskSlot) &&
             !textures.containsKey(binding))
           binding,
     ];
@@ -154,6 +158,7 @@ final class FullscreenEffect extends RenderNode {
             readsSurface: bindings.readsSurfaceBuffer,
             parameters: values,
             history: history,
+            readsNodeMask: readsNodeMask,
           )
         : FullscreenEffect.overlay(
             name: name,
@@ -164,6 +169,7 @@ final class FullscreenEffect extends RenderNode {
             readsSurface: bindings.readsSurfaceBuffer,
             parameters: values,
             history: history,
+            readsNodeMask: readsNodeMask,
           );
   }
 
@@ -276,6 +282,25 @@ final class FullscreenEffect extends RenderNode {
   /// calls. The textures stay, for the next frame to draw into.
   void resetHistory() => _historyFrames = 0;
 
+  /// Whether the stage reads the node mask — each node's
+  /// `MeshNode.maskColor` where the scene shows it, transparent black
+  /// elsewhere — as [nodeMaskSlot], nearest-sampled. Since 1.0.0-rc.3.
+  ///
+  /// What a configurator's glow round the part a shopper picked, or a
+  /// scanner's tint over the enemies, reads to tell the marked pixels from
+  /// the rest. **A read the pass runs without**: on a frame with nothing
+  /// marked, or a device that cannot attach the surface buffer the mask is
+  /// drawn against, a transparent texel is bound in its place.
+  final bool readsNodeMask;
+
+  /// The sampler slot the node mask is bound to while [readsNodeMask] is
+  /// on.
+  static const String nodeMaskSlot = 'node_mask_texture';
+
+  // A transparent texel, for a frame whose node mask was not drawn.
+  TextureHandle? _blankMask;
+  GraphicsDevice? _blankMaskDevice;
+
   /// Where this belongs in the frame — see the two constructors.
   @override
   final RenderAnchor defaultAnchor;
@@ -294,6 +319,11 @@ final class FullscreenEffect extends RenderNode {
   List<ResourceId> get reads => <ResourceId>[
     _target,
     if (readsSurface) FrameResourceIds.surfaceBuffer,
+  ];
+
+  @override
+  List<ResourceId> get optionalReads => <ResourceId>[
+    if (readsNodeMask) FrameResourceIds.nodeMask,
   ];
 
   @override
@@ -326,6 +356,10 @@ final class FullscreenEffect extends RenderNode {
           'surface_texture': frame.resources.texture(
             FrameResourceIds.surfaceBuffer,
           ),
+        if (readsNodeMask)
+          nodeMaskSlot:
+              frame.resources.tryTexture(FrameResourceIds.nodeMask) ??
+              _blankMaskFor(frame.device),
         ...textures,
         historySlot: ?previous,
       },
@@ -337,6 +371,11 @@ final class FullscreenEffect extends RenderNode {
         },
       },
       sampler: sampler,
+      samplers: <String, SamplerDescriptor>{
+        // A mask is read texel for texel: a filtered edge would be a
+        // colour no node was given.
+        if (readsNodeMask) nodeMaskSlot: SamplerDescriptor.nearestClamp,
+      },
     );
 
     frame.services.drawFullscreen(drawInto(target));
@@ -397,6 +436,18 @@ final class FullscreenEffect extends RenderNode {
     return _historyFrames > 0 ? _history! : source;
   }
 
+  TextureHandle _blankMaskFor(GraphicsDevice device) {
+    final kept = _blankMask;
+    if (kept != null && identical(device, _blankMaskDevice)) return kept;
+    _blankMaskDevice = device;
+    return _blankMask = device.createTextureFromPixels(
+      width: 1,
+      height: 1,
+      format: TextureFormat.r8g8b8a8UNormInt,
+      pixels: ByteData(4),
+    );
+  }
+
   void _releaseHistory() {
     final device = _historyDevice;
     if (device != null) {
@@ -417,5 +468,7 @@ final class FullscreenEffect extends RenderNode {
     _spare = null;
     _historyDevice = null;
     _historyFrames = 0;
+    _blankMask = null;
+    _blankMaskDevice = null;
   }
 }

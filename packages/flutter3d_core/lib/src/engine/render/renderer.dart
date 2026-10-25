@@ -4463,6 +4463,23 @@ final class Renderer with RenderServices {
     );
   }
 
+  /// Whether a node placed through [renderSteps] reads [id], for certain or
+  /// optionally. A node whose setup throws reads nothing here; the compile
+  /// quarantines it.
+  bool _placedNodeReads(ResourceId id) => renderSteps._store.nodes.any((entry) {
+    if (entry.failure != null) return false;
+    final NodeDeclarations declared;
+    try {
+      declared = NodeDeclarations.of(entry.node);
+    } on Object {
+      return false;
+    }
+    return <ResourceId>[
+      ...declared.reads,
+      ...declared.optionalReads,
+    ].any((read) => read.name == id.name);
+  });
+
   /// The frame, ordered by what each pass declares.
   ///
   /// Built per frame because the set depends on settings and on what the
@@ -4590,9 +4607,17 @@ final class Renderer with RenderServices {
       //
       // Both stand between the transparent half and `afterScene`, which is
       // where `FramePhase.overlay` has always put a node: after them.
+      //
+      // The node mask beside the outline mask, whose pass it shares. **The
+      // one node here behind an `if`**, and the `if` is a placed node that
+      // reads it: the name is known on every frame that reads it, and a
+      // frame no node of an application's own asks it of registers what it
+      // always did.
       ..stage(RenderAnchor.afterTransparent, <FrameGraphNode>[
         objectIds,
         _OutlineMaskNode(this, s, composite._scene, composite._views),
+        if (_placedNodeReads(FrameResourceIds.nodeMask))
+          _NodeMaskNode(this, s, composite._scene, composite._views),
       ]);
 
     // The reflections: registered whether or not they are switched on, for
@@ -6470,6 +6495,13 @@ final class Renderer with RenderServices {
             ..declare(
               const ResourceDesc(
                 id: FrameResourceIds.outlineMask,
+                format: TextureFormat.r8g8b8a8UNormInt,
+              ),
+            )
+            // The node mask: the outline mask's shape, its values data.
+            ..declare(
+              const ResourceDesc(
+                id: FrameResourceIds.nodeMask,
                 format: TextureFormat.r8g8b8a8UNormInt,
               ),
             )

@@ -2167,6 +2167,59 @@ final class _ViewportShadeNode extends RenderNode {
   }
 }
 
+/// The node mask: every node with a `MeshNode.maskColor`, drawn in that
+/// colour where the scene shows it, for a placed node to read as
+/// [FrameResourceIds.nodeMask] — since 1.0.0-rc.3.
+///
+/// The outline mask's pass with the other colour, written as data rather
+/// than for a display. **Registered only on a frame where a placed node
+/// reads the mask**, so a frame without one registers what it always did;
+/// active only when some node carries a colour, so a reader's optional read
+/// comes back null on a frame with nothing marked.
+final class _NodeMaskNode extends RenderNode with _NeedsSurfaceBuffer {
+  _NodeMaskNode(this._renderer, this._settings, this._scene, this._views);
+
+  @override
+  Renderer get owner => _renderer;
+
+  final Renderer _renderer;
+  final RenderSettings _settings;
+  final Scene _scene;
+  final List<CameraView> _views;
+
+  @override
+  String get name => 'node mask';
+
+  @override
+  bool get isActive =>
+      _scene.meshes.any((MeshNode node) => node.maskColor != null);
+
+  @override
+  List<ResourceId> get reads => const <ResourceId>[
+    FrameResourceIds.surfaceBuffer,
+  ];
+
+  @override
+  List<ResourceId> get writes => const <ResourceId>[FrameResourceIds.nodeMask];
+
+  @override
+  void execute(RenderFrame frame) {
+    final drawn = _renderer._encodeOutlineMask(
+      target: frame.resources.texture(FrameResourceIds.nodeMask),
+      surface: frame.resources.texture(FrameResourceIds.surfaceBuffer),
+      scene: _scene,
+      views: _views,
+      settings: _settings,
+      width: frame.width,
+      height: frame.height,
+      colorOf: _maskColorOf,
+      display: false,
+    );
+    frame.state.drawCalls += drawn;
+    frame.state.invalidatePipeline();
+  }
+}
+
 /// `N9`'s marks: every node with a `MeshNode.outlineColor`, drawn in that
 /// colour where the scene shows it, for the high-contrast look to ring.
 ///

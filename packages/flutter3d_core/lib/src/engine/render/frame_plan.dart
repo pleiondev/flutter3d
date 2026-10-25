@@ -145,6 +145,14 @@ abstract final class FrameResourceIds {
   /// high-contrast look is on and some node carries a `MeshNode.outlineColor`.
   static const ResourceId outlineMask = ResourceId('f3d.outline_mask');
 
+  /// Each node's `MeshNode.maskColor` where the scene shows that node, in
+  /// RGBA8, the colour's own values with alpha one; transparent black
+  /// elsewhere — since 1.0.0-rc.3. A pass of an application's own reads it
+  /// to tell the parts a shopper picked, or a game marked, from the rest:
+  /// `FullscreenEffect(readsNodeMask: true)`. Drawn only on a frame where
+  /// a placed node reads it and some node carries a colour.
+  static const ResourceId nodeMask = ResourceId('f3d.node_mask');
+
   /// What is shown.
   static const ResourceId frame = ResourceId('f3d.frame');
 
@@ -225,6 +233,7 @@ abstract final class FrameResourceIds {
     'f3d.irradiance_atlas': 1,
     'f3d.local_exposure': 1,
     'f3d.luminance': 1,
+    'f3d.node_mask': 1,
     'f3d.object_ids': 1,
     'f3d.outline_mask': 1,
     'f3d.planar_reflections': 1,
