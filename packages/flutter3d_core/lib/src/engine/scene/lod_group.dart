@@ -381,10 +381,11 @@ final class LodGroup extends SceneNode {
     final radius = node.sceneBoundsRadius;
     if (radius <= 0.0) return 0.0;
 
-    final projection = camera.projection;
+    final (projection, request) = _frameLens(camera);
     if (projection is OrthographicProjection || orthographicHeight != null) {
       final height =
-          orthographicHeight ?? (projection as OrthographicProjection).height;
+          orthographicHeight ??
+          (projection as OrthographicProjection).viewHeightFor(request);
       if (height <= 0.0) return 0.0;
       // No perspective divide: an orthographic object's size on screen does not
       // depend on where it is.
@@ -427,11 +428,18 @@ final class LodGroup extends SceneNode {
     double? verticalFieldOfView,
     double? orthographicHeight,
   }) {
-    final projection = camera.projection;
+    final (projection, request) = _frameLens(camera);
+    // A crop is a piece of a taller frame, and the measure is the frame's:
+    // its pixels are the view's over the rectangle's share of the height.
+    final lens = camera.drawnProjection;
+    final frameHeight = lens is CropProjection && lens.bottom > lens.top
+        ? viewportHeight / (lens.bottom - lens.top)
+        : viewportHeight;
     if (projection is OrthographicProjection || orthographicHeight != null) {
       final height =
-          orthographicHeight ?? (projection as OrthographicProjection).height;
-      return height <= 0.0 ? double.infinity : viewportHeight / height;
+          orthographicHeight ??
+          (projection as OrthographicProjection).viewHeightFor(request);
+      return height <= 0.0 ? double.infinity : frameHeight / height;
     }
 
     final fieldOfView =
@@ -441,8 +449,25 @@ final class LodGroup extends SceneNode {
         (node.sceneBoundsCenter - camera.readScenePosition()).length -
         node.sceneBoundsRadius;
     final viewHeight = 2.0 * math.tan(fieldOfView * 0.5) * distance;
-    return viewHeight <= 0.0 ? double.infinity : viewportHeight / viewHeight;
+    return viewHeight <= 0.0 ? double.infinity : frameHeight / viewHeight;
   }
+
+  /// The lens [camera] draws the whole frame through, and the request it
+  /// draws it at.
+  ///
+  /// **The drawn lens, not the declared one**: an orthographic camera at a
+  /// `pixelsPerUnit` shows the view's pixels over that, and its `height` is
+  /// only the box it falls back to. A [CropProjection] is unwrapped to the
+  /// frame it is cut from, so every tile of a photo and every window onto
+  /// one frame picks the level the whole frame would.
+  static (Projection, ProjectionRequest) _frameLens(CameraNode camera) =>
+      switch (camera.drawnProjection) {
+        CropProjection(:final base, :final frameAspect) => (
+          base,
+          ProjectionRequest(aspect: frameAspect),
+        ),
+        final lens => (lens, camera.drawnRequest),
+      };
 
   void _apply(int index) {
     if (index == _active) return;

@@ -32,6 +32,14 @@
   `resolvedAt` give the extent a frame sees, and
   `CameraNode.drawnProjection` the lens at the size the renderer last
   drew the camera (`CameraNode.drawnAt`).
+- **A level of detail sees the view a pixel-size camera draws.**
+  `LodGroup` measures through `CameraNode.drawnProjection` and the view's
+  height after fit and zoom, so an orthographic camera at a
+  `pixelsPerUnit` picks its levels by the pixels it covers and not by its
+  fallback box. A `CropProjection` cut from such a lens (a window or a
+  photo tile) resolves at the whole frame's size, and every tile picks
+  the level the whole frame would. `CameraNode.drawnRequest` gives the
+  size the camera was last drawn at.
 - **Terrain and grass.** `LightingModel.terrainLayers` lays rock on what
   is steep, snow on what is high and a painted mask over both, its layers
   and rules in a `TerrainLayersInfo` block and its atlas and mask through
