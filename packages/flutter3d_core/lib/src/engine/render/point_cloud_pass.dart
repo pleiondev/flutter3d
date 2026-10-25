@@ -55,6 +55,11 @@ const int _floatsPerVertex = 9;
 /// shading falls on the far side of every edge, which is where a silhouette
 /// and a step in a surface show. The radius is about a point's own size on
 /// screen, so the neighbours compared are the next points over.
+///
+/// **A point is compared with the points of its own cloud**, at its centre:
+/// a mesh in front of the cloud, or a second cloud, casts no shade on it,
+/// and a square is one shade across. That is the price of doing it on the
+/// host; a per-pixel pass reading the scene's depth is a later addition.
 final class EyeDomeLighting {
   /// Shading of [strength] (nought draws flat) over [radius] pixels.
   const EyeDomeLighting({this.strength = 0.4, this.radius = 2.0})
@@ -403,12 +408,7 @@ final class PointCloudContributor extends PassContributor {
   /// Darkens each of the [drawn] points' four corners by how far it sits
   /// behind the front-most point of the eight cells round its own, on the
   /// grid of [columns] × [rows] the build filled.
-  void _shadeEyeDome(
-    EyeDomeLighting dome,
-    int drawn,
-    int columns,
-    int rows,
-  ) {
+  void _shadeEyeDome(EyeDomeLighting dome, int drawn, int columns, int rows) {
     final cells = columns * rows;
     if (_domeGrid.length < cells) _domeGrid = Float32List(cells);
     final grid = _domeGrid..fillRange(0, cells, double.infinity);
