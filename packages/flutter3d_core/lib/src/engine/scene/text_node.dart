@@ -32,6 +32,15 @@ final class TextNodeAlign {
   /// Every alignment, in declaration order.
   static const List<TextNodeAlign> values = <TextNodeAlign>[start, center, end];
 
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static TextNodeAlign? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
   @override
   String toString() => 'TextNodeAlign.$name';
 }
@@ -195,7 +204,8 @@ final class TextNode extends BillboardNode {
   /// Where along its line the card sits.
   final TextNodeAlign align;
 
-  /// Where up the card the node is: nought its bottom, one its top.
+  /// Where up the card the node is, a fraction of its height: nought its
+  /// bottom, one its top.
   final double verticalAnchor;
 
   final TextDirection3D _direction;

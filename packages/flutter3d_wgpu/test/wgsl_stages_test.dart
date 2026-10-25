@@ -98,7 +98,7 @@ void main() {
         ),
       ),
       throwsA(
-        isA<WgslSectionException>().having(
+        isA<WgslStagesException>().having(
           (e) => e.message,
           'message',
           contains('version 2'),
@@ -115,7 +115,7 @@ void main() {
         ),
       ),
       throwsA(
-        isA<WgslSectionException>().having(
+        isA<WgslStagesException>().having(
           (e) => e.message,
           'message',
           contains('"4d"'),
@@ -124,7 +124,7 @@ void main() {
     );
     expect(
       () => decodeWgslStages(_bytes('not json')),
-      throwsA(isA<WgslSectionException>()),
+      throwsA(isA<WgslStagesException>()),
     );
   });
 

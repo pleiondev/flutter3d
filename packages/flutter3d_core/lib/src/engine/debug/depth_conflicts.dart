@@ -89,7 +89,7 @@ final class CoplanarOverlap {
 
   /// The largest distance between the planes of an overlapping pair: nought
   /// for an exact copy, a little more for a face lifted by less than the
-  /// depth buffer can see.
+  /// depth buffer can see. In the positions' unit.
   final double gap;
 
   /// A point inside one of the overlaps, where to look.
@@ -129,7 +129,7 @@ final class CoplanarOverlapFinder {
   final double angle;
 
   /// How far apart two planes may be for one plane, where [find] is given
-  /// no tolerance of its own.
+  /// no tolerance of its own, in the positions' unit.
   final double distance;
 
   /// The smallest area a pair of triangles must share to count: two
@@ -224,6 +224,22 @@ final class DepthPrecision {
     'standard24',
     _standard24Step,
   );
+
+  /// Every value this version names, in declaration order; a later
+  /// version appends.
+  static const List<DepthPrecision> values = <DepthPrecision>[
+    reversedFloat,
+    standard24,
+  ];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static DepthPrecision? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
 
   /// The smallest gap in depth this buffer tells apart at [distance] from
   /// the eye, with the near plane at [near].
@@ -322,7 +338,11 @@ final class _Group {
   final int b;
   final Vector3 at;
   int pairs = 0;
+
+  /// Summed, in the square of the positions' unit.
   double area = 0.0;
+
+  /// The largest, in the positions' unit.
   double gap = 0.0;
 }
 
@@ -340,6 +360,8 @@ final class _Tri {
   final Vector3 v2;
   final Vector3 normal;
   final Vector3 centre;
+
+  /// The plane's distance from the origin, in the positions' unit.
   final double offset;
   final Vector3 min;
   final Vector3 max;

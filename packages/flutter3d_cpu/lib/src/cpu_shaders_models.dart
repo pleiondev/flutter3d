@@ -93,7 +93,11 @@ final class _Environment {
       cube = b.textures['environment_texture'];
 
   final ShaderBindings b;
+
+  /// The cube's mip count.
   final double levels;
+
+  /// The environment's share, a factor.
   final double strength;
   final BoundTexture? cube;
 

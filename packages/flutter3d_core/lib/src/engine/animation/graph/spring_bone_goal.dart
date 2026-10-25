@@ -84,10 +84,10 @@ final class SpringCollider {
 /// turned.
 ///
 /// **In the world, not in the pose.** The ends are carried in the space
-/// [poseToWorld] takes the pose to — the model's world matrix, written by
+/// [modelToScene] takes the pose to — the model's world matrix, written by
 /// the game before each step as it writes a goal's target — so a character
 /// who runs, stops or turns leaves the hair behind and it swings after;
-/// with [poseToWorld] left alone it swings only after the clip.
+/// with [modelToScene] left alone it swings only after the clip.
 ///
 /// **On the graph's steps, the same on every replay.** It moves only by the
 /// steps the graph hands it, with nothing but sums, products and square
@@ -107,11 +107,11 @@ final class SpringBoneGoal extends AnimationGoal {
     required List<SpringJoint> joints,
     List<SpringCollider> colliders = const <SpringCollider>[],
     this.name,
-    Matrix4? poseToWorld,
+    Matrix4? modelToScene,
     super.weight,
   }) : joints = List<SpringJoint>.unmodifiable(joints),
        colliders = List<SpringCollider>.unmodifiable(colliders),
-       poseToWorld = poseToWorld ?? Matrix4.identity(),
+       modelToScene = modelToScene ?? Matrix4.identity(),
        _tails = List<double>.filled(
          joints.length < 2 ? 0 : (joints.length - 1) * 6,
          0.0,
@@ -136,7 +136,7 @@ final class SpringBoneGoal extends AnimationGoal {
   ///
   /// A spring of fewer than two joints is skipped, a field the reader does
   /// not know is ignored, and a missing setting takes the format's default.
-  /// A spring's `center` is not read: [poseToWorld] is the one space the
+  /// A spring's `center` is not read: [modelToScene] is the one space the
   /// chain is carried in.
   static List<SpringBoneGoal> fromVrm(
     Map<String, Object?> extension, {
@@ -230,7 +230,7 @@ final class SpringBoneGoal extends AnimationGoal {
 
   /// The pose's space to the world's — the model's world matrix — written
   /// in place by the game before each step.
-  final Matrix4 poseToWorld;
+  final Matrix4 modelToScene;
 
   /// Each bone's end now and a step ago, in the world, six to a bone.
   final List<double> _tails;
@@ -263,7 +263,7 @@ final class SpringBoneGoal extends AnimationGoal {
 
   @override
   Map<String, Object?> _saveInputs() => <String, Object?>{
-    'world': poseToWorld.storage.toList(),
+    'world': modelToScene.storage.toList(),
     if (_started) 'tails': List<double>.of(_tails),
   };
 
@@ -271,7 +271,7 @@ final class SpringBoneGoal extends AnimationGoal {
   void _restoreInputs(Map<String, Object?> from) {
     if (from['world'] case final List<Object?> world when world.length == 16) {
       for (var i = 0; i < 16; i++) {
-        if (world[i] case final num v) poseToWorld.storage[i] = v.toDouble();
+        if (world[i] case final num v) modelToScene.storage[i] = v.toDouble();
       }
     }
     _pending = 0.0;
@@ -290,7 +290,7 @@ final class SpringBoneGoal extends AnimationGoal {
     if (!_checked) _check(pose);
     final dt = _pending;
     _pending = 0.0;
-    final toWorld = poseToWorld;
+    final toWorld = modelToScene;
     _fromWorld.copyInverse(toWorld);
     final seed = !_started;
     _started = true;
@@ -394,7 +394,7 @@ final class SpringBoneGoal extends AnimationGoal {
     Vector3 end,
     double hitRadius,
   ) {
-    final frame = _frame..setFrom(poseToWorld);
+    final frame = _frame..setFrom(modelToScene);
     if (collider.joint >= 0) {
       frame.multiply(pose.modelMatrixOf(collider.joint, _world));
     }

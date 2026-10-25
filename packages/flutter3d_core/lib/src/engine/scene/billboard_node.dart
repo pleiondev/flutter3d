@@ -18,7 +18,8 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_core/formats.dart' show LightingModel;
 import 'package:flutter3d_core/geometry.dart';
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show LinearColor;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show LinearColor;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -56,6 +57,15 @@ final class BillboardMode {
     fixed,
   ];
 
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static BillboardMode? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
   @override
   String toString() => 'BillboardMode.$name';
 }
@@ -65,7 +75,10 @@ final class BillboardMode {
 /// texture coordinates [uv] (left, top, right, bottom; v runs down the
 /// image).
 MeshData billboardQuad({
+  /// In metres.
   double width = 1.0,
+
+  /// In metres.
   double height = 1.0,
   Vector2? anchor,
   Vector4? uv,

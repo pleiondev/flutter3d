@@ -19,7 +19,7 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 /// **Null is "the library cannot say", not "none".** A stage from an
 /// application's own bundle comes with no table of what the compiler kept,
 /// and its [blocks] and [samplers] are null; a stage that keeps nothing has
-/// them empty. [complete] tells the two apart.
+/// them empty. [isComplete] tells the two apart.
 final class ShaderReflection {
   const ShaderReflection._({
     required this.stage,
@@ -65,7 +65,7 @@ final class ShaderReflection {
   /// Whether the library said what the stage keeps: false for a stage of an
   /// application's own bundle, whose binds the renderer then checks against
   /// what its `LightingModel` declares.
-  bool get complete => blocks != null && samplers != null;
+  bool get isComplete => blocks != null && samplers != null;
 
   /// Whether the stage reads [block]: true or false where the library says,
   /// null where it cannot.
@@ -82,7 +82,7 @@ final class ShaderReflection {
   /// What a tool shows: the stage, and each list or table that is known.
   Map<String, Object?> toJson() => <String, Object?>{
     'stage': stage,
-    'complete': complete,
+    'complete': isComplete,
     'blocks': ?blocks,
     'samplers': ?samplers,
     if (layouts case final known?)
@@ -103,7 +103,7 @@ final class ShaderReflection {
   @override
   String toString() =>
       'ShaderReflection($stage, '
-      '${complete ? '${blocks!.length} blocks, ${samplers!.length} samplers' : 'unknown'})';
+      '${isComplete ? '${blocks!.length} blocks, ${samplers!.length} samplers' : 'unknown'})';
 }
 
 /// The two stages one material draws through, as the renderer would link

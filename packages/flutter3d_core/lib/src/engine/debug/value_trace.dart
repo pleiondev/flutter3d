@@ -108,7 +108,7 @@ final class ValueFinding {
   /// The channel, nought for red through three for alpha.
   final int channel;
 
-  /// The value itself.
+  /// The value itself, in the unit the resource's texels hold.
   final double value;
 
   /// How many values in the resource were bad, of every fault.
@@ -203,12 +203,12 @@ final class ValueTrace {
 
   /// Whether every resource that was checked held good values. Says nothing
   /// of [unchecked].
-  bool get clean => findings.isEmpty;
+  bool get isClean => findings.isEmpty;
 
   /// What a tool shows.
   Map<String, Object?> toJson() => <String, Object?>{
     'frame': frame,
-    'clean': clean,
+    'clean': isClean,
     'checked': checked,
     if (first case final found?) 'first': found.toJson(),
     'findings': <Map<String, Object?>>[
@@ -220,7 +220,7 @@ final class ValueTrace {
   };
 
   @override
-  String toString() => clean
+  String toString() => isClean
       ? 'ValueTrace(frame $frame clean, $checked checked, '
             '${unchecked.length} unchecked)'
       : 'ValueTrace(frame $frame: ${first!})';
@@ -288,7 +288,7 @@ final class ValueTracer {
 
   /// Whether this build checks anything: one with assertions on, or any
   /// with [releaseBuilds].
-  bool get active {
+  bool get isActive {
     var debug = false;
     assert(debug = true, 'only read in a build with assertions');
     return debug || releaseBuilds;

@@ -48,6 +48,15 @@ final class TextDirection3D {
   /// Every direction, in declaration order.
   static const List<TextDirection3D> values = <TextDirection3D>[ltr, rtl, auto];
 
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static TextDirection3D? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
   /// [ltr] or [rtl] for [text]: this direction itself unless it is [auto].
   TextDirection3D resolve(String text) =>
       this == auto ? paragraphDirection(text) : this;
@@ -116,7 +125,7 @@ final class TextNodeStyle {
   /// Whether the italic face is used.
   final bool italic;
 
-  /// Baseline to baseline, in ems.
+  /// Baseline to baseline, in ems: a factor of the font size.
   final double lineHeight;
 
   @override
@@ -177,7 +186,10 @@ final class RasterizedText {
 /// atlas is then filled through [TextAtlas.load] (and a label through
 /// `TextNode.load`); one that answers at once serves [TextAtlas.acquire]
 /// too.
-abstract interface class TextRasterizer {
+abstract base class TextRasterizer {
+  /// A rasteriser; a subclass says how it sets text.
+  const TextRasterizer();
+
   /// The coverage of [text] set in [style], reading [direction].
   FutureOr<RasterizedText> rasterize(
     String text,
@@ -307,7 +319,7 @@ void _transform1d(
 final class TextAtlasEntry {
   TextAtlasEntry._(
     this._page,
-    this.key,
+    this._key,
     this.x,
     this.y,
     this.width,
@@ -318,8 +330,14 @@ final class TextAtlasEntry {
 
   final _AtlasPage _page;
 
-  /// The text and style it was made from.
-  final (String, TextNodeStyle, TextDirection3D) key;
+  /// The text and style it was made from: the atlas's key for it.
+  final (String, TextNodeStyle, TextDirection3D) _key;
+
+  /// The text it was made from.
+  String get text => _key.$1;
+
+  /// The style it was set in.
+  TextNodeStyle get style => _key.$2;
 
   /// Its texels' top-left on the page.
   final int x, y;
@@ -477,7 +495,7 @@ final class TextAtlas {
     if (entry._holds <= 0) return;
     entry._holds--;
     if (entry._holds > 0) return;
-    _entries.remove(entry.key);
+    _entries.remove(entry._key);
     final page = entry._page;
     page.live--;
     if (page.live == 0) page.reset();

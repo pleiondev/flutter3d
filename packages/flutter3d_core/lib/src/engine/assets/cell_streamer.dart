@@ -16,7 +16,7 @@ import 'resource_cache.dart';
 /// any type, and the streamer asks two functions about it: [cellsWithin],
 /// the cells some point of which is within a radius of a position, and
 /// [distanceTo], how far a position is from a cell. `flutter3d_sim`'s
-/// `CellGrid` has both, and its tear-offs are handed over as they are; a
+/// `WorldCellGrid` has both, and its tear-offs are handed over as they are; a
 /// world of hand-placed zones writes its own.
 ///
 /// **Each [update] does three things, in this order.**

@@ -24,18 +24,19 @@ final class ValueRange {
   static const ValueRange unit = ValueRange(min: 0.0, max: 1.0);
 
   /// Nought and up: light, which a pass may make as bright as it likes and
-  /// never negative.
+  /// never negative. For a caller declaring a pass of its own.
   static const ValueRange nonNegative = ValueRange(min: 0.0);
 
   /// Light that a half-float target can still hold: nought to 65504, the
   /// largest half float. A value above it becomes an infinity in the next
-  /// half-float target it is written to.
+  /// half-float target it is written to. For a caller declaring a pass that
+  /// writes a half-float target of its own.
   static const ValueRange halfFloatLight = ValueRange(min: 0.0, max: 65504.0);
 
-  /// The smallest value allowed.
+  /// The smallest value allowed, in the unit the resource's texels hold.
   final double min;
 
-  /// The largest value allowed.
+  /// The largest value allowed, in the unit the resource's texels hold.
   final double max;
 
   /// How many channels of each texel the range covers, counted from the

@@ -656,7 +656,9 @@ double specularAntiAliasedRoughness(
   final kernel = math.min(2.0 * variance, PbrShader.specularAaThreshold);
   if (kernel <= 0.0) return roughness;
   final alpha = roughness * roughness;
-  final widened = math.sqrt(math.sqrt((alpha * alpha + kernel).clamp(0.0, 1.0)));
+  final widened = math.sqrt(
+    math.sqrt((alpha * alpha + kernel).clamp(0.0, 1.0)),
+  );
   return math.max(widened, roughness);
 }
 
@@ -694,7 +696,8 @@ final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives {
   /// `pbr.glsl` takes it — `A6`.
   static const double specularAaVariance = 0.15;
 
-  /// `kSpecularAaThreshold`: the most the filter adds to the squared alpha.
+  /// `kSpecularAaThreshold`: the most the filter adds to the squared alpha,
+  /// unitless.
   static const double specularAaThreshold = 0.2;
 
   /// `kMinGgxRoughness`: the least perceptual roughness the GGX lobe is
@@ -1067,9 +1070,7 @@ final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives {
 
     // The levels are the whole part and the scene environment's turn the
     // fraction, as `EnvironmentLevels` and `EnvironmentDirection` read them.
-    final levelsAndTurn = b
-        .vec4('FragInfo', 'frame_params', Vector4.zero())
-        .w;
+    final levelsAndTurn = b.vec4('FragInfo', 'frame_params', Vector4.zero()).w;
     final levels = levelsAndTurn.floorToDouble();
     final turn = (levelsAndTurn - levels) * 4.0 * math.pi;
     final environment = b.textures['environment_texture'];

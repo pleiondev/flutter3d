@@ -250,7 +250,7 @@ abstract final class WgpuAspect {
   /// The `all` value.
   static const int all = 1;
 
-  /// The `stencilOnly` value.
+  /// The `stencilOnly` value, for a caller viewing a stencil aspect.
   static const int stencilOnly = 2;
 
   /// The `depthOnly` value.
@@ -280,7 +280,7 @@ abstract final class WgpuSamplerBinding {
   /// The `filtering` value.
   static const int filtering = 2;
 
-  /// The `nonFiltering` value.
+  /// The `nonFiltering` value, for a caller binding an unfiltered sampler.
   static const int nonFiltering = 3;
 
   /// The `comparison` value.

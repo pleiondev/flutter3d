@@ -22,50 +22,50 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 /// in picture heights, so a ring keeps its shape on a phone held either way.
 final class Shockwave {
   /// A ring from ([x], [y]) that runs out at [speed] picture heights a second
-  /// for [duration] seconds, bending the picture by up to [strength] picture
+  /// for [durationSeconds] seconds, bending the picture by up to [strength] picture
   /// heights at its crest and fading as it goes.
   const Shockwave({
     required this.x,
     required this.y,
     this.speed = 1.2,
-    this.duration = 0.6,
+    this.durationSeconds = 0.6,
     this.strength = 0.03,
-  }) : assert(duration > 0.0, 'a ring lasts some time'),
+  }) : assert(durationSeconds > 0.0, 'a ring lasts some time'),
        assert(speed >= 0.0, 'a ring runs outwards');
 
-  /// Where the ring starts, across the picture: nought at the left edge, one
-  /// at the right.
+  /// Where the ring starts across the picture, a fraction of its width:
+  /// nought at the left edge, one at the right.
   final double x;
 
-  /// Where the ring starts, down the picture: nought at the top, one at the
-  /// bottom.
+  /// Where the ring starts down the picture, a fraction of its height:
+  /// nought at the top, one at the bottom.
   final double y;
 
   /// How fast the ring runs out, in picture heights a second.
   final double speed;
 
   /// How long it lasts, in seconds of the renderer's time.
-  final double duration;
+  final double durationSeconds;
 
   /// How far the crest moves the picture, in picture heights, at the start;
-  /// it falls to nought over [duration] as the square of the time left.
+  /// it falls to nought over [durationSeconds] as the square of the time left.
   final double strength;
 
   /// The ring's radius [age] seconds in, in picture heights.
   double radiusAt(double age) => speed * age;
 
   /// The crest's push [age] seconds in, in picture heights: [strength] at
-  /// the start, nought at [duration] and after.
+  /// the start, nought at [durationSeconds] and after.
   double strengthAt(double age) {
-    if (age >= duration) return 0.0;
-    final left = 1.0 - age / duration;
+    if (age >= durationSeconds) return 0.0;
+    final left = 1.0 - age / durationSeconds;
     return strength * left * left;
   }
 
   @override
   String toString() =>
       'Shockwave($x, $y, speed: $speed, '
-      'duration: $duration, strength: $strength)';
+      'durationSeconds: $durationSeconds, strength: $strength)';
 }
 
 /// The full-screen stage the shockwave step draws, in the material language:
@@ -153,7 +153,7 @@ final class ShockwaveAddon extends RenderStepAddon {
   /// How many rings are drawn at once; spawning another lets the oldest go.
   static const int maxWaves = 4;
 
-  /// How wide a ring's band is, in picture heights.
+  /// How wide a ring's band is, a fraction of the picture's height.
   final double thickness;
 
   /// How far apart red and blue are read at the crest, as a share of its
@@ -212,7 +212,7 @@ final class ShockwaveAddon extends RenderStepAddon {
     }
     _waiting.clear();
     _running.removeWhere(
-      (running) => time - running.start >= running.wave.duration,
+      (running) => time - running.start >= running.wave.durationSeconds,
     );
     if (_running.length > maxWaves) {
       _running.removeRange(0, _running.length - maxWaves);

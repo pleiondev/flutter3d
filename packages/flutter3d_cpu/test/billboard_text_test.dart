@@ -128,7 +128,7 @@ Vector3 _facing(SceneNode node) {
 /// Draws every character as a block [advance] pixels wide and [em] tall, in
 /// visual order — reversed for right to left, as a real engine paints it —
 /// with a gap a pixel wide where the character is a space.
-final class _BlockRasterizer implements TextRasterizer {
+final class _BlockRasterizer extends TextRasterizer {
   final List<(String, TextDirection3D)> calls = <(String, TextDirection3D)>[];
 
   @override
@@ -164,7 +164,7 @@ final class _BlockRasterizer implements TextRasterizer {
 
 /// [_BlockRasterizer], answering a turn later, as Flutter's text engine
 /// does once its pixels are read back.
-final class _LaterRasterizer implements TextRasterizer {
+final class _LaterRasterizer extends TextRasterizer {
   final _BlockRasterizer _now = _BlockRasterizer();
 
   @override
@@ -432,30 +432,36 @@ void main() {
       expect(atlas.entryCount, 0);
     });
 
-    test('a rasteriser that answers later fills the atlas through load', () async {
-      // Mutation: let acquire take a future as if it were the raster — it
-      // throws a type error instead of saying which call to use.
-      final it = _Stage();
-      final atlas = TextAtlas(device: it.device, rasterizer: _LaterRasterizer());
-      expect(
-        () => atlas.acquire('now', const TextNodeStyle(fontSize: 16)),
-        throwsStateError,
-      );
-      final label = await TextNode.load(
-        atlas: atlas,
-        text: 'later',
-        style: const TextNodeStyle(fontSize: 16),
-        color: const LinearColor(1, 0, 0),
-        size: 1.0,
-      );
-      it.scene.add(label);
-      expect(_redRows(it.draw()), greaterThan(0));
-      final narrow = label.emSize.x;
-      await label.setText('later still');
-      expect(label.text, 'later still');
-      expect(label.emSize.x, greaterThan(narrow));
-      expect(atlas.entryCount, 1);
-    });
+    test(
+      'a rasteriser that answers later fills the atlas through load',
+      () async {
+        // Mutation: let acquire take a future as if it were the raster — it
+        // throws a type error instead of saying which call to use.
+        final it = _Stage();
+        final atlas = TextAtlas(
+          device: it.device,
+          rasterizer: _LaterRasterizer(),
+        );
+        expect(
+          () => atlas.acquire('now', const TextNodeStyle(fontSize: 16)),
+          throwsStateError,
+        );
+        final label = await TextNode.load(
+          atlas: atlas,
+          text: 'later',
+          style: const TextNodeStyle(fontSize: 16),
+          color: const LinearColor(1, 0, 0),
+          size: 1.0,
+        );
+        it.scene.add(label);
+        expect(_redRows(it.draw()), greaterThan(0));
+        final narrow = label.emSize.x;
+        await label.setText('later still');
+        expect(label.text, 'later still');
+        expect(label.emSize.x, greaterThan(narrow));
+        expect(atlas.entryCount, 1);
+      },
+    );
 
     test('screenHeight sizes a label in pixels to the em', () {
       final it = _Stage();

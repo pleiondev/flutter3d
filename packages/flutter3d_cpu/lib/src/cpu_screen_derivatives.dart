@@ -12,6 +12,7 @@ import 'cpu_shader_stage.dart';
 /// geometric specular anti-aliasing reads how fast the normal turns across
 /// the pixel, textured or not, and marks itself with this.
 ///
-/// Not exported: a stage written outside this package still gets the
-/// derivatives whenever it samples a mipped texture, as before.
+/// A stage written outside this package mixes it in to have them on every
+/// triangle; one that does not still gets them whenever it samples a mipped
+/// texture, as before.
 base mixin CpuScreenDerivatives on CpuFragmentShader {}

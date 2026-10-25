@@ -206,7 +206,7 @@ void main() {
     _draw(it);
 
     final trace = it.renderer.valueTracer!.last!;
-    expect(trace.clean, isFalse);
+    expect(trace.isClean, isFalse);
     expect(trace.first!.pass, 'app.apply');
     expect(trace.first!.resource, 'f3d.hdr_color');
     expect(trace.first!.fault, ValueFault.nan);
@@ -227,7 +227,7 @@ void main() {
 
     final trace = it.renderer.valueTracer!.last!;
     expect(trace.checked, 0);
-    expect(trace.clean, isTrue);
+    expect(trace.isClean, isTrue);
     expect(trace.unchecked, isNotEmpty);
     expect(trace.unchecked.first.why, contains('software backend'));
   });

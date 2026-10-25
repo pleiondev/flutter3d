@@ -112,7 +112,7 @@
   the memory budget has room for: with `expectedSize`, counting the loads
   on their way and what the cache could evict, so a walk stays within its
   limit. `stateOf` answers each cell's `AssetLoadState`. Cells are any
-  key, found and measured by two functions (`flutter3d_sim`'s `CellGrid`
+  key, found and measured by two functions (`flutter3d_sim`'s `WorldCellGrid`
   has both). `ResourceCache.trim` evicts what nobody holds while the
   budget is over, which a release alone does not, and `unheldBytes` says
   how much that could free.
@@ -125,7 +125,7 @@
   goals: each bone's end carries on its swing less its drag, is pulled
   back towards the clip's pose by its stiffness and down by its gravity,
   and is kept at the bone's length and out of `SpringCollider` balls and
-  capsules. It swings in the world `poseToWorld` names, so a character
+  capsules. It swings in the world `modelToScene` names, so a character
   who runs or turns leaves its ponytail behind; it moves on the graph's
   steps with nothing but sums and square roots, and a snapshot keeps it.
   `SpringBoneGoal.fromVrm` reads the chains of a VRM 1.0

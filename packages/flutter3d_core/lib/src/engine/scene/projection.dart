@@ -527,7 +527,8 @@ final class OrthographicProjection extends Projection {
   }
 
   /// Returns a copy with the given fields replaced; null leaves a field as
-  /// it is.
+  /// it is, and [clearWidth] and [clearPixelsPerUnit] set those back to
+  /// null.
   OrthographicProjection copyWith({
     double? height,
     double? near,
@@ -538,13 +539,17 @@ final class OrthographicProjection extends Projection {
     double? zoom,
     double? offsetX,
     double? offsetY,
+    bool clearWidth = false,
+    bool clearPixelsPerUnit = false,
   }) => OrthographicProjection(
     height: height ?? this.height,
     near: near ?? this.near,
     far: far ?? this.far,
-    width: width ?? this.width,
+    width: clearWidth ? null : width ?? this.width,
     fit: fit ?? this.fit,
-    pixelsPerUnit: pixelsPerUnit ?? this.pixelsPerUnit,
+    pixelsPerUnit: clearPixelsPerUnit
+        ? null
+        : pixelsPerUnit ?? this.pixelsPerUnit,
     zoom: zoom ?? this.zoom,
     offsetX: offsetX ?? this.offsetX,
     offsetY: offsetY ?? this.offsetY,

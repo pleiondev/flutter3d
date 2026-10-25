@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_core/formats.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show UnsupportedCapabilityException;
+    show DocumentFormatException, UnsupportedCapabilityException;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show Flutter3dFormatException;
@@ -559,13 +559,13 @@ abstract final class EnvironmentMap {
       for (final image in chosen.specularImages[level]) {
         final decoded = await decodeImage(document.images[image].bytes);
         if (decoded == null) {
-          throw FormatException(
+          throw DocumentFormatException(
             'image $image, a face of level $level of an image-based light, '
             'is not an image the decoder reads',
           );
         }
         if (decoded.width != side || decoded.height != side) {
-          throw FormatException(
+          throw DocumentFormatException(
             'image $image is ${decoded.width}x${decoded.height}, and level '
             '$level of a light $size texels across is ${side}x$side',
           );
@@ -838,8 +838,10 @@ final class _EquirectTap {
   final int i01;
   final int i11;
 
-  /// How far towards the right and the bottom pixel, nought to one.
+  /// How far towards the right pixel, nought to one.
   final double tx;
+
+  /// How far towards the bottom pixel, nought to one.
   final double ty;
 
   /// The four values weighted by where the direction fell between them.

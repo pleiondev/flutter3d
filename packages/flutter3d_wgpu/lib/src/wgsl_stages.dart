@@ -18,6 +18,8 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Flutter3dFormatException;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
 /// The entry point every stage's WGSL is translated to.
@@ -207,9 +209,15 @@ final class WgslStages {
 }
 
 /// A section that is not the document; the message names the field.
-final class WgslSectionException extends FormatException {
+final class WgslStagesException extends Flutter3dFormatException {
   /// A refusal [message] explains.
-  const WgslSectionException(super.message);
+  const WgslStagesException(this.message);
+
+  @override
+  final String message;
+
+  @override
+  String toString() => 'WgslStagesException: $message';
 }
 
 /// The stages of [bundle]'s `webgpu` section, or a [ShaderBundleException]
@@ -228,7 +236,7 @@ WgslStages wgslStagesOf(ShaderBundle bundle) {
   }
   try {
     return decodeWgslStages(section);
-  } on WgslSectionException catch (refused, stack) {
+  } on WgslStagesException catch (refused, stack) {
     Error.throwWithStackTrace(
       ShaderBundleException(
         name: bundle.name,
@@ -253,17 +261,17 @@ WgslStages decodeWgslStages(ByteData bytes) {
     );
   } on FormatException catch (e, stack) {
     Error.throwWithStackTrace(
-      WgslSectionException('the section is not JSON: ${e.message}'),
+      WgslStagesException('the section is not JSON: ${e.message}'),
       stack,
     );
   }
   if (document is! Map<String, dynamic>) {
-    throw const WgslSectionException('the section is not a JSON object');
+    throw const WgslStagesException('the section is not a JSON object');
   }
   final Map<String, dynamic> root = document;
   final version = root['version'] ?? 1;
   if (version is! int || version < 1 || version > wgslSectionVersion) {
-    throw WgslSectionException(
+    throw WgslStagesException(
       'the section says version $version and this reader reads up to '
       '$wgslSectionVersion',
     );
@@ -271,7 +279,7 @@ WgslStages decodeWgslStages(ByteData bytes) {
   Map<String, WgslStage> stages(String kind) {
     final entries = root[kind];
     if (entries is! Map<String, dynamic>) {
-      throw WgslSectionException('the section has no "$kind" object');
+      throw WgslStagesException('the section has no "$kind" object');
     }
     return <String, WgslStage>{
       for (final MapEntry(:key, :value) in entries.entries)
@@ -315,9 +323,8 @@ WgslAttribute _attribute(String where, Object? value) {
     ),
     format: VertexFormat.values.firstWhere(
       (candidate) => candidate.name == format,
-      orElse: () => throw WgslSectionException(
-        '$where names the vertex format "$format"',
-      ),
+      orElse: () =>
+          throw WgslStagesException('$where names the vertex format "$format"'),
     ),
   );
 }
@@ -368,12 +375,12 @@ WgslSampler _sampler(String where, Object? value) {
     dimension: WgslTextureDimension.values.firstWhere(
       (candidate) => candidate.wireName == dimension,
       orElse: () =>
-          throw WgslSectionException('$where names the dimension "$dimension"'),
+          throw WgslStagesException('$where names the dimension "$dimension"'),
     ),
     comparison: switch (json['comparison']) {
       null => false,
       final bool flag => flag,
-      _ => throw WgslSectionException(
+      _ => throw WgslStagesException(
         '$where has a sampler whose "comparison" is not a boolean',
       ),
     },
@@ -381,13 +388,13 @@ WgslSampler _sampler(String where, Object? value) {
 }
 
 Map<String, dynamic> _object(String message, Object? value) =>
-    value is Map<String, dynamic> ? value : throw WgslSectionException(message);
+    value is Map<String, dynamic> ? value : throw WgslStagesException(message);
 
 List<dynamic> _list(String message, Object? value) =>
-    value is List<dynamic> ? value : throw WgslSectionException(message);
+    value is List<dynamic> ? value : throw WgslStagesException(message);
 
 String _string(String message, Object? value) =>
-    value is String ? value : throw WgslSectionException(message);
+    value is String ? value : throw WgslStagesException(message);
 
 int _int(String message, Object? value) =>
-    value is int ? value : throw WgslSectionException(message);
+    value is int ? value : throw WgslStagesException(message);

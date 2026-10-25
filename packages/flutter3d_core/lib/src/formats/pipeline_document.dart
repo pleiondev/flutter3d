@@ -111,17 +111,20 @@ final class PipelineFacts {
   /// `left` or `right`; null for a view that is no eye.
   final String? eye;
 
-  /// These facts with the given ones replaced.
+  /// These facts with the given ones replaced; [clearBackend] and
+  /// [clearEye] set those back to null.
   PipelineFacts copyWith({
     int? tier,
     BackendId? backend,
     Set<String>? tags,
     String? eye,
+    bool clearBackend = false,
+    bool clearEye = false,
   }) => PipelineFacts(
     tier: tier ?? this.tier,
-    backend: backend ?? this.backend,
+    backend: clearBackend ? null : backend ?? this.backend,
     tags: tags ?? this.tags,
-    eye: eye ?? this.eye,
+    eye: clearEye ? null : eye ?? this.eye,
   );
 
   @override

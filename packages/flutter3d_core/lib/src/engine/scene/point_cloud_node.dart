@@ -143,7 +143,38 @@ final class PointOctree {
 /// A run of points a view draws: every [stride]th of [count] points of
 /// [PointOctree.order] (or of the cloud itself, for a live cloud) from
 /// [start].
-typedef PointRun = ({int start, int count, int stride});
+final class PointRun {
+  /// The run from [start] of [count] points, every [stride]th drawn.
+  const PointRun({
+    required this.start,
+    required this.count,
+    required this.stride,
+  });
+
+  /// The index the run starts at.
+  final int start;
+
+  /// How many points the run spans.
+  final int count;
+
+  /// Every how many points one is drawn: one draws them all.
+  final int stride;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PointRun &&
+      other.start == start &&
+      other.count == count &&
+      other.stride == stride;
+
+  @override
+  int get hashCode => Object.hash(start, count, stride);
+
+  @override
+  String toString() =>
+      'PointRun(start: $start, count: $count, '
+      'stride: $stride)';
+}
 
 /// How a [PointCloudNode]'s points are sized on screen.
 final class PointSizing {
@@ -158,10 +189,19 @@ final class PointSizing {
 
   /// [PointCloudNode.pointSize] metres across: a point that grows as the
   /// camera nears it, for a sparse cloud meant to read as solid.
-  static const PointSizing metres = PointSizing._('metres');
+  static const PointSizing scene = PointSizing._('scene');
 
   /// Both, in declaration order.
-  static const List<PointSizing> values = <PointSizing>[pixels, metres];
+  static const List<PointSizing> values = <PointSizing>[pixels, scene];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static PointSizing? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
 
   @override
   String toString() => 'PointSizing.$name';
@@ -280,7 +320,8 @@ final class PointCloudNode extends SceneNode {
     _boundsVersion = -1;
   }
 
-  /// The tree over a file's points; null for a live cloud.
+  /// The tree over a file's points; null for a live cloud. For a tool that
+  /// draws or walks the cells.
   PointOctree? get octree => _octree;
 
   /// Writes [positions] (three floats a point, the node's space) into a live
@@ -335,6 +376,8 @@ final class PointCloudNode extends SceneNode {
   int _boundsVersion = -1;
 
   /// The box round the points drawn, in the node's own space.
+  ///
+  /// Live: the object's own cache, read-only by contract.
   @override
   Aabb3? get ownBounds {
     if (_boundsVersion == _version) return _bounds;
@@ -382,7 +425,7 @@ final class PointCloudNode extends SceneNode {
     final tree = _octree;
     if (tree == null) {
       final stride = math.max(1, (_count / budget).ceil());
-      out.add((start: 0, count: _count, stride: stride));
+      out.add(PointRun(start: 0, count: _count, stride: stride));
       return (_count + stride - 1) ~/ stride;
     }
     final model = viewProjection * sceneMatrix;
@@ -412,7 +455,7 @@ final class PointCloudNode extends SceneNode {
     for (final (cell, want) in wanted) {
       final n = math.max(1.0, want * scale);
       final stride = math.max(1, (cell.count / n).ceil());
-      out.add((start: cell.start, count: cell.count, stride: stride));
+      out.add(PointRun(start: cell.start, count: cell.count, stride: stride));
       drawn += (cell.count + stride - 1) ~/ stride;
     }
     return drawn;

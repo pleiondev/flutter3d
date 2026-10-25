@@ -131,8 +131,8 @@ final class ReflectionSettings {
   /// last few metres trades both for the environment's own reflection.
   final double fadeEnd;
 
-  /// The roughness by which a glossy reflection is gone, or nought (the
-  /// default) for the sharp reflection, which is gone by 0.25.
+  /// The roughness (nought to one) by which a glossy reflection is gone, or
+  /// nought (the default) for the sharp reflection, which is gone by 0.25.
   ///
   /// Given, the hit is read through a disc as wide as the GGX lobe is where
   /// the ray lands, so a satin floor shows a soft reflection that widens with
@@ -240,6 +240,24 @@ final class ReflectionDebugView {
     'distance',
     3,
   );
+
+  /// Every value this version names, in declaration order; a later
+  /// version appends.
+  static const List<ReflectionDebugView> values = <ReflectionDebugView>[
+    none,
+    reflection,
+    confidence,
+    distance,
+  ];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static ReflectionDebugView? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
 
   /// The view's lower-case name.
   final String name;
@@ -1274,6 +1292,24 @@ final class DepthOfFieldQuality {
     samples: 64,
     maxRadius: 32.0,
   );
+
+  /// Every value this version names, in declaration order; a later
+  /// version appends.
+  static const List<DepthOfFieldQuality> values = <DepthOfFieldQuality>[
+    low,
+    medium,
+    high,
+    ultra,
+  ];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static DepthOfFieldQuality? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
 
   /// The tier's lower-case name.
   final String name;
@@ -3309,6 +3345,7 @@ final class RenderSettings {
     outputTransform,
     frameWorkBudget,
     energyCompensation,
+    specularAntiAliasing,
     diffuseModel,
     clusteredLights,
     transparency,

@@ -417,7 +417,7 @@ void main() {
           colors: Uint8List.fromList(<int>[255, 0, 0, 255]),
         ),
         pointSize: 0.5,
-        sizing: PointSizing.metres,
+        sizing: PointSizing.scene,
       );
       final it = _Stage(node);
       final far = _lit(it.draw());

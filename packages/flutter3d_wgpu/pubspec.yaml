@@ -51,7 +51,3 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   # The contract suite every backend passes, compute checks among it.
   flutter3d_conformance: '>=1.0.0-rc.2 <1.1.0'
-  # The engine's stages in WGSL (`engine_shaders.dart`, plain Dart), which
-  # the drawing device's conformance run compiles: the same table the
-  # browser's WebGPU backend draws with. Tests only.
-  flutter3d_webgpu: '>=1.0.0-rc.2 <1.1.0'

@@ -425,6 +425,23 @@ final class BackdropFit {
   /// The picture stretched to the view's shape, whatever its own.
   static const BackdropFit stretch = BackdropFit._('stretch');
 
+  /// Every value this version names, in declaration order; a later
+  /// version appends.
+  static const List<BackdropFit> values = <BackdropFit>[
+    cover,
+    contain,
+    stretch,
+  ];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static BackdropFit? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
   /// The fit's name, as `toString` gives it.
   final String name;
 

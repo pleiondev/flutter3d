@@ -26,7 +26,7 @@ void main() {
   test(
     'a ring grows at its speed and fades as the square of the time left',
     () {
-      const wave = Shockwave(x: 0.5, y: 0.5, speed: 2.0, duration: 0.5);
+      const wave = Shockwave(x: 0.5, y: 0.5, speed: 2.0, durationSeconds: 0.5);
       expect(wave.radiusAt(0.25), 0.5);
       expect(wave.strengthAt(0.0), wave.strength);
       // Mutation: fade straight down rather than as the square.
@@ -100,7 +100,7 @@ void main() {
     stage.install(<ShockwaveAddon>[shockwaves]);
     await stage.shaders.settled;
     // A microsecond: gone by the frame after the one that starts it.
-    shockwaves.spawn(const Shockwave(x: 0.5, y: 0.5, duration: 1e-6));
+    shockwaves.spawn(const Shockwave(x: 0.5, y: 0.5, durationSeconds: 1e-6));
     expect(stage.frame('PostShockwave').params, hasLength(1));
     expect(stage.frame('PostShockwave').params, isEmpty);
     expect(shockwaves.alive, 0);
@@ -124,9 +124,8 @@ void main() {
   });
 
   test('with no RuntimeShaders to build its stage, it registers nothing', () {
-    final stage = RuntimeStage()..installWithoutShaders(<ShockwaveAddon>[
-      ShockwaveAddon(),
-    ]);
+    final stage = RuntimeStage()
+      ..installWithoutShaders(<ShockwaveAddon>[ShockwaveAddon()]);
     expect(stage.renderer.renderSteps.named(shockwaveStepName), isNull);
   });
 }

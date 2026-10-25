@@ -93,6 +93,15 @@ final class ClipBoxKeep {
   /// Both, in declaration order.
   static const List<ClipBoxKeep> values = <ClipBoxKeep>[inside, outside];
 
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static ClipBoxKeep? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
   @override
   String toString() => 'ClipBoxKeep.$name';
 }

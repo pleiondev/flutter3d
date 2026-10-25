@@ -6536,7 +6536,7 @@ final class Renderer with RenderServices {
     final nodeFailures = <NodeFailure>[];
     // `B3`: in a debug build, or one that asked, every write checked after
     // the pass that made it.
-    final tracer = valueTracer?.active ?? false ? valueTracer : null;
+    final tracer = valueTracer?.isActive ?? false ? valueTracer : null;
     tracer?.beginFrame(_frameIndex);
     try {
       for (var i = 0; i < frameGraph.order.length; i++) {

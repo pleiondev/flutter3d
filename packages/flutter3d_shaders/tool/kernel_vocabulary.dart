@@ -23,6 +23,11 @@ const String vocabularyHeader =
     '# carries a version above the base\'s newest (the rule `a language\'s\n'
     '# vocabulary grows only with its version`).';
 
+/// The other language's words a later version took as its own: a source
+/// older than that version still names each as the other language's, so
+/// the fact stays beside the word's own line.
+const Set<String> _otherUntilItsVersion = <String>{'uniform'};
+
 /// The kernel language's vocabulary: each word with its version, and the
 /// other language's words the parser names, which arrived with the
 /// language.
@@ -31,7 +36,11 @@ String kernelVocabularySnapshot() {
     'kernel version $kernelLanguageVersion',
     for (final MapEntry(key: word, value: since) in kernelWordVersions.entries)
       'kernel word $word $since',
-    for (final word in kernelOtherLanguageWords) 'kernel other $word 1',
+    for (final word in <String>{
+      ...kernelOtherLanguageWords,
+      ..._otherUntilItsVersion,
+    })
+      'kernel other $word 1',
   ]..sort();
   return '$vocabularyHeader\n${lines.join('\n')}\n';
 }

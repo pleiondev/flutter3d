@@ -31,7 +31,7 @@ void main() {
     );
     final reflected = ShaderReflection.of(stage);
     expect(reflected.stage, 'Glow');
-    expect(reflected.complete, isTrue);
+    expect(reflected.isComplete, isTrue);
     expect(reflected.blocks, <String>['FrameInfo', 'GlowInfo']);
     expect(reflected.readsSampler('glow_texture'), isTrue);
     expect(reflected.readsBlock('LightInfo'), isFalse);
@@ -53,7 +53,7 @@ void main() {
     final reflected = ShaderReflection.of(
       wrapShader(backend: Object(), name: 'Own'),
     );
-    expect(reflected.complete, isFalse);
+    expect(reflected.isComplete, isFalse);
     expect(reflected.blocks, isNull);
     expect(reflected.readsBlock('FrameInfo'), isNull);
     expect(reflected.toJson().containsKey('blocks'), isFalse);

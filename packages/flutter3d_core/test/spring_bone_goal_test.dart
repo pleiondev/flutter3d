@@ -133,7 +133,7 @@ void main() {
     final lags = <double>[];
     for (var i = 0; i < 300; i++) {
       final x = (i < 12 ? i / 12.0 : 1.0) * 1.0;
-      tail.poseToWorld.setTranslationRaw(x, 0.0, 0.0);
+      tail.modelToScene.setTranslationRaw(x, 0.0, 0.0);
       graph.evaluate(_dt);
       lags.add(_at(graph.pose, _tip).x);
     }
@@ -152,7 +152,7 @@ void main() {
     final tail = _tail(drag: 0.2);
     graph.goals.add(tail);
     for (var i = 0; i < 6; i++) {
-      tail.poseToWorld.setRotationY(i * 0.1);
+      tail.modelToScene.setRotationY(i * 0.1);
       graph.evaluate(_dt);
     }
     // The head turned to its left, towards +X for a face to +Z. The tail
@@ -247,7 +247,7 @@ void main() {
       for (var i = from; i < to; i++)
         (() {
           final goal = graph.goals.single as SpringBoneGoal;
-          goal.poseToWorld.setTranslationRaw((i % 40) / 20.0, 0.0, 0.0);
+          goal.modelToScene.setTranslationRaw((i % 40) / 20.0, 0.0, 0.0);
           graph.evaluate(_dt);
           return '${graph.pose.rotations.toList()}';
         })(),
