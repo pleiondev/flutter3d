@@ -2350,6 +2350,34 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
         },
       },
+      'EnvironmentOcclusion': <String, Map<String, UniformMemberLayout>>{
+        'EnvironmentOcclusionInfo': <String, UniformMemberLayout>{
+          'view_rect': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'depth_u': UniformMemberLayout(
+            offset: 16,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'depth_v': UniformMemberLayout(
+            offset: 32,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'params': UniformMemberLayout(
+            offset: 48,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+        },
+      },
       'EvsmFilter': <String, Map<String, UniformMemberLayout>>{
         'EvsmFilterInfo': <String, UniformMemberLayout>{
           'axis': UniformMemberLayout(

@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`EnvironmentOcclusionShader`** draws the `EnvironmentOcclusion`
+  stage here.
 - **Disc lights draw here too.** `rectangleFormFactor` and
   `ltcRectangle` take any number of corners, which leaves every panel's
   arithmetic as it was, and `discClosestPoint` and `discOctagonScale`

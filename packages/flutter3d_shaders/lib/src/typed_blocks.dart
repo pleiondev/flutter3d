@@ -471,6 +471,33 @@ final class EasuInfoBlock extends UniformBlock {
   };
 }
 
+/// `EnvironmentOcclusionInfo`.
+final class EnvironmentOcclusionInfoBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `EnvironmentOcclusionInfo`.
+  EnvironmentOcclusionInfoBlock() : super('EnvironmentOcclusionInfo');
+
+  /// `view_rect`: Vector4, at byte 0.
+  final Float32List viewRect = Float32List(4);
+
+  /// `depth_u`: Vector4, at byte 16.
+  final Float32List depthU = Float32List(4);
+
+  /// `depth_v`: Vector4, at byte 32.
+  final Float32List depthV = Float32List(4);
+
+  /// `params`: Vector4, at byte 48.
+  final Float32List params = Float32List(4);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'view_rect': viewRect,
+    'depth_u': depthU,
+    'depth_v': depthV,
+    'params': params,
+  };
+}
+
 /// `EvsmFilterInfo`.
 final class EvsmFilterInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name

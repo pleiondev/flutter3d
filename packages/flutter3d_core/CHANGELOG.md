@@ -1,5 +1,16 @@
 ## 1.0.0-rc.3
 
+- **The room hides what is behind it.** `EnvironmentOcclusionNode`
+  reads the surface buffer's depth and the room's (`EnvironmentDepthNode`)
+  and, inside the view the depth was measured from, takes the scene's
+  light away where the room is nearer, colour and alpha together, faded
+  over `feather` metres (5 cm), so a runtime blending the frame over its
+  camera shows the hand in front of the model. It runs after the scene,
+  before any post step; a bundle without the `EnvironmentOcclusion` stage
+  draws the picture unchanged. `EnvironmentDepth.fromView` says how a
+  depth image sits on its view (WebXR's `normDepthBufferFromNormView`),
+  the identity unless given, and a distance of nought occludes nothing,
+  as infinity does.
 - **A round softbox throws a round highlight.** `AreaLightShape.disc`
   is a disc `width` across along +X and `height` along +Y (an ellipse
   where they differ), emitting from its −Z face as a panel does,

@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The bundle gains `EnvironmentOcclusion`**: the scene's light kept,
+  faded or taken away by the surface buffer's depth against an AR
+  runtime's depth image, inside one view's rectangle and through two
+  affine rows from the view's uv to the image's (`EnvironmentOcclusionInfo`).
 - **`SampleLight` lights a disc.** A light row of code 5 is a panel's row
   read as an ellipse on its two half-axes: `OctagonFormFactor` for the
   diffuse, `DiscClosestPoint` for the representative point, `LtcOctagon`

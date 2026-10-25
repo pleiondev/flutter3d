@@ -1,5 +1,6 @@
 ## 1.0.0-rc.3
 
+- **`EnvironmentOcclusion`** is in the generated table.
 - **The engine's stages cut by `RenderSettings.clipping`.** The
   generated table carries `lib/clip.glsl` in every stage that reads a
   surface, the depth pre-draw and the id stage.

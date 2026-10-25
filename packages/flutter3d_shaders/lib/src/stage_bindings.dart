@@ -234,6 +234,14 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     blocks: <String>{'EasuInfo', 'FragCoordInfo'},
     samplers: <String>{'source_texture'},
   ),
+  'EnvironmentOcclusion': StageBindings(
+    blocks: <String>{'EnvironmentOcclusionInfo'},
+    samplers: <String>{
+      'environment_depth_texture',
+      'scene_texture',
+      'surface_texture',
+    },
+  ),
   'EvsmFilter': StageBindings(
     blocks: <String>{'EvsmFilterInfo'},
     samplers: <String>{'evsm_source'},

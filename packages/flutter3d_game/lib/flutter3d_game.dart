@@ -291,6 +291,7 @@ export 'package:flutter3d/flutter3d.dart'
         EnvironmentCube,
         EnvironmentDepth,
         EnvironmentDepthNode,
+        EnvironmentOcclusionNode,
         EnvironmentMap,
         EventCodec,
         EventDeclaration,

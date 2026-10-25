@@ -132560,6 +132560,184 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
         ),
       ],
     ),
+    'EnvironmentOcclusion': WebGpuStage(
+      wgsl: r'''
+struct EnvironmentOcclusionInfo {
+    view_rect: vec4<f32>,
+    depth_u: vec4<f32>,
+    depth_v: vec4<f32>,
+    params: vec4<f32>,
+}
+
+@group(1) @binding(3) 
+var scene_texture_tex: texture_2d<f32>;
+@group(1) @binding(4) 
+var scene_texture_smp: sampler;
+var<private> v_uv_1: vec2<f32>;
+@group(1) @binding(0) 
+var<uniform> occlusion_info: EnvironmentOcclusionInfo;
+var<private> frag_color: vec4<f32>;
+@group(1) @binding(5) 
+var surface_texture_tex: texture_2d<f32>;
+@group(1) @binding(6) 
+var surface_texture_smp: sampler;
+@group(1) @binding(1) 
+var environment_depth_texture_tex: texture_2d<f32>;
+@group(1) @binding(2) 
+var environment_depth_texture_smp: sampler;
+
+fn main_1() {
+    var scene: vec4<f32>;
+    var rect: vec4<f32>;
+    var local: vec2<f32>;
+    var drawn: f32;
+    var at: vec3<f32>;
+    var depth_uv: vec2<f32>;
+    var room: f32;
+    var hidden: f32;
+    var phi_61_: bool;
+    var phi_68_: bool;
+    var phi_76_: bool;
+    var phi_83_: bool;
+
+    let _e27 = v_uv_1;
+    let _e28 = textureSampleLevel(scene_texture_tex, scene_texture_smp, _e27, 0f);
+    scene = _e28;
+    let _e30 = occlusion_info.view_rect;
+    rect = _e30;
+    let _e31 = v_uv_1;
+    let _e32 = rect;
+    let _e35 = rect;
+    local = ((_e31 - _e32.xy) / _e35.zw);
+    let _e40 = occlusion_info.params[1u];
+    let _e41 = (_e40 < 0.5f);
+    phi_61_ = _e41;
+    if !(_e41) {
+        let _e44 = local[0u];
+        phi_61_ = (_e44 < 0f);
+    }
+    let _e47 = phi_61_;
+    phi_68_ = _e47;
+    if !(_e47) {
+        let _e50 = local[1u];
+        phi_68_ = (_e50 < 0f);
+    }
+    let _e53 = phi_68_;
+    phi_76_ = _e53;
+    if !(_e53) {
+        let _e56 = local[0u];
+        phi_76_ = (_e56 > 1f);
+    }
+    let _e59 = phi_76_;
+    phi_83_ = _e59;
+    if !(_e59) {
+        let _e62 = local[1u];
+        phi_83_ = (_e62 > 1f);
+    }
+    let _e65 = phi_83_;
+    if _e65 {
+        let _e66 = scene;
+        frag_color = _e66;
+        return;
+    }
+    let _e67 = v_uv_1;
+    let _e68 = textureSampleLevel(surface_texture_tex, surface_texture_smp, _e67, 0f);
+    drawn = _e68.w;
+    let _e70 = drawn;
+    if (_e70 <= 0f) {
+        let _e72 = scene;
+        frag_color = _e72;
+        return;
+    }
+    let _e73 = local;
+    at = vec3<f32>(_e73.x, _e73.y, 1f);
+    let _e78 = occlusion_info.depth_u;
+    let _e80 = at;
+    let _e83 = occlusion_info.depth_v;
+    let _e85 = at;
+    depth_uv = vec2<f32>(dot(_e78.xyz, _e80), dot(_e83.xyz, _e85));
+    let _e88 = depth_uv;
+    let _e89 = textureSampleLevel(environment_depth_texture_tex, environment_depth_texture_smp, _e88, 0f);
+    room = _e89.x;
+    let _e91 = room;
+    if !((_e91 > 0f)) {
+        let _e94 = scene;
+        frag_color = _e94;
+        return;
+    }
+    let _e95 = drawn;
+    let _e96 = room;
+    let _e100 = occlusion_info.params[0u];
+    hidden = clamp(((_e95 - _e96) / _e100), 0f, 1f);
+    let _e103 = scene;
+    let _e104 = hidden;
+    frag_color = (_e103 * (1f - _e104));
+    return;
+}
+
+@fragment 
+fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
+    v_uv_1 = v_uv;
+    main_1();
+    let _e3 = frag_color;
+    return _e3;
+}
+''',
+      attributes: <WebGpuAttribute>[],
+      blocks: <WebGpuBlock>[
+        WebGpuBlock(
+          name: 'EnvironmentOcclusionInfo',
+          group: 1,
+          binding: 0,
+          sizeInBytes: 64,
+          members: <WebGpuBlockMember>[
+            WebGpuBlockMember(
+              name: 'view_rect',
+              offsetInBytes: 0,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'depth_u',
+              offsetInBytes: 16,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'depth_v',
+              offsetInBytes: 32,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'params',
+              offsetInBytes: 48,
+              sizeInBytes: 16,
+            ),
+          ],
+        ),
+      ],
+      samplers: <WebGpuSampler>[
+        WebGpuSampler(
+          name: 'environment_depth_texture',
+          group: 1,
+          textureBinding: 1,
+          samplerBinding: 2,
+          dimension: WebGpuTextureDimension.twoDimensional,
+        ),
+        WebGpuSampler(
+          name: 'scene_texture',
+          group: 1,
+          textureBinding: 3,
+          samplerBinding: 4,
+          dimension: WebGpuTextureDimension.twoDimensional,
+        ),
+        WebGpuSampler(
+          name: 'surface_texture',
+          group: 1,
+          textureBinding: 5,
+          samplerBinding: 6,
+          dimension: WebGpuTextureDimension.twoDimensional,
+        ),
+      ],
+    ),
     'ShadowDistance': WebGpuStage(
       wgsl: r'''
 struct ShadowLight {

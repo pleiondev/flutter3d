@@ -56,6 +56,7 @@ import 'cpu_shaders_bloom.dart';
 import 'cpu_shaders_contact_shadow.dart';
 import 'cpu_shaders_debug.dart';
 import 'cpu_shaders_decal.dart';
+import 'cpu_shaders_environment_occlusion.dart';
 import 'cpu_shaders_evsm.dart';
 import 'cpu_shaders_high_contrast.dart';
 import 'cpu_shaders_impostor.dart';
@@ -89,6 +90,7 @@ export 'cpu_shaders_color.dart';
 export 'cpu_shaders_contact_shadow.dart';
 export 'cpu_shaders_debug.dart';
 export 'cpu_shaders_decal.dart';
+export 'cpu_shaders_environment_occlusion.dart';
 export 'cpu_shaders_high_contrast.dart';
 export 'cpu_shaders_irradiance.dart';
 export 'cpu_shaders_layout.dart';
@@ -316,6 +318,9 @@ Map<String, CpuStage> builtinCpuShaders() {
     'ProbeBlend': const CpuStage.fragment(ProbeBlendShader()),
     'RenderTextureEncode': const CpuStage.fragment(RenderTextureEncodeShader()),
     'VideoPlanes': const CpuStage.fragment(VideoPlanesShader()),
+    'EnvironmentOcclusion': const CpuStage.fragment(
+      EnvironmentOcclusionShader(),
+    ),
     'MrtProbe': const CpuStage.fragment(MrtProbeShader()),
     'WboitResolve': const CpuStage.fragment(WboitResolveShader()),
     'SceneColorCopy': const CpuStage.fragment(SceneColorCopyShader()),

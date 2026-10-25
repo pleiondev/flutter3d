@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`EnvironmentOcclusion` links** through the shared full-screen vertex
+  stage, with the other post stages in `checkLinking`.
 - **A batch's copies each write their own object id.** A check draws two
   copies through `MeshInstancedVertex` and `ObjectId` with their index in
   the record's own four numbers and asks for the batch's first id and the
