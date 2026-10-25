@@ -237,6 +237,18 @@ final class ParticleSystem {
   /// the system already knew — see `tool/bench/particle_bench.dart`.
   int get aliveCount => _alive;
 
+  /// The [i]th live particle, below [aliveCount], in no lasting order: a
+  /// death moves the last live one into the dead one's place.
+  ///
+  /// **The same object for the particle's whole life**, so a caller may key
+  /// what it keeps per particle on it (`ParticleTrails` does); the pool
+  /// hands it out again once the particle dies, born with an age of nought.
+  /// Read it, and leave the writing to the affectors.
+  Particle aliveAt(int i) {
+    RangeError.checkValidIndex(i, null, 'i', _alive);
+    return _pool[i];
+  }
+
   /// Keeps [effect] emitting from [key] until told otherwise.
   ///
   /// What [update] drains. Nothing is emitted here: the rate is recorded for

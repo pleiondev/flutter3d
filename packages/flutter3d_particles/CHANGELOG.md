@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **`ParticleTrails` and `ParticleTrailsNode`: a ribbon behind every
+  particle.** Sparks streak and fireworks leave lines: each live particle
+  of a `ParticleSystem` drags a `RibbonTrail` of its own, tinted by the
+  particle's colour, which stays where it was laid and fades once the
+  particle dies. A particle the pool hands out again starts a fresh trail.
+  The trails are a fixed set made once, and the node draws them all as
+  one mesh. `ParticleSystem.aliveAt` reads the live particles for it.
 - **`RibbonTrail` and `RibbonTrailNode`: a band left behind a moving
   point.** A sword's swing, a comet's tail, a car's light streaks: a point
   is laid each time the head has gone `spacing` metres, each lives
