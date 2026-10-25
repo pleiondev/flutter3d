@@ -74,5 +74,16 @@ its seam list waits for Dmitrii's answers.
 |---|---|
 | `45-applications.md` | 32 applications in commerce, science, data and education, and media and devices: needs walked through the API, the seams before rc.2, recommendations by surface, bugs, extension packages, changes to the rc.3 plan |
 
+The four below are rc.3's additive recheck (step 4.7), read-only against
+R3 at `16c1a28ef` on 2026-10-25 and compared with `v1.0.0-rc.2`. Each ends
+with what integration (4.7Z) resolved and what it left open.
+
+| File | What it covers |
+|---|---|
+| `46-applications.md` | The application API of 4.4A–D, 4.4J1–J2 and wave 4.5, and audit 45's 32 applications walked again |
+| `47-hal.md` | The HAL and the backends after 4.4E and 5W |
+| `48-extensions.md` | The extension API after 4.4F–I, 5K and 5L |
+| `49-features.md` | The feature audit's candidates as landed, and the formats' new optional fields |
+
 The notes before 25 are in Russian, as the agents wrote them. Where a note names a
 scratchpad path, that scratchpad belonged to the session and is gone.

@@ -926,6 +926,12 @@ final class EditorDocumentOpened extends EditorEvent {
 /// (a generated document written over) sends no event at all, so every
 /// `document.saving` is followed by a `document.saved` unless the write
 /// itself fails.
+///
+/// **Heard synchronously.** The editor writes once every listener has
+/// returned; a `Future` a listener starts is not awaited, so a change made
+/// after its first `await` is not in the file. Waiting on a listener, or
+/// letting one hold the save back, arrives in a minor as a member of this
+/// event, not as a different meaning for the listener.
 final class EditorDocumentSaving extends EditorEvent {
   /// The document at [path] is about to be written to [to].
   const EditorDocumentSaving(String super.path, {required this.to});
