@@ -410,6 +410,17 @@ const Map<String, double> _budgets = <String, double>{
   // misses. The near blades' insides agree.
   'ribbon-trail': 0.83,
   'grass-field': 11.9,
+  // flutter3d_post's two steps and the section cuts, measured against
+  // Impeller on 2026-10-25. Nought for the shockwave and the colour vision:
+  // both are full-screen stages over a board whose tiles end on whole
+  // pixels. 0.193% for the glow, the lit ball's silhouette over the
+  // transparent ground; the bloom's light over nothing agrees. 0.622% for
+  // the cuts, the shapes' silhouettes and the edges the plane and the box
+  // leave, which Impeller multisamples and this rasteriser does not.
+  'post-shockwave': 0.01,
+  'color-vision': 0.01,
+  'glow-overlay': 0.22,
+  'section-clip': 0.68,
 };
 
 /// How far apart two channels may be before the pixel counts as differing.
