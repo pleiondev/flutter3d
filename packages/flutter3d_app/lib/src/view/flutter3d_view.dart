@@ -294,13 +294,15 @@ final class Flutter3dEngine {
     final size = _size;
     if (size.isEmpty) return null;
     final hit =
-        (Raycaster()..setFromScreen(
-              camera,
-              position.dx,
-              position.dy,
-              width: size.width,
-              height: size.height,
-            ))
+        (Raycaster()
+              ..setFromScreen(
+                camera,
+                position.dx,
+                position.dy,
+                width: size.width,
+                height: size.height,
+              )
+              ..clipping = _clipping)
             .intersectScene(_scene);
     if (hit == null) return null;
     return Tap3D(
@@ -313,6 +315,10 @@ final class Flutter3dEngine {
 
   /// The view's size in logical pixels, as it was last laid out.
   Size _size = Size.zero;
+
+  /// The section cuts the view draws with, as it was last laid out: a cast
+  /// passes through what they take away, as the picture does.
+  ClippingSettings? _clipping;
 
   /// Has a view that draws on request (`FrameDemand.onRequest`) draw and
   /// step on every display refresh, exactly as `FrameDemand.continuous`
@@ -1532,7 +1538,9 @@ class _Flutter3dViewState extends State<Flutter3dView>
               final size = constraints.biggest.isFinite
                   ? constraints.biggest
                   : Size.zero;
-              engine._size = size;
+              engine
+                .._size = size
+                .._clipping = (view.camera.settings ?? view.settings).clipping;
               final ratio = view.resolution.pixelRatioFor(
                 MediaQuery.devicePixelRatioOf(context),
                 size,

@@ -39,8 +39,24 @@ model, so a handle inside the lamp still reads as a ghost.
 
 Each of the cube's 26 regions knows the orbit angles that look from its
 direction. Looking straight down keeps the current yaw, so the picture does
-not spin as it arrives. In a real viewer, `NavCube.faces` gives a painter the
-cube's faces for the camera's angles and `NavCube.hit` turns a tap on it into
-a region.
+not spin as it arrives.
 
 {{code cube}}
+
+## Step 5: Drag the handles with a pointer
+
+The same three calls take a real pointer. A press on a handle is claimed
+and its moves drag the lamp; a press anywhere else is left alone and turns
+the camera, so the handles and the orbit share one viewport without a mode
+switch.
+
+{{code pointer}}
+
+## Step 6: Paint the cube in the corner
+
+`NavCube.faces` gives the six faces for the camera's angles, farthest first,
+and `NavCube.hit` turns a tap on the cube into a region. The widget in the
+corner is drawn from those two calls, and the colours and labels are its
+own. Tap a corner of it to look from that corner.
+
+{{code paint}}

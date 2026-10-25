@@ -1,5 +1,5 @@
 import 'package:flutter3d_education/experiment.dart'
-    show CheckQuestion, ExperimentDocument;
+    show CheckAttempt, CheckQuestion, ExperimentDocument;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show ResourceException;
 import 'package:flutter3d_sim/flutter3d_sim.dart' show EntityDef;
@@ -252,6 +252,22 @@ final class CheckReporter {
       failures: List<ResourceException>.unmodifiable(failures),
     );
   }
+
+  /// Sends [attempt], an answer a `CheckSession` took — what a lesson
+  /// viewer's `onAnswered` hands over — as [record] sends a [CheckAnswer].
+  ///
+  ///     session.onAnswer((a) => unawaited(reporter.recordAttempt(a)));
+  ///
+  /// Throws as [record] does, and an [ArgumentError] for an attempt past
+  /// the question's own count.
+  Future<CheckDelivery> recordAttempt(CheckAttempt attempt) => record(
+    CheckAnswer(
+      id: attempt.id,
+      question: attempt.question,
+      response: attempt.response,
+      attempt: attempt.attempt,
+    ),
+  );
 
   AgsScore _score() {
     final complete = settled == questions.length;

@@ -142,11 +142,12 @@ ModelViewer3D _viewer(
   bool autoRotate = false,
   bool showsEnvironment = false,
   void Function(ModelViewerTap)? onTap,
+  ViewSettings view = _view,
 }) => ModelViewer3D(
   src: src,
   controller: controller,
   device: DeviceSettings(device: device ?? _device(), presenter: _noPresenter),
-  view: _view,
+  view: view,
   plugins: PluginSettings(registries: decoders),
   poster: poster,
   hotspots: hotspots,
@@ -428,6 +429,60 @@ void main() {
     expect(spot.normal!.z.abs(), closeTo(1.0, 1e-4));
     expect(taps.single.part?.name, 'Seat');
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a tap on the half a section cut away passes through it, and '
+      'one on the half it keeps lands', (tester) async {
+    // Mutation: cast the tap without the view's clipping, and the cut-away
+    // corner of the triangle still answers.
+    Future<List<ModelViewerTap>> tapWith(ClipPlane plane) async {
+      final controller = ModelViewer3DController();
+      addTearDown(controller.dispose);
+      final taps = <ModelViewerTap>[];
+      await tester.pumpWidget(
+        _app(
+          _viewer(
+            'mem:tri.gltf',
+            controller: controller,
+            decoders: <ModelDecoders>[_withMemory()],
+            onTap: taps.add,
+            view: _view.copyWith(
+              settings: RenderSettings(
+                clipping: ClippingSettings(planes: <ClipPlane>[plane]),
+              ),
+            ),
+          ),
+        ),
+      );
+      await _settle(tester, () => controller.progress.isDone);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+      final camera = controller.scene!.camera;
+      final box = tester.getRect(find.byType(ModelViewer3D));
+      final at = projectPoint(
+        camera.viewProjection(box.width / box.height),
+        Vector3(0.25, 0.25, 0.0),
+        width: box.width,
+        height: box.height,
+      )!;
+      await tester.tapAt(box.topLeft + Offset(at.x, at.y));
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+      return taps;
+    }
+
+    // Keeps x ≥ 0.5: the tapped point at x = 0.25 is cut away.
+    final cut = await tapWith(
+      ClipPlane(
+        normal: Vector3(1, 0, 0),
+        point: const WorldPosition(0.5, 0, 0),
+      ),
+    );
+    expect(cut, isEmpty);
+    // Keeps x ≥ 0: the same point stays, and the tap lands on it.
+    final kept = await tapWith(ClipPlane(normal: Vector3(1, 0, 0)));
+    expect(kept, hasLength(1));
+    expect(kept.single.part?.name, 'Seat');
   });
 
   testWidgets('the environment lights the scene, and none leaves it flat', (

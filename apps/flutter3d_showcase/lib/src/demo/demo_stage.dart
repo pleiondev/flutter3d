@@ -139,10 +139,30 @@ class _DemoStageState extends State<DemoStage>
     );
   }
 
+  void _letGo(ShowcaseDemo demo, DemoContext context) {
+    if (_claimed) demo.pointerUp(context);
+    _claimed = false;
+  }
+
+  /// Whether the page claimed the pointer that is down now.
+  bool _claimed = false;
+
+  /// The viewport's size in logical pixels, as it was last laid out.
+  Size _viewportSize = Size.zero;
+
   Widget _viewport(DemoRun run) {
-    final Widget surface = Listener(
-      onPointerMove: (PointerMoveEvent event) =>
-          run.context.orbit.rotate(event.delta.dx, event.delta.dy),
+    final ShowcaseDemo demo = run.demo;
+    final Widget picture = Listener(
+      onPointerDown: (PointerDownEvent event) => _claimed = demo.pointerDown(
+        run.context,
+        event.localPosition,
+        _viewportSize,
+      ),
+      onPointerMove: (PointerMoveEvent event) => _claimed
+          ? demo.pointerMove(run.context, event.localPosition, _viewportSize)
+          : run.context.orbit.rotate(event.delta.dx, event.delta.dy),
+      onPointerUp: (_) => _letGo(demo, run.context),
+      onPointerCancel: (_) => _letGo(demo, run.context),
       onPointerSignal: (PointerSignalEvent event) {
         if (event is PointerScrollEvent) {
           run.context.orbit.zoom(event.scrollDelta.dy > 0.0 ? 1.1 : 1.0 / 1.1);
@@ -150,6 +170,7 @@ class _DemoStageState extends State<DemoStage>
       },
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints box) {
+          _viewportSize = box.biggest;
           final double ratio = MediaQuery.devicePixelRatioOf(context);
           final int width = fixedResolution
               ? 1280
@@ -163,6 +184,10 @@ class _DemoStageState extends State<DemoStage>
         },
       ),
     );
+    final Widget? over = demo.viewportOverlay(context, run.context);
+    final Widget surface = over == null
+        ? picture
+        : Stack(fit: StackFit.expand, children: <Widget>[picture, over]);
     return fixedResolution
         ? Center(
             child: AspectRatio(aspectRatio: 16 / 9, child: surface),

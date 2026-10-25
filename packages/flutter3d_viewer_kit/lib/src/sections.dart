@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter3d_core/flutter3d_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// One cut through the model: a plane, and the half of the world it keeps.
@@ -137,8 +139,8 @@ final class SectionBox {
 /// cuts a view has, keeps them in bookmarks and honours them where it works
 /// on the CPU — a snap or a measurement never lands on a part that is cut
 /// away. Drawing the cut is the renderer's clip-plane setting; an
-/// application hands it [allPlanes] (or the planes and the box, where the
-/// renderer takes a box) whenever [ViewSections] changes.
+/// application hands it [toClipping] whenever [ViewSections] changes (or
+/// [allPlanes], to a renderer of its own that takes planes and no box).
 ///
 /// A point is kept when every plane keeps it and the box, if there is one,
 /// holds it: the cuts intersect, as several section planes do in every
@@ -190,6 +192,44 @@ final class ViewSections {
     ...?box?.planes,
   ];
 
+  /// These cuts as the renderer's `RenderSettings.clipping`, for a scene
+  /// whose space starts at [origin] (`Scene.origin`).
+  ///
+  /// The planes become `ClipPlane`s and the box a `ClipBox` keeping its
+  /// inside, so a box costs one box and leaves every plane slot to the
+  /// planes. The renderer cuts by the first `ClippingSettings.maxPlanes`
+  /// planes; [keeps] counts every one, so an application with more planes
+  /// than that should say so rather than show a cut that differs from
+  /// what a snap honours. A box flat along an axis keeps a sliver a
+  /// micrometre thick, since the renderer's box needs a size.
+  ///
+  ///     ModelViewer3D(
+  ///       src: 'gearbox.glb',
+  ///       view: ViewSettings(
+  ///         settings: RenderSettings(clipping: sections.toClipping()),
+  ///       ),
+  ///     )
+  ClippingSettings toClipping({WorldPosition origin = WorldPosition.origin}) {
+    WorldPosition at(Vector3 p) => origin.translated(p.x, p.y, p.z);
+    final b = box;
+    return ClippingSettings(
+      planes: <ClipPlane>[
+        for (final plane in planes)
+          ClipPlane(normal: plane.normal, point: at(plane.point)),
+      ],
+      box: b == null
+          ? null
+          : ClipBox(
+              center: at((b.min + b.max)..scale(0.5)),
+              halfExtents: Vector3(
+                math.max((b.max.x - b.min.x) * 0.5, _kFlatBox),
+                math.max((b.max.y - b.min.y) * 0.5, _kFlatBox),
+                math.max((b.max.z - b.min.z) * 0.5, _kFlatBox),
+              ),
+            ),
+    );
+  }
+
   /// These cuts with [plane] added.
   ViewSections withPlane(SectionPlane plane) =>
       ViewSections(planes: <SectionPlane>[...planes, plane], box: box);
@@ -237,6 +277,10 @@ final class ViewSections {
 /// How far behind a plane a point may sit and still count as on it, in
 /// scene units: a snap onto the cut face itself has to survive the cut.
 const double _kOnPlane = 1e-5;
+
+/// Half the thickness a flat [SectionBox] is given as a renderer's box, in
+/// scene units.
+const double _kFlatBox = 5e-7;
 
 bool _listEquals(List<SectionPlane> a, List<SectionPlane> b) {
   if (a.length != b.length) return false;

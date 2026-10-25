@@ -59,6 +59,10 @@ dependencies:
   # guide points a reader back to rather than duplicating.
   flutter3d_game: '>=1.0.0-rc.2 <1.1.0'
 
+  # `ChunkGrid`: `ChunkStreamer` is its row nought, so a scrolling game and
+  # an open world keep their pieces by one rule.
+  flutter3d_game_kit: '>=1.0.0-rc.2 <1.1.0'
+
   # `VirtualCamera` and `CameraFraming`: the chase and view cameras are
   # framings the engine's one camera rig carries out.
   flutter3d_camera: '>=1.0.0-rc.2 <1.1.0'

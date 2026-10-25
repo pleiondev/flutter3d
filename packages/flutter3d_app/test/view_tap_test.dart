@@ -31,6 +31,7 @@ Offset get _middle => const Offset(400.0, 300.0);
 Widget _view({
   required void Function(Flutter3dEngine engine) onCreated,
   void Function(Tap3D tap)? onTap,
+  RenderSettings settings = const RenderSettings(),
 }) {
   final device = CpuDevice(
     width: _width.toInt(),
@@ -48,7 +49,8 @@ Widget _view({
             ..setPosition(0.0, 0.0, 5.0)
             ..lookAt(Vector3.zero()),
           device: DeviceSettings(device: device, presenter: _noPresenter),
-          view: const ViewSettings(
+          view: ViewSettings(
+            settings: settings,
             frames: FrameDemand.onRequest,
             warmUp: false,
           ),
@@ -117,6 +119,36 @@ void main() {
     expect(hit!.hit.node?.name, 'box');
     expect(hit.kind, PointerDeviceKind.stylus);
     expect(engine!.hitTest(const Offset(1, 1)), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a cast passes through what the view\'s section cut takes '
+      'away', (tester) async {
+    // Mutation: cast without the view's clipping, and the front face, which
+    // the cut took away, still answers.
+    Flutter3dEngine? engine;
+    final taps = <Tap3D>[];
+    await tester.pumpWidget(
+      _view(
+        onCreated: (e) => engine = e,
+        onTap: taps.add,
+        // Keeps z ≤ 0: the front half of the box, towards the camera, goes.
+        settings: RenderSettings(
+          clipping: ClippingSettings(
+            planes: <ClipPlane>[ClipPlane(normal: Vector3(0, 0, -1))],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    // The far face, which the cut opened to view, answers in place of the
+    // near one.
+    final hit = engine!.hitTest(const Offset(_width / 2, _height / 2));
+    expect(hit!.hit.point.z, closeTo(-0.5, 1e-3));
+    await tester.tapAt(_middle);
+    expect(taps, hasLength(1));
+    expect(taps.single.hit.point.z, closeTo(-0.5, 1e-3));
     await tester.pumpWidget(const SizedBox());
   });
 }

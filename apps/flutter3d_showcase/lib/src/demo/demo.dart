@@ -187,6 +187,25 @@ abstract class ShowcaseDemo {
   /// viewport.
   Widget? customBody(BuildContext buildContext, DemoContext context) => null;
 
+  /// A widget of the page's own laid over the picture — a navigation cube in
+  /// a corner, a readout — sized to the viewport. Where it is not hit, a
+  /// pointer reaches the picture under it. Null, the default, lays nothing
+  /// over it.
+  Widget? viewportOverlay(BuildContext buildContext, DemoContext context) =>
+      null;
+
+  /// A pointer pressed on the picture at [position], in logical pixels from
+  /// the viewport's top-left corner, which is [size] across: true claims the
+  /// press, and its moves go to [pointerMove] instead of turning the camera,
+  /// until [pointerUp]. Nothing is claimed by default.
+  bool pointerDown(DemoContext context, Offset position, Size size) => false;
+
+  /// A claimed pointer moved to [position] on the viewport of [size].
+  void pointerMove(DemoContext context, Offset position, Size size) {}
+
+  /// A claimed pointer let go, or was taken away.
+  void pointerUp(DemoContext context) {}
+
   /// The claim this page makes, checked by its test after one frame: that what
   /// it is about actually happened. Throw, or use `expect`, to fail.
   void verify(Scene scene, FrameResult frame) {}

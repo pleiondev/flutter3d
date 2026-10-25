@@ -1,6 +1,10 @@
+import 'package:flutter3d_core/flutter3d_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:flutter3d_viewer_kit/flutter3d_viewer_kit.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
+
+import 'support.dart';
 
 void main() {
   test('a plane keeps the side its normal faces, and the plane itself', () {
@@ -44,5 +48,71 @@ void main() {
     expect(second.planes, <SectionPlane>[one.flipped, two]);
     expect(second.withoutPlane(0).planes, <SectionPlane>[two]);
     expect(second.withBox(null).box, isNull);
+  });
+
+  group('as the renderer\'s clipping', () {
+    final sections = ViewSections(
+      planes: <SectionPlane>[
+        SectionPlane(point: Vector3(0, 0.25, 0), normal: Vector3(0, 1, 1)),
+      ],
+      box: SectionBox(min: Vector3(-1, -0.5, -2), max: Vector3(1.5, 1, 0.5)),
+    );
+
+    test('cuts exactly what the sections cut', () {
+      // Mutation: hand the box over as its corner and its size rather than
+      // its middle and half its size, and points near its faces disagree.
+      final clipping = sections.toClipping();
+      expect(clipping.planes, hasLength(1));
+      expect(clipping.box?.keep, ClipBoxKeep.inside);
+      for (var x = -2.0; x <= 2.0; x += 0.3) {
+        for (var y = -2.0; y <= 2.0; y += 0.3) {
+          for (var z = -2.5; z <= 2.0; z += 0.3) {
+            final p = Vector3(x, y, z);
+            expect(
+              clipping.clips(WorldPosition(x, y, z)),
+              !sections.keeps(p),
+              reason: 'at $p',
+            );
+          }
+        }
+      }
+      expect(ViewSections.none.toClipping().enabled, isFalse);
+    });
+
+    test('lands where the scene space starts', () {
+      // Mutation: ignore the origin, and a scene far from home is cut
+      // somewhere else.
+      const origin = WorldPosition(1000, 0, -500);
+      final clipping = sections.toClipping(origin: origin);
+      expect(clipping.clips(origin.translated(0, 0.5, 0)), isFalse);
+      expect(clipping.clips(origin.translated(0, -0.5, 0)), isTrue);
+      expect(clipping.clips(const WorldPosition(0, 0.5, 0)), isTrue);
+    });
+
+    test('a ray through the cut half of a part hits the part behind it', () {
+      // Mutation: drop the planes from toClipping, and the front cube
+      // answers.
+      final scene = Scene()
+        ..add(cube('front', z: 1))
+        ..add(cube('back', z: -1));
+      final cut = ViewSections(
+        planes: <SectionPlane>[
+          SectionPlane(point: Vector3.zero(), normal: Vector3(0, 0, -1)),
+        ],
+      );
+      Raycaster aim() =>
+          Raycaster()..ray.setFrom(Vector3(0, 0, 5), Vector3(0, 0, -1));
+      expect(aim().intersectScene(scene)?.node?.name, 'front');
+      final hit = (aim()..clipping = cut.toClipping()).intersectScene(scene);
+      expect(hit?.node?.name, 'back');
+    });
+
+    test('a flat box still cuts to its plane', () {
+      final flat = ViewSections(
+        box: SectionBox(min: Vector3(-1, 0, -1), max: Vector3(1, 0, 1)),
+      ).toClipping();
+      expect(flat.clips(WorldPosition.origin), isFalse);
+      expect(flat.clips(const WorldPosition(0, 0.01, 0)), isTrue);
+    });
   });
 }

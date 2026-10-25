@@ -50,6 +50,12 @@
   widget's size, so the projection layer copies each eye whole instead of
   cropping or padding it. The driver's two views say which eye they are
   (`CameraViewSettings.eye`), so a pipeline's eye condition holds for them.
+- **A tap goes through what a section cut away.** `Scene3D`'s taps, hovers,
+  presses and drags, `Flutter3dView.onTap`, `Flutter3dEngine.hitTest` and
+  `ModelViewer3D.onTap` cast with the view's `RenderSettings.clipping`, so a
+  tap on the half a clip plane or box takes away reaches the part behind
+  it, as the picture shows. Before, the cast hit the surface that was no
+  longer drawn.
 - **A widget in the scene keeps its colours.**
   `WidgetTexture(displayReferred:)` and its `material(texture)`, and
   `WidgetSurface(displayReferred:)`, off by default: the widget is drawn

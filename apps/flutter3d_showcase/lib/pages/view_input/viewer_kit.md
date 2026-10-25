@@ -51,11 +51,28 @@ raycaster agree with the tree. `showAll` ends it.
 
 {{code isolate}}
 
-## Step 6: Save and recall views
+## Step 6: Cut it open
+
+`ViewSections` holds the cuts a view has: planes, each keeping the side its
+normal faces, and at most one box. `toClipping` hands them to the renderer
+as `RenderSettings.clipping`, read every frame, so the picture, a tap and a
+snap all agree on what is cut away. The section choice offers a cut through
+the front of the housing and a box round the gears.
+
+{{code section-choices}}
+
+{{code sections}}
+
+> **Note.** The cut shows the inside of a solid, back faces and all. Flat
+> caps over the cut face come in a later version of the renderer.
+
+## Step 7: Save and recall views
 
 A `ViewBookmark` keeps the orbit, the hidden parts (as paths of names, so a
 bookmark still applies after the model is re-exported), the sections and the
-explode factor. Applying one swings the camera over a fraction of a second.
+explode factor. Applying one swings the camera over a fraction of a second
+and hands the sections back for the renderer to cut by; the second view
+brings the box round the gears with it.
 
 {{code bookmarks}}
 

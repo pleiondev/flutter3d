@@ -153,6 +153,62 @@ void main() {
     expect(score['gradingProgress'], 'FullyGraded');
   });
 
+  test('a student answering in a session reaches the gradebook: every '
+      'attempt stated, the settling one graded', () async {
+    // Mutation: drop recordAttempt's attempt number, sending every try as a
+    // first, and the right answer on the second try never settles.
+    final platform = _Platform();
+    final session = CheckSession.forExperiment(pendulum);
+    final reporter = CheckReporter.forExperiment(
+      pendulum,
+      launch: _launch(),
+      platformIssuer: 'https://platform.example.test',
+      activityId: 'https://tool.example.test/lessons/pendulum',
+      grades: platform.grades(),
+      statements: platform.records(),
+    );
+    // What a host does with a viewer's `onAnswered`.
+    final deliveries = <Future<CheckDelivery>>[];
+    final listening = session.onAnswer(
+      (attempt) => deliveries.add(reporter.recordAttempt(attempt)),
+    );
+    addTearDown(listening.cancel);
+
+    expect(session.answer('shorten', 'doubled').outcome, CheckOutcome.asking);
+    expect(session.answer('shorten', 'halved').outcome, CheckOutcome.correct);
+    final sent = await Future.wait(deliveries);
+
+    expect(sent.map((d) => d.stated), <bool>[true, true]);
+    expect(sent.map((d) => d.graded), <bool>[false, true]);
+    expect(platform.statements, hasLength(2));
+    expect(platform.scores.single['scoreGiven'], 1);
+    expect(platform.scores.single['activityProgress'], 'Completed');
+    expect(reporter.settled, session.settled);
+    expect(reporter.correct, session.correct);
+  });
+
+  test('a question a session reveals is graded wrong', () async {
+    final platform = _Platform();
+    final session = CheckSession.forExperiment(pendulum);
+    final reporter = CheckReporter.forExperiment(
+      pendulum,
+      launch: _launch(),
+      platformIssuer: 'https://platform.example.test',
+      activityId: 'https://tool.example.test/lessons/pendulum',
+      grades: platform.grades(),
+    );
+    var last = session.answer('shorten', 'doubled');
+    while (!last.settles) {
+      await reporter.recordAttempt(last);
+      last = session.answer('shorten', 'tripled');
+    }
+    expect(last.outcome, CheckOutcome.revealed);
+    final delivery = await reporter.recordAttempt(last);
+    expect(delivery.graded, isTrue);
+    expect(platform.scores.single['scoreGiven'], 0);
+    expect(platform.scores.single['activityProgress'], 'Completed');
+  });
+
   test('the score counts the whole lesson and stays in progress until '
       'every question is settled', () async {
     final platform = _Platform();

@@ -4,14 +4,16 @@
 /// Quoted by `transform_gizmo.md` and shown whole in the Source tab.
 library;
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 import 'package:flutter3d_viewer_kit/flutter3d_viewer_kit.dart';
 
 /// The `transform-gizmo` page: a lamp on a floor with a gizmo over it. A
-/// slider drags the lamp's X arrow as a pointer would, in snapped steps, and
-/// a choice of navigation cube regions turns the camera. Its check is that
-/// the drag moved the lamp by whole steps and handed back one change.
+/// pointer drags any handle, and a slider drags the X arrow as a pointer
+/// would, in snapped steps; a painted navigation cube in the corner, or a
+/// choice of its regions, turns the camera. Its check is that the drag moved
+/// the lamp by whole steps and handed back one change.
 final class TransformGizmoDemo extends ShowcaseDemo {
   late final CameraNode _camera;
   late final OrbitController _orbit;
@@ -95,6 +97,51 @@ final class TransformGizmoDemo extends ShowcaseDemo {
   }
   // #endregion drag
 
+  // #region pointer
+  /// The ray under [position] on a viewport of [size].
+  LocalRay _rayAt(Offset position, Size size) {
+    final caster = Raycaster()
+      ..setFromScreen(
+        _camera,
+        position.dx,
+        position.dy,
+        width: size.width,
+        height: size.height,
+      );
+    return LocalRay(caster.ray.origin, caster.ray.direction);
+  }
+
+  @override
+  bool pointerDown(DemoContext context, Offset position, Size size) {
+    if (size.isEmpty) return false;
+    final view = ViewScale.ofCamera(_camera, size.height);
+    // A press off the handles is not claimed, and turns the camera.
+    if (!_gizmo.begin(_rayAt(position, size), view)) return false;
+    _lastChange = null;
+    return true;
+  }
+
+  @override
+  void pointerMove(DemoContext context, Offset position, Size size) {
+    if (!size.isEmpty) _gizmo.drag(_rayAt(position, size));
+  }
+
+  @override
+  void pointerUp(DemoContext context) => _lastChange = _gizmo.end();
+  // #endregion pointer
+
+  // #region paint
+  @override
+  Widget viewportOverlay(BuildContext buildContext, DemoContext context) =>
+      Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: SizedBox.square(dimension: 96, child: NavCubeButton(_orbit)),
+        ),
+      );
+  // #endregion paint
+
   @override
   void resize(DemoContext context, int width, int height) {
     // #region draw
@@ -162,4 +209,94 @@ final class TransformGizmoDemo extends ShowcaseDemo {
       throw StateError('the gizmo was not drawn');
     }
   }
+}
+
+/// A navigation cube painted from `NavCube.faces` for [orbit]'s angles: a tap
+/// on a face, an edge or a corner swings the orbit to look from there.
+///
+/// The cube's arithmetic is the kit's; the look is this widget's, which is
+/// the split `NavCube` is written for.
+final class NavCubeButton extends StatelessWidget {
+  /// A cube turning [orbit].
+  const NavCubeButton(this.orbit, {super.key});
+
+  /// The orbit the cube follows and swings.
+  final OrbitController orbit;
+
+  static final NavCube _cube = NavCube();
+
+  /// The region under [local] on a cube drawn [size] across, or null where
+  /// the point misses it.
+  static NavCubeRegion? regionAt(
+    Offset local,
+    Size size,
+    OrbitController orbit,
+  ) => _cube.hit(
+    local.dx / size.width * 2 - 1,
+    1 - local.dy / size.height * 2,
+    yaw: orbit.yaw,
+    pitch: orbit.pitch,
+  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (BuildContext context, BoxConstraints box) => GestureDetector(
+      onTapUp: (TapUpDetails details) => regionAt(
+        details.localPosition,
+        box.biggest,
+        orbit,
+      )?.view(currentYaw: orbit.yaw).applyTo(orbit),
+      child: CustomPaint(
+        size: box.biggest,
+        painter: _NavCubePainter(
+          _cube.faces(yaw: orbit.yaw, pitch: orbit.pitch),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Paints the faces farthest first, shaded by how squarely each faces the
+/// viewer, with the name of each face turned towards it.
+final class _NavCubePainter extends CustomPainter {
+  _NavCubePainter(this.faces);
+
+  final List<NavCubeFace> faces;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    Offset at(Vector2 corner) => Offset(
+      (corner.x + 1) / 2 * size.width,
+      (1 - corner.y) / 2 * size.height,
+    );
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = const Color(0xFF14161A);
+    for (final face in faces) {
+      if (face.facing <= 0) continue;
+      final path = Path()..addPolygon(face.corners.map(at).toList(), true);
+      final light = (110 + 120 * face.facing).round();
+      canvas
+        ..drawPath(
+          path,
+          Paint()..color = Color.fromARGB(235, light, light, 255),
+        )
+        ..drawPath(path, edge);
+      if (face.facing < 0.35) continue;
+      final centre = face.corners.map(at).reduce((a, b) => a + b) / 4;
+      final label = TextPainter(
+        text: TextSpan(
+          text: face.region.label,
+          style: const TextStyle(color: Color(0xFF14161A), fontSize: 10),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      label.paint(canvas, centre - Offset(label.width / 2, label.height / 2));
+      label.dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NavCubePainter old) => true;
 }

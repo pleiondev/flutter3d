@@ -1,8 +1,10 @@
 /// What a product viewer adds to a scene: a measurement snapped to corners,
-/// an exploded view, an element tree that isolates, and bookmarks.
+/// an exploded view, an element tree that isolates, sections and bookmarks.
 ///
 /// Quoted by `viewer_kit.md` and shown whole in the Source tab.
 library;
+
+import 'dart:math' as math;
 
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
@@ -10,8 +12,9 @@ import 'package:flutter3d_viewer_kit/flutter3d_viewer_kit.dart';
 
 /// The `viewer-kit` page: a small gearbox, measured corner to corner from two
 /// rays that miss the corners, pulled apart by a slider, with its gears
-/// isolated by a switch and two saved views. Its check is that the
-/// measurement reads the housing's width exactly.
+/// isolated by a switch, cut open by a choice of sections and two saved
+/// views. Its check is that the measurement reads the housing's width
+/// exactly.
 final class ViewerKitDemo extends ShowcaseDemo {
   late final CameraNode _camera;
   late final OrbitController _orbit;
@@ -24,6 +27,32 @@ final class ViewerKitDemo extends ShowcaseDemo {
   bool _isolated = false;
   int _bookmark = 0;
   int _height = 1;
+  ViewSections _sections = ViewSections.none;
+
+  // #region section-choices
+  /// The cuts the section choice offers: none, the front half away, and a
+  /// box round the gears.
+  static final List<(String, ViewSections)> _cuts = <(String, ViewSections)>[
+    ('None', ViewSections.none),
+    (
+      'Front half',
+      ViewSections(
+        planes: <SectionPlane>[
+          SectionPlane(point: Vector3(0, 0, 0.1), normal: Vector3(0, 0, -1)),
+        ],
+      ),
+    ),
+    (
+      'Box round the gears',
+      ViewSections(
+        box: SectionBox(
+          min: Vector3(-0.9, -0.3, 0.2),
+          max: Vector3(0.9, 0.7, 1),
+        ),
+      ),
+    ),
+  ];
+  // #endregion section-choices
 
   @override
   Scene build(DemoContext context) {
@@ -99,6 +128,7 @@ final class ViewerKitDemo extends ShowcaseDemo {
           yaw: 0.3,
           pitch: 1.1,
           hidden: <String>{'housing'},
+          sections: _cuts[2].$2,
           explode: 0.6,
         ),
       );
@@ -119,6 +149,14 @@ final class ViewerKitDemo extends ShowcaseDemo {
 
   @override
   void update(DemoContext context, double dt) => _orbit.update(dt);
+
+  // #region sections
+  /// The renderer cuts what the sections cut, read every frame; a snap or a
+  /// measurement honours the same `ViewSections`.
+  @override
+  RenderSettings settings(DemoContext context) =>
+      RenderSettings(clipping: _sections.toClipping());
+  // #endregion sections
 
   @override
   List<DemoControl> controls(DemoContext context) => <DemoControl>[
@@ -145,6 +183,12 @@ final class ViewerKitDemo extends ShowcaseDemo {
       },
     ),
     // #endregion isolate
+    ChoiceControl(
+      'Section',
+      options: <String>[for (final (name, _) in _cuts) name],
+      index: () => math.max(0, _cuts.indexWhere((c) => c.$2 == _sections)),
+      onChanged: (int index) => _sections = _cuts[index].$2,
+    ),
     // #region apply
     ChoiceControl(
       'View',
@@ -153,12 +197,15 @@ final class ViewerKitDemo extends ShowcaseDemo {
       onChanged: (int index) {
         _bookmark = index;
         _isolated = false;
-        _shelf.bookmarks[index].applyTo(
-          orbit: _orbit,
-          tree: _tree,
-          exploded: _exploded,
-          seconds: 0.6,
-        );
+        // The bookmark's sections come back for the renderer to cut by.
+        _sections = _shelf.bookmarks[index]
+            .applyTo(
+              orbit: _orbit,
+              tree: _tree,
+              exploded: _exploded,
+              seconds: 0.6,
+            )
+            .sections;
       },
     ),
     // #endregion apply
