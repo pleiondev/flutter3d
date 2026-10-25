@@ -1,6 +1,8 @@
-/// The transform gizmo page answers a real pointer: a drag that starts on a
-/// handle moves the lamp, one that starts off it turns the camera, and a tap
-/// on the painted navigation cube swings the camera to that region.
+/// The viewer tools' pages: the transform gizmo page answers a real pointer
+/// (a drag that starts on a handle moves the lamp, one that starts off it
+/// turns the camera, and a tap on the painted navigation cube swings the
+/// camera to that region), and the viewer kit page cuts its gearbox by the
+/// sections it chose or a bookmark brought.
 ///
 ///     flutter test test/pages/viewer_tools_test.dart
 library;
@@ -8,6 +10,9 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_showcase/pages/view_input/transform_gizmo.dart';
+import 'package:flutter3d_showcase/pages/view_input/viewer_kit.dart';
+import 'package:flutter3d_showcase/src/demo/demo.dart';
+import 'package:flutter3d_showcase/src/demo/demo_run.dart';
 import 'package:flutter3d_showcase/src/demo/demo_stage.dart';
 import 'package:flutter3d_showcase/src/demo/device_holder.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,5 +119,35 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  test('the viewer kit page cuts by the section chosen, and by the one a '
+      'bookmark brings', () async {
+    // Mutation: return the default settings from the page, and nothing is
+    // cut whatever is chosen.
+    final run = await DemoRun.start(cpuDevice(), ViewerKitDemo());
+    try {
+      ClippingSettings clipping() => run.demo.settings(run.context).clipping;
+      T control<T extends DemoControl>(String label) => run.demo
+          .controls(run.context)
+          .whereType<T>()
+          .firstWhere((c) => c.label == label);
+
+      expect(clipping().enabled, isFalse, reason: 'nothing is cut at first');
+      control<ChoiceControl>('Section').onChanged(1);
+      expect(clipping().planes, hasLength(1));
+      expect(clipping().box, isNull);
+      // The front of the housing is cut away, its back stays.
+      expect(clipping().clips(const WorldPosition(0, 0, 0.5)), isTrue);
+      expect(clipping().clips(const WorldPosition(0, 0, -0.5)), isFalse);
+
+      control<ChoiceControl>('Section').onChanged(0);
+      control<ChoiceControl>('View').onChanged(1);
+      expect(clipping().box, isNotNull, reason: 'the bookmark\'s box');
+      expect(control<ChoiceControl>('Section').index(), 2);
+      expect(run.render(160, 90).drawCalls, greaterThan(0));
+    } finally {
+      run.dispose();
+    }
   });
 }
