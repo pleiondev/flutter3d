@@ -811,6 +811,12 @@ String _emitFullscreen(MaterialProgram program) {
     ..writeln()
     ..writeln('out vec4 frag_color;')
     ..writeln();
+  // Version 5's `fragCoord`, counted from the top of the target.
+  if (program.inputsUsed.contains(materialFragCoordInput.name)) {
+    out
+      ..writeln('#include <lib/frag_coord.glsl>')
+      ..writeln();
+  }
   for (final slot in program.textures) {
     out.writeln('uniform sampler2D ${slot.bindingName};');
   }

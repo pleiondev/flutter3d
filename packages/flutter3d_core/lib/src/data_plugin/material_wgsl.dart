@@ -147,6 +147,15 @@ PackedStage spliceMaterialWgsl(
   String varying(String glsl) {
     // Version 2's `viewDepth`, read into a local of the spliced `main`.
     if (glsl == 'f3d_view_depth') return glsl;
+    // Version 5's `fragCoord`: WebGPU counts rows from the top, so it is the
+    // fragment's position as the host has it.
+    if (glsl == materialFragCoordInput.glsl) {
+      final coord = found(
+        RegExp(r'var<private> (gl_FragCoord_\d*): vec4<f32>;'),
+        'fragment position',
+      );
+      return '$coord.xy';
+    }
     final type = switch (glsl) {
       'v_texcoord' => 'vec2<f32>',
       'v_world_position' => 'vec3<f32>',
@@ -379,17 +388,22 @@ PackedStage fullscreenMaterialWgsl(
       ..writeln('@group($group) @binding(${sampler.samplerBinding}) ')
       ..writeln('var ${sampler.name}_smp: sampler;');
   }
+  // Version 5's `fragCoord`: WebGPU counts rows from the top, so it is the
+  // fragment's position as the entry point is handed it.
+  final readsCoord = program.inputsUsed.contains(materialFragCoordInput.name);
   final writer = _WgslWriter(
     surface: 'f3d_s',
-    varying: (glsl) => glsl,
+    varying: (glsl) =>
+        glsl == materialFragCoordInput.glsl ? 'f3d_frag_coord.xy' : glsl,
     params: 'f3d_material_params',
   );
   out
     ..writeln()
     ..writeln('@fragment ')
     ..writeln(
-      'fn main(@location($uvLocation) v_uv: vec2<f32>) -> '
-      '@location(0) vec4<f32> {',
+      'fn main(@location($uvLocation) v_uv: vec2<f32>'
+      '${readsCoord ? ', @builtin(position) f3d_frag_coord: vec4<f32>' : ''}'
+      ') -> @location(0) vec4<f32> {',
     );
   if (readsDepth) {
     out

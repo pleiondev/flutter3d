@@ -278,4 +278,168 @@ compute Bent {
       );
     });
   });
+
+  group('the frame', () {
+    test('is read in every block, the camera in the vertex block alone', () {
+      final program = parseMaterial('''
+f3dmat 5
+material Frame {
+  vertex {
+    let swing = sin(time) * 0.1 + deltaTime * 0.0 + frame * 0.0;
+    out world = world + cameraRight * swing + cameraUp * (viewport.x * 0.0) + cameraPosition * 0.0;
+  }
+  light { return albedo * (1.0 + 0.0 * time) * nDotL; }
+  fragment { return vec4(lit * fract(fragCoord.x * 0.5 + time), alpha); }
+}
+''');
+      // Mutation: give the frame's inputs to the fragment body alone, and a
+      // light block that flickers with `time` is not bound.
+      expect(
+        program.inputsUsed,
+        containsAll(<String>[
+          'time',
+          'deltaTime',
+          'frame',
+          'fragCoord',
+          'cameraRight',
+          'cameraUp',
+          'cameraPosition',
+          'viewport',
+        ]),
+      );
+      final glsl = emitMaterialFragment(
+        specializeMaterial(program, const MaterialVariant('Frame')),
+      );
+      // One member at nought the renderer fills, not a uniform of the
+      // author's: its typed accessor leaves it out.
+      expect(glsl, contains('  vec4 f3d_frame;'));
+      expect(glsl, contains('material_params.f3d_frame.x'));
+      expect(glsl, contains('FragCoordFromTop(material_params.f3d_frame.w)'));
+      final vertex = emitMaterialVertex(
+        specializeMaterial(program, const MaterialVariant('Frame')),
+      );
+      expect(vertex, contains('  vec3 f3d_camera_right;'));
+      expect(vertex, contains('material_params.f3d_camera_right'));
+      expect(vertex, contains('material_params.f3d_viewport.x'));
+    });
+
+    test('is read from version 5, and is a name before it', () {
+      for (final name in <String>['time', 'deltaTime', 'frame', 'fragCoord']) {
+        final binds =
+            '    let $name = 0.5;\n    return vec4(albedo * $name, alpha);';
+        // Mutation: take the frame's names in every version, and the
+        // version 2 Kelp with its `uniform float time` stops compiling.
+        expect(parseMaterial(_surface(4, binds)).name, 'Five', reason: name);
+        expect(
+          () => parseMaterial(_surface(5, binds)),
+          throwsA(isA<MaterialSyntaxException>()),
+          reason: name,
+        );
+      }
+      expect(
+        parseMaterial('''
+f3dmat 4
+material Kelp {
+  uniform float time = 0.0;
+  fragment { return vec4(albedo * time, alpha); }
+}
+''').parameters.single.name,
+        'time',
+      );
+      expect(
+        () => parseMaterial(_surface(4, '    return vec4(albedo * time, alpha);')),
+        throwsA(
+          isA<MaterialSyntaxException>().having(
+            (e) => e.message,
+            'message',
+            contains('"f3dmat 5"'),
+          ),
+        ),
+      );
+    });
+
+    test('is refused where it has no meaning, saying where it is read', () {
+      String vertex(String reads) =>
+          'f3dmat 5\nmaterial M { vertex { out world = world + $reads; } '
+          'fragment { return vec4(albedo, alpha); } }';
+      // Mutation: hand the vertex block `fragCoord`, and a stage reads a
+      // position the vertex stage does not have.
+      expect(
+        () => parseMaterial(vertex('vec3(fragCoord, 0.0)')),
+        throwsA(
+          isA<MaterialSyntaxException>().having(
+            (e) => e.message,
+            'message',
+            contains('read in the fragment body'),
+          ),
+        ),
+      );
+      expect(
+        () => parseMaterial(
+          _surface(5, '    return vec4(cameraPosition, alpha);'),
+        ),
+        throwsA(
+          isA<MaterialSyntaxException>().having(
+            (e) => e.message,
+            'message',
+            contains('read in the vertex block'),
+          ),
+        ),
+      );
+      expect(
+        () => parseMaterial('''
+f3dmat 5
+compute Waves {
+  kernel { return vec4(sin(time)); }
+}
+'''),
+        throwsA(isA<MaterialSyntaxException>()),
+      );
+    });
+
+    test('is what the software backend reads from the bound members', () {
+      // Mutation: read `time` from the inputs a backend fills, and the
+      // software backend draws every frame at nought.
+      final values = _fragment();
+      final at = MaterialSurfaceValues(
+        inputs: <String, List<double>>{
+          ...values.inputs,
+          'fragCoord': const <double>[3.5, 2.5],
+        },
+        uniforms: const <String, List<double>>{
+          'f3d_frame': <double>[1.25, 0.125, 90, 0],
+        },
+        sample: values.sample,
+      );
+      expect(
+        _run('    return vec4(time, deltaTime, frame, fragCoord.y);', at),
+        _near(<double>[1.25, 0.125, 90, 2.5]),
+      );
+    });
+
+    test('a full-screen stage on WebGPU reads its position from the entry', () {
+      final wgsl = fullscreenMaterialWgsl(
+        specializeMaterial(
+          parseMaterial('''
+f3dmat 5
+fullscreen Scan {
+  fragment {
+    let c = sample(scene, uv);
+    let line = step(0.5, fract(fragCoord.y * 0.5 + time));
+    return vec4(c.rgb * line, c.a);
+  }
+}
+'''),
+          const MaterialVariant('Scan'),
+        ),
+        uvLocation: 0,
+        from: 'scan.f3dmat',
+      ).wgsl;
+      // Mutation: write the GLSL's `FragCoordFromTop` into the WGSL, and
+      // naga has no such function.
+      expect(wgsl, contains('@builtin(position) f3d_frag_coord: vec4<f32>'));
+      expect(wgsl, contains('f3d_frag_coord.xy.y'));
+      expect(wgsl, contains('f3d_material_params.m_f3d_frame.x'));
+    });
+  });
 }

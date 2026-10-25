@@ -370,6 +370,106 @@ const List<MaterialInput> materialComputeInputs = <MaterialInput>[
   MaterialInput('uv', ExpressionType.vec2, 'f3d_uv', since: 2),
 ];
 
+/// The `MaterialParams` member a version 5 stage reads the frame from: x
+/// the frame's time in seconds, y the seconds since the frame before, z the
+/// frame's number, and w the target's rows where its row zero is the
+/// bottom (nought where it is the top), which turns `gl_FragCoord` into
+/// [materialFragCoordInput].
+///
+/// **A member the renderer fills, as a `lighttype`'s code is.** The parser
+/// declares it, a `vec4` at nought, in a source that reads [materialFrameInputs]
+/// or `fragCoord`, so every backend binds it as it binds the material's own
+/// uniforms; the renderer writes it on every draw over whatever the
+/// material holds, from `MaterialTime` in the frame's settings or its own
+/// clock. A typed accessor leaves it out, as it leaves every `f3d_` member.
+const String materialFrameMember = 'f3d_frame';
+
+/// The `MaterialParams` members a version 5 `vertex` block reads the camera
+/// from, by the input each answers: `cameraPosition`, `cameraRight` and
+/// `cameraUp` in scene space, and `viewport` in pixels. Declared by the
+/// parser in a source that reads them and filled by the renderer, as
+/// [materialFrameMember] is.
+const Map<String, String> materialCameraMembers = <String, String>{
+  'cameraPosition': 'f3d_camera_position',
+  'cameraRight': 'f3d_camera_right',
+  'cameraUp': 'f3d_camera_up',
+  'viewport': 'f3d_viewport',
+};
+
+/// What every block of a surface and a full-screen stage reads of the frame
+/// it is drawn in — version 5: `time`, the frame's time in seconds, which a
+/// view takes from its `TimeSource`, so a replay draws what it drew;
+/// `deltaTime`, the seconds since the frame before; and `frame`, the
+/// frame's number, a whole number held as a float. Each is a component of
+/// [materialFrameMember]. A kernel reads none: it computes a texture, not a
+/// frame.
+const List<MaterialInput> materialFrameInputs = <MaterialInput>[
+  MaterialInput(
+    'time',
+    ExpressionType.float,
+    'material_params.f3d_frame.x',
+    since: 5,
+  ),
+  MaterialInput(
+    'deltaTime',
+    ExpressionType.float,
+    'material_params.f3d_frame.y',
+    since: 5,
+  ),
+  MaterialInput(
+    'frame',
+    ExpressionType.float,
+    'material_params.f3d_frame.z',
+    since: 5,
+  ),
+];
+
+/// Where on its target the fragment being shaded is, in pixels from the top
+/// left, at the pixel's centre — version 5: the fragment body, the light,
+/// ambient, composite and surface blocks, and a full-screen stage. Counted
+/// from the top on every backend, so a screen-space pattern (a dither, a
+/// hatch, scan lines) lands on the same rows on WebGL2 as on Metal.
+const MaterialInput materialFragCoordInput = MaterialInput(
+  'fragCoord',
+  ExpressionType.vec2,
+  'FragCoordFromTop(material_params.f3d_frame.w)',
+  since: 5,
+);
+
+/// What a `vertex` block reads of the camera it is drawn for — version 5,
+/// for what faces the eye: a billboard, a glyph, a halo. `cameraPosition`
+/// is where the camera is, `cameraRight` and `cameraUp` its unit axes, all
+/// in scene space as `world` is; `viewport` the view's size in pixels. In
+/// the shadow passes and the depth pre-draw they stay the first view's, so a
+/// billboard casts the shadow of what is drawn rather than of a card turned
+/// to the light. Each is [materialCameraMembers]' member.
+const List<MaterialInput> materialCameraInputs = <MaterialInput>[
+  MaterialInput(
+    'cameraPosition',
+    ExpressionType.vec3,
+    'material_params.f3d_camera_position',
+    since: 5,
+  ),
+  MaterialInput(
+    'cameraRight',
+    ExpressionType.vec3,
+    'material_params.f3d_camera_right',
+    since: 5,
+  ),
+  MaterialInput(
+    'cameraUp',
+    ExpressionType.vec3,
+    'material_params.f3d_camera_up',
+    since: 5,
+  ),
+  MaterialInput(
+    'viewport',
+    ExpressionType.vec2,
+    'material_params.f3d_viewport',
+    since: 5,
+  ),
+];
+
 /// What a source is — version 2 adds the two kinds after `material`.
 ///
 /// * [surface], `material`: a surface the engine draws a mesh with.

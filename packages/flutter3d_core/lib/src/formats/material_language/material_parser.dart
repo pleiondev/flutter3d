@@ -106,6 +106,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
         ExpressionConstant,
         ExpressionScope,
         ExpressionSyntax,
+        ExpressionSwizzle,
         ExpressionSyntaxException,
         ExpressionType;
 import 'package:flutter3d_foundation/internal.dart'
@@ -513,6 +514,17 @@ const List<MaterialInput> _surfaceVersion2Inputs = <MaterialInput>[
   ...materialVertexInputs,
   ...materialAmbientInputs,
   ...materialCompositeInputs,
+  // Version 5's: the frame, where on the target, and the camera.
+  ...materialFrameInputs,
+  materialFragCoordInput,
+  ...materialCameraInputs,
+];
+
+/// What every fragment-side block of a surface reads of the frame from
+/// version 5: [materialFrameInputs] and `fragCoord`.
+const List<MaterialInput> _fragmentFrameInputs = <MaterialInput>[
+  ...materialFrameInputs,
+  materialFragCoordInput,
 ];
 
 // ---------------------------------------------------------------------------
@@ -579,31 +591,48 @@ final class _Parser extends ExpressionParser {
     inputs: <MaterialInput>[
       ...materialInputs,
       if (version >= materialLanguageStagesVersion) ...materialSceneInputs,
+      ..._fragmentFrameInputs,
     ],
     returns: ExpressionType.vec4,
   );
   final _Block lightBlock = const _Block(
     'light block',
     'light',
-    inputs: <MaterialInput>[...materialInputs, ...materialLightInputs],
+    inputs: <MaterialInput>[
+      ...materialInputs,
+      ...materialLightInputs,
+      ..._fragmentFrameInputs,
+    ],
     returns: ExpressionType.vec3,
   );
   final _Block ambientBlock = const _Block(
     'ambient block',
     'ambient',
-    inputs: <MaterialInput>[...materialInputs, ...materialAmbientInputs],
+    inputs: <MaterialInput>[
+      ...materialInputs,
+      ...materialAmbientInputs,
+      ..._fragmentFrameInputs,
+    ],
     returns: ExpressionType.vec3,
   );
   final _Block compositeBlock = const _Block(
     'composite block',
     'composite',
-    inputs: <MaterialInput>[...materialInputs, ...materialCompositeInputs],
+    inputs: <MaterialInput>[
+      ...materialInputs,
+      ...materialCompositeInputs,
+      ..._fragmentFrameInputs,
+    ],
     returns: ExpressionType.vec3,
   );
   final _Block vertexBlock = const _Block(
     'vertex block',
     'vertex',
-    inputs: materialVertexInputs,
+    inputs: <MaterialInput>[
+      ...materialVertexInputs,
+      ...materialFrameInputs,
+      ...materialCameraInputs,
+    ],
     outputs: materialVertexOutputs,
     samples: false,
   );
@@ -617,6 +646,7 @@ final class _Parser extends ExpressionParser {
       ...materialInputs,
       ...materialLightInputs,
       materialStandardLightInput,
+      ..._fragmentFrameInputs,
     ],
     returns: ExpressionType.vec3,
   );
@@ -626,13 +656,16 @@ final class _Parser extends ExpressionParser {
   final _Block surfaceBlock = const _Block(
     'surface block',
     'surface',
-    inputs: materialInputs,
+    inputs: <MaterialInput>[...materialInputs, ..._fragmentFrameInputs],
     outputs: materialSurfaceOutputs,
   );
   final _Block fullscreenBlock = const _Block(
     'full-screen stage',
     'fragment',
-    inputs: materialFullscreenInputs,
+    inputs: <MaterialInput>[
+      ...materialFullscreenInputs,
+      ..._fragmentFrameInputs,
+    ],
     returns: ExpressionType.vec4,
   );
   final _Block kernelBlock = const _Block(
@@ -1529,7 +1562,10 @@ final class _Parser extends ExpressionParser {
   /// so one a later version adds never takes a name from an older source.
   List<MaterialInput> takenInputs() => <MaterialInput>[
     for (final input in switch (kind) {
-      MaterialStageKind.fullscreen => materialFullscreenInputs,
+      MaterialStageKind.fullscreen => <MaterialInput>[
+        ...materialFullscreenInputs,
+        ..._fragmentFrameInputs,
+      ],
       MaterialStageKind.compute => materialComputeInputs,
       _ => <MaterialInput>[
         ...materialInputs,
@@ -1556,6 +1592,51 @@ final class _Parser extends ExpressionParser {
           builtin,
         _ => null,
       };
+
+  /// A read of the frame or the camera in [body] — version 5: a component
+  /// of [materialFrameMember], `fragCoord`, or one of
+  /// [materialCameraMembers], each declaring the member it is read from the
+  /// first time; null for any other name, or one [body] does not read.
+  ///
+  /// **A uniform the renderer fills, read as one**, so every backend reads
+  /// it as it reads the material's own: the GLSL and the WGSL from the
+  /// block, the software evaluator from the bound values.
+  Expression? frameRead(String name, _Block body) {
+    if (version < materialLanguageFrameVersion) return null;
+    if (!body.inputs.any((input) => input.name == name)) return null;
+    final component = materialFrameInputs.indexWhere((i) => i.name == name);
+    if (component >= 0) {
+      return ExpressionSwizzle(
+        MaterialParamRef(hiddenUniform(materialFrameMember, ExpressionType.vec4)),
+        <int>[component],
+        ExpressionType.float,
+      );
+    }
+    if (name == materialFragCoordInput.name) {
+      hiddenUniform(materialFrameMember, ExpressionType.vec4);
+      return MaterialInputRef(materialFragCoordInput);
+    }
+    final member = materialCameraMembers[name];
+    if (member == null) return null;
+    final input = materialCameraInputs.firstWhere((i) => i.name == name);
+    return MaterialParamRef(hiddenUniform(member, input.type));
+  }
+
+  /// The uniform [member] of [type], at nought, which the renderer fills:
+  /// declared in `MaterialParams` the first time a body reads it.
+  MaterialParameter hiddenUniform(String member, ExpressionType type) {
+    for (final parameter in parameters) {
+      if (parameter.name == member) return parameter;
+    }
+    final declared = MaterialParameter(
+      member,
+      type,
+      List<double>.filled(type.components, 0),
+      uniform: true,
+    );
+    parameters.add(declared);
+    return declared;
+  }
 
   /// A name may not shadow an input, a builtin or an earlier declaration.
   ///
@@ -1798,6 +1879,10 @@ final class _Parser extends ExpressionParser {
     if (inLight && lightTypes.containsKey(name)) {
       return MaterialInputRef(materialLightTypeInput(name));
     }
+    if (frameRead(name, body) case final read?) {
+      inputsUsed.add(name);
+      return read;
+    }
     for (final input in body.inputs) {
       if (input.name == name && input.since <= version) {
         inputsUsed.add(name);
@@ -1842,11 +1927,17 @@ final class _Parser extends ExpressionParser {
     // which would send an author looking for a declaration.
     if (surface) {
       void readIn(String other, List<MaterialInput> inputs) {
-        if (!inputs.any((input) => input.name == name)) return;
-        if (version < materialLanguageStagesVersion) {
+        final read = inputs.where((input) => input.name == name).firstOrNull;
+        if (read == null) return;
+        // Version 2's inputs say version 2, as they always did; a later
+        // one's say the version that has them.
+        final since = read.since < materialLanguageStagesVersion
+            ? materialLanguageStagesVersion
+            : read.since;
+        if (version < since) {
           fail(
-            '"$name" is read from material language version 2: open the '
-            'file with "f3dmat 2".',
+            '"$name" is read from material language version $since: open '
+            'the file with "f3dmat $since".',
             where: token,
           );
         }
@@ -1861,6 +1952,10 @@ final class _Parser extends ExpressionParser {
       readIn('ambient block', materialAmbientInputs);
       readIn('composite block', materialCompositeInputs);
       readIn('fragment body', materialInputs);
+      // Version 5's: the frame anywhere, where on the target in a fragment,
+      // and the camera in the vertex block.
+      readIn('fragment body', _fragmentFrameInputs);
+      readIn('vertex block', materialCameraInputs);
     }
     fail('"$name" is not bound here.', where: token);
   }

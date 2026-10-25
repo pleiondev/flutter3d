@@ -18,37 +18,43 @@ import 'package:flutter3d_hardware/shader_bundle.dart';
 import 'package:flutter3d_shaders/compile.dart';
 import 'package:test/test.dart';
 
-/// The version 5 fixture: every builtin version 5 adds, in a material that
-/// lights itself.
-final String _rim = File(
-  '../flutter3d_core/test/fixtures/v5/rim_glow.f3dmat',
-).readAsStringSync();
+/// The version 5 fixtures: every builtin version 5 adds and the frame's
+/// time, in a material that lights itself; and a card the vertex block
+/// turns to the camera, with scan lines counted by `fragCoord`.
+String _fixture(String name) =>
+    File('../flutter3d_core/test/fixtures/v5/$name.f3dmat').readAsStringSync();
 
 void main() {
-  test('version 5 compiles on Impeller, WebGL2 and WebGPU', () {
-    // Mutation: write `atan2` into the GLSL as the language names it, or
-    // spread `refract`'s ratio into a vector, and no backend compiles it.
-    final MaterialCompilers located;
-    try {
-      located = MaterialCompilers.locate();
-    } on MaterialBuildException catch (error) {
-      markTestSkipped('no impellerc in this SDK: $error');
-      return;
-    }
-    final scratch = Directory.systemTemp.createTempSync('f3d_lang5_');
-    addTearDown(() => scratch.deleteSync(recursive: true));
-    final bundle = compileMaterial(
-      _rim,
-      source: 'fixtures/v5/rim_glow.f3dmat',
-      engine: loadShaders(),
-      compilers: located,
-      scratch: scratch,
-    );
-    expect(bundle.section(ShaderBundle.impellerSection), isNotNull);
-    expect(bundle.section(ShaderBundle.webglSection), isNotNull);
-    expect(bundle.names, containsAll(<String>['RimGlow', 'RimGlowVertex']));
-    if (located.wgsl != null) {
-      expect(bundle.section(ShaderBundle.webgpuSection), isNotNull);
-    }
-  }, timeout: const Timeout(Duration(minutes: 1)));
+  for (final (name, stage) in <(String, String)>[
+    ('rim_glow', 'RimGlow'),
+    ('card', 'Card'),
+  ]) {
+    test('version 5 compiles on Impeller, WebGL2 and WebGPU: $name', () {
+      // Mutation: write `atan2` into the GLSL as the language names it,
+      // spread `refract`'s ratio into a vector, or read the camera from a
+      // block the vertex stage does not declare, and no backend compiles it.
+      final MaterialCompilers located;
+      try {
+        located = MaterialCompilers.locate();
+      } on MaterialBuildException catch (error) {
+        markTestSkipped('no impellerc in this SDK: $error');
+        return;
+      }
+      final scratch = Directory.systemTemp.createTempSync('f3d_lang5_');
+      addTearDown(() => scratch.deleteSync(recursive: true));
+      final bundle = compileMaterial(
+        _fixture(name),
+        source: 'fixtures/v5/$name.f3dmat',
+        engine: loadShaders(),
+        compilers: located,
+        scratch: scratch,
+      );
+      expect(bundle.section(ShaderBundle.impellerSection), isNotNull);
+      expect(bundle.section(ShaderBundle.webglSection), isNotNull);
+      expect(bundle.names, containsAll(<String>[stage, '${stage}Vertex']));
+      if (located.wgsl != null) {
+        expect(bundle.section(ShaderBundle.webgpuSection), isNotNull);
+      }
+    }, timeout: const Timeout(Duration(minutes: 1)));
+  }
 }

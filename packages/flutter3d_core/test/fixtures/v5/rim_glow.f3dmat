@@ -2,9 +2,10 @@
 // rim, with what version 5 adds to the language spent on it, and never
 // rewritten once a release has read it.
 //
-// The rim turns round the view with `atan2`, fades with `exp` rather than
-// `pow(2.7182817, ...)`, and takes its glint from the view reflected in
-// the normal, a direction `cross` keeps level.
+// The rim turns round the view with `atan2` and with the frame's `time`,
+// breathes with it, fades with `exp` rather than `pow(2.7182817, ...)`,
+// and takes its glint from the view reflected in the normal, a direction
+// `cross` keeps level.
 f3dmat 5
 material RimGlow version 3 {
   param float rimPower = 3.0;
@@ -26,7 +27,7 @@ material RimGlow version 3 {
   }
 
   vertex {
-    out world = world + normal * (0.02 * breath);
+    out world = world + normal * (0.02 * breath * (1.0 + sin(time)));
   }
 
   light {
@@ -40,7 +41,7 @@ material RimGlow version 3 {
   fragment {
     let facing = clamp(nDotV, 0.0, 1.0);
     let rim = pow(1.0 - facing, rimPower);
-    let around = 0.5 + 0.5 * sin(4.0 * atan2(normal.z, normal.x));
+    let around = 0.5 + 0.5 * sin(4.0 * atan2(normal.z, normal.x) + time);
     let glint = reflect(0.0 - view, normal);
     let level = length(cross(glint, vec3(0.0, 1.0, 0.0)));
     let bent = refract(0.0 - view, normal, 0.75);

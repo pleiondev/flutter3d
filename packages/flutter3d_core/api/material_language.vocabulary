@@ -111,11 +111,19 @@ f3dmat depthCompare lessEqual 2
 f3dmat depthCompare never 2
 f3dmat depthCompare notEqual 2
 f3dmat input ambient lightmap vec3 2
+f3dmat input camera cameraPosition vec3 5
+f3dmat input camera cameraRight vec3 5
+f3dmat input camera cameraUp vec3 5
+f3dmat input camera viewport vec2 5
 f3dmat input composite direct vec3 2
 f3dmat input composite indirect vec3 2
 f3dmat input compute cell vec2 2
 f3dmat input compute size vec2 2
 f3dmat input compute uv vec2 2
+f3dmat input fragment fragCoord vec2 5
+f3dmat input frame deltaTime float 5
+f3dmat input frame frame float 5
+f3dmat input frame time float 5
 f3dmat input fullscreen sceneDepth float 2
 f3dmat input fullscreen uv vec2 2
 f3dmat input light halfDir vec3 1

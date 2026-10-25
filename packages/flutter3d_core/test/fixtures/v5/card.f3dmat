@@ -1,0 +1,26 @@
+// A card that faces the camera, in version 5 of the material language: a
+// label or a glyph drawn on a quad whose corners the vertex block turns to
+// the camera's right and up, a fixed size in pixels at any distance, with
+// scan lines counted in rows from the top of the target.
+f3dmat 5
+material Card {
+  uniform vec3 tint = vec3(1.0, 0.9, 0.6);
+  uniform float pixels = 24.0;
+
+  state {
+    blend alpha;
+    doubleSided on;
+  }
+
+  vertex {
+    let distance = length(cameraPosition - origin);
+    let size = pixels * distance / max(viewport.y, 1.0);
+    out world = origin + (position.x * cameraRight + position.z * cameraUp) * size;
+  }
+
+  fragment {
+    let scan = 0.75 + 0.25 * step(0.5, fract(fragCoord.y * 0.5));
+    let blink = 0.5 + 0.5 * sin(6.0 * time);
+    return vec4(tint * scan, alpha * mix(0.6, 1.0, blink));
+  }
+}
