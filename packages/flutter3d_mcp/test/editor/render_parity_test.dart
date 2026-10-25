@@ -1,4 +1,4 @@
-/// `render_parity`: the game's frame against the software reference, as an
+/// `render.parity`: the game's frame against the software reference, as an
 /// agent reads it and as a bug report carries it.
 ///
 ///     dart test test/editor/render_parity_test.dart
@@ -93,7 +93,7 @@ void main() {
     final session = EditorSession.open(level);
     final answer = await Future<Answer>.value(
       editorTools
-          .firstWhere((EditorTool it) => it.name == 'render_parity')
+          .firstWhere((EditorTool it) => it.name == 'render.parity')
           .runOn(session, <String, Object?>{
             'vmService': 'ws://127.0.0.1:9/nobody',
             'path': '../../../escaped.json',

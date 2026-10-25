@@ -371,7 +371,7 @@ List<EditorTool> get _renderTools {
     ),
     _tool(
       mcpTool(
-        name: 'render_parity',
+        name: 'render.parity',
         description:
             'The running game\'s frame drawn again on the software reference '
             'rasteriser and compared with the GPU frame: how many pixels '

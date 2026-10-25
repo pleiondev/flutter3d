@@ -1,6 +1,6 @@
 ## 1.0.0-rc.3
 
-- **`render_parity` holds the game's frame against the software
+- **`render.parity` holds the game's frame against the software
   reference.** The editor asks a running game's
   `ext.flutter3d.render.parity` and answers how many pixels differ and by
   how much, what the software frame could not copy, and a picture of

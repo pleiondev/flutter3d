@@ -146,7 +146,7 @@ String saveCaptureFile(String path, Map<String, Object?> capture) {
   return '${(text.length / 1024).toStringAsFixed(1)} KiB';
 }
 
-/// What `render_parity` says about a game's `parity` answer — `B2`: the
+/// What `render.parity` says about a game's `parity` answer — `B2`: the
 /// numbers of `ParityReport.summary`, without the pictures, and the
 /// picture of where the two frames part as the PNG an agent sees. With
 /// [path], the whole bundle is written there first, for a bug report.

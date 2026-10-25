@@ -1,7 +1,7 @@
 /// The cross-backend parity probe: one frame drawn by the game's renderer
 /// and again by the software reference rasteriser, with what they disagree
 /// about — the debug command `ext.flutter3d.render.parity`, the editor's
-/// `render_parity` tool and the bundle a bug report carries.
+/// `render.parity` tool and the bundle a bug report carries.
 ///
 /// **What it answers.** "This looks wrong on the phone" is a report about a
 /// backend or about the scene, and nobody can tell which from one picture.
