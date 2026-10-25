@@ -8,7 +8,8 @@
 library;
 
 import 'package:flutter3d_webgl/engine_shaders.dart';
-import 'package:flutter3d_webgl/src/webgl_shaders.dart' show withViewCount;
+import 'package:flutter3d_webgl/src/webgl_shaders.dart'
+    show viewTransformsUniform, withViewCount, withViewTransforms;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -28,6 +29,29 @@ void main() {
       expect(extension, version + 1, reason: name);
       expect(layout, lastExtension + 1, reason: name);
     }
+  });
+
+  test('every engine vertex stage places each view through its matrix', () {
+    // Mutation: multiply before the stage runs, and the stage overwrites
+    // the transformed position with its own.
+    for (final MapEntry(key: name, value: source)
+        in webGlEngineShaders.vertex.entries) {
+      final placed = withViewTransforms(source, 2);
+      expect(placed, contains('layout(num_views = 2) in;'), reason: name);
+      expect(placed, contains('void f3d_stage_main()'), reason: name);
+      expect(
+        RegExp(r'\bvoid\s+main\s*\(').allMatches(placed),
+        hasLength(1),
+        reason: name,
+      );
+      final tail = placed.substring(placed.lastIndexOf('void main()'));
+      expect(
+        tail.indexOf('f3d_stage_main();'),
+        lessThan(tail.indexOf('$viewTransformsUniform[int(gl_ViewID_OVR)]')),
+        reason: name,
+      );
+    }
+    expect(() => withViewTransforms('#version 300 es\n', 2), throwsArgumentError);
   });
 
   test('a stage written for multiview is left as it is', () {

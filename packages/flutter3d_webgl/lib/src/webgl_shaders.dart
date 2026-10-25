@@ -162,6 +162,34 @@ String withViewCount(String source, int views) {
   return lines.join('\n');
 }
 
+/// The uniform [withViewTransforms] declares: one clip-space matrix a view.
+const String viewTransformsUniform = 'f3d_view_transforms';
+
+/// [source], a GLSL ES vertex stage, declaring [views] views as
+/// [withViewCount] does and placing each view's position through its own
+/// matrix of [viewTransformsUniform], after the stage has run:
+/// `RenderPassDescriptor.viewTransforms` on WebGL2. The stage's `main` is
+/// renamed and called from a new one that multiplies `gl_Position` by the
+/// matrix `gl_ViewID_OVR` picks, so a stage written for one view, as every
+/// engine stage is, draws them all. Since 1.0.0-rc.3.
+///
+/// Public for the test that holds it to the engine's own sources.
+String withViewTransforms(String source, int views) {
+  final counted = withViewCount(source, views);
+  final main = RegExp(r'\bvoid\s+main\s*\(\s*(void)?\s*\)');
+  if (!main.hasMatch(counted)) {
+    throw ArgumentError.value(source, 'source', 'declares no main()');
+  }
+  final renamed = counted.replaceFirst(main, 'void f3d_stage_main()');
+  return '$renamed\n'
+      'uniform highp mat4 $viewTransformsUniform[$views];\n'
+      'void main() {\n'
+      '  f3d_stage_main();\n'
+      '  gl_Position = $viewTransformsUniform[int(gl_ViewID_OVR)] * '
+      'gl_Position;\n'
+      '}\n';
+}
+
 /// Every `mediump` a stage spells, for [WebGlShaderLibrary.highpMaterials].
 final RegExp _mediump = RegExp(r'\bmediump\b');
 
@@ -426,7 +454,8 @@ final class WebGlShaderLibrary with ShaderLibrary {
   }
 
   /// The programs [multiviewProgram] linked, by the program each stands in
-  /// for and the number of views.
+  /// for and the number of views, negative for a program that places its
+  /// views through [viewTransformsUniform].
   final Map<web.WebGLProgram, Map<int, WebGlProgram>> _multiview =
       Map<web.WebGLProgram, Map<int, WebGlProgram>>.identity();
 
@@ -439,11 +468,20 @@ final class WebGlShaderLibrary with ShaderLibrary {
   ///
   /// The stage reads its view as `gl_ViewID_OVR` only if it was written to;
   /// the engine's own stages do not, and draw the same picture into every
-  /// view.
-  WebGlProgram multiviewProgram(WebGlProgram bound, int views) {
+  /// view — unless [transformed], where the stage is linked through
+  /// [withViewTransforms] and each view's position goes through its matrix
+  /// of [viewTransformsUniform], which the pass sets.
+  WebGlProgram multiviewProgram(
+    WebGlProgram bound,
+    int views, {
+    bool transformed = false,
+  }) {
     final variant = _multiview
         .putIfAbsent(bound.program, () => <int, WebGlProgram>{})
-        .putIfAbsent(views, () => _linkViews(bound.program, views));
+        .putIfAbsent(
+          transformed ? -views : views,
+          () => _linkViews(bound.program, views, transformed: transformed),
+        );
     return WebGlProgram(
       variant.program,
       variant.attributes,
@@ -454,7 +492,11 @@ final class WebGlShaderLibrary with ShaderLibrary {
     );
   }
 
-  WebGlProgram _linkViews(web.WebGLProgram program, int views) {
+  WebGlProgram _linkViews(
+    web.WebGLProgram program,
+    int views, {
+    required bool transformed,
+  }) {
     final attached =
         _gl.getAttachedShaders(program)?.toDart ?? const <web.WebGLShader>[];
     bool isVertex(web.WebGLShader shader) =>
@@ -467,7 +509,10 @@ final class WebGlShaderLibrary with ShaderLibrary {
     final stage = compileWebGlShader(
       _gl,
       'a vertex stage with $views views',
-      withViewCount(_gl.getShaderSource(vertex) ?? '', views),
+      (transformed ? withViewTransforms : withViewCount)(
+        _gl.getShaderSource(vertex) ?? '',
+        views,
+      ),
       isVertex: true,
     );
     final linked = _gl.createProgram()!;

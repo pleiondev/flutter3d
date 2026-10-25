@@ -679,9 +679,16 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
     // A multiview pass draws through the same pair linked with its vertex
     // stage declaring the views, which `OVR_multiview2` requires of every
     // program a multiview framebuffer draws with.
+    // With `viewTransforms` the pair is linked to place each view through
+    // its matrix, which is set below once the program is in use.
+    final transforms = _descriptor.viewTransforms;
     final program = linked == null || !_multiviewPass
         ? linked
-        : _device.shaderLibrary.multiviewProgram(linked, _views);
+        : _device.shaderLibrary.multiviewProgram(
+            linked,
+            _views,
+            transformed: transforms != null,
+          );
     _pipelineRefused = program == null;
     if (program == null) {
       clearBindings();
@@ -708,6 +715,13 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
     clearBindings();
     _program = program;
     _gl.useProgram(program.program);
+    if (_multiviewPass && transforms != null) {
+      _gl.uniformMatrix4fv(
+        _gl.getUniformLocation(program.program, viewTransformsUniform),
+        false,
+        _viewTransforms(transforms).toJS,
+      );
+    }
     _selectDrawBuffers(program);
     // Each sampler on the unit it owns, before anything is bound. A sampler's
     // uniform starts at unit zero, so one a draw never binds would otherwise
@@ -720,6 +734,14 @@ final class WebGlEncoder extends PassEncoder with CommandEncoder {
       );
     }
   }
+
+  /// The pass's `viewTransforms` end to end, as the one array the uniform
+  /// takes; made once a pass.
+  Float32List _viewTransforms(List<Float32List> transforms) =>
+      _packedTransforms ??= Float32List.fromList(<double>[
+        for (final matrix in transforms) ...matrix,
+      ]);
+  Float32List? _packedTransforms;
 
   /// Attribute locations switched on in this context, wherever they were
   /// switched on. Held by the device, because the state is the context's — see
