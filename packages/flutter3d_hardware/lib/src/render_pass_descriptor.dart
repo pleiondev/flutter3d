@@ -403,14 +403,23 @@ final class BlendState {
   /// transparent materials draw with.
   static const BlendState alphaBlend = BlendState();
 
-  /// Both terms added. What particles and the bloom upsample draw with.
+  /// The colours added, the attachment's alpha kept. What particles and the
+  /// bloom upsample draw with.
   ///
   /// Addition is commutative, which is what lets a thousand particles composite
   /// correctly in one unsorted batch.
+  ///
+  /// **Alpha is the destination's, untouched** — source factor zero,
+  /// destination factor one. Light added to a pixel does not make it more
+  /// opaque: until 1.0.0-rc.3 the alpha was summed like the colour, so a glow
+  /// drawn over a transparent target or overlay wrote its coverage into the
+  /// alpha and composited over the page as a dark-edged opaque smear. A pass
+  /// that does want the alphas summed — a weighted accumulation — says so
+  /// with a `BlendState` of four ones.
   static const BlendState additive = BlendState(
     sourceColorFactor: BlendFactor.one,
     destinationColorFactor: BlendFactor.one,
-    sourceAlphaFactor: BlendFactor.one,
+    sourceAlphaFactor: BlendFactor.zero,
     destinationAlphaFactor: BlendFactor.one,
   );
 

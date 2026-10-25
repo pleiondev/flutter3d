@@ -64,6 +64,13 @@
   `AdaptersPassedOver` extension the backend publishes), each a
   `BackendPassedOver` with its reason; `describe()` is the one line a bug
   report wants.
+- **An additive draw no longer makes its pixels opaque.**
+  `BlendState.additive` keeps the attachment's alpha (source alpha factor
+  zero, destination one) instead of summing it like the colour, so a glow
+  or a particle drawn over a transparent target or overlay leaves the alpha
+  it found. Every backend translates the factors as given, so all of them
+  change together. A pass that wants the alphas summed, as a weighted
+  accumulation does, names a `BlendState` of four ones.
 
 ## 1.0.0-rc.2
 
