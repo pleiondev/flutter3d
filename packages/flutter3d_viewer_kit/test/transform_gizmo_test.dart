@@ -175,6 +175,30 @@ void main() {
     expect(overlay.handlesThrough.vertexCount, greaterThan(0));
     expect(overlay.handles.isEmpty, isTrue);
   });
+
+  test('the spaces and the handles are open sets, read back by name', () {
+    // Mutation: make either a Dart enum again, and `byName` is gone and a
+    // name a later version adds cannot answer null.
+    for (final space in TransformGizmoSpace.values) {
+      expect(TransformGizmoSpace.byName(space.name), same(space));
+    }
+    for (final axis in TransformGizmoAxis.values) {
+      expect(TransformGizmoAxis.byName(axis.name), same(axis));
+    }
+    expect(TransformGizmoSpace.byName('parent'), isNull);
+    expect(TransformGizmoAxis.byName('xy'), isNull);
+    expect(TransformGizmoAxis.uniform.toString(), 'TransformGizmoAxis.uniform');
+    expect(TransformGizmoAxis.values.map((a) => a.name), <String>[
+      'x',
+      'y',
+      'z',
+      'uniform',
+    ]);
+    expect(TransformGizmoSpace.values.map((s) => s.name), <String>[
+      'world',
+      'local',
+    ]);
+  });
 }
 
 Vector3 _sceneAxis(SceneNode node, Vector3 axis) {

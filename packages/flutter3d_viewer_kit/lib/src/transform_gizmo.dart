@@ -46,27 +46,84 @@ final class TransformGizmoMode {
 }
 
 /// Which axes a [TransformGizmo] runs along.
-enum TransformGizmoSpace {
+///
+/// An open set, as [TransformGizmoMode] is: a space a later version adds
+/// (the parent's, the view's) does not break a `switch` written today.
+final class TransformGizmoSpace {
+  const TransformGizmoSpace._(this.name);
+
   /// The scene's own X, Y and Z, whatever the node is turned to.
-  world,
+  static const TransformGizmoSpace world = TransformGizmoSpace._('world');
 
   /// The node's own axes, turned with it.
-  local,
+  static const TransformGizmoSpace local = TransformGizmoSpace._('local');
+
+  /// Every space this version knows, in declaration order; a later version
+  /// appends.
+  static const List<TransformGizmoSpace> values = <TransformGizmoSpace>[
+    world,
+    local,
+  ];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static TransformGizmoSpace? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The space's name, as it is declared.
+  final String name;
+
+  @override
+  String toString() => 'TransformGizmoSpace.$name';
 }
 
 /// One handle of a [TransformGizmo].
-enum TransformGizmoAxis {
+///
+/// An open set, as [TransformGizmoMode] is: a handle a later version adds
+/// (a plane handle, a screen-space ring) does not break a `switch` written
+/// today.
+final class TransformGizmoAxis {
+  const TransformGizmoAxis._(this.name);
+
   /// Along or about X.
-  x,
+  static const TransformGizmoAxis x = TransformGizmoAxis._('x');
 
   /// Along or about Y.
-  y,
+  static const TransformGizmoAxis y = TransformGizmoAxis._('y');
 
   /// Along or about Z.
-  z,
+  static const TransformGizmoAxis z = TransformGizmoAxis._('z');
 
   /// The middle of a scale gizmo: every axis at once.
-  uniform,
+  static const TransformGizmoAxis uniform = TransformGizmoAxis._('uniform');
+
+  /// Every handle this version knows, in declaration order; a later version
+  /// appends.
+  static const List<TransformGizmoAxis> values = <TransformGizmoAxis>[
+    x,
+    y,
+    z,
+    uniform,
+  ];
+
+  /// The value called [name], or null for a name this version does not
+  /// know.
+  static TransformGizmoAxis? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The handle's name, as it is declared.
+  final String name;
+
+  @override
+  String toString() => 'TransformGizmoAxis.$name';
 }
 
 /// The steps a drag snaps to; a step of zero leaves that kind of drag free.
@@ -393,7 +450,7 @@ final class TransformGizmo {
         if (arm.abs() < 1e-9) return false;
         final factor = _factor((arm + travel) / arm);
         final scale = Vector3.copy(drag.scale);
-        scale[axis.index] *= factor;
+        scale[TransformGizmoAxis.values.indexOf(axis)] *= factor;
         node.setScale(scale.x, scale.y, scale.z);
     }
     return true;
@@ -517,7 +574,7 @@ LinearColor _tint(TransformGizmoAxis axis) => switch (axis) {
   TransformGizmoAxis.x => gizmoX,
   TransformGizmoAxis.y => gizmoY,
   TransformGizmoAxis.z => gizmoZ,
-  TransformGizmoAxis.uniform => gizmoUniform,
+  _ => gizmoUniform,
 };
 
 final class _Drag {
