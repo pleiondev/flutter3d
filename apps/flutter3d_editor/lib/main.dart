@@ -34,6 +34,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
@@ -90,6 +91,7 @@ import 'src/run_info.dart';
 import 'src/run_info_screen.dart';
 import 'src/scene_dressing.dart';
 import 'src/shader_source.dart';
+import 'src/terrain_view.dart';
 import 'src/timeline_attach_screen.dart';
 import 'src/timeline_client.dart';
 
@@ -265,6 +267,33 @@ class _EditorScreenState extends State<EditorScreen>
   /// One pane draws through [_view], as the editor always has.
   late final PaneViews _panes = PaneViews(clearColor: _kClear);
 
+  /// Draws the level's ground, in the terrain-layers material painted by
+  /// [_mask]. Opened with the device, as [_dressing] is.
+  TerrainView? _terrain;
+
+  /// What a drag over the ground does, or null when a drag does what it
+  /// always did. The terrain button steps through them.
+  TerrainTool? _terrainTool;
+  TerrainBrush _terrainBrush = const TerrainBrush();
+
+  /// Which of the four layers [TerrainTool.paint] lays on, nought to three.
+  int _paintLayer = 1;
+
+  /// The sculpting stroke the pointer is drawing, or whether it is
+  /// painting; at most one of the two.
+  TerrainStroke? _stroke;
+  bool _painting = false;
+
+  /// The level's splat map, read from beside it when it opened or made at
+  /// the first dab of paint, and whether it has changed since it was read
+  /// or written. Written beside the level when the level is saved.
+  TerrainLayerMask? _mask;
+  bool _maskUnsaved = false;
+
+  /// How long since the last dab, so a slow hand and a fast one raise the
+  /// same hill in the same time.
+  final Stopwatch _dabClock = Stopwatch();
+
   /// The pane the pointer went down in, held until it comes up, so a drag
   /// that wanders across a divide keeps the ray it started with.
   int? _pressedPane;
@@ -426,6 +455,7 @@ class _EditorScreenState extends State<EditorScreen>
       _shaders = shaders;
       shaders?.start();
       _dressing = SceneDressing(device, decoders: _plugins.decoders);
+      _terrain = TerrainView(device);
       final found = Documents.find(kLevelPath, from: tried, exists: _onDisk);
       if (found == null) {
         final templates = await _readTemplates();
@@ -474,6 +504,8 @@ class _EditorScreenState extends State<EditorScreen>
         hasAssets: editorDisk.hasDirectory,
       );
       final looks = await _readLooks(assetRoot);
+      _mask = await _readMask(found);
+      _maskUnsaved = false;
       // Closed while the plugins that heard it open are still installed.
       _documentEvents.close();
       await _installProjectPlugins(assetRoot);
@@ -584,6 +616,9 @@ class _EditorScreenState extends State<EditorScreen>
         pieces: _plugins.pieces,
       );
       dressing.placeMarker(loaded.scene, editing);
+      if (editing.level.heightfield case final Heightfield ground) {
+        _terrain?.place(loaded.scene, ground, _mask);
+      }
       unawaited(
         dressing
             .dressGizmos(
@@ -794,6 +829,13 @@ class _EditorScreenState extends State<EditorScreen>
     _pressedPane = pressed?.pane;
     _dragged = event.localPosition;
     _travelled = 0.0;
+    // With a terrain tool in hand, a press on the ground starts a stroke and
+    // nothing else; a press beside it does what a press always did.
+    if (_beginTerrainStroke(event.localPosition, size)) {
+      _handle = null;
+      _grabbed = null;
+      return;
+    }
     _handle = _grabHandle(event.localPosition, size);
     _grabbed = _handle == null ? _grab(event.localPosition, size) : null;
   }
@@ -855,6 +897,10 @@ class _EditorScreenState extends State<EditorScreen>
   void _pointerMove(PointerMoveEvent event, Size size) {
     final from = _dragged;
     if (from == null) return;
+    if (_stroke != null || _painting) {
+      _terrainDab(event.localPosition, size);
+      return;
+    }
     final by = event.localPosition - from;
     _travelled += by.distance;
     _dragged = event.localPosition;
@@ -896,6 +942,11 @@ class _EditorScreenState extends State<EditorScreen>
     _grabbed = null;
     _handle = null;
     if (from == null) return;
+    if (_stroke != null || _painting) {
+      _pressedPane = null;
+      _endTerrainStroke();
+      return;
+    }
     // Let go once the release has been traced: a click's ray is the pane's
     // it went down in.
     try {
@@ -1275,6 +1326,13 @@ class _EditorScreenState extends State<EditorScreen>
         return KeyEventResult.handled;
       case LogicalKeyboardKey.keyG:
         _stepGrid();
+        return KeyEventResult.handled;
+      // The terrain brush's size, while a terrain tool is in hand.
+      case LogicalKeyboardKey.bracketLeft when _terrainTool != null:
+        _sizeTerrainBrush(0.8);
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.bracketRight when _terrainTool != null:
+        _sizeTerrainBrush(1.25);
         return KeyEventResult.handled;
       default:
         return _keys.handleKeyEvent(event);
@@ -1902,6 +1960,7 @@ class _EditorScreenState extends State<EditorScreen>
       // Atomically on a desktop, as a download in a browser — see
       // `EditorDisk.writeDocument`, which also says which happened.
       final said = await editorDisk.writeDocument(path, document);
+      await _saveMask(path, force: copy);
       editing.history.saved();
       _documentEvents.saved(to: path);
       _cubit.say(said);
@@ -2283,6 +2342,23 @@ class _EditorScreenState extends State<EditorScreen>
                   onPressed: _openRunFromPanel,
                 ),
                 IconButton(
+                  icon: Icon(
+                    Icons.terrain,
+                    color: _terrainTool == null ? light : Colors.amberAccent,
+                  ),
+                  tooltip: switch (_terrainTool) {
+                    null => 'Sculpt and paint the ground',
+                    final tool => 'Terrain: ${tool.name} (click for the next)',
+                  },
+                  onPressed: _stepTerrainTool,
+                ),
+                if (_terrainTool == TerrainTool.paint)
+                  IconButton(
+                    icon: const Icon(Icons.layers_outlined, color: light),
+                    tooltip: 'Paint layer $_paintLayer (click for the next)',
+                    onPressed: _stepPaintLayer,
+                  ),
+                IconButton(
                   icon: const Icon(Icons.view_quilt_outlined, color: light),
                   tooltip: 'Split the view (\\)',
                   onPressed: _stepLayout,
@@ -2466,6 +2542,182 @@ class _EditorScreenState extends State<EditorScreen>
     pane.angle = pane.angle.next;
     setState(() {});
     _cubit.say('view ${index + 1}: ${pane.angle.name}');
+  }
+
+  // --- the ground ------------------------------------------------------------
+
+  /// Steps the terrain tool: off, raise, lower, smooth, flatten, paint, off.
+  ///
+  /// A level with no ground is given one first — flat, at the floor, under
+  /// where the camera is — as one step of undo, so the button does something
+  /// on every level rather than saying no on most of them.
+  void _stepTerrainTool() {
+    final editing = _editing;
+    if (editing == null) return;
+    if (editing.level.heightfield == null) {
+      const samples = 129;
+      const cell = 1.0;
+      final corner = _fly.position + _fly.ground * 16.0;
+      editing.history.remember('add ground');
+      editing.level = withHeightfield(
+        editing.level,
+        Heightfield(
+          columns: samples,
+          rows: samples,
+          cellSize: cell,
+          heights: Float32List(samples * samples),
+          origin: WorldPosition(
+            (corner.x - samples * cell / 2).roundToDouble(),
+            0.0,
+            (corner.z - samples * cell / 2).roundToDouble(),
+          ),
+        ),
+      );
+      _mask = null;
+      _changed('added flat ground — the terrain tools work on it');
+    }
+    const tools = TerrainTool.values;
+    final now = _terrainTool;
+    final at = now == null ? -1 : tools.indexOf(now);
+    final next = at + 1 < tools.length ? tools[at + 1] : null;
+    setState(() => _terrainTool = next);
+    if (next == null) {
+      _cubit.say('terrain: off');
+      return;
+    }
+    final layer = identical(next, TerrainTool.paint)
+        ? ' layer $_paintLayer'
+        : '';
+    _cubit.say(
+      'terrain: ${next.name}$layer — drag over the ground; [ and ] size the '
+      'brush (${_terrainBrush.radius.toStringAsFixed(1)} m)',
+    );
+  }
+
+  /// Steps the layer [TerrainTool.paint] lays on, nought to three.
+  void _stepPaintLayer() {
+    setState(() => _paintLayer = (_paintLayer + 1) % 4);
+    _cubit.say('painting layer $_paintLayer');
+  }
+
+  /// Makes the terrain brush [factor] times as wide.
+  void _sizeTerrainBrush(double factor) {
+    _terrainBrush = _terrainBrush.copyWith(
+      radius: (_terrainBrush.radius * factor).clamp(0.5, 64.0),
+    );
+    _cubit.say('terrain brush: ${_terrainBrush.radius.toStringAsFixed(1)} m');
+  }
+
+  /// Starts a stroke of the terrain tool in hand where a press at [at] meets
+  /// the ground; false, having started nothing, when no tool is in hand or
+  /// the press is off the ground.
+  bool _beginTerrainStroke(Offset at, Size size) {
+    final tool = _terrainTool;
+    final editing = _editing;
+    final ground = editing?.level.heightfield;
+    if (tool == null || editing == null || ground == null) return false;
+    final PaneRay(:from, :along) = _ray(at, size);
+    final hit = TerrainPicking.hit(ground, from, along);
+    if (hit == null) return false;
+    if (tool.sculpts) {
+      final stroke = TerrainStroke.begin(editing, tool, _terrainBrush);
+      if (stroke == null) return false;
+      _stroke = stroke;
+    } else {
+      _mask ??= TerrainLayerMask(ground.columns, ground.rows);
+      _painting = true;
+    }
+    _dabClock
+      ..reset()
+      ..start();
+    _dabAt(hit, 0.05);
+    return true;
+  }
+
+  /// One dab where the pointer at [at] meets the ground now.
+  void _terrainDab(Offset at, Size size) {
+    final ground = _stroke?.field ?? _editing?.level.heightfield;
+    if (ground == null) return;
+    final PaneRay(:from, :along) = _ray(at, size);
+    final hit = TerrainPicking.hit(ground, from, along);
+    if (hit == null) return;
+    final seconds = (_dabClock.elapsedMicroseconds / 1e6).clamp(0.0, 0.1);
+    _dabClock.reset();
+    // Four brushes' strength a second.
+    _dabAt(hit, seconds * 4.0);
+  }
+
+  void _dabAt(Vector3 hit, double scale) {
+    final stroke = _stroke;
+    if (stroke != null) {
+      if (stroke.dab(hit.x, hit.z, scale: scale)) {
+        _terrain?.heightsChanged(stroke.field);
+      }
+      return;
+    }
+    final mask = _mask;
+    final ground = _editing?.level.heightfield;
+    if (mask == null || ground == null) return;
+    if (mask.paint(
+      ground,
+      hit.x,
+      hit.z,
+      _paintLayer,
+      _terrainBrush,
+      scale: scale,
+    )) {
+      _maskUnsaved = true;
+      _terrain?.maskChanged(mask);
+    }
+  }
+
+  /// Ends the stroke: a sculpt becomes one step of undo, and the scene is
+  /// built again from the document; paint stays in the splat map until the
+  /// level is saved.
+  void _endTerrainStroke() {
+    final stroke = _stroke;
+    final painted = _painting;
+    _stroke = null;
+    _painting = false;
+    _dabClock.stop();
+    if (stroke != null && stroke.finish()) {
+      _changed(stroke.says);
+      return;
+    }
+    if (painted && _maskUnsaved) {
+      _cubit.say(
+        'painted layer $_paintLayer — written beside the level on save',
+      );
+    }
+  }
+
+  /// The splat map beside the level at [levelPath], or null when there is
+  /// none or it cannot be read.
+  Future<TerrainLayerMask?> _readMask(String levelPath) async {
+    final path = TerrainLayerMask.pathBeside(levelPath);
+    if (!editorDisk.exists(path)) return null;
+    try {
+      return TerrainLayerMask.fromPng(await editorDisk.readBytes(path));
+    } catch (error) {
+      _cubit.say('could not read the ground\'s layers at $path: $error');
+      return null;
+    }
+  }
+
+  /// Writes the splat map beside the level saved at [levelPath], when it
+  /// has changed since it was read, or when [force]d for a copy.
+  Future<void> _saveMask(String levelPath, {bool force = false}) async {
+    final mask = _mask;
+    if (mask == null || !(_maskUnsaved || force)) return;
+    final path = TerrainLayerMask.pathBeside(levelPath);
+    final slash = path.lastIndexOf('/');
+    // Through the disk's own writer of files under a folder, which every
+    // disk has — the desktop's, the browser's and the tests' in memory.
+    await editorDisk.writeProject(
+      slash < 0 ? '.' : path.substring(0, slash),
+      <String, Uint8List>{path.substring(slash + 1): mask.toPng()},
+    );
+    _maskUnsaved = false;
   }
 
   /// The drawn nodes standing for what is selected beside the primary.
