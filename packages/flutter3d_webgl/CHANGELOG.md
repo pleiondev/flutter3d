@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **The polyline stage takes a width, metres and points**: the
+  translated `PolylineVertex`, regenerated.
 - **A canvas per placement.** `WebGlFramePresenter` copies the frame onto
   a canvas of its own, so one device and one context show in any number
   of widgets, and the picture is kept out of Flutter's focus traversal.

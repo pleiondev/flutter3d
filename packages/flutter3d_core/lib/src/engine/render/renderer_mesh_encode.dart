@@ -150,6 +150,12 @@ final Expando<Float32List> _drawViewSizes = Expando<Float32List>(
   'draw view size',
 );
 
+/// The `viewport` bound for a polyline that follows its target and carries a
+/// width or metres in its z and w, one list per material's own list.
+final Expando<Float32List> _followedViewports = Expando<Float32List>(
+  'followed viewport',
+);
+
 extension _MeshEncode on Renderer {
   /// Says the draws that follow go into a view of [rect]'s pixels — what a
   /// polyline that follows its target is widened against.
@@ -175,6 +181,17 @@ extension _MeshEncode on Renderer {
         viewport[1] != 0 ||
         size == null) {
       return given;
+    }
+    // A line's width and its metres (`LineSetNode`) ride in z and w, and are
+    // kept: the view's size beside them, in a list of the material's own.
+    if (viewport[2] != 0 || viewport[3] != 0) {
+      final bound = _followedViewports[viewport] ??= Float32List(4);
+      bound
+        ..[0] = size[0]
+        ..[1] = size[1]
+        ..[2] = viewport[2]
+        ..[3] = viewport[3];
+      return <String, Float32List>{...given, 'viewport': bound};
     }
     return <String, Float32List>{...given, 'viewport': size};
   }

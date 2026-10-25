@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **Edges, wireframes and rays draw as lines, in one draw.**
+  `LineSetNode` draws separate segments (pairs of points, or the pairs an
+  index list names) or points as squares, coloured per point, `width`
+  pixels across or, with `sizing: PointSizing.scene`, metres in the world;
+  both are one number the vertex stage reads, so changing them rebuilds
+  nothing. `LineSetNode.live` holds room for `capacity` segments and
+  `write` copies a frame into it in place, drawing up to the last one
+  written. Its points are float32 in the node's space.
 - **A slicer shows layers 1 to N of one buffer.** `MeshNode.drawRange`
   takes a `DrawRange(first:, count:)` of the mesh's indices, drawn through
   the HAL's index window on every backend, so moving the window costs the

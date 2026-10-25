@@ -167,6 +167,7 @@ export 'src/engine/scene/instanced_mesh_node.dart';
 export 'src/engine/scene/irradiance_field.dart';
 export 'src/engine/scene/irradiance_gather.dart';
 export 'src/engine/scene/light_node.dart';
+export 'src/engine/scene/line_set_node.dart';
 export 'src/engine/scene/line_strip_node.dart';
 export 'src/engine/scene/lod_group.dart';
 export 'src/engine/scene/mesh_node.dart';

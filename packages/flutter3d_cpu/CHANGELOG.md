@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **The software polyline stage takes a width, metres and points**, the
+  same arithmetic as `PolylineVertex`'s.
 - **The software device widens a highlight where the normal turns.** The
   metal-rough stage applies the same specular anti-aliasing as the GPU
   stages, from the normal's gradient across each triangle, which the

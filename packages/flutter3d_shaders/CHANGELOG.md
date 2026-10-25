@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **The polyline stage takes a width, metres and points.**
+  `PolylineVertex` reads `viewport.z` (above nought: half widths in world
+  metres) and `viewport.w` (above nought: a factor on every half width),
+  both unused and nought before, and draws a vertex whose neighbours
+  coincide and whose distance along the line is negative as a corner of a
+  square, for `LineSetNode`'s points. A polyline that sets neither draws
+  the same.
 - **Breaking: the open lists grow, and the kernel language is at 3.**
   `ShaderStageNeed.values` and `ShaderStageNeed.engine` gain `subsurface`,
   `cloth`, `hair`, `terrainLayers` and `grass` at their end;

@@ -94,8 +94,29 @@ final class PolylineVertexShader extends CpuVertexShaderByIndex {
       normalY = 0.0;
     }
 
-    final offsetX = normalX * halfWidth * side;
-    final offsetY = normalY * halfWidth * side;
+    // `params.viewport.w`, a width for the whole line, and `z`, the half
+    // widths in metres — see the GLSL.
+    final widened = viewport.w > 0 ? halfWidth * viewport.w : halfWidth;
+    final m = mvp.storage, s = model.storage;
+    final half = viewport.z > 0
+        ? widened *
+              math.sqrt(m[1] * m[1] + m[5] * m[5] + m[9] * m[9]) /
+              math.max(
+                math.sqrt(s[0] * s[0] + s[1] * s[1] + s[2] * s[2]),
+                1e-9,
+              ) *
+              viewportY *
+              0.5 /
+              here.w
+        : widened;
+
+    // A point: before, here and after the same, the distance along the line
+    // -1 on the lower edge and -2 on the upper.
+    final point = dirLength <= 1e-9 && a[kTexcoord] < 0;
+    final offsetX = (point ? 1.0 : normalX) * half * side;
+    final offsetY = point
+        ? (a[kTexcoord] < -1.5 ? 1.0 : -1.0) * half
+        : normalY * half * side;
 
     final Vector4 world =
         model * Vector4(a[kPosition], a[kPosition + 1], a[kPosition + 2], 1.0);

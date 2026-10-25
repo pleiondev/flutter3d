@@ -2407,7 +2407,10 @@ layout(std140) uniform FrameInfo {
 frame_info;
 
 layout(std140) uniform MaterialParams {
-  /// xy: the render target in pixels. zw unused.
+  /// xy: the render target in pixels. z: above nought, the half widths are
+  /// metres in the world rather than pixels. w: above nought, a factor on
+  /// every half width, so a line's width is one number written here rather
+  /// than a rebuilt buffer. Both nought, the line is as it always was.
   vec4 viewport;
 }
 params;
@@ -2476,7 +2479,26 @@ void main() {
       ? vec2(-dir.y, dir.x) / dirLength
       : vec2(1.0, 0.0);
 
+  // `params.viewport.w`, a width for the whole line, and `z`, the half
+  // widths in metres: a metre at this point is the length of the clip y row
+  // of `mvp` (the projection's vertical scale times the node's scale) in
+  // pixels, over this point's w, and the node's own scale divided back out.
+  if (params.viewport.w > 0.0) halfWidth *= params.viewport.w;
+  if (params.viewport.z > 0.0) {
+    vec3 row = vec3(frame_info.mvp[0][1], frame_info.mvp[1][1],
+                    frame_info.mvp[2][1]);
+    float scale = max(length(frame_info.model[0].xyz), 1e-9);
+    halfWidth *= length(row) / scale * viewport.y * 0.5 / here.w;
+  }
+
   vec2 offset = segmentNormal * halfWidth * side;
+  // A point (`LineSetNode`'s points): before, here and after the same, and
+  // the distance along the line negative, -1 on the lower edge and -2 on the
+  // upper — a square turned to the eye. A line's distance is never
+  // negative, so a line's own coincident points keep the sliver above.
+  if (dirLength <= 1e-9 && texcoord.x < 0.0) {
+    offset = vec2(side, texcoord.x < -1.5 ? 1.0 : -1.0) * halfWidth;
+  }
 
   // Back from pixels to clip space, at this point's own w, so the offset is the
   // same number of pixels at every depth.

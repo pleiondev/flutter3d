@@ -3258,11 +3258,11 @@ var<private> tangent_1: vec4<f32>;
 var<uniform> frame_info: FrameInfo;
 var<private> position_1: vec3<f32>;
 var<private> normal_1: vec3<f32>;
+var<private> texcoord_1: vec2<f32>;
 var<private> unnamed: gl_PerVertex = gl_PerVertex(vec4<f32>(0f, 0f, 0f, 1f), 1f, array<f32, 1>(), array<f32, 1>());
 var<private> v_world_position: vec3<f32>;
 var<private> v_normal: vec3<f32>;
 var<private> v_texcoord: vec2<f32>;
-var<private> texcoord_1: vec2<f32>;
 var<private> v_tangent: vec4<f32>;
 var<private> v_color: vec4<f32>;
 var<private> color_1: vec4<f32>;
@@ -3270,28 +3270,28 @@ var<private> v_lightmap_uv: vec2<f32>;
 var<private> v_instance: vec4<f32>;
 
 fn ToPixels_u0028_vf4_u003b_vf2_u003b(clip: ptr<function, vec4<f32>>, viewport: ptr<function, vec2<f32>>) -> vec2<f32> {
-    let _e34 = (*clip);
-    let _e37 = (*clip)[3u];
-    let _e40 = (*viewport);
-    return (((_e34.xy / vec2(_e37)) * _e40) * 0.5f);
+    let _e36 = (*clip);
+    let _e39 = (*clip)[3u];
+    let _e42 = (*viewport);
+    return (((_e36.xy / vec2(_e39)) * _e42) * 0.5f);
 }
 
 fn InFront_u0028_vf4_u003b_vf4_u003b(from_: ptr<function, vec4<f32>>, to: ptr<function, vec4<f32>>) -> vec4<f32> {
     var t: f32;
 
-    let _e36 = (*from_)[3u];
-    if (_e36 >= 0.0001f) {
-        let _e38 = (*from_);
-        return _e38;
+    let _e38 = (*from_)[3u];
+    if (_e38 >= 0.0001f) {
+        let _e40 = (*from_);
+        return _e40;
     }
-    let _e40 = (*from_)[3u];
-    let _e43 = (*to)[3u];
-    let _e45 = (*from_)[3u];
-    t = ((0.0001f - _e40) / (_e43 - _e45));
-    let _e48 = (*from_);
-    let _e49 = (*to);
-    let _e50 = t;
-    return mix(_e48, _e49, vec4(clamp(_e50, 0f, 1f)));
+    let _e42 = (*from_)[3u];
+    let _e45 = (*to)[3u];
+    let _e47 = (*from_)[3u];
+    t = ((0.0001f - _e42) / (_e45 - _e47));
+    let _e50 = (*from_);
+    let _e51 = (*to);
+    let _e52 = t;
+    return mix(_e50, _e51, vec4(clamp(_e52, 0f, 1f)));
 }
 
 fn main_1() {
@@ -3318,103 +3318,141 @@ fn main_1() {
     var dirLength: f32;
     var segmentNormal: vec2<f32>;
     var local_1: vec2<f32>;
+    var row: vec3<f32>;
+    var scale: f32;
     var offset: vec2<f32>;
+    var phi_255_: bool;
 
-    let _e57 = params.viewport;
-    viewport_1 = _e57.xy;
-    let _e60 = tangent_1[3u];
-    halfWidth = abs(_e60);
-    let _e63 = tangent_1[3u];
-    side = select(1f, -1f, (_e63 < 0f));
-    let _e67 = frame_info.mvp;
-    let _e68 = position_1;
-    here = (_e67 * vec4<f32>(_e68.x, _e68.y, _e68.z, 1f));
-    let _e75 = frame_info.mvp;
-    let _e76 = normal_1;
-    before = (_e75 * vec4<f32>(_e76.x, _e76.y, _e76.z, 1f));
-    let _e83 = frame_info.mvp;
-    let _e84 = tangent_1;
-    let _e85 = _e84.xyz;
-    after = (_e83 * vec4<f32>(_e85.x, _e85.y, _e85.z, 1f));
-    let _e92 = here[3u];
-    if (_e92 < 0.0001f) {
-        let _e95 = after[3u];
-        if (_e95 >= 0.0001f) {
-            let _e97 = here;
-            param = _e97;
-            let _e98 = after;
-            param_1 = _e98;
-            let _e99 = InFront_u0028_vf4_u003b_vf4_u003b((&param), (&param_1));
-            local = _e99;
+    let _e61 = params.viewport;
+    viewport_1 = _e61.xy;
+    let _e64 = tangent_1[3u];
+    halfWidth = abs(_e64);
+    let _e67 = tangent_1[3u];
+    side = select(1f, -1f, (_e67 < 0f));
+    let _e71 = frame_info.mvp;
+    let _e72 = position_1;
+    here = (_e71 * vec4<f32>(_e72.x, _e72.y, _e72.z, 1f));
+    let _e79 = frame_info.mvp;
+    let _e80 = normal_1;
+    before = (_e79 * vec4<f32>(_e80.x, _e80.y, _e80.z, 1f));
+    let _e87 = frame_info.mvp;
+    let _e88 = tangent_1;
+    let _e89 = _e88.xyz;
+    after = (_e87 * vec4<f32>(_e89.x, _e89.y, _e89.z, 1f));
+    let _e96 = here[3u];
+    if (_e96 < 0.0001f) {
+        let _e99 = after[3u];
+        if (_e99 >= 0.0001f) {
+            let _e101 = here;
+            param = _e101;
+            let _e102 = after;
+            param_1 = _e102;
+            let _e103 = InFront_u0028_vf4_u003b_vf4_u003b((&param), (&param_1));
+            local = _e103;
         } else {
-            let _e100 = here;
-            param_2 = _e100;
-            let _e101 = before;
-            param_3 = _e101;
-            let _e102 = InFront_u0028_vf4_u003b_vf4_u003b((&param_2), (&param_3));
-            local = _e102;
+            let _e104 = here;
+            param_2 = _e104;
+            let _e105 = before;
+            param_3 = _e105;
+            let _e106 = InFront_u0028_vf4_u003b_vf4_u003b((&param_2), (&param_3));
+            local = _e106;
         }
-        let _e103 = local;
-        here = _e103;
+        let _e107 = local;
+        here = _e107;
     }
-    let _e104 = before;
-    param_4 = _e104;
-    let _e105 = here;
-    param_5 = _e105;
-    let _e106 = InFront_u0028_vf4_u003b_vf4_u003b((&param_4), (&param_5));
-    before = _e106;
-    let _e107 = after;
-    param_6 = _e107;
-    let _e108 = here;
-    param_7 = _e108;
-    let _e109 = InFront_u0028_vf4_u003b_vf4_u003b((&param_6), (&param_7));
-    after = _e109;
-    let _e110 = after;
-    param_8 = _e110;
-    let _e111 = viewport_1;
-    param_9 = _e111;
-    let _e112 = ToPixels_u0028_vf4_u003b_vf2_u003b((&param_8), (&param_9));
-    let _e113 = before;
-    param_10 = _e113;
-    let _e114 = viewport_1;
-    param_11 = _e114;
-    let _e115 = ToPixels_u0028_vf4_u003b_vf2_u003b((&param_10), (&param_11));
-    dir = (_e112 - _e115);
-    let _e117 = dir;
-    dirLength = length(_e117);
-    let _e119 = dirLength;
-    if (_e119 > 0.000000001f) {
-        let _e122 = dir[1u];
-        let _e125 = dir[0u];
-        let _e127 = dirLength;
-        local_1 = (vec2<f32>(-(_e122), _e125) / vec2(_e127));
+    let _e108 = before;
+    param_4 = _e108;
+    let _e109 = here;
+    param_5 = _e109;
+    let _e110 = InFront_u0028_vf4_u003b_vf4_u003b((&param_4), (&param_5));
+    before = _e110;
+    let _e111 = after;
+    param_6 = _e111;
+    let _e112 = here;
+    param_7 = _e112;
+    let _e113 = InFront_u0028_vf4_u003b_vf4_u003b((&param_6), (&param_7));
+    after = _e113;
+    let _e114 = after;
+    param_8 = _e114;
+    let _e115 = viewport_1;
+    param_9 = _e115;
+    let _e116 = ToPixels_u0028_vf4_u003b_vf2_u003b((&param_8), (&param_9));
+    let _e117 = before;
+    param_10 = _e117;
+    let _e118 = viewport_1;
+    param_11 = _e118;
+    let _e119 = ToPixels_u0028_vf4_u003b_vf2_u003b((&param_10), (&param_11));
+    dir = (_e116 - _e119);
+    let _e121 = dir;
+    dirLength = length(_e121);
+    let _e123 = dirLength;
+    if (_e123 > 0.000000001f) {
+        let _e126 = dir[1u];
+        let _e129 = dir[0u];
+        let _e131 = dirLength;
+        local_1 = (vec2<f32>(-(_e126), _e129) / vec2(_e131));
     } else {
         local_1 = vec2<f32>(1f, 0f);
     }
-    let _e130 = local_1;
-    segmentNormal = _e130;
-    let _e131 = segmentNormal;
-    let _e132 = halfWidth;
-    let _e134 = side;
-    offset = ((_e131 * _e132) * _e134);
-    let _e136 = here;
-    let _e138 = offset;
-    let _e139 = viewport_1;
-    let _e143 = here[3u];
-    let _e145 = (_e136.xy + ((_e138 / (_e139 * 0.5f)) * _e143));
-    let _e146 = here;
-    let _e147 = _e146.zw;
-    unnamed.gl_Position = vec4<f32>(_e145.x, _e145.y, _e147.x, _e147.y);
-    let _e155 = frame_info.model;
-    let _e156 = position_1;
-    v_world_position = (_e155 * vec4<f32>(_e156.x, _e156.y, _e156.z, 1f)).xyz;
-    let _e164 = frame_info.normal_matrix;
-    v_normal = normalize((mat3x3<f32>(_e164[0].xyz, _e164[1].xyz, _e164[2].xyz) * vec3<f32>(0f, 1f, 0f)));
-    let _e174 = texcoord_1;
-    v_texcoord = _e174;
+    let _e134 = local_1;
+    segmentNormal = _e134;
+    let _e137 = params.viewport[3u];
+    if (_e137 > 0f) {
+        let _e141 = params.viewport[3u];
+        let _e142 = halfWidth;
+        halfWidth = (_e142 * _e141);
+    }
+    let _e146 = params.viewport[2u];
+    if (_e146 > 0f) {
+        let _e151 = frame_info.mvp[0][1u];
+        let _e155 = frame_info.mvp[1][1u];
+        let _e159 = frame_info.mvp[2][1u];
+        row = vec3<f32>(_e151, _e155, _e159);
+        let _e163 = frame_info.model[0];
+        scale = max(length(_e163.xyz), 0.000000001f);
+        let _e167 = row;
+        let _e169 = scale;
+        let _e172 = viewport_1[1u];
+        let _e176 = here[3u];
+        let _e178 = halfWidth;
+        halfWidth = (_e178 * ((((length(_e167) / _e169) * _e172) * 0.5f) / _e176));
+    }
+    let _e180 = segmentNormal;
+    let _e181 = halfWidth;
+    let _e183 = side;
+    offset = ((_e180 * _e181) * _e183);
+    let _e185 = dirLength;
+    let _e186 = (_e185 <= 0.000000001f);
+    phi_255_ = _e186;
+    if _e186 {
+        let _e188 = texcoord_1[0u];
+        phi_255_ = (_e188 < 0f);
+    }
+    let _e191 = phi_255_;
+    if _e191 {
+        let _e192 = side;
+        let _e194 = texcoord_1[0u];
+        let _e198 = halfWidth;
+        offset = (vec2<f32>(_e192, select(-1f, 1f, (_e194 < -1.5f))) * _e198);
+    }
+    let _e200 = here;
+    let _e202 = offset;
+    let _e203 = viewport_1;
+    let _e207 = here[3u];
+    let _e209 = (_e200.xy + ((_e202 / (_e203 * 0.5f)) * _e207));
+    let _e210 = here;
+    let _e211 = _e210.zw;
+    unnamed.gl_Position = vec4<f32>(_e209.x, _e209.y, _e211.x, _e211.y);
+    let _e219 = frame_info.model;
+    let _e220 = position_1;
+    v_world_position = (_e219 * vec4<f32>(_e220.x, _e220.y, _e220.z, 1f)).xyz;
+    let _e228 = frame_info.normal_matrix;
+    v_normal = normalize((mat3x3<f32>(_e228[0].xyz, _e228[1].xyz, _e228[2].xyz) * vec3<f32>(0f, 1f, 0f)));
+    let _e238 = texcoord_1;
+    v_texcoord = _e238;
     v_tangent = vec4<f32>(1f, 0f, 0f, 1f);
-    let _e175 = color_1;
-    v_color = _e175;
+    let _e239 = color_1;
+    v_color = _e239;
     v_lightmap_uv = vec2<f32>(0f, 0f);
     v_instance = vec4<f32>(0f, 0f, 0f, 0f);
     return;
