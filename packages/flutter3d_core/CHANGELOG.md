@@ -128,10 +128,12 @@
   resource it declared only as read, or touches one it never named, is
   reported as `undeclaredWrite` or `undeclaredRead` with the node's name.
   On any other device nothing changes.
-- **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
-  its end, and `PipelineNode.keys` gains `when`, which a node now reads.
-  Every value and key before keeps its name and order; a `switch` that
-  lists every value by hand adds the new one.
+- **Breaking: three open lists grow.** `PhotoAlpha.values` gains `glow` at
+  its end, `PipelineNode.keys` gains `when`, which a node now reads, and
+  `LightingModel.values` gains `subsurface`, `cloth`, `hair`,
+  `terrainLayers`, `grass` and `shadowCatcher` after `normals`. Every
+  value and key before keeps its name and order; a `switch` that lists
+  every value by hand adds the new ones.
 - **A hub model loads.** `HubAssetSource.read` reads through
   `HubClient.shared` (the device's cache, then the hub and its mirrors,
   every file hash-checked) with the source's `cache` policy, and tells
