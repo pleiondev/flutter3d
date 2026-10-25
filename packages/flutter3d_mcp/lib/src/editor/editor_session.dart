@@ -6,7 +6,13 @@ import 'package:flutter3d_core/flutter3d_core.dart' show DebugView;
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Vector3Foundation;
-import 'package:flutter3d_mcp/kit.dart' show Answer, ProjectRoot, ResolvedPath;
+import 'package:flutter3d_mcp/kit.dart'
+    show
+        Answer,
+        ImportSettingsLookup,
+        ImportSettingsQuery,
+        ProjectRoot,
+        ResolvedPath;
 import 'package:flutter3d_plugin_api/editor.dart'
     show
         ComponentHints,
@@ -27,14 +33,10 @@ import 'play_session.dart';
 // What a tool call did, and the sentence to say about it — the one `Answer`
 // every server here shares, with the PNG a drawing tool carries beside it.
 // A refusal is an answer, not an exception: `EditorCommand.apply` already
-// decided that.
-export 'package:flutter3d_mcp/kit.dart' show Answer;
-
-/// What a plugin's importer is told about a file: [path], as the session
-/// resolved it, and [plugin], the importer's namespace, in; the plugin's
-/// own settings for that file, by name without its id, out.
-typedef ImportSettingsLookup =
-    Map<String, Object?> Function(String path, String plugin);
+// decided that. And what a plugin's importer is told about a file, asked of
+// the project: the same lookup a build answers from its manifest.
+export 'package:flutter3d_mcp/kit.dart'
+    show Answer, ImportSettingsLookup, ImportSettingsQuery;
 
 /// One level document, open, with the editor's own verbs on it.
 ///
@@ -106,9 +108,10 @@ final class EditorSession {
   final PlaySession play;
 
   /// What a plugin's importer is told about the file [importFile] hands it:
-  /// the file's path and the plugin's id (the namespace the importer is
-  /// published under) in, its `<pluginId>.<setting>` settings out, without
-  /// the id. Null hands every importer none.
+  /// an [ImportSettingsQuery] with the file's path and the plugin's id (the
+  /// namespace the importer is published under) in, its
+  /// `<pluginId>.<setting>` settings out, without the id. Null hands every
+  /// importer none.
   final ImportSettingsLookup? importSettings;
 
   /// The commands this editor reads: its own, and those the project's
@@ -739,7 +742,12 @@ final class EditorSession {
           level: editing.level,
           at: at?.toWorldPosition(),
           settings:
-              importSettings?.call(source, added.name.split('.').first) ??
+              importSettings?.call(
+                ImportSettingsQuery(
+                  path: source,
+                  plugin: added.name.split('.').first,
+                ),
+              ) ??
               const <String, Object?>{},
         ),
       );

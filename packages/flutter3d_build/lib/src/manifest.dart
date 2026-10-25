@@ -46,6 +46,8 @@ library;
 import 'dart:io';
 
 import 'package:flutter3d_core/flutter3d_core.dart';
+import 'package:flutter3d_mcp/kit.dart'
+    show ImportSettingsLookup, ImportSettingsQuery;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show Flutter3dFormatException, FormatSpec;
 import 'package:flutter3d_shaders/flutter3d_shaders.dart' show ShaderStageNeed;
@@ -687,17 +689,17 @@ final class AssetBuildManifest {
 /// editor's MCP server (`serveEditorMcp(importSettings: …)`), so an
 /// importer run there reads the same rule a build would.
 ///
-/// The returned function takes the file's path, absolute or relative to
-/// [projectRoot], and the plugin's id (the namespace an importer is
+/// The returned lookup is asked with the file's path, absolute or relative
+/// to [projectRoot], and the plugin's id (the namespace an importer is
 /// published under, `acme_sample` of `acme_sample.embers`). A path under
 /// the sources directory is matched as the build matches it, relative to
 /// that directory; any other path relative to [projectRoot], and one
 /// outside it by its name. The manifest is read on each call, so an edit
 /// to it reaches the next import; a project without one says nothing.
-Map<String, Object?> Function(String path, String plugin)
-manifestImportSettings(Directory projectRoot) {
+ImportSettingsLookup manifestImportSettings(Directory projectRoot) {
   final root = projectRoot.absolute.path;
-  return (String path, String plugin) {
+  return (ImportSettingsQuery query) {
+    final ImportSettingsQuery(:path, :plugin) = query;
     final manifest = AssetBuildManifest.readFrom(Directory(root));
     final sources = AssetLayout(projectRoot: Directory(root)).sourcesDir.path;
     final absolute = File(path).isAbsolute ? path : '$root/$path';

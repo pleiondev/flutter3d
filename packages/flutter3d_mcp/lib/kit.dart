@@ -29,6 +29,7 @@ export 'package:flutter3d_plugin_api/tools.dart'
         ToolText;
 export 'src/kit/answers.dart';
 export 'src/kit/argument_check.dart';
+export 'src/kit/import_settings.dart';
 export 'src/kit/loopback_http.dart';
 export 'src/kit/project_root.dart';
 export 'src/kit/project_server.dart';
