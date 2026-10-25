@@ -17,10 +17,11 @@
 /// frame's compute steps go to the sidecar or the CPU as on every device
 /// without `DeviceFeature.compute`.
 ///
-/// **One sample, for now.** Multisampling, storage in render stages,
-/// indirect draws, queries and render bundles are refused by name, as the
-/// base class does for a device without them; each is a feature a later
-/// release can list.
+/// **Four samples, and what is not here yet.** A render target of four
+/// samples resolves through its pass or `resolveTexture`, as on the
+/// browser's WebGPU. Storage in render stages, indirect draws, queries and
+/// render bundles are refused by name, as the base class does for a device
+/// without them; each is a feature a later release can list.
 library;
 
 import 'dart:async';
@@ -274,12 +275,7 @@ final class WgpuDevice extends WgpuDrawingDevice {
 
   bool _has(int feature) => d.f3d_wgpu_has_feature(_live, feature) != 0;
 
-  // The protected refusals, for the passes in `wgpu_draw_pass.dart`.
-  UnsupportedCapabilityException _refuse(
-    DeviceFeature feature, {
-    String? reason,
-  }) => refuse(feature, reason: reason);
-
+  // The protected refusal, for the passes in `wgpu_draw_pass.dart`.
   DeviceResourceException _refuseResource(String operation, String reason) =>
       refuseResource(operation, reason);
 
@@ -318,6 +314,8 @@ final class WgpuDevice extends WgpuDrawingDevice {
     DeviceFeature.bufferCopy,
     DeviceFeature.bufferTextureCopy,
     DeviceFeature.uniformBuffers,
+    DeviceFeature.offscreenMultisample,
+    DeviceFeature.alphaToCoverage,
     if (_has(WgpuFeature.float32Filterable)) DeviceFeature.float32Filterable,
     if (_has(WgpuFeature.float32Blendable)) DeviceFeature.float32Blendable,
     if (_has(WgpuFeature.rg11b10UfloatRenderable))
@@ -359,8 +357,8 @@ final class WgpuDevice extends WgpuDrawingDevice {
         maxInterStageShaderVariables: at(18, 16),
         maxColorAttachments: math.min(at(19, 8), 8),
         maxColorAttachmentBytesPerSample: at(20, 32),
-        // One sample: no multisampled target is made here yet.
-        maxSampleCount: 1,
+        // Four: the only count above one webgpu.h promises.
+        maxSampleCount: 4,
         // No compute on this device: the sidecar computes.
         maxComputeWorkgroupStorageSize: 0,
         maxComputeInvocationsPerWorkgroup: 0,
@@ -393,8 +391,9 @@ final class WgpuDevice extends WgpuDrawingDevice {
   @override
   DepthRange get depthRange => DepthRange.zeroToOne;
 
+  /// Four, the count the engine's goldens were drawn with.
   @override
-  int get preferredSampleCount => 1;
+  int get preferredSampleCount => 4;
 
   @override
   ShaderLibrary get shaders => _library;
@@ -534,6 +533,9 @@ final class WgpuDevice extends WgpuDrawingDevice {
 
   int _usageOf(TextureDescriptor descriptor) {
     final u = descriptor.usage;
+    // A multisampled texture is drawn into and resolved, never sampled or
+    // copied: webgpu.h refuses it every other usage.
+    if (descriptor.sampleCount > 1) return WgpuTextureUsage.renderAttachment;
     final transient = descriptor.storageMode == StorageMode.deviceTransient;
     return (u.contains(TextureUsage.sampled) && !transient
             ? WgpuTextureUsage.textureBinding
@@ -556,10 +558,18 @@ final class WgpuDevice extends WgpuDrawingDevice {
         'this device has no ${descriptor.format.name} texture',
       );
     }
-    if (descriptor.sampleCount > 1) {
-      throw refuse(
-        DeviceFeature.offscreenMultisample,
-        reason: 'the wgpu device draws one sample',
+    if (descriptor.sampleCount != 1 &&
+        (descriptor.sampleCount != 4 ||
+            descriptor.dimension != TextureDimension.d2 ||
+            descriptor.mipLevelCount != 1 ||
+            descriptor.depthOrArrayLayers != 1 ||
+            !support.multisample ||
+            descriptor.usage.contains(TextureUsage.storage))) {
+      throw ArgumentError.value(
+        descriptor.sampleCount,
+        'sampleCount',
+        'a multisampled texture here is four samples, 2D, one level and one '
+            'layer, not storage, in a format whose support says multisample',
       );
     }
     if (descriptor.usage.contains(TextureUsage.renderTarget) &&
@@ -600,7 +610,7 @@ final class WgpuDevice extends WgpuDrawingDevice {
       descriptor.height,
       descriptor.depthOrArrayLayers,
       descriptor.mipLevelCount,
-      1,
+      descriptor.sampleCount,
     );
     if (pointer == nullptr) {
       throw refuseResource(call, _takeError());
@@ -615,6 +625,7 @@ final class WgpuDevice extends WgpuDrawingDevice {
       dimension: descriptor.dimension,
       depthOrArrayLayers: descriptor.depthOrArrayLayers,
       mipLevelCount: descriptor.mipLevelCount,
+      sampleCount: descriptor.sampleCount,
       storageMode: descriptor.storageMode,
       usage: descriptor.usage,
       owner: this,
@@ -693,6 +704,40 @@ final class WgpuDevice extends WgpuDrawingDevice {
     );
     if (view == nullptr) throw refuseResource('an attachment', _takeError());
     return image.attachments[key] = view;
+  }
+
+  /// Resolves the multisampled [from] into [level] and [layer] of [to] with
+  /// a pass that draws nothing: it loads the samples, keeps them, and
+  /// resolves at its end, as webgpu.h resolves anything.
+  void _resolve(_Image from, _Image to, int level, int layer) {
+    final views = calloc<Pointer<Void>>(2);
+    try {
+      views[0] = _attachmentView(from, 0, 0);
+      views[1] = _attachmentView(to, level, layer);
+      final words = _Words()
+        ..add(1)
+        ..add(0)
+        ..add(1)
+        ..add(WgpuOp.load)
+        ..add(WgpuOp.store);
+      for (var i = 0; i < 4; i++) {
+        words.addDouble(0);
+      }
+      words
+        ..add(0xFFFFFFFF)
+        ..add(0);
+      final pass = words.native(
+        (Pointer<Uint32> at, int count) =>
+            d.f3d_wgpu_render_begin(_live, at, count, views, 2),
+      );
+      if (pass == nullptr) {
+        _report('resolveTexture', _takeError());
+        return;
+      }
+      if (d.f3d_wgpu_render_end(pass) == 0) _report('resolveTexture');
+    } finally {
+      calloc.free(views);
+    }
   }
 
   /// Bytes a row of [width] texels of [format] takes, and how many rows a
@@ -1028,6 +1073,12 @@ final class WgpuDevice extends WgpuDrawingDevice {
     // What cannot be read is refused here, before any future exists.
     debugCheckLive(texture, 'readback');
     final image = texture.backend as _Image;
+    if (texture.sampleCount != 1) {
+      throw refuseResource(
+        'readback',
+        'a multisampled texture is read through the target it resolves into',
+      );
+    }
     if (readbackConverts(texture, region: region)) {
       return Future<ByteData>.sync(() => _converted(image));
     }

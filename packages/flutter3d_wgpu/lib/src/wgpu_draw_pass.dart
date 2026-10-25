@@ -53,12 +53,6 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     words.add(descriptor.colors.length);
     for (final color in descriptor.colors) {
       debugCheckLive(color.texture, 'beginRenderPass');
-      if (color.resolveTexture != null) {
-        throw _device._refuse(
-          DeviceFeature.offscreenMultisample,
-          reason: 'the wgpu device draws one sample and resolves nothing',
-        );
-      }
       final image = color.texture.backend as _Image;
       final layer =
           image.descriptor.dimension == TextureDimension.cube ||
@@ -66,6 +60,26 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
           ? color.layer * 6 + color.face
           : color.layer;
       views.add(_device._attachmentView(image, color.mipLevel, layer));
+      final at = views.length - 1;
+      _sampleCount = color.texture.sampleCount;
+      var resolveAt = 0xFFFFFFFF;
+      if (color.resolveTexture case final resolve?) {
+        debugCheckLive(resolve, 'beginRenderPass');
+        if (color.texture.sampleCount <= 1 ||
+            resolve.sampleCount != 1 ||
+            resolve.format != color.texture.format ||
+            resolve.width !=
+                math.max(1, image.descriptor.width >> color.mipLevel) ||
+            resolve.height !=
+                math.max(1, image.descriptor.height >> color.mipLevel)) {
+          throw ArgumentError(
+            'beginRenderPass: a resolve target is single-sampled, of the '
+            'multisampled attachment\'s format and size',
+          );
+        }
+        views.add(_device._attachmentView(resolve.backend as _Image, 0, 0));
+        resolveAt = views.length - 1;
+      }
       _colorFormats.add(image.wgpuFormat);
       _blends.add(null);
       _masks.add(ColorWriteMask.all);
@@ -73,8 +87,8 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
       height = math.max(1, image.descriptor.height >> color.mipLevel);
       final clear = (color.clearValue ?? ClearColor.transparentBlack).channels;
       words
-        ..add(views.length - 1)
-        ..add(0xFFFFFFFF)
+        ..add(at)
+        ..add(resolveAt)
         ..add(wgpuLoadOp(color.loadAction))
         ..add(wgpuStoreOp(color.storeAction));
       for (final channel in clear) {
@@ -98,6 +112,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
       _depthReadOnly = depth.depthReadOnly || !image.hasDepth;
       _stencilReadOnly = depth.stencilReadOnly || !image.hasStencil;
       if (descriptor.colors.isEmpty) {
+        _sampleCount = depth.texture.sampleCount;
         width = math.max(1, image.descriptor.width >> depth.mipLevel);
         height = math.max(1, image.descriptor.height >> depth.mipLevel);
       }
@@ -153,6 +168,10 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
   late final int _height;
 
   final List<int> _colorFormats = <int>[];
+
+  /// Samples per texel of every attachment: one, or four when multisampled.
+  int _sampleCount = 1;
+  bool _alphaToCoverage = false;
   int? _depthFormat;
   bool _hasDepthAspect = false;
   bool _hasStencilAspect = false;
@@ -306,9 +325,11 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     _blends[attachment] = state;
   }
 
-  /// Ignored: one sample, and this device does not list alpha to coverage.
+  /// Part of the pipeline in webgpu.h, and only where the pass multisamples:
+  /// a pass of one sample draws as if it were off.
   @override
-  void setAlphaToCoverage({required bool enabled}) {}
+  void setAlphaToCoverage({required bool enabled}) =>
+      _alphaToCoverage = enabled;
 
   @override
   void setBlendColor(LinearColor color) {
@@ -505,6 +526,14 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
                   'function'
             : '"$slot" is an ordinary sampler slot and takes no compare '
                   'function',
+      );
+    }
+    if (texture.sampleCount != 1) {
+      throw ArgumentError.value(
+        texture,
+        'texture',
+        'the "$slot" slot was handed a multisampled texture; sample the '
+            'texture it resolves into',
       );
     }
     final image = texture.backend as _Image;
@@ -900,8 +929,8 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
         ..addFloat(_hasDepthAspect ? _depthBias.clamp : 0);
     }
     words
-      ..add(1)
-      ..add(0)
+      ..add(_sampleCount)
+      ..add(_alphaToCoverage && _sampleCount > 1 ? 1 : 0)
       ..add(_colorFormats.length);
     final outputs = pipeline.fragmentOutputs;
     for (var i = 0; i < _colorFormats.length; i++) {
@@ -1273,17 +1302,66 @@ final class _WgpuTransfer extends TransferEncoder {
     );
   }
 
+  /// Resolves recorded among the copies: each runs, as a pass of its own,
+  /// before the copy at its index.
+  final Map<int, List<void Function()>> _resolves =
+      <int, List<void Function()>>{};
+
+  /// An empty render pass that loads [source]'s samples, keeps them, and
+  /// resolves them into [destination], in order with the copies around it.
+  @override
+  void resolveTexture(
+    TextureCopyLocation source,
+    TextureCopyLocation destination,
+  ) {
+    _open();
+    _device.features.require(
+      DeviceFeature.offscreenMultisample,
+      backend: _device.backendName,
+    );
+    debugCheckLive(source.texture, 'resolveTexture');
+    debugCheckLive(destination.texture, 'resolveTexture');
+    final a = source.texture;
+    final b = destination.texture;
+    if (a.sampleCount <= 1 ||
+        b.sampleCount != 1 ||
+        a.format != b.format ||
+        a.width >> source.mipLevel != b.width >> destination.mipLevel ||
+        a.height >> source.mipLevel != b.height >> destination.mipLevel) {
+      throw ArgumentError(
+        'resolveTexture: the source must be multisampled, the destination '
+        'single-sampled, and the two one format and size',
+      );
+    }
+    final from = a.backend as _Image;
+    final to = b.backend as _Image;
+    (_resolves[_copies.length] ??= <void Function()>[]).add(
+      () => _device._resolve(from, to, destination.mipLevel, destination.z),
+    );
+  }
+
   @override
   void submit() {
     if (_submitted) throw StateError('this transfer pass was submitted');
     _submitted = true;
-    if (_copies.isEmpty) return;
-    final encoder = d.f3d_wgpu_encoder_begin(_device._live);
-    for (final copy in _copies) {
-      copy(encoder);
+    Pointer<d.F3dWgpuEncoder>? encoder;
+    void flush() {
+      final open = encoder;
+      if (open == null) return;
+      encoder = null;
+      if (d.f3d_wgpu_encoder_submit(open) == 0) {
+        _device._report('a transfer pass');
+      }
     }
-    if (d.f3d_wgpu_encoder_submit(encoder) == 0) {
-      _device._report('a transfer pass');
+
+    for (var i = 0; i <= _copies.length; i++) {
+      for (final resolve in _resolves[i] ?? const <void Function()>[]) {
+        flush();
+        resolve();
+      }
+      if (i == _copies.length) break;
+      _copies[i](encoder ??= d.f3d_wgpu_encoder_begin(_device._live));
     }
+    flush();
   }
 }

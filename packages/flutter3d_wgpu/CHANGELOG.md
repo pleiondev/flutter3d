@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **The drawing device draws four samples.** It lists
+  `offscreenMultisample` and `alphaToCoverage`, `maxSampleCount` is four
+  and `preferredSampleCount` is four, the count the engine's goldens were
+  drawn with, so a product viewer on Linux or Windows has smooth edges as
+  it has on Impeller and in the browser. A target of four samples resolves
+  through its pass's `resolveTexture` or a transfer's `resolveTexture`;
+  the format table says which formats multisample (not `r32UInt` or
+  `r32SInt`, which wgpu refuses), and a multisampled texture is neither
+  sampled nor read back. The contract suite passes on Metal with it.
 - **A material's own uniform blocks share one binding on the drawing
   device.** Its `MaterialParams` and every block its source names are
   packed into one binding of their group, as the browser backend packs
@@ -32,7 +41,7 @@
   backend's shape: state accumulated and a pipeline looked up at the
   draw, uniform blocks in a frame arena bound with dynamic offsets, a
   `sampler2D` as two bindings. It passes the contract suite on Metal with
-  everything it does not list declined by name: one sample, no compute
+  everything it does not list declined by name: no compute
   (the sidecar computes), no storage in render stages, no indirect draws,
   queries or render bundles yet. `registerWgpuDrawingBackend` adds it to
   a registry under `BackendId.wgpu`; its frame is shown by copy.

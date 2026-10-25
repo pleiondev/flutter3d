@@ -55,12 +55,26 @@ final String _nineBlocks = <String>[
   '}',
 ].join('\n');
 
-ByteData _bundle({String fragment = _fragment, List<Object>? blocks}) {
+/// The lower-left half of the target, its edge across the diagonal: the
+/// pixels on it are partly covered.
+const String _halfVertex = '''
+@vertex fn main(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
+  var corners = array<vec2<f32>, 3>(
+    vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(-1.0, 1.0));
+  return vec4<f32>(corners[i], 0.0, 1.0);
+}
+''';
+
+ByteData _bundle({
+  String vertex = _vertex,
+  String fragment = _fragment,
+  List<Object>? blocks,
+}) {
   final section = jsonEncode(<String, Object>{
     'version': 1,
     'vertex': <String, Object>{
       'FillVertex': <String, Object>{
-        'wgsl': _vertex,
+        'wgsl': vertex,
         'attributes': <Object>[],
         'blocks': <Object>[],
         'samplers': <Object>[],
@@ -216,6 +230,78 @@ void main() {
       final pixels = Uint8List.sublistView(await device.readback(target));
       expect(device.pipelineRefusals.drain(), isEmpty);
       expect(pixels.sublist(4 * 36, 4 * 36 + 4), <int>[0, 255, 0, 255]);
+      device.dispose();
+    },
+  );
+
+  test(
+    'four samples resolve, through the pass and through a transfer',
+    () async {
+      // Mutation: draw one sample again, or drop the resolve target's index
+      // from the pass, and the diagonal is all or nothing, or never resolved.
+      final device = await _open();
+      if (device == null) return;
+      expect(device.features.has(DeviceFeature.offscreenMultisample), isTrue);
+      expect(device.preferredSampleCount, 4);
+      final library = await device.loadShaders(_bundle(vertex: _halfVertex));
+      final vertex = library['FillVertex']!;
+      final fragment = library['Fill']!;
+      final pipeline = device.createPipeline(vertex, fragment);
+      const format = TextureFormat.r8g8b8a8UNormInt;
+      final samples = device.createTexture(
+        const RenderTargetDescriptor(
+          width: 8,
+          height: 8,
+          format: format,
+          sampleCount: 4,
+        ),
+      );
+      TextureHandle single() => device.createTexture(
+        const RenderTargetDescriptor(width: 8, height: 8, format: format),
+      );
+      final throughPass = single();
+      final throughTransfer = single();
+      final pass = device.beginRenderPass(
+        RenderPassDescriptor(
+          colors: <ColorTarget>[
+            ColorTarget(
+              texture: samples,
+              resolveTexture: throughPass,
+              storeAction: StoreAction.storeAndMultisampleResolve,
+            ),
+          ],
+        ),
+      )..bindPipeline(pipeline);
+      pass
+        ..bindUniformBlock(fragment, 'Tint', <String, Float32List>{
+          'colour': Float32List.fromList(<double>[0, 1, 0, 1]),
+        })
+        ..drawNonIndexed(vertexCount: 3)
+        ..submit();
+      device.beginTransferPass()
+        ..resolveTexture(
+          TextureCopyLocation(samples),
+          TextureCopyLocation(throughTransfer),
+        )
+        ..submit();
+      for (final resolved in <TextureHandle>[throughPass, throughTransfer]) {
+        final pixels = Uint8List.sublistView(await device.readback(resolved));
+        int green(int x, int y) => pixels[(y * 8 + x) * 4 + 1];
+        // Inside, outside, and on the diagonal: partly covered.
+        expect(green(1, 6), 255);
+        expect(green(6, 1), 0);
+        final edge = <int>[for (var i = 0; i < 8; i++) green(i, i)];
+        expect(
+          edge.where((g) => g > 0 && g < 255),
+          isNotEmpty,
+          reason: 'the diagonal is $edge',
+        );
+      }
+      expect(device.pipelineRefusals.drain(), isEmpty);
+      expect(
+        () => device.readback(samples),
+        throwsA(isA<DeviceResourceException>()),
+      );
       device.dispose();
     },
   );

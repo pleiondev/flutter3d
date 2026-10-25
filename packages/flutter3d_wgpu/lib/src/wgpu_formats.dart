@@ -425,8 +425,8 @@ int? wgpuFormatFeature(TextureFormat format) => switch (format) {
 };
 
 /// What [format] can be used for on a device with the features [has]
-/// answers true for: WebGPU's own table, as the browser's backend reads it.
-/// Multisampling is left out of every answer: this device draws one sample.
+/// answers true for: WebGPU's own table, as the browser's backend reads it,
+/// four samples where the table multisamples (since 1.0.0-rc.3).
 TextureFormatSupport wgpuTextureFormatSupport(
   TextureFormat format, {
   required bool Function(int feature) has,
@@ -448,16 +448,25 @@ TextureFormatSupport wgpuTextureFormatSupport(
     filterable: true,
     renderable: true,
     blendable: true,
+    multisample: true,
+    resolve: true,
     storage: storage,
   );
-  TextureFormatSupport integer({bool readWrite = false}) =>
-      TextureFormatSupport(
-        sampled: true,
-        renderable: true,
-        storage: true,
-        storageReadWrite: readWrite,
-      );
-  const depth = TextureFormatSupport(sampled: true, depthStencil: true);
+  TextureFormatSupport integer({
+    bool multisample = false,
+    bool readWrite = false,
+  }) => TextureFormatSupport(
+    sampled: true,
+    renderable: true,
+    multisample: multisample,
+    storage: true,
+    storageReadWrite: readWrite,
+  );
+  const depth = TextureFormatSupport(
+    sampled: true,
+    multisample: true,
+    depthStencil: true,
+  );
   return switch (format) {
     TextureFormat.r8g8b8a8UNormInt ||
     TextureFormat.r16g16b16a16Float => color(storage: true),
@@ -477,17 +486,19 @@ TextureFormatSupport wgpuTextureFormatSupport(
     TextureFormat.r8g8b8a8UInt ||
     TextureFormat.r8g8b8a8SInt ||
     TextureFormat.r16g16b16a16UInt ||
-    TextureFormat.r16g16b16a16SInt ||
+    TextureFormat.r16g16b16a16SInt => integer(multisample: true),
     TextureFormat.r32g32UInt ||
     TextureFormat.r32g32SInt ||
     TextureFormat.r32g32b32a32UInt ||
     TextureFormat.r32g32b32a32SInt => integer(),
+    // Not multisampled: wgpu refuses four samples of these two.
     TextureFormat.r32UInt || TextureFormat.r32SInt => integer(readWrite: true),
     TextureFormat.r32Float => TextureFormatSupport(
       sampled: true,
       filterable: filter32,
       renderable: true,
       blendable: blend32,
+      multisample: true,
       storage: true,
       storageReadWrite: true,
     ),
@@ -504,6 +515,8 @@ TextureFormatSupport wgpuTextureFormatSupport(
       filterable: true,
       renderable: rg11,
       blendable: rg11,
+      multisample: rg11,
+      resolve: rg11,
     ),
     TextureFormat.r9g9b9e5UFloat => const TextureFormatSupport(
       sampled: true,
