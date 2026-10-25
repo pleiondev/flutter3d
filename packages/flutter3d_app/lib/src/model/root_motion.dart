@@ -1,4 +1,31 @@
-import 'package:flutter3d/flutter3d.dart' show Vector3;
+import 'package:flutter3d/flutter3d.dart' show Quaternion, Vector3;
+
+/// One frame's root motion, as [RootMotion.callback] hands it over.
+///
+/// A final class rather than a bare vector, so what a later minor takes
+/// from the clip as well (the clip itself, the root's yaw once rotation is
+/// extracted) arrives as a member and no callback written today breaks.
+final class RootMotionDelta {
+  /// The root moved by [translation] and turned by [rotation] over
+  /// [seconds] of the frame.
+  RootMotionDelta({
+    required this.translation,
+    Quaternion? rotation,
+    required this.seconds,
+  }) : rotation = rotation ?? Quaternion.identity();
+
+  /// The root's travel, in the space the widget's own position is in — its
+  /// parent's.
+  final Vector3 translation;
+
+  /// The root's turn over the frame, in the same space. The identity until
+  /// root rotation is taken out of a clip; travel alone is taken today.
+  final Quaternion rotation;
+
+  /// The frame's seconds the travel was taken over, before the widget's
+  /// speed: travel over seconds is the speed the model walks at on screen.
+  final double seconds;
+}
 
 /// What a `Model3D` does with the ground its clip covers — root motion, the
 /// walk cycle that moves the model rather than dragging its root across the
@@ -29,11 +56,12 @@ final class RootMotion {
   /// file names its node; null takes the shallowest node a clip moves.
   const RootMotion.moveNode({this.joint}) : onDelta = null, moves = true;
 
-  /// [onDelta] is handed the root's travel each frame the model advances,
-  /// in the space the widget's own position is in — its parent's — and the
-  /// model stays put. [joint] is as for [RootMotion.moveNode].
+  /// [onDelta] is handed a [RootMotionDelta] each frame the model advances
+  /// and its root travels, in the space the widget's own position is in —
+  /// its parent's — and the model stays put. [joint] is as for
+  /// [RootMotion.moveNode].
   const RootMotion.callback(
-    void Function(Vector3 delta) this.onDelta, {
+    void Function(RootMotionDelta delta) this.onDelta, {
     this.joint,
   }) : moves = false;
 
@@ -45,7 +73,7 @@ final class RootMotion {
   final String? joint;
 
   /// Where the travel goes, for [RootMotion.callback]; null otherwise.
-  final void Function(Vector3 delta)? onDelta;
+  final void Function(RootMotionDelta delta)? onDelta;
 
   /// Whether the model itself is moved: [RootMotion.moveNode].
   final bool moves;

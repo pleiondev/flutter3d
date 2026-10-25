@@ -105,7 +105,8 @@
   machine the file keeps (or `animationMachine:` one given), with its
   parameters on a `Model3DController`. `onMarker:` hears a footstep.
   `rootMotion:` lets a walk move the model or hands its travel to a
-  callback.
+  callback as a `RootMotionDelta` (the translation, the turn and the
+  frame's seconds).
 - **`Light3D.area`, and every light's own shadow** (`shadow:`).
 - **A model widget says how far its load has come.**
   `Model3D(onLoadState:)`: loading, decoded, uploaded or failed, beside

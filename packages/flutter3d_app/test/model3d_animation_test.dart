@@ -184,6 +184,7 @@ void main() {
     final asset = await _asset(tester, device, _walk(extracted: true));
     ModelInstance? walked;
     final handed = Vector3.zero();
+    var handedSeconds = 0.0;
     await tester.pumpWidget(
       _scene(device, <Widget>[
         Model3D(
@@ -213,13 +214,22 @@ void main() {
         Model3D(
           load: (GraphicsDevice _) async => asset2,
           animation: 'walk',
-          rootMotion: RootMotion.callback(handed.add),
+          rootMotion: RootMotion.callback((RootMotionDelta delta) {
+            handed.add(delta.translation);
+            handedSeconds += delta.seconds;
+            // Travel alone is taken; the turn stays the identity.
+            expect(delta.rotation.w, 1.0);
+          }),
           onLoaded: (ModelInstance i) => standing = i,
         ),
       ]),
     );
     await _play(tester, 10);
     expect(handed.z, greaterThan(1.0));
+    // The delta says how long it took: the travel over its seconds is the
+    // 2 m/s walk.
+    expect(handedSeconds, greaterThan(0.5));
+    expect(handed.z / handedSeconds, closeTo(2.0, 0.25));
     expect(_at(standing!.root).z, 0.0, reason: 'a callback leaves it put');
     await tester.pumpWidget(const SizedBox());
   });
