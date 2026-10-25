@@ -1,3 +1,6 @@
+import 'package:flutter3d_game_kit/world.dart'
+    show ChunkCell, ChunkGrid, ChunkGridDrop;
+
 /// The pieces of an endless world that are built right now, by index: a
 /// river's stretches, a road's segments, a scrolling level's screens.
 ///
@@ -12,10 +15,21 @@
 /// Flame components, buffers) is the game's, and [build] and [drop] are
 /// where it adds and removes them. Call [cover] from the game's `update`,
 /// with the range of indices the camera can see.
+///
+/// **One row of `ChunkGrid`.** The open world's streamer keeps cells on two
+/// axes by the same rule; this one keeps the cells of row nought, so the
+/// edges a scrolling game and a walking one get right are decided in one
+/// place.
 final class ChunkStreamer<C> {
   /// A streamer holding no pieces yet, making them with [build] and letting
   /// them go with [drop].
-  ChunkStreamer({required this.build, required this.drop});
+  ChunkStreamer({required this.build, required this.drop}) {
+    _grid = ChunkGrid<C>(
+      build: (ChunkCell cell) => build(cell.x),
+      drop: (ChunkGridDrop<C> gone) =>
+          drop(ChunkDrop<C>(index: gone.cell.x, chunk: gone.chunk)),
+    );
+  }
 
   /// Makes the piece at an index, adding whatever it holds to the game.
   final C Function(int index) build;
@@ -24,36 +38,25 @@ final class ChunkStreamer<C> {
   /// holds.
   final void Function(ChunkDrop<C> dropped) drop;
 
-  final Map<int, C> _chunks = <int, C>{};
+  late final ChunkGrid<C> _grid;
 
   /// The piece at [index], if it is built.
-  C? operator [](int index) => _chunks[index];
+  C? operator [](int index) => _grid[ChunkCell(index, 0)];
 
   /// The indices built, in no particular order.
-  Iterable<int> get indices => _chunks.keys;
+  Iterable<int> get indices => _grid.cells.map((ChunkCell cell) => cell.x);
 
   /// The pieces built, in no particular order.
-  Iterable<C> get chunks => _chunks.values;
+  Iterable<C> get chunks => _grid.chunks;
 
   /// Makes the pieces from [from] to [to] inclusive the ones built: drops
   /// every other, then builds the missing ones in order of index, so a
   /// piece's [build] can look at the one before it.
-  void cover(int from, int to) {
-    for (final index
-        in _chunks.keys.where((i) => i < from || i > to).toList()) {
-      drop(ChunkDrop<C>(index: index, chunk: _chunks.remove(index) as C));
-    }
-    for (var index = from; index <= to; index++) {
-      if (!_chunks.containsKey(index)) _chunks[index] = build(index);
-    }
-  }
+  void cover(int from, int to) =>
+      _grid.cover(ChunkCell(from, 0), ChunkCell(to, 0));
 
   /// Drops every piece: for a restart, which [cover] then builds afresh.
-  void clear() {
-    for (final index in _chunks.keys.toList()) {
-      drop(ChunkDrop<C>(index: index, chunk: _chunks.remove(index) as C));
-    }
-  }
+  void clear() => _grid.clear();
 }
 
 /// What [ChunkStreamer.drop] is handed: the piece let go, and its index.
