@@ -5,10 +5,13 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:vector_math/vector_math.dart';
 
 import '../render/material.dart';
+import 'draw_range.dart';
 import 'morph_state.dart';
 import 'scene.dart';
 import 'scene_node.dart';
 import 'skeleton.dart';
+
+export 'draw_range.dart';
 
 /// How a mesh takes part in the shadow passes.
 ///
@@ -398,6 +401,17 @@ base class MeshNode extends SceneNode {
   /// Nought by default, which leaves every scene drawn as it was. Nodes of
   /// different orders are never merged into one instanced draw.
   int drawOrder = 0;
+
+  /// The run of [mesh]'s indices this node draws, or null — the default —
+  /// for all of them.
+  ///
+  /// **A slicer's layers 1 to N of one buffer**: the mesh is uploaded once
+  /// and each draw reads a window of its indices, so moving the window costs
+  /// nothing but the next frame. See [DrawRange] for which passes draw which
+  /// window. A node with a range is drawn on its own, never folded into an
+  /// automatic batch, and a split mesh's clusters are not culled under one:
+  /// the window is of the whole buffer.
+  DrawRange? drawRange;
 
   /// Skips frustum culling for this node.
   ///

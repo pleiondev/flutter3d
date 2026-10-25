@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **A slicer shows layers 1 to N of one buffer.** `MeshNode.drawRange`
+  takes a `DrawRange(first:, count:)` of the mesh's indices, drawn through
+  the HAL's index window on every backend, so moving the window costs the
+  next frame and no upload. `instanceCount` draws the first instances of
+  an instanced node, and `shadow` gives the shadow maps a window of their
+  own: a cut-away still casts the whole model. Null, the default, draws
+  everything as before.
 - **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that

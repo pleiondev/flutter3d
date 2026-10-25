@@ -602,7 +602,7 @@ extension _ShadowPasses on Renderer {
         // `ShadowLight`; binding it through the plain stage's handle landed
         // in the right slot only because both happen to declare it first.
         pass.bindBlock(fragment, _shadowLight);
-        pass.draw(instanceCount: instanced?.count ?? 1);
+        pass.drawMeshNode(node, shadow: true);
         _frameCounters?.drawCalls++;
         if (_frameCounters?.journal case final journal?) {
           _journalCaster(
@@ -1420,7 +1420,7 @@ extension _ShadowPasses on Renderer {
         _skinInfo.jointMatrices.setAll(0, skeleton.matrices);
         pass.bindBlock(own ?? _skinnedVertexShader, _skinInfo);
       }
-      pass.draw(instanceCount: instanced?.count ?? 1);
+      pass.drawMeshNode(node, shadow: true);
       // A caster in three cascades is three draws, and a frame that
       // reported one caster and no draws at all was hiding the cost of the
       // cascade count from every measurement made of it — `gfx-01n`.

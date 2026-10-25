@@ -121,7 +121,7 @@ extension _OutlinePass on Renderer {
             surface,
             sampler: SamplerDescriptor.nearestClamp,
           )
-          ..draw(instanceCount: node is InstancedMeshNode ? node.count : 1);
+          ..drawMeshNode(node);
         drawn++;
       }
     }

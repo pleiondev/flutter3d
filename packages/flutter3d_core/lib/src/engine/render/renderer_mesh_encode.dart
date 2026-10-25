@@ -395,7 +395,13 @@ extension _MeshEncode on Renderer {
     // `C9`: the clusters of a split mesh this view can see, repacked, or null
     // to draw it whole. Before anything is bound, so a mesh with none in view
     // leaves the pass as it found it.
-    final clustered = override == null && !mirrored && orderIndependent == null
+    // A node drawing a window of its buffer (`MeshNode.drawRange`) is drawn
+    // whole and windowed instead: the window is of the buffer, not the repack.
+    final clustered =
+        override == null &&
+            !mirrored &&
+            orderIndependent == null &&
+            node.drawRange == null
         ? _clusterIndicesFor(node, mesh, material, settings)
         : null;
     if (clustered != null && clustered.count == 0) return;
@@ -726,7 +732,7 @@ extension _MeshEncode on Renderer {
         settings: settings,
         state: state,
       );
-      encoder.draw(instanceCount: instanced?.count ?? 1);
+      encoder.drawMeshNode(node, bound: indexCount);
       if (layerBias != null) encoder.setDepthBias(DepthBias.none);
       state.drawCalls++;
       state.journal?.add(
@@ -1405,7 +1411,7 @@ extension _MeshEncode on Renderer {
       _bindSceneDepth(encoder, fragmentShader);
     }
 
-    encoder.draw(instanceCount: instanced?.count ?? 1);
+    final drawnIndices = encoder.drawMeshNode(node, bound: indexCount);
     if (layerBias != null) encoder.setDepthBias(DepthBias.none);
     if (override == null &&
         orderIndependent == null &&
@@ -1416,7 +1422,7 @@ extension _MeshEncode on Renderer {
       encoder.setBlend(_MaterialStages._blendFor(material), attachment: 1);
     }
     state.drawCalls++;
-    state.triangles += (indexCount ~/ 3) * (instanced?.count ?? 1);
+    state.triangles += (drawnIndices ~/ 3) * (instanced?.count ?? 1);
     if (instanced != null) state.instances += instanced.count;
     // `P12`: nothing past the `?.` runs unless this frame is being journaled.
     state.journal?.add(
