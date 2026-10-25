@@ -565,6 +565,42 @@ void main() {
       await swapchain.release();
     });
 
+    test('the image calls take requests, whose defaults are the first '
+        'layer and no fence', () {
+      // Mutation: give a call back its positional ints, and a port written
+      // against the seam breaks the day a depth swapchain adds one.
+      final write = OpenXrImageWrite(
+        swapchain: 2,
+        image: 1,
+        texels: ByteData(4),
+      );
+      expect((write.swapchain, write.image, write.layer), (2, 1, 0));
+      expect(const OpenXrImageRelease(swapchain: 2).fenceValue, 0);
+      final runtime = FakeOpenXrRuntime(zeroCopyImages: true);
+      final made = runtime.createSwapchain(
+        OpenXrSwapchainCreate(
+          format: runtime.system.swapchainFormats.first,
+          width: 2,
+          height: 1,
+        ),
+      );
+      final index = runtime.acquireImage(
+        OpenXrImageAcquire(swapchain: made.id),
+      );
+      expect(
+        runtime.imageHandle(OpenXrImageRef(swapchain: made.id, image: index)),
+        isNotNull,
+      );
+      expect(
+        runtime.swapchainFence(OpenXrSwapchainRef(swapchain: made.id)),
+        isNull,
+      );
+      runtime.releaseImage(
+        OpenXrImageRelease(swapchain: made.id, fenceValue: 3),
+      );
+      expect(runtime.swapchains.single.releases, <int>[3]);
+    });
+
     test('zero copy where the device imports, refused by name where not', () {
       final device = _cpu();
       const handle = NativeHandle(NativeHandleKind.androidHardwareBuffer, 1);

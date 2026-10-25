@@ -568,6 +568,78 @@ final class OpenXrVibration {
   final double? frequency;
 }
 
+/// What [OpenXrRuntime.acquireImage] is asked for: the next image of
+/// [swapchain]. An object, as every request to the runtime is, so a later
+/// minor (a wait timeout) adds a member and breaks no runtime.
+final class OpenXrImageAcquire {
+  /// The next image of [swapchain].
+  const OpenXrImageAcquire({required this.swapchain});
+
+  /// The swapchain's id, as [OpenXrSwapchainInfo.id] gave it.
+  final int swapchain;
+}
+
+/// One image of a swapchain, as [OpenXrRuntime.imageHandle] is asked for
+/// it: image [image] of [swapchain].
+final class OpenXrImageRef {
+  /// Image [image] of [swapchain].
+  const OpenXrImageRef({required this.swapchain, required this.image});
+
+  /// The swapchain's id.
+  final int swapchain;
+
+  /// The image's index, as [OpenXrRuntime.acquireImage] answered it.
+  final int image;
+}
+
+/// A copy into a swapchain's image through host memory, as
+/// [OpenXrRuntime.writeImage] takes it: [texels] into [layer] of image
+/// [image] of [swapchain].
+final class OpenXrImageWrite {
+  /// [texels] into [layer] of image [image] of [swapchain].
+  const OpenXrImageWrite({
+    required this.swapchain,
+    required this.image,
+    this.layer = 0,
+    required this.texels,
+  });
+
+  /// The swapchain's id.
+  final int swapchain;
+
+  /// The image's index, as [OpenXrRuntime.acquireImage] answered it.
+  final int image;
+
+  /// The array layer: an eye of a swapchain made with a layer per view.
+  final int layer;
+
+  /// Rows tightly packed from the top, in the swapchain's format.
+  final ByteData texels;
+}
+
+/// A swapchain, as [OpenXrRuntime.swapchainFence] is asked about it.
+final class OpenXrSwapchainRef {
+  /// [swapchain].
+  const OpenXrSwapchainRef({required this.swapchain});
+
+  /// The swapchain's id.
+  final int swapchain;
+}
+
+/// What [OpenXrRuntime.releaseImage] is asked to give back: the held
+/// image of [swapchain], once its fence reaches [fenceValue].
+final class OpenXrImageRelease {
+  /// The held image of [swapchain], after [fenceValue].
+  const OpenXrImageRelease({required this.swapchain, this.fenceValue = 0});
+
+  /// The swapchain's id.
+  final int swapchain;
+
+  /// The value the fence of [OpenXrRuntime.swapchainFence] reaches before
+  /// the runtime reads the image; nought where there is no fence.
+  final int fenceValue;
+}
+
 /// An OpenXR call that failed, with its `XrResult`.
 final class OpenXrException extends CapabilityException {
   /// [call] returned [result].
@@ -667,28 +739,26 @@ abstract base class OpenXrRuntime {
   /// `xrCreateSwapchain`.
   OpenXrSwapchainInfo createSwapchain(OpenXrSwapchainCreate create);
 
-  /// `xrAcquireSwapchainImage` and `xrWaitSwapchainImage`: the index of
-  /// the image to draw into.
-  int acquireImage(int swapchain);
+  /// `xrAcquireSwapchainImage` and `xrWaitSwapchainImage` on the request's
+  /// swapchain: the index of the image to draw into.
+  int acquireImage(OpenXrImageAcquire request);
 
-  /// Image [image] of [swapchain] as a handle a device can import, or null
-  /// where the port hands no image out and the frame goes in by
-  /// [writeImage].
-  NativeHandle? imageHandle(int swapchain, int image);
+  /// [image] as a handle a device can import, or null where the port hands
+  /// no image out and the frame goes in by [writeImage].
+  NativeHandle? imageHandle(OpenXrImageRef image);
 
-  /// Writes [texels], rows tightly packed from the top in the swapchain's
-  /// format, into layer [layer] of image [image] of [swapchain]: the copy
+  /// Writes the [write]'s texels into its layer of its image: the copy
   /// through host memory.
-  void writeImage(int swapchain, int image, int layer, ByteData texels);
+  void writeImage(OpenXrImageWrite write);
 
   /// A fence the runtime waits on before it reads [swapchain]'s images, as
   /// a handle a device can import, or null where the port has none: what
   /// orders a frame drawn in place before the runtime's composition.
-  NativeHandle? swapchainFence(int swapchain);
+  NativeHandle? swapchainFence(OpenXrSwapchainRef swapchain);
 
-  /// `xrReleaseSwapchainImage`, once the fence of [swapchainFence] has
-  /// reached [fenceValue] where there is one.
-  void releaseImage(int swapchain, {int fenceValue = 0});
+  /// `xrReleaseSwapchainImage` on the [release]'s swapchain, once the fence
+  /// of [swapchainFence] has reached its fence value where there is one.
+  void releaseImage(OpenXrImageRelease release);
 
   /// `xrDestroySwapchain`.
   void destroySwapchain(int swapchain);

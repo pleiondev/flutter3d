@@ -106,10 +106,12 @@ final class OpenXrSwapchain extends XrSwapchain {
     if (_image != null) {
       throw StateError('an image is acquired twice without a release');
     }
-    final index = _runtime.acquireImage(info.id);
+    final index = _runtime.acquireImage(OpenXrImageAcquire(swapchain: info.id));
     _image = index;
     _device = device;
-    final handle = _runtime.imageHandle(info.id, index);
+    final handle = _runtime.imageHandle(
+      OpenXrImageRef(swapchain: info.id, image: index),
+    );
     final mode = _mode ??= _firstMode(device, handle);
     if (mode == SharingMode.zeroCopy && handle != null) {
       return _imported[index] ??= device.importTexture(handle, descriptor);
@@ -138,7 +140,9 @@ final class OpenXrSwapchain extends XrSwapchain {
     }
     if (mode == SharingMode.zeroCopy &&
         device.features.has(DeviceFeature.sharedFences)) {
-      final fence = _runtime.swapchainFence(info.id);
+      final fence = _runtime.swapchainFence(
+        OpenXrSwapchainRef(swapchain: info.id),
+      );
       if (fence != null && fence.kind.isFence) {
         _fence = device.importFence(fence);
       }
@@ -166,15 +170,19 @@ final class OpenXrSwapchain extends XrSwapchain {
             height: descriptor.height,
           );
           _runtime.writeImage(
-            info.id,
-            index,
-            layer,
-            matchOrder(texels, descriptor.format.name, runtimeFormat),
+            OpenXrImageWrite(
+              swapchain: info.id,
+              image: index,
+              layer: layer,
+              texels: matchOrder(texels, descriptor.format.name, runtimeFormat),
+            ),
           );
         }
       }
     } finally {
-      _runtime.releaseImage(info.id, fenceValue: _fenceValue);
+      _runtime.releaseImage(
+        OpenXrImageRelease(swapchain: info.id, fenceValue: _fenceValue),
+      );
       _image = null;
     }
   }

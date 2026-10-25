@@ -579,20 +579,21 @@ final class _PanelChain {
     );
     final rgba = await device.readback(image);
     if (!identical(_copying, image) || _info == null) return;
-    final index = runtime.acquireImage(info.id);
+    final index = runtime.acquireImage(OpenXrImageAcquire(swapchain: info.id));
     try {
       runtime.writeImage(
-        info.id,
-        index,
-        0,
-        OpenXrSwapchain.matchOrder(
-          rgba,
-          TextureFormat.r8g8b8a8UNormInt.name,
-          runtimeFormat,
+        OpenXrImageWrite(
+          swapchain: info.id,
+          image: index,
+          texels: OpenXrSwapchain.matchOrder(
+            rgba,
+            TextureFormat.r8g8b8a8UNormInt.name,
+            runtimeFormat,
+          ),
         ),
       );
     } finally {
-      runtime.releaseImage(info.id);
+      runtime.releaseImage(OpenXrImageRelease(swapchain: info.id));
     }
     _shown = image;
     _copying = null;
