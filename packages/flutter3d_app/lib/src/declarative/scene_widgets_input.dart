@@ -617,8 +617,39 @@ final class Drag3D {
   /// Told each time the pointer moves while the drag lasts.
   final void Function(Drag3DUpdate update)? onUpdate;
 
-  /// Told once when the drag ends, the finger lifted or the gesture lost.
-  final VoidCallback? onEnd;
+  /// Told once when the drag ends, the finger lifted or the gesture lost;
+  /// the [Drag3DEnd] says which, and how fast the finger was moving.
+  final void Function(Drag3DEnd end)? onEnd;
+}
+
+/// How a [Drag3D] ended: where, how fast, and whether it was let go or lost.
+///
+/// A final class, so what a later minor learns about the end arrives as a
+/// member and no `onEnd` written today breaks.
+final class Drag3DEnd {
+  /// An end at [localPosition], the pointer moving at [velocity], lost
+  /// rather than let go when [canceled].
+  const Drag3DEnd({
+    required this.localPosition,
+    required this.velocity,
+    required this.canceled,
+  });
+
+  /// Where the pointer was last, in the scene widget's own logical pixels.
+  final Offset localPosition;
+
+  /// How fast it was moving as it lifted, in logical pixels a second: what
+  /// a slider flings or a door swings on by. Zero when [canceled].
+  final Offset velocity;
+
+  /// Whether the gesture was lost rather than finished: the pointer
+  /// cancelled by the platform, or the scene gone while the drag lasted. A
+  /// drag that snaps or flings on release does neither when it is.
+  final bool canceled;
+
+  @override
+  String toString() =>
+      'Drag3DEnd($localPosition, at $velocity${canceled ? ', canceled' : ''})';
 }
 
 /// One move of a [Drag3D].
@@ -714,6 +745,34 @@ mixin _SceneGestures on State<Scene3D> implements _SceneHost {
 
   /// The drag something in the scene claimed, while it lasts.
   Drag3D? _claimed;
+
+  /// Where the claimed drag's pointer was last.
+  Offset _claimedAt = Offset.zero;
+
+  /// Whether the platform cancelled a pointer of the claimed drag: its end
+  /// is then a loss, though the recognizer reports it as an end.
+  bool _claimedCanceled = false;
+
+  /// Tells the claimed drag it ended, and lets go of it.
+  void _endClaimed({required Offset velocity, required bool canceled}) {
+    final claimed = _claimed;
+    if (claimed == null) return;
+    _claimed = null;
+    _claimedCanceled = false;
+    claimed.onEnd?.call(
+      Drag3DEnd(
+        localPosition: _claimedAt,
+        velocity: canceled ? Offset.zero : velocity,
+        canceled: canceled,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _endClaimed(velocity: Offset.zero, canceled: true);
+    super.dispose();
+  }
 
   /// Who the pointer hovers over now, and the last hit it was handed.
   _Answer<Hover3D>? _hovered;
@@ -843,7 +902,9 @@ mixin _SceneGestures on State<Scene3D> implements _SceneHost {
     _pointers = details.pointerCount;
     _grabbed?.letGo();
     _grabbed = null;
-    _claimed = null;
+    // A claimed drag still held never heard its end: it was lost.
+    _endClaimed(velocity: Offset.zero, canceled: true);
+    _claimedAt = details.localFocalPoint;
     if (widget.gestures.claimDrag case final claim?) {
       final hit = _cast(details.localFocalPoint);
       if (hit != null && hit.node != null) {
@@ -862,6 +923,7 @@ mixin _SceneGestures on State<Scene3D> implements _SceneHost {
 
   void _scaleUpdate(ScaleUpdateDetails details) {
     if (_claimed case final claimed?) {
+      _claimedAt = details.localFocalPoint;
       claimed.onUpdate?.call(
         Drag3DUpdate(
           localPosition: details.localFocalPoint,
@@ -887,9 +949,11 @@ mixin _SceneGestures on State<Scene3D> implements _SceneHost {
   }
 
   void _scaleEnd(ScaleEndDetails details) {
-    if (_claimed case final claimed?) {
-      _claimed = null;
-      claimed.onEnd?.call();
+    if (_claimed != null) {
+      _endClaimed(
+        velocity: details.velocity.pixelsPerSecond,
+        canceled: _claimedCanceled,
+      );
       return;
     }
     final orbit = _handOrbit;
@@ -904,6 +968,11 @@ mixin _SceneGestures on State<Scene3D> implements _SceneHost {
     final drags = _listensForDrags || widget.gestures.claimDrag != null;
     return Listener(
       onPointerDown: (PointerDownEvent event) => _downKind = event.kind,
+      // Heard before the recognizer, which reports a cancelled pointer as
+      // an end like any other.
+      onPointerCancel: (PointerCancelEvent _) {
+        if (_claimed != null) _claimedCanceled = true;
+      },
       onPointerSignal: (PointerSignalEvent event) {
         if (event is PointerScrollEvent) {
           _handOrbit?.scroll(event.scrollDelta.dy);

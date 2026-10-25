@@ -136,7 +136,9 @@
   `OrbitCamera3D` gains pitch and yaw limits. `Model3D` takes `asset:`,
   `variant:`, `parts:` (`Part3D`), `morphs:` and `shareMaterials:`.
   `onHover` and `onLongPress` join `onTap`, and `Scene3D(gestures:)` lets
-  a part claim a drag.
+  a part claim a drag, whose end (`Drag3DEnd`) carries the release
+  velocity and whether the gesture was lost. `flyTo` takes a
+  `WorldPosition`, as `target` answers one.
 - **A label follows a node.** `Anchored3D` pins a Flutter widget over a
   point of the scene, hidden behind walls, optionally clamped, with a
   leader line.
