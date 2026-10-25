@@ -3434,8 +3434,15 @@ final class Renderer with RenderServices {
   /// the widget's size and need not know the render size.
   ///
   /// **One pick method, growing by fields.** A minor adds what a pick reports
-  /// (an instance, a depth, a world position, a contributor) as fields of
+  /// about a mesh (an instance, a depth, a world position) as fields of
   /// [PickResult] and [PickRequest], never as a second pick method.
+  ///
+  /// **A contributor answers beside the mesh, not as one.** [PickResult]
+  /// names a mesh and nothing else; a request whose
+  /// [PickRequest.contributors] holds a [ContributorHits] has the same frame
+  /// ask every active contributor's `PassContributor.hitTest` along the ray
+  /// through the point, and the splats and points they name are in that
+  /// holder, nearest first, before this completes.
   ///
   /// **Exact by pixel, and answered by the frame after this call.** The next
   /// [render] draws every visible mesh once more with a stage that writes the
@@ -5197,11 +5204,7 @@ final class Renderer with RenderServices {
       // Version 5: a stage written in the material language reads the
       // frame's time and its target's rows through its `MaterialParams`.
       final members = block == materialParametersBlock
-          ? _withMaterialFrame(
-              null,
-              given,
-              rows: _rowsFromBottom(draw.target),
-            )
+          ? _withMaterialFrame(null, given, rows: _rowsFromBottom(draw.target))
           : given;
       final layout = draw.fragment.layouts?[block];
       pass.bindUniformBlock(
