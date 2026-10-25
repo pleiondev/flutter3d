@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **A selected piece need not be a row.** `EditorSelectedPiece.index` is
+  optional: a brush face or a prefab's child, in no list of the document,
+  is named by its `id` alone, and `toJson` leaves the missing index out.
+  One of the two is given.
 - **A manifest reads the four keys rc.2 reserved, and names a native
   API.** `optionalDependsOn` (installed first when present, nothing when
   absent), `conflicts` (the plugin naming the conflict is left off, the

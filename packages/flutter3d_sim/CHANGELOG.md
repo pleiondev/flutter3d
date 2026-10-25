@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A loop can hold its plugins to a device.** `EngineLoop(pluginDevice:)`
+  hands a `PluginDevice` to its `PluginManager`, so a plugin whose
+  `requires` or `nativeApis` the device does not meet is installed
+  switched off, with `refusedBy` naming the key. Without one neither key
+  is checked, as before.
 - **The ground streams with the cells.**
   `LevelCells.split(level, grid, streamGround: true)` cuts the
   heightfield along the grid too: each cell's level carries the samples

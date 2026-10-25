@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`AssetSize.kinds` is an open list.** A later version appends a kind,
+  which takes its bytes out of `other`; read `kinds` and `byKind` to keep
+  up.
 - **A streamed world is built into its files.** `writeLevelCells` cuts
   a level along a `WorldCellGrid` and writes the shared part, one file
   per cell and the `<level>.cells.json` manifest naming them, each file

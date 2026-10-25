@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **A both-sides lighting model is handed one `BothSidesLight`.**
+  `BothSidesShade` takes the surface and the light (`front`, `back`,
+  `cosine`, `toLight`, `visibility`) rather than six positional
+  arguments, so the light can say more in a minor.
 - **Multiview here, when asked for.** `CpuDevice(multiview: true)` reports
   `DeviceFeature.multiview` up to `CpuDevice.maxMultiviewViews` (four): a
   pass with a view mask clears each view's layer and rasterises every

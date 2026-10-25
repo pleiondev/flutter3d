@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **A streamed piece can be told what it follows.**
+  `ChunkStreamer.withContext(build:)` hands the build a `ChunkBuild`: the
+  index and the piece built at the index before it, so a stretch of road
+  continues from the last one. The index form is unchanged.
 - **`ChunkStreamer` is one row of `ChunkGrid`.** The scrolling streamer
   keeps its pieces by the game kit's open-world rule, so the edges are
   decided in one place; its API and its order of building and dropping
