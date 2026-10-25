@@ -744,6 +744,45 @@ extension FrameResourcesInternals on FrameResources {
   /// Ends what [runningPlacedNode] began: the engine's own nodes declare
   /// what they make.
   void ranNode() => _declaringFor = null;
+
+  /// What the node at [index], just begun, may read and write among what
+  /// the frame holds: the textures and buffers bound to the versions it
+  /// reads and writes, and every one bound to any name now, which a
+  /// `ValidatingDevice` checks the node's calls against (since
+  /// 1.0.0-rc.3). A texture first asked for inside the node is new to the
+  /// frame, so it is in neither; one already handed back is in neither.
+  ({List<Object> reads, List<Object> writes, List<Object> governs})
+  declaredUseOf(int index) {
+    final reads = <Object>[];
+    final writes = <Object>[];
+    final node = graph.order[index];
+    void bound(ResourceId id, int? version, List<Object> into) {
+      if (version == null) return;
+      final key = ResourceVersion(id, version);
+      final texture = _live[key];
+      if (texture != null && !_handedBack.contains(key)) into.add(texture);
+      final buffer = _buffers[key];
+      if (buffer != null) into.add(buffer);
+    }
+
+    for (final id in <ResourceId>[...node.reads, ...node.optionalReads]) {
+      bound(id, graph.readVersionOf(index, id), reads);
+    }
+    for (final id in <ResourceId>[...node.writes, ...node.keeps]) {
+      bound(id, graph.writeVersionOf(index, id), writes);
+      // An in-place write draws over what it read: that texture is its own.
+      bound(id, graph.readVersionOf(index, id), writes);
+    }
+    return (
+      reads: reads,
+      writes: writes,
+      governs: <Object>[
+        for (final MapEntry(:key, :value) in _live.entries)
+          if (!_handedBack.contains(key)) value,
+        ..._buffers.values,
+      ],
+    );
+  }
 }
 
 /// The owner of a placed node: its plugin's manifest, or null for the

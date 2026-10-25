@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **On a `ValidatingDevice`, a frame-graph node is held to its
+  declarations.** The renderer opens a declaration around each node's
+  `execute` with the textures and buffers its `reads` and `writes` are
+  bound to, among everything the frame holds, so a node that draws into a
+  resource it declared only as read, or touches one it never named, is
+  reported as `undeclaredWrite` or `undeclaredRead` with the node's name.
+  On any other device nothing changes.
 - **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that
