@@ -297,4 +297,35 @@ void main() {
       },
     );
   });
+
+  // Mutation: `EditorEvent.path` a `String` again, so an event about the
+  // project has to invent a document; or `toJson` writing `path: null`.
+  test('an event about no one document carries no path', () {
+    final events = EditorEvents();
+    final heard = <EditorEvent>[];
+    events.listen(heard.add);
+    events.emit(const _ProjectOpened());
+    final event = heard.single;
+    expect(event.path, isNull);
+    expect(event.toJson(), <String, Object?>{
+      'event': 'project.opened',
+      'root': '/game',
+    });
+    expect('$event', 'project.opened');
+    // A document event still hands its reader a String.
+    final String closed = const EditorDocumentClosed('/a.json').path;
+    expect(closed, '/a.json');
+  });
+}
+
+/// An event a later editor might say, about the project rather than one
+/// document.
+final class _ProjectOpened extends EditorEvent {
+  const _ProjectOpened() : super(null);
+
+  @override
+  String get name => 'project.opened';
+
+  @override
+  Map<String, Object?> get details => const <String, Object?>{'root': '/game'};
 }

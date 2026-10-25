@@ -23,7 +23,9 @@
   `on…` for each, every one a `Registration` withdrawn with the plugin.
   Each event is an `EditorEvent` named by a stable word
   (`document.saving`) with a `toJson`, so a log or an agent reads it
-  without a runtime type.
+  without a runtime type. `EditorEvent.path` is null for an event about
+  the project or the editor rather than one document, and `toJson` leaves
+  it out; each document event narrows it to a `String`.
 - **A fault is an event.** `PluginFaulted`, `PluginFaultKind` and the
   `PluginFaultSource` mixin report a node or a system that threw, and a
   listener (`PluginFaultKind.listener`), such as a plugin's on the
