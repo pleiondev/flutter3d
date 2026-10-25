@@ -17,6 +17,7 @@ import 'package:flutter3d_demo_racing/src/staging.dart';
 import 'package:flutter3d_game_racing/flutter3d_game_racing.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
+import 'package:flutter3d_physics_rapier/flutter3d_physics_rapier.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -85,6 +86,51 @@ void main() {
       expect(positionOf(named.cars[0]), positionOf(slots.cars[1]));
       expect(positionOf(named.cars[1]), positionOf(slots.cars[2]));
     });
+  });
+
+  group('on Rapier', () {
+    /// The player's distance round the ring after [steps] at full throttle,
+    /// steering held a little right, in a world [world] made the circuit in.
+    double driven(CollisionWorld world, {int steps = 360}) {
+      final document = _shipped();
+      document.level?.addTo(world);
+      final staged = stage(document, world, cars: 2, laps: 1);
+      for (var step = 0; step < steps; step++) {
+        staged.sim.inputs[0]
+          ..throttle = 1.0
+          ..steer = 0.05;
+        staged.sim.step(1.0 / 60.0);
+      }
+      return staged.race.progress[0].s;
+    }
+
+    test(
+      'a world made for Rapier sweeps its cars there',
+      () {
+        final world = CollisionWorld(backend: const RapierPhysics());
+        final document = _shipped();
+        document.level?.addTo(world);
+        stage(document, world, cars: 1);
+        // Mutation: the run's physics attached whatever the world was made
+        // for, which puts the cars on the core.
+        expect(world.sweeps, isA<RapierWorldSweeps>());
+        expect(world.rays, isA<RapierWorldRays>());
+      },
+      skip: RapierPhysics.isAvailable ? false : 'Rapier is not built here',
+    );
+
+    test(
+      'a race on Rapier drives round the ring as far as on the run\'s physics',
+      () {
+        final onRapier = driven(CollisionWorld(backend: const RapierPhysics()));
+        final onRun = driven(CollisionWorld());
+        // Six seconds of throttle carry the car well off the grid; what the
+        // two backends' floors do to it differs by f32 and no more.
+        expect(onRapier, greaterThan(40.0));
+        expect(onRapier, closeTo(onRun, onRun * 0.05));
+      },
+      skip: RapierPhysics.isAvailable ? false : 'Rapier is not built here',
+    );
   });
 
   group('gridOrderFrom', () {

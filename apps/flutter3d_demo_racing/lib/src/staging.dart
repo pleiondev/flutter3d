@@ -80,9 +80,12 @@ Staged stage(
   List<int>? gridOrder,
 }) {
   // The cars sweep through the world on the run's physics — the core, unless
-  // the run is on the reference — however the world was made; a world a
-  // track loader made is on it already, and asking again changes nothing.
-  usePhysics().attach(world);
+  // the run is on the reference — when the world was made without naming a
+  // backend; a world a track loader made is on it already, and asking again
+  // changes nothing. A world made for another backend (Rapier) sweeps on
+  // that one.
+  final backend = world.backend;
+  (backend is DartPhysics ? usePhysics() : backend).attach(world);
   // The race's world — its gravity is what the cars fall and grip by — with
   // whatever the circuit's level says of its own laid over it.
   raceIn(world, level: document.level);
