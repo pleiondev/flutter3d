@@ -1,6 +1,6 @@
 # Roadmap
 
-Revised 2026-10-22, for the 1.0.0-rc.2 tree.
+Revised 2026-10-25, for the 1.0.0-rc.2 tree.
 
 This file is rewritten at every candidate and at every release, and a
 structure rule fails when the version it names is not the one the packages
@@ -9,79 +9,49 @@ carry. What has already shipped is not here: it is in each package's
 that has not happened yet, and one paragraph on where the tree stands.
 
 The working plan behind it is
-[`tasks/1.0-rc1-plan.md`](tasks/1.0-rc1-plan.md), and the seams 1.x is
+[`tasks/1.0-rc3-plan.md`](tasks/1.0-rc3-plan.md), and the seams 1.x is
 built on are [`tasks/1.0-seams.md`](tasks/1.0-seams.md). If this file and
 the plan disagree, the plan was revised later and this file is wrong.
 
 ## Where it stands
 
-61 packages are to be published. In the tree, all 61 are at
-`1.0.0-rc.2`, the two platform plugins `pad_input` and
-`flutter3d_pointer_lock` included, and every sibling constraint starts
-there. On 2026-10-14, 45 of them went to pub.dev as `1.0.0-rc.1` (the
-`v1.0.0-rc.1` tag); the other 16 are not on pub.dev at that version. The
-finished candidate goes out as `1.0.0-rc.2`, all 61 packages in one
-publication, and the breadth release after it is `1.0.0-rc.3` (both
-decided 2026-10-19). Nothing of rc.2, rc.3 or 1.0.0 is published, and until 1.0.0 a
-prerelease is never pub.dev's default, so a constraint asks for it by name.
-The API shape,
-the materials catalog, the hot-path work, the seams for 1.x and the
-contracts rc.3 fills are in, and so are the breaks rc.2 makes against rc.1,
-each with its entry in the migration table that `dart fix` and `migrate`
-apply. What the site describes and rc.2 does not do yet is listed area by
-area on the site's "What 1.0 is" page, under "What rc.2 does not do yet".
-What is left for rc.2 is release work: every
-suite green on a clean checkout, the proof on hardware, the publishing, the
-documents, and the adoption work that has to be there on the day people
-first try it.
-
-## 1.0.0-rc.2: reliability and the shape of the API
-
-Everything a user can write against rc.2 is the 1.0 contract. Between the
-candidates a break is still allowed, with its migration; at 1.0.0 the
-contract freezes.
-
-The tag waits for:
-
-- **Green.** `tool/ci.sh` green on a clean checkout of the tag, and the
-  Windows job.
-- **Proof on hardware, each with a number.** Frame pacing for three demos
-  on a Galaxy A55 and a mid-range iPhone (p50 at most 16.7 ms, p99 at most
-  33.3 ms); the C physics core bitwise equal across six compilers and
-  targets on two recorded tapes; the APK, IPA and web sizes of the example
-  app under their limits; and the nightly run on the A55 green three nights
-  in a row (seven for rc.3). A two-hour soak and rollback between eight phones join these
-  if their tools are ready in time, and move to rc.3 if not.
-- **One proof per audience.** A game is the pacing above. A twin reads one
-  real source, keeps its history on a tape and scrubs it. A laboratory has
-  a named analytic test with a number (a pendulum's period within 1e-4 of
-  the series over 100 periods).
-- **Published.** All 61 packages on pub.dev in the layer order, the five
-  names they replaced marked discontinued, and a fresh `flutter create`
-  project reaching a first frame on macOS and in Chrome with
-  `^1.0.0-rc.2`.
-- **Ready for the first visitor.** The quickstart from the pub user's side,
-  a cookbook of 20 short recipes that builds in CI, a release page for the
-  tag, the migration guide live, and a place to ask questions.
+`1.0.0-rc.2` is on pub.dev: 61 packages, tagged `v1.0.0-rc.2` on
+2026-10-24. Everything a user can write against it is the 1.0 contract,
+and a break between it and the next candidate comes only with its entry in
+the migration table and a **Breaking:** line in its package's change log.
+The tree is still at `1.0.0-rc.2` and holds 64 packages to publish: the
+viewer kit, OpenXR and the Rapier backend joined them for rc.3. Until
+1.0.0 a prerelease is never pub.dev's default, so a constraint asks for it
+by name.
 
 ## 1.0.0-rc.3: breadth
 
-Every item is additive under the rc.2 contract, and rc.3 is not optional:
-1.0.0 follows rc.3, never rc.2, so no type that rc.2 lands as an empty
-contract reaches 1.0.0 empty.
+1.0.0 follows rc.3, never rc.2. In the tree now: `ModelViewer3D` with a
+network source and AR, video and camera textures; text, billboards,
+sprites, point clouds and clip planes; the subsurface, cloth and hair
+models, ground in layers and grass; reverb, ribbon trails and grass
+fields; the viewer kit; rules and checked questions for lessons; WebXR and
+OpenXR; drawing through wgpu-native on Linux and Windows; Rapier; the post
+effects' second half; the hub's client and `vendor`; plugins in a stock
+editor; kernel language 3; HDR environments, a shadow catcher and a
+backdrop; off-mesh links, a HUD and captions; ASTC, the thermal reading and
+rumble; specular anti-aliasing, bloom without fireflies, orthographic
+fits, a shockwave, colour-vision simulation, display-referred surfaces,
+the depth, stall and NaN diagnostics, conditional pipelines, the parity
+probe and `flutter3d render`, contact sounds, spring bones and streamed
+cells.
 
-- The demos and the examples on the new entry points.
-- The viewer widget and its kit, text and sprites, video, reverb, point
-  clouds, the three lighting models, assessment and rules for lessons,
-  terrain and grass.
-- WebXR in the browser and OpenXR on a native headset.
-- The editor inside the plugin contract, and the Wasm render ABI.
-- The model hub's client and `vendor`, with the cookbook moved onto hub
-  references.
-- Proofs that need more than rc.2 had: the conformance scenes through GLES
-  and Vulkan on an Android emulator and through ANGLE on Windows, a GLES
-  phone in the pacing set, and the soak and the eight phones if they were
-  not done for rc.2.
+The tag waits for:
+
+- **What rc.3 still has to land**: box-projected probes and sub-emitters,
+  the inspectors and the debug draw, instance picking, material language
+  5, lines and draw ranges, the clip planes' GPU half, multiview in the
+  scene pass and the occlusion pass, and the additive recheck.
+- **Green.** The full local `tool/ci.sh` and the forge's jobs, and seven
+  green nights.
+- **Proof on hardware** (R0, all of it), and the new looks recorded on the
+  four backends.
+- **Published.** 64 packages in the layer order with `^1.0.0-rc.3`.
 
 ## 1.0.0
 
@@ -107,10 +77,43 @@ a setting, conformance passes on four backends, and the outside sample
 plugin builds.
 
 - **1.1**: adoption. The cookbook grows, the time to a first scene goes
-  down, and projects we did not write are the measure.
+  down, and projects we did not write are the measure. Beside it, what rc.3
+  left with its room kept:
+  - **Video and XR.** Two-plane video converted on the GPU; the browser's
+    `HTMLVideoElement` through `PlatformTextures` on WebGL2 and WebGPU;
+    adapters for `video_player`, `camera` and `media_kit` in an outside
+    `flutter3d_video`. OpenXR's zero-copy swapchain import, which needs a
+    backend that imports a `VkImage`; foveation, anchors, planes, scene
+    mesh, light estimation, depth occlusion and eye gaze; WebXR's DOM
+    overlay, light estimation and layers; a zero-copy WebXR layer.
+  - **The viewers.** The modeller, the share page, the gallery and the MCP
+    render on `ModelViewer3D`; a specular-glossiness texture converted
+    texel by texel; section caps (`ClipPlane.cap`) and shadows that follow
+    a cut; eye-dome lighting for point clouds; BCF viewpoints.
+  - **The renderer.** Bent normals and specular occlusion, a depth-mip
+    chain for the occlusion pass, linear fog with sky blend and sun
+    in-scatter, reflections at a lower resolution, SMAA's diagonal search,
+    `FullscreenEffect(history: true)`, a per-node debug view, the shadow
+    map and a node mask as inputs to a custom pass (5I's second half); an
+    r32Float surface depth where float32 is renderable; a cube sky that
+    turns with the environment, and an HDR environment shown as the sky; a
+    `depthGap` debug channel; float readback in the HAL, so the NaN tracer
+    checks on every backend.
+  - **The backends.** One Dart layer over `webgpu.h` for the wgpu and WebGPU
+    encoders; MSAA, compute, indirect draws, queries and bundles on the wgpu
+    drawing device; `ValidatingDevice` wired into the frame graph; rumble
+    on Windows and Linux; low-power mode on Android.
+  - **Physics and games.** Rapier in the browser; carved navmesh
+    obstacles, perception memory and teams; trails per particle;
+    sounding contacts on every demo.
+  - **Editors and lessons.** The stock editor drawing a data plugin's node;
+    split viewports and terrain sculpting in the level editor; a lesson's
+    questions in the headset viewer and scored through LTI end to end.
 - **1.2**: living materials, where wetting and heat change a surface's look
-  and mass; and physics-driven audio as an outside package, which proves
-  the engine needs no change for it.
+  and mass. Physics-driven audio is not on this list any more: it ships in
+  1.0.0-rc.3, where `flutter3d_game_physics`' `contacts.dart` turns contact
+  events into impact, scrape and roll sounds through a table of materials,
+  the same on every replay.
 - **1.3**: volumetrics fed by simulation fields, and a heat, steam and light
   laboratory in `flutter3d_education`.
 - **1.4 and later**: probe GI, a streaming scheduler and character

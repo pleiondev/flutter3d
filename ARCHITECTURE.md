@@ -213,7 +213,7 @@ copy, and is the bridge into the widget tree.
 
 ## 3. The package map
 
-62 packages and 18 applications in one pub workspace, with the
+65 packages and 18 applications in one pub workspace, with the
 packages' examples beside them — one `flutter pub get` for the repository.
 
 ### 3.1 The layering rule
@@ -3713,7 +3713,7 @@ storage.
 |---|---|
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
-| Unit tests | **15939 tests** across 62 packages and 18 applications |
+| Unit tests | **16631 tests** across 65 packages and 18 applications |
 | Structure rules | 173, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 
@@ -4685,11 +4685,11 @@ plain Dart servers (the three of `flutter3d_mcp` and the plugin author's of
 `flutter3d_sim_mcp`'s two by reading their tool lists out of source, since a
 package that needs Flutter cannot be built under `dart run`, and the
 extensions by parsing `flutter3d_plugin_api`, `flutter3d_game` and
-`flutter3d_app`. At 1.0.0 that is 243 tools over 6 servers (67 in the
+`flutter3d_app`. At 1.0.0 that is 244 tools over 6 servers (68 in the
 editor's, 154 in the modeller's, 11 and 6 in the simulation's and the
 diagnostics', 4 in the plugin author's, 1 in the project server; every
 editor and modeller tool says whether it only reads or destroys, and the
-shape of what it answers), 34 extensions and one event. Every server's schema version starts at 1.0.0 with
+shape of what it answers), 39 extensions and one event. Every server's schema version starts at 1.0.0 with
 the first stable release. Two structure rules hold it as the
 API's two hold theirs (CONTRIBUTING.md, "Tools for agents are a contract
 too"), with `tool/structure/schema.dart` as the classifier: a tool gone or
@@ -4806,7 +4806,7 @@ constraint on the first moved. `flutter3d_samples` kept a line of its own until
 - **Licence: MIT**, `Copyright (c) 2026 Dmitrii Zolotov`. One `LICENSE` at the root
   and a copy in every package, because pub wants the file inside the archive.
 - `LICENSE`, `CHANGELOG.md`, `README.md`, `repository:` and `homepage:` in all
-  62 packages, the unpublished ones included — `pub publish
+  65 packages, the unpublished ones included — `pub publish
   --dry-run` is what `tool/publish_check.sh` asks of every one of them, so a
   package is ready on the day it is written rather than on release day.
 - **`dart format` is a CI step**, second in the order and reported by
@@ -4841,7 +4841,7 @@ other's:
 4. `flutter3d_core`, `flutter3d_audio_core`, `flutter3d_cpu`,
    `flutter3d_impeller`, `flutter3d_physics`, `flutter3d_webgl`,
    `flutter3d_webgpu`, `flutter3d_wgpu`
-5. `flutter3d_audio`, `flutter3d_sim`
+5. `flutter3d_audio`, `flutter3d_sim`, `flutter3d_physics_rapier`
 6. `flutter3d_build_hooks`, `flutter3d_camera`, `flutter3d_conformance`,
    `flutter3d_editor_play`, `flutter3d_editor_widgets`,
    `flutter3d_education`, `flutter3d_level_scene`, `flutter3d_mesh`,
@@ -4851,10 +4851,11 @@ other's:
    `flutter3d_game_platformer`, `flutter3d_game_racing`,
    `flutter3d_game_shooter`, `flutter3d_model_core`, `flutter3d_net_webrtc`,
    `flutter3d_plugin_runtime`, `flutter3d_app`, `flutter3d_testing`,
-   `flutter3d_conformance_render`, `flutter3d_education_lti`
+   `flutter3d_conformance_render`, `flutter3d_education_lti`,
+   `flutter3d_viewer_kit`
 8. `flame_multiplayer_dashwire`, `flutter3d_effects`, `flutter3d_game`,
    `flutter3d_game_kit`, `flutter3d_game_strategy`, `flutter3d_mcp`,
-   `flutter3d_stereo`
+   `flutter3d_stereo`, `flutter3d_openxr`
 9. `flame_flutter3d`, `flutter3d_build`, `flutter3d_game_physics`,
    `flutter3d_game_ui`, `flutter3d_sim_mcp`
 10. `flame_flutter3d_audio`
@@ -4869,14 +4870,15 @@ the unpublished one. The layers were tiers chosen by hand until 1.0.0-rc.1,
 and the hand had put `flutter3d_plugin_api` after packages that need it and
 left three tiers depending on themselves.
 
-**Ten dev dependencies are published after the package that names
+**Eleven dev dependencies are published after the package that names
 them**, each listed with its reason in `devDependencyPublishedLater`
 (`tool/structure/repository.dart`). They are tests that prove two packages
 work together, written in the lower one because the higher may not depend on
 it: the software backend renders a modeller's project and an ember
 (`flutter3d_model_core`, `flutter3d_mesh`, `flutter3d_particles`); the two
 browser backends drive the engine (`flutter3d`); and `flutter3d_app` draws terrain
-through `flutter3d_testing`, which needs the app at run time. Four more
+through `flutter3d_testing`, which needs the app at run time; the post
+addons' render checks run through `flutter3d_conformance_render`. Four more
 came with `flutter3d_matter`: the simulation stands on the physics, which
 stands on the material catalogue, so the contract suite (which checks a
 plugin through the simulation) and the audio core's loop test reach above

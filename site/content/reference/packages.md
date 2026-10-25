@@ -4,7 +4,7 @@ description: Every package in the workspace, what it owns, what it depends on, a
 
 # Package index
 
-62 packages and 18 applications, resolved as one [pub workspace](https://dart.dev/tools/pub/workspaces), so a single `flutter pub get` covers everything against one lock file. Every package but `flutter3d_demo_content`, the demos' own content, is published, which makes 61 of them on pub.dev. All 61 packages go out together as the release candidate 1.0.0-rc.2, and any `^1.0.0-rc.2` on one of them resolves against every other and admits 1.0.0 when it follows. From 1.0.0 they follow strict semver, and the candidate already does, and [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) says which platforms, backends and releases are supported. `flame_multiplayer_dashwire`, `flutter3d_lints`, `flutter3d_editor_play` and `flutter3d_education_lti` carry the engine's number outside the 1.0 promise, because their signatures carry types of packages before 1.0 (dashwire) or that take a major a year (the analyzer, `vm_service`, pointycastle). Four names pub.dev still lists at 0.6.0 are no longer packages here: `flutter3d_backend`, `flutter3d_screens`, `flutter3d_session` and `flutter3d_bridge` were folded into `flutter3d_app` and `flutter3d_game`, and pub.dev marks each of them discontinued in favour of the package that took it in.
+65 packages and 18 applications, resolved as one [pub workspace](https://dart.dev/tools/pub/workspaces), so a single `flutter pub get` covers everything against one lock file. Every package but `flutter3d_demo_content`, the demos' own content, is published, which makes 64 of them on pub.dev. All 64 packages go out together as the release candidate 1.0.0-rc.2, and any `^1.0.0-rc.2` on one of them resolves against every other and admits 1.0.0 when it follows. From 1.0.0 they follow strict semver, and the candidate already does, and [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) says which platforms, backends and releases are supported. `flame_multiplayer_dashwire`, `flutter3d_lints`, `flutter3d_editor_play` and `flutter3d_education_lti` carry the engine's number outside the 1.0 promise, because their signatures carry types of packages before 1.0 (dashwire) or that take a major a year (the analyzer, `vm_service`, pointycastle). Four names pub.dev still lists at 0.6.0 are no longer packages here: `flutter3d_backend`, `flutter3d_screens`, `flutter3d_session` and `flutter3d_bridge` were folded into `flutter3d_app` and `flutter3d_game`, and pub.dev marks each of them discontinued in favour of the package that took it in.
 
 ## Engine
 
@@ -98,6 +98,9 @@ Collision shapes, a uniform-grid broadphase, sweeps and rays that do not tunnel,
 
 ### `flutter3d_physics_native`
 The physics core in C11, reached through `dart:ffi`, and in the browser a WebAssembly module built from the same sources: rigid bodies under generational handles, contacts and islands that sleep, joints a ragdoll is built from, heat and fire on every body, and water. `flutter3d_physics` is its reference and its fallback. It steps in f32 to bits of its own, the same on every platform, so a run's digests differ from the reference's.
+
+### `flutter3d_physics_rapier`
+Rapier as a `flutter3d_physics` backend: `RapierPhysics` and `RapierDynamics` step the same bodies, colliders, joints and motors through rapier3d, pinned and built by its own hook (a prebuilt release where its checksum matches, cargo where Rust is installed). A query filter, a body's mode, the motors and the combine rules behave as the reference's, which `package:flutter3d_physics/conformance.dart` checks on every backend. Native platforms; the browser is 1.1.
 
 ### `flutter3d_fields`
 One contract for a 3D grid of quantities that the simulation, the renderer and the audio share, and for a solver that says what it reads and writes before it runs. Plain Dart, over `flutter3d_foundation` and `flutter3d_plugin_api`.
@@ -234,6 +237,9 @@ The client contract of the model hub, models.pleion.dev: the reference `<uuid>@<
 ### `flutter3d_stereo`
 A rig of two eyes under a head, and `StereoSurface`, the widget that draws the pair side by side into one frame. Each eye gets the off-axis frustum its half of the screen calls for, from the viewer profile and the screen's size in metres. The head is turned by a `HeadTracker`; the one that reads a sensor is Android's rotation vector, three degrees of freedom. It is a pair for a phone in a holder: there is no lens distortion correction and no XR runtime behind it.
 
+### `flutter3d_openxr`
+OpenXR on a headset: `OpenXrSession` is an `XrSession` over the OpenXR loader, through a small C shim the package's build hook compiles and the loader it fetches, pinned by checksum. Quest, Android XR and Pico on Android, SteamVR or Monado on the desktop. The session follows OpenXR's lifecycle, binds the controllers of eight interaction profiles and the hands, and shows the room where the runtime blends it in. The frame reaches the runtime by a copy through host memory until a backend imports the runtime's image.
+
 ### `flutter3d_education`
 Education on the engine, in plain Dart: the lab simulations, the experiment document and a lesson's steps. `flutter3d_lab` until 1.0.0-rc.1; the chemistry bench is its example.
 
@@ -336,6 +342,9 @@ The modeller's server offers 154 tools, each of the editor's commands under its 
 
 #### `kit.dart`
 What the four MCP servers share, written once: `OfferedTool`, a tool and the code that runs it as one value; `ToolTableServer`, a server that is a list of those over one session; `Answer`, what a call did and the sentence about it, with a drawing tool's picture beside it, and the functions that turn a refusal into an error result an agent reads rather than a server that failed; and `LoopbackMcpServer`, any of those servers over `127.0.0.1` HTTP with a token per server, for an application handing an agent the session a person already has open. The token travels in the `Authorization: Bearer` header and in no URL, and every tool that reads or writes a file resolves it through one `ProjectRoot`, refusing a path that leaves the project. Plain Dart.
+
+### `flutter3d_viewer_kit`
+What a product, BIM or CAD viewer adds on top of a scene, as arithmetic over a scene and a ray: `Snapper` lands a tap on a vertex, an edge or a face, `MeasureTool` turns snapped points into distances, angles and areas, `ExplodedView` moves the parts apart and back, `ElementTree` hides, shows and isolates by a path that survives a reload, `ViewSections` and `ViewBookmark` keep the cuts and the views, `TransformGizmo` moves, turns and scales any node, and `NavCube` turns the camera to a face, an edge or a corner. Plain Dart; the panels around them are the application's.
 
 ### `flutter3d_mesh`
 The mesh a modeller edits, with the topology still in it: faces of any valency, half-edges that know their twin, attribute layers, and the operations that change them. Plain Dart.

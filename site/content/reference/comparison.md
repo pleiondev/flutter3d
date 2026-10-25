@@ -83,7 +83,7 @@ A green dot is a capability the engine has; a red one is a capability it does no
 <tr><td>A software rasteriser in Dart, so rendering tests run without a GPU</td><td class="dot"><span class="yes">yes</span></td><td class="dot"><span class="no">no</span> <small>as of 2026-10-12</small></td></tr>
 <tr class="group"><th colspan="3">Games</th></tr>
 <tr><td>Native rigid bodies that rotate, with joints and continuous collision</td><td class="dot"><span class="yes">yes</span></td><td class="dot"><span class="yes">yes</span></td></tr>
-<tr><td>Physics through an established third-party engine (Rapier, box3d)</td><td class="dot"><span class="no">no</span> <small>as of 2026-10-12</small></td><td class="dot"><span class="yes">yes</span></td></tr>
+<tr><td>Physics through an established third-party engine (Rapier, box3d)</td><td class="dot"><span class="yes">yes</span> <small>Rapier, on native platforms; the browser in 1.1</small></td><td class="dot"><span class="yes">yes</span></td></tr>
 <tr><td>The same games on pure-Dart dynamics when the native core is not there</td><td class="dot"><span class="yes">yes</span></td><td class="dot"><span class="no">no</span> <small>as of 2026-10-12</small></td></tr>
 <tr><td>Ragdolls</td><td class="dot"><span class="yes">yes</span></td><td class="dot"><span class="no">no</span> <small>as of 2026-10-12</small></td></tr>
 <tr><td>Cloth in the engine's packages</td><td class="dot"><span class="yes">yes</span></td><td class="dot"><span class="no">no</span> <small>as of 2026-10-12</small></td></tr>
@@ -125,7 +125,7 @@ Reading its README and CHANGELOG against flutter3d's own feature table:
 - **Two projects built on it**, the [Dashsurfers](https://github.com/bdero/dashsurfers) endless runner and the [Dashmap](https://github.com/bdero/dashmap) live world map, plus 43 runnable feature examples in the example app.
 - **More than two and a half years in its own repository**, and an earlier life inside the Flutter engine, against flutter3d's two months.
 
-Most of what this list held in 0.8 is now on both sides of the table. Reversed depth and depth layers, SMAA, lens flares, radial distortion and `.cube` LUTs; hot reload of models, textures, environments and levels as well as shaders; a declarative widget API (`Scene3D` with `Node3D`, `Mesh3D`, `Model3D` and the rest, which mounts nodes of an ordinary scene); rotating bodies with joints. Global illumination and temporal anti-aliasing had already moved off in 0.8. In each case Scene had it first, and in some it still goes further: its SMAA tunes its search at runtime where flutter3d has the 1x mode only, and its hot reload patches a changed scene document into the live graph in place.
+Most of what this list held in 0.8 is now on both sides of the table. Reversed depth and depth layers, SMAA, lens flares, radial distortion and `.cube` LUTs; hot reload of models, textures, environments and levels as well as shaders; a declarative widget API (`Scene3D` with `Node3D`, `Mesh3D`, `Model3D` and the rest, which mounts nodes of an ordinary scene); rotating bodies with joints. Global illumination and temporal anti-aliasing had already moved off in 0.8. In each case Scene had it first, and in some it still goes further: both tune SMAA's threshold and search at run time, though Scene's also searches diagonals, which flutter3d does not yet, and its hot reload patches a changed scene document into the live graph in place.
 
 ## What flutter3d has that Scene doesn't
 

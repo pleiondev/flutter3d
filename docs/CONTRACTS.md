@@ -113,6 +113,19 @@ pretending otherwise.
   (`flutter3d_lints`'s `hide_flutter_matrix4` offers it) and crosses with
   `toFlutter()` and `toEngine()` where a widget's `Transform` meets a node.
 
+- **A point cloud, an authored link and a streamed cell are placed by
+  `WorldPosition`.** A `PointCloud`'s positions are float32 relative to
+  `PointCloud.origin`, a `WorldPosition`. An authored navigation link
+  (`nav_link`) holds its ends as `WorldPosition`s in the level, and the bake
+  places them float32 relative to the level's origin, as brushes are
+  rasterised. A streamed world's cells are keyed by integers measured in
+  doubles from the grid's origin (`WorldCellGrid`), so a cell edge far from the
+  origin is still exact.
+- **A section plane keeps the half its normal faces** (n·p + d ≥ 0).
+  `flutter3d_viewer_kit`'s `ViewSections` and the renderer's
+  `ClippingSettings` share that convention, so `ViewSections.allPlanes` is
+  handed over unchanged.
+
 ### Who owns a vector
 
 `Vector3`, `Quaternion`, `Matrix4` and the rest of `vector_math` are
@@ -264,6 +277,21 @@ and do not take a `WorldPosition`.
   `HasFixedStep` that records runs overrides `createEngineLoop` to put the
   loop over the input state its step reads; a tape over the mixin's
   default input records nothing.
+
+- **A run's new parts keep their run.** A spring chain (`SpringBoneGoal`)
+  moves only on its graph's steps, using sums, products and square roots,
+  and the graph's snapshot carries every bone end, so a run restored from
+  a snapshot swings on identically. Contact sounds are a function of the
+  contact events and the steps before them: `ContactSounds` draws no
+  randomness and its table's sounds carry no `rateVariance`, so a replayed
+  tape plays the same cues. A rule document's states (`RuleStates`) are
+  part of the snapshot, and an acknowledgement is input, so a rewind or a
+  replay raises and lowers the same rules at the same steps. A streamed
+  cell's run state crosses its unload through the snapshot
+  (`CellRunState`), so a save, a rewind or a replay covers cells that are
+  not loaded.
+- **Animated grain is a function of `Renderer.frameIndex` and the
+  pixel**, so a frame renders the same on every run.
 
 ## Mass and force
 
@@ -477,6 +505,31 @@ directional light, `Light3D.sun()` among them, is 15 000 lux
 angle it covers, about 63.7 cd for a point. `LightNode.legacyUnit` is a
 conversion factor and nobody's default.
 
+- **Specular anti-aliasing is on by default.**
+  `RenderSettings.specularAntiAliasing` widens the metal-rough lobe by the
+  screen-space variance of the interpolated normal; a surface whose normal
+  does not turn across a pixel draws the same bits either way.
+- **A turned environment.** `Scene.environmentRotation` turns the scene's
+  own environment about +Y (positive carries +Z towards +X) and
+  `environmentIntensity` scales its share over `ambientIntensity`; neither
+  applies to a reflection probe. The turn travels as the fraction of
+  `FragInfo.frame_params.w`, so a stage reads the levels as
+  `floor(frame_params.w)`.
+- **Display-referred surfaces.** A material with `displayReferred`
+  reaches the screen past the exposure, the tone curve and the grade. It
+  is drawn after the scene against the scene's depth and laid over the
+  finished picture, premultiplied over, encoded to sRGB and nothing else.
+  It adds nothing to the bloom or the exposure meter. A frame that holds
+  one draws one sample a pixel and says so in
+  `FrameResult.antiAliasing.msaaDeclined`. `PhotoAlpha.glow` keeps a
+  cut-out's alpha and raises it to the brightest channel where light lies
+  over the transparent background.
+- **The models beyond `LightingModel.builtIn`** (subsurface, cloth, hair,
+  terrainLayers, grass, and the shadow catcher) are read by name in any
+  document. The five D49 and D50 add carry their numbers in a slot-table
+  block of their own (D21) and are each an optional shader need: a project
+  lists `shaders: [cloth]` (and so on) to carry them.
+
 ## Sound
 
 - **A gain is a linear amplitude factor.** `gain` (`SoundDef.gain`,
@@ -508,12 +561,26 @@ conversion factor and nobody's default.
 - **Time is seconds or a `Duration`** under the rules of "Time" above: a
   mixer's `update(dt)` takes the seconds that passed.
 
+- **SoLoud mixes the bus tree itself** and plays `ReverbEffect` on
+  SoLoud's freeverb: one send per voice on native platforms; on the web,
+  one freeverb over the whole output at the strongest send. A voice
+  already playing when the first reverb appears plays dry until it
+  restarts.
+
 ## Files
 
 A format that stores numbers stores them in these units and says so: an
 imported asset carries a `units` header, and the format envelope (§D.1 of
 the review) names the version of this contract it was written against. A
 reader that meets another unit converts at the reader, never in the engine.
+
+- **`when:` in pipeline documents.** A node of an `f3d.pipeline` and an
+  entry of its `offWhen` hold for a frame whose facts match every key of
+  their `when` (`tier`, `backend`, `view`, `eye`); a key a reader does not
+  know makes the condition not hold and is kept through a save. Both are
+  optional fields of version 2, which a 1.0 reader keeps as unknown and
+  writes back. A conditional node that runs per view runs for the views
+  its condition holds for and draws nothing for the others.
 
 ### The envelope
 
@@ -701,14 +768,20 @@ name and its messages within a major. `pad_input` and
 `MissingPluginException` on every call, so a native side that lacks a method
 answers instead of throwing.
 
-### Reserved names
+### Rule documents
 
-One contract of 1.0 has a name in rc.1 and no implementation; the release
-that implements it adds it, and nothing written against rc.1 changes:
-
-- **`f3d.rule`** is the id of the rule document: a condition over probe
-  readings in the expression language, with a severity, a message and an
-  acknowledgement. No other format may take the id.
+**`f3d.rule`** is the rule document (`RuleDocument` in `flutter3d_sim`,
+`.f3d.rule`, v1): conditions over probe readings in the expression
+language, units checked when read, with an optional clearing condition, a
+severity (an open set; an unknown one is kept and ranks as an alarm), a
+message and an acknowledgement. `RuleBook` raises and lowers rules in the
+`publish` phase and posts `rule.tripped`, `rule.cleared` and
+`rule.acknowledged` on the step channel. An acknowledgement is input
+(`flutter3d.rule.acknowledge`, tagged with the rule id). The probe's entity
+carries the published `flutter3d.ruleIndicator` component, whose numeric
+fields a `bindings:` entry maps to material parameters. The event names
+`rule.*` and the system names `flutter3d.rules` and
+`flutter3d.rules.acknowledge` are the engine's.
 
 ### Wasm render modules
 
@@ -771,6 +844,10 @@ for 1.x:
   says more; a module above it is refused at install, naming both. A
   runtime from outside written against 1.0 stays right when the engine
   brings ABI 4.
+
+- **A Wasm module may carry `f3d.abi_hash`**, a custom section with the
+  hash of the ABI it was linked against; a module whose hash this engine
+  does not reproduce is refused at decode (`WasmModule.decode`).
 
 ### Tools and the command line
 
@@ -1347,6 +1424,11 @@ declare has the same members in the same order. Each mismatch is a
 refuses the bundle with them: a build error with names, not a crash on one
 backend at the first draw.
 
+- **A kernel of language 3 places a barrier only where every invocation of
+  a workgroup reaches it by the same way**; the parser refuses any other,
+  so every kernel it reads compiles on every GPU, and the CPU runs a
+  workgroup with a barrier in step.
+
 ### Frame resources a stage reads
 
 A render node or a full-screen stage of a plugin's reads the frame's
@@ -1488,6 +1570,49 @@ what it shows, and what two of them may share.
   When `camera.settings` is given it overrides `settings` for that view
   drawn alone (the first view of a `render` call decides the frame's
   settings).
+
+- **A section cut is discarded where the surface is read.**
+  `RenderSettings.clipping` cuts colour, the depth pre-draw and the pick,
+  and `Raycaster.clipping` answers the same on the host; shadows are not
+  cut in 1.0, and a backend whose stages do not keep the `ClipInfo` block
+  says so in `Renderer.drawsClipping` and draws the whole model.
+- **A billboard is turned on the host** before each view's list is
+  built, so a ray or a pick meets the card where the last view turned it.
+- **An orthographic lens with `pixelsPerUnit` is resolved at the pixel
+  size of the view it is drawn into**, which the renderer tells the
+  camera before each frame (`CameraNode.drawnProjection`).
+- **The NaN tracer's report.** A `ValueTracer` installed on a renderer
+  checks every resource a pass writes immediately after that pass and
+  before its texture can return to the pool; `ValueTrace.first` is the
+  earliest pass in the frame's order that left a NaN, an infinity, or a
+  value outside the range given by the tracer's own `ranges`, else the
+  writer's `FrameGraphBuilder.declareRange`, else
+  `ValueTracer.engineRanges`. A resource the backend cannot read back as
+  floats is reported in `unchecked` with its reason, never as clean.
+  Without assertions the tracer checks nothing unless `releaseBuilds` is
+  set.
+- **The parity probe draws the frame on the software reference** from the
+  same scene, with copies of its meshes and textures on the software
+  device for that one render and the scene restored before it returns;
+  what it cannot copy it names in `notMirrored` and leaves out, and never
+  draws from another device.
+- **The viewer reads the network unregistered.** `ModelViewer3D` reads an
+  `http:`/`https:` src with its own `NetworkAssetSource`, unless the view's
+  `ModelDecoders` registers that scheme, which then wins.
+- **A video texture is one handle.** `VideoTexture.texture` is the same
+  handle for the whole stream; a frame written while the previous one is
+  in flight is dropped, never queued; frames the platform holds on the GPU
+  arrive through `PlatformTextures` in a minor.
+- **XR asks the room through the base.** `XrSession.hitTest` is on the base
+  and refuses `XrCapability.hitTest` by default; every runtime that casts
+  rays into the room (WebXR now, ARKit and ARCore in a minor) answers this
+  one call, nearest first, with the hit's pose +y along the surface normal;
+  an empty answer means nothing was hit, a refusal means the runtime cannot
+  look.
+- **A device reading is the platform's own.**
+  `DeviceReading.thermalPressure` is on ADPF's headroom scale (1.0 is
+  severe throttling) on every platform, null where nothing is reported,
+  and read at most once a second.
 
 ## Names
 
@@ -1850,6 +1975,12 @@ the surface buffer's depth say theirs in the sections above.
   the application registers under the scheme it chooses, and a widget of
   the engine that reads the network uses its own instance and registers
   nothing.
+- **The engine's network source.** `NetworkAssetSource` sends its headers
+  only to the file's own origin and refuses a reference inside the file
+  that leaves it; a byte range a server ignores is cut from the whole file,
+  never a different answer; `NetworkAssetCache` keeps a whole file only
+  when the server gave a validator, and its entries live in the reading
+  isolate.
 - **Meshes.** `MeshData` is a triangle list for all of 1.x; lines and
   points arrive as members of `ModelDocument` of their own, as `splats`
   did, never as a topology field a 1.0 writer or hook would read as

@@ -16,7 +16,7 @@ learning platform over LTI 1.3.
 [![nightly](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/pleiondev/flutter3d/badges/nightly.json)](https://github.com/pleiondev/flutter3d/actions/workflows/nightly.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
-On pub.dev: 61 packages, published by
+On pub.dev: 64 packages, published by
 [pleion.dev](https://pub.dev/publishers/pleion.dev/packages). An application
 that draws starts with two of them,
 [`flutter3d`](https://pub.dev/packages/flutter3d), the engine, and
@@ -24,7 +24,7 @@ that draws starts with two of them,
 widgets that run it. A game starts with
 [`flutter3d_game`](https://pub.dev/packages/flutter3d_game) instead: it is
 the one facade, re-exporting the renderer, the view and what a first game
-uses of the simulation, the physics and the audio. All 61 packages carry
+uses of the simulation, the physics and the audio. All 64 packages carry
 one number and go out together as the release candidate `1.0.0-rc.2`, so ask
 for `^1.0.0-rc.2`: that resolves against every other and admits 1.0.0
 itself, which follows. `1.0.0-rc.1` went up on 2026-10-14 with 45 of them,
@@ -118,6 +118,7 @@ tools are listed in the
 | [`packages/flutter3d`](packages/flutter3d) | The renderer: scene graph, glTF/OBJ/`.f3d` loading, six lighting models, shadows, bloom, skinning, BVH culling, picking. [README](packages/flutter3d/README.md) |
 | [`packages/flutter3d_game`](packages/flutter3d_game) | What a game adds to an application: input that has forgotten which device it came from, the run being played, the settings and save screens, and actors and fixtures drawn. [README](packages/flutter3d_game/README.md) |
 | [`packages/flutter3d_physics`](packages/flutter3d_physics) | Collision shapes, a broadphase, queries, a character controller and an XPBD cloth solver. Plain Dart, with neither Flutter nor the renderer behind it |
+| [`packages/flutter3d_physics_rapier`](packages/flutter3d_physics_rapier) | Rapier as a physics backend: the same bodies, queries, joints and combine rules as `flutter3d_physics`, stepped by rapier3d through `dart:ffi` and held to the same backend checks. Native platforms; the browser is 1.1. [README](packages/flutter3d_physics_rapier/README.md) |
 | [`packages/flutter3d_physics_native`](packages/flutter3d_physics_native) | The physics core in C11: rigid bodies, contacts, joints, heat, fire and water stepped natively through `dart:ffi`, and in the browser as WebAssembly built from the same sources. `flutter3d_physics` is its reference |
 | [`packages/flutter3d_matter`](packages/flutter3d_matter) | What a world is made of: its gravity, air and wind, the catalogue of physical materials (each number citing its source) and the constants of nature. The physics, the audio and the particles read it; none needs the others to know what the air is. Plain Dart |
 | [`packages/flutter3d_game_shooter`](packages/flutter3d_game_shooter) | One genre: monsters, weapons, an inventory, the step order that ties them together, and the weapon held in the hands |
@@ -143,6 +144,7 @@ tools are listed in the
 | [`packages/flutter3d_elements`](packages/flutter3d_elements) | Water, fire and bodies in the native physics core's world, stepped with nothing that draws them: flames held to bodies until they catch, waters poured over a ground, the game's objects followed in, and plugin elements over the world's heat, water, wind and forces. A server replays it with no renderer; `flutter3d_effects` draws it. Plain Dart |
 | [`packages/flutter3d_effects`](packages/flutter3d_effects) | The elements' water and fire, drawn: a lit water surface, a waterfall with its spray, bubbles and froth, flames, smoke, embers and firelight, and a liquid in a vessel |
 | [`packages/flutter3d_fields`](packages/flutter3d_fields) | One contract for a 3D grid of quantities the simulation, the renderer and the audio share, and for a solver that says what it reads and writes before it runs. Plain Dart |
+| [`packages/flutter3d_openxr`](packages/flutter3d_openxr) | OpenXR on a headset: an `XrSession` over the OpenXR loader for Quest, Android XR and Pico, and SteamVR or Monado on the desktop, with its own C shim and build hook. Built and tested headless; the frame reaches the headset by a copy through host memory. [README](packages/flutter3d_openxr/README.md) |
 | [`packages/flutter3d_stereo`](packages/flutter3d_stereo) | Two eyes and a head: the rig, the widget that draws a pair into one frame, and the settings a pair can have. A phone in a holder today, a headset when there is one |
 | [`packages/flutter3d_app`](packages/flutter3d_app) | What every application repeats: which of the four backends `openDevice()` opens, the frame surface and clock, widgets in the scene, a level loaded into a scene, and storage |
 | [`packages/flutter3d_game_racing`](packages/flutter3d_game_racing) | A third genre: a car simulated as a sphere, a circuit read from a spline, lap timing and a ghost |
@@ -166,6 +168,7 @@ tools are listed in the
 | [`packages/flutter3d_build`](packages/flutter3d_build), [`flutter3d_build_hooks`](packages/flutter3d_build_hooks) | The build hook: model and texture sources converted into what the engine loads, on every build, with a content-hash cache, and `lib/plugins.g.dart` written from the dependencies that are plugins. A package's own hook compiles its materials through `flutter3d_build_hooks`, which brings none of the rest |
 | [`packages/flutter3d_education`](packages/flutter3d_education) | Virtual laboratory simulations a server can replay with no Flutter SDK, the pendulum the first (`lab.dart`), the experiment document and a lesson's steps. The chemistry bench is its example. Plain Dart |
 | [`packages/flutter3d_education_lti`](packages/flutter3d_education_lti) | LTI 1.3 launch and xAPI reporting for a lesson in a learning platform: OIDC login, `id_token` checked against the platform's keys, grades back, statements out. A package of its own, so what reads an experiment carries no cryptography. Plain Dart |
+| [`packages/flutter3d_viewer_kit`](packages/flutter3d_viewer_kit) | A product, BIM or CAD viewer's tools over a scene: measurements that snap to corners and edges, an exploded view, an element tree that hides and isolates, sections, camera bookmarks, a transform gizmo and a navigation cube. Plain Dart. [README](packages/flutter3d_viewer_kit/README.md) |
 | [`packages/flutter3d_voxel`](packages/flutter3d_voxel) | A world of blocks: chunks over a seeded terrain, edits saved as deltas against the seed, greedy meshes to draw, greedy boxes to collide with on either physics backend, and a navigation mesh baked again only where an edit landed. Plain Dart. [README](packages/flutter3d_voxel/README.md) |
 | [`packages/flame_flutter3d`](packages/flame_flutter3d), [`flame_flutter3d_audio`](packages/flame_flutter3d_audio) | A bridge to the Flame engine: Flame draws its layer and flutter3d its own, with transforms, lifecycle, physics contacts, input and actors kept in step between them; and the audio scene as a Flame component |
 | [`packages/flame_multiplayer`](packages/flame_multiplayer), [`flame_multiplayer_dashwire`](packages/flame_multiplayer_dashwire) | Play over a network for a game: rooms of two to eight, rollback in step, an authoritative server with predicting clients, turns, ghosts and spectators from the tape; and a dashwire connection as its wire |
@@ -295,7 +298,7 @@ Or one package at a time:
 (cd packages/flutter3d_physics && dart test)   # plain Dart, no Flutter needed
 ```
 
-There are 15939 tests across 62 packages and 18 applications. The
+There are 16631 tests across 65 packages and 18 applications. The
 only ones that need a GPU are the Impeller half of the golden set. The other
 half is rendered by the software backend, which is what makes 100 scenes
 checkable in a headless run.

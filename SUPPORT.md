@@ -107,6 +107,15 @@ What sits behind each level:
   conformance harness through Impeller under Xvfb on every Linux run. Until
   that run is green and a game has been played on a Linux desktop, a Linux
   game draws through the CPU backend unless its runner turns Flutter GPU on.
+- **Linux and Windows, wgpu-native (since 1.0.0-rc.3).** `flutter3d_wgpu`
+  also draws: the engine's WGSL on Vulkan, Direct3D 12 or Metal, presented
+  by copy into a Flutter image, with no runner code. `flutter3d_app` offers
+  it on Linux and Windows after Impeller and before the CPU. The whole
+  conformance suite passes on it on Metal here; the Linux tier on Mesa's
+  lavapipe and the Windows tier on WARP are not in CI yet, so Linux stays
+  at "GPU, presented by copy: to verify" until they are green and a GPU
+  has run it. Compute is still the sidecar's; MSAA, indirect draws,
+  queries and bundles on the drawing device are declined by name.
 - **Web, WebGL2.** `flutter test --platform chrome` runs the conformance suite
   and the parity comparison in headless Chrome, and CI builds the dungeon demo
   with `--wasm`.
@@ -123,6 +132,41 @@ What sits behind each level:
 backend, but it is native code: CI tests it on Linux, on Windows under MSVC,
 and in Chrome as WebAssembly under both dart2js and dart2wasm, with and
 without threads.
+
+**Rapier** (`flutter3d_physics_rapier`, since 1.0.0-rc.3) is a second
+physics backend over the same contract, built by its hook from a pinned
+prebuilt release where the checksum matches and by `cargo` where Rust is
+installed; with neither it builds nothing and `RapierPhysics.isAvailable` is
+false. Native platforms only: the browser is 1.1. Until the prebuilt
+release exists, a machine that runs its suites needs Rust and the host
+target.
+
+**XR (since 1.0.0-rc.3).** WebXR: immersive VR and AR and inline on WebGL2
+and WebGPU through `WebXrSession`; a session begins from a user gesture,
+the picture is copied into the browser's layer and shown one browser frame
+late, and light, depth, scene meshes, eye gaze and layers are refused.
+OpenXR (Quest, Android XR, Pico; SteamVR or Monado on Windows and Linux)
+through `flutter3d_openxr`: built and tested headless, the frame copied
+through host memory, not yet measured on a headset; its Windows and Linux
+shim has not been compiled here.
+
+**What the device says (since 1.0.0-rc.3).** The thermal state is read on
+iOS, macOS and Android 11 and later, the thermal headroom on Android 12
+and later, Low Power Mode on iOS and macOS only. Gamepad rumble works on
+Android, iOS, macOS and in Chrome, not on Windows or Linux. ASTC textures
+are built only when a project asks for them; a hook never picks them by
+itself.
+
+**Compute on Impeller.** Impeller has no compute in `flutter_gpu` yet;
+flutter3d computes on the wgpu sidecar there. The proposal for a
+`ComputePass` upstream is
+[docs/upstream/flutter_gpu_compute_pass.md](docs/upstream/flutter_gpu_compute_pass.md)
+(written, not yet filed).
+
+**Hub references** (`hub:<uuid>@<n>`, `HubAssetSource`) are for examples
+and prototypes; an application in production vendors its models with
+`flutter3d doctor vendor <reference>`. Until models.pleion.dev and its
+mirror are up, a hub reference reads only from a device's cache.
 
 ### Not measured yet
 
@@ -192,9 +236,11 @@ run on Flutter's native platforms; most of the ones marked that way reach
 | `flutter3d_model_core` | android, ios, linux, macos, windows |
 | `flutter3d_net` | android, ios, linux, macos, web, windows |
 | `flutter3d_net_webrtc` | android, ios, linux, macos, web, windows |
+| `flutter3d_openxr` | android, linux, macos, windows |
 | `flutter3d_particles` | android, ios, linux, macos, web, windows |
 | `flutter3d_physics` | android, ios, linux, macos, web, windows |
 | `flutter3d_physics_native` | android, ios, linux, macos, web, windows |
+| `flutter3d_physics_rapier` | android, ios, linux, macos, windows |
 | `flutter3d_plugin_api` | android, ios, linux, macos, web, windows |
 | `flutter3d_plugin_runtime` | android, ios, linux, macos, web, windows |
 | `flutter3d_post` | android, ios, linux, macos, web, windows |
@@ -204,6 +250,7 @@ run on Flutter's native platforms; most of the ones marked that way reach
 | `flutter3d_sim_mcp` | linux, macos, windows |
 | `flutter3d_stereo` | android, ios, linux, macos, web, windows |
 | `flutter3d_testing` | android, ios, linux, macos, windows |
+| `flutter3d_viewer_kit` | android, ios, linux, macos, web, windows |
 | `flutter3d_voxel` | android, ios, linux, macos, web, windows |
 | `flutter3d_webgl` | web |
 | `flutter3d_webgpu` | web |
@@ -227,7 +274,7 @@ breaks. A minor adds. A break comes only in a major, after a deprecation.
 Every public name is covered, with no experimental exceptions, and the
 snapshot in each package's `api/` is what a release is compared against.
 
-**The engine ships under one major.minor.** The 61 packages of the shelf
+**The engine ships under one major.minor.** The 64 packages of the shelf
 share a major and a minor, now the release candidate `1.0.0-rc.1`, and ask
 for `'>=1.0.0-rc.1 <1.1.0'` of each other, one minor, so a 1.1 of one never
 resolves under a 1.0 of another; an application asks with a caret. A minor

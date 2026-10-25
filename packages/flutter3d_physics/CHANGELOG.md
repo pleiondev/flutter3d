@@ -28,7 +28,8 @@
   conformance checks: `physicsBackendChecks`, in four lists (the query
   filter on all four queries, the kinematic switch, joint motors, the
   combine rules), each a `PhysicsCheck` a backend's tests run against it,
-  declining with `PhysicsCheckDeclined` where it lacks joints or a motor.
+  declining with `PhysicsCheckDeclinedException` where it lacks joints or
+  a motor.
   The reference passes every check it is asked.
 
 ## 1.0.0-rc.2
