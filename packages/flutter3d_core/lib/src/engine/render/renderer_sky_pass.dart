@@ -33,11 +33,15 @@ extension _SkyPass on Renderer {
   ///
   /// [viewProjection] is the view's matrix with nothing done to its depth —
   /// the rays are all the sky reads of it.
+  ///
+  /// [scene] gives the cube sky its turn (`Scene.environmentRotation`) and,
+  /// under `SkySettings.showsEnvironment`, the environment it shows.
   void _encodeSky({
     required PassEncoder pass,
     required RenderSettings settings,
     required vm.Matrix4 viewProjection,
     required FramePassState state,
+    Scene? scene,
     bool reversed = false,
   }) {
     final sky = settings.sky;
@@ -58,7 +62,8 @@ extension _SkyPass on Renderer {
     // whether there is air to scatter through. A cube wins, as
     // `SkySettings.physical` says. The air is the resolved one: a sky nobody
     // coloured is physical without naming a `PhysicalSky`.
-    final cubemap = sky.cubemap;
+    final cubemap =
+        sky.cubemap ?? (sky.showsEnvironment ? scene?.environment : null);
     final textured = cubemap != null;
     final air = textured ? null : sky.resolvedPhysical;
     final fragmentName = textured
@@ -131,7 +136,14 @@ extension _SkyPass on Renderer {
 
     if (textured) {
       pass.bindVertexData(
-        _skyVertexBytes(inverse, sky, textured: true, depth: depth),
+        _skyVertexBytes(
+          inverse,
+          sky,
+          textured: true,
+          depth: depth,
+          turn: scene?.environmentRotation ?? 0.0,
+          linear: _isLinearCube(cubemap.format),
+        ),
         3,
       );
       pass.bindIndexBuffer(_identityIndices(3), IndexType.int16, 3);
@@ -254,8 +266,15 @@ extension _SkyPass on Renderer {
     SkySettings sky, {
     required bool textured,
     required double depth,
+    double turn = 0.0,
+    bool linear = false,
   }) {
     final data = _skyVertexData;
+    // The cube's ray turned back by the environment's turn about +Y, as
+    // `EnvironmentDirection` in `pbr.glsl` turns a surface's: a rotation is
+    // linear, so the corners turned interpolate to every pixel's ray turned.
+    final turnCos = math.cos(turn);
+    final turnSin = math.sin(turn);
     // The clip-space corners of the full-screen triangle.
     const corners = <double>[-1.0, -1.0, 3.0, -1.0, -1.0, 3.0];
     // The stride is the stage's own, not the larger of the two: the cube's
@@ -283,15 +302,23 @@ extension _SkyPass on Renderer {
       data[at++] = depth;
 
       _skyCornerRay(inverse, x, y, _skyRay);
-      data[at++] = _skyRay.x;
-      data[at++] = _skyRay.y;
-      data[at++] = _skyRay.z;
+      if (textured && turn != 0.0) {
+        data[at++] = turnCos * _skyRay.x - turnSin * _skyRay.z;
+        data[at++] = _skyRay.y;
+        data[at++] = turnSin * _skyRay.x + turnCos * _skyRay.z;
+      } else {
+        data[at++] = _skyRay.x;
+        data[at++] = _skyRay.y;
+        data[at++] = _skyRay.z;
+      }
 
       if (textured) {
         data[at++] = tint.r;
         data[at++] = tint.g;
         data[at++] = tint.b;
-        data[at++] = 1.0;
+        // How much of the sRGB decode `sky_cube.frag` applies: all of it to
+        // an eight-bit image, none to a float cube's linear radiance.
+        data[at++] = linear ? 0.0 : 1.0;
         continue;
       }
 
@@ -502,3 +529,14 @@ const double _kOrthoSkyFieldOfView = math.pi / 3.0;
       ? (scaleU: viewAspect / pictureAspect, scaleV: 1.0)
       : (scaleU: 1.0, scaleV: pictureAspect / viewAspect);
 }
+
+/// Whether a cube in [format] holds linear radiance rather than an
+/// sRGB-encoded image: the float formats, which an environment built from a
+/// Radiance file is uploaded in.
+bool _isLinearCube(TextureFormat format) => switch (format) {
+  TextureFormat.r16g16b16a16Float ||
+  TextureFormat.r32g32b32a32Float ||
+  TextureFormat.r11g11b10UFloat ||
+  TextureFormat.r9g9b9e5UFloat => true,
+  _ => false,
+};

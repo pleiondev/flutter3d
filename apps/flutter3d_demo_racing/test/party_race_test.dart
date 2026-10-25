@@ -34,6 +34,39 @@ void _drive(InputState input, int step, int car) {
 }
 
 void main() {
+  test('a car whose machine has gone brakes; one not heard yet ghosts', () {
+    // Mutation: read the frames as the step gives them, and the gone car
+    // drives on at the last throttle heard.
+    final party = LoopbackParty(3, delaySteps: 1, lossRate: 0.0, seed: 1);
+    final document = _ring();
+    final world = CollisionWorld();
+    document.level?.addTo(world);
+    final staged = stage(document, world, cars: 3, laps: 1);
+    final race = PartyRace(
+      sim: staged.sim,
+      wire: party.wire(0),
+      cars: 3,
+      localInput: InputState(),
+    );
+    const full = <String, Object?>{'throttle': 1.0};
+    race.applyAndStep(
+      const RollbackStep(
+        step: 0,
+        frames: <int, Map<String, Object?>>{
+          0: full,
+          1: <String, Object?>{},
+          2: full,
+        },
+        disconnected: <int>{2},
+        resimulated: false,
+      ),
+    );
+    final inputs = staged.sim.inputs;
+    expect((inputs[2].throttle, inputs[2].brake), (0.0, 1.0));
+    expect(inputs[1].throttle, 0.3);
+    expect(race.heard, isEmpty, reason: 'slot 0 is this machine');
+  });
+
   test('four machines settle every step on the same race', () {
     const cars = 4;
     final party = LoopbackParty(cars, delaySteps: 3, lossRate: 0.05, seed: 2);

@@ -20,7 +20,8 @@ layout(location = 0) in vec3 position;
 /// The world-space view ray at this corner.
 layout(location = 1) in vec3 corner_ray;
 
-/// rgb: what the sampled cube is multiplied by. a: unused.
+/// rgb: what the sampled cube is multiplied by. a: how much of the sRGB
+/// decode to apply, one for an eight-bit image and nought for a float cube.
 layout(location = 2) in vec4 tint;
 
 out vec3 v_ray;

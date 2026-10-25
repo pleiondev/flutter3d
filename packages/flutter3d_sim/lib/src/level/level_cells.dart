@@ -2,9 +2,14 @@
 /// in each cell: the documents a streamed world loads and unloads.
 library;
 
-import 'package:flutter3d_foundation/flutter3d_foundation.dart' show LightType;
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show LightType, WorldPosition;
 
 import 'cell_grid.dart';
+import 'heightfield.dart';
 import 'level.dart';
 
 /// [shared], the part of a level that is everywhere, and [cells], a level
@@ -28,11 +33,30 @@ import 'level.dart';
 /// **Cut and joined without loss.** [join] puts the parts back into the
 /// level they were cut from, every item in its document order: what an
 /// editor that edits a world cell by cell saves.
+///
+/// **The ground streams too, when asked.** With `streamGround` the
+/// heightfield is cut along the grid as well: each cell's level carries
+/// the samples under it ([Heightfield.region]), sharing its border samples
+/// with its neighbours so the pieces meet without a gap, and [shared]
+/// keeps none. A world whose ground runs past what fits in memory unloads
+/// it with the cells; [join] lays the pieces back into one field.
 final class LevelCells {
-  LevelCells._(this.grid, this.shared, this.cells, this._placed, this._order);
+  LevelCells._(
+    this.grid,
+    this.shared,
+    this.cells,
+    this._placed,
+    this._order, {
+    required this.streamsGround,
+  });
 
-  /// [level] cut along [grid].
-  factory LevelCells.split(Level level, WorldCellGrid grid) {
+  /// [level] cut along [grid], the ground in [shared] unless
+  /// [streamGround] cuts it along the grid too.
+  factory LevelCells.split(
+    Level level,
+    WorldCellGrid grid, {
+    bool streamGround = false,
+  }) {
     // Ids are unique within a kind, not across kinds, so each is filed under
     // its kind.
     final order = <String, int>{};
@@ -68,10 +92,15 @@ final class LevelCells {
       (entities[cell] ??= <EntityDef>[]).add(entity);
     }
 
+    final ground = streamGround && level.heightfield != null
+        ? _cutGround(level.heightfield!, grid)
+        : const <CellKey, Heightfield>{};
+
     final keys = <CellKey>{
       ...brushes.keys,
       ...lights.keys,
       ...entities.keys,
+      ...ground.keys,
     }.toList()..sort();
     return LevelCells._(
       grid,
@@ -80,7 +109,7 @@ final class LevelCells {
         brushes: sharedBrushes,
         lights: sharedLights,
         materials: level.materials,
-        heightfield: level.heightfield,
+        heightfield: ground.isEmpty ? level.heightfield : null,
         fogColor: level.fogColor,
         fogDensity: level.fogDensity,
         world: level.world,
@@ -101,12 +130,90 @@ final class LevelCells {
             lights: lights[key],
             entities: entities[key],
             materials: level.materials,
+            heightfield: ground[key],
             behaviors: level.behaviors,
             prefabs: level.prefabs,
           ),
       }),
       placed,
       order,
+      streamsGround: ground.isNotEmpty,
+    );
+  }
+
+  /// [field] cut along [grid]: for each cell over it, the samples from the
+  /// last at or before its near edge to the first at or past its far one.
+  static Map<CellKey, Heightfield> _cutGround(
+    Heightfield field,
+    WorldCellGrid grid,
+  ) {
+    final low = grid.cellOf(field.origin);
+    final high = grid.cellOf(
+      field.origin.translated(field.width, 0, field.depth),
+    );
+    final cell = field.cellSize;
+    final pieces = <CellKey, Heightfield>{};
+    for (var x = low.x; x <= high.x; x++) {
+      for (var z = low.z; z <= high.z; z++) {
+        final key = CellKey(x, z, y: low.y);
+        final corner = grid.cornerOf(key);
+        final fromX = (corner.x - field.origin.x) / cell;
+        final fromZ = (corner.z - field.origin.z) / cell;
+        final c0 = math.max(0, fromX.floor());
+        final r0 = math.max(0, fromZ.floor());
+        final c1 = math.min(
+          field.columns - 1,
+          (fromX + grid.size / cell).ceil(),
+        );
+        final r1 = math.min(field.rows - 1, (fromZ + grid.size / cell).ceil());
+        // A cell that only touches the field's far edge has no ground of
+        // its own: its neighbour already holds that last row of samples.
+        if (c1 - c0 < 1 || r1 - r0 < 1) continue;
+        pieces[key] = field.region(c0, r0, c1 - c0 + 1, r1 - r0 + 1);
+      }
+    }
+    return pieces;
+  }
+
+  /// [pieces] laid back into one field, each where its corner says.
+  static Heightfield _joinGround(List<Heightfield> pieces) {
+    final cell = pieces.first.cellSize;
+    var minX = double.infinity;
+    var minZ = double.infinity;
+    for (final piece in pieces) {
+      if (piece.cellSize != cell) {
+        throw LevelFormatException(
+          'the cells\' ground pieces are ${piece.cellSize} m and $cell m '
+          'apart; pieces of one field share a sample spacing',
+        );
+      }
+      minX = math.min(minX, piece.origin.x);
+      minZ = math.min(minZ, piece.origin.z);
+    }
+    int columnOf(Heightfield piece) => ((piece.origin.x - minX) / cell).round();
+    int rowOf(Heightfield piece) => ((piece.origin.z - minZ) / cell).round();
+    var columns = 0;
+    var rows = 0;
+    for (final piece in pieces) {
+      columns = math.max(columns, columnOf(piece) + piece.columns);
+      rows = math.max(rows, rowOf(piece) + piece.rows);
+    }
+    final heights = Float32List(columns * rows);
+    for (final piece in pieces) {
+      final c0 = columnOf(piece);
+      final r0 = rowOf(piece);
+      for (var r = 0; r < piece.rows; r++) {
+        for (var c = 0; c < piece.columns; c++) {
+          heights[(r0 + r) * columns + c0 + c] = piece.sample(c, r);
+        }
+      }
+    }
+    return Heightfield(
+      columns: columns,
+      rows: rows,
+      cellSize: cell,
+      heights: heights,
+      origin: WorldPosition(minX, pieces.first.origin.y, minZ),
     );
   }
 
@@ -120,6 +227,19 @@ final class LevelCells {
   /// A level for each cell something stands in, in key order. A cell with
   /// nothing in it has no entry.
   final Map<CellKey, Level> cells;
+
+  /// Whether the ground was cut along the grid into [cells] rather than
+  /// kept whole in [shared].
+  final bool streamsGround;
+
+  /// What a build step writes beside the parts' files, saying which they
+  /// are and how they were cut.
+  LevelCellManifest get manifest => LevelCellManifest(
+    level: shared.name,
+    grid: grid,
+    cells: cells.keys.toList(),
+    streamsGround: streamsGround,
+  );
 
   /// Where each entity went, by id.
   final Map<String, CellKey> _placed;
@@ -178,7 +298,12 @@ final class LevelCells {
         _entityKey,
       ),
       materials: shared.materials,
-      heightfield: shared.heightfield,
+      heightfield: switch (<Heightfield>[
+        for (final cell in cells.values) ?cell.heightfield,
+      ]) {
+        final pieces when pieces.isNotEmpty => _joinGround(pieces),
+        _ => shared.heightfield,
+      },
       fogColor: shared.fogColor,
       fogDensity: shared.fogDensity,
       world: shared.world,
@@ -195,4 +320,112 @@ final class LevelCells {
 
   @override
   String toString() => 'LevelCells(${shared.name}: ${cells.length} cells)';
+}
+
+/// Which files a level split into cells was written as, and how it was
+/// cut: what a build step writes beside them as `<level>.cells.json` and a
+/// streamed world reads first.
+///
+/// **Names, not paths.** The shared part is `<level>.json` ([sharedFile])
+/// and each cell `<level>@<cell>.json` ([fileOf]), the names
+/// [LevelCells] already gives its levels, beside the manifest wherever it
+/// was put; the reader joins them to its own folder or asset prefix.
+final class LevelCellManifest {
+  /// The parts of [level] cut along [grid]: [cells], each a file of its
+  /// own, the ground among them when [streamsGround].
+  LevelCellManifest({
+    required this.level,
+    required this.grid,
+    required List<CellKey> cells,
+    this.streamsGround = false,
+  }) : cells = List<CellKey>.unmodifiable(cells);
+
+  /// The manifest [json] holds; a [LevelFormatException] for anything
+  /// else.
+  factory LevelCellManifest.fromJson(Map<String, Object?> json) {
+    final level = json['level'];
+    final grid = json['grid'];
+    final cells = json['cells'];
+    if (json['format'] != format ||
+        level is! String ||
+        grid is! Map<String, Object?> ||
+        cells is! List<Object?>) {
+      throw LevelFormatException(
+        'a cell manifest is {"format": "$format", "level", "grid", "cells"}',
+      );
+    }
+    final size = grid['size'];
+    final origin = grid['origin'];
+    if (size is! num ||
+        (origin != null &&
+            (origin is! List<Object?> ||
+                origin.length != 3 ||
+                origin.any((Object? v) => v is! num)))) {
+      throw const LevelFormatException(
+        'a cell manifest\'s grid is {"size": metres, "origin": [x, y, z]}',
+      );
+    }
+    final at = origin as List<Object?>?;
+    return LevelCellManifest(
+      level: level,
+      grid: WorldCellGrid(
+        size.toDouble(),
+        origin: at == null
+            ? WorldPosition.origin
+            : WorldPosition(
+                (at[0]! as num).toDouble(),
+                (at[1]! as num).toDouble(),
+                (at[2]! as num).toDouble(),
+              ),
+        layered: grid['layered'] == true,
+      ),
+      cells: <CellKey>[
+        for (final name in cells)
+          if (name is String)
+            CellKey.tryParse(name) ??
+                (throw LevelFormatException('"$name" is not a cell\'s name'))
+          else
+            throw LevelFormatException('a cell is named by text, not $name'),
+      ],
+      streamsGround: json['streamsGround'] == true,
+    );
+  }
+
+  /// The value of the manifest's `format` key.
+  static const String format = 'flutter3d.levelCells';
+
+  /// The level's name, which every file is named from.
+  final String level;
+
+  /// The grid the level was cut along.
+  final WorldCellGrid grid;
+
+  /// The cells that have a file, in key order.
+  final List<CellKey> cells;
+
+  /// Whether the ground is in the cells' files rather than the shared one.
+  final bool streamsGround;
+
+  /// The file of the part that is everywhere.
+  String get sharedFile => '$level.json';
+
+  /// The file of [cell]'s part.
+  String fileOf(CellKey cell) => '$level@${cell.name}.json';
+
+  /// The manifest's own file, beside the parts.
+  String get file => '$level.cells.json';
+
+  /// The manifest as its file holds it.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'format': format,
+    'level': level,
+    'grid': <String, Object?>{
+      'size': grid.size,
+      if (grid.origin != WorldPosition.origin)
+        'origin': <double>[grid.origin.x, grid.origin.y, grid.origin.z],
+      if (grid.layered) 'layered': true,
+    },
+    if (streamsGround) 'streamsGround': true,
+    'cells': <String>[for (final cell in cells) cell.name],
+  };
 }

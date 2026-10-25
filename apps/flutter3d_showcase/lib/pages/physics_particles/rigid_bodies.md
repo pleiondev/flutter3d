@@ -34,7 +34,19 @@ having.
 
 {{code live}}
 
-## Step 4: A snapshot before anything moves
+## Step 4: Hear them land
+
+Each step hands its contacts to `ContactSounds`, from
+`flutter3d_game_physics`. A contact that begins is an impact, as loud as the
+impulse it was struck with; one that keeps sliding is a scrape, held as a
+looping voice until it stops. The crates are made of wood, so they knock as
+wood does, and a crate settling on a corner knocks once rather than on every
+bounce of the solver. The page plays them on a silent backend, so it runs
+without a speaker; a game hands `play` the audio scene its speakers opened.
+
+{{code hear}}
+
+## Step 5: A snapshot before anything moves
 
 `save` is everything a body needs to be put back exactly where it was:
 position, velocity, and whether it had fallen asleep. It carries no
@@ -42,7 +54,7 @@ reference to the world or the collider, so it can sit in a save file.
 
 {{code snapshot}}
 
-## Step 5: Disturb the pile, then undo it
+## Step 6: Disturb the pile, then undo it
 
 **Shove them** gives every crate an impulse, which wakes the ones that had
 gone to sleep. When the pile has been at rest for a moment, or **Rewind to
@@ -53,10 +65,11 @@ says and the drop begins again.
 
 {{code restore}}
 
-## Step 6: What the pile should prove
+## Step 7: What the pile should prove
 
 Left alone, every crate has to end up on the floor or on another crate, and
-asleep. Restoring the snapshot has to put each one back exactly where it was
+asleep, and the pile has to have been heard landing with nothing left
+scraping. Restoring the snapshot has to put each one back exactly where it was
 saved.
 
 {{code check}}

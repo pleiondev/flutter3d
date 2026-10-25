@@ -303,6 +303,13 @@ abstract base class ModelDocument {
   /// names none.
   int? get sceneImageLight => null;
 
+  /// The file's root `extensions` objects by name, as its JSON holds them:
+  /// what a layer above the reader takes up itself, a VRM file's
+  /// `VRMC_springBone` above all (`SpringBoneGoal.fromDocument`). An
+  /// extension the reader turns into fields is here too, unread. Empty for
+  /// every format but glTF and for a file with none.
+  Map<String, Object?> get rootExtensions => const <String, Object?>{};
+
   /// Non-fatal findings from decoding: ignored extensions, skipped primitives,
   /// unresolved references. Surfaced rather than logged so callers can decide
   /// whether to care.

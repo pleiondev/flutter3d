@@ -45,6 +45,22 @@ void main() {
     },
   );
 
+  test('the crates are heard landing, each one at least once', () async {
+    // Mutation: leave `_stepAndHear`'s contacts unheard, or the crates'
+    // material off, and no knock is counted.
+    final demo = RigidBodiesDemo();
+    final DemoRun run = await DemoRun.start(cpuDevice(), demo);
+    try {
+      expect(demo.knocks, 0);
+      for (var i = 0; i < 240; i++) {
+        demo.update(run.context, 1 / 60);
+      }
+      expect(demo.knocks, greaterThanOrEqualTo(8));
+    } finally {
+      run.dispose();
+    }
+  });
+
   test(
     'leaving a page lets go of the physics core its crates fell in',
     () async {

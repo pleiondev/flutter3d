@@ -1,4 +1,5 @@
 import 'package:flame_multiplayer/flame_multiplayer.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter3d_game_racing/flutter3d_game_racing.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 
@@ -12,7 +13,8 @@ import 'party_report.dart';
 /// two do and for its reason: the first steps of a run have no frames from
 /// anybody, a machine that has not joined sends none at all, and every
 /// machine has to agree what such a car did. A car with no frame drives on
-/// at the same gentle throttle everywhere.
+/// at the same gentle throttle everywhere. A car whose machine has gone
+/// (`PlayerHand.dropped`) brakes to a stop instead.
 final class PartyRace {
   /// A race of [cars] over [sim], this machine driving its [wire]'s slot from
   /// [localInput].
@@ -78,13 +80,30 @@ final class PartyRace {
   /// The slots a frame has come from, so far.
   final Set<int> heard = <int>{};
 
+  /// [_applyAndStep], for a test that hands the race a step of its own.
+  @visibleForTesting
+  void applyAndStep(RollbackStep step) => _applyAndStep(step);
+
   void _applyAndStep(RollbackStep step) {
-    final frames = step.frames;
+    // Each slot's hand as a genre reads it. A car whose machine has gone
+    // lets go and stops where it is, the same on every machine, rather than
+    // driving on at the last throttle heard through the others' race.
+    final hands = StepHands.rollback(step);
     for (var car = 0; car < cars; car++) {
-      final frame = frames[car] ?? const <String, Object?>{};
+      final known = step.frames.containsKey(car);
+      final gone = known && hands.handOf(car) == PlayerHand.dropped;
+      final frame = known
+          ? hands.frameOf(car, dropped: DroppedHand.release)
+          : const <String, Object?>{};
       if (frame.isNotEmpty && car != localCarIndex) heard.add(car);
       final out = _sim.inputs[car];
-      if (frame.isEmpty) {
+      if (gone) {
+        out
+          ..throttle = 0.0
+          ..brake = 1.0
+          ..handbrake = false
+          ..steer = 0.0;
+      } else if (frame.isEmpty) {
         out
           ..throttle = 0.3
           ..brake = 0.0

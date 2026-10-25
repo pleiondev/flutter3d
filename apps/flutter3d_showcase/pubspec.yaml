@@ -39,6 +39,9 @@ dependencies:
     path: ../../packages/flutter3d_particles
   flutter3d_physics:
     path: ../../packages/flutter3d_physics
+  # What the crates sound like when they land: contacts heard.
+  flutter3d_game_physics:
+    path: ../../packages/flutter3d_game_physics
   # The physics core the crates fall in: C built by its hook for each target,
   # WebAssembly in the browser.
   flutter3d_physics_native:

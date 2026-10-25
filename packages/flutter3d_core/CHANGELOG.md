@@ -127,6 +127,33 @@
   `resolvedAt` give the extent a frame sees, and
   `CameraNode.drawnProjection` the lens at the size the renderer last
   drew the camera (`CameraNode.drawnAt`).
+- **A level of detail sees the view a pixel-size camera draws.**
+  `LodGroup` measures through `CameraNode.drawnProjection` and the view's
+  height after fit and zoom, so an orthographic camera at a
+  `pixelsPerUnit` picks its levels by the pixels it covers and not by its
+  fallback box. A `CropProjection` cut from such a lens (a window or a
+  photo tile) resolves at the whole frame's size, and every tile picks
+  the level the whole frame would. `CameraNode.drawnRequest` gives the
+  size the camera was last drawn at.
+- **The studio a product is lit by can stand behind it.**
+  `SkySettings.showsEnvironment`, off by default, draws
+  `Scene.environment` as the sky when no `cubemap` is given. A cube sky
+  turns with `Scene.environmentRotation`, as its light does, and a float
+  cube (an environment built from a Radiance file) is read as the linear
+  light it holds instead of being decoded from sRGB a second time.
+  Eight-bit cubes draw as before.
+- **A glTF written back keeps its environment.** `GltfWriter` writes
+  `ModelDocument.imageLights` as `EXT_lights_image_based` and the light
+  the scene names on its scene, so a file read and written again is lit
+  the same.
+- **A loaded VRM hands its springs over, and a graph keeps its own.**
+  `ModelDocument.rootExtensions` gives a file's root `extensions` as its
+  JSON holds them, and `SpringBoneGoal.fromDocument` reads the chains of
+  `VRMC_springBone` off a loaded model. `SpringBoneGoal.toVrm` writes
+  chains back in that shape, and `AnimationGraphJson.encodeGoals`,
+  `decodeGoals`, `goalsIn` and `keepGoals` keep a graph's springs in a
+  document's `extras` under `animationGoals`, by the graph's name. A goal
+  aimed at a live target is refused by name, since a file cannot hold it.
 - **Terrain and grass.** `LightingModel.terrainLayers` lays rock on what
   is steep, snow on what is high and a painted mask over both, its layers
   and rules in a `TerrainLayersInfo` block and its atlas and mask through

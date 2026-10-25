@@ -131,6 +131,26 @@ void main() {
     },
   );
 
+  test('the writer carries the light and the scene back out', () async {
+    // Mutation: drop `_writeImageLights` from `writeGlb`, and the file
+    // written reads back with no light.
+    final read = await GltfLoader().load(_gltf());
+    final writer = GltfWriter(read);
+    final again = await GltfLoader().load(writer.writeGlb());
+    expect(again.imageLights, hasLength(1));
+    expect(again.sceneImageLight, 0);
+    final before = read.imageLights.single;
+    final after = again.imageLights.single;
+    expect(after.name, before.name);
+    expect(after.specularImageSize, before.specularImageSize);
+    expect(after.specularImages, before.specularImages);
+    expect(after.intensity, before.intensity);
+    expect(after.irradianceCoefficients, before.irradianceCoefficients);
+    expect(after.yaw, closeTo(before.yaw, 1e-6));
+    // The images its levels index travel with it.
+    expect(again.images, hasLength(read.images.length));
+  });
+
   test('every other document holds none', () {
     final document = _Plain();
     expect(document.imageLights, isEmpty);

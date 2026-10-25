@@ -1,6 +1,7 @@
 /// Crates dropped one after another onto a floor: they land, stack, settle and
 /// fall asleep, and a snapshot taken before any of it winds the pile back to
-/// where it began. The physics runs live, a step to a frame.
+/// where it began. The physics runs live, a step to a frame, and every crate
+/// that lands knocks: the step's contacts heard as wood on the floor.
 ///
 /// Quoted by `rigid_bodies.md` and shown whole in the Source tab.
 library;
@@ -9,9 +10,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_audio/flutter3d_audio.dart'
+    show AudioListener, AudioScene, SilentBackend;
+import 'package:flutter3d_game_physics/contacts.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
+import 'package:flutter3d_sim/flutter3d_sim.dart' show ContactEvent;
 
 /// The `rigid-bodies` page: crates dropped onto a floor, stepped live. Its
 /// check is that the pile lands, rests and sleeps, and that restoring the
@@ -30,6 +35,33 @@ final class RigidBodiesDemo extends ShowcaseDemo {
   final List<double> _halves = <double>[];
   final List<MeshNode> _meshes = <MeshNode>[];
   final List<Map<String, Object?>> _start = <Map<String, Object?>>[];
+
+  // #region hear
+  // Each step's contacts heard through the standard table: a crate made of
+  // wood knocks as it lands, as loud as it was struck, and scrapes while it
+  // slides. Played here on a silent backend, so the page needs no speaker;
+  // a game hands `play` the scene its speakers opened.
+  final ContactSounds _sounds = ContactSounds();
+  final AudioScene _audio = AudioScene(backend: SilentBackend());
+  final AudioListener _listener = AudioListener();
+  int _knocks = 0;
+
+  /// How many impacts have been heard since the page was built.
+  @visibleForTesting
+  int get knocks => _knocks;
+
+  /// One step of the pile, its contacts heard.
+  void _stepAndHear() {
+    _dynamics.step(_step);
+    final List<ContactCue> cues = _sounds.step(
+      _dynamics.contacts.map(ContactEvent.of),
+      _step,
+    );
+    _knocks += cues
+        .where((ContactCue c) => c.kind == ContactCueKind.impact)
+        .length;
+  }
+  // #endregion hear
 
   bool _shoveAsked = false;
   double _atRest = 0.0;
@@ -99,6 +131,10 @@ final class RigidBodiesDemo extends ShowcaseDemo {
           ),
           mass: 2.0,
           friction: 0.7,
+          // What it sounds like when it lands; its own restitution kept at
+          // nought, so the crates stack as they always did.
+          material: Materials.wood,
+          restitution: 0.0,
         ),
       );
       _crates.add(crate);
@@ -141,7 +177,9 @@ final class RigidBodiesDemo extends ShowcaseDemo {
     _age += dt;
     // A step of a sixtieth of a second, however long the frame took: the
     // same drop lands the same way on every machine.
-    _dynamics.step(_step);
+    _stepAndHear();
+    _sounds.play(_audio);
+    _audio.update(_listener);
     // #endregion live
 
     if (_shoveAsked) {
@@ -201,7 +239,7 @@ final class RigidBodiesDemo extends ShowcaseDemo {
     // Let the pile come to rest. Every crate has to end up on the floor or
     // on another crate: none fallen through, none left hanging in the air.
     for (var i = 0; i < 600; i++) {
-      _dynamics.step(_step);
+      _stepAndHear();
     }
     for (var i = 0; i < _count; i++) {
       final double y = _crates[i].position.y;
@@ -214,6 +252,15 @@ final class RigidBodiesDemo extends ShowcaseDemo {
     }
     if (!_crates.every((RigidBody c) => c.isAsleep)) {
       throw StateError('the pile should have come to rest and gone to sleep');
+    }
+    // Every crate landed on something, so the pile was heard landing; and
+    // at rest nothing scrapes, so no loop is held.
+    if (_knocks < _count) {
+      throw StateError('only $_knocks knocks heard for $_count crates landing');
+    }
+    _sounds.play(_audio);
+    if (_sounds.held != 0) {
+      throw StateError('a pile at rest still holds ${_sounds.held} scrapes');
     }
 
     // Winding back has to undo all of it, exactly.

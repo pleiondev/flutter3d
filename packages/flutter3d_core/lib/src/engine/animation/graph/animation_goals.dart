@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Portable;
 import 'package:vector_math/vector_math.dart';
 
+import '../../../formats/model_document.dart';
 import '../inverse_kinematics.dart';
 import '../pose.dart';
 

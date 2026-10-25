@@ -20,6 +20,10 @@
   conversion uses, where the device writes textures in their own format
   and samples the plane formats; `convertsOnGpu` says whether it does.
   Without a renderer, or on WebGL2, frames convert on the host as before.
+- **A product viewer can show the studio it lights the model with.**
+  `ModelViewer3D(showsEnvironment: true)` draws its `environment` behind
+  the model in place of `background`, turned as its light is, in the view
+  and in a still. Off by default.
 - **A widget in the scene keeps its colours.**
   `WidgetTexture(displayReferred:)` and its `material(texture)`, and
   `WidgetSurface(displayReferred:)`, off by default: the widget is drawn

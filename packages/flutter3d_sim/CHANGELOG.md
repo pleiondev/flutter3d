@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **The ground streams with the cells.**
+  `LevelCells.split(level, grid, streamGround: true)` cuts the
+  heightfield along the grid too: each cell's level carries the samples
+  under it (`Heightfield.region`), sharing its border samples with its
+  neighbours, and `join` lays the pieces back into the one field.
+  `LevelCellManifest` (`LevelCells.manifest`) names the parts' files,
+  `<level>.json` and `<level>@<cell>.json`, and the grid they were cut
+  along, as `<level>.cells.json` holds it.
 - **A level streams by cells.** `WorldCellGrid` keys a `WorldPosition` by the
   cell it lies in (columns, or cubes when `layered`), measures from a point
   to a cell and lists the cells within a radius, nearest first, in the

@@ -547,6 +547,7 @@ extension _ScenePasses on Renderer {
         settings: settings,
         viewProjection: viewProjection,
         state: passState,
+        scene: scene,
         reversed: reversed,
       );
       if (defers) {

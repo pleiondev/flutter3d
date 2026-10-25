@@ -14,6 +14,7 @@ export 'src/device_classes.dart';
 export 'src/impostor_bake.dart';
 export 'src/init.dart';
 export 'src/layout.dart';
+export 'src/level_cells_build.dart';
 export 'src/lod_generate.dart';
 export 'src/manifest.dart';
 export 'src/material_build.dart';

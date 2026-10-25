@@ -66,6 +66,7 @@ final class SkySettings {
     this.physical,
     this.backdrop,
     this.backdropFit = BackdropFit.cover,
+    this.showsEnvironment = false,
   });
 
   /// Whether to draw at all. False emits nothing — see the library docstring.
@@ -175,6 +176,12 @@ final class SkySettings {
   /// the air or the gradient, see [resolvedPhysical] — is what draws, which is
   /// why the textured sky is an option on top of it rather than a replacement
   /// for it.
+  ///
+  /// It turns with `Scene.environmentRotation`, so a sky and the light read
+  /// from the same cube stay together as a studio is turned. An eight-bit
+  /// cube is read as sRGB-encoded colour, as an image is; a float one
+  /// (`r16g16b16a16Float`, `r32g32b32a32Float`, the packed float formats) as
+  /// the linear radiance it holds.
   final TextureHandle? cubemap;
 
   /// Multiplied into the cube's own colour, so one cube can serve more than one
@@ -232,6 +239,18 @@ final class SkySettings {
   /// picture, by default, or showing all of the picture with the clear
   /// colour beside it, or stretched to the view's shape.
   final BackdropFit backdropFit;
+
+  /// Whether the sky shows the scene's own environment, `Scene.environment`,
+  /// when no [cubemap] is given: the studio or the street a product is lit
+  /// by, seen behind it. False by default, the procedural sky.
+  ///
+  /// **What lights the model is what stands behind it**, turned by
+  /// `Scene.environmentRotation` as its light is and read as the linear
+  /// radiance it holds, so a float environment built from a Radiance file
+  /// shows its softboxes brighter than white and is not decoded twice. A
+  /// [cubemap] or a [backdrop] wins while either is set, and a scene with
+  /// no environment draws the procedural sky.
+  final bool showsEnvironment;
 
   /// The air the sky is drawn through, or null for the gradient.
   ///
@@ -334,6 +353,7 @@ final class SkySettings {
     PhysicalSky? physical,
     TextureHandle? backdrop,
     BackdropFit? backdropFit,
+    bool? showsEnvironment,
     bool clearZenith = false,
     bool clearHorizon = false,
     bool clearNadir = false,
@@ -362,6 +382,7 @@ final class SkySettings {
     physical: clearPhysical ? null : (physical ?? this.physical),
     backdrop: clearBackdrop ? null : (backdrop ?? this.backdrop),
     backdropFit: backdropFit ?? this.backdropFit,
+    showsEnvironment: showsEnvironment ?? this.showsEnvironment,
   );
 
   @override
@@ -383,7 +404,8 @@ final class SkySettings {
           other.tint == tint &&
           other.physical == physical &&
           other.backdrop == backdrop &&
-          other.backdropFit == backdropFit;
+          other.backdropFit == backdropFit &&
+          other.showsEnvironment == showsEnvironment;
 
   @override
   int get hashCode => Object.hash(
@@ -403,6 +425,7 @@ final class SkySettings {
     physical,
     backdrop,
     backdropFit,
+    showsEnvironment,
   );
 }
 

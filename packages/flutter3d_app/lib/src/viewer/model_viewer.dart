@@ -108,6 +108,7 @@ final class ModelViewer3D extends StatefulWidget {
     this.hotspots = const <Hotspot3D>[],
     this.environment = ViewerEnvironment.neutral,
     this.background = const LinearColor(0.0, 0.0, 0.0, 0.0),
+    this.showsEnvironment = false,
     this.ar,
     this.arButtonBuilder,
     this.device = const DeviceSettings(),
@@ -222,6 +223,24 @@ final class ModelViewer3D extends StatefulWidget {
   /// The colour behind the model, in linear light; transparent by default,
   /// so the page shows through.
   final LinearColor background;
+
+  /// Whether the [environment] the model is lit with stands behind it, in
+  /// place of [background]: the studio or the street, turned as its light
+  /// is (`SkySettings.showsEnvironment`). False by default, the colour.
+  final bool showsEnvironment;
+
+  /// [view] with the environment as its sky when [showsEnvironment] asks,
+  /// which the view draws and a still is taken with.
+  ViewSettings get _view => showsEnvironment
+      ? view.copyWith(
+          settings: view.settings.copyWith(
+            sky: view.settings.sky.copyWith(
+              enabled: true,
+              showsEnvironment: true,
+            ),
+          ),
+        )
+      : view;
 
   /// How the model is handed to the phone's own AR viewer; null offers no
   /// AR.
@@ -766,7 +785,7 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
       camera: scene.camera,
       width: width ?? math.max(1, (size.width * ratio).round()),
       height: height ?? math.max(1, (size.height * ratio).round()),
-      settings: widget.view.settings,
+      settings: widget._view.settings,
       clearColor: widget.background,
       alpha: alpha,
     );
@@ -840,7 +859,7 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
     final model = _fromScope && _shared == null ? null : _model();
     final scene = Scene3D(
       device: widget.device.copyWith(onDeviceRestored: _restored),
-      view: widget.view,
+      view: widget._view,
       plugins: widget.plugins,
       clearColor: widget.background,
       onCreated: _created,

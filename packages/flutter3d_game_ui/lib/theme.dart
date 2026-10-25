@@ -17,6 +17,7 @@
 /// them moved here.
 library;
 
+export 'src/l10n/game_labels.dart';
 export 'src/l10n/game_localizations.dart';
 export 'src/l10n/game_strings.dart';
 export 'src/theme/contrast.dart';

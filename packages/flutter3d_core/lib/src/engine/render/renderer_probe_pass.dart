@@ -718,6 +718,7 @@ extension _ProbePasses on Renderer {
       settings: settings,
       viewProjection: viewProjection,
       state: passState,
+      scene: scene,
     );
     encodeHalf(blended: true);
 

@@ -41,13 +41,45 @@ final class CameraNode extends SceneNode {
   /// [viewProjection] multiplies, so a pick or an overlay sized to the same
   /// widget sees what was drawn. Before the first frame there is no size,
   /// and an orthographic lens shows its `height`.
+  ///
+  /// A [CropProjection] cut from such a lens is resolved at the size of the
+  /// whole frame it is a piece of, the view's pixels over the rectangle's
+  /// share of it, so a window or a photo tile shows the units per pixel the
+  /// whole frame would and not the lens's fallback box.
   Projection get drawnProjection {
     final lens = projection;
     if (lens is OrthographicProjection && lens.pixelsPerUnit != null) {
       return lens.resolvedAt(_drawnWidth, _drawnHeight);
     }
+    if (lens case CropProjection(
+      :final OrthographicProjection base,
+    ) when base.pixelsPerUnit != null) {
+      final across = lens.right - lens.left;
+      final down = lens.bottom - lens.top;
+      if (!(across > 0.0) || !(down > 0.0)) return lens;
+      return CropProjection(
+        base.resolvedAt(
+          (_drawnWidth / across).round(),
+          (_drawnHeight / down).round(),
+        ),
+        frameAspect: lens.frameAspect,
+        left: lens.left,
+        top: lens.top,
+        right: lens.right,
+        bottom: lens.bottom,
+      );
+    }
     return lens;
   }
+
+  /// The view this camera was last drawn into as a [ProjectionRequest]: its
+  /// size in pixels, or a square shape before the first frame.
+  ///
+  /// What a caller sizing something against the drawn frame hands
+  /// [drawnProjection]: a level of detail asking how tall the view is.
+  ProjectionRequest get drawnRequest => _drawnWidth > 0 && _drawnHeight > 0
+      ? ProjectionRequest.size(_drawnWidth, _drawnHeight)
+      : const ProjectionRequest(aspect: 1.0);
 
   /// World-to-eye transform, recomputed only when the node moves.
   ///
