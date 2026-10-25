@@ -1,5 +1,17 @@
 ## 1.0.0-rc.3
 
+- **A firework's spark lays its trail and ends in its burst.**
+  `ParticleEffect.subEmitters` lists `SubEmitter`s, each setting off an
+  effect of its own from a particle: `SubEmitter.birth` once where it is
+  born, `.trail` at `perSecond` while it lives, `.death` where its
+  lifetime runs out and `.collision` each time an affector reports a hit
+  through the new `ParticleStep.collide`, which `ParticlePlaneCollision`
+  now calls on a landing faster than `restingSpeed`. Children start at
+  the parent's place along its travel (the surface's normal for a hit),
+  with `inheritVelocity` of its velocity and its source; they are made
+  after the step that set them off, in pool order, so a seed still gives
+  the same particles, and chains stop `SubEmitter.maxDepth` generations
+  down. An effect with none steps as before.
 - **`RibbonTrail` and `RibbonTrailNode`: a band left behind a moving
   point.** A sword's swing, a comet's tail, a car's light streaks: a point
   is laid each time the head has gone `spacing` metres, each lives
