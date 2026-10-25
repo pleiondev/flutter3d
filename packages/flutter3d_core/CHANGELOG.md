@@ -14,6 +14,11 @@
   node's, on its triangles, and `HitResult.instanceIndex` names the copy.
   It hit the batch's box before, approximate: a ray through the gap
   between two copies now misses, as the picture and the pick pass say.
+- **A ray finds the point it passed.** `Raycaster.intersectPoints(cloud,
+  radius:)` answers a `PointHit` naming the point of a `PointCloudNode`
+  nearest the eye among those within `radius` metres of the ray, by its
+  index in `positions`, a cloud's instance; a file's cloud walks its
+  octree, a live one its points.
 - **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that

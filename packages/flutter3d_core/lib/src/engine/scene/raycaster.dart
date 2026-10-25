@@ -12,6 +12,7 @@ import 'bvh.dart';
 import 'camera_node.dart';
 import 'instanced_mesh_node.dart';
 import 'mesh_node.dart';
+import 'point_cloud_node.dart';
 import 'posed_mesh.dart';
 import 'scene.dart';
 import 'scene_spheres.dart';
@@ -91,6 +92,47 @@ final class HitResult {
       'triangle $triangleIndex'
       '${instanceIndex == null ? '' : ', instance $instanceIndex'}'
       '${approximate ? ', approximate' : ''})';
+}
+
+/// What a ray hit of a [PointCloudNode]: which point, how far along the ray,
+/// and where — [Raycaster.intersectPoints]' answer.
+///
+/// **A point is a cloud's instance.** [index] is the point's place in
+/// `PointCloudNode.positions`, the same whatever the octree's order or the
+/// budget drew, so a tap on one point of a million names it the way
+/// [HitResult.instanceIndex] names one copy of a batch.
+final class PointHit {
+  PointHit._({
+    required this.cloud,
+    required this.index,
+    required this.distance,
+    required this.point,
+    required this._origin,
+  });
+
+  /// The cloud hit.
+  final PointCloudNode cloud;
+
+  /// Which of [cloud]'s points: point `index` of its `positions`.
+  final int index;
+
+  /// Distance along the ray to the point's nearest approach, in metres.
+  final double distance;
+
+  /// Where the point is, in the scene's space.
+  final Vector3 point;
+
+  /// Where [point] is in the world, in doubles.
+  WorldPosition get position => WorldPosition(
+    _origin.x + point.x,
+    _origin.y + point.y,
+    _origin.z + point.z,
+  );
+  final WorldPosition _origin;
+
+  @override
+  String toString() =>
+      'PointHit(${cloud.name ?? 'cloud'} point $index at $distance)';
 }
 
 /// What [Raycaster] writes while it tests candidates, reused from cast to
@@ -399,6 +441,107 @@ final class Raycaster {
     }
 
     return _hit.node == null ? null : _hit._result(scene.origin);
+  }
+
+  /// The point of [cloud] nearest along the ray among those within
+  /// [radius] metres of it, or null.
+  ///
+  /// **A point has no surface to meet**, so a hit is a point the ray passes
+  /// close to: [radius] is how close, in the scene's metres across the ray —
+  /// half of `PointCloudNode.pointSize` for a cloud sized in metres, and for
+  /// one sized in pixels what that many pixels measure at the distance the
+  /// caller picks at. Of the points that close, the one nearest the eye
+  /// along the ray wins, as a surface in front wins a mesh hit.
+  ///
+  /// A file's cloud walks its octree, opening only cells the ray passes
+  /// within [radius] of; a live cloud is tested point by point over its
+  /// `count`. Every point is tested, not only those a frame's budget drew.
+  /// [maxDistance] and [clipping] hold as they do for [intersectScene]; a
+  /// hidden cloud is missed unless [visibleOnly] is false.
+  PointHit? intersectPoints(
+    PointCloudNode cloud, {
+    required double radius,
+    bool visibleOnly = true,
+  }) {
+    if (visibleOnly && !cloud.isVisibleInHierarchy) return null;
+    if (cloud.count == 0 || radius <= 0.0) return null;
+    final scene = cloud.scene;
+    _clipOrigin = scene?.origin ?? WorldPosition.origin;
+
+    final m = cloud.sceneMatrix;
+    final s = m.storage;
+    // The smallest of the node's scales, so a box widened by the radius in
+    // the node's space is wide enough along every axis.
+    final smallest = math.sqrt(
+      math.min(
+        s[0] * s[0] + s[1] * s[1] + s[2] * s[2],
+        math.min(
+          s[4] * s[4] + s[5] * s[5] + s[6] * s[6],
+          s[8] * s[8] + s[9] * s[9] + s[10] * s[10],
+        ),
+      ),
+    );
+    if (smallest == 0.0) return null;
+    ray.transformInto(cloud.inverseSceneMatrix, _localRay);
+    final reach = radius / smallest;
+
+    final positions = cloud.positions;
+    final cut = clipping;
+    final cuts = cut != null && cut.enabled && cloud.clippable;
+    final radius2 = radius * radius;
+    final o = ray.origin;
+    final d = ray.direction;
+    var best = maxDistance;
+    var found = -1;
+
+    void test(int i) {
+      _a
+        ..setValues(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2])
+        ..applyMatrix4(m);
+      final vx = _a.x - o.x, vy = _a.y - o.y, vz = _a.z - o.z;
+      final t = vx * d.x + vy * d.y + vz * d.z;
+      if (t < 0.0 || t >= best) return;
+      if (vx * vx + vy * vy + vz * vz - t * t > radius2) return;
+      if (cuts && cut.clips(_clipOrigin.translated(_a.x, _a.y, _a.z))) return;
+      best = t;
+      found = i;
+      _b.setFrom(_a);
+    }
+
+    final tree = cloud.octree;
+    if (tree == null) {
+      for (var i = 0; i < cloud.count; i++) {
+        test(i);
+      }
+    } else {
+      final widened = Aabb3();
+      void visit(PointOctreeCell cell) {
+        if (cell.count == 0) return;
+        widened
+          ..copyFrom(cell.bounds)
+          ..min.sub(Vector3.all(reach))
+          ..max.add(Vector3.all(reach));
+        final t = rayAabb(_localRay, widened);
+        if (t == noHit || t >= best) return;
+        if (!cell.isLeaf) {
+          cell.children.forEach(visit);
+          return;
+        }
+        for (var k = cell.start; k < cell.start + cell.count; k++) {
+          test(tree.order[k]);
+        }
+      }
+
+      visit(tree.root);
+    }
+    if (found < 0) return null;
+    return PointHit._(
+      cloud: cloud,
+      index: found,
+      distance: best,
+      point: _b.clone(),
+      origin: _clipOrigin,
+    );
   }
 }
 
