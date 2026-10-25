@@ -1148,6 +1148,7 @@ final class PlacedWork<T>
 
 base mixin PlatformTextures<I extends Object> on GraphicsDevice
   TextureHandle textureFromPlatformImage(I image, {String? label})
+  void overwriteFromPlatformImage(TextureHandle target, I image)
 
 final class PolygonMode
   String toString()

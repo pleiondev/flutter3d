@@ -11,6 +11,9 @@ extension CollisionWorldStepping on CollisionWorld
   void clearKinematicDeltas()
   void reindex()
 
+extension RigidBodyPushes on RigidBody
+  bool takePushes(double dt)
+
 library package:flutter3d_physics/conformance.dart
 
 final class PhysicsCheck
@@ -36,7 +39,9 @@ const List<PhysicsCheck> combineRuleChecks = …
 
 const List<PhysicsCheck> jointMotorChecks = …
 
-const List<PhysicsCheck> physicsBackendChecks = <PhysicsCheck>[...queryFilterChecks, ...bodyModeChecks, ...jointMotorChecks, ...combineRuleChecks]
+const List<PhysicsCheck> physicsBackendChecks = <PhysicsCheck>[...queryFilterChecks, ...bodyModeChecks, ...jointMotorChecks, ...combineRuleChecks, ...pushChecks]
+
+const List<PhysicsCheck> pushChecks = …
 
 const List<PhysicsCheck> queryFilterChecks = …
 

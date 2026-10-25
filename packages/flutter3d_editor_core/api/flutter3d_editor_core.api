@@ -367,6 +367,20 @@ final class EditorToolbarItem
   final String? icon
   final String? toolMode
 
+final class EditorViewports
+  EditorViewports({ViewportLayout layout = ViewportLayout.single})
+  List<ViewportPane> get shown
+  PaneHit? local(Vector2 at, Vector2 size)
+  PaneHit? press(Vector2 at, Vector2 size)
+  ViewportLayout get layout
+  ViewportLayout stepLayout()
+  bool get showsPerspective
+  final List<ViewportPane> panes
+  int get active
+  int? paneAt(double u, double v)
+  set layout(ViewportLayout next)
+  void frameAll(Vector3 target, {double? span})
+
 abstract final class ExperimentEdit
   ExperimentDocument applyTo(ExperimentDocument document)
   Map<String, Object?> toJson()
@@ -623,6 +637,27 @@ final class PaletteEntry
   final String type
   final String? label
 
+final class PaneHit
+  const PaneHit(this.pane, this.at, this.size)
+  final Vector2 at
+  final Vector2 size
+  final int pane
+
+final class PaneRay
+  const PaneRay(this.from, this.along)
+  final Vector3 along
+  final Vector3 from
+
+final class PaneRect
+  String toString()
+  bool operator ==(Object other)
+  const PaneRect(this.x, this.y, this.width, this.height)
+  final double height
+  final double width
+  final double x
+  final double y
+  int get hashCode
+
 final class Part
   const Part({required this.shape, required this.at, required this.size, required this.radius, required this.height, required this.pitch, required this.color, required this.glows})
   factory Part.fromJson(Map<String, Object?> json)
@@ -875,6 +910,52 @@ final class Template
   final String id
   final String name
 
+final class TerrainBrush
+  TerrainBrush copyWith({double? radius, double? strength, double? falloff})
+  const TerrainBrush({this.radius = 4.0, this.strength = 0.25, this.falloff = 0.5})
+  double weightAt(double distance)
+  final double falloff
+  final double radius
+  final double strength
+
+final class TerrainLayerMask
+  TerrainLayerMask copy()
+  TerrainLayerMask(this.width, this.height, {Uint8List? rgba})
+  Uint8List toPng()
+  bool paint(Heightfield field, double x, double z, int layer, TerrainBrush brush, {double scale = 1.0})
+  double weight(int layer, int x, int y)
+  factory TerrainLayerMask.fromPng(Uint8List bytes)
+  final Uint8List rgba
+  final int height
+  final int width
+  static String pathBeside(String levelPath)
+
+abstract final class TerrainPicking
+  static Vector3? hit(Heightfield field, Vector3 from, Vector3 along)
+
+final class TerrainStroke
+  String get says
+  bool dab(double x, double z, {double scale = 1.0})
+  bool finish()
+  final Editing editing
+  final TerrainBrush brush
+  final TerrainTool tool
+  int get dabs
+  late final Heightfield field
+  static TerrainStroke? begin(Editing editing, TerrainTool tool, TerrainBrush brush)
+
+final class TerrainTool
+  String toString()
+  bool get sculpts
+  final String name
+  static TerrainTool? byName(String name)
+  static const List<TerrainTool> values = <TerrainTool>[raise, lower, smooth, flatten, paint]
+  static const TerrainTool flatten = TerrainTool._('flatten')
+  static const TerrainTool lower = TerrainTool._('lower')
+  static const TerrainTool paint = TerrainTool._('paint')
+  static const TerrainTool raise = TerrainTool._('raise')
+  static const TerrainTool smooth = TerrainTool._('smooth')
+
 final class ToolModeEvent
   String toString()
   final String name
@@ -906,6 +987,52 @@ final class UnpackPrefab extends EditorCommand
   String get says
   bool apply(Editing editing)
   const UnpackPrefab()
+
+final class ViewAngle
+  String toString()
+  Vector3 get forward
+  Vector3 get right
+  Vector3 get up
+  ViewAngle get next
+  bool get isFlat
+  final String name
+  static ViewAngle? byName(String name)
+  static const List<ViewAngle> values = <ViewAngle>[perspective, top, front, side]
+  static const ViewAngle front = ViewAngle._('front', (0.0, 0.0, -1.0), (0.0, 1.0, 0.0))
+  static const ViewAngle perspective = ViewAngle._('perspective', (0.0, 0.0, -1.0), (0.0, 1.0, 0.0))
+  static const ViewAngle side = ViewAngle._('side', (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+  static const ViewAngle top = ViewAngle._('top', (0.0, -1.0, 0.0), (0.0, 0.0, -1.0))
+
+final class ViewportLayout
+  String toString()
+  ViewportLayout get next
+  final List<PaneRect> rects
+  final List<ViewAngle> angles
+  final String name
+  int get paneCount
+  static ViewportLayout? byName(String name)
+  static const List<ViewportLayout> values = <ViewportLayout>[single, sideBySide, stacked, quad]
+  static const ViewportLayout quad = …
+  static const ViewportLayout sideBySide = ViewportLayout._('sideBySide', <PaneRect>[PaneRect(0.0, 0.0, 0.5, 1.0), PaneRect(0.5, 0.0, 0.5, 1.0)], <ViewAngle>[ViewAngle.perspective, ViewAngle.top])
+  static const ViewportLayout single = ViewportLayout._('single', <PaneRect>[PaneRect(0.0, 0.0, 1.0, 1.0)], <ViewAngle>[ViewAngle.perspective])
+  static const ViewportLayout stacked = ViewportLayout._('stacked', <PaneRect>[PaneRect(0.0, 0.0, 1.0, 0.5), PaneRect(0.0, 0.5, 1.0, 0.5)], <ViewAngle>[ViewAngle.perspective, ViewAngle.front])
+
+final class ViewportPane
+  PaneRay flatRay(Vector2 at, Vector2 size)
+  Vector3 get eye
+  ViewAngle angle
+  ViewportPane({required this.angle, Vector3? center, this.span = 24.0})
+  double metresPerPixel(double heightPixels)
+  double span
+  final Vector3 center
+  static const double far = standOff * 2.0
+  static const double maxSpan = 4000.0
+  static const double minSpan = 0.5
+  static const double near = 0.1
+  static const double standOff = 1000.0
+  void frame(Vector3 target, {double? span})
+  void pan(Vector2 by, double heightPixels)
+  void zoom(double factor, {Vector2? at, required Vector2 size})
 
 LinearColor atLeast(LinearColor color, double floor)
 
@@ -984,3 +1111,5 @@ LinearColor tintFor(String type)
 List<LightView> viewsAlong(List<GhostFrame> poses, {int count = 8, int around = 1, double eyeHeight = lightViewEyeHeight})
 
 EntityRegistry vocabularyOf(Level level)
+
+Level withHeightfield(Level level, Heightfield? ground)

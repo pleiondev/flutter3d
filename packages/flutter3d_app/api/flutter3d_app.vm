@@ -100,3 +100,17 @@ extension ext.flutter3d.render.stats
 extension ext.flutter3d.render.traceValues
   fresh string
   -> checked clean findings first frame unchecked
+
+extension ext.flutter3d.scene.node
+  node string
+  -> bounds castsShadow childCount color drawOrder frustumCulled innerConeAngle intensity layerMask lightChannels lightType material name outerConeAngle path position range rotation scale tint type visible worldPosition
+
+extension ext.flutter3d.scene.set
+  node string
+  values json
+  -> bounds castsShadow childCount color drawOrder frustumCulled innerConeAngle intensity layerMask lightChannels lightType material name outerConeAngle path position range rotation scale tint type visible worldPosition
+
+extension ext.flutter3d.scene.tree
+  depth string
+  root string
+  -> nodes tree truncated

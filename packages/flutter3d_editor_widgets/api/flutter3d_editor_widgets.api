@@ -215,6 +215,15 @@ final class PaletteCommand
   final VoidCallback run
   final bool enabled
 
+final class PaneFrames extends StatelessWidget
+  Widget build(BuildContext context)
+  const PaneFrames({super.key, required this.panes, required this.labels, required this.active, required this.child, this.onLabelTap})
+  final List<Rect> panes
+  final List<String> labels
+  final ValueChanged<int>? onLabelTap
+  final Widget child
+  final int active
+
 final class PanelSelection
   String toString()
   bool operator ==(Object other)

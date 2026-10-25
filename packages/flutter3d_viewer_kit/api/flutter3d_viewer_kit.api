@@ -318,6 +318,7 @@ final class ViewScale
   final double pixel
 
 final class ViewSections
+  ClippingSettings toClipping({WorldPosition origin = WorldPosition.origin})
   List<SectionPlane> get allPlanes
   Map<String, Object?> toJson()
   String toString()

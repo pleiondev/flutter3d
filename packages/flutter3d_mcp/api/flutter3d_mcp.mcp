@@ -459,6 +459,29 @@ tool render.stats
   arg vmService {"type":"string"}
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
+tool scene.node
+  says One node of the running game's scene, every property the inspector reads: position, rotation (a quaternion, x y z w), scale, world position, layers, and a mesh's material, tint and bounds or a light's type, colour, intensity and range.
+  hints readOnly
+  arg node required {"type":"string"}
+  arg vmService {"type":"string"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
+tool scene.set
+  says Writes properties onto a node of the running game's scene and answers the node after: any of name, visible, position, rotation (x y z w), scale, layerMask, lightChannels; a mesh's tint, castsShadow, drawOrder, frustumCulled; a light's color, intensity, range, castsShadow, innerConeAngle, outerConeAngle.
+  hints openWorld
+  arg node required {"type":"string"}
+  arg values required {"properties":{},"type":"object"}
+  arg vmService {"type":"string"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
+tool scene.tree
+  says The running game's scene tree: every node with the path that names it, its name, type, whether it is visible and how many children it has, from root down to depth levels.
+  hints readOnly
+  arg depth {"minimum":0,"type":"integer"}
+  arg root {"type":"string"}
+  arg vmService {"type":"string"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
 tool selection.delete
   says Remove the selection.
   hints writes

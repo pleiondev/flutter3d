@@ -48,11 +48,14 @@ final class WgslAttribute
 
 final class WgslBlock
   WgslBlockMember? member(String name)
-  const WgslBlock({required this.name, required this.group, required this.binding, required this.sizeInBytes, required this.members})
+  bool get isPacked
+  const WgslBlock({required this.name, required this.group, required this.binding, required this.sizeInBytes, required this.members, this.offsetInBinding = 0, int? bindingSizeInBytes})
   final List<WgslBlockMember> members
   final String name
   final int binding
+  final int bindingSizeInBytes
   final int group
+  final int offsetInBinding
   final int sizeInBytes
 
 final class WgslBlockMember

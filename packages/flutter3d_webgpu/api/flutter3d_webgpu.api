@@ -37,7 +37,7 @@ final class GpuDeviceException extends ResourceException
   final String message
   final String what
 
-final class WebGpuDevice extends GraphicsDevice with WgslModuleCompiler, EncodedImageUpload
+final class WebGpuDevice extends GraphicsDevice with WgslModuleCompiler, EncodedImageUpload, PlatformTextures<web.HTMLVideoElement>
   BackendId get backendId
   CommandEncoder beginRenderPass(RenderPassDescriptor descriptor)
   ComputeEncoder beginComputePass({String? label, PassTimestampWrites? timestampWrites})
@@ -76,6 +76,7 @@ final class WebGpuDevice extends GraphicsDevice with WgslModuleCompiler, Encoded
   TextureHandle createCubeTextureFromPixels({required int size, required TextureFormat format, required List<ByteData> faces, List<List<ByteData>>? mipLevels})
   TextureHandle createTexture(TextureDescriptor descriptor)
   TextureHandle createTextureFromPixels({required int width, required int height, required TextureFormat format, required ByteData pixels, List<ByteData>? mipLevels})
+  TextureHandle textureFromPlatformImage(web.HTMLVideoElement image, {String? label})
   TransferEncoder beginTransferPass({String? label})
   bool get defersPipelineBuilds
   bool get isLost
@@ -99,6 +100,7 @@ final class WebGpuDevice extends GraphicsDevice with WgslModuleCompiler, Encoded
   void dispose()
   void endFrame()
   void onFrameComplete(void Function() whenDone)
+  void overwriteFromPlatformImage(TextureHandle target, web.HTMLVideoElement image)
   void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
   void pushErrorScope(DeviceErrorFilter filter)
   void releaseGeometry(GeometryBuffer geometry)

@@ -481,6 +481,13 @@ final class CausticInfoBlock extends UniformBlock
   final Float32List worldToTile
   late final Map<String, Float32List> members
 
+final class ClipInfoBlock extends UniformBlock
+  ClipInfoBlock()
+  final Float32List clipBox
+  final Float32List clipParams
+  final Float32List clipPlanes
+  late final Map<String, Float32List> members
+
 final class ClothInfoBlock extends UniformBlock
   ClothInfoBlock()
   final Float32List sheenColor
@@ -622,6 +629,9 @@ final class FragInfoBlock extends UniformBlock
   final Float32List lightPosition
   final Float32List material
   final Float32List material2
+  final Float32List probeBoxCenter
+  final Float32List probeBoxHalf
+  final Float32List probePosition
   final Float32List shadowBias
   final Float32List shadowCascades
   final Float32List shadowMatrix
@@ -836,6 +846,11 @@ final class PrevFrameInfoBlock extends UniformBlock
   final Float32List previousMvp
   late final Map<String, Float32List> members
 
+final class ProbeBlendInfoBlock extends UniformBlock
+  ProbeBlendInfoBlock()
+  final Float32List params
+  late final Map<String, Float32List> members
+
 final class ProbeInfoBlock extends UniformBlock
   ProbeInfoBlock()
   final Float32List at
@@ -999,6 +1014,14 @@ final class TransmittanceInfoBlock extends UniformBlock
 final class VelocityInfoBlock extends UniformBlock
   VelocityInfoBlock()
   final Float32List target
+  late final Map<String, Float32List> members
+
+final class VideoPlanesInfoBlock extends UniformBlock
+  VideoPlanesInfoBlock()
+  final Float32List blue
+  final Float32List green
+  final Float32List params
+  final Float32List red
   late final Map<String, Float32List> members
 
 final class VolumeFogInfoBlock extends UniformBlock

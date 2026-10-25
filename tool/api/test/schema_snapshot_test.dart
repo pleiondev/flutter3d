@@ -205,6 +205,35 @@ void register() {
     );
   });
 
+  test('two verbs that share a local list of answers both read it', () {
+    final package = _package(<String, String>{
+      'a.dart': '''
+import 'dart:convert';
+import 'dart:developer' as developer;
+
+void register() {
+  void answer(String verb, Set<String> answers) {
+    registerFlutter3dExtension('ext.p.scene.\$verb', (method, parameters) async {
+      return developer.ServiceExtensionResponse.result(jsonEncode(ask()));
+    }, answers: answers);
+  }
+  const properties = <String>{'name', 'visible'};
+  answer('node', properties);
+  answer('set', properties);
+}
+''',
+    });
+    // Mutation: drop the lookup of a local literal — the scan refuses
+    // `properties` as not a literal of strings.
+    final surface = scanVm(package);
+    for (final verb in <String>['node', 'set']) {
+      expect(surface.extensions['ext.p.scene.$verb']!.result, <String>{
+        'name',
+        'visible',
+      });
+    }
+  });
+
   test('an extension name built some other way is refused, not guessed', () {
     final package = _package(<String, String>{
       'a.dart': '''

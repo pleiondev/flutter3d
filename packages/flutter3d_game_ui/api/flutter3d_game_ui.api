@@ -345,6 +345,18 @@ base class Flutter3dGameLocalizations
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('ru')]
   static const LocalizationsDelegate<Flutter3dGameLocalizations> delegate = _Delegate()
 
+final class GameLabels
+  Future<void> applyLater(Locale locale)
+  GameLabels(GameStrings this._strings)
+  GameStrings get strings
+  Locale? get locale
+  Map<TextNode, String> get labels
+  set strings(GameStrings table)
+  void add(TextNode node, String keyOrText)
+  void apply(Locale locale)
+  void applyIn(BuildContext context)
+  void remove(TextNode node)
+
 final class GameStrings
   GameStrings merged(GameStrings over)
   GameStrings(Map<String, Map<String, String>> byLanguage, {this.fallback = 'en'})
@@ -1344,6 +1356,18 @@ base class Flutter3dGameLocalizations
   static const Flutter3dGameLocalizations english = Flutter3dGameLocalizations()
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('ru')]
   static const LocalizationsDelegate<Flutter3dGameLocalizations> delegate = _Delegate()
+
+final class GameLabels
+  Future<void> applyLater(Locale locale)
+  GameLabels(GameStrings this._strings)
+  GameStrings get strings
+  Locale? get locale
+  Map<TextNode, String> get labels
+  set strings(GameStrings table)
+  void add(TextNode node, String keyOrText)
+  void apply(Locale locale)
+  void applyIn(BuildContext context)
+  void remove(TextNode node)
 
 final class GameStrings
   GameStrings merged(GameStrings over)

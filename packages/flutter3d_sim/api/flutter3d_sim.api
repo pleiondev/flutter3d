@@ -1447,6 +1447,7 @@ final class HeatmapTrail
 
 final class Heightfield
   Float32List copyOfSamples()
+  Heightfield region(int column, int row, int columns, int rows)
   Heightfield({required this.columns, required this.rows, required this.cellSize, required Float32List heights, WorldPosition? origin})
   Map<String, Object?> toJson()
   bool contains(double x, double z)
@@ -1613,6 +1614,7 @@ final class IsolateSimulation extends SimulationHandle
   final bool ownsClock
   static Future<IsolateSimulation> open(SimulationFactory factory, {Object? arguments, bool ownsClock = true, String? debugName})
   static bool get isSupported
+  void feedExternal(ExternalStateInput input)
   void submit(Object? input, {int seat = 0})
   void update(double seconds)
 
@@ -1721,14 +1723,29 @@ final class Level extends FormatDocument
   static const int formatVersion = 5
   void requireMaterials(MaterialCatalog materials)
 
+final class LevelCellManifest
+  LevelCellManifest({required this.level, required this.grid, required List<CellKey> cells, this.streamsGround = false})
+  Map<String, Object?> toJson()
+  String fileOf(CellKey cell)
+  String get file
+  String get sharedFile
+  factory LevelCellManifest.fromJson(Map<String, Object?> json)
+  final List<CellKey> cells
+  final String level
+  final WorldCellGrid grid
+  final bool streamsGround
+  static const String format = 'flutter3d.levelCells'
+
 final class LevelCells
   CellKey? cellOfEntity(String id)
   Level join()
+  LevelCellManifest get manifest
   String toString()
-  factory LevelCells.split(Level level, WorldCellGrid grid)
+  factory LevelCells.split(Level level, WorldCellGrid grid, {bool streamGround = false})
   final Level shared
   final Map<CellKey, Level> cells
   final WorldCellGrid grid
+  final bool streamsGround
 
 final class LevelCheck
   const LevelCheck({required this.level, required this.out})

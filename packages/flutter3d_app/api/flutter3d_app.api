@@ -56,6 +56,14 @@ final class CanvasSize
   final int? width
   int get hashCode
 
+final class CollisionOverlay
+  CollisionOverlay(this.world, {this.dynamics, this.colliders = true, this.contacts = true})
+  bool colliders
+  bool contacts
+  final CollisionWorld world
+  final RigidDynamics? dynamics
+  void draw(DebugDraw lines)
+
 final class Contributor3D extends StatefulWidget
   State<Contributor3D> createState()
   const Contributor3D({super.key, required this.contributor})
@@ -281,6 +289,11 @@ final class Flutter3dViewFailure
   final List<String> refusals
   final Object error
   final StackTrace? stackTrace
+
+final class FlutterTextRasterizer extends TextRasterizer
+  Future<RasterizedText> rasterize(String text, TextNodeStyle style, TextDirection3D direction)
+  const FlutterTextRasterizer()
+  static const int maxSide = 4096
 
 final class FrameClock
   FrameClock({Clock? wallClock})
@@ -661,7 +674,7 @@ typedef ModelBytesSource = Future<Uint8List?> Function();
 
 final class ModelViewer3D extends StatefulWidget
   State<ModelViewer3D> createState()
-  const ModelViewer3D({super.key, required this.src, this.alt, this.controller, this.headers = const <String, String>{}, this.cache, this.poster, this.progressBuilder, this.errorBuilder, this.onProgress, this.onLoaded, this.onError, this.onTap, this.autoRotate = false, this.minPitch = -0.2, this.maxPitch, this.minYaw, this.maxYaw, this.minDistance, this.maxDistance, this.yaw = 0.6, this.pitch = 0.3, this.wheelZoom, this.pans = false, this.variant, this.parts = const <String, Part3D>{}, this.hotspots = const <Hotspot3D>[], this.environment = ViewerEnvironment.neutral, this.background = const LinearColor(0.0, 0.0, 0.0, 0.0), this.ar, this.arButtonBuilder, this.device = const DeviceSettings(), this.view = const ViewSettings(frames: FrameDemand.onRequest), this.plugins = const PluginSettings()})
+  const ModelViewer3D({super.key, required this.src, this.alt, this.controller, this.headers = const <String, String>{}, this.cache, this.poster, this.progressBuilder, this.errorBuilder, this.onProgress, this.onLoaded, this.onError, this.onTap, this.autoRotate = false, this.minPitch = -0.2, this.maxPitch, this.minYaw, this.maxYaw, this.minDistance, this.maxDistance, this.yaw = 0.6, this.pitch = 0.3, this.wheelZoom, this.pans = false, this.variant, this.parts = const <String, Part3D>{}, this.hotspots = const <Hotspot3D>[], this.environment = ViewerEnvironment.neutral, this.background = const LinearColor(0.0, 0.0, 0.0, 0.0), this.showsEnvironment = false, this.ar, this.arButtonBuilder, this.device = const DeviceSettings(), this.view = const ViewSettings(frames: FrameDemand.onRequest), this.plugins = const PluginSettings()})
   final DeviceSettings device
   final LinearColor background
   final List<Hotspot3D> hotspots
@@ -682,6 +695,7 @@ final class ModelViewer3D extends StatefulWidget
   final Widget? poster
   final bool autoRotate
   final bool pans
+  final bool showsEnvironment
   final bool? wheelZoom
   final double pitch
   final double yaw
@@ -1183,7 +1197,9 @@ final class UnreadDevice extends DeviceReadings
 final class VideoTexture
   Future<bool> write(VideoFrame frame)
   TextureHandle get texture
-  VideoTexture(this.device, {required this.width, required this.height, this.colorSpace = TextureColorSpace.srgb})
+  VideoTexture(this.device, {required this.width, required this.height, this.colorSpace = TextureColorSpace.srgb, Renderer? renderer})
+  bool copiesPlatformImage<I extends Object>(I image)
+  bool get convertsOnGpu
   final GraphicsDevice device
   final TextureColorSpace colorSpace
   final int height
@@ -1191,6 +1207,7 @@ final class VideoTexture
   int get framesDropped
   int get framesWritten
   void dispose()
+  void writePlatformImage<I extends Object>(I image)
 
 final class ViewResolution
   const ViewResolution.capped(int maxPixels)
@@ -1372,6 +1389,7 @@ final class XrCylinderLayer extends XrLayer
   final double radius
 
 final class XrDriver
+  CanvasSize? get frameSize
   Future<void> close()
   Future<void> endFrame()
   Future<void> start({InputState? input})
@@ -1639,6 +1657,8 @@ Map<String, Object?> refusal(String why)
 
 void registerRenderExtensions(Renderer? Function() renderer, {Duration timeout = const Duration(seconds: 2), Scene? Function()? scene, ParityFrame? Function()? parityFrame})
 
+void registerSceneExtensions(Scene? Function() scene)
+
 Map<String, Object?> renderCaptureFile(FrameCapture capture, Map<String, String> parameters)
 
 Map<String, Object?> renderDebugViews()
@@ -1674,6 +1694,20 @@ Map<String, Object?> renderTraceValues(FrameCapture capture)
 Directory? resolveApplicationDirectory({required String appName, required IssueSink onIssue})
 
 Future<PhotoTaken> savePhoto({required Renderer renderer, required Scene scene, required CameraNode camera, required int width, required int height, required PhotoShelf shelf, required String name, RenderSettings settings = const RenderSettings(), PhotoFilter filter = PhotoFilter.none, LinearColor? clearColor, int tileWidth = 1024, int tileHeight = 1024, void Function(double progress)? onProgress, PhotoAlpha alpha = PhotoAlpha.opaque})
+
+Map<String, Object?> sceneNode(Scene scene, Map<String, String> parameters)
+
+Map<String, Object?> sceneNodeProperties(SceneNode node, {String? path})
+
+Map<String, Object?> sceneSet(Scene scene, Map<String, String> parameters)
+
+Map<String, Object?> sceneTree(Scene scene, Map<String, String> parameters)
+
+const int sceneTreeDefaultDepth = 16
+
+const int sceneTreeMaxNodes = 4000
+
+const Map<String, List<String>> sceneWritable = …
 
 List<SemanticObject> semanticObjectsFor(List<SceneAnnouncement> announcements, {required CameraNode camera, required Size size})
 

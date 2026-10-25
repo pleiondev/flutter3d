@@ -181,21 +181,26 @@ final class MeshParticleContributor extends PassContributor
 
 final class Particle
   List<ParticleAffector> affectors
+  List<SubEmitter> subEmitters
   Object? source
   Particle()
+  bool collided
   bool isAlive
   double ageSeconds
   double birthSize
   double get life
   double gravity
+  double lastHitAge
   double lifetimeSeconds
   double rotation
   double seed
   double size
+  final Vector3 collisionNormal
   final Vector3 position
   final Vector3 velocity
   final Vector3 wind
   final Vector4 linearRgba
+  int generation
 
 abstract base class ParticleAffector
   abstract void apply(ParticleStep step)
@@ -244,9 +249,10 @@ final class ParticleDrag extends ParticleAffector
   void apply(ParticleStep step)
 
 final class ParticleEffect
-  const ParticleEffect({required this.count, required this.emitter, required this.lifetime, required this.size, required this.color, this.affectors = const <ParticleAffector>[]})
+  const ParticleEffect({required this.count, required this.emitter, required this.lifetime, required this.size, required this.color, this.affectors = const <ParticleAffector>[], this.subEmitters = const <SubEmitter>[]})
   final LinearColor color
   final List<ParticleAffector> affectors
+  final List<SubEmitter> subEmitters
   final ParticleEmitter emitter
   final Range lifetime
   final Range size
@@ -316,6 +322,7 @@ final class ParticlePlaneCollision extends ParticleAffector
   final double bounce
   final double friction
   final double height
+  static const double restingSpeed = 0.25
   void apply(ParticleStep step)
 
 final class ParticleRandom implements math.Random
@@ -351,9 +358,12 @@ final class ParticleStep
   Particle particle
   ParticleStep({required this.particle, required this.dt})
   double dt
+  static const double settleSeconds = 0.1
+  void collide(Vector3 normal)
 
 final class ParticleSystem
   Aabb3 boundsOf(Aabb3 footprint)
+  Particle aliveAt(int i)
   ParticleSystem({this.capacity = 2048, math.Random? random, int? seed})
   Registration followOrigin(Scene scene)
   WorldPosition get origin
@@ -381,6 +391,29 @@ final class ParticleSystem
   void step(double dt)
   void stopEmitting(Object key)
   void update(double dt)
+
+final class ParticleTrails
+  ParticleTrails({required this.system, this.maxTrails = 128, RibbonTrail Function()? trail, this.tinted = true})
+  RibbonTrail? trailOf(Particle particle)
+  Uint32List indices()
+  final List<RibbonTrail> trails
+  final ParticleSystem system
+  final bool tinted
+  final int maxTrails
+  int get dropped
+  int get floatsPerTrail
+  int get following
+  int writeVertices(Float32List out, Vector3 eye)
+  void clear()
+  void resetDropped()
+  void update(double dt)
+
+final class ParticleTrailsNode extends MeshNode
+  Aabb3 get localBounds
+  factory ParticleTrailsNode({required GraphicsDevice device, required ParticleTrails trails, RenderMaterial? material, bool additive = true, String? name})
+  final ParticleTrails trails
+  void refresh(Vector3 eye)
+  void update(double dt, Vector3 eye)
 
 final class ParticleTurbulence extends ParticleAffector
   const ParticleTurbulence({this.strength = 2.0, this.scale = 0.6, this.a = 1.0, this.b = 1.0, this.c = 1.0})
@@ -497,6 +530,27 @@ final class SphereEmitter extends ParticleEmitter
   final Range radius
   final Range speed
   void emit(ParticleBirth birth)
+
+final class SubEmitter
+  const SubEmitter({required this.trigger, required this.effect, this.perSecond = 0.0, this.inheritVelocity = 0.0})
+  const SubEmitter.birth(this.effect, {this.inheritVelocity = 0.0})
+  const SubEmitter.collision(this.effect, {this.inheritVelocity = 0.0})
+  const SubEmitter.death(this.effect, {this.inheritVelocity = 0.0})
+  const SubEmitter.trail(this.effect, {required this.perSecond, this.inheritVelocity = 0.0})
+  final ParticleEffect effect
+  final SubEmitterTrigger trigger
+  final double inheritVelocity
+  final double perSecond
+  static const int maxDepth = 3
+
+final class SubEmitterTrigger
+  String toString()
+  final String name
+  static const List<SubEmitterTrigger> values = <SubEmitterTrigger>[birth, trail, death, collision]
+  static const SubEmitterTrigger birth = SubEmitterTrigger._('birth')
+  static const SubEmitterTrigger collision = SubEmitterTrigger._('collision')
+  static const SubEmitterTrigger death = SubEmitterTrigger._('death')
+  static const SubEmitterTrigger trail = SubEmitterTrigger._('trail')
 
 final class TriggerCounts
   String toString()

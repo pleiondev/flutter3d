@@ -349,6 +349,10 @@ final class PlanarReflectionShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const PlanarReflectionShader()
 
+final class ProbeBlendShader extends CpuFragmentShader
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
+  const ProbeBlendShader()
+
 final class ProbePrefilterShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const ProbePrefilterShader()
@@ -548,6 +552,10 @@ final class VertexTextureProbeVertexShader extends CpuVertexShader
   const VertexTextureProbeVertexShader()
   int get varyingCount
 
+final class VideoPlanesShader extends CpuFragmentShader
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
+  const VideoPlanesShader()
+
 final class ViewportShadeShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const ViewportShadeShader()
@@ -632,6 +640,10 @@ Vector3 decodeSurfaceNormal(double ex, double ey)
 
 double directOcclusionOf(Surface s, ShaderBindings b)
 
+Vector3 discClosestPoint(Vector3 center, Vector3 halfWidth, Vector3 halfHeight, Vector3 world, Vector3 mirror)
+
+const double discOctagonScale = 1.0539073
+
 const List<List<double>> diskTaps = …
 
 Vector2 encodeSurfaceNormal(Vector3 n)
@@ -681,6 +693,8 @@ PixelRay pixelRay(Matrix4 inverse, double u, double v)
 double pointShadowFactor(ShaderBindings b, Vector3 world, Vector3 normal, int lightIndex, FragmentContext c)
 
 bool premultiplies(ShaderBindings b)
+
+Vector3 probeBoxDirection(ShaderBindings b, Float32List v, Vector3 d)
 
 Vector3 probeFaceDirection(int face, double s, double t)
 

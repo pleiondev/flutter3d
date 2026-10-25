@@ -393,6 +393,7 @@ library package:flutter3d_build/flutter3d_build.dart
 final class AssetBuildManifest
   AssetRule? ruleFor(String relativePath)
   List<String> unclaimedSettingWarnings(Set<String> plugins)
+  Map<String, Object?> settingsFor(String relativePath, String plugin)
   const AssetBuildManifest({this.rules = const <AssetRule>[], this.classes = const <DeviceClassBudget>[], this.shaders = ShaderSelection.none})
   factory AssetBuildManifest.parse(String yamlText)
   final List<AssetRule> rules
@@ -404,10 +405,13 @@ final class AssetBuildManifest
   static const int formatVersion = 2
 
 final class AssetBuildReport
-  const AssetBuildReport({required this.converted, required this.skipped, required this.dependencies})
+  Map<String, int> get bytesByKind
+  const AssetBuildReport({required this.converted, required this.skipped, required this.dependencies, this.sizes = const <AssetSize>[]})
+  final List<AssetSize> sizes
   final List<String> converted
   final List<String> dependencies
   final List<String> skipped
+  int get totalBytes
 
 final class AssetLayout
   AssetLayout({required this.projectRoot, AssetBuildManifest? manifest})
@@ -437,6 +441,21 @@ final class AssetRule
   final bool impostor
   final bool? mips
   final int? chunks
+
+final class AssetSize
+  Map<String, Object?> toJson()
+  Map<String, int> get byKind
+  String toString()
+  const AssetSize({required this.path, required this.source, required this.bytes, this.geometry = 0, this.textures = 0, this.animation = 0})
+  factory AssetSize.ofF3d({required String path, required String source, required Uint8List bytes})
+  final String path
+  final String source
+  final int animation
+  final int bytes
+  final int geometry
+  final int textures
+  int get other
+  static const List<String> kinds = <String>['geometry', 'textures', 'animation', 'other']
 
 final class BackendCompilerPackage
   String toString()
@@ -835,6 +854,8 @@ const String initUsage = …
 
 double lodScreenFraction(double ratio)
 
+Map<String, Object?> Function(String path, String plugin) manifestImportSettings(Directory projectRoot)
+
 List<String> markerEntries(String package, Object? value)
 
 PluginMarker? markerOf(Map<Object?, Object?> pubspec)
@@ -904,6 +925,8 @@ Map<String, UniformBlockLayouts> uniformBlocksInSource(String dart)
 List<String> unlistedGeneratedAssets(AssetLayout layout)
 
 PluginsFileReport writeDiscoveredPlugins(Directory appRoot, {bool always = false})
+
+LevelCellManifest writeLevelCells(Level level, WorldCellGrid grid, Directory into, {bool streamGround = false})
 
 library package:flutter3d_build/lightmap.dart
 

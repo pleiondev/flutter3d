@@ -562,13 +562,15 @@ final class _VmVisitor extends RecursiveAstVisitor<void> {
       SetOrMapLiteral(:final elements) => elements,
       ListLiteral(:final elements) => elements,
       SimpleIdentifier(:final name) when bound[name] != null => null,
+      SimpleIdentifier() when _localLiteral(literal) != null => null,
       _ => throw StateError(
         '$path:$what is not a literal of strings (${literal.toSource()})',
       ),
     };
     if (elements == null) {
+      final identifier = literal as SimpleIdentifier;
       return _strings(
-        bound[(literal as SimpleIdentifier).name]!,
+        bound[identifier.name] ?? _localLiteral(identifier)!,
         const {},
         what,
       );
@@ -583,6 +585,26 @@ final class _VmVisitor extends RecursiveAstVisitor<void> {
           ),
         },
     };
+  }
+
+  /// The set or list literal a local `const` or `final` named [name] is
+  /// declared with, in a block round it, so two verbs that answer the same
+  /// keys can share one list; null when there is none.
+  Expression? _localLiteral(SimpleIdentifier name) {
+    for (AstNode? node = name.parent; node != null; node = node.parent) {
+      if (node is! Block) continue;
+      for (final statement
+          in node.statements.whereType<VariableDeclarationStatement>()) {
+        for (final variable in statement.variables.variables) {
+          final initializer = variable.initializer;
+          if (variable.name.lexeme == name.name &&
+              (initializer is SetOrMapLiteral || initializer is ListLiteral)) {
+            return initializer;
+          }
+        }
+      }
+    }
+    return null;
   }
 
   VmExtension _handlerKeys(Expression handler, Map<String, Expression> bound) {

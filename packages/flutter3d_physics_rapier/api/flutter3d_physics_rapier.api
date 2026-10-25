@@ -4,7 +4,7 @@
 
 library package:flutter3d_physics_rapier/flutter3d_physics_rapier.dart
 
-final class RapierDynamics extends RigidDynamics with WorldMirror implements Finalizable
+final class RapierDynamics extends RigidDynamics with WorldMirror
   Collider? colliderOfSlot(int slot)
   List<StepContact> get contacts
   Object? saveState()
@@ -31,6 +31,7 @@ final class RapierPhysics extends PhysicsBackend with JointPhysics
   Set<JointType> get motorTypes
   String get name
   const RapierPhysics()
+  static Future<void> load({Uint8List? bytes, String? url})
   static bool get isAvailable
   void attach(CollisionWorld world)
   void release(CollisionWorld world)

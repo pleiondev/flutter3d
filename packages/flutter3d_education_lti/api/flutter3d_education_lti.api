@@ -55,6 +55,7 @@ final class CheckDelivery
 final class CheckReporter
   CheckReporter({required this.launch, required this.platformIssuer, required this.activityId, required List<String> questions, this.grades, this.statements})
   Future<CheckDelivery> record(CheckAnswer answer)
+  Future<CheckDelivery> recordAttempt(CheckAttempt attempt)
   factory CheckReporter.forExperiment(ExperimentDocument experiment, {required LtiLaunchClaims launch, required String platformIssuer, required String activityId, AgsClient? grades, XapiClient? statements})
   factory CheckReporter.forLesson(List<EntityDef> steps, {required LtiLaunchClaims launch, required String platformIssuer, required String activityId, AgsClient? grades, XapiClient? statements})
   final AgsClient? grades
