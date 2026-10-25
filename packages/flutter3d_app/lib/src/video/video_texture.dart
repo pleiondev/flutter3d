@@ -5,6 +5,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart'
+    show PlatformTextures;
 
 import 'video_frame.dart';
 
@@ -40,8 +42,22 @@ import 'video_frame.dart';
 /// two-plane frame is read by its own colour equation ([YuvMatrix]) and
 /// range. The cost is a pass over the pixels in Dart and an upload per
 /// frame: a 720p camera at 30 frames a second is well within a phone, a 4K
-/// video is not. Frames the platform keeps on the GPU, shared without a
-/// copy, arrive through `PlatformTextures` in a later minor.
+/// video is not. A browser's `<video>` element is copied on the GPU
+/// instead, through [writePlatformImage]; frames a native platform keeps
+/// on the GPU, shared without a copy, arrive through `PlatformTextures` in
+/// a later minor.
+///
+/// **Or converted on the GPU, given a [renderer].** A YUV frame's planes
+/// are then uploaded as they are, the luma as a one-channel texture and the
+/// chroma as a two-channel one at half size (a three-plane frame's U and V
+/// interleaved into it on the way), and the renderer's `VideoPlanes` stage
+/// draws them into [texture] by the same equation the host conversion
+/// uses: the Dart pass over every pixel becomes a copy of the planes' rows.
+/// It needs a device that writes textures in their own format
+/// (`DeviceFeature.textureWrites`) and samples the two plane formats, and
+/// a renderer whose bundle holds the stage; elsewhere frames are converted
+/// on the host as before. [convertsOnGpu] says which. RGBA and BGRA frames
+/// are copied either way.
 ///
 /// **Late frames are dropped, not queued.** A [write] asked while the last
 /// is still going to the device answers false and does nothing, so a camera
@@ -56,22 +72,68 @@ import 'video_frame.dart';
 /// The texture is this object's: [dispose] gives it back to the device.
 final class VideoTexture {
   /// A black texture of [width] × [height] on [device], whose texels are
-  /// [colorSpace].
+  /// [colorSpace]; YUV frames converted on the GPU through [renderer] where
+  /// the device can, on the host otherwise.
   VideoTexture(
     this.device, {
     required this.width,
     required this.height,
     this.colorSpace = TextureColorSpace.srgb,
-  }) : _rgba = Uint8List(_checked(width, height) * 4) {
+    Renderer? renderer,
+  }) : _rgba = Uint8List(_checked(width, height) * 4),
+       _planesStage = _gpuStage(device, renderer),
+       _renderer = renderer {
     _texture = TextureColorSpace.assign(
-      device.createTextureFromPixels(
+      // One a pass can draw into and a copy can land in wherever the
+      // device makes such textures: the GPU conversion draws into it, and a
+      // platform image is copied into it.
+      !device.features.has(DeviceFeature.textureWrites)
+          ? device.createTextureFromPixels(
+              width: width,
+              height: height,
+              format: TextureFormat.r8g8b8a8UNormInt,
+              pixels: ByteData.sublistView(_rgba),
+            )
+          : _drawable(device, width, height, _rgba),
+      colorSpace,
+    );
+  }
+
+  /// An RGBA8 texture a pass draws into, cleared to [black] as the
+  /// uploaded one starts.
+  static TextureHandle _drawable(
+    GraphicsDevice device,
+    int width,
+    int height,
+    Uint8List black,
+  ) {
+    final created = device.createTexture(
+      TextureDescriptor(
         width: width,
         height: height,
         format: TextureFormat.r8g8b8a8UNormInt,
-        pixels: ByteData.sublistView(_rgba),
+        label: 'VideoTexture',
       ),
-      colorSpace,
     );
+    unawaited(device.overwriteTexture(created, ByteData.sublistView(black)));
+    return created;
+  }
+
+  /// [renderer]'s `VideoPlanes` stage, when [device] can feed it: it writes
+  /// textures in their own format, samples one- and two-channel eight-bit
+  /// textures and draws into an RGBA8 one; null otherwise.
+  static ShaderHandle? _gpuStage(GraphicsDevice device, Renderer? renderer) {
+    if (renderer == null ||
+        !identical(renderer.device, device) ||
+        !device.features.has(DeviceFeature.textureWrites) ||
+        !device.textureFormatSupport(TextureFormat.r8UNormInt).sampled ||
+        !device.textureFormatSupport(TextureFormat.r8g8UNormInt).sampled ||
+        !device
+            .textureFormatSupport(TextureFormat.r8g8b8a8UNormInt)
+            .renderable) {
+      return null;
+    }
+    return renderer.shaders['VideoPlanes'];
   }
 
   static int _checked(int width, int height) {
@@ -101,6 +163,31 @@ final class VideoTexture {
 
   /// The converted frame, reused for every write.
   final Uint8List _rgba;
+
+  /// The stage YUV frames are drawn through, or null where they are
+  /// converted on the host.
+  final ShaderHandle? _planesStage;
+  final Renderer? _renderer;
+
+  /// The luma and chroma planes, made at the first YUV frame drawn on the
+  /// GPU, and the rows they are packed into when the frame's strides are
+  /// not the textures' own.
+  TextureHandle? _luma;
+  TextureHandle? _chroma;
+  Uint8List? _lumaRows;
+  Uint8List? _chromaRows;
+
+  /// `VideoPlanesInfo`, the stage's block: three rows of the colour
+  /// equation and a switch for NV21's order.
+  final Map<String, Float32List> _planesInfo = <String, Float32List>{
+    'red': Float32List(4),
+    'green': Float32List(4),
+    'blue': Float32List(4),
+    'params': Float32List(4),
+  };
+
+  /// Whether YUV frames are converted on the GPU rather than on the host.
+  bool get convertsOnGpu => _planesStage != null;
 
   bool _writing = false;
   bool _disposed = false;
@@ -132,8 +219,16 @@ final class VideoTexture {
     }
     _writing = true;
     try {
-      convertVideoFrame(frame, _rgba);
-      await device.overwriteTexture(texture, ByteData.sublistView(_rgba));
+      final stage = _planesStage;
+      final layout = frame.layout;
+      if (stage != null &&
+          !identical(layout, VideoLayout.rgba) &&
+          !identical(layout, VideoLayout.bgra)) {
+        _drawPlanes(frame, stage);
+      } else {
+        convertVideoFrame(frame, _rgba);
+        await device.overwriteTexture(texture, ByteData.sublistView(_rgba));
+      }
       _framesWritten++;
       return true;
     } finally {
@@ -141,12 +236,174 @@ final class VideoTexture {
     }
   }
 
+  /// [frame]'s planes written as they are into the plane textures, and
+  /// drawn into [texture] through [stage].
+  void _drawPlanes(VideoFrame frame, ShaderHandle stage) {
+    final planes = frame.planes;
+    final chromaWidth = (width + 1) >> 1;
+    final chromaHeight = (height + 1) >> 1;
+    final luma = planes[0];
+    _checkPlane(luma, width, height, 1, 'luma');
+    final lumaTexture = _luma ??= _planeTexture(
+      width,
+      height,
+      TextureFormat.r8UNormInt,
+    );
+    final chromaTexture = _chroma ??= _planeTexture(
+      chromaWidth,
+      chromaHeight,
+      TextureFormat.r8g8UNormInt,
+    );
+
+    // The luma as tight rows: the plane itself when its rows are.
+    final lumaBytes = luma.rowStride == width
+        ? Uint8List.sublistView(luma.bytes, 0, width * height)
+        : _packRows(
+            luma,
+            _lumaRows ??= Uint8List(width * height),
+            width,
+            height,
+          );
+
+    // The chroma as tight pairs: NV12's and NV21's own plane when its rows
+    // are tight, otherwise gathered by the strides, U and V interleaved for
+    // a three-plane frame.
+    final pairs = _chromaRows ??= Uint8List(chromaWidth * chromaHeight * 2);
+    final Uint8List chromaBytes;
+    if (planes.length == 2) {
+      final chroma = planes[1];
+      final stride = chroma.pixelStride == 1 ? 2 : chroma.pixelStride;
+      _checkPlane(chroma, chromaWidth, chromaHeight, stride, 'chroma');
+      chromaBytes = stride == 2 && chroma.rowStride == chromaWidth * 2
+          ? Uint8List.sublistView(chroma.bytes, 0, pairs.length)
+          : _gather(chroma, 0, chroma, 1, stride, stride, pairs, chromaWidth);
+    } else {
+      final (u, v) = (planes[1], planes[2]);
+      _checkPlane(u, chromaWidth, chromaHeight, u.pixelStride, 'U');
+      _checkPlane(v, chromaWidth, chromaHeight, v.pixelStride, 'V');
+      chromaBytes = _gather(
+        u,
+        0,
+        v,
+        0,
+        u.pixelStride,
+        v.pixelStride,
+        pairs,
+        chromaWidth,
+      );
+    }
+    device
+      ..writeTexture(lumaTexture, ByteData.sublistView(lumaBytes))
+      ..writeTexture(chromaTexture, ByteData.sublistView(chromaBytes));
+
+    _fillPlanesInfo(frame);
+    _renderer!.drawFullscreen(
+      FullscreenDraw(
+        target: texture,
+        fragment: stage,
+        textures: <String, TextureHandle>{
+          'luma_texture': lumaTexture,
+          'chroma_texture': chromaTexture,
+        },
+        uniforms: <String, Map<String, Float32List>>{
+          'VideoPlanesInfo': _planesInfo,
+        },
+        sampler: SamplerDescriptor.nearestClamp,
+      ),
+    );
+  }
+
+  TextureHandle _planeTexture(int w, int h, TextureFormat format) =>
+      device.createTexture(
+        TextureDescriptor(
+          width: w,
+          height: h,
+          format: format,
+          usage: TextureUsage.sampled | TextureUsage.copyDestination,
+          label: 'VideoTexture plane',
+        ),
+      );
+
+  /// The rows of the affine matrix the stage reads, from [frame]'s
+  /// equation and range, in texel units (nought to one): the host
+  /// conversion's numbers, offsets folded in.
+  void _fillPlanesInfo(VideoFrame frame) {
+    final kr = frame.matrix.kr;
+    final kb = frame.matrix.kb;
+    final kg = 1.0 - kr - kb;
+    final yScale = frame.fullRange ? 1.0 : 255.0 / 219.0;
+    final cScale = frame.fullRange ? 1.0 : 255.0 / 224.0;
+    final yOffset = frame.fullRange ? 0.0 : 16.0 / 255.0;
+    const centre = 128.0 / 255.0;
+    final rv = 2.0 * (1.0 - kr) * cScale;
+    final bu = 2.0 * (1.0 - kb) * cScale;
+    final gu = 2.0 * kb * (1.0 - kb) / kg * cScale;
+    final gv = 2.0 * kr * (1.0 - kr) / kg * cScale;
+    final base = -yScale * yOffset;
+    _planesInfo['red']!.setAll(0, <double>[
+      yScale,
+      0.0,
+      rv,
+      base - rv * centre,
+    ]);
+    _planesInfo['green']!.setAll(0, <double>[
+      yScale,
+      -gu,
+      -gv,
+      base + (gu + gv) * centre,
+    ]);
+    _planesInfo['blue']!.setAll(0, <double>[
+      yScale,
+      bu,
+      0.0,
+      base - bu * centre,
+    ]);
+    _planesInfo['params']![0] = identical(frame.layout, VideoLayout.nv21)
+        ? 1.0
+        : 0.0;
+  }
+
+  /// [image]'s current picture copied into [texture] on the GPU, with no
+  /// trip through host memory: a browser's `<video>` element
+  /// (`HTMLVideoElement` from `package:web`) on the WebGL2 and WebGPU
+  /// devices, called once per frame the page shows.
+  ///
+  ///     final screen = VideoTexture(device, width: 1280, height: 720);
+  ///     // Each frame, once the element has one:
+  ///     if (screen.copiesPlatformImage(video)) screen.writePlatformImage(video);
+  ///
+  /// The device copies it as it is (`PlatformTextures.overwriteFromPlatformImage`):
+  /// the picture must be [width] × [height], and is the browser's own
+  /// decode, already RGB. Throws an [UnsupportedError] where the device
+  /// takes no image of [image]'s type ([copiesPlatformImage] says), and the
+  /// device's `DeviceResourceException` for an element with no frame yet
+  /// or of another size; a [StateError] once disposed.
+  void writePlatformImage<I extends Object>(I image) {
+    if (_disposed) throw StateError('this VideoTexture was disposed');
+    final copier = device;
+    if (copier is! PlatformTextures<I>) {
+      throw UnsupportedError(
+        '${device.backendName} copies no $I into a texture; read its pixels '
+        'and write a VideoFrame instead',
+      );
+    }
+    copier.overwriteFromPlatformImage(texture, image);
+    _framesWritten++;
+  }
+
+  /// Whether [writePlatformImage] takes an image of [image]'s type on this
+  /// device.
+  bool copiesPlatformImage<I extends Object>(I image) =>
+      device is PlatformTextures<I>;
+
   /// Gives [texture] back to the device. A material still holding it must
   /// be given another first.
   void dispose() {
     if (_disposed) return;
     _disposed = true;
     device.releaseTexture(texture);
+    if (_luma case final TextureHandle luma) device.releaseTexture(luma);
+    if (_chroma case final TextureHandle chroma) device.releaseTexture(chroma);
   }
 }
 
@@ -230,6 +487,47 @@ void convertVideoFrame(VideoFrame frame, Uint8List into) {
       out += 4;
     }
   }
+}
+
+/// [plane]'s first [samples] bytes of each of [rows] rows, packed tight
+/// into [into].
+Uint8List _packRows(VideoPlane plane, Uint8List into, int samples, int rows) {
+  for (var row = 0; row < rows; row++) {
+    into.setRange(
+      row * samples,
+      row * samples + samples,
+      plane.bytes,
+      row * plane.rowStride,
+    );
+  }
+  return into;
+}
+
+/// [first]'s and [second]'s samples (from [firstOffset] and [secondOffset],
+/// [firstStride] and [secondStride] bytes apart) interleaved in pairs into
+/// [into], [samples] pairs a row.
+Uint8List _gather(
+  VideoPlane first,
+  int firstOffset,
+  VideoPlane second,
+  int secondOffset,
+  int firstStride,
+  int secondStride,
+  Uint8List into,
+  int samples,
+) {
+  final rows = into.length ~/ (samples * 2);
+  var out = 0;
+  for (var row = 0; row < rows; row++) {
+    final a = row * first.rowStride + firstOffset;
+    final b = row * second.rowStride + secondOffset;
+    for (var c = 0; c < samples; c++) {
+      into[out] = first.bytes[a + c * firstStride];
+      into[out + 1] = second.bytes[b + c * secondStride];
+      out += 2;
+    }
+  }
+  return into;
 }
 
 int _clamp(int value) => value < 0 ? 0 : (value > 255 ? 255 : value);

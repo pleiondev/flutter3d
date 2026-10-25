@@ -22,6 +22,7 @@ import 'gltf_accessor.dart';
 import 'gltf_asset.dart';
 import 'gltf_primitive_mode.dart';
 import 'gltf_xmp.dart';
+import 'spec_gloss_texels.dart';
 
 export 'gltf_primitive_mode.dart';
 
@@ -139,11 +140,13 @@ final class GltfLoader extends ModelDecoder {
 
     final warnings = <String>[];
     final images = await _decodeImages(json, buffers, resolveUri, warnings);
-    final materials = _decodeMaterials(json, warnings);
+    // The file's images, before the materials append any they bake.
+    final fileImages = images.length;
+    final materials = _decodeMaterials(json, images, warnings);
     final lights = _decodeLights(json, warnings);
     final (imageLights, sceneImageLight) = _decodeImageLights(
       json,
-      images.length,
+      fileImages,
       warnings,
     );
     final cameras = _decodeCameras(json, warnings);

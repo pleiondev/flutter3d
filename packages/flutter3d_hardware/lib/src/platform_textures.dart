@@ -44,4 +44,25 @@ base mixin PlatformTextures<I extends Object> on GraphicsDevice {
         'this device wraps no platform image; read its pixels back and call '
             'createTextureFromPixels',
       );
+
+  /// [image]'s current picture copied into [target] on the GPU, with no
+  /// trip through host memory: a video element's newest frame, each frame,
+  /// into the one texture a material keeps.
+  ///
+  /// [target] is an `r8g8b8a8UNormInt` texture of [image]'s size that the
+  /// device can copy into (one [textureFromPlatformImage] made, or one made
+  /// with `TextureUsage.copyDestination` and `TextureUsage.renderTarget`),
+  /// written top row first as an uploaded picture is. Visible from the next
+  /// pass, as [GraphicsDevice.overwriteTexture] is.
+  ///
+  /// **Throws a `DeviceResourceException` when this image cannot be
+  /// copied** — by default always, since 1.0.0-rc.3 when the member was
+  /// added; on a backend that overrides it for an image with no picture yet
+  /// (a video before its first frame) or of another size than [target].
+  void overwriteFromPlatformImage(TextureHandle target, I image) =>
+      throw refuseResource(
+        'overwriteFromPlatformImage',
+        'this device copies no platform image; read its pixels back and call '
+            'overwriteTexture',
+      );
 }

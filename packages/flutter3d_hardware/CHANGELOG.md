@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **A platform image copies into a texture it already has.**
+  `PlatformTextures.overwriteFromPlatformImage(target, image)` copies the
+  image's current picture into an RGBA8 texture of its size on the GPU, so
+  a video's frames reach one texture a frame at a time without a trip
+  through host memory. It refuses by default, so a backend written against
+  1.0.0-rc.2 compiles and says it cannot.
 - **A device hears where a frame ends.** `GraphicsDevice.endFrame()` does
   nothing by default and is called by the renderer after a frame's last
   pass, and after a frame that threw. `beginFrameWith(DeviceFrameInfo)`

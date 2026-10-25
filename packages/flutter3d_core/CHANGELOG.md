@@ -354,9 +354,13 @@
   `KHR_materials_pbrSpecularGlossiness` and no metal-rough of its own is
   converted on read: metalness solved from the factors, the base colour
   blended between diffuse and specular, roughness from glossiness, the
-  diffuse texture as the base colour. The specular-glossiness texture is
-  named in a warning, not converted. A file that requires the extension
-  loads.
+  diffuse texture as the base colour. A specular-glossiness texture is
+  converted texel by texel with the diffuse texture and the factors into
+  a base colour image and a metal-rough image appended to the document's
+  images, once per pair; one that does not decode (not a PNG or a
+  baseline JPEG), or that reads through another UV set or transform than
+  the diffuse, is named in a warning and the factors stand. A file that
+  requires the extension loads.
 
 ## 1.0.0-rc.2
 

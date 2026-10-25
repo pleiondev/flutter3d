@@ -13,9 +13,14 @@ extension _GltfMaterials on GltfLoader {
 
   List<SurfaceMaterial> _decodeMaterials(
     Map<String, Object?> json,
+    List<EncodedImage> images,
     List<String> warnings,
   ) {
     final materials = _mapList(json['materials']);
+    // The file's own images; a baked specular-glossiness pair is appended
+    // after them, once per pair of textures and factors.
+    final fileImages = images.length;
+    final baked = <String, (int, int)>{};
     final textures = _mapList(json['textures']);
     final samplers = _mapList(json['samplers']);
 
@@ -121,6 +126,9 @@ extension _GltfMaterials on GltfLoader {
               ? _metalRoughFromSpecGloss(
                   specGloss.cast<String, Object?>(),
                   textureRef,
+                  images,
+                  fileImages,
+                  baked,
                   warnings,
                   'materials[$index]',
                 )
@@ -143,9 +151,9 @@ extension _GltfMaterials on GltfLoader {
             baseColorTexture: converted == null
                 ? textureRef(pbrMap['baseColorTexture'])
                 : converted.baseColorTexture,
-            metallicRoughnessTexture: textureRef(
-              pbrMap['metallicRoughnessTexture'],
-            ),
+            metallicRoughnessTexture: converted == null
+                ? textureRef(pbrMap['metallicRoughnessTexture'])
+                : converted.metallicRoughnessTexture,
             normalTexture: textureRef(normalTex),
             normalScale: normalTex is Map
                 ? (_asDouble(normalTex['scale']) ?? 1.0)
@@ -183,30 +191,34 @@ extension _GltfMaterials on GltfLoader {
   }
 }
 
-/// The reflectance every dielectric is taken to have, F0 = 4 %, as the
-/// metal-rough model assumes.
-const double _dielectricSpecular = 0.04;
-
-/// A `KHR_materials_pbrSpecularGlossiness` material as metal-rough: the
-/// conversion Khronos publishes beside the extension's archive.
+/// A `KHR_materials_pbrSpecularGlossiness` material as metal-rough
+/// ([metalRoughFromSpecular]).
 ///
-/// **The factors exactly, the textures as far as they go.** Metalness is
-/// solved from how bright the diffuse and the specular colours are, the
-/// base colour blended between the two by it, and roughness is one minus
-/// glossiness. The diffuse texture becomes the base colour texture, which it
-/// is for anything that is not metal. The specular-glossiness texture would
-/// need its texels converted one by one, which a reader handing images on
-/// undecoded cannot do: it is dropped with a warning naming [where], and
-/// the factors stand for the whole surface.
+/// **The factors exactly, and the textures texel by texel.** Without a
+/// specular-glossiness texture, metalness is solved from the factors, the
+/// base colour blended between the diffuse and the specular colours by it,
+/// roughness is one minus glossiness, and the diffuse texture becomes the
+/// base colour texture, which it is for anything that is not metal. With
+/// one, the two textures and the factors are baked into a base colour image
+/// and a metal-rough image appended to [images] (once per pair and factors,
+/// through [baked]), and the material wears those with factors of one.
+/// Where the textures cannot be baked — an image this package does not
+/// decode, the two read through different UV sets or transforms — the
+/// specular-glossiness texture is dropped with a warning naming [where],
+/// and the factors stand for the whole surface.
 ({
   LinearColor baseColor,
   double metallic,
   double roughness,
   TextureBinding? baseColorTexture,
+  TextureBinding? metallicRoughnessTexture,
 })
 _metalRoughFromSpecGloss(
   Map<String, Object?> specGloss,
   TextureBinding? Function(Object? value) textureRef,
+  List<EncodedImage> images,
+  int fileImages,
+  Map<String, (int, int)> baked,
   List<String> warnings,
   String where,
 ) {
@@ -216,60 +228,130 @@ _metalRoughFromSpecGloss(
     0.0,
     1.0,
   );
-  if (specGloss['specularGlossinessTexture'] != null) {
+  final diffuseTexture = textureRef(specGloss['diffuseTexture']);
+  final specGlossTexture = textureRef(specGloss['specularGlossinessTexture']);
+
+  if (specGlossTexture != null) {
+    final bakedPair = _bakeSpecGloss(
+      specGlossTexture,
+      diffuseTexture,
+      diffuse,
+      specular,
+      glossiness,
+      images,
+      fileImages,
+      baked,
+    );
+    if (bakedPair case (final int base, final int metalRough)) {
+      final binding = diffuseTexture ?? specGlossTexture;
+      TextureBinding on(int image) => TextureBinding(
+        imageIndex: image,
+        texCoordSet: binding.texCoordSet,
+        sampling: binding.sampling,
+        transform: binding.transform?.clone(),
+      );
+      return (
+        baseColor: LinearColor.white,
+        metallic: 1.0,
+        roughness: 1.0,
+        baseColorTexture: on(base),
+        metallicRoughnessTexture: on(metalRough),
+      );
+    }
     warnings.add(
       '$where: KHR_materials_pbrSpecularGlossiness\'s '
-      'specularGlossinessTexture is not converted; its factors stand for '
-      'the whole surface.',
+      'specularGlossinessTexture is not converted (its image does not decode, '
+      'or it and the diffuse texture are read differently); its factors stand '
+      'for the whole surface.',
     );
   }
 
-  double brightness(double r, double g, double b) =>
-      math.sqrt(0.299 * r * r + 0.587 * g * g + 0.114 * b * b);
-
-  final specularStrength = math.max(
+  final solved = metalRoughFromSpecular(
+    diffuse.x,
+    diffuse.y,
+    diffuse.z,
     specular.x,
-    math.max(specular.y, specular.z),
+    specular.y,
+    specular.z,
   );
-  final oneMinusSpecular = 1.0 - specularStrength;
-  final diffuseBrightness = brightness(diffuse.x, diffuse.y, diffuse.z);
-  final specularBrightness = brightness(specular.x, specular.y, specular.z);
-  final metallic = specularBrightness < _dielectricSpecular
-      ? 0.0
-      : () {
-          const a = _dielectricSpecular;
-          final b =
-              diffuseBrightness * oneMinusSpecular / (1.0 - a) +
-              specularBrightness -
-              2.0 * a;
-          final c = a - specularBrightness;
-          final discriminant = math.max(b * b - 4.0 * a * c, 0.0);
-          return ((-b + math.sqrt(discriminant)) / (2.0 * a)).clamp(0.0, 1.0);
-        }();
-
-  double channel(double d, double s) {
-    final fromDiffuse =
-        d *
-        oneMinusSpecular /
-        (1.0 - _dielectricSpecular) /
-        math.max(1.0 - metallic, 1e-4);
-    final fromSpecular =
-        (s - _dielectricSpecular * (1.0 - metallic)) / math.max(metallic, 1e-4);
-    final t = metallic * metallic;
-    return (fromDiffuse + (fromSpecular - fromDiffuse) * t).clamp(0.0, 1.0);
-  }
-
   return (
-    baseColor: LinearColor(
-      channel(diffuse.x, specular.x),
-      channel(diffuse.y, specular.y),
-      channel(diffuse.z, specular.z),
-      diffuse.w,
-    ),
-    metallic: metallic,
+    baseColor: LinearColor(solved.r, solved.g, solved.b, diffuse.w),
+    metallic: solved.metallic,
     roughness: 1.0 - glossiness,
-    baseColorTexture: textureRef(specGloss['diffuseTexture']),
+    baseColorTexture: diffuseTexture,
+    metallicRoughnessTexture: null,
   );
+}
+
+/// The base colour and metal-rough images [specGloss] and [diffuse] bake
+/// into with these factors, appended to [images] the first time and found
+/// in [baked] after; null when either image does not decode or the two are
+/// read through different UV sets or transforms.
+(int, int)? _bakeSpecGloss(
+  TextureBinding specGloss,
+  TextureBinding? diffuse,
+  Vector4 diffuseFactor,
+  Vector3 specularFactor,
+  double glossiness,
+  List<EncodedImage> images,
+  int fileImages,
+  Map<String, (int, int)> baked,
+) {
+  if (diffuse != null) {
+    final a = diffuse.transform;
+    final b = specGloss.transform;
+    final sameTransform =
+        (a == null || a.isIdentity) && (b == null || b.isIdentity) ||
+        (a != null && b != null && a.sameAs(b));
+    if (diffuse.texCoordSet != specGloss.texCoordSet || !sameTransform) {
+      return null;
+    }
+  }
+  bool inFile(int index) => index >= 0 && index < fileImages;
+  if (!inFile(specGloss.imageIndex) ||
+      (diffuse != null && !inFile(diffuse.imageIndex))) {
+    return null;
+  }
+  final key =
+      '${specGloss.imageIndex}/${diffuse?.imageIndex}/'
+      '${diffuseFactor.storage.join(',')}/'
+      '${specularFactor.storage.join(',')}/$glossiness';
+  final known = baked[key];
+  if (known != null) return known;
+
+  final specGlossPixels = decodeForBaking(images[specGloss.imageIndex].bytes);
+  final diffusePixels = diffuse == null
+      ? null
+      : decodeForBaking(images[diffuse.imageIndex].bytes);
+  if (specGlossPixels == null || (diffuse != null && diffusePixels == null)) {
+    return null;
+  }
+  final result = bakeSpecularGlossiness(
+    specularGlossiness: specGlossPixels,
+    diffuse: diffusePixels,
+    diffuseFactor: diffuseFactor.storage,
+    specularFactor: specularFactor.storage,
+    glossinessFactor: glossiness,
+  );
+  String named(String what) =>
+      '${images[specGloss.imageIndex].name ?? 'images[${specGloss.imageIndex}]'}'
+      ' $what';
+  images
+    ..add(
+      EncodedImage(
+        bytes: result.baseColorPng,
+        name: named('base colour'),
+        mimeType: 'image/png',
+      ),
+    )
+    ..add(
+      EncodedImage(
+        bytes: result.metallicRoughnessPng,
+        name: named('metal-rough'),
+        mimeType: 'image/png',
+      ),
+    );
+  return baked[key] = (images.length - 2, images.length - 1);
 }
 
 TextureSampling _decodeSampler(Map<String, Object?> sampler) {

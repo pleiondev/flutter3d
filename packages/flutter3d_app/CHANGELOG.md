@@ -6,6 +6,20 @@
   shaped and ordered for right-to-left text, broken only at newlines, and
   read back as coverage. It answers asynchronously, so labels come from
   `TextNode.load` and `TextNode.setText`.
+- **A browser video plays into a `VideoTexture` on the GPU.**
+  `VideoTexture.writePlatformImage(video)` copies an `HTMLVideoElement`'s
+  current frame into the texture through the device's
+  `PlatformTextures.overwriteFromPlatformImage` (WebGL2 and WebGPU), and
+  `copiesPlatformImage` says whether the device takes that image type.
+  Where the device writes textures in their own format, the texture is
+  now made with `createTexture`, so a copy or a pass can land in it.
+- **A YUV frame converts on the GPU.** `VideoTexture(renderer:)` uploads
+  a frame's luma and chroma planes as they are (a three-plane frame's U
+  and V interleaved on the way) and draws them into the texture through
+  the renderer's `VideoPlanes` stage, by the equation and range the host
+  conversion uses, where the device writes textures in their own format
+  and samples the plane formats; `convertsOnGpu` says whether it does.
+  Without a renderer, or on WebGL2, frames convert on the host as before.
 - **A widget in the scene keeps its colours.**
   `WidgetTexture(displayReferred:)` and its `material(texture)`, and
   `WidgetSurface(displayReferred:)`, off by default: the widget is drawn

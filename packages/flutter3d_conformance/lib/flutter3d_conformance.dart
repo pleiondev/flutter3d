@@ -80,6 +80,7 @@ import 'src/shader_link_checks.dart';
 import 'src/sharing_checks.dart';
 import 'src/stencil_checks.dart';
 import 'src/vertex_texture_checks.dart';
+import 'src/video_plane_checks.dart';
 import 'src/xr_checks.dart';
 
 export 'src/capability_checks.dart' show capabilityChecks, unprobedFeatures;
@@ -540,6 +541,11 @@ List<ConformanceCheck> get shaderChecks => <ConformanceCheck>[
   // Since 1.0: every feature the HAL gained that changes a picture, held by
   // the pixels it leaves rather than by whether its call returns.
   ...drawnOutputChecks,
+  // Since 1.0.0-rc.3: a video frame's two planes into its picture.
+  ConformanceCheck(
+    name: 'two video planes convert by the colour equation, NV12 and NV21',
+    run: checkVideoPlanesConvert,
+  ),
 ];
 
 /// Every check, as plain functions, for a harness that is not a test runner.

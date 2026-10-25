@@ -286,6 +286,47 @@ void main() {
     });
   }
 
+  testWidgets('buy_button shows the robot in a viewer and pins its label to '
+      'the head', (tester) async {
+    // Mutation: put the page back on a bare Scene3D, or drop the hotspot.
+    await show(tester, const BuyButton());
+    final viewer = find.byType(ModelViewer3D);
+    for (
+      var i = 0;
+      i < 20 && find.text('Waves hello').evaluate().isEmpty;
+      i++
+    ) {
+      await settle(tester);
+    }
+    expect(viewer, findsOneWidget);
+    // A hotspot shows only once the model is in the scene.
+    expect(find.text('Waves hello'), findsOneWidget);
+    // The label stands inside the robot's bounds, in their top tenth: on
+    // its head, in the model's own space.
+    final spot = tester.widget<ModelViewer3D>(viewer).hotspots.single.position;
+    final bounds = (await tester.runAsync(() async {
+      final device = CpuDevice(
+        width: 1,
+        height: 1,
+        shaders: CpuShaderLibrary(builtinCpuShaders()),
+      );
+      final asset = await ModelAsset.fromDocument(
+        await decodeModel(
+          ModelLoadRequest(
+            source: FileAssetSource('assets_src/models/RobotExpressive.glb'),
+          ),
+        ),
+        device: device,
+      );
+      return asset.instantiate(Scene()).root.subtreeBounds;
+    }))!;
+    final height = bounds.max.y - bounds.min.y;
+    expect(spot.y, inInclusiveRange(bounds.max.y - height * 0.1, bounds.max.y));
+    expect(spot.x, inInclusiveRange(bounds.min.x, bounds.max.x));
+    expect(spot.z, inInclusiveRange(bounds.min.z, bounds.max.z));
+    await leave(tester);
+  });
+
   testWidgets('colour_by_data draws the ends of its table', (tester) async {
     await show(tester, const ColourByData());
     final frame = await lastFrame(tester);

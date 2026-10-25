@@ -48,6 +48,7 @@ import 'webgl_shaders.dart';
 import 'webgl_textures.dart';
 import 'webgl_transfer.dart';
 import 'webgl_types.dart';
+import 'webgl_video.dart';
 
 export 'webgl_bundle.dart';
 export 'webgl_encoder.dart';
@@ -62,7 +63,10 @@ export 'webgl_types.dart';
 /// getters read it through [DeviceCapabilityForwarders]. Why each feature is
 /// or is not there is written beside it, in [_decideFeatures].
 final class WebGlDevice extends GraphicsDevice
-    with EncodedImageUpload, SynchronousBufferReadback {
+    with
+        EncodedImageUpload,
+        SynchronousBufferReadback,
+        PlatformTextures<web.HTMLVideoElement> {
   /// What the GPU spent on each labelled pass, a frame or two after it was
   /// drawn: `EXT_disjoint_timer_query_webgl2`'s elapsed-time queries around
   /// each pass with a label, read at the next [beginFrame] that finds them
@@ -1661,6 +1665,43 @@ final class WebGlDevice extends GraphicsDevice
       mipmaps: mipmaps,
     );
   }
+
+  /// A `<video>` element's current frame as an RGBA8 texture of its size,
+  /// copied inside the context with `texSubImage2D`: no trip through host
+  /// memory, though not the element's own storage, which WebGL2 cannot
+  /// share. [overwriteFromPlatformImage] brings each later frame in.
+  ///
+  /// Refused with a `DeviceResourceException` for an element with no frame
+  /// yet.
+  @override
+  TextureHandle textureFromPlatformImage(
+    web.HTMLVideoElement image, {
+    String? label,
+  }) {
+    final (width, height) = webglVideoSize(image, 'textureFromPlatformImage');
+    final handle = webglCreateTexture(
+      _gl,
+      _persistentTextures,
+      _persistentRenderbuffers,
+      RenderTargetDescriptor(
+        width: width,
+        height: height,
+        format: TextureFormat.r8g8b8a8UNormInt,
+      ),
+      levels: 1,
+      rendered: false,
+    );
+    webglCopyVideo(_gl, handle, image);
+    return handle;
+  }
+
+  /// [image]'s current frame into [target] with `texSubImage2D`, turned
+  /// over for a texture a pass drew. See `webgl_video.dart`.
+  @override
+  void overwriteFromPlatformImage(
+    TextureHandle target,
+    web.HTMLVideoElement image,
+  ) => webglCopyVideo(_gl, target, image);
 
   @override
   Future<void> overwriteTexture(

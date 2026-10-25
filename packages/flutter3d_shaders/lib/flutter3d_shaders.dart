@@ -140,6 +140,7 @@ const List<RequiredShader> requiredShaders = <RequiredShader>[
   RequiredShader(name: 'ProbeBlend', fragment: true),
   RequiredShader(name: 'PlanarReflection', fragment: true),
   RequiredShader(name: 'RenderTextureEncode', fragment: true),
+  RequiredShader(name: 'VideoPlanes', fragment: true),
   RequiredShader(name: 'Reflections', fragment: true),
   RequiredShader(name: 'Ssao', fragment: true),
   RequiredShader(name: 'Splat', fragment: true),

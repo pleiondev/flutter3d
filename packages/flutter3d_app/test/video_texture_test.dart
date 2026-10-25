@@ -2,7 +2,9 @@
 /// delivered, converted and written into one texture a material keeps.
 /// Known colours through NV12, NV21, three planes with Android's strides,
 /// BGRA with padded rows, both colour equations and both ranges; a frame
-/// of the wrong size refused; a late frame dropped; the colour space kept.
+/// of the wrong size refused; a late frame dropped; the colour space kept;
+/// and the same frames drawn through the renderer's `VideoPlanes` stage,
+/// which agree with the host's conversion texel for texel.
 ///
 ///     flutter test test/video_texture_test.dart
 library;
@@ -12,6 +14,7 @@ import 'dart:typed_data';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_hardware/testing.dart' show MaskedDevice;
 import 'package:flutter_test/flutter_test.dart';
 
 CpuDevice _device() => CpuDevice(
@@ -210,5 +213,188 @@ void main() {
     );
     screen.dispose();
     await expectLater(screen.write(_nv12(16, 128, 128)), throwsStateError);
+  });
+
+  group('on the GPU', () {
+    // An 8×4 frame whose four 2×2 blocks per row half are different colours,
+    // in every YUV layout, with padded rows: converted through the
+    // renderer's stage, and on the host, the two pictures agree.
+    const w = 8;
+    const h = 4;
+    const lumaStride = 12;
+    final luma = Uint8List(lumaStride * h);
+    final us = <int>[];
+    final vs = <int>[];
+    for (var row = 0; row < h; row++) {
+      for (var x = 0; x < w; x++) {
+        luma[row * lumaStride + x] = 16 + (x * 29 + row * 53) % 220;
+      }
+    }
+    for (var c = 0; c < (w ~/ 2) * (h ~/ 2); c++) {
+      us.add(30 + (c * 37) % 200);
+      vs.add(230 - (c * 23) % 200);
+    }
+    const chromaStride = 10;
+    Uint8List pairs({required bool vFirst}) {
+      final bytes = Uint8List(chromaStride * (h ~/ 2));
+      for (var row = 0; row < h ~/ 2; row++) {
+        for (var c = 0; c < w ~/ 2; c++) {
+          final i = row * (w ~/ 2) + c;
+          bytes[row * chromaStride + c * 2] = vFirst ? vs[i] : us[i];
+          bytes[row * chromaStride + c * 2 + 1] = vFirst ? us[i] : vs[i];
+        }
+      }
+      return bytes;
+    }
+
+    Uint8List plane(List<int> samples) {
+      final bytes = Uint8List(chromaStride * (h ~/ 2));
+      for (var row = 0; row < h ~/ 2; row++) {
+        for (var c = 0; c < w ~/ 2; c++) {
+          bytes[row * chromaStride + c] = samples[row * (w ~/ 2) + c];
+        }
+      }
+      return bytes;
+    }
+
+    final frames = <String, VideoFrame>{
+      'NV12': VideoFrame.twoPlane(
+        luma: VideoPlane(luma, rowStride: lumaStride),
+        chroma: VideoPlane(pairs(vFirst: false), rowStride: chromaStride),
+        width: w,
+        height: h,
+      ),
+      'NV21 by BT.709 in the full range': VideoFrame.twoPlane(
+        luma: VideoPlane(luma, rowStride: lumaStride),
+        chroma: VideoPlane(pairs(vFirst: true), rowStride: chromaStride),
+        width: w,
+        height: h,
+        vFirst: true,
+        matrix: YuvMatrix.bt709,
+        fullRange: true,
+      ),
+      'three planes by BT.2020': VideoFrame.threePlane(
+        luma: VideoPlane(luma, rowStride: lumaStride),
+        u: VideoPlane(plane(us), rowStride: chromaStride),
+        v: VideoPlane(plane(vs), rowStride: chromaStride),
+        width: w,
+        height: h,
+        matrix: YuvMatrix.bt2020,
+      ),
+      'NV12 with tight rows': VideoFrame.twoPlane(
+        luma: VideoPlane(
+          Uint8List.fromList(<int>[
+            for (var row = 0; row < h; row++)
+              ...luma.sublist(row * lumaStride, row * lumaStride + w),
+          ]),
+          rowStride: w,
+        ),
+        chroma: VideoPlane(
+          Uint8List.fromList(<int>[
+            for (var c = 0; c < us.length; c++) ...<int>[us[c], vs[c]],
+          ]),
+          rowStride: w,
+        ),
+        width: w,
+        height: h,
+      ),
+    };
+
+    for (final MapEntry(key: name, value: frame) in frames.entries) {
+      test('$name draws what the host converts', () async {
+        // Mutation: swap the chroma channels in video_planes.frag's CPU
+        // twin, or leave the range's offset out of the rows.
+        final device = CpuDevice(
+          width: w,
+          height: h,
+          shaders: CpuShaderLibrary(builtinCpuShaders()),
+        );
+        final renderer = Renderer.create(device: device);
+        final screen = VideoTexture(
+          device,
+          width: w,
+          height: h,
+          renderer: renderer,
+        );
+        expect(screen.convertsOnGpu, isTrue);
+        expect(await screen.write(frame), isTrue);
+        final drawn = (await device.readback(
+          screen.texture,
+        )).buffer.asUint8List();
+        final host = Uint8List(w * h * 4);
+        convertVideoFrame(frame, host);
+        expect(drawn, _near(host));
+        expect(screen.framesWritten, 1);
+        screen.dispose();
+      });
+    }
+
+    test('an RGBA frame is still copied, and a device that cannot write a '
+        'plane converts on the host', () async {
+      final device = CpuDevice(
+        width: 2,
+        height: 2,
+        shaders: CpuShaderLibrary(builtinCpuShaders()),
+      );
+      final screen = VideoTexture(
+        device,
+        width: 1,
+        height: 1,
+        renderer: Renderer.create(device: device),
+      );
+      await screen.write(
+        VideoFrame.rgba(
+          Uint8List.fromList(<int>[10, 20, 30, 255]),
+          width: 1,
+          height: 1,
+        ),
+      );
+      expect(await _pixel(device, screen.texture, 0, 0, 1), <int>[
+        10,
+        20,
+        30,
+        255,
+      ]);
+
+      final masked = MaskedDevice(
+        CpuDevice(
+          width: 2,
+          height: 2,
+          shaders: CpuShaderLibrary(builtinCpuShaders()),
+        ),
+        disabledFeatures: const <DeviceFeature>[DeviceFeature.textureWrites],
+      );
+      final fallback = VideoTexture(
+        masked,
+        width: 2,
+        height: 2,
+        renderer: Renderer.create(device: masked),
+      );
+      expect(fallback.convertsOnGpu, isFalse);
+      await fallback.write(_nv12(81, 90, 240));
+      expect(
+        await _pixel(masked, fallback.texture, 0, 0, 2),
+        _near(<int>[255, 0, 0, 255]),
+      );
+      expect(
+        VideoTexture(device, width: 1, height: 1).convertsOnGpu,
+        isFalse,
+        reason: 'no renderer, no stage',
+      );
+    });
+  });
+
+  test('a device that copies no platform image says so, and refuses one',
+      () {
+    // The browser devices copy a `<video>` element; the software device
+    // copies nothing (test/video_platform_image_web_test.dart holds the
+    // copy itself in a browser).
+    final screen = VideoTexture(_device(), width: 2, height: 2);
+    expect(screen.copiesPlatformImage(Object()), isFalse);
+    expect(
+      () => screen.writePlatformImage(Object()),
+      throwsUnsupportedError,
+    );
+    expect(screen.framesWritten, 0);
   });
 }

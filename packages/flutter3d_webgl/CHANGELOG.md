@@ -7,6 +7,13 @@
   `object_id.frag`, so a pick in the browser names the instance.
 - **The polyline stage takes a width, metres and points**: the
   translated `PolylineVertex`, regenerated.
+- **A `<video>` element's frames copy into a texture.** The device is
+  `PlatformTextures<HTMLVideoElement>`: `textureFromPlatformImage` makes
+  an RGBA8 texture of the element's frame and `overwriteFromPlatformImage`
+  copies each later frame into it with `texSubImage2D`, inside the
+  context; a texture a pass drew takes the frame turned over.
+- **`VideoPlanes`** is in the generated GLSL. The device has no
+  `textureWrites`, so `VideoTexture` converts YUV frames on the host here.
 - **A canvas per placement.** `WebGlFramePresenter` copies the frame onto
   a canvas of its own, so one device and one context show in any number
   of widgets, and the picture is kept out of Flutter's focus traversal.

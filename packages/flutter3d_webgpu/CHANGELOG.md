@@ -7,6 +7,13 @@
   `object_id.frag`, so a pick in the browser names the instance.
 - **The polyline stage takes a width, metres and points**: the
   translated `PolylineVertex`, regenerated.
+- **A `<video>` element's frames copy into a texture.** The device is
+  `PlatformTextures<HTMLVideoElement>`, through
+  `copyExternalImageToTexture`, into a texture it made from the element
+  or an RGBA8 one of its size that can be copied and drawn into. The
+  package now depends on `web` for the element's type.
+- **`VideoPlanes`** is in the generated WGSL, so a `VideoTexture` given
+  the renderer converts YUV frames on the GPU.
 - **The engine's compute stages come from their kernels.** `PrefixSum` and
   the splat sort's passes are translated from `engineKernels` as any
   loaded kernel is; a kernel stage reflects its uniform blocks and binds
