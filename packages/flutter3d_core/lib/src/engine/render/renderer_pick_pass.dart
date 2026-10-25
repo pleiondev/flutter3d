@@ -521,6 +521,16 @@ extension _PickPass on Renderer {
     }
     pass.submit();
 
+    // The contributors are asked on the host, before any readback is queued,
+    // so a pick's holder is filled before its future can complete.
+    for (final pick in picks) {
+      if (pick case _PixelPick(:final request)) {
+        request.contributors?.fill(
+          _contributorHits(request, ordered, target, width, height),
+        );
+      }
+    }
+
     // After the submit, so the copy is queued behind the pass that fills the
     // target — which is the whole of what `readback` promises about order.
     // How each question reads it, and why a refusal is one question's answer
@@ -530,6 +540,64 @@ extension _PickPass on Renderer {
     }
     developer.Timeline.finishSync();
     return ids.nodes.length;
+  }
+
+  /// What the active contributors drew at [request]'s point: each one's
+  /// `PassContributor.hitTest`, handed the ray through the centre of the
+  /// pixel the id pass reads, in the last of [ordered] drawn there.
+  ///
+  /// The ray is unprojected through the camera's own matrix for the view's
+  /// aspect, the construction `Raycaster.setFromNdc` makes, so a contributor
+  /// is asked along the same line a cast through the same point would take.
+  List<ContributorHit> _contributorHits(
+    PickRequest request,
+    List<CameraView> ordered,
+    TextureHandle target,
+    int width,
+    int height,
+  ) {
+    // The pixel the id pass reads, in the frame's own pixels.
+    final x =
+        ((request.u * target.width).floor().clamp(0, target.width - 1) + 0.5) *
+        width /
+        target.width;
+    final y =
+        ((request.v * target.height).floor().clamp(0, target.height - 1) +
+            0.5) *
+        height /
+        target.height;
+    final index = ordered.lastIndexWhere((CameraView view) {
+      final rect = Renderer._viewportPixels(
+        view.viewportFraction,
+        width,
+        height,
+      );
+      return x >= rect.x &&
+          x < rect.x + rect.width &&
+          y >= rect.y &&
+          y < rect.y + rect.height;
+    });
+    if (index < 0) return const <ContributorHit>[];
+    final view = ordered[index];
+    final rect = Renderer._viewportPixels(view.viewportFraction, width, height);
+    final ndcX = (x - rect.x) / rect.width * 2.0 - 1.0;
+    final ndcY = 1.0 - (y - rect.y) / rect.height * 2.0;
+    final inverse = view.camera.viewProjection(rect.width / rect.height)
+      ..invert();
+    final near = inverse.perspectiveTransform(vm.Vector3(ndcX, ndcY, 0.0));
+    final far = inverse.perspectiveTransform(vm.Vector3(ndcX, ndcY, 1.0));
+    final context = ContributorHitContext(
+      ray: LocalRay(near, far - near)..normalizeDirection(),
+      view: view,
+      viewIndex: index,
+      request: request,
+      viewportWidth: rect.width.toDouble(),
+      viewportHeight: rect.height.toDouble(),
+    );
+    return <ContributorHit>[
+      for (final contributor in renderSteps._store.contributors.active)
+        ?contributor.hitTest(context),
+    ];
   }
 
   /// [batch]'s drawn instances with each record's own four numbers replaced

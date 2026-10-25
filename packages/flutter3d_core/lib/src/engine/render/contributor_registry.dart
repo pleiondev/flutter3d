@@ -1,6 +1,9 @@
 import 'package:vector_math/vector_math.dart' show Aabb3;
 
+import '../../geometry/intersections.dart' show LocalRay;
+import '../scene/projection.dart' show ProjectionRequest;
 import 'pass_contributor.dart';
+import 'pick.dart';
 import 'render_view.dart';
 
 /// Something that draws inside a pass it does not own.
@@ -70,6 +73,20 @@ abstract base class PassContributor {
   /// contributor draws nothing in the view.
   Aabb3? boundsFor(ContributorBoundsContext context) => null;
 
+  /// What this contributor drew under a pick's point, as a [ContributorHit],
+  /// or null for nothing — the answer `PickRequest.contributors` gathers.
+  ///
+  /// Asked by the frame that answers a pick whose request holds a
+  /// `ContributorHits`, of every contributor that [isActive] then, with the
+  /// ray through the point in the view that drew it. The id pass draws
+  /// meshes only, so this is how a splat, a point of a cloud or anything
+  /// else a contributor draws is picked at all. **Null is the default**: a
+  /// contributor that cannot say is never hit, which is rc.2's pick.
+  ///
+  /// The nearest of what it drew along [ContributorHitContext.ray], where
+  /// it can tell; it is not asked whether a mesh hides the hit.
+  ContributorHit? hitTest(ContributorHitContext context) => null;
+
   /// Marks where this contributor's draws cover the frame, for the temporal
   /// resolve to keep less history there — `R4`. Called only while the
   /// resolve runs with `TemporalSettings.reactive` above nought, after
@@ -104,6 +121,66 @@ final class ContributorBoundsContext {
   /// Which of the frame's views [view] is, from nought: the index
   /// `FrameContext.viewIndex` gives the same view when it is drawn.
   final int viewIndex;
+}
+
+/// What a [PassContributor] is told when a pick asks what it drew
+/// ([PassContributor.hitTest]): one object that can gain members — an
+/// instance filter, a radius, a depth the meshes reached — rather than a
+/// parameter list.
+final class ContributorHitContext {
+  /// The question [request] asks of [view], the frame's view at
+  /// [viewIndex], along [ray]; the view is [viewportWidth] by
+  /// [viewportHeight] pixels.
+  ContributorHitContext({
+    required this.ray,
+    required this.view,
+    required this.request,
+    required this.viewportWidth,
+    required this.viewportHeight,
+    this.viewIndex = 0,
+  });
+
+  /// The ray through the pick's point, in scene space (float32, relative to
+  /// `Scene.origin`, the space every node's `sceneMatrix` is in): from the
+  /// camera's near plane, along a unit direction, so a distance along it is
+  /// in the scene's metres. The engine's; a contributor reads it and does
+  /// not change it.
+  final LocalRay ray;
+
+  /// The view whose pixel is under the point — the last of the frame's views
+  /// drawn there.
+  final CameraView view;
+
+  /// Which of the frame's views [view] is, from nought.
+  final int viewIndex;
+
+  /// The pick being answered.
+  final PickRequest request;
+
+  /// How wide [view]'s viewport is, in the frame's pixels.
+  final double viewportWidth;
+
+  /// How tall [view]'s viewport is, in the frame's pixels.
+  final double viewportHeight;
+
+  /// How many of the scene's metres one pixel of [view] spans at [depth]
+  /// metres in front of its camera, measured along the camera's view axis:
+  /// what a contributor that draws a size in pixels — a point cloud's
+  /// points — widens its test by. The same at every depth for an
+  /// orthographic camera.
+  double metresPerPixel(double depth) {
+    final p = _projection.storage;
+    // Clip w is `−p[11]·depth + p[15]`, and a pixel is `w / focal` metres
+    // across, with focal half the viewport's height times `p[5]` — the
+    // reading `SplatLens.of` takes of the same matrix.
+    final focal = 0.5 * p[5].abs() * viewportHeight;
+    if (focal == 0.0) return 0.0;
+    return (-p[11] * depth + p[15]) / focal;
+  }
+
+  late final _projection = view.camera.drawnProjection.toMatrix(
+    ProjectionRequest(aspect: viewportWidth / viewportHeight),
+  );
 }
 
 /// The contributors a renderer draws, and the order it draws them in.

@@ -42,6 +42,7 @@ import '../scene/scene_node.dart';
 import 'engine_tables.dart';
 import 'identity_indices.dart';
 import 'pass_contributor.dart';
+import 'pick.dart' show ContributorHit;
 import 'render_node.dart' show FrameContextInternals;
 import 'splat_lod.dart';
 import 'splat_sort.dart';
@@ -733,6 +734,82 @@ final class SplatContributor extends PassContributor {
       }
     }
     return Aabb3.minMax(min, max);
+  }
+
+  /// The splat nearest along the ray among those it passes through, as
+  /// splat `element` of [cloud] under [node].
+  ///
+  /// **A splat is hit within one standard deviation of its largest axis**:
+  /// a sphere that wide round its centre, placed and widened by [node]'s
+  /// matrix, which is where a Gaussian is still above six tenths of its
+  /// peak — the part of a splat that reads as the thing, not the haze
+  /// [splatReach] lets the quad fade to. A splat whose alpha is under one
+  /// step of eight bits draws nothing and is never hit. The distance is to
+  /// where the ray enters that sphere. A tree is tested on the cut it last
+  /// drew.
+  @override
+  ContributorHit? hitTest(ContributorHitContext context) {
+    final cloud = this.cloud;
+    final node = this.node;
+    final model = node?.sceneMatrix.storage;
+    // The largest of the node's scales widens every splat's sphere.
+    final widen = model == null
+        ? 1.0
+        : math.sqrt(
+            math.max(
+              model[0] * model[0] + model[1] * model[1] + model[2] * model[2],
+              math.max(
+                model[4] * model[4] + model[5] * model[5] + model[6] * model[6],
+                model[8] * model[8] +
+                    model[9] * model[9] +
+                    model[10] * model[10],
+              ),
+            ),
+          );
+    final o = context.ray.origin;
+    final d = context.ray.direction;
+    final centers = cloud.centers;
+    final scales = cloud.scales;
+    final colors = cloud.colors;
+    var best = double.infinity;
+    var found = -1;
+    for (var i = 0; i < cloud.count; i++) {
+      if (colors[i * 4 + 3] < 1.0 / 255.0) continue;
+      final lx = centers[i * 3];
+      final ly = centers[i * 3 + 1];
+      final lz = centers[i * 3 + 2];
+      final double x, y, z;
+      if (model == null) {
+        (x, y, z) = (lx, ly, lz);
+      } else {
+        x = model[0] * lx + model[4] * ly + model[8] * lz + model[12];
+        y = model[1] * lx + model[5] * ly + model[9] * lz + model[13];
+        z = model[2] * lx + model[6] * ly + model[10] * lz + model[14];
+      }
+      final r =
+          widen *
+          math.max(
+            scales[i * 3].abs(),
+            math.max(scales[i * 3 + 1].abs(), scales[i * 3 + 2].abs()),
+          );
+      final vx = x - o.x, vy = y - o.y, vz = z - o.z;
+      final along = vx * d.x + vy * d.y + vz * d.z;
+      final across2 = vx * vx + vy * vy + vz * vz - along * along;
+      if (across2 > r * r) continue;
+      final enter = along - math.sqrt(r * r - across2);
+      final t = enter >= 0.0 ? enter : along;
+      if (t < 0.0 || t >= best) continue;
+      best = t;
+      found = i;
+    }
+    if (found < 0) return null;
+    return ContributorHit(
+      this,
+      node: node,
+      element: found,
+      distance: best,
+      position: context.ray.origin + context.ray.direction * best,
+    );
   }
 
   @override

@@ -38,7 +38,9 @@ import 'package:vector_math/vector_math.dart';
 import '../../formats/srgb.dart';
 import '../scene/point_cloud_node.dart';
 import '../scene/projection.dart' show isOrthographic;
+import '../scene/raycaster.dart' show Raycaster;
 import 'pass_contributor.dart';
+import 'pick.dart' show ContributorHit;
 import 'render_node.dart' show FrameContextInternals;
 import 'render_settings.dart';
 import 'splat_contributor.dart' show SplatLens;
@@ -151,6 +153,103 @@ final class PointCloudContributor extends PassContributor {
     if (own == null) return null;
     return Aabb3.copy(own)..transform(node.sceneMatrix);
   }
+
+  /// The point nearest along the ray among those whose square the ray
+  /// passes through, as point `element` of [node]'s positions — the answer
+  /// `Raycaster.intersectPoints` gives, at the radius the point is drawn.
+  ///
+  /// A cloud sized in metres is asked at half its [PointCloudNode.pointSize];
+  /// one sized in pixels at half that many pixels where each point lies,
+  /// through [ContributorHitContext.metresPerPixel], so a point far off is
+  /// as easy to hit on the screen as one near. Every point is tested, not
+  /// only those the last frame's budget drew. The distance is to the
+  /// point's nearest approach to the ray.
+  @override
+  ContributorHit? hitTest(ContributorHitContext context) {
+    final caster = Raycaster();
+    final ray = context.ray;
+    final half = node.pointSize * 0.5;
+    if (half <= 0.0) return null;
+    if (node.sizing != PointSizing.pixels) {
+      caster.ray.setFrom(ray.origin, ray.direction);
+      final hit = caster.intersectPoints(node, radius: half);
+      if (hit == null) return null;
+      return ContributorHit(
+        this,
+        node: node,
+        element: hit.index,
+        distance: hit.distance,
+        position: hit.point,
+      );
+    }
+
+    // Sized in pixels, a point's radius grows with its depth. The cast is
+    // made at the widest radius any point of the cloud has — the one at the
+    // far corner of its box — and a point it finds that is wider of the ray
+    // than its own radius is stepped past, until one is not.
+    final camera = context.view.camera;
+    final eye = camera.readViewOrigin();
+    final forward = camera.readForward();
+    final box = boundsFor(
+      ContributorBoundsContext(
+        view: context.view,
+        viewIndex: context.viewIndex,
+      ),
+    );
+    if (box == null) return null;
+    var deepest = 0.0;
+    for (final x in <double>[box.min.x, box.max.x]) {
+      for (final y in <double>[box.min.y, box.max.y]) {
+        for (final z in <double>[box.min.z, box.max.z]) {
+          deepest = math.max(
+            deepest,
+            (x - eye.x) * forward.x +
+                (y - eye.y) * forward.y +
+                (z - eye.z) * forward.z,
+          );
+        }
+      }
+    }
+    final widest = half * context.metresPerPixel(deepest);
+    if (widest <= 0.0) return null;
+    final along = Vector3.zero();
+    var from = 0.0;
+    for (var step = 0; step < _kHitSteps; step++) {
+      caster.ray.origin
+        ..setFrom(ray.direction)
+        ..scale(from)
+        ..add(ray.origin);
+      caster.ray.direction.setFrom(ray.direction);
+      final hit = caster.intersectPoints(node, radius: widest);
+      if (hit == null) return null;
+      final t = from + hit.distance;
+      final p = hit.point;
+      final depth =
+          (p.x - eye.x) * forward.x +
+          (p.y - eye.y) * forward.y +
+          (p.z - eye.z) * forward.z;
+      along
+        ..setFrom(ray.direction)
+        ..scale(t)
+        ..add(ray.origin);
+      if (p.distanceTo(along) <= half * context.metresPerPixel(depth)) {
+        return ContributorHit(
+          this,
+          node: node,
+          element: hit.index,
+          distance: t,
+          position: p,
+        );
+      }
+      from = t + 1e-6 * (1.0 + t);
+    }
+    return null;
+  }
+
+  /// How many points one pick in pixels steps past before it gives up — a
+  /// cloud whose far corner is many times further than the point under the
+  /// cursor can put that many in the widest cast's way.
+  static const int _kHitSteps = 64;
 
   @override
   void relinkShaders() => _pipeline = null;
