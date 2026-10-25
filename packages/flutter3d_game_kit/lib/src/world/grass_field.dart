@@ -293,7 +293,8 @@ final class GrassField {
   /// Lets go of every chunk; the next [update] grows them again.
   void clear() => _grid.clear();
 
-  GrassChunk _build(ChunkCell cell) {
+  GrassChunk _build(ChunkGridBuild request) {
+    final cell = request.cell;
     final size = settings.chunkSize;
     final x0 = cell.x * size, z0 = cell.z * size;
     final random = ParticleRandom(seed)
