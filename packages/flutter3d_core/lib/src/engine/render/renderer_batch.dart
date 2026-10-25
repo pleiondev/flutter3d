@@ -107,6 +107,9 @@ extension _BatchedDraws on Renderer {
       // `A1.3`: part way through a level-of-detail cross-fade, which is a
       // pre-draw of its own.
       node.lodFade == 1.0 &&
+      // A window of its buffer, which one instanced draw of the whole mesh
+      // cannot carry.
+      node.drawRange == null &&
       node.skeleton == null &&
       node.morph == null &&
       !node.lightmapped &&

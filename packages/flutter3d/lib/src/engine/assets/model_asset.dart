@@ -1,6 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show Flutter3dException;
+    show Flutter3dException, LinearColor;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -513,6 +515,26 @@ final class ModelAsset {
       }
     }
 
+    // Lines and points (glTF's `LINES` … `POINTS`): uploaded once, each
+    // instance drawing the same buffer through `LineSetNode.sharing`. One
+    // pixel across, as glTF draws them; an instance's `lines` take a width.
+    final lineSets = <(int, LineSetNode)>[
+      for (final lines in document.lines)
+        if (lines.count > 0)
+          (
+            lines.node,
+            LineSetNode(
+              device: device,
+              positions: lines.positions,
+              indices: lines.indices,
+              colors: _lineColors(lines, document.materials),
+              color: _lineMaterialColor(lines, document.materials),
+              points: lines.points,
+              width: 1.0,
+            ),
+          ),
+    ];
+
     return ModelAsset(
       variants: document.variants,
       materials: <int, RenderMaterial>{
@@ -529,7 +551,36 @@ final class ModelAsset {
       localBounds: document.computeBounds(),
       warnings: warnings,
       device: device,
-    );
+    ).._lineSets = lineSets;
+  }
+
+  /// The lines and points of the document, each with the index into [nodes]
+  /// of the node that carries it; an instance draws each through
+  /// `LineSetNode.sharing`. Empty for an asset assembled by hand.
+  List<(int, LineSetNode)> _lineSets = const <(int, LineSetNode)>[];
+
+  /// [lines]' base colour from its material, linear; white for none.
+  static LinearColor _lineMaterialColor(
+    ModelLines lines,
+    List<SurfaceMaterial> materials,
+  ) => switch (lines.materialIndex) {
+    final int i when i >= 0 && i < materials.length => materials[i].baseColor,
+    _ => LinearColor.white,
+  };
+
+  /// [lines]' colours with its material's base colour multiplied in, as a
+  /// vertex colour is into a surface's; null where the file gave none.
+  static Float32List? _lineColors(
+    ModelLines lines,
+    List<SurfaceMaterial> materials,
+  ) {
+    final colors = lines.colors;
+    if (colors == null) return null;
+    final base = _lineMaterialColor(lines, materials);
+    final factors = <double>[base.r, base.g, base.b, base.a];
+    return Float32List.fromList(<double>[
+      for (var i = 0; i < colors.length; i++) colors[i] * factors[i % 4],
+    ]);
   }
 
   /// Gives every uploaded mesh and texture back to the device they were
@@ -580,6 +631,9 @@ final class ModelAsset {
           if (texture != null) textures.add(texture);
         }
       }
+    }
+    for (final (_, lines) in _lineSets) {
+      meshes.add(lines.mesh as DeviceMesh);
     }
     for (final mesh in meshes) {
       mesh.dispose();

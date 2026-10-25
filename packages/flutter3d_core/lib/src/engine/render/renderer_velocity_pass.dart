@@ -352,7 +352,7 @@ extension _VelocityPass on Renderer {
           surface,
           sampler: SamplerDescriptor.nearestClamp,
         )
-        ..draw(instanceCount: node is InstancedMeshNode ? node.count : 1);
+        ..drawMeshNode(node);
     }
     pass.submit();
     developer.Timeline.finishSync();
@@ -463,7 +463,7 @@ extension _VelocityPass on Renderer {
           surface,
           sampler: SamplerDescriptor.nearestClamp,
         )
-        ..draw(instanceCount: node is InstancedMeshNode ? node.count : 1);
+        ..drawMeshNode(node);
     }
 
     if (contributors.isNotEmpty) {

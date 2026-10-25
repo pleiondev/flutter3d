@@ -70,6 +70,31 @@
   an index, a value) and draws a box round each copy as `highlighted`
   draws one round a node; `InstanceRef.sceneBounds` is that box. Empty by
   default.
+- **A CAD model keeps its edges.** glTF's `LINES`, `LINE_STRIP`,
+  `LINE_LOOP` and `POINTS` primitives are read into
+  `ModelDocument.lines`, a `ModelLines` per node that draws one: its
+  points, `COLOR_0` as four linear floats a point, its material and the
+  node's transform, strips and loops rewritten as the segments they draw
+  (`GltfPrimitiveMode.toLineList`), and `computeBounds` takes them in, so
+  a wireframe frames by its edges. They were left out with a warning
+  before. `lines` is a getter with an empty default, as `splats` is, so a
+  document written against rc.2 compiles as it was; `MeshData` stays
+  triangles.
+- **Edges, wireframes and rays draw as lines, in one draw.**
+  `LineSetNode` draws separate segments (pairs of points, or the pairs an
+  index list names) or points as squares, coloured per point, `width`
+  pixels across or, with `sizing: PointSizing.scene`, metres in the world;
+  both are one number the vertex stage reads, so changing them rebuilds
+  nothing. `LineSetNode.live` holds room for `capacity` segments and
+  `write` copies a frame into it in place, drawing up to the last one
+  written. Its points are float32 in the node's space.
+- **A slicer shows layers 1 to N of one buffer.** `MeshNode.drawRange`
+  takes a `DrawRange(first:, count:)` of the mesh's indices, drawn through
+  the HAL's index window on every backend, so moving the window costs the
+  next frame and no upload. `instanceCount` draws the first instances of
+  an instanced node, and `shadow` gives the shadow maps a window of their
+  own: a cut-away still casts the whole model. Null, the default, draws
+  everything as before.
 - **Breaking: two open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, and `PipelineNode.keys` gains `when`, which a node now reads.
   Every value and key before keeps its name and order; a `switch` that

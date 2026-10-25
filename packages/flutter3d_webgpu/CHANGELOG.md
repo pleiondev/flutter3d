@@ -5,6 +5,8 @@
   surface, the depth pre-draw and the id stage.
 - **The id stage numbers a batch's copies**, regenerated from
   `object_id.frag`, so a pick in the browser names the instance.
+- **The polyline stage takes a width, metres and points**: the
+  translated `PolylineVertex`, regenerated.
 - **The engine's compute stages come from their kernels.** `PrefixSum` and
   the splat sort's passes are translated from `engineKernels` as any
   loaded kernel is; a kernel stage reflects its uniform blocks and binds

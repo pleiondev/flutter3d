@@ -147,6 +147,8 @@ final class GltfWriter {
   /// best this writer can do for it — but a plain reader has no
   /// `KHR_texture_basisu` transcoder to fall back on either, so it is
   /// warned about rather than silently written as if it were PNG or JPEG.
+  /// The other is a document's `lines`, which the loader reads and this
+  /// writer does not yet write back.
   List<String> get warnings {
     final nonBasisKtx2 = document.images
         .where(
@@ -155,13 +157,17 @@ final class GltfWriter {
               !isKtx2BasisUniversal(image.bytes),
         )
         .length;
-    if (nonBasisKtx2 == 0) return const <String>[];
-    final message =
+    final ktx2 =
         '$nonBasisKtx2 image(s) are KTX2 but not Basis Universal '
         '(vkFormat names a real format, not VK_FORMAT_UNDEFINED); written '
         'as the core image, which core glTF has no room to say is KTX2 at '
         'all';
-    return <String>[message];
+    return <String>[
+      if (nonBasisKtx2 > 0) ktx2,
+      // Read since rc.3 and not yet written back.
+      if (document.lines.isNotEmpty)
+        '${document.lines.length} line or point primitive(s) not written',
+    ];
   }
 
   /// Encodes the document. The result is a complete `.glb` file.

@@ -20,6 +20,7 @@ final class GltfAsset extends ModelDocument {
     this.lights = const <ModelLight>[],
     this.cameras = const <ModelCamera>[],
     this.splats = const <ModelSplat>[],
+    this.lines = const <ModelLines>[],
     this.imageLights = const <ModelImageLight>[],
     this.sceneImageLight,
     this.asset,
@@ -64,6 +65,11 @@ final class GltfAsset extends ModelDocument {
   /// `KHR_gaussian_splatting` primitives, one per node that draws one.
   @override
   final List<ModelSplat> splats;
+
+  /// `LINES`, `LINE_STRIP`, `LINE_LOOP` and `POINTS` primitives, one per node
+  /// that draws one, strips and loops rewritten as segments.
+  @override
+  final List<ModelLines> lines;
 
   /// `EXT_lights_image_based`'s lights.
   @override

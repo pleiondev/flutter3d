@@ -68,6 +68,7 @@ import 'debug_draw_gizmos.dart';
 import 'depth_turn.dart';
 import 'device_resources.dart';
 import 'draw_journal.dart';
+import 'draw_range_encode.dart';
 import 'empty_frame.dart';
 import 'engine_light_units.dart';
 import 'engine_tables.dart';

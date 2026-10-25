@@ -150,6 +150,12 @@ final Expando<Float32List> _drawViewSizes = Expando<Float32List>(
   'draw view size',
 );
 
+/// The `viewport` bound for a polyline that follows its target and carries a
+/// width or metres in its z and w, one list per material's own list.
+final Expando<Float32List> _followedViewports = Expando<Float32List>(
+  'followed viewport',
+);
+
 extension _MeshEncode on Renderer {
   /// Says the draws that follow go into a view of [rect]'s pixels — what a
   /// polyline that follows its target is widened against.
@@ -175,6 +181,17 @@ extension _MeshEncode on Renderer {
         viewport[1] != 0 ||
         size == null) {
       return given;
+    }
+    // A line's width and its metres (`LineSetNode`) ride in z and w, and are
+    // kept: the view's size beside them, in a list of the material's own.
+    if (viewport[2] != 0 || viewport[3] != 0) {
+      final bound = _followedViewports[viewport] ??= Float32List(4);
+      bound
+        ..[0] = size[0]
+        ..[1] = size[1]
+        ..[2] = viewport[2]
+        ..[3] = viewport[3];
+      return <String, Float32List>{...given, 'viewport': bound};
     }
     return <String, Float32List>{...given, 'viewport': size};
   }
@@ -395,7 +412,13 @@ extension _MeshEncode on Renderer {
     // `C9`: the clusters of a split mesh this view can see, repacked, or null
     // to draw it whole. Before anything is bound, so a mesh with none in view
     // leaves the pass as it found it.
-    final clustered = override == null && !mirrored && orderIndependent == null
+    // A node drawing a window of its buffer (`MeshNode.drawRange`) is drawn
+    // whole and windowed instead: the window is of the buffer, not the repack.
+    final clustered =
+        override == null &&
+            !mirrored &&
+            orderIndependent == null &&
+            node.drawRange == null
         ? _clusterIndicesFor(node, mesh, material, settings)
         : null;
     if (clustered != null && clustered.count == 0) return;
@@ -732,7 +755,7 @@ extension _MeshEncode on Renderer {
         settings: settings,
         state: state,
       );
-      encoder.draw(instanceCount: instanced?.count ?? 1);
+      encoder.drawMeshNode(node, bound: indexCount);
       if (layerBias != null) encoder.setDepthBias(DepthBias.none);
       state.drawCalls++;
       state.journal?.add(
@@ -1414,7 +1437,7 @@ extension _MeshEncode on Renderer {
       _bindSceneDepth(encoder, fragmentShader);
     }
 
-    encoder.draw(instanceCount: instanced?.count ?? 1);
+    final drawnIndices = encoder.drawMeshNode(node, bound: indexCount);
     if (layerBias != null) encoder.setDepthBias(DepthBias.none);
     if (override == null &&
         orderIndependent == null &&
@@ -1425,7 +1448,7 @@ extension _MeshEncode on Renderer {
       encoder.setBlend(_MaterialStages._blendFor(material), attachment: 1);
     }
     state.drawCalls++;
-    state.triangles += (indexCount ~/ 3) * (instanced?.count ?? 1);
+    state.triangles += (drawnIndices ~/ 3) * (instanced?.count ?? 1);
     if (instanced != null) state.instances += instanced.count;
     // `P12`: nothing past the `?.` runs unless this frame is being journaled.
     state.journal?.add(

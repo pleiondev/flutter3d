@@ -4,6 +4,7 @@ import 'animation/animation_clip.dart';
 import 'animation/animation_mask.dart';
 import 'model_camera.dart';
 import 'model_light.dart';
+import 'model_lines.dart';
 import 'model_node.dart';
 import 'surface_material.dart';
 
@@ -16,6 +17,7 @@ import 'surface_material.dart';
 // vocabulary.
 export 'model_camera.dart';
 export 'model_light.dart';
+export 'model_lines.dart';
 export 'model_node.dart';
 export 'surface_material.dart';
 
@@ -286,6 +288,12 @@ abstract base class ModelDocument {
   /// since it has no nodes to attach one to.
   List<ModelSplat> get splats => const <ModelSplat>[];
 
+  /// Lines and points, each with the node that carries it — glTF's `LINES`,
+  /// `LINE_STRIP`, `LINE_LOOP` and `POINTS`, the primitives that make no
+  /// triangles and so are not among [surfaces]. Empty for every other format
+  /// and for a file with none.
+  List<ModelLines> get lines => const <ModelLines>[];
+
   /// The environments the file lights its model with — glTF's
   /// `EXT_lights_image_based`. Empty for every other format and for a file
   /// without one.
@@ -341,6 +349,23 @@ abstract base class ModelDocument {
           (i & 4) == 0 ? local.min.z : local.max.z,
         );
         surface.transform.transform3(corner);
+        any = true;
+        if (corner.x < minX) minX = corner.x;
+        if (corner.y < minY) minY = corner.y;
+        if (corner.z < minZ) minZ = corner.z;
+        if (corner.x > maxX) maxX = corner.x;
+        if (corner.y > maxY) maxY = corner.y;
+        if (corner.z > maxZ) maxZ = corner.z;
+      }
+    }
+
+    // Lines and points take room too: a wireframe with no surface at all is
+    // framed by its edges, not by nothing.
+    for (final set in lines) {
+      final p = set.positions;
+      for (final index in set.indices) {
+        corner.setValues(p[index * 3], p[index * 3 + 1], p[index * 3 + 2]);
+        set.transform.transform3(corner);
         any = true;
         if (corner.x < minX) minX = corner.x;
         if (corner.y < minY) minY = corner.y;

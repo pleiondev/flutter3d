@@ -23,6 +23,13 @@
   instance's index, which the renderer hands it in `v_instance.x` for the
   pick pass alone, to the batch's first id when `IdInfo.mask.z` is one:
   revision 2 of `f3d.object_ids`. No vertex stage changes.
+- **The polyline stage takes a width, metres and points.**
+  `PolylineVertex` reads `viewport.z` (above nought: half widths in world
+  metres) and `viewport.w` (above nought: a factor on every half width),
+  both unused and nought before, and draws a vertex whose neighbours
+  coincide and whose distance along the line is negative as a corner of a
+  square, for `LineSetNode`'s points. A polyline that sets neither draws
+  the same.
 - **Breaking: the open lists grow, and the kernel language is at 3.**
   `ShaderStageNeed.values` and `ShaderStageNeed.engine` gain `subsurface`,
   `cloth`, `hair`, `terrainLayers` and `grass` at their end;

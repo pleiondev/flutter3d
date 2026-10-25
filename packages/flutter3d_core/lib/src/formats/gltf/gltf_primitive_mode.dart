@@ -52,6 +52,47 @@ enum GltfPrimitiveMode {
   bool get isTriangles =>
       this == triangles || this == triangleStrip || this == triangleFan;
 
+  /// Whether this topology draws segments: [lines], [lineStrip], [lineLoop].
+  bool get isLines => this == lines || this == lineStrip || this == lineLoop;
+
+  /// Rewrites the indices of a line topology as separate segments, each two
+  /// indices one — what `ModelLines` holds. [points] comes back as it is,
+  /// one index a point; a triangle topology makes no segments.
+  ///
+  /// A trailing index that completes no segment is dropped, as one that
+  /// completes no triangle is; a strip or a loop of fewer than two indices
+  /// draws nothing, and a loop of two draws its one segment there and back.
+  Uint32List toLineList(Uint32List indices) {
+    switch (this) {
+      case GltfPrimitiveMode.points:
+        return indices;
+
+      case GltfPrimitiveMode.lines:
+        final usable = indices.length - indices.length % 2;
+        return usable == indices.length
+            ? indices
+            : Uint32List.sublistView(indices, 0, usable);
+
+      case GltfPrimitiveMode.lineStrip:
+      case GltfPrimitiveMode.lineLoop:
+        if (indices.length < 2) return Uint32List(0);
+        final closed = this == GltfPrimitiveMode.lineLoop;
+        final segments = indices.length - 1 + (closed ? 1 : 0);
+        final out = Uint32List(segments * 2);
+        for (var i = 0; i < segments; i++) {
+          out
+            ..[i * 2] = indices[i]
+            ..[i * 2 + 1] = indices[(i + 1) % indices.length];
+        }
+        return out;
+
+      case GltfPrimitiveMode.triangles:
+      case GltfPrimitiveMode.triangleStrip:
+      case GltfPrimitiveMode.triangleFan:
+        return Uint32List(0);
+    }
+  }
+
   /// Rewrites the indices as an ordinary triangle list.
   ///
   /// Doing it here keeps the renderer on a single primitive type and avoids a

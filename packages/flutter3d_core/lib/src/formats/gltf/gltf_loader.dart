@@ -192,6 +192,7 @@ final class GltfLoader extends ModelDecoder {
       nodes: graph.nodes,
       roots: graph.roots,
       splats: graph.splats,
+      lines: graph.lines,
       imageLights: imageLights,
       sceneImageLight: sceneImageLight,
       animations: animations,

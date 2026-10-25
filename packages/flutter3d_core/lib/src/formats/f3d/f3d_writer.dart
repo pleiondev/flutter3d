@@ -201,6 +201,8 @@ final class F3dWriter {
         dropped(withTransform, 'material(s) with a KHR_texture_transform'),
       if (document.splats.isNotEmpty)
         dropped(document.splats.length, 'splat cloud(s)'),
+      if (document.lines.isNotEmpty)
+        dropped(document.lines.length, 'line or point primitive(s)'),
       if (additive > 0) dropped(additive, 'additive clip reference time(s)'),
     ];
   }

@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A model's edges are drawn with it.** `ModelAsset.fromDocument`
+  uploads `ModelDocument.lines` once, and every instance draws each
+  through a `LineSetNode` under the node that carries it, in its
+  material's colour, one pixel across as glTF draws them;
+  `ModelInstance.lines` lists them so a viewer can widen them or draw them
+  in metres. `LineSetNode.sharing` is the node an instance gets: its own
+  width over the asset's buffer. `DrawRange`, `LineSetNode` and
+  `ModelLines` are exported.
 - **The facade shows what the core gained.** `LightShadow`,
   `TextureColorSpace`, `AssetLoadState`, `AssetLoadTransition` and
   `PhotoAlpha` are exported.
