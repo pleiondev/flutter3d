@@ -143,7 +143,7 @@ unawaited(_dressRunner(device, scene, runner));   // swaps it in later
 | Containers | `.glb` (chunk parser with padding, unknown chunks ignored) and `.gltf` |
 | Buffers | The GLB `BIN` chunk, base64 `data:` URIs, external files through a resolver |
 | Accessors | Every `componentType`, `byteStride` (interleaved), `normalized` with the symmetric clamp for signed types, sparse, and accessors with no bufferView |
-| Topologies | TRIANGLES; STRIP and FAN are rewritten as lists, so no pipeline permutation per topology. A LINES, LINE_STRIP, LINE_LOOP or POINTS primitive is skipped with a warning naming it (a splat primitive is the exception, [below](#splats)); line sets and point clouds from a file come in rc.3, and until then [pixel-wide lines](/core/geometry/#lines) are built from your own points |
+| Topologies | TRIANGLES; STRIP and FAN are rewritten as lists, so no pipeline permutation per topology. A LINES, LINE_STRIP, LINE_LOOP or POINTS primitive is read into `ModelDocument.lines` and drawn as a [line set](/core/geometry/#lines), 1 px wide unless `ModelInstance.lines` widens it (a splat primitive is the exception, [below](#splats)) |
 | Attributes | POSITION, NORMAL, TEXCOORD_0, TANGENT, COLOR_0; only those the target layout declares are read |
 | Normals | An absent NORMAL produces **flat** normals, as the spec requires, which de-indexes the mesh |
 | Tangents | TANGENT when present, otherwise generated with Lengyel's method |

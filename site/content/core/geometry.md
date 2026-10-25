@@ -296,7 +296,9 @@ final bones = renderer.addDebugLines((lines) {
 
 The joints are scene nodes that the clip moves, so the lines follow the animation without extra work. `RenderSettings(debug: DebugDrawSettings(skeletons: true))` draws the built-in version, an octahedron per bone, for every skinned mesh in the scene. Handles you drag, rather than lines you look at, are in `flutter3d_editor_core`.
 
-**What lines do not do yet.** A line set from a file (glTF `LINES`), drawing part of a line by range (`drawRange`), outlining a mesh's hard edges (`EdgeSettings`), and built-in dashes or a colour map with a legend along a line all come in rc.3. Until then, a dashed route is a merged list of short polylines, and a line coloured by data uses `colors` with the table from [Colours that are data](/core/rendering/#colours-that-are-data).
+**Line sets and ranges (since rc.3).** `LineSetNode` draws separate segments, or points as squares, with a colour per point and a width in pixels or, with `PointSizing.scene`, in metres; width and sizing change without rebuilding the buffer, and `LineSetNode.live(capacity)` is written in place. `MeshNode.drawRange` draws a window of one index buffer, so a slicer shows layers 1 to N of one toolpath. A glTF file's `LINES`, `LINE_STRIP`, `LINE_LOOP` and `POINTS` primitives load into `ModelDocument.lines` and draw at 1 px, the way glTF draws them; `ModelInstance.lines` widens them.
+
+**What lines do not do yet.** Outlining a mesh's hard edges (`EdgeSettings`) and built-in dashes along a line are 1.1. Until then, a dashed route is a merged list of short polylines, and a line coloured by data uses `colors` with the table from [Colours that are data](/core/rendering/#colours-that-are-data). The glTF and `.f3d` writers do not write lines back yet, and say so in a warning.
 
 ### Procedural textures
 

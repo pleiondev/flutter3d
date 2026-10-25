@@ -61,7 +61,8 @@ pretending otherwise.
   heights a `Heightfield` answers, a scene node's position, a collider's and
   a body's position, an actor's, a mechanism's and a fixture's, a nav query's
   points, a ray's origin, the editor's gizmo and picking vectors
-  (`Editing.where`, `Handle`, `ListedPiece.at`), a lightmap's texels. A size
+  (`Editing.where`, `Handle`, `ListedPiece.at`), a lightmap's texels, the
+  points of a `LineSetNode` and of `ModelLines`. A size
   or an extent (`Brush.size`, a fixture's `size`) and a direction
   (`LevelLight.direction`) are not positions and stay `Vector3` wherever
   they are: they do not grow with the distance from the origin. A doubles
@@ -1443,7 +1444,8 @@ holds* keeps this table to `FrameResourceIds`.
 
 **An encoding that may change carries a number.**
 `FrameResourceIds.encodingOf(id)` answers each engine resource's encoding
-revision, 1 for every one in 1.0. A frozen resource stays at 1 through
+revision, 1 for every one in 1.0 but `f3d.object_ids`, which is 2 since
+1.0.0-rc.3. A frozen resource stays at 1 through
 1.x. A minor that changes what an unfrozen resource holds moves its
 number by one, in the same release, with a CHANGELOG line saying what the
 texels hold now; the table above says which revision its sentence
@@ -1451,8 +1453,8 @@ describes once there is more than one. A node that reads an unfrozen
 resource for its texels checks the number it was written for and
 declines, with a reason, on one it does not know, rather than reading a
 new layout as the old. A name the engine does not produce (a plugin's own
-resource) answers null. `f3d.object_ids` is the first expected to move:
-instance ids in it are planned for a 1.x minor.
+resource) answers null. `f3d.object_ids` moved first, to revision 2 in
+1.0.0-rc.3, when an instanced batch's copies were numbered.
 
 | Resource | What it holds |
 |---|---|
@@ -1472,8 +1474,9 @@ instance ids in it are planned for a 1.x minor.
 | `f3d.irradiance_atlas` | Readable, encoding not frozen: the irradiance field's atlas as the GPU keeps it. |
 | `f3d.local_exposure` | Readable, encoding not frozen: the local exposure, at an eighth of the frame, while `RenderSettings.localExposure` is on. |
 | `f3d.luminance` | Readable, encoding not frozen: the scene's log luminance at a fixed small size, while auto exposure is on. |
-| `f3d.object_ids` | Readable, encoding not frozen: which node drew each pixel, on a frame something asked to pick from. |
+| `f3d.object_ids` | Readable, encoding not frozen, **revision 2**: which node drew each pixel, on a frame something asked to pick from. RGBA8, the id in r + g·256 + b·65536, zero for nothing. Ids are runs handed out in the order drawn: one for a mesh, one a copy for an `InstancedMeshNode`, its instance `i` at the batch's first id plus `i` (revision 1 gave a batch one id). A batch whose run would pass 16,777,215 takes one id. |
 | `f3d.outline_mask` | Readable, encoding not frozen: the colour each marked node is ringed in, while the high-contrast look is on. |
+| `f3d.node_mask` | Readable, encoding not frozen: each node's `MeshNode.maskColor` where the scene shows it, as data (not display-encoded), alpha one there and transparent black elsewhere; drawn only on a frame where a placed node reads it and something is marked (`FullscreenEffect(readsNodeMask: true)`). |
 | `f3d.planar_reflections` | Readable, encoding not frozen: the mirrored pictures of the scene's planar reflectors. Read for its order: what reads it draws after them. |
 | `f3d.reflection_probe_<n>` | Readable, encoding not frozen: the filtered cube of the scene's `n`th reflection probe (`FrameResourceIds.reflectionProbe`). |
 | `f3d.render_textures` | Readable, encoding not frozen: what the scene's `RenderTexture`s were drawn into. Read for its order: each picture is its texture's own. |
@@ -1571,11 +1574,16 @@ what it shows, and what two of them may share.
   drawn alone (the first view of a `render` call decides the frame's
   settings).
 
-- **A section cut is discarded where the surface is read.**
-  `RenderSettings.clipping` cuts colour, the depth pre-draw and the pick,
-  and `Raycaster.clipping` answers the same on the host; shadows are not
-  cut in 1.0, and a backend whose stages do not keep the `ClipInfo` block
-  says so in `Renderer.drawsClipping` and draws the whole model.
+- **A section cut is discarded where the surface is read**, on every
+  backend. `RenderSettings.clipping` cuts colour, the depth pre-draw and
+  the pick, and `Raycaster.clipping` answers the same on the host. A node
+  the cut reaches is drawn through its lighting model's full stage rather
+  than the opaque variant, so the variants keep their early depth; shadows
+  are not cut in 1.0. A tap on a view casts with the view's cut, so it
+  passes through what the cut took away.
+- **Eye-dome lighting** (`PointCloudContributor.eyeDome`, off by default)
+  shades a point by the points of its own cloud, at its centre, on the
+  host; it is identical on every backend.
 - **A billboard is turned on the host** before each view's list is
   built, so a ray or a pick meets the card where the last view turned it.
 - **An orthographic lens with `pixelsPerUnit` is resolved at the pixel
@@ -1601,8 +1609,12 @@ what it shows, and what two of them may share.
   `ModelDecoders` registers that scheme, which then wins.
 - **A video texture is one handle.** `VideoTexture.texture` is the same
   handle for the whole stream; a frame written while the previous one is
-  in flight is dropped, never queued; frames the platform holds on the GPU
-  arrive through `PlatformTextures` in a minor.
+  in flight is dropped, never queued; a YUV frame given a renderer is
+  drawn into it through the `VideoPlanes` stage by the same equation the
+  host conversion uses, where the device writes textures in their own
+  format; a browser's `<video>` element is copied into it on the GPU
+  through `PlatformTextures.overwriteFromPlatformImage`; frames a native
+  platform holds on the GPU arrive through `PlatformTextures` in a minor.
 - **XR asks the room through the base.** `XrSession.hitTest` is on the base
   and refuses `XrCapability.hitTest` by default; every runtime that casts
   rays into the room (WebXR now, ARKit and ARCore in a minor) answers this
@@ -1613,6 +1625,33 @@ what it shows, and what two of them may share.
   `DeviceReading.thermalPressure` is on ADPF's headroom scale (1.0 is
   severe throttling) on every platform, null where nothing is reported,
   and read at most once a second.
+- **An immersive XR frame is the swapchain's size.** While an immersive
+  session runs, `Flutter3dView` draws its frame at the swapchain's per-view
+  size times the view count, not at the widget's size. Under
+  `SimulationPlacement.isolate`, each XR frame's external readings reach
+  the placed simulation's loop before the step that takes them.
+- **A draw range is a window of one buffer.** `MeshNode.drawRange` draws
+  `count` indices from `first` through the HAL's index window on every
+  backend. The colour, motion, outline and pick passes draw that window,
+  and the shadow passes draw `shadow` when it is given. A window past the
+  end is drawn to the end. A ranged node is never batched or
+  cluster-culled.
+- **A line's width is pixels or metres.** `LineSetNode` and `ModelLines`
+  hold float32 points in their node's space; the width is pixels, or
+  metres with `PointSizing.scene`, read by `PolylineVertex` from
+  `viewport.w` and `viewport.z`. Nought in both is the polyline as it was.
+- **Sub-emitted particles replay.** They are made after the step that set
+  them off, in pool order, from their own emission's random stream, so the
+  same seed and the same steps give the same particles.
+- **A material's time is the frame's.** A version 5 material's `time`,
+  `deltaTime` and `frame` are the frame's `MaterialTime`; a view fills it
+  from its `TimeSource`, and settings that hold none read the renderer's
+  own clock.
+- **A checking device sees what a node touches.** On a `ValidatingDevice`,
+  the renderer declares each frame-graph node's bound reads and writes
+  around its execute, so a node that touches a graph resource it did not
+  declare, or writes one it declared only read, is a
+  `HalContractViolation` naming the node.
 
 ## Names
 
@@ -1958,9 +1997,12 @@ the surface buffer's depth say theirs in the sections above.
 ### Views and frames
 
 - **Picking.** `Renderer.pick(PickRequest)` answers a `PickResult`, and
-  `pickPixel` is its node. A minor adds what a pick reports (an instance,
-  a depth, a world position, a contributor) as fields of `PickResult` and
-  `PickRequest`, never as a second pick method.
+  `pickPixel` is its node. A minor adds what a pick reports (a depth, a
+  world position, a contributor) as fields of `PickResult` and
+  `PickRequest`, never as a second pick method. An instanced batch answers
+  as the batch, with `PickResult.instance` naming the copy; `Raycaster`
+  answers the same copy as `HitResult.instanceIndex`, and a point of a
+  `PointCloudNode` through `Raycaster.intersectPoints` as `PointHit.index`.
 - **A photo's rows.** `capturePhoto` hands each block to `onRows` as a
   `PhotoRows`. A minor adds what a block of rows carries (its format, its
   alpha mode, a frame index) as fields of `PhotoRows`.

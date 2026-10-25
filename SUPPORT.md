@@ -111,14 +111,18 @@ What sits behind each level:
   also draws: the engine's WGSL on Vulkan, Direct3D 12 or Metal, presented
   by copy into a Flutter image, with no runner code. `flutter3d_app` offers
   it on Linux and Windows after Impeller and before the CPU. The whole
-  conformance suite passes on it on Metal here; the Linux tier on Mesa's
-  lavapipe and the Windows tier on WARP are not in CI yet, so Linux stays
-  at "GPU, presented by copy: to verify" until they are green and a GPU
-  has run it. Compute is still the sidecar's; MSAA, indirect draws,
-  queries and bundles on the drawing device are declined by name.
+  conformance suite passes on it on Metal here, with four samples and
+  indirect draws. The Linux tier on Mesa's lavapipe (`wgpu-lavapipe` in
+  .refchain/ci.yml) and the Windows tier on WARP (`windows-native`) are
+  configured and have not yet run green, so Linux stays at "GPU, presented
+  by copy: to verify" until they are green and a GPU has run it. Compute
+  is still the sidecar's; storage in render stages, multi-draw-indirect,
+  queries and render bundles on the drawing device are declined by name.
 - **Web, WebGL2.** `flutter test --platform chrome` runs the conformance suite
   and the parity comparison in headless Chrome, and CI builds the dungeon demo
-  with `--wasm`.
+  with `--wasm`. The WebGL2 device converts a YUV video frame on the host,
+  since it cannot write a texture in the planes' formats; a `<video>`
+  element is still copied on the GPU.
 - **Web, WebGPU.** The default backend of a browser build since 1.0.0, with
   WebGL2 as the fallback when no adapter is handed out. Its golden set is
   compared by hand in Chrome with a GPU. CI runs the same suite, but headless
@@ -137,9 +141,11 @@ without threads.
 physics backend over the same contract, built by its hook from a pinned
 prebuilt release where the checksum matches and by `cargo` where Rust is
 installed; with neither it builds nothing and `RapierPhysics.isAvailable` is
-false. Native platforms only: the browser is 1.1. Until the prebuilt
-release exists, a machine that runs its suites needs Rust and the host
-target.
+false. In the browser it runs as WebAssembly under dart2js and dart2wasm,
+bit for bit the native library's steps, once `await RapierPhysics.load()`
+has fetched the module. Until the prebuilt release exists, native builds
+come from `cargo`, and a machine that runs its suites needs Rust and the
+host target.
 
 **XR (since 1.0.0-rc.3).** WebXR: immersive VR and AR and inline on WebGL2
 and WebGPU through `WebXrSession`; a session begins from a user gesture,
@@ -183,8 +189,10 @@ with the hardware runs of rc.3:
 - **Time to the first frame.** Cold start to the first presented frame, on
   a phone, an iPhone and in Chrome, with and without `warmUp`, is not
   recorded.
-- **Heat.** How quality holds up as a phone warms has not been measured,
-  and the quality policy does not read the device's thermal headroom yet.
+- **Heat.** How quality holds up as a phone warms has not been measured.
+  The quality policy reads the device's thermal pressure when the
+  application hands it to `AdaptiveQuality.recordFrame(thermalPressure:)`;
+  no phone has yet shown it lowering a tier before it throttles.
 - **Chromebooks.** No low-end Chromebook has run a scene; WebGL2 there is
   Best effort like any other browser.
 

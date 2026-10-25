@@ -27,18 +27,18 @@ Before you build on rc.2, check this list. Everything on it is planned and none 
 | Camera and input | rc.3 | `OrbitCamera3DController` (`frame`, `flyTo`, `reset`, `autoRotate`) for the declarative orbit camera; `Scene3D(gestures:)`, so a hit can take a drag before the orbit does; `onHover` and `onLongPress` on `Mesh3D` and `Model3D`; `Flutter3dView(onTap:)` and `Flutter3dEngine.hitTest`; a walk that collides with a triangle mesh (the Rapier backend) |
 | Viewer kit | rc.3 | Clip planes and section boxes that picking respects; `TransformGizmo`, `Snapper` and a NavCube outside the level editor; measurements; saved views |
 | Viewer kit | 1.x | Filled caps on a cut (`ClipPlane.cap`) |
-| Picking | rc.3 | A pick that names the instance it hit (`PickResult.instance`, `HitResult.instanceIndex`); today an instanced batch answers as the batch |
-| Picking | rc.3 or 1.1 | An outline on one selected instance; `PickResult.depth` from a depth readback |
+| Picking | rc.3 | A pick that names the instance it hit (`PickResult.instance`, `HitResult.instanceIndex`), and a point of a cloud (`Raycaster.intersectPoints`); an outline on one selected instance (`RenderSettings.highlightedInstances`); in rc.2 an instanced batch answers as the batch |
+| Picking | 1.1 | `PickResult.depth` from a depth readback; a contributor (splats, glyphs) answering a pick |
 | Rendering | rc.3 | HDR environments kept in float (`EnvironmentMap.fromHdr`), with `Environment3D(source:, rotation:, intensity:)`; shadows from area lights and per-light shadow settings (`LightShadow`); the colour space of a texture (`TextureColorSpace`); box-projected reflection probes; video and camera textures (`VideoTexture`); subsurface, hair and cloth lighting models, terrain layers and grass; post effects matched across the backends |
-| Rendering | rc.3 or 1.1 | A shadow catcher and a backdrop behind the scene; `pbrLayeredFull`; an effect that reads the previous frame (`FullscreenEffect(history: true)`), for trails; a 32-bit float surface depth, so a scene can reach past the 65 504 m that half-float depth holds today |
+| Rendering | rc.3 or 1.1 | A shadow catcher and a backdrop behind the scene; an effect that reads the previous frame (`FullscreenEffect(history: true)`, in rc.3), for trails; `pbrLayeredFull` (1.1); a 32-bit float surface depth, so a scene can reach past the 65 504 m that half-float depth holds today |
 | Stills and export | rc.3 | Stills with a transparent background (`capturePhoto(alpha: PhotoAlpha.keep)`); today a still is opaque |
 | Stills and export | rc.3 or 1.1 | `FrameSequence` for frame-exact export; `WidgetTexture.into` |
 | Stills and export | 1.x | Video encoders (H.264, HEVC) and a Rec.709 output. GIF, APNG and WebP export go to an extension package |
-| Material language | rc.3 | `f3dmat 5`: `time`, `deltaTime`, `frame`, `fragCoord`; `cameraPosition`, `cameraRight`, `cameraUp` and `viewport` in the vertex block; `exp`, `atan2`, `reflect`, `refract`, `cross`; a `globals { … }` block |
-| Material language | rc.3 or 1.1 | Fixed-length uniform arrays; `sampleDepth(uv)` in a full-screen stage; `colormap(lut, value, lo, hi)`; `dash`, `gap` and `flowSpeed` on the polyline material |
+| Material language | rc.3 | `f3dmat 5`: `time`, `deltaTime`, `frame`, `fragCoord`; `cameraPosition`, `cameraRight`, `cameraUp` and `viewport` in the vertex block; `exp`, `atan2`, `reflect`, `refract`, `cross`; a `globals { … }` block; `sampleDepth(uv)` in a full-screen stage; `colormap(lut, value, lo, hi)` |
+| Material language | 1.1 | Fixed-length uniform arrays; `dash`, `gap` and `flowSpeed` on the polyline material |
 | Material language | 1.x | `out depth`, loops, cube and LOD sampling, the scene colour in a material; custom draw stages on every backend (`.f3dstage`); the compact vertex layout and a scalar attribute; a second instance buffer |
-| Data visualisation | rc.3 | `LineSetNode`; `MeshNode.drawRange`, to draw part of one buffer; glTF `LINES`, `LINE_STRIP`, `LINE_LOOP` and `POINTS` read and drawn (today they are skipped with a warning); `PointCloudNode`, live or from PLY and LAS; assessment and rules |
-| Data visualisation | rc.3 or 1.1 | `EdgeSettings`: CAD-style edges, independent of the look |
+| Data visualisation | rc.3 | `LineSetNode`; `MeshNode.drawRange`, to draw part of one buffer; glTF `LINES`, `LINE_STRIP`, `LINE_LOOP` and `POINTS` read and drawn (rc.2 skipped them with a warning); `PointCloudNode`, live or from PLY and LAS; assessment and rules |
+| Data visualisation | 1.1 | `EdgeSettings`: CAD-style edges, independent of the look |
 | Data visualisation | 1.x | Volumes end to end (3D textures and compute on Impeller, a volume node, ray marching); isosurfaces extracted live on the GPU; a field with different spacing per axis; the globe, 3D Tiles and quantized-mesh terrain |
 | XR | rc.3 | A WebXR runtime (hit tests, the floor); OpenXR on a headset; handing a model to AR Quick Look or Scene Viewer |
 | XR | rc.3 or 1.1 | `ModelInstance.toDocument`, to send the configured variant to AR |
