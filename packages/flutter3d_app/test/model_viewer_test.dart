@@ -140,6 +140,7 @@ ModelViewer3D _viewer(
   void Function(Model3DFailure)? onError,
   ViewerEnvironment environment = ViewerEnvironment.neutral,
   bool autoRotate = false,
+  bool showsEnvironment = false,
   void Function(ModelViewerTap)? onTap,
 }) => ModelViewer3D(
   src: src,
@@ -154,6 +155,7 @@ ModelViewer3D _viewer(
   onTap: onTap,
   environment: environment,
   autoRotate: autoRotate,
+  showsEnvironment: showsEnvironment,
 );
 
 ModelDecoders _withMemory() =>
@@ -477,6 +479,36 @@ void main() {
     );
     expect(scene.environment, isNotNull);
     expect(scene.environment, isNot(same(cube)), reason: 'built anew');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the environment can stand behind the model', (tester) async {
+    final device = _device();
+    SkySettings sky() =>
+        tester.widget<Scene3D>(find.byType(Scene3D)).view.settings.sky;
+    await tester.pumpWidget(
+      _app(
+        _viewer(
+          'mem:tri.gltf',
+          device: device,
+          decoders: <ModelDecoders>[_withMemory()],
+        ),
+      ),
+    );
+    expect(sky().showsEnvironment, isFalse, reason: 'off by default');
+
+    await tester.pumpWidget(
+      _app(
+        _viewer(
+          'mem:tri.gltf',
+          device: device,
+          decoders: <ModelDecoders>[_withMemory()],
+          showsEnvironment: true,
+        ),
+      ),
+    );
+    expect(sky().enabled, isTrue);
+    expect(sky().showsEnvironment, isTrue);
     await tester.pumpWidget(const SizedBox());
   });
 
