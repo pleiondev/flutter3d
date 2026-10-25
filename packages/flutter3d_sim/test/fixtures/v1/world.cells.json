@@ -1,0 +1,25 @@
+{
+  "format": "f3d.levelCells",
+  "version": 1,
+  "requires": [],
+  "generator": "flutter3d",
+  "level": "world",
+  "grid": {
+    "size": 32.0,
+    "origin": [
+      -16.0,
+      0.0,
+      -16.0
+    ],
+    "layered": true,
+    "skew": {
+      "degrees": 0.0
+    }
+  },
+  "streamsGround": true,
+  "cells": [
+    "0_0",
+    "1_-1_0"
+  ],
+  "loadOrder": "nearest"
+}

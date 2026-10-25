@@ -28,6 +28,9 @@
 - **Breaking: `cliCommands` gains `pipeline` and `render`** after
   `visibility`; the commands after them move two places. Every name
   before keeps its place, and code that indexed the list reads the names.
+- **Breaking: `cliCommands` gains `pipeline` and `render`**, after
+  `visibility`, in help's order; `decode-worker`, `doctor` and `help` move
+  two places on. Code that matches a command by name reads as before.
 - **`flutter3d pipeline check|diff|graph`.** `check` applies an
   `f3d.pipeline` document to each backend's frame, its `when:` read for
   that backend and `--tier`, `--view`, `--eye`, and names the passes the

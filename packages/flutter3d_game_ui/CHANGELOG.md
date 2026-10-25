@@ -24,7 +24,10 @@
   `GameStringsScope` puts one over a subtree, `GameText` draws a key
   through it, a cutscene's subtitle is read through it, and
   `translatorFor` hands a `CaptionTable` the captions in the same
-  language. A text that is no key shows as written.
+  language. A text that is no key shows as written. An entry of the
+  table that is not a language, and a row that is not text (a later
+  version's plural forms), are skipped rather than refused and kept in
+  `unknown`, which `toJson` writes back where they were.
 
 ## 1.0.0-rc.2
 

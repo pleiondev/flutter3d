@@ -79,11 +79,18 @@ void main() {
       expect(partial.missingIn('ru'), <String>['b']);
     });
 
-    test('refuses a table that is not languages of strings', () {
-      expect(
-        () => GameStrings.fromJson(const <String, Object?>{'en': 'hello'}),
-        throwsFormatException,
-      );
+    test('keeps an entry that is not a language, and a row that is not '
+        'text, without answering either', () {
+      final table = GameStrings.fromJson(const <String, Object?>{
+        'en': <String, Object?>{'hello': 'Hello', 'n': 3},
+        'note': 'hello',
+      });
+      expect(table.languages, <String>{'en'});
+      expect(table.resolve('n', const Locale('en')), 'n');
+      expect(table.unknown, <String, Object?>{
+        'en': <String, Object?>{'n': 3},
+        'note': 'hello',
+      });
     });
   });
 
@@ -96,6 +103,43 @@ void main() {
       final again = Level.fromJson(_level().toJson());
       expect(GameStrings.inLevel(again)!.languages, <String>{'en', 'ru'});
       expect(GameStrings.inLevel(Level()), isNull);
+    });
+
+    test('a table a later version grew still opens, resolves what it can '
+        'and writes back what it did not read', () {
+      // Mutation: refuse an entry or a row that is not text, and the level
+      // throws out of inLevel; drop them, and toJson loses them.
+      const grown = <String, Object?>{
+        'fallback': 'de',
+        'en': <String, Object?>{
+          'sign.welcome': 'Welcome',
+          'apples': <String, Object?>{'one': 'an apple', 'other': 'apples'},
+        },
+        'de': <String, Object?>{
+          'sign.welcome': 'Willkommen',
+          'apples': 'Äpfel',
+        },
+      };
+      final level = Level.fromJson(const <String, Object?>{
+        'version': 5,
+        'name': 'orchard',
+        'strings': grown,
+      });
+      final strings = GameStrings.inLevel(level)!;
+      expect(strings.languages, <String>{'en', 'de'});
+      expect(strings.resolve('sign.welcome', const Locale('de')), 'Willkommen');
+      // The plural row is not text: English answers nothing for it, so the
+      // key is shown, and German's plain row answers German.
+      expect(strings.resolve('apples', const Locale('en')), 'apples');
+      expect(strings.resolve('apples', const Locale('de')), 'Äpfel');
+      expect(strings.toJson(), grown);
+      // Laid over another table, what neither read is still there.
+      expect(
+        GameStrings(
+          const <String, Map<String, String>>{},
+        ).merged(strings).toJson(),
+        grown,
+      );
     });
 
     testWidgets('a level in a second locale shows its strings', (tester) async {

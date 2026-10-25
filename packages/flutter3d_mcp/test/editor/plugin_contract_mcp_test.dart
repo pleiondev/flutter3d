@@ -370,8 +370,8 @@ void main() {
     final told = EditorSession(
       Editing.parse(File(level).readAsStringSync(), path: level),
       pieces: pieces,
-      importSettings: (String path, String plugin) {
-        asked.add((path, plugin));
+      importSettings: (ImportSettingsQuery query) {
+        asked.add((query.path, query.plugin));
         return <String, Object?>{'paint': 'red'};
       },
     );

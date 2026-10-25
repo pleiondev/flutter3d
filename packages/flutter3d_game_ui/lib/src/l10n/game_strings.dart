@@ -26,41 +26,64 @@ import 'package:flutter3d_sim/flutter3d_sim.dart' show Level;
 /// `{"en": {"sign.welcome": "Welcome"}, "ru": {…}}` — which the level reader
 /// keeps and writes back as a key it does not know ([inLevel]); or in a
 /// file of the game's own, read with [GameStrings.fromJson]. [merged] lays
-/// one over the other.
+/// one over the other. The `strings` key of an `f3d.level` is this
+/// package's: the level format declares it and never uses it for anything
+/// else.
+///
+/// **What it does not read, it keeps.** A later version may put more in a
+/// table than words — the table's own settings beside the languages
+/// (`"fallback": "de"`), plural forms in a row
+/// (`"apples": {"one": …, "other": …}`). This reader skips them instead of
+/// refusing the level: a row that is not text is not answered, so [resolve]
+/// goes on to the next language and then to the key, and both are kept in
+/// [unknown] for [toJson] to write back where they were.
 final class GameStrings {
   /// A table of [byLanguage] — a language tag (`en`, `pt_BR`) to its keys
-  /// and words — falling back to [fallback]'s rows. Copied.
+  /// and words — falling back to [fallback]'s rows, with [unknown], what a
+  /// reader did not understand, kept beside them. Copied.
   GameStrings(
     Map<String, Map<String, String>> byLanguage, {
     this.fallback = 'en',
+    Map<String, Object?> unknown = const <String, Object?>{},
   }) : byLanguage = Map<String, Map<String, String>>.unmodifiable(
          <String, Map<String, String>>{
            for (final MapEntry(:key, :value) in byLanguage.entries)
              key: Map<String, String>.unmodifiable(value),
          },
-       );
+       ),
+       unknown = Map<String, Object?>.unmodifiable(unknown);
 
   /// The table [json] holds: an object of language tags, each an object of
-  /// keys and their words. Throws a [FormatException] for anything else.
+  /// keys and their words.
+  ///
+  /// An entry that is not an object of keys, and a row whose words are not
+  /// text, are not read: they go to [unknown], at the place they were — an
+  /// entry under its own key, a row under its language's.
   factory GameStrings.fromJson(
     Map<String, Object?> json, {
     String fallback = 'en',
-  }) => GameStrings(<String, Map<String, String>>{
-    for (final MapEntry(:key, :value) in json.entries)
-      key: switch (value) {
-        final Map<Object?, Object?> rows => <String, String>{
-          for (final MapEntry(key: k, value: v) in rows.entries)
-            '$k': v is String
-                ? v
-                : throw DocumentFormatException(
-                    'the words for "$k" in "$key" must be text, not $v',
-                  ),
-        },
-        _ => throw DocumentFormatException(
-          'a string table\'s "$key" must be an object of keys, not $value',
-        ),
-      },
-  }, fallback: fallback);
+  }) {
+    final byLanguage = <String, Map<String, String>>{};
+    final unknown = <String, Object?>{};
+    for (final MapEntry(:key, :value) in json.entries) {
+      if (value is! Map<Object?, Object?>) {
+        unknown[key] = value;
+        continue;
+      }
+      final words = <String, String>{};
+      final unread = <String, Object?>{};
+      for (final MapEntry(key: row, value: said) in value.entries) {
+        if (said is String) {
+          words['$row'] = said;
+        } else {
+          unread['$row'] = said;
+        }
+      }
+      byLanguage[key] = words;
+      if (unread.isNotEmpty) unknown[key] = unread;
+    }
+    return GameStrings(byLanguage, fallback: fallback, unknown: unknown);
+  }
 
   /// The table [level]'s document keeps under `strings`, or null when it
   /// keeps none.
@@ -83,6 +106,23 @@ final class GameStrings {
 
   /// The language whose rows answer when the one asked has none.
   final String fallback;
+
+  /// What the reader did not understand, as it was: an entry that is not a
+  /// language under its own key, and a language's rows that are not text
+  /// under that language, as an object of them.
+  final Map<String, Object?> unknown;
+
+  /// The table as [fromJson] reads it: each language's rows, then the rows
+  /// of it not understood, then the entries not understood.
+  Map<String, Object?> toJson() => <String, Object?>{
+    for (final MapEntry(:key, :value) in byLanguage.entries)
+      key: <String, Object?>{
+        ...value,
+        if (unknown[key] case final Map<String, Object?> unread) ...unread,
+      },
+    for (final MapEntry(:key, :value) in unknown.entries)
+      if (!byLanguage.containsKey(key)) key: value,
+  };
 
   /// The languages the table has rows for.
   Set<String> get languages => byLanguage.keys.toSet();
@@ -119,12 +159,27 @@ final class GameStrings {
   }
 
   /// This table with [over]'s rows laid over it, language by language: a
-  /// level's own words over the game's.
-  GameStrings merged(GameStrings over) =>
-      GameStrings(<String, Map<String, String>>{
-        for (final tag in <String>{...byLanguage.keys, ...over.byLanguage.keys})
-          tag: <String, String>{...?byLanguage[tag], ...?over.byLanguage[tag]},
-      }, fallback: fallback);
+  /// level's own words over the game's. What neither understood is kept the
+  /// same way, [over]'s over this one's.
+  GameStrings merged(GameStrings over) => GameStrings(
+    <String, Map<String, String>>{
+      for (final tag in <String>{...byLanguage.keys, ...over.byLanguage.keys})
+        tag: <String, String>{...?byLanguage[tag], ...?over.byLanguage[tag]},
+    },
+    fallback: fallback,
+    unknown: <String, Object?>{
+      for (final key in <String>{...unknown.keys, ...over.unknown.keys})
+        key: switch ((unknown[key], over.unknown[key])) {
+          (
+            final Map<String, Object?> mine,
+            final Map<String, Object?> theirs,
+          ) =>
+            <String, Object?>{...mine, ...theirs},
+          (final mine, final theirs) =>
+            over.unknown.containsKey(key) ? theirs : mine,
+        },
+    },
+  );
 
   /// The table [context] is under, or null.
   static GameStrings? maybeOf(BuildContext context) =>

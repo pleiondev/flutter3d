@@ -5,6 +5,8 @@ library;
 import 'dart:io';
 
 import 'package:flutter3d_build/flutter3d_build.dart';
+import 'package:flutter3d_mcp/kit.dart'
+    show ImportSettingsLookup, ImportSettingsQuery;
 import 'package:test/test.dart';
 
 const String _manifest = '''
@@ -17,6 +19,12 @@ rules:
     acme_sample.reach: 4
     acme_sample.glow: {colour: amber}
 ''';
+
+/// Asks the lookup about the file at [path] for [plugin].
+extension on ImportSettingsLookup {
+  Map<String, Object?> at(String path, String plugin) =>
+      this(ImportSettingsQuery(path: path, plugin: plugin));
+}
 
 void main() {
   test('settingsFor answers the plugin\'s keys of the last rule that matches, '
@@ -55,12 +63,15 @@ void main() {
         'elsewhere in the project from its root', () {
       final settings = manifestImportSettings(project);
       expect(
-        settings('${project.path}/assets_src/hot/b.embers', 'acme_sample'),
+        settings.at('${project.path}/assets_src/hot/b.embers', 'acme_sample'),
         containsPair('reach', 4),
       );
-      expect(settings('hot/c.embers', 'acme_sample'), containsPair('reach', 4));
       expect(
-        settings('${project.path}/downloads/d.embers', 'acme_sample'),
+        settings.at('hot/c.embers', 'acme_sample'),
+        containsPair('reach', 4),
+      );
+      expect(
+        settings.at('${project.path}/downloads/d.embers', 'acme_sample'),
         <String, Object?>{'reach': 2.5},
       );
     });
@@ -68,9 +79,9 @@ void main() {
     test('reads the manifest again on each call, and a project without one '
         'says nothing', () {
       final settings = manifestImportSettings(project);
-      expect(settings('a.embers', 'acme_sample'), isNotEmpty);
+      expect(settings.at('a.embers', 'acme_sample'), isNotEmpty);
       File('${project.path}/flutter3d_assets.yaml').deleteSync();
-      expect(settings('a.embers', 'acme_sample'), isEmpty);
+      expect(settings.at('a.embers', 'acme_sample'), isEmpty);
     });
   });
 }

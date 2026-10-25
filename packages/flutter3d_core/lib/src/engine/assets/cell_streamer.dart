@@ -116,14 +116,19 @@ final class CellStreamer<K, V> {
   /// over. See "Within the memory budget" above.
   final int Function(K cell)? expectedSize;
 
-  /// Told when a cell's value is in and the cell still wanted: where a
-  /// game adds what stands in it.
-  final void Function(K cell, V value)? onEnter;
+  /// Told when a cell's value is in and the cell still wanted, with
+  /// [CellChangeReason.entered]: where a game adds what stands in it.
+  final void Function(CellChange<K, V> change)? onEnter;
 
   /// Told when a cell that came in is let go, before its handle is
   /// released, so its value is still whole: where a game takes what stands
   /// in it out and keeps its state.
-  final void Function(K cell, V value)? onLeave;
+  ///
+  /// [CellChange.reason] says why: [CellChangeReason.outOfRange] for a cell
+  /// the viewer walked away from, [CellChangeReason.disposed] for every
+  /// cell [dispose] lets go, which a game tearing the world down need not
+  /// keep the state of.
+  final void Function(CellChange<K, V> change)? onLeave;
 
   /// [ResourcePriority.visible] for a cell the viewer is in, one rank less
   /// for each metre farther: nearer is wanted more, and every cell in
@@ -182,7 +187,7 @@ final class CellStreamer<K, V> {
         if (distanceTo(cell, viewer) > unloadRadius) cell,
     ];
     for (final cell in leaving) {
-      _leave(cell, rankAt: distanceTo(cell, viewer));
+      _leave(cell, viewer, CellChangeReason.outOfRange);
     }
     final calledOff = <K>[
       for (final cell in _asked.keys)
@@ -280,7 +285,16 @@ final class CellStreamer<K, V> {
         }
         _asked.remove(cell);
         _held[cell] = handle;
-        onEnter?.call(cell, handle.value);
+        final viewer = _viewer!;
+        onEnter?.call(
+          CellChange<K, V>(
+            cell: cell,
+            value: handle.value,
+            viewer: viewer,
+            reason: CellChangeReason.entered,
+            distance: distanceTo(cell, viewer),
+          ),
+        );
       },
       onError: (Object _, StackTrace _) {
         // Called off: already forgotten. Failed: said through the cache's
@@ -293,11 +307,20 @@ final class CellStreamer<K, V> {
     );
   }
 
-  void _leave(K cell, {required double rankAt}) {
+  void _leave(K cell, WorldPosition viewer, CellChangeReason reason) {
     final handle = _held.remove(cell)!;
-    onLeave?.call(cell, handle.value);
+    final distance = distanceTo(cell, viewer);
+    onLeave?.call(
+      CellChange<K, V>(
+        cell: cell,
+        value: handle.value,
+        viewer: viewer,
+        reason: reason,
+        distance: distance,
+      ),
+    );
     handle
-      ..priority = priorityOf(rankAt)
+      ..priority = priorityOf(distance)
       ..release();
   }
 
@@ -308,7 +331,7 @@ final class CellStreamer<K, V> {
     _disposed = true;
     final viewer = _viewer ?? WorldPosition.origin;
     for (final cell in _held.keys.toList()) {
-      _leave(cell, rankAt: distanceTo(cell, viewer));
+      _leave(cell, viewer, CellChangeReason.disposed);
     }
     for (final request in _asked.values) {
       request.cancel();
@@ -322,4 +345,81 @@ final class CellStreamer<K, V> {
   String toString() =>
       'CellStreamer(${_held.length} in, ${_asked.length} loading, '
       '${_deferred.length} deferred)';
+}
+
+/// One cell coming in or going, as [CellStreamer.onEnter] and
+/// [CellStreamer.onLeave] are told it.
+///
+/// **A value, not positional parameters**, so a minor adds what a change
+/// carries (the step a deterministic game journals it at, the budget that
+/// pushed a cell out) as fields of this class, and a callback written
+/// against 1.0 reads the same fields it did.
+final class CellChange<K, V> {
+  /// [cell], whose value is [value], coming in or going for [reason] with
+  /// the viewer at [viewer], [distance] metres from it.
+  const CellChange({
+    required this.cell,
+    required this.value,
+    required this.viewer,
+    required this.reason,
+    required this.distance,
+  });
+
+  /// The cell.
+  final K cell;
+
+  /// The cell's value, whole: just arrived, or not yet released.
+  final V value;
+
+  /// Where the viewer stood: the last [CellStreamer.update]'s position, or
+  /// [WorldPosition.origin] for a streamer disposed before its first.
+  final WorldPosition viewer;
+
+  /// Why the cell came in or went.
+  final CellChangeReason reason;
+
+  /// How far [viewer] is from the nearest point of the cell, in metres.
+  final double distance;
+
+  @override
+  String toString() =>
+      'CellChange($cell, ${reason.name}, ${distance.toStringAsFixed(1)} m)';
+}
+
+/// Why a cell came in or went: an open set, so a later version may name
+/// more (a cell pushed out by the budget), and a `switch` over it keeps a
+/// default.
+final class CellChangeReason {
+  const CellChangeReason._(this.name);
+
+  /// Its value arrived and the cell is still wanted.
+  static const CellChangeReason entered = CellChangeReason._('entered');
+
+  /// The viewer went farther than [CellStreamer.unloadRadius] from it.
+  static const CellChangeReason outOfRange = CellChangeReason._('outOfRange');
+
+  /// [CellStreamer.dispose] let go of every cell: the world is torn down,
+  /// not walked away from.
+  static const CellChangeReason disposed = CellChangeReason._('disposed');
+
+  /// Every value this version names, in declaration order.
+  static const List<CellChangeReason> values = <CellChangeReason>[
+    entered,
+    outOfRange,
+    disposed,
+  ];
+
+  /// The value called [name], or null for one this version does not know.
+  static CellChangeReason? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// What a log calls it.
+  final String name;
+
+  @override
+  String toString() => 'CellChangeReason.$name';
 }

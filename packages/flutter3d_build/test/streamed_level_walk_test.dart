@@ -9,7 +9,7 @@
 library;
 
 import 'package:flutter3d_core/flutter3d_core.dart'
-    show CellStreamer, MemoryBudget, MemoryCategory, ResourceCache;
+    show CellChange, CellStreamer, MemoryBudget, MemoryCategory, ResourceCache;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show WorldPosition;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
@@ -68,13 +68,15 @@ void main() {
         loadRadius: 20,
         unloadRadius: 30,
         expectedSize: (_) => 100,
-        onEnter: (CellKey cell, _Loaded loaded) {
+        onEnter: (CellChange<CellKey, _Loaded> change) {
+          final CellChange(:cell, value: loaded) = change;
           // A fresh copy of the cell, as the level file has it.
           final fresh = _Loaded(loaded.level);
           world[cell] = fresh;
           runState.attach(cell, fresh.part());
         },
-        onLeave: (CellKey cell, _Loaded loaded) {
+        onLeave: (CellChange<CellKey, _Loaded> change) {
+          final cell = change.cell;
           runState.detach(cell);
           world.remove(cell);
         },

@@ -8,8 +8,9 @@
   range). They join the tools of schema 1.4.0.
 - **`asset.import` tells the importer its settings.** `EditorSession` and
   `serveEditorMcp` take `importSettings`, an `ImportSettingsLookup` that
-  answers a file's path and the importer's plugin id with that plugin's
-  settings, handed to the importer as `ImportRequest.settings`. A project
+  answers an `ImportSettingsQuery` (a file's path and the importer's
+  plugin id, from `kit.dart`, a value a later minor adds fields to) with
+  that plugin's settings, handed to the importer as `ImportRequest.settings`. A project
   passes `manifestImportSettings` from `flutter3d_build`, which reads its
   `flutter3d_assets.yaml`; without one every importer is told nothing, as
   before.

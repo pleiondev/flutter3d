@@ -187,6 +187,10 @@
   (`subsurface`, `cloth`, `hair`, `terrainLayers`, `grass`,
   `shadowCatcher`); `builtIn` is unchanged, and the eleven before keep
   their order.
+- **Breaking: `LightingModel.values` gains six models at its end**
+  (`subsurface`, `cloth`, `hair`, `terrainLayers`, `grass`,
+  `shadowCatcher`). `builtIn` and every earlier value keep their order; a
+  `switch` that lists every model by hand adds them.
 - **A hub model loads.** `HubAssetSource.read` reads through
   `HubClient.shared` (the device's cache, then the hub and its mirrors,
   every file hash-checked) with the source's `cache` policy, and tells
@@ -242,6 +246,9 @@
   `decodeGoals`, `goalsIn` and `keepGoals` keep a graph's springs in a
   document's `extras` under `animationGoals`, by the graph's name. A goal
   aimed at a live target is refused by name, since a file cannot hold it.
+  `keepGoals` merges: it replaces the springs of the graphs it is given
+  and keeps every other key of theirs, and every graph it is not given,
+  so a goal kind a later version keeps there survives a save.
 - **Terrain and grass.** `LightingModel.terrainLayers` lays rock on what
   is steep, snow on what is high and a painted mask over both, its layers
   and rules in a `TerrainLayersInfo` block and its atlas and mask through
@@ -341,7 +348,11 @@
   key, found and measured by two functions (`flutter3d_sim`'s `WorldCellGrid`
   has both). `ResourceCache.trim` evicts what nobody holds while the
   budget is over, which a release alone does not, and `unheldBytes` says
-  how much that could free.
+  how much that could free. `onEnter` and `onLeave` are each handed one
+  `CellChange`: the cell, its value, the viewer, the distance and a
+  `CellChangeReason` (`entered`, `outOfRange`, or `disposed` for every
+  cell `dispose` lets go), so a game keeps the state of a cell it walked
+  away from and not of a world it tore down.
 - **A marker reaches whoever listens.** `AnimationPlayer.onMarker` and
   `AnimationGraph.onMarker` hand back a `Registration` and tell each
   marker in clip order, once per pass, through a loop's wrap.

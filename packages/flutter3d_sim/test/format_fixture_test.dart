@@ -409,4 +409,59 @@ void main() {
       );
     });
   });
+
+  group('LevelCellManifest', () {
+    test('the v1 manifest reads, and writes back byte for byte with the '
+        'keys it does not know', () {
+      final text = File(_path('world.cells.json', 1)).readAsStringSync();
+      final manifest = LevelCellManifest.fromJson(
+        jsonDecode(text) as Map<String, Object?>,
+      );
+      expect(manifest.level, 'world');
+      expect(manifest.grid.size, 32);
+      expect(manifest.grid.layered, isTrue);
+      expect(manifest.cells.map((CellKey c) => c.name), <String>[
+        '0_0',
+        '1_-1_0',
+      ]);
+      expect(manifest.streamsGround, isTrue);
+      // Mutation: build `toJson` from the fields alone, and `loadOrder` at
+      // the top and `skew` inside the grid are lost.
+      expect(manifest.unknown, <String, Object?>{'loadOrder': 'nearest'});
+      expect(manifest.gridUnknown.keys, <String>['skew']);
+      expect(
+        '${const JsonEncoder.withIndent('  ').convert(manifest.toJson())}\n',
+        text,
+      );
+    });
+
+    test('every version up to this build has a fixture', () {
+      for (var v = 1; v <= LevelCellManifest.formatVersion; v++) {
+        expect(
+          LevelCellManifest.fromJson(_json('world.cells.json', v)).cells,
+          isNotEmpty,
+        );
+      }
+    });
+
+    test('a manifest from the future, or of another format, is refused', () {
+      expect(
+        () => LevelCellManifest.fromJson(
+          _fromTheFuture(
+            _json('world.cells.json', 1),
+            LevelCellManifest.formatVersion,
+          ),
+        ),
+        throwsA(isA<LevelFormatException>()),
+      );
+      expect(
+        () => LevelCellManifest.fromJson(<String, Object?>{
+          ..._json('world.cells.json', 1),
+          'format': 'f3d.level',
+        }),
+        throwsA(isA<LevelFormatException>()),
+      );
+      expect(simFormats, contains(LevelCellManifest.format));
+    });
+  });
 }

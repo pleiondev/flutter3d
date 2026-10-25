@@ -158,18 +158,41 @@ abstract final class AnimationGraphJson {
     };
   }
 
-  /// [extras] with [goals] kept in it under [goalsExtrasKey], replacing
-  /// what was there; everything else in [extras] as it was.
+  /// The keys of a graph's goals object this build reads and writes;
+  /// [keepGoals] keeps every other one as it was.
+  static const Set<String> _goalKeys = <String>{'springs'};
+
+  /// [extras] with [goals] kept in it under [goalsExtrasKey]; everything
+  /// else in [extras] as it was.
+  ///
+  /// **Merged, not replaced**, so a file a later version wrote loses
+  /// nothing when this one saves it. Each graph named in [goals] has the
+  /// keys this build writes (`springs`) replaced by [encodeGoals]' and
+  /// every other key it held kept (a goal kind a later version adds); a
+  /// graph [goals] does not name is kept as it was.
   static Map<String, Object?> keepGoals(
     Map<String, Object?>? extras,
     Map<String, List<AnimationGoal>> goals,
-  ) => <String, Object?>{
-    ...?extras,
-    goalsExtrasKey: <String, Object?>{
-      for (final MapEntry(:key, :value) in goals.entries)
-        key: encodeGoals(value),
-    },
-  };
+  ) {
+    final kept = switch (extras?[goalsExtrasKey]) {
+      final Map<String, Object?> graphs => graphs,
+      _ => const <String, Object?>{},
+    };
+    return <String, Object?>{
+      ...?extras,
+      goalsExtrasKey: <String, Object?>{
+        for (final MapEntry(:key, :value) in kept.entries)
+          if (!goals.containsKey(key)) key: value,
+        for (final MapEntry(:key, :value) in goals.entries)
+          key: <String, Object?>{
+            ...encodeGoals(value),
+            if (kept[key] case final Map<String, Object?> before)
+              for (final MapEntry(key: name, value: held) in before.entries)
+                if (!_goalKeys.contains(name)) name: held,
+          },
+      },
+    };
+  }
 
   static T _named<T>(String name, T Function() read) {
     try {
