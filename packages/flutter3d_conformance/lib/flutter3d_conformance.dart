@@ -516,6 +516,12 @@ List<ConformanceCheck> get shaderChecks => <ConformanceCheck>[
     name: 'an object id survives the draw and the readback',
     run: checkObjectIdDrawsAndDecodes,
   ),
+  // A batch's copies numbered in the id target, through the instanced
+  // layout no other check draws: what a tap naming one instance rests on.
+  ConformanceCheck(
+    name: 'a batch\'s copies each write their own object id',
+    run: checkObjectIdNumbersInstances,
+  ),
   // `view-14`'s own row: a partial overwrite of a vertex buffer has to draw
   // what a fresh upload of the same bytes would, not merely reach the
   // device somehow.
