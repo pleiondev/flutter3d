@@ -51,63 +51,95 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
     }
     final timestamps = _descriptor.timestampWrites;
     writeTimestamp(timestamps, timestamps?.beginningOfPassIndex, _clock);
+    // `multiview`, since 1.0.0-rc.3: a pass with a view mask clears each
+    // view's layer of every attachment, and its draws run once a view.
+    final layers = _descriptor.viewMask == null
+        ? const <int?>[null]
+        : <int?>[..._descriptor.views];
     for (final color in _descriptor.colors) {
-      final texture = _attachment(color);
       if (color.loadAction != LoadAction.clear) continue;
       // Every kind as doubles: the texels here are floats whatever the
       // format, and a double holds an integer clear exactly.
       final value = (color.clearValue ?? ClearColor.transparentBlack).channels;
-      // The whole attachment, whatever the scissor says. Here that is the
-      // natural way to write it, which is the point of the rule being stated
-      // rather than inherited from what one API happened to do.
-      for (var i = 0; i < texture.pixels.length; i += 4) {
-        texture.pixels[i] = value[0];
-        texture.pixels[i + 1] = value[1];
-        texture.pixels[i + 2] = value[2];
-        texture.pixels[i + 3] = value[3];
+      for (final layer in layers) {
+        final texture = _attachmentAt(color, layer);
+        // The whole attachment, whatever the scissor says. Here that is the
+        // natural way to write it, which is the point of the rule being
+        // stated rather than inherited from what one API happened to do.
+        for (var i = 0; i < texture.pixels.length; i += 4) {
+          texture.pixels[i] = value[0];
+          texture.pixels[i + 1] = value[1];
+          texture.pixels[i + 2] = value[2];
+          texture.pixels[i + 3] = value[3];
+        }
       }
     }
     final depth = _descriptor.depth;
     if (depth != null) {
-      // The level and the plane the attachment names. `layer` and `face`
-      // count as a colour target's do, so on a cube or a cube array the
-      // plane is the one a `TextureRegion.z` would name: `layer × 6 + face`.
-      final shape = depth.texture.dimension;
-      final texture = (depth.texture.backend as CpuTexture).plane(
-        mipLevel: depth.mipLevel,
-        z: shape == TextureDimension.cube || shape == TextureDimension.cubeArray
-            ? depth.layer * 6 + depth.face
-            : depth.layer,
-      );
-      // Kept as the last pass left it when the pass loads — `R8`'s
-      // transparent passes test against the opaque pass's depth. Every
-      // buffer here is stored, so the store action has nothing to decide.
-      // A read-only depth is never cleared and never written: its load
-      // action is ignored, as WebGPU says.
-      if (depth.loadAction == LoadAction.clear && !depth.depthReadOnly) {
-        texture.depthBuffer().fillRange(
-          0,
-          texture.width * texture.height,
-          depth.clearValue,
+      for (final layer in layers) {
+        // The level and the plane the attachment names. `layer` and `face`
+        // count as a colour target's do, so on a cube or a cube array the
+        // plane is the one a `TextureRegion.z` would name: `layer × 6 +
+        // face`.
+        final shape = depth.texture.dimension;
+        final at = layer ?? depth.layer;
+        final texture = (depth.texture.backend as CpuTexture).plane(
+          mipLevel: depth.mipLevel,
+          z:
+              shape == TextureDimension.cube ||
+                  shape == TextureDimension.cubeArray
+              ? at * 6 + depth.face
+              : at,
         );
+        // Kept as the last pass left it when the pass loads — `R8`'s
+        // transparent passes test against the opaque pass's depth. Every
+        // buffer here is stored, so the store action has nothing to decide.
+        // A read-only depth is never cleared and never written: its load
+        // action is ignored, as WebGPU says.
+        if (depth.loadAction == LoadAction.clear && !depth.depthReadOnly) {
+          texture.depthBuffer().fillRange(
+            0,
+            texture.width * texture.height,
+            depth.clearValue,
+          );
+        }
+        // The stencil only where the format says there is one — the test
+        // against an attachment without a stencil is specified to pass
+        // always, and a null here is how the loops below get that for free.
+        Uint8List? stencil;
+        if (depth.texture.format.hasStencil) {
+          stencil = texture.stencilBuffer();
+          if (depth.stencilLoadAction == LoadAction.clear &&
+              !depth.stencilReadOnly) {
+            stencil.fillRange(
+              0,
+              stencil.length,
+              depth.stencilClearValue & 0xFF,
+            );
+          }
+        }
+        _viewDepths.add((texture, stencil));
       }
-      _depthTarget = texture;
+      _useViewDepth(0);
       _depthReadOnly = depth.depthReadOnly;
       _depthFormat = depth.texture.format;
-      // The stencil only where the format says there is one — the test
-      // against an attachment without a stencil is specified to pass always,
-      // and a null here is how the loops below get that for free.
-      if (depth.texture.format.hasStencil) {
-        final stencil = texture.stencilBuffer();
-        if (depth.stencilLoadAction == LoadAction.clear &&
-            !depth.stencilReadOnly) {
-          stencil.fillRange(0, stencil.length, depth.stencilClearValue & 0xFF);
-        }
-        _stencilTarget = stencil;
-        _stencilReadOnly = depth.stencilReadOnly;
-      }
+      _stencilReadOnly = depth.stencilReadOnly;
     }
   }
+
+  /// The depth plane and stencil of each view the pass draws, in the order
+  /// of `RenderPassDescriptor.views`: one entry for a pass without a view
+  /// mask.
+  final List<(CpuTexture, Uint8List?)> _viewDepths =
+      <(CpuTexture, Uint8List?)>[];
+
+  /// The layer the draw being rasterised writes, in a pass with a view
+  /// mask; null outside one, where every attachment's own layer is written.
+  int? _viewLayer;
+
+  /// The clip-space transform of the view being rasterised
+  /// (`RenderPassDescriptor.viewTransforms`), or null for none.
+  Matrix4? _viewTransform;
 
   final RenderPassDescriptor _descriptor;
   final DeviceFeatures _features;
@@ -171,11 +203,14 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
   /// The array [color] actually names: a face of a cube, a level of a chain,
   /// or the texture itself. Every write in this pass goes through it, so a
   /// probe's face and a post pass's full-size target are the same code.
-  static CpuTexture _attachment(ColorTarget color) =>
+  CpuTexture _attachment(ColorTarget color) => _attachmentAt(color, _viewLayer);
+
+  /// [color]'s array at [layer] in place of its own, or its own for null.
+  static CpuTexture _attachmentAt(ColorTarget color, int? layer) =>
       (color.texture.backend as CpuTexture).subresource(
         face: color.face,
         mipLevel: color.mipLevel,
-        layer: color.layer,
+        layer: layer ?? color.layer,
       );
 
   PassViewport? _viewport;
@@ -918,8 +953,46 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
   }
 
   /// One instance: [count] indices from [first] (each plus [baseVertex]) when
-  /// [indexed], or [count] vertices in order from [first] when not.
+  /// [indexed], or [count] vertices in order from [first] when not — once
+  /// for each view of a pass with a view mask, into that view's layer and
+  /// through its transform, the depth and stencil of its layer swapped in.
   void _drawOnce(
+    int instance,
+    int first,
+    int count, {
+    required bool indexed,
+    int baseVertex = 0,
+  }) {
+    if (_descriptor.viewMask == null) {
+      _drawView(instance, first, count, indexed: indexed, baseVertex: baseVertex);
+      return;
+    }
+    final views = _descriptor.views;
+    for (var i = 0; i < views.length; i++) {
+      _viewLayer = views[i];
+      final transform = _descriptor.viewTransformFor(views[i]);
+      _viewTransform = transform == null
+          ? null
+          : Matrix4.fromFloat32List(transform);
+      _useViewDepth(i);
+      _drawView(instance, first, count, indexed: indexed, baseVertex: baseVertex);
+    }
+    _viewLayer = null;
+    _viewTransform = null;
+    _useViewDepth(0);
+  }
+
+  /// The depth and stencil of the [index]th view the pass draws, as the
+  /// ones the rasteriser tests and writes; nothing in a pass without depth.
+  void _useViewDepth(int index) {
+    if (_viewDepths.isEmpty) return;
+    final (depth, stencil) = _viewDepths[index];
+    _depthTarget = depth;
+    _stencilTarget = stencil;
+  }
+
+  /// [_drawOnce] for the one view being drawn.
+  void _drawView(
     int instance,
     int first,
     int count, {
@@ -995,6 +1068,7 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
                 varyings[corner],
               )
             : stage.run(attributes, bindings, varyings[corner]);
+        _viewTransform?.transform(clip[corner]);
       }
       _statistics.add(PipelineStatistic.clipperInvocations, 1);
       switch (perPrimitive) {
