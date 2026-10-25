@@ -51,8 +51,9 @@
   expression language, its units checked when the file opens, with an
   optional clearing condition, a severity, a message and whether a person
   must acknowledge it. `RuleBook.install` runs the rules in the `publish`
-  phase and posts `RuleTripped`, `RuleCleared` and `RuleAcknowledged` on
-  the step channel, so a replay trips the same rules at the same steps;
+  phase and posts `RuleTripped`, `RuleCleared` and `RuleAcknowledged`
+  (`f3d.rule.tripped`, `f3d.rule.cleared`, `f3d.rule.acknowledged`, in
+  the engine's namespace) on the step channel, so a replay trips the same rules at the same steps;
   where each stands is the world's `RuleStates`, so a rewind puts it back.
   An acknowledgement is input (`RuleBook.acknowledgement`, on the tape),
   and the probe's entity carries a published `RuleIndicator` whose
