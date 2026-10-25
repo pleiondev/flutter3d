@@ -33,6 +33,7 @@ precision highp float;
 #define F3D_NO_SURFACE_BUFFER
 #define F3D_NO_FOG
 #include <lib/color.glsl>
+#include <lib/clip.glsl>
 
 /// The base colour map, whose alpha is the mask: the lit stage's own slot.
 uniform sampler2D base_color_texture;
@@ -87,5 +88,8 @@ void main() {
     bool kept = share >= 0.0 ? pattern < share : pattern >= 1.0 + share;
     if (!kept) discard;
   }
+  // The section cut, as `ReadSurface` makes it: the lit draw after this one
+  // is the opaque variant, which leaves the cut to this stage.
+  if (ClippedAway(v_world_position)) discard;
   frag_color = vec4(0.0);
 }

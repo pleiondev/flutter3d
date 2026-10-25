@@ -13,6 +13,13 @@
   sums two switches (`EnergyCompensation()` reads one, mod two). The
   block's layout is unchanged; the engine writes two by default, so
   polished curved surfaces draw slightly differently.
+- **A section cut is drawn on the GPU.** `lib/clip.glsl` declares the
+  `ClipInfo` block (`clip_params`, six `clip_planes`, `clip_box`, laid out
+  as `ClipUniforms` in flutter3d_core) and `ClippedAway`. `ReadSurface`
+  discards what it cuts in every stage that reads a surface, and so do
+  `DepthPredraw` and `ObjectId`, so a tap through the cut reaches what is
+  behind it. The opaque variants leave it out, keeping their early depth.
+  `ClipInfoBlock` joins the typed blocks.
 - **The bloom threshold reads a `tint`.** `bloom_threshold.frag`
   declares the second `BloomInfo` member the step up already had: x
   thresholds each pixel on its own, y rolls what passes off towards a

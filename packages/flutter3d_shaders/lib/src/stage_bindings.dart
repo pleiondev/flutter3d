@@ -16,6 +16,7 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart' show StageBindings;
 const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   'BlinnPhong': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -38,6 +39,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'BlinnPhongDebug': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -126,6 +128,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   'CausticSurface': StageBindings(blocks: <String>{}, samplers: <String>{}),
   'Cloth': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'ClothInfo',
       'FogInfo',
       'FragInfo',
@@ -151,6 +154,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'ClothDebug': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'ClothInfo',
       'FogInfo',
       'FragInfo',
@@ -215,7 +219,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     samplers: <String>{'coc_tile_texture', 'scene_texture', 'surface_texture'},
   ),
   'DepthPredraw': StageBindings(
-    blocks: <String>{'PredrawInfo'},
+    blocks: <String>{'ClipInfo', 'PredrawInfo'},
     samplers: <String>{'base_color_texture'},
   ),
   'DepthPyramid': StageBindings(
@@ -245,6 +249,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'Grass': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'GrassInfo',
@@ -269,6 +274,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'GrassDebug': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'GrassInfo',
@@ -312,6 +318,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'Hair': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'HairInfo',
@@ -337,6 +344,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'HairDebug': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'HairInfo',
@@ -365,7 +373,13 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     samplers: <String>{'mask_texture', 'scene_texture', 'surface_texture'},
   ),
   'Impostor': StageBindings(
-    blocks: <String>{'FogInfo', 'FragInfo', 'LightListInfo', 'PointShadow'},
+    blocks: <String>{
+      'ClipInfo',
+      'FogInfo',
+      'FragInfo',
+      'LightListInfo',
+      'PointShadow',
+    },
     samplers: <String>{
       'base_color_texture',
       'light_list_texture',
@@ -376,7 +390,13 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     },
   ),
   'ImpostorDebug': StageBindings(
-    blocks: <String>{'FogInfo', 'FragInfo', 'LightListInfo', 'PointShadow'},
+    blocks: <String>{
+      'ClipInfo',
+      'FogInfo',
+      'FragInfo',
+      'LightListInfo',
+      'PointShadow',
+    },
     samplers: <String>{
       'base_color_texture',
       'light_list_texture',
@@ -401,6 +421,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'Lambert': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -422,6 +443,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'LambertDebug': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -537,7 +559,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   'MrtProbe': StageBindings(blocks: <String>{}, samplers: <String>{}),
   'Normals': StageBindings(blocks: <String>{'FogInfo'}, samplers: <String>{}),
   'ObjectId': StageBindings(
-    blocks: <String>{'IdInfo'},
+    blocks: <String>{'ClipInfo', 'IdInfo'},
     samplers: <String>{'base_color_texture'},
   ),
   'OutlineMask': StageBindings(
@@ -599,6 +621,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'Pbr': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -623,6 +646,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'PbrDebug': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -647,6 +671,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'PbrLayered': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -675,6 +700,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'PbrLayeredDebug': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -843,7 +869,13 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     samplers: <String>{'source_texture'},
   ),
   'ShadowCatcher': StageBindings(
-    blocks: <String>{'FogInfo', 'FragInfo', 'LightListInfo', 'PointShadow'},
+    blocks: <String>{
+      'ClipInfo',
+      'FogInfo',
+      'FragInfo',
+      'LightListInfo',
+      'PointShadow',
+    },
     samplers: <String>{
       'base_color_texture',
       'light_list_texture',
@@ -923,6 +955,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'Subsurface': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -949,6 +982,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'SubsurfaceDebug': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -992,6 +1026,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'TerrainLayers': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -1019,6 +1054,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'TerrainLayersDebug': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -1046,6 +1082,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'Toon': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -1068,6 +1105,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   ),
   'ToonDebug': StageBindings(
     blocks: <String>{
+      'ClipInfo',
       'FogInfo',
       'FragInfo',
       'IrradianceInfo',
@@ -1133,11 +1171,11 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     },
   ),
   'Unlit': StageBindings(
-    blocks: <String>{'FogInfo', 'FragInfo'},
+    blocks: <String>{'ClipInfo', 'FogInfo', 'FragInfo'},
     samplers: <String>{'base_color_texture'},
   ),
   'UnlitDebug': StageBindings(
-    blocks: <String>{'FogInfo', 'FragInfo'},
+    blocks: <String>{'ClipInfo', 'FogInfo', 'FragInfo'},
     samplers: <String>{'base_color_texture'},
   ),
   'UnlitOpaque': StageBindings(
@@ -1212,7 +1250,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     samplers: <String>{'accumulation_texture', 'revealage_texture'},
   ),
   'Xray': StageBindings(
-    blocks: <String>{'FogInfo', 'FragInfo'},
+    blocks: <String>{'ClipInfo', 'FogInfo', 'FragInfo'},
     samplers: <String>{'base_color_texture'},
   ),
 };

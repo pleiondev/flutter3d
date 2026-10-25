@@ -412,17 +412,23 @@ extension _MeshEncode on Renderer {
         override == null;
     // `A1.2`: the lighting model's opaque variant wherever nothing this draw
     // does needs the cut — an opaque material, one whose edge is coverage,
-    // and the lit half of a pre-drawn one — and the model has one.
+    // and the lit half of a pre-drawn one — and the model has one. A section
+    // cut is a cut too: the opaque variants leave it out on a GPU, so a node
+    // it reaches draws through the stage that discards, and only while the
+    // cut is on (`lib/clip.glsl`). The lit half of a pre-drawn one is the
+    // exception: the pre-draw made the cut.
+    final sectioned = settings.clipping.enabled && node.clippable;
     final opaqueStage =
         !predraw &&
         override == null &&
         orderIndependent == null &&
         node.tint.a >= 1.0 &&
         (afterPredraw ||
-            material.alphaMode == MaterialAlphaMode.opaque ||
-            (material.alphaMode == MaterialAlphaMode.mask &&
-                material.alphaToCoverage &&
-                state.coverageAvailable)) &&
+            (!sectioned &&
+                (material.alphaMode == MaterialAlphaMode.opaque ||
+                    (material.alphaMode == MaterialAlphaMode.mask &&
+                        material.alphaToCoverage &&
+                        state.coverageAvailable)))) &&
         _opaqueStageFor(material.lighting) != null;
     // While a debug view is on for this draw, the twin of the stage it would
     // draw through, with the views compiled in: the stages every other frame

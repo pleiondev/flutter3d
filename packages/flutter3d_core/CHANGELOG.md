@@ -73,8 +73,15 @@
   what is cut. `ClipPlane.ofNode` and `ClipBox.ofNode` read a cut from a
   node a gizmo drags; `DebugDraw.addClipping` draws it.
   `Renderer.drawsClipping` says whether the device's stages keep the
-  `ClipInfo` block. Off by default: nothing is bound and no picture moves.
+  `ClipInfo` block. Off by default: the block bound cuts nothing and no
+  picture moves.
   Section caps (`ClipPlane.cap`) are a 1.x addition.
+- **A cut node draws through the stage that discards.** While
+  `RenderSettings.clipping` reaches a node, its opaque material is drawn
+  through the lighting model's full stage instead of the opaque variant,
+  which the GPU compiles without the cut; a node the cut does not reach,
+  and every node once it is off, keeps the variant and its early depth.
+  `Renderer.drawsClipping` is now true on Impeller, WebGL2 and WebGPU.
 - **A chosen colour reaches the screen as it was chosen.**
   `RenderMaterial.displayReferred`, off by default: the surface is drawn
   after the scene into a layer of its own, tested against the scene's

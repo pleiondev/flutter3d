@@ -17,6 +17,26 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart'
 const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
     <String, Map<String, Map<String, UniformMemberLayout>>>{
       'BlinnPhong': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -287,6 +307,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'BlinnPhongDebug': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -1225,6 +1265,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'Cloth': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'ClothInfo': <String, UniformMemberLayout>{
           'sheenColor': UniformMemberLayout(
             offset: 0,
@@ -1515,6 +1575,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'ClothDebug': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'ClothInfo': <String, UniformMemberLayout>{
           'sheenColor': UniformMemberLayout(
             offset: 0,
@@ -2065,6 +2145,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'DepthPredraw': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'PredrawInfo': <String, UniformMemberLayout>{
           'mask': UniformMemberLayout(
             offset: 0,
@@ -2185,6 +2285,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'Grass': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -2511,6 +2631,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'GrassDebug': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -3045,6 +3185,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'Hair': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -3353,6 +3513,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'HairDebug': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -3689,6 +3869,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'Impostor': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -3927,6 +4127,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'ImpostorDebug': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -4209,6 +4429,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'Lambert': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -4479,6 +4719,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'LambertDebug': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -5653,6 +5913,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'ObjectId': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'IdInfo': <String, UniformMemberLayout>{
           'id': UniformMemberLayout(
             offset: 0,
@@ -6177,6 +6457,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'Pbr': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -6447,6 +6747,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'PbrDebug': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -6717,6 +7037,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'PbrLayered': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -7061,6 +7401,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'PbrLayeredDebug': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -8859,6 +9219,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'ShadowCatcher': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -9387,6 +9767,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'Subsurface': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -9677,6 +10077,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'SubsurfaceDebug': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -10011,6 +10431,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'TerrainLayers': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -10343,6 +10783,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'TerrainLayersDebug': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -10675,6 +11135,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'Toon': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -10945,6 +11425,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'ToonDebug': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -11755,6 +12255,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'Unlit': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -11905,6 +12425,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'UnlitDebug': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -12823,6 +13363,26 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         },
       },
       'Xray': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,

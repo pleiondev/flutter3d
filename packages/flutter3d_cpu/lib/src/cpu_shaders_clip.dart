@@ -9,11 +9,17 @@
 /// not negative, and `clip_box` a scene point into the box's own space, where
 /// the box is the cube from −1 to 1.
 ///
-/// **This file is ahead of the GLSL.** The hardware stages keep the block once
-/// `lib/clip.glsl` is included where `surface.glsl` reads the surface; until
-/// then their `kept` tables leave it out and the engine binds nothing there.
-/// [clipStages] is the list this backend answers for, so the engine's
-/// `Renderer.drawsClipping` is true here and the cut can be held to a picture.
+/// **The hardware stages keep the block from `lib/clip.glsl`**, and this
+/// backend's `kept` tables are theirs, so every stage the GLSL cuts in is cut
+/// here: the generated `stageBindings` list them.
+///
+/// **Except that the opaque variants keep it here too** ([clipStages]). On a
+/// GPU they leave the cut out, because a `discard` costs a stage its early
+/// depth, and the engine draws a cut node through the stage that discards
+/// instead. A Dart stage has no early depth to lose, and it reads whatever
+/// block the encoder last saw: an opaque variant that kept nothing would read
+/// the planes a cut node before it left, so it keeps the block and the engine
+/// binds it the block that cuts nothing.
 library;
 
 import 'dart:typed_data';
@@ -27,38 +33,21 @@ import 'cpu_shaders_layout.dart';
 /// The block's name, as the engine binds it.
 const String clipInfoBlock = 'ClipInfo';
 
-/// The stages that run [clippedAway]: every one that reads a surface through
-/// `readSurface`, the depth pre-draw, and the id stage the pick draws with.
+/// The stages that keep the block here and not in the GPU's tables: the
+/// lighting models' opaque variants, debug views included.
 const Set<String> clipStages = <String>{
-  'Unlit',
   'UnlitOpaque',
-  'UnlitDebug',
   'UnlitOpaqueDebug',
-  'Lambert',
   'LambertOpaque',
-  'LambertDebug',
   'LambertOpaqueDebug',
-  'BlinnPhong',
   'BlinnPhongOpaque',
-  'BlinnPhongDebug',
   'BlinnPhongOpaqueDebug',
-  'Pbr',
   'PbrOpaque',
-  'PbrDebug',
   'PbrOpaqueDebug',
-  'PbrLayered',
   'PbrLayeredOpaque',
-  'PbrLayeredDebug',
   'PbrLayeredOpaqueDebug',
-  'Toon',
   'ToonOpaque',
-  'ToonDebug',
   'ToonOpaqueDebug',
-  'Xray',
-  'Impostor',
-  'ImpostorDebug',
-  'DepthPredraw',
-  'ObjectId',
 };
 
 /// [kept] with the `ClipInfo` block added when [name] is one of
