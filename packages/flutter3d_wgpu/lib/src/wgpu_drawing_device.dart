@@ -20,7 +20,7 @@ abstract base class WgpuDrawingDevice extends GraphicsDevice {
   /// The adapter wgpu opened, as it names itself, with its backend.
   WgpuAdapterInfo get adapterInfo;
 
-  /// The size the device was opened at.
+  /// The size the device was opened at: its `DeviceRequest`'s size.
   int get width;
 
   /// See [width].

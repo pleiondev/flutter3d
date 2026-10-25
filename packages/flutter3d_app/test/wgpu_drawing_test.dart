@@ -19,12 +19,8 @@ import 'package:flutter3d_testing/flutter3d_testing.dart';
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<GraphicsDevice> _wgpu(DeviceRequest request) => WgpuDrawing.open(
-  width: request.width,
-  height: request.height,
-  stages: wgpuEngineStages,
-  request: request,
-);
+Future<GraphicsDevice> _wgpu(DeviceRequest request) =>
+    WgpuDrawing.open(request: request, stages: wgpuEngineStages);
 
 FrameSubject _box(FrameRequest request) {
   final scene = Scene()

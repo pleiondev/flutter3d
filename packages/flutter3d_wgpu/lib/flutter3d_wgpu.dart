@@ -103,25 +103,22 @@ abstract final class WgpuDrawing {
   /// A drawing device on the best adapter of [backend] (the platform's own,
   /// in order, when null), whose library is [stages]: the engine's WGSL,
   /// which `flutter3d_webgpu`'s `engine_shaders.dart` holds for the browser
-  /// and which wgpu-native compiles as it is. [width] and [height] are the
-  /// size it starts at.
+  /// and which wgpu-native compiles as it is. [request] is the one source
+  /// of its size (`width` and `height` are the size it starts at) and of
+  /// its power preference, validation and label.
   ///
   /// Throws [DeviceUnavailableException] saying why where there is none:
   /// the browser, a build without wgpu-native, no adapter.
   static Future<GraphicsDevice> open({
-    required int width,
-    required int height,
+    required DeviceRequest request,
     required WgslStages stages,
     WgpuBackend? backend,
     bool fallbackAdapter = false,
-    DeviceRequest? request,
   }) => openDrawing(
-    width: width,
-    height: height,
+    request: request,
     stages: stages,
     backend: backend,
     fallbackAdapter: fallbackAdapter,
-    request: request,
   );
 
   /// The adapter [device] opened on, or null for a device that is not the
@@ -143,13 +140,8 @@ Registration registerWgpuDrawingBackend(
   bool asFallback = false,
 }) => registry.addBackend(
   BackendId.wgpu,
-  (DeviceRequest request) => WgpuDrawing.open(
-    width: request.width,
-    height: request.height,
-    stages: stages(),
-    backend: backend,
-    request: request,
-  ),
+  (DeviceRequest request) =>
+      WgpuDrawing.open(request: request, stages: stages(), backend: backend),
   asFallback: asFallback,
 );
 

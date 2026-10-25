@@ -107,8 +107,7 @@ ByteData _bundle({
 Future<GraphicsDevice?> _open({int width = 8, int height = 8}) async {
   try {
     return await WgpuDrawing.open(
-      width: width,
-      height: height,
+      request: DeviceRequest(width: width, height: height),
       stages: const WgslStages(),
     );
   } on DeviceUnavailableException catch (refused) {
@@ -150,6 +149,31 @@ void main() {
       device.dispose();
     },
   );
+
+  test('its size is the request\'s, on a fallback adapter too', () async {
+    // Mutation: take the size from anywhere but the request (a fixed
+    // default, or the two swapped), and a device asked for at 64 by 32
+    // reports another size.
+    for (final fallbackAdapter in <bool>[true, false]) {
+      final GraphicsDevice device;
+      try {
+        device = await WgpuDrawing.open(
+          request: const DeviceRequest(width: 64, height: 32),
+          stages: const WgslStages(),
+          fallbackAdapter: fallbackAdapter,
+        );
+      } on DeviceUnavailableException catch (refused) {
+        expect(refused.message, isNotEmpty, reason: 'a refusal says why');
+        if (!fallbackAdapter) {
+          markTestSkipped('no wgpu adapter here: ${refused.message}');
+        }
+        continue;
+      }
+      final drawing = device as WgpuDrawingDevice;
+      expect((drawing.width, drawing.height), (64, 32));
+      device.dispose();
+    }
+  });
 
   test('a bundle\'s own WGSL draws, its block filled by name', () async {
     // Mutation: drop the uniform block's landing in the arena, and the

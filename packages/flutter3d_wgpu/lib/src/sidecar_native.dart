@@ -35,19 +35,15 @@ WgpuAdapterInfo? sidecarAdapterInfo(GraphicsDevice device) =>
 
 /// See `WgpuDrawing.open`.
 Future<GraphicsDevice> openDrawing({
-  required int width,
-  required int height,
+  required DeviceRequest request,
   required WgslStages stages,
   WgpuBackend? backend,
   bool fallbackAdapter = false,
-  DeviceRequest? request,
 }) async => openWgpuDevice(
-  width: width,
-  height: height,
+  request: request,
   stages: stages,
   backend: backend,
   fallbackAdapter: fallbackAdapter,
-  request: request,
 );
 
 /// See `WgpuDrawing.adapterInfo`.
