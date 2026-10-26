@@ -68,7 +68,9 @@ What sits behind each level:
   layers, which flutter_gpu does not have), and the Impeller golden set
   96 of 96 scenes with 0 differing pixels.
 - **iOS, Metal.** CI builds four demos with `flutter build ios --no-codesign`.
-  They run clean in the simulator; no physical device has run them.
+  They run clean in the simulator; no physical device has run them. The
+  release IPA of `flutter3d_app/example` is 15.9 MiB against a 25 MB
+  target (`tool/ipa_size.sh`, 2026-10-26; the quickstart has the bytes).
 - **Android, Vulkan.** CI builds four demos as APKs. The platformer has been
   played on a Galaxy A55, where Impeller chose Vulkan by itself. Impeller's
   OpenGL ES fallback has not run on a real device; on OpenGL ES 2 mipmaps and
@@ -184,8 +186,6 @@ with the hardware runs of rc.3:
   a kiosk-like scene left for a working day on Windows or in Chrome. A view
   meant to run for weeks should be watched through `Renderer.memoryReport()`
   until those graphs exist.
-- **The size of an iOS build.** The IPA of `flutter3d_app/example` has not
-  been measured; the target is 25 MB or less.
 - **Time to the first frame.** Cold start to the first presented frame, on
   a phone, an iPhone and in Chrome, with and without `warmUp`, is not
   recorded.
