@@ -421,6 +421,18 @@ const Map<String, double> _budgets = <String, double>{
   'color-vision': 0.01,
   'glow-overlay': 0.22,
   'section-clip': 0.68,
+  // The looks that are off by default, measured against Impeller on
+  // 2026-10-26. Nought for the fog volumes: soft at every edge, and the
+  // march agrees to two levels in a channel. 0.649% for the patterned line,
+  // the six-pixel bands' sides and the ends of every dash, which Impeller
+  // multisamples. 1.449% for the feature edges, which are bands two pixels
+  // across and every pixel of them an edge; where a rim lies on its shape's
+  // silhouette the band also meets the face it bounds at a grazing depth.
+  // 0.217% for the layered balls' silhouettes.
+  'fog-volumes': 0.01,
+  'polyline-patterned': 0.72,
+  'feature-edges': 1.6,
+  'layered-full': 0.24,
 };
 
 /// How far apart two channels may be before the pixel counts as differing.
@@ -459,6 +471,29 @@ void main() {
       isEmpty,
       reason: 'a budget for a scene this backend has no reference for',
     );
+  });
+
+  test('the picture a failed comparison leaves is never committed', () {
+    // Every set a golden pass writes `<scene>.actual.png` beside: this one,
+    // Impeller's, and the two browser sets. An unignored one is one `git add`
+    // from a commit and, through the site, from being published.
+    //
+    // Mutation: delete this package's `.gitignore`.
+    for (final set in <String>[
+      'test/goldens',
+      '../flutter3d/test/goldens',
+      '../flutter3d_webgl/test/goldens',
+      '../flutter3d_webgpu/test/goldens',
+    ]) {
+      final probe = '$set/scene.actual.png';
+      final ignored = Process.runSync('git', <String>[
+        'check-ignore',
+        '--no-index',
+        '-q',
+        probe,
+      ]);
+      expect(ignored.exitCode, 0, reason: '$probe is not ignored');
+    }
   });
 
   for (final entry in _budgets.entries) {

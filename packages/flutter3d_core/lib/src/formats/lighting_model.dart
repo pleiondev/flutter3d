@@ -154,21 +154,22 @@ final class LightingModel {
     vertexStageMorphs: false,
   );
 
-  /// [polyline] dotted — what `RenderMaterial.polyline` draws with when it
+  /// [polyline] patterned — what `RenderMaterial.polyline` draws with when it
   /// is given a segment and a gap: the same `PolylineVertex`, and the
-  /// `PolylineDotted` stage, which is [unlit]'s with the gaps cut out along
+  /// `PolylinePatterned` stage, which is [unlit]'s with the gaps cut out along
   /// the line's length in metres and the pattern run along it at the
   /// material's `flowSpeed`.
   ///
   /// **A model of its own rather than a switch in [polyline]**, so a solid
   /// line keeps the stage it always had, and every picture drawn before
-  /// dotted lines is drawn as it was. No opaque variant: the depth pre-draw would
-  /// write depth where a gap is, and the gap would hide what is behind it.
+  /// patterned lines is drawn as it was. No opaque variant: the depth pre-draw
+  /// would write depth where a gap is, and the gap would hide what is behind
+  /// it.
   ///
   /// Absent from [builtIn], for [polyline]'s reason.
-  static const LightingModel polylineDotted = LightingModel(
-    'Polyline (dotted)',
-    'PolylineDotted',
+  static const LightingModel polylinePatterned = LightingModel(
+    'Polyline (patterned)',
+    'PolylinePatterned',
     vertexShaderName: 'PolylineVertex',
     usesMaterialMaps: false,
     usesMetallicRoughnessMap: false,
@@ -176,10 +177,10 @@ final class LightingModel {
     vertexStageMorphs: false,
   );
 
-  /// Whether this is [polyline] or [polylineDotted]: drawn by
+  /// Whether this is [polyline] or [polylinePatterned]: drawn by
   /// `PolylineVertex`, widened against the target it is drawn into.
   bool get isPolyline =>
-      identical(this, polyline) || identical(this, polylineDotted);
+      identical(this, polyline) || identical(this, polylinePatterned);
 
   /// An octahedral impostor's card — `C4`: its own `ImpostorVertex`, which
   /// turns the card to the eye, and the `Impostor` stage, which reads the
@@ -698,12 +699,12 @@ final class LightingModel {
     terrainLayers,
     grass,
     shadowCatcher,
-    polylineDotted,
+    polylinePatterned,
     pbrLayeredFull,
   ];
 
   /// The models a document names by word that are not in [builtIn]: the
-  /// ones D49 and D50 add, the dotted polyline and the shadow catcher, which
+  /// ones D49 and D50 add, the patterned polyline and the shadow catcher, which
   /// [LightingModels.named] reads as it reads a built-in one, in any case.
   static const List<LightingModel> _namedBeyondBuiltIn = <LightingModel>[
     subsurface,
@@ -712,7 +713,7 @@ final class LightingModel {
     terrainLayers,
     grass,
     shadowCatcher,
-    polylineDotted,
+    polylinePatterned,
   ];
 
   /// The built-in model a document calls [name], or null for a name this

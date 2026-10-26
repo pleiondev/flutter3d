@@ -1,0 +1,3 @@
+# Written beside a reference when a golden fails, to be compared and
+# discarded, never committed.
+test/goldens/*.actual.png

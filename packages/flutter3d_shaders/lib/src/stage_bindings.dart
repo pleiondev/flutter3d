@@ -875,11 +875,11 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     blocks: <String>{'FogInfo', 'PlanarReflectionInfo'},
     samplers: <String>{'reflection_texture'},
   ),
-  'PolylineDotted': StageBindings(
+  'PolylinePatterned': StageBindings(
     blocks: <String>{'FogInfo', 'FragInfo', 'MaterialParams'},
     samplers: <String>{'base_color_texture'},
   ),
-  'PolylineDottedDebug': StageBindings(
+  'PolylinePatternedDebug': StageBindings(
     blocks: <String>{'FogInfo', 'FragInfo', 'MaterialParams'},
     samplers: <String>{'base_color_texture'},
   ),

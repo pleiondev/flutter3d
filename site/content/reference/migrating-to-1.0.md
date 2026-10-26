@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3256 places,
+only in a major version. To get there, and on to this release, the API changed in 3255 places,
 386 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -235,7 +235,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 25 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 25 nothing to do.*
+*Generated from `flutter3d_build/lib/migrations/` — 24 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 24 nothing to do.*
 
 ### `flutter3d_build`
 
@@ -248,7 +248,7 @@ carried out:
 
 ### `flutter3d_core`
 
-- <a id="core-LightingModel-values"></a>**`LightingModel.values`** (nothing to do). Eight models join the end of the list, subsurface, cloth, hair, terrainLayers, grass, shadowCatcher, polylineDotted and pbrLayeredFull, and the eleven before keep their order; LightingModel.builtIn is unchanged. A switch over LightingModel already has a default, since it is an open set; one that lists every model by hand adds the eight or a wildcard.
+- <a id="core-LightingModel-values"></a>**`LightingModel.values`** (nothing to do). Eight models join the end of the list, subsurface, cloth, hair, terrainLayers, grass, shadowCatcher, polylinePatterned and pbrLayeredFull, and the eleven before keep their order; LightingModel.builtIn is unchanged. A switch over LightingModel already has a default, since it is an open set; one that lists every model by hand adds the eight or a wildcard.
 - <a id="core-PhotoAlpha-values"></a>**`PhotoAlpha.values`** (nothing to do). PhotoAlpha.glow joins the end of the list, and opaque and keep keep their order. A switch over PhotoAlpha already has a default, since it is an open set; one that lists every value by hand adds glow.
 - <a id="core-PipelineNode-keys"></a>**`PipelineNode.keys`** (nothing to do). A pipeline node reads an optional `when` key now, so the set of keys it knows holds it. Code that checked a key against the set to keep it as unknown keeps `when` in PipelineNode.when instead.
 - <a id="core-RenderSettings-specularAntiAliasing"></a>**`RenderSettings`** (nothing to do). RenderSettings.specularAntiAliasing is on by default, so the metal-rough model widens its highlight where the vertex normal turns within a pixel and frames of small polished curved surfaces change slightly. Every call compiles as it did; pass specularAntiAliasing: false to draw the highlights rc.2 drew. A custom GLSL stage that read FragInfo.target_origin.z > 0.5 as energy compensation calls EnergyCompensation() instead, since the lane now carries two switches.
@@ -279,7 +279,6 @@ carried out:
 
 - <a id="plugin_api-PluginManifest-engineNamespaces"></a>**`PluginManifest.engineNamespaces`** (nothing to do). The engine's namespaces gain flutter3d_openxr, flutter3d_physics_rapier and flutter3d_viewer_kit, the packages rc.3 publishes; every name before stays. A plugin from outside never held one of those names, since the engine's packages hold them on pub.dev.
 - <a id="plugin_api-PluginManifest-reservedKeys"></a>**`PluginManifest.reservedKeys`** (nothing to do). The four keys it held (optionalDependsOn, conflicts, requires, permissionReasons) are read now, so the set is empty. Code that checked a key against it reads the key from the manifest instead.
-- <a id="plugin_api-vmSchemaVersion-1.1"></a>**`vmSchemaVersion`** (nothing to do). The `ext.flutter3d.*` surface is schema 1.1.0, a minor past rc.2's 1.0.0, for the extensions rc.3 adds; a tool that reads 1.0.0 calls every extension as before. Code that compared the constant with `'1.0.0'` reads the newer number; a tool compares it as a version.
 
 ### `flutter3d_shaders`
 

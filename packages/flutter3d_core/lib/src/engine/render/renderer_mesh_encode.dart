@@ -156,9 +156,11 @@ final Expando<Float32List> _followedViewports = Expando<Float32List>(
   'followed viewport',
 );
 
-/// The `pattern` bound for a dotted polyline, with the frame's time in its w,
-/// one list per material's own list.
-final Expando<Float32List> _timedPatterns = Expando<Float32List>('timed pattern');
+/// The `pattern` bound for a patterned polyline, with the frame's time in its
+/// w, one list per material's own list.
+final Expando<Float32List> _timedPatterns = Expando<Float32List>(
+  'timed pattern',
+);
 
 extension _MeshEncode on Renderer {
   /// Says the draws that follow go into a view of [rect]'s pixels — what a
@@ -201,13 +203,13 @@ extension _MeshEncode on Renderer {
   }
 
   /// [given] with the view's size as its `viewport` ([_withViewSize]) and,
-  /// when [material] is a dotted polyline, the frame's time in the w of its
+  /// when [material] is a patterned polyline, the frame's time in the w of its
   /// `pattern`, so its pattern runs at its `flowSpeed` by the frame's
   /// `MaterialTime`; anything else is bound as given. The time goes into a
   /// list of the renderer's beside the material's own, which keeps what the
   /// application wrote.
   ///
-  /// **The same values to both stages.** The dotted stage declares the
+  /// **The same values to both stages.** The patterned stage declares the
   /// vertex stage's block, and where a backend links the two stages' blocks
   /// of one name into one (WebGL2) or binds a block by name for the whole
   /// pass (the software rasteriser), the fragment stage's binding is the
@@ -217,7 +219,7 @@ extension _MeshEncode on Renderer {
     RenderMaterial material,
     Map<String, Float32List> given,
   ) {
-    if (!identical(material.lighting, LightingModel.polylineDotted)) {
+    if (!identical(material.lighting, LightingModel.polylinePatterned)) {
       return _withViewSize(material, given);
     }
     final sized = _withViewSize(material, given);
@@ -762,7 +764,7 @@ extension _MeshEncode on Renderer {
     // did, which is why no golden could move.
     //
     // A polyline made without a size is bound the size of the view it is
-    // drawn into, here and, for the dotted stage that shares the block, in
+    // drawn into, here and, for the patterned stage that shares the block, in
     // the fragment stage's binding below.
     if ((node.parametersFor(material).isNotEmpty ||
             material.lighting.slots.blocks.isNotEmpty) &&

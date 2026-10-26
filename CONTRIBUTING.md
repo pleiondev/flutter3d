@@ -490,7 +490,10 @@ the next major release, like a deprecated Dart name.
 `renderMcpSchemaVersion` and `pluginAuthorMcpSchemaVersion`; the VM service
 extensions answer to `vmSchemaVersion`.
 It moves only when that server's tools do: a minor for an addition, a major
-for a break. A host can cache a tool list against it. Every server starts at
+for a break. A host can cache a tool list against it. The VM extensions are
+the exception: a tool finds them by listing them through
+`ext.flutter3d.version`, so a new one leaves `vmSchemaVersion` where it is,
+and the number moves only when an extension that was already there changes. Every server starts at
 1.0.0 with the first stable release, whatever it counted before: nothing was
 promised before it. A plugin's namespace versions its tools the same way,
 with `McpTools.declareSchemaVersion`, which is honoured whenever it is

@@ -207,14 +207,14 @@ final class RenderMaterial {
   /// ground it follows will fight that ground for depth, and the answer there
   /// is to lift the points, not to bias the pass.
   ///
-  /// **[segment] and [gap] make it a dotted line**, each a length in metres
+  /// **[segment] and [gap] make it a patterned line**, each a length in metres
   /// along the line as `buildPolyline` measures it from its first point, so
   /// a segment is as long in the world wherever the camera is and the pattern
   /// runs on round every elbow. [flowSpeed], in metres a second, runs the
   /// pattern towards the line's end with the frame's time (`MaterialTime`,
   /// so a replay draws the same): a route that shows which way it goes, or
   /// back along it when negative. Given a segment and a gap, the line is drawn
-  /// with [LightingModel.polylineDotted]; without them it is the solid line
+  /// with [LightingModel.polylinePatterned]; without them it is the solid line
   /// it always was. They are the material's `pattern` parameter, x the
   /// segment, y the gap and z the speed, and a write into [polylinePattern] takes effect
   /// on the next frame.
@@ -234,12 +234,12 @@ final class RenderMaterial {
     }
     if (!(segment >= 0) || !(gap >= 0) || (segment > 0) != (gap > 0)) {
       throw ArgumentError(
-        'A dotted line takes a segment and a gap, both longer than nothing; '
+        'A patterned line takes a segment and a gap, both longer than nothing; '
         'segment $segment and gap $gap were given. Leave both out for a solid '
         'line.',
       );
     }
-    final dotted = segment > 0;
+    final patterned = segment > 0;
     final parameters = MaterialParameters()
       ..setNamed('viewport', <double>[
         viewportWidth ?? 0,
@@ -247,12 +247,14 @@ final class RenderMaterial {
         0,
         0,
       ]);
-    if (dotted) {
+    if (patterned) {
       parameters.setNamed('pattern', <double>[segment, gap, flowSpeed, 0]);
     }
     return RenderMaterial(
       name: name,
-      lighting: dotted ? LightingModel.polylineDotted : LightingModel.polyline,
+      lighting: patterned
+          ? LightingModel.polylinePatterned
+          : LightingModel.polyline,
       doubleSided: true,
       parameters: parameters,
     );
@@ -292,12 +294,12 @@ final class RenderMaterial {
   Float32List? get polylineViewport =>
       lighting.isPolyline ? parameters['viewport'] : null;
 
-  /// A dotted [RenderMaterial.polyline]'s segment, gap and flow speed in x, y
-  /// and z, as the list the renderer binds, so a write takes effect on the
+  /// A patterned [RenderMaterial.polyline]'s segment, gap and flow speed in x,
+  /// y and z, as the list the renderer binds, so a write takes effect on the
   /// next frame; w is the renderer's, which binds the frame's time there.
   /// Null for any other material, a solid line among them.
   Float32List? get polylinePattern =>
-      identical(lighting, LightingModel.polylineDotted)
+      identical(lighting, LightingModel.polylinePatterned)
       ? parameters['pattern']
       : null;
 

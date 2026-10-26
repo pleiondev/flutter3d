@@ -274,12 +274,17 @@ void ReadLayers(Surface s) {
 #ifdef F3D_LAYERED_FULL
   // The coat's own normal map, on the tangent frame of the geometric normal:
   // a lacquer with its own orange peel or flakes, whatever the base's map.
+  //
+  // Sampled above the branch rather than inside it: the map has a real mip
+  // chain, and WGSL derives a level only where the whole quad agrees to be,
+  // so a sample under a test of this fragment's own tangent is one a
+  // browser's WebGPU refuses to compile.
   float coatScale = layer_info.coat.w;
+  vec3 bump =
+      texture(coat_normal_texture, v_texcoord, MaterialLodBias()).xyz * 2.0 -
+      1.0;
   vec3 coatT = v_tangent.xyz - s.n * dot(s.n, v_tangent.xyz);
   if (coatScale != 0.0 && dot(coatT, coatT) > 1e-12) {
-    vec3 bump =
-        texture(coat_normal_texture, v_texcoord, MaterialLodBias()).xyz * 2.0 -
-        1.0;
     coatT = normalize(coatT);
     vec3 coatB = cross(s.n, coatT) * v_tangent.w;
     g_coat_n = normalize(coatT * bump.x * coatScale +

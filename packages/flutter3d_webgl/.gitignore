@@ -1,0 +1,3 @@
+# Written beside a reference by tool/golden_web.py when a golden fails, to be
+# compared and discarded, never committed.
+test/goldens/*.actual.png

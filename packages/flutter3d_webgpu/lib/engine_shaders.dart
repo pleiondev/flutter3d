@@ -7851,7 +7851,7 @@ fn main(@location(7) v_world_position: vec3<f32>, @location(5) v_texcoord: vec2<
         ),
       ],
     ),
-    'PolylineDotted': WebGpuStage(
+    'PolylinePatterned': WebGpuStage(
       wgsl: r'''
 struct Surface {
     albedo: vec3<f32>,
@@ -8677,7 +8677,7 @@ fn main(@location(7) v_world_position: vec3<f32>, @location(3) v_normal: vec3<f3
         ),
       ],
     ),
-    'PolylineDottedDebug': WebGpuStage(
+    'PolylinePatternedDebug': WebGpuStage(
       wgsl: r'''
 struct Surface {
     albedo: vec3<f32>,
@@ -38677,11 +38677,11 @@ fn ReadLayers_u0028_struct_u002d_Surface_u002d_vf3_u002d_f1_u002d_vf3_u002d_vf3_
     var distance_4: f32;
     var local_67: vec3<f32>;
     var coatScale: f32;
-    var coatT: vec3<f32>;
     var bump: vec3<f32>;
+    var coatT: vec3<f32>;
     var coatB: vec3<f32>;
     var fc: f32;
-    var phi_5228_: bool;
+    var phi_5241_: bool;
 
     let _e268 = v_texcoord_1;
     let _e269 = MaterialLodBias_u0028_();
@@ -38774,25 +38774,25 @@ fn ReadLayers_u0028_struct_u002d_Surface_u002d_vf3_u002d_f1_u002d_vf3_u002d_vf3_
     g_coat_n = _e399;
     let _e402 = layer_info.coat[3u];
     coatScale = _e402;
-    let _e403 = v_tangent_1;
-    let _e406 = (*s_21).n;
-    let _e408 = (*s_21).n;
-    let _e409 = v_tangent_1;
-    coatT = (_e403.xyz - (_e406 * dot(_e408, _e409.xyz)));
-    let _e414 = coatScale;
-    let _e415 = (_e414 != 0f);
-    phi_5228_ = _e415;
-    if _e415 {
-        let _e416 = coatT;
-        let _e417 = coatT;
-        phi_5228_ = (dot(_e416, _e417) > 0.000000000001f);
+    let _e403 = v_texcoord_1;
+    let _e404 = MaterialLodBias_u0028_();
+    let _e405 = textureSampleBias(coat_normal_texture_tex, coat_normal_texture_smp, _e403, _e404);
+    bump = ((_e405.xyz * 2f) - vec3(1f));
+    let _e410 = v_tangent_1;
+    let _e413 = (*s_21).n;
+    let _e415 = (*s_21).n;
+    let _e416 = v_tangent_1;
+    coatT = (_e410.xyz - (_e413 * dot(_e415, _e416.xyz)));
+    let _e421 = coatScale;
+    let _e422 = (_e421 != 0f);
+    phi_5241_ = _e422;
+    if _e422 {
+        let _e423 = coatT;
+        let _e424 = coatT;
+        phi_5241_ = (dot(_e423, _e424) > 0.000000000001f);
     }
-    let _e421 = phi_5228_;
-    if _e421 {
-        let _e422 = v_texcoord_1;
-        let _e423 = MaterialLodBias_u0028_();
-        let _e424 = textureSampleBias(coat_normal_texture_tex, coat_normal_texture_smp, _e422, _e423);
-        bump = ((_e424.xyz * 2f) - vec3(1f));
+    let _e428 = phi_5241_;
+    if _e428 {
         let _e429 = coatT;
         coatT = normalize(_e429);
         let _e432 = (*s_21).n;
@@ -45143,11 +45143,11 @@ fn ReadLayers_u0028_struct_u002d_Surface_u002d_vf3_u002d_f1_u002d_vf3_u002d_vf3_
     var distance_4: f32;
     var local_76: vec3<f32>;
     var coatScale: f32;
-    var coatT: vec3<f32>;
     var bump: vec3<f32>;
+    var coatT: vec3<f32>;
     var coatB: vec3<f32>;
     var fc: f32;
-    var phi_5694_: bool;
+    var phi_5707_: bool;
 
     let _e306 = v_texcoord_1;
     let _e307 = MaterialLodBias_u0028_();
@@ -45240,25 +45240,25 @@ fn ReadLayers_u0028_struct_u002d_Surface_u002d_vf3_u002d_f1_u002d_vf3_u002d_vf3_
     g_coat_n = _e437;
     let _e440 = layer_info.coat[3u];
     coatScale = _e440;
-    let _e441 = v_tangent_1;
-    let _e444 = (*s_22).n;
-    let _e446 = (*s_22).n;
-    let _e447 = v_tangent_1;
-    coatT = (_e441.xyz - (_e444 * dot(_e446, _e447.xyz)));
-    let _e452 = coatScale;
-    let _e453 = (_e452 != 0f);
-    phi_5694_ = _e453;
-    if _e453 {
-        let _e454 = coatT;
-        let _e455 = coatT;
-        phi_5694_ = (dot(_e454, _e455) > 0.000000000001f);
+    let _e441 = v_texcoord_1;
+    let _e442 = MaterialLodBias_u0028_();
+    let _e443 = textureSampleBias(coat_normal_texture_tex, coat_normal_texture_smp, _e441, _e442);
+    bump = ((_e443.xyz * 2f) - vec3(1f));
+    let _e448 = v_tangent_1;
+    let _e451 = (*s_22).n;
+    let _e453 = (*s_22).n;
+    let _e454 = v_tangent_1;
+    coatT = (_e448.xyz - (_e451 * dot(_e453, _e454.xyz)));
+    let _e459 = coatScale;
+    let _e460 = (_e459 != 0f);
+    phi_5707_ = _e460;
+    if _e460 {
+        let _e461 = coatT;
+        let _e462 = coatT;
+        phi_5707_ = (dot(_e461, _e462) > 0.000000000001f);
     }
-    let _e459 = phi_5694_;
-    if _e459 {
-        let _e460 = v_texcoord_1;
-        let _e461 = MaterialLodBias_u0028_();
-        let _e462 = textureSampleBias(coat_normal_texture_tex, coat_normal_texture_smp, _e460, _e461);
-        bump = ((_e462.xyz * 2f) - vec3(1f));
+    let _e466 = phi_5707_;
+    if _e466 {
         let _e467 = coatT;
         coatT = normalize(_e467);
         let _e470 = (*s_22).n;

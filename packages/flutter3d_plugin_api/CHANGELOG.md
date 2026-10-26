@@ -23,12 +23,6 @@
   packages.** `flutter3d_openxr`, `flutter3d_physics_rapier` and
   `flutter3d_viewer_kit` join it, so a manifest under one of those names
   is the engine's; every name before stays.
-- **Breaking: `vmSchemaVersion` is `'1.1.0'`**, a minor past rc.2's
-  1.0.0, for the extensions rc.3 adds (`scene.*`, `render.depthConflicts`,
-  `render.gpuHistory`, `render.memoryHistory`, `net.history` and the rest
-  `api/flutter3d_app.vm` lists); a tool that reads 1.0.0 calls every
-  extension as before. Code that compared the constant with `'1.0.0'`
-  reads the newer number; a tool compares it as a version.
 - **A plugin hears what happens in the editor.** `EditorEventRegistry`
   in `editor.dart`, found with `host.maybeRegistry<EditorEventRegistry>()`,
   says when the selection changes, a document opens, is about to be

@@ -13,8 +13,8 @@
   `forward`) into a second attachment as four bytes, the mantissa's 23 bits
   and the biased exponent, split by arithmetic since `impellerc`'s GLSL ES
   output has no bit casts. `ObjectId` compiles to what it did.
-- **The bundle gains `PolylineDotted`**: `Unlit` behind `PolylineVertex`
-  with a dotted line's gaps cut out by its distance in metres and run on
+- **The bundle gains `PolylinePatterned`**: `Unlit` behind `PolylineVertex`
+  with a patterned line's gaps cut out by its distance in metres and run on
   by the time in `MaterialParams.pattern`. `PolylineVertex` declares the
   same `pattern` member, unread, since both stages are bound one block.
 - **The bundle gains `PbrLayeredFull`**: `lib/pbr.glsl` under
@@ -24,11 +24,11 @@
   `F3D_NO_POINT_SHADOW` and the new `F3D_NO_LIGHTMAP` so it binds sixteen
   samplers as the layered stage does. Every other stage compiles to what it
   computed before.
-- **Both new stages have debug twins.** `PolylineDottedDebug` and
+- **Both new stages have debug twins.** `PolylinePatternedDebug` and
   `PbrLayeredFullDebug` are the two with `F3D_DEBUG_VIEWS` compiled in, so
-  a debug view shows a dotted line and a fully layered surface as it shows
-  every other lit stage; the dotted body is `lib/polyline_dotted.glsl`, shared
-  by `PolylineDotted` and its twin.
+  a debug view shows a patterned line and a fully layered surface as it
+  shows every other lit stage; the patterned body is
+  `lib/polyline_patterned.glsl`, shared by `PolylinePatterned` and its twin.
 - **The bundle gains `EnvironmentOcclusion`**: the scene's light kept,
   faded or taken away by the surface buffer's depth against an AR
   runtime's depth image, inside one view's rectangle and through two

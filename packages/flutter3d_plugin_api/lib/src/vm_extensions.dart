@@ -23,10 +23,13 @@ typedef VmExtensionHandler =
 /// each reads and the keys each answers with, as `api/<package>.vm`
 /// snapshots them. Announced by `ext.flutter3d.version`.
 ///
-/// It moves by the rule a tool server's schema version does: a new extension
-/// or a new optional parameter is a minor, a removed extension or a removed
-/// result key a major.
-const String vmSchemaVersion = '1.1.0';
+/// **A new extension leaves it where it is.** A tool finds the extensions a
+/// game offers by listing them, from the `extensions` key of
+/// `ext.flutter3d.version`, not by reading this number. It moves only when an
+/// extension that was already there changes: a new optional parameter or
+/// result key is a minor, and a removed extension, parameter or result key a
+/// major.
+const String vmSchemaVersion = '1.0.0';
 
 /// The extension that answers `{"schemaVersion": …, "extensions": […],
 /// "aliases": {…}}`: [vmSchemaVersion], the name of every `ext.flutter3d.*`
