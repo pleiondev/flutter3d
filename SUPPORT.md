@@ -186,9 +186,9 @@ with the hardware runs of rc.3:
   a kiosk-like scene left for a working day on Windows or in Chrome. A view
   meant to run for weeks should be watched through `Renderer.memoryReport()`
   until those graphs exist.
-- **Time to the first frame.** Cold start to the first presented frame, on
-  a phone, an iPhone and in Chrome, with and without `warmUp`, is not
-  recorded.
+- **Time to the first frame on phones.** Cold start to the first presented
+  frame on an Android phone and an iPhone, with and without `warmUp`, is
+  not recorded. Chrome's is, on a Mac: `doc/pacing/first-frame-chrome.md`.
 - **Heat.** How quality holds up as a phone warms has not been measured.
   The quality policy reads the device's thermal pressure when the
   application hands it to `AdaptiveQuality.recordFrame(thermalPressure:)`;
