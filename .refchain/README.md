@@ -10,15 +10,15 @@ them, which a job cannot install for itself because it is not root.
 | job | runner | what | when |
 |---|---|---|---|
 | `fast` | linux | `tool/ci.sh --fast`: structure, format, analysis, the plain-Dart suites | every push; the merge request check |
-| `full-checks` | linux | `tool/ci.sh --no-benchmarks --part checks`: structure, the shader tables and generators, Impeller on Linux under Xvfb, analysis, the publish check with `dart_apitool`, the services, the tools, the plugin templates | heads of main, 1.0.0, 4.3Z |
-| `full-packages` | linux | `--part packages`: every package's suite | heads of main, 1.0.0, 4.3Z |
-| `full-browsers-apps` | linux | `--part browsers,apps`: the browser suites in Chrome, the examples, the applications, the web build | heads of main, 1.0.0, 4.3Z |
-| `full-corpus-apps`, `full-corpus-site` | linux | `--part corpus-apps`, `--part corpus-site`: the 0.8.5 migration corpus, its applications and examples, and its guide pages | heads of main, 1.0.0, 4.3Z |
-| `benchmarks` | linux | the `benchmark` tag (wall-clock thresholds among it) and the frame's allocation count, alone on a runner that takes one job at a time | heads of main, 1.0.0, 4.3Z |
-| `goldens-cpu` | linux | the golden scenes through the software backend, under Xvfb | heads of main, 1.0.0, 4.3Z |
-| `wgpu-lavapipe` | linux | the wgpu drawing device through the contract suite, and the engine's frame drawn and copied, on Vulkan through Mesa's lavapipe; holds nothing until it has passed once | heads of main, 1.0.0, 4.3Z |
-| `windows-native` | windows | the native physics suite under MSVC, the wgpu sidecar and drawing device (the contract suite among it) on WARP | heads of main, 1.0.0, 4.3Z |
-| `gpu` | macos | the Impeller goldens, the conformance harness, the sample plugin on WebGL2, WebGPU and Impeller | heads of main, 1.0.0, 4.3Z |
+| `full-checks` | linux | `tool/ci.sh --no-benchmarks --part checks`: structure, the shader tables and generators, Impeller on Linux under Xvfb, analysis, the publish check with `dart_apitool`, the services, the tools, the plugin templates | heads of main, 1.0.0, R3 |
+| `full-packages` | linux | `--part packages`: every package's suite | heads of main, 1.0.0, R3 |
+| `full-browsers-apps` | linux | `--part browsers,apps`: the browser suites in Chrome, the examples, the applications, the web build | heads of main, 1.0.0, R3 |
+| `full-corpus-apps`, `full-corpus-site` | linux | `--part corpus-apps`, `--part corpus-site`: the 0.8.5 migration corpus, its applications and examples, and its guide pages | heads of main, 1.0.0, R3 |
+| `benchmarks` | linux | the `benchmark` tag (wall-clock thresholds among it) and the frame's allocation count, alone on a runner that takes one job at a time | by hand; holds nothing on this runner |
+| `goldens-cpu` | linux | the golden scenes through the software backend, under Xvfb | heads of main, 1.0.0, R3 |
+| `wgpu-lavapipe` | linux | the wgpu drawing device through the contract suite, and the engine's frame drawn and copied, on Vulkan through Mesa's lavapipe | by hand; holds nothing until it has passed once |
+| `windows-native` | windows | the native physics suite under MSVC, the wgpu sidecar and drawing device (the contract suite among it) on WARP | heads of main, 1.0.0, R3 |
+| `gpu` | macos | the Impeller goldens, the conformance harness, the sample plugin on WebGL2, WebGPU and Impeller | heads of main, 1.0.0, R3 |
 | `goldens-modeler`, `goldens-showcase` | linux | the applications' `golden` tag | heads of main, 1.0.0 |
 | `floor` | linux | `tool/ci.sh --fast` on Flutter 3.44.0 | heads of main, 1.0.0 |
 | `flat-dart` | linux | `tool/flat_dart_check.sh` with Dart alone | heads of main, 1.0.0 |

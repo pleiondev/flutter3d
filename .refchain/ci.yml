@@ -17,7 +17,13 @@
 # `release` is hours on one Linux machine; `check` is the part that says
 # whether the tree is sound, and that is the question worth asking of every
 # merge into it. A stage that does not apply says "skipped" in the forge
-# rather than passing.
+# rather than passing. The integration branch is named here, so a new one
+# replaces the old in this list the day it is cut (R3 for rc.3).
+#
+# **The night.** The forge has no schedule, so the nightly is a pipeline run
+# that tool/nightly.sh starts on this Mac at 03:00, after its own local run,
+# with `git refchain pipeline run --ref <branch>`; a night is green when both
+# are.
 jobs:
   fast:
     os: [linux]
@@ -45,13 +51,45 @@ jobs:
       - tool/refchain_ci.sh goldens-web webgpu
     screenshots: [packages/flutter3d_webgpu/test/goldens/*.actual.png]
 
+  # The two below hold nothing, and the forge cannot say that of a job inside
+  # a stage: every job of a stage is the stage's verdict, and a stage job
+  # carrying `required` or `when` makes the whole file unreadable, so no
+  # pipeline starts at all. test/refchain_ci_yml_test.dart holds the rule.
+  # They are by hand here, beside the browser golden sets, until a run says
+  # they can hold something and join `check`.
+  #
+  # The `benchmark` tag, out of the `full-*` jobs: some of it holds
+  # wall-clock thresholds, and the Linux runner takes one job at a time.
+  # Those thresholds are the product's acceptance numbers on the reference
+  # machine, and this runner is two and a half to three times slower (4K at
+  # 2x supersampling took 494 s against 180), so here the job records the
+  # numbers; the reference machine's run is what holds them.
+  benchmarks:
+    os: [linux]
+    required: false
+    when: manual
+    timeout: 90
+    env: { FLUTTER3D_BENCH_OUT: build/bench }
+    steps: [tool/refchain_ci.sh benchmarks]
+    artifacts: [build/bench/*.txt]
+    expire_days: 90
+  # The wgpu drawing device's Linux tier, on Mesa's lavapipe. Not yet known
+  # to pass there; when a run says it does, it joins `check` and SUPPORT's
+  # Linux row can drop its "to verify".
+  wgpu-lavapipe:
+    os: [linux]
+    required: false
+    when: manual
+    timeout: 60
+    steps: [tool/refchain_ci.sh wgpu-lavapipe]
+
 pipeline:
   stages:
     - name: fast
       jobs: [fast]
 
     - name: check
-      when: { branch: [main, 1.0.0, 4.3Z] }
+      when: { branch: [main, 1.0.0, R3] }
       jobs:
         # tool/ci.sh --no-benchmarks, in the parts its header lists. The
         # Linux runner takes a suite in about twice a developer machine's
@@ -83,34 +121,11 @@ pipeline:
           os: [linux]
           timeout: 180
           steps: ["tool/refchain_ci.sh full corpus-site"]
-        # The `benchmark` tag, out of the `full-*` jobs: some of it holds
-        # wall-clock thresholds, and the Linux runner takes one job at a time.
-        # Those thresholds are the product's acceptance numbers on the
-        # reference machine, and this runner is two and a half to three times
-        # slower (4K at 2x supersampling took 494 s against 180), so here the
-        # job records the numbers and holds nothing; the reference machine's
-        # run is what holds them.
-        benchmarks:
-          os: [linux]
-          required: false
-          timeout: 90
-          env: { FLUTTER3D_BENCH_OUT: build/bench }
-          steps: [tool/refchain_ci.sh benchmarks]
-          artifacts: [build/bench/*.txt]
-          expire_days: 90
         goldens-cpu:
           os: [linux]
           timeout: 360
           steps: [tool/refchain_ci.sh goldens-cpu]
           screenshots: [packages/flutter3d_cpu/test/goldens/*.actual.png]
-        # The wgpu drawing device's Linux tier, on Mesa's lavapipe. Not yet
-        # known to pass there, so it holds nothing until a run says it does;
-        # then SUPPORT's Linux row can drop its "to verify".
-        wgpu-lavapipe:
-          os: [linux]
-          required: false
-          timeout: 60
-          steps: [tool/refchain_ci.sh wgpu-lavapipe]
         windows-native:
           os: [windows]
           timeout: 60

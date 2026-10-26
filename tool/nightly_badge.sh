@@ -10,16 +10,18 @@
 # off a badge that kept the last green would be a green nobody earned for
 # days. Two nights missed is the line: one can be a reboot.
 #
-# Green says how many green nights in a row, and against which tag, because
-# rc.2 waits for three of them and rc.3 for seven, and the badge is where
-# that count is read: "2 of 3 nights for rc.2", then "4 of 7 nights for
-# rc.3", then the bare count. A run still going is neither a night nor a
-# reason to be stale.
+# Green says how many green nights in a row against the seven rc.3 waits
+# for, and the badge is where that count is read: "4 of 7 nights for rc.3",
+# then the bare count. rc.2 went out on its three; a count still reading
+# against it would call the fourth night of rc.3 a goal already met. A run
+# still going is neither a night nor a reason to be stale.
 #
-# `.github/workflows/nightly-badge.yml` runs this after every nightly and
-# every six hours between them, so the badge turns stale without a run to
-# trigger it. `NIGHTLY_NOW` (seconds since the epoch) stands in for the
-# clock in tests.
+# Two callers hand it runs in that one shape: `.github/workflows/
+# nightly-badge.yml`, from `gh run list`, after every nightly and every six
+# hours between them, so the badge turns stale without a run to trigger it;
+# and `tool/nightly.sh settle` on the Mac, from its own ledger of nights,
+# where a night is the local run and the forge's pipeline together.
+# `NIGHTLY_NOW` (seconds since the epoch) stands in for the clock in tests.
 set -euo pipefail
 
 command -v jq >/dev/null || { echo "needs jq" >&2; exit 2; }
@@ -37,8 +39,7 @@ jq --compact-output --argjson now "${NIGHTLY_NOW:-$(date +%s)}" '
         elif $done[0].conclusion == "success" then
           ([$done[] | .conclusion == "success"] | index(false) // length) as $n
           | badge("passing, " + (
-              if $n < 3 then "\($n) of 3 nights for rc.2"
-              elif $n < 7 then "\($n) of 7 nights for rc.3"
+              if $n < 7 then "\($n) of 7 nights for rc.3"
               else "\($n) nights in a row"
               end); "brightgreen")
         elif $done[0].conclusion == "failure" then badge("failing"; "red")
