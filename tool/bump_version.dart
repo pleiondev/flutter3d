@@ -26,10 +26,14 @@
 ///    fails to compile there. A floor that is not `<from>` is left alone;
 ///    somebody wrote it on purpose.
 ///  - Each package's top CHANGELOG heading, which must be `## <from>`,
-///    becomes `## <to>`. A package whose top heading is anything else stops
-///    the run before a file is written, because its notes are somewhere this
-///    cannot guess. The line on what moved since `<from>` went up is written
-///    by hand, before this runs, under the `<from>` heading.
+///    becomes `## <to>`. **A top heading that is already `## <to>` stays as
+///    it is:** once the next number is known while the work goes on, the
+///    notes are written under it as they land, and the `<from>` section
+///    below is what went up. A package whose top heading is anything else
+///    stops the run before a file is written, because its notes are
+///    somewhere this cannot guess. The line on what moved since `<from>`
+///    went up is written by hand, before this runs, under the `<from>` or
+///    the `<to>` heading.
 ///  - `nextPublication` in `tool/structure/repository.dart` becomes `<to>`.
 ///  - The open migration table's `to: unchosen` becomes `to: <to>`, and
 ///    `tool/generate_migrations.dart` in `flutter3d_build` regenerates what
@@ -146,13 +150,14 @@ List<FileEdit> planBump(Directory root, String from, String to) {
       continue;
     }
     final path = _relative(root, changelog);
-    final after = bumpChangelog(changelog.readAsStringSync(), from, to);
+    final before = changelog.readAsStringSync();
+    final after = bumpChangelog(before, from, to);
     if (after == null) {
       problems.add(
         '$path: the top heading is not `## $from`, so the notes of $from '
         'are not where the move expects them',
       );
-    } else {
+    } else if (after != before) {
       changelogEdits.add(FileEdit(path, after));
     }
   }
@@ -232,13 +237,14 @@ String bumpPubspec(
       );
 }
 
-/// [changelog] with its top heading moved from [from] to [to], or null when
-/// the top heading is not [from].
+/// [changelog] with its top heading moved from [from] to [to]; as it is when
+/// that heading is [to] already; null when the top heading is neither.
 String? bumpChangelog(String changelog, String from, String to) {
   final top = RegExp(
     r'^## (.*?)[ \t]*$',
     multiLine: true,
   ).firstMatch(changelog);
+  if (top != null && top[1] == to) return changelog;
   if (top == null || top[1] != from) return null;
   return changelog.replaceRange(top.start, top.end, '## $to');
 }
