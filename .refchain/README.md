@@ -30,6 +30,9 @@ them, which a job cannot install for itself because it is not root.
 | `ios` | macos | four demos for iOS, unsigned | heads of main, 1.0.0 |
 | `pacing` | macos | frame pacing through Impeller | heads of main, 1.0.0, after the rest |
 | `goldens-webgl`, `goldens-webgpu` | linux | the browser golden sets on SwiftShader | by hand; hold nothing yet |
+| `hook-matrix` | linux, windows, macos | the physics core's build hook for every target of its table the runner has a compiler for | heads of main, 1.0.0, R3 |
+| `android-emulator` | macos | the conformance checks in a headless Android emulator, through OpenGL ES (ANGLE over SwiftShader) and Vulkan (SwiftShader) | by hand; holds nothing until it has passed once |
+| `windows-angle` | windows | the conformance checks through ANGLE on WARP | by hand; holds nothing until it has passed once |
 
 The browser golden sets were recorded by a Mac's GPU, and SwiftShader is a
 different rasteriser. A trial in an x86-64 Ubuntu container (Chrome for
