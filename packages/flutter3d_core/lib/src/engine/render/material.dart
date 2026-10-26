@@ -159,6 +159,12 @@ final class RenderMaterial {
     this.coatMapSampler,
     this.sheenMap,
     this.sheenMapSampler,
+    this.coatNormalMap,
+    this.coatNormalMapSampler,
+    this.anisotropyMap,
+    this.anisotropyMapSampler,
+    this.specularMap,
+    this.specularMapSampler,
     Map<MaterialMap, TextureTransform>? textureTransforms,
     this.drawBucket = 0,
     this.depthWrite,
@@ -531,6 +537,36 @@ final class RenderMaterial {
   /// `SamplerDescriptor.linearRepeat`.
   SamplerDescriptor? sheenMapSampler;
 
+  /// The clear coat's own normal map, tangent space, scaled across by
+  /// `MaterialExtensions.clearcoatNormalScale` in [extensions]. Read only by
+  /// [LightingModel.pbrLayeredFull]; null lays the coat on the geometric
+  /// normal, as [LightingModel.pbrLayered] always does.
+  TextureHandle? coatNormalMap;
+
+  /// How [coatNormalMap] is sampled; null samples with
+  /// `SamplerDescriptor.linearRepeat`.
+  SamplerDescriptor? coatNormalMapSampler;
+
+  /// `KHR_materials_anisotropy`'s texture: the direction in red and green,
+  /// turned by the rotation in [extensions], and a multiple of the strength
+  /// in blue. Read only by [LightingModel.pbrLayeredFull]; null keeps the
+  /// direction the rotation alone.
+  TextureHandle? anisotropyMap;
+
+  /// How [anisotropyMap] is sampled; null samples with
+  /// `SamplerDescriptor.linearRepeat`.
+  SamplerDescriptor? anisotropyMapSampler;
+
+  /// The specular map: the specular colour in red, green and blue, sRGB as
+  /// it was authored, and the strength in alpha, each multiplying its factor
+  /// in [extensions] (`uploadSpecularMap` packs it). Read only by
+  /// [LightingModel.pbrLayeredFull]; null binds white.
+  TextureHandle? specularMap;
+
+  /// How [specularMap] is sampled; null samples with
+  /// `SamplerDescriptor.linearRepeat`.
+  SamplerDescriptor? specularMapSampler;
+
   /// `KHR_texture_transform` per map, applied at the sampler — `C8`. A map
   /// with no entry is read at the vertex's own coordinate.
   ///
@@ -717,6 +753,12 @@ final class RenderMaterial {
           coatMapSampler: coatMapSampler,
           sheenMap: sheenMap,
           sheenMapSampler: sheenMapSampler,
+          coatNormalMap: coatNormalMap,
+          coatNormalMapSampler: coatNormalMapSampler,
+          anisotropyMap: anisotropyMap,
+          anisotropyMapSampler: anisotropyMapSampler,
+          specularMap: specularMap,
+          specularMapSampler: specularMapSampler,
           textureTransforms: <MaterialMap, TextureTransform>{
             for (final MapEntry(:key, :value) in textureTransforms.entries)
               key: value.clone(),

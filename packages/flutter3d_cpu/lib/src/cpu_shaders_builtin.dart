@@ -182,6 +182,7 @@ Map<String, CpuStage> builtinCpuShaders() {
     'BlinnPhong': const CpuStage.fragment(BlinnPhongShader()),
     'Pbr': const CpuStage.fragment(PbrShader()),
     'PbrLayered': const CpuStage.fragment(PbrShader.layered()),
+    'PbrLayeredFull': const CpuStage.fragment(PbrShader.layeredFull()),
     'Toon': const CpuStage.fragment(ToonShader()),
     // `A1.2`: the lit models' opaque variants, which leave the alpha cut to
     // the depth pre-draw. The same transcriptions: a fragment this rasteriser

@@ -39,6 +39,10 @@
     "type": "fragment",
     "file": "shaders/lighting/pbr_layered.frag"
   },
+  "PbrLayeredFull": {
+    "type": "fragment",
+    "file": "shaders/lighting/pbr_layered_full.frag"
+  },
   "Toon": {
     "type": "fragment",
     "file": "shaders/lighting/toon.frag"

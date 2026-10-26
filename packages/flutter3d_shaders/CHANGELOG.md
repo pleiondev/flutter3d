@@ -4,6 +4,13 @@
   with a dashed line's gaps cut out by its distance in metres and run on
   by the time in `MaterialParams.dash`. `PolylineVertex` declares the same
   `dash` member, unread, since both stages are bound one block.
+- **The bundle gains `PbrLayeredFull`**: `lib/pbr.glsl` under
+  `F3D_LAYERED_FULL`, reading `coat_normal_texture`, `anisotropy_texture`
+  and `specular_texture` (the coat normal's scale in `LayerInfo.coat.w`,
+  the anisotropy texture's presence in `anisotropy.w`), and compiled with
+  `F3D_NO_POINT_SHADOW` and the new `F3D_NO_LIGHTMAP` so it binds sixteen
+  samplers as the layered stage does. Every other stage compiles to what it
+  computed before.
 - **The bundle gains `EnvironmentOcclusion`**: the scene's light kept,
   faded or taken away by the surface buffer's depth against an AR
   runtime's depth image, inside one view's rectangle and through two

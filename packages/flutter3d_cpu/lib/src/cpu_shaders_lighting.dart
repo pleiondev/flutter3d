@@ -572,6 +572,9 @@ LightSample? sampleLight(
 ///
 /// The GLSL achieves this with two function prototypes each shader defines;
 /// here it is a callback, which is the same shape and one fewer file.
+///
+/// [pointShadows] false is `F3D_NO_POINT_SHADOW`: the point lights' shadow
+/// atlases are not read, and such a light lights the surface unshadowed.
 Vector3 accumulateLights(
   Surface s,
   ShaderBindings b,
@@ -579,6 +582,7 @@ Vector3 accumulateLights(
   required Vector3 Function(Surface s, LightSample light) shade,
   required bool shadowed,
   bool Function(double code, Vector4 params)? lightType,
+  bool pointShadows = true,
 }) {
   var total = Vector3.zero();
   final count = lightCount(b, s.scenePosition);
@@ -592,7 +596,9 @@ Vector3 accumulateLights(
     shadowTransmittance.setValues(1.0, 1.0, 1.0);
     if (i < kMaxLights) {
       visibility = shadowed ? shadowFactor(s, b, i, light.nDotL, c) : 1.0;
-      visibility *= pointShadowFactor(b, s.scenePosition, s.normal, i, c);
+      if (pointShadows) {
+        visibility *= pointShadowFactor(b, s.scenePosition, s.normal, i, c);
+      }
     }
     if (visibility <= 0.0) continue;
     final response = shade(s, light);

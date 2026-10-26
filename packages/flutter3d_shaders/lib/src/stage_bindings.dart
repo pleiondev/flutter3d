@@ -709,6 +709,33 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
       'sheen_texture',
     },
   ),
+  'PbrLayeredFull': StageBindings(
+    blocks: <String>{
+      'FogInfo',
+      'FragInfo',
+      'IrradianceInfo',
+      'LayerInfo',
+      'LightListInfo',
+    },
+    samplers: <String>{
+      'anisotropy_texture',
+      'base_color_texture',
+      'coat_normal_texture',
+      'coat_texture',
+      'emissive_texture',
+      'environment_texture',
+      'irradiance_texture',
+      'light_list_texture',
+      'ltc_texture',
+      'metallic_roughness_texture',
+      'normal_texture',
+      'occlusion_texture',
+      'scene_color_texture',
+      'shadow_texture',
+      'sheen_texture',
+      'specular_texture',
+    },
+  ),
   'PbrLayeredOpaque': StageBindings(
     blocks: <String>{
       'FogInfo',

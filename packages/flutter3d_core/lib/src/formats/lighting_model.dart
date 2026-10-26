@@ -243,6 +243,35 @@ final class LightingModel {
     usesEnvironment: true,
   );
 
+  /// [pbrLayered] with the three layer textures it keeps and does not draw:
+  /// the clear coat's own normal map (`RenderMaterial.coatNormalMap`), the
+  /// anisotropy texture (`anisotropyMap`) and the specular map
+  /// (`specularMap`).
+  ///
+  /// **Inside WebGL2's sixteen samplers, by trading three.** The layered
+  /// stage binds all sixteen already, so the `PbrLayeredFull` stage gives up
+  /// the point lights' shadow atlases and the lightmap for them: a point
+  /// light lights it unshadowed, and a level's baked light does not reach
+  /// it. Car paint, brushed metal and lacquer under the sun and an
+  /// environment are what it is for.
+  ///
+  /// **Asked for, never handed out by default**: [withLayers] chooses it
+  /// only when told to (`layerTextures`), and a bundle without the stage
+  /// draws a material that names it through [pbrLayered], the three
+  /// textures undrawn as before. Absent from [builtIn], for [pbrLayered]'s
+  /// reason.
+  static const LightingModel pbrLayeredFull = LightingModel(
+    'PBR (layered, every texture)',
+    'PbrLayeredFull',
+    usesMetallic: true,
+    usesEnvironment: true,
+  );
+
+  /// Whether this is [pbrLayered] or [pbrLayeredFull]: a stage that reads
+  /// the layers, the coat and sheen maps and a transform per map.
+  bool get isLayered =>
+      identical(this, pbrLayered) || identical(this, pbrLayeredFull);
+
   /// Cel shading: the light in a few hard bands and a rim.
   ///
   /// **Owned by `flutter3d_post/style.dart`**, whose `toonLighting` is this same
@@ -670,6 +699,7 @@ final class LightingModel {
     grass,
     shadowCatcher,
     polylineDashed,
+    pbrLayeredFull,
   ];
 
   /// The models a document names by word that are not in [builtIn]: the
@@ -738,11 +768,19 @@ final class LightingModel {
   ///
   /// [textureTransforms] asks for the layered model too — `C8`: it is the
   /// one that reads a transform per map at the sampler.
+  ///
+  /// [layerTextures] asks for [pbrLayeredFull] where [layers] carries one of
+  /// the textures it draws and [pbrLayered] does not
+  /// (`MaterialExtensions.drawnByFullLayers`); off, as it is by default, a
+  /// surface is drawn as before.
   LightingModel withLayers(
     MaterialExtensions? layers, {
     bool textureTransforms = false,
+    bool layerTextures = false,
   }) => identical(this, pbr) && ((layers?.shades ?? false) || textureTransforms)
-      ? pbrLayered
+      ? (layerTextures && (layers?.drawnByFullLayers ?? false)
+            ? pbrLayeredFull
+            : pbrLayered)
       : this;
 
   /// Shown in the UI.

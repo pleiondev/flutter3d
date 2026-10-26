@@ -21,6 +21,7 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_core/flutter3d_core.dart'
@@ -215,6 +216,54 @@ void main() {
         textureFor: (_, _) async => null,
       );
       expect(bound.physicalMaterial, 'f3d.oak');
+    });
+
+    // Mutation: drop `layerTextures:` from the `withLayers` call, or leave
+    // the three maps off the `RenderMaterial`, and an asked-for surface is
+    // drawn by the layered model with its textures undrawn.
+    test('draws every layer texture only when asked', () async {
+      final device = FakeBackend();
+      final surface = SurfaceMaterial(
+        name: 'paint',
+        extensions: MaterialExtensions(
+          clearcoat: 1.0,
+          clearcoatNormalTexture: const TextureBinding(imageIndex: 0),
+          anisotropyStrength: 0.5,
+          anisotropyTexture: const TextureBinding(imageIndex: 1),
+          specularTexture: const TextureBinding(imageIndex: 2),
+        ),
+      );
+      final pixel = Rgba8Image(
+        width: 1,
+        height: 1,
+        pixels: Uint8List.fromList(<int>[255, 255, 255, 255]),
+      );
+      Future<RenderMaterial> bind({required bool layerTextures}) =>
+          bindSurfaceMaterial(
+            surface,
+            textureFor: (index, _) async => device.createTextureFromPixels(
+              width: 1,
+              height: 1,
+              format: TextureFormat.r8g8b8a8UNormInt,
+              pixels: ByteData(4),
+            ),
+            layerImages: LayerImages(
+              device: device,
+              image: (_) async => pixel,
+              layerTextures: layerTextures,
+            ),
+          );
+
+      final plain = await bind(layerTextures: false);
+      expect(plain.lighting, same(LightingModel.pbrLayered));
+      expect(plain.coatNormalMap, isNull);
+      expect(plain.specularMap, isNull);
+
+      final full = await bind(layerTextures: true);
+      expect(full.lighting, same(LightingModel.pbrLayeredFull));
+      expect(full.coatNormalMap, isNotNull);
+      expect(full.anisotropyMap, isNotNull);
+      expect(full.specularMap, isNotNull);
     });
 
     // Mutation: make `resolve` rethrow instead of catching — the load fails

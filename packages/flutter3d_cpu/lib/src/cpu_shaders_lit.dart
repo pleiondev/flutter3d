@@ -222,19 +222,52 @@ final class _Layers {
 
   /// `ReadLayers`, from the `LayerInfo` block and the coat map, on [s] as it
   /// is before the normal map bends it.
+  ///
+  /// [full] for `pbr_layered_full.frag` — `F3D_LAYERED_FULL`: the specular
+  /// map over the specular factors, and the coat's own normal map.
   factory _Layers.read(
     Surface s,
     Float32List v,
     ShaderBindings b,
-    FragmentContext c,
-  ) {
-    final specular = b.vec4('LayerInfo', 'specular', Vector4(1, 1, 1, 1));
+    FragmentContext c, {
+    bool full = false,
+  }) {
+    final factors = b.vec4('LayerInfo', 'specular', Vector4(1, 1, 1, 1));
     final coat = b.vec4('LayerInfo', 'coat', Vector4(0, 0, 1.5, 0));
     final uv = uvFootprint(c, bias: materialLodBias(b));
     Vector4 texel(String slot) => switch (b.textures[slot]) {
       final map? => map.sample(v[kVUv], v[kVUv + 1], du: uv.du, dv: uv.dv),
       null => Vector4(1, 1, 1, 1),
     };
+    // The specular map's colour, sRGB as authored, and strength over the
+    // factors.
+    final specular = full
+        ? (() {
+            final map = texel('specular_texture');
+            return Vector4(
+              factors.x * toLinear(map.x),
+              factors.y * toLinear(map.y),
+              factors.z * toLinear(map.z),
+              factors.w * map.w,
+            );
+          })()
+        : factors;
+    // The coat's own normal map on the geometric normal's tangent frame,
+    // scaled across by `coat.w`; nought is a material without one.
+    final coatNormal = s.normal.clone();
+    final tangent = Vector3(s.tangent.x, s.tangent.y, s.tangent.z);
+    final coatT = tangent - s.normal * s.normal.dot(tangent);
+    if (full && coat.w != 0.0 && coatT.length2 > 1e-12) {
+      final bump = texel('coat_normal_texture');
+      final bx = (bump.x * 2.0 - 1.0) * coat.w;
+      final by = (bump.y * 2.0 - 1.0) * coat.w;
+      final bz = bump.z * 2.0 - 1.0;
+      coatT.normalize();
+      final coatB = s.normal.cross(coatT)..scale(s.tangent.w);
+      coatNormal
+        ..setFrom(coatT * bx + coatB * by + s.normal * bz)
+        ..normalize();
+    }
     final coatTexel = texel('coat_texture');
     final sheenTexel = texel('sheen_texture');
     final sheen = b.vec4('LayerInfo', 'sheen', Vector4.zero());
@@ -275,8 +308,8 @@ final class _Layers {
       f90: specular.w,
       coat: (coat.x * coatTexel.x).clamp(0.0, 1.0),
       coatRoughness: (coat.y * coatTexel.y).clamp(0.02, 1.0),
-      coatNormal: s.normal.clone(),
-      coatNDotV: math.max(s.normal.dot(s.view), 1e-4),
+      coatNormal: coatNormal,
+      coatNDotV: math.max(coatNormal.dot(s.view), 1e-4),
       sheen: Vector3(
         sheen.x * toLinear(sheenTexel.x),
         sheen.y * toLinear(sheenTexel.y),
@@ -299,8 +332,19 @@ final class _Layers {
     // along the normal.
     return layers
       .._ior = infinite ? 1.0e4 : ior
-      .._infinite = infinite;
+      .._infinite = infinite
+      .._anisotropyTexel =
+          full &&
+              b.vec4('LayerInfo', 'anisotropy', Vector4.zero()).w > 0.5 &&
+              b.textures['anisotropy_texture'] != null
+          ? texel('anisotropy_texture')
+          : null;
   }
+
+  /// The full layered stage's anisotropy texel at this fragment, which
+  /// [readOnMaps] turns the direction by; null for any other stage, or a
+  /// material without the texture.
+  Vector4? _anisotropyTexel;
 
   /// `ReadLayersOnMaps`: the sheen's albedo at this view and the anisotropy's
   /// frame, on the normal the maps left — `M2`.
@@ -325,8 +369,21 @@ final class _Layers {
     final bitangent = s.normal.cross(t)..scale(s.tangent.w);
     if (!c.frontFacing) t.negate();
     final turn = b.vec4('LayerInfo', 'anisotropy', Vector4.zero());
-    final along = t * turn.y + bitangent * turn.z;
-    anisotropy = usable && along.length2 > 1e-12 ? turn.x.clamp(0.0, 1.0) : 0.0;
+    var cosine = turn.y;
+    var sine = turn.z;
+    var strength = turn.x;
+    // The full stage's anisotropy texture: its direction turned by the
+    // rotation, and its multiple of the strength.
+    if (_anisotropyTexel case final texel?) {
+      final dx = texel.x * 2.0 - 1.0;
+      final dy = texel.y * 2.0 - 1.0;
+      (cosine, sine) = (cosine * dx - sine * dy, sine * dx + cosine * dy);
+      strength *= texel.z;
+    }
+    final along = t * cosine + bitangent * sine;
+    anisotropy = usable && along.length2 > 1e-12
+        ? strength.clamp(0.0, 1.0)
+        : 0.0;
     anisotropyT = anisotropy > 0.0 ? (along..normalize()) : t;
     anisotropyB = s.normal.cross(anisotropyT);
 
@@ -672,14 +729,23 @@ double specularAntiAliasedRoughness(
 final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives {
   /// `pbr.frag`, the engine's own stage: no [hooks], not [layered].
   /// `builtinCpuShaders` files it under `Pbr`, `PbrOpaque` and their twins.
-  const PbrShader() : layered = false, hooks = null;
+  const PbrShader() : layered = false, full = false, hooks = null;
 
   /// `pbr_layered.frag`: the same stage with `F3D_LAYERED` — `M1`.
-  const PbrShader.layered() : layered = true, hooks = null;
+  const PbrShader.layered() : layered = true, full = false, hooks = null;
+
+  /// `pbr_layered_full.frag`: the layered stage with the coat normal map,
+  /// the anisotropy texture and the specular map, and without the point
+  /// lights' shadows or the lightmap, whose samplers the GPU stage gives
+  /// them. `builtinCpuShaders` files it under `PbrLayeredFull`.
+  const PbrShader.layeredFull() : layered = true, full = true, hooks = null;
 
   /// `pbr.frag` with a material's injection points — version 4 of the
   /// material language, `lighting standard;` — filled by [hooks].
-  const PbrShader.hooked(PbrHooks this.hooks) : layered = false;
+  const PbrShader.hooked(PbrHooks this.hooks) : layered = false, full = false;
+
+  /// Whether this is the full layered stage — [PbrShader.layeredFull].
+  final bool full;
 
   /// The injection points a material lit by this model fills, or null for
   /// the engine's own stage.
@@ -880,7 +946,7 @@ final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives {
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {
     final s = readSurface(v, b, c, transformed: layered);
     if (s == null) return null;
-    final layers = layered ? _Layers.read(s, v, b, c) : null;
+    final layers = layered ? _Layers.read(s, v, b, c, full: full) : null;
     applyCommonMaps(s, v, b, c, transformed: layered);
     applyMetallicRoughnessMap(s, v, b, c, transformed: layered);
     layers?.readOnMaps(s, b, c);
@@ -914,6 +980,8 @@ final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives {
       b,
       c,
       shadowed: true,
+      // The full layered stage gave the point lights' shadow atlases away.
+      pointShadows: !full,
       lightType: hooks != null && hooks.readsLightRow
           ? (double code, Vector4 params) =>
                 hooks.lightType(PbrLightTypeContext._(code, params))
@@ -1218,9 +1286,12 @@ final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives {
         ambient.add(layers.sceneBehind(s, v, b)..multiply(passes));
       }
     }
-    // The baked bounce light, diffuse only, as `pbr.frag` adds it.
-    ambient += (diffuseColour.clone()..multiply(sampleLightmap(v, b, c)))
-        .scaled(indirectOcclusion);
+    // The baked bounce light, diffuse only, as `pbr.frag` adds it; none in
+    // the full layered stage, which gave the lightmap's sampler away.
+    if (!full) {
+      ambient += (diffuseColour.clone()..multiply(sampleLightmap(v, b, c)))
+          .scaled(indirectOcclusion);
+    }
 
     // Under a coat, the ambient and the emission come out through it.
     final through = layers?.coatThrough ?? 1.0;

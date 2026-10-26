@@ -75,6 +75,8 @@ Future<void> checkLinking(GraphicsDevice device) async {
     'Normals',
     // `M1`: not in `builtIn`, and drawn through every mesh stage all the same.
     'PbrLayered',
+    // The layered stage with its three textures, asked for by a loader.
+    'PbrLayeredFull',
   ];
   final pairs = <_StagePair>[
     for (final vertex in meshVertices) ...<_StagePair>[

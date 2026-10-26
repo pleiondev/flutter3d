@@ -526,6 +526,18 @@
   with `LightingModel.polylineDashed` (the `PolylineDash` stage) and keeps
   following its target; `RenderMaterial.polylineDash` is the list a write
   into takes effect from. A line given no dash is the solid one it was.
+- **The layer textures that were kept are drawn, on request.**
+  `LightingModel.pbrLayeredFull` is the layered model with the clear
+  coat's own normal map (`RenderMaterial.coatNormalMap`, scaled by
+  `clearcoatNormalScale`), the anisotropy texture (`anisotropyMap`, its
+  direction turned by the rotation and its blue a multiple of the
+  strength) and a specular map (`specularMap`, packed by
+  `uploadSpecularMap` from `MaterialExtensions.specularMapSources`). It
+  stays inside WebGL2's sixteen samplers by giving up the point lights'
+  shadows and the lightmap, so `withLayers` hands it out only with
+  `layerTextures: true` and where the material has such a texture
+  (`MaterialExtensions.drawnByFullLayers`); a bundle without the stage
+  draws it as `pbrLayered`. `LightingModel.isLayered` answers for both.
 - **A full-screen stage reads `uv` from the top on WebGL2 too.** The
   full-screen triangle there pairs `v = 0` with the bottom row, so a stage
   in the material language that placed something by `uv.y`, a shockwave

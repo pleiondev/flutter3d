@@ -26,7 +26,9 @@ import 'surface_material.dart';
 /// holds the clear coat, its roughness, the transmission and the thickness, a
 /// sheen map the sheen's colour and roughness, one texture each (the lit
 /// stages have no sampler to spare for every one). The specular textures, the
-/// clear coat's own normal map, the anisotropy texture and the iridescence
+/// clear coat's own normal map and the anisotropy texture are drawn by
+/// `LightingModel.pbrLayeredFull` where a loader is asked for it
+/// ([drawnByFullLayers]), and kept for the writers otherwise; the iridescence
 /// textures are kept here so a round trip loses nothing, and not drawn — a
 /// loader says so.
 final class MaterialExtensions {
@@ -80,14 +82,16 @@ final class MaterialExtensions {
   /// A unitless multiplier.
   final double specular;
 
-  /// Multiplies [specular] by its alpha; null for none. Carried, not drawn.
+  /// Multiplies [specular] by its alpha; null for none. Packed into the
+  /// specular map `LightingModel.pbrLayeredFull` draws.
   final TextureBinding? specularTexture;
 
   /// `KHR_materials_specular`'s colour, linear: tints the head-on reflection
   /// of the dielectric part only. Its texture is sRGB.
   final LinearColor specularColor;
 
-  /// Multiplies [specularColor], sRGB; null for none. Carried, not drawn.
+  /// Multiplies [specularColor], sRGB; null for none. Packed into the
+  /// specular map `LightingModel.pbrLayeredFull` draws.
   final TextureBinding? specularColorTexture;
 
   /// `KHR_materials_clearcoat`: how much of a second, colourless GGX layer
@@ -106,8 +110,9 @@ final class MaterialExtensions {
   /// into the coat map.
   final TextureBinding? clearcoatRoughnessTexture;
 
-  /// The coat's own normal map. Carried, not drawn: the coat is lit on the
-  /// geometric normal, which is what a lacquer over a bumpy base looks like.
+  /// The coat's own normal map. Drawn by `LightingModel.pbrLayeredFull`;
+  /// `LightingModel.pbrLayered` lights the coat on the geometric normal,
+  /// which is what a smooth lacquer over a bumpy base looks like.
   final TextureBinding? clearcoatNormalTexture;
 
   /// A unitless multiplier on the coat normal map's X and Y.
@@ -138,7 +143,8 @@ final class MaterialExtensions {
   /// bitangent.
   final double anisotropyRotation;
 
-  /// Direction in red and green, strength in blue. Carried, not drawn: the
+  /// Direction in red and green, strength in blue. Drawn by
+  /// `LightingModel.pbrLayeredFull`; under `LightingModel.pbrLayered` the
   /// direction is the rotation alone.
   final TextureBinding? anisotropyTexture;
 
@@ -264,6 +270,32 @@ final class MaterialExtensions {
     else
       null,
   ];
+
+  /// The textures a specular map packs — what `LightingModel.pbrLayeredFull`
+  /// reads: the specular colour's red, green and blue, sRGB as authored, and
+  /// the strength's alpha in alpha, as `KHR_materials_specular` reads each.
+  /// Null where a lane keeps its neutral white.
+  List<PackedMapSource?> get specularMapSources => <PackedMapSource?>[
+    for (var channel = 0; channel < 3; channel++)
+      if (specularColorTexture case final binding?)
+        PackedMapSource(binding: binding, channel: channel)
+      else
+        null,
+    if (specularTexture case final binding?)
+      PackedMapSource(binding: binding, channel: 3)
+    else
+      null,
+  ];
+
+  /// Whether this carries a texture `LightingModel.pbrLayeredFull` draws and
+  /// `LightingModel.pbrLayered` does not: the clear coat's normal map, the
+  /// anisotropy texture, or a specular texture. The iridescence textures are
+  /// drawn by neither.
+  bool get drawnByFullLayers =>
+      clearcoatNormalTexture != null ||
+      anisotropyTexture != null ||
+      specularTexture != null ||
+      specularColorTexture != null;
 
   /// Every texture this carries, for a writer that has to know which images
   /// a material still refers to.

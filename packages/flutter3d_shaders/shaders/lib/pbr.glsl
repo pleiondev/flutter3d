@@ -131,6 +131,31 @@ uniform sampler2D sheen_texture;
 /// them. The stage's sixteenth sampler, and the last WebGL2 promises.
 uniform sampler2D scene_color_texture;
 
+#ifdef F3D_LAYERED_FULL
+/// The full layered stage — `LightingModel.pbrLayeredFull`: the three layer
+/// textures `PbrLayered` keeps for export and does not draw, in the three
+/// samplers this stage takes from the point lights' shadows and the
+/// lightmap (`lighting/pbr_layered_full.frag`), so it stays inside WebGL2's
+/// sixteen.
+///
+/// The clear coat's own normal map, tangent space as any normal map, scaled
+/// by `layer_info.coat.w` across; nought there is a material without one,
+/// whose coat lies on the geometric normal as in `PbrLayered`.
+uniform sampler2D coat_normal_texture;
+
+/// `KHR_materials_anisotropy`'s texture: red and green the direction in the
+/// tangent frame, from nought to one for minus one to one, turned by the
+/// rotation; blue a multiple of the strength. Read where
+/// `layer_info.anisotropy.w` is one, the direction along the tangent
+/// otherwise.
+uniform sampler2D anisotropy_texture;
+
+/// The specular map: rgb `KHR_materials_specular`'s colour texture, sRGB as
+/// authored, and alpha its strength texture, each multiplying its factor.
+/// White when a material has none.
+uniform sampler2D specular_texture;
+#endif
+
 /// The layers at this fragment, resolved once by [ReadLayers] and read by
 /// every light: the dielectric's reflectance head-on and at grazing, and the
 /// coat — how much, how rough, which way it faces, and what it leaves of what
@@ -210,10 +235,18 @@ void ReadLayers(Surface s) {
   // head-on as at grazing, so the tint and the strength are all that is left.
   float ior = max(layer_info.coat.z, 1.0);
   float r = IorInfinite() ? 1.0 : (ior - 1.0) / (ior + 1.0);
+#ifdef F3D_LAYERED_FULL
+  // The specular map's colour and strength over the factors.
+  vec4 specularTexel = texture(specular_texture, v_texcoord, MaterialLodBias());
+  vec3 specularColor = layer_info.specular.rgb * SrgbToLinear(specularTexel.rgb);
+  float specularStrength = layer_info.specular.w * specularTexel.a;
+#else
+  vec3 specularColor = layer_info.specular.rgb;
+  float specularStrength = layer_info.specular.w;
+#endif
   g_f0_dielectric =
-      min(vec3(r * r) * layer_info.specular.rgb, vec3(1.0)) *
-      layer_info.specular.w;
-  g_f90 = layer_info.specular.w;
+      min(vec3(r * r) * specularColor, vec3(1.0)) * specularStrength;
+  g_f90 = specularStrength;
   g_coat = clamp(layer_info.coat.x * coatTexel.r, 0.0, 1.0);
   g_coat_roughness = clamp(layer_info.coat.y * coatTexel.g, 0.02, 1.0);
   // `M3`: the coat map's other two lanes.
@@ -238,7 +271,22 @@ void ReadLayers(Surface s) {
           : vec3(1.0);
   g_iridescence = clamp(layer_info.iridescence.x, 0.0, 1.0);
   g_coat_n = s.n;
-  g_coat_n_dot_v = max(dot(s.n, s.v), 1e-4);
+#ifdef F3D_LAYERED_FULL
+  // The coat's own normal map, on the tangent frame of the geometric normal:
+  // a lacquer with its own orange peel or flakes, whatever the base's map.
+  float coatScale = layer_info.coat.w;
+  vec3 coatT = v_tangent.xyz - s.n * dot(s.n, v_tangent.xyz);
+  if (coatScale != 0.0 && dot(coatT, coatT) > 1e-12) {
+    vec3 bump =
+        texture(coat_normal_texture, v_texcoord, MaterialLodBias()).xyz * 2.0 -
+        1.0;
+    coatT = normalize(coatT);
+    vec3 coatB = cross(s.n, coatT) * v_tangent.w;
+    g_coat_n = normalize(coatT * bump.x * coatScale +
+                         coatB * bump.y * coatScale + s.n * bump.z);
+  }
+#endif
+  g_coat_n_dot_v = max(dot(g_coat_n, s.v), 1e-4);
   // The coat is a dielectric of index 1.5, and what it reflects towards the
   // eye does not reach the layer under it: everything beneath is scaled by
   // what its Fresnel lets through.
@@ -270,10 +318,22 @@ void ReadLayersOnMaps(Surface s) {
   vec3 b = cross(s.n, t) * v_tangent.w;
   if (!gl_FrontFacing) t = -t;
   vec2 turn = layer_info.anisotropy.yz;
+  float strength = layer_info.anisotropy.x;
+#ifdef F3D_LAYERED_FULL
+  // The texture's direction, turned by the rotation, and its multiple of
+  // the strength.
+  if (layer_info.anisotropy.w > 0.5) {
+    vec3 texel =
+        texture(anisotropy_texture, v_texcoord, MaterialLodBias()).rgb;
+    vec2 direction = texel.rg * 2.0 - 1.0;
+    turn = vec2(turn.x * direction.x - turn.y * direction.y,
+                turn.y * direction.x + turn.x * direction.y);
+    strength *= texel.b;
+  }
+#endif
   vec3 along = t * turn.x + b * turn.y;
-  g_aniso = usable && dot(along, along) > 1e-12
-                ? clamp(layer_info.anisotropy.x, 0.0, 1.0)
-                : 0.0;
+  g_aniso = usable && dot(along, along) > 1e-12 ? clamp(strength, 0.0, 1.0)
+                                                 : 0.0;
   g_aniso_t = g_aniso > 0.0 ? normalize(along) : t;
   g_aniso_b = cross(s.n, g_aniso_t);
 }

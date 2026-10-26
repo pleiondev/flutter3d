@@ -39,6 +39,7 @@ uniform sampler2D occlusion_texture;
 /// factor defaults to black, so a material with neither emits nothing.
 uniform sampler2D emissive_texture;
 
+#ifndef F3D_NO_LIGHTMAP
 /// The level's baked lightmap, RGBM: colour over a shared multiplier, decoded
 /// as `rgb × a × 8`. Sampled at the second coordinate, which every vertex
 /// stage but the lightmapped one leaves at the atlas corner; neutral is
@@ -51,6 +52,12 @@ vec3 SampleLightmap() {
   vec4 texel = texture(lightmap_texture, v_lightmap_uv);
   return texel.rgb * texel.a * 8.0;
 }
+#else
+/// A stage that gave the lightmap's sampler to something else — the full
+/// layered stage — and reads no baked light: nothing, as a material without
+/// a map reads.
+vec3 SampleLightmap() { return vec3(0.0); }
+#endif
 
 /// One function per map, rather than one that applies all four.
 ///

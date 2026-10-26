@@ -1210,7 +1210,7 @@ extension _MeshEncode on Renderer {
     // **The layers, for the one stage that reads them — `M1`.** A material
     // with none drawn with the layered model binds the defaults, which draw
     // plain metal-rough.
-    final layered = identical(material.lighting, LightingModel.pbrLayered);
+    final layered = material.lighting.isLayered;
     if (_keepsBlock(fragmentShader, _layerInfo.name, declared: layered)) {
       final layers = material.extensions;
       _layerInfo.specular
@@ -1218,10 +1218,18 @@ extension _MeshEncode on Renderer {
         ..[1] = layers?.specularColor.g ?? 1.0
         ..[2] = layers?.specularColor.b ?? 1.0
         ..[3] = layers?.specular ?? 1.0;
+      // `pbrLayeredFull` alone reads the two w lanes: the coat normal map's
+      // scale, nought where there is none, and one where an anisotropy
+      // texture turns the direction. Nought for every other draw, which is
+      // what the layered stage was always handed there.
+      final full = identical(material.lighting, LightingModel.pbrLayeredFull);
       _layerInfo.coat
         ..[0] = layers?.clearcoat ?? 0.0
         ..[1] = layers?.clearcoatRoughness ?? 0.0
-        ..[2] = layers?.ior ?? 1.5;
+        ..[2] = layers?.ior ?? 1.5
+        ..[3] = full && material.coatNormalMap != null
+            ? layers?.clearcoatNormalScale ?? 1.0
+            : 0.0;
       _layerInfo.sheen
         ..[0] = layers?.sheenColor.r ?? 0.0
         ..[1] = layers?.sheenColor.g ?? 0.0
@@ -1231,7 +1239,8 @@ extension _MeshEncode on Renderer {
       _layerInfo.anisotropy
         ..[0] = layers?.anisotropyStrength ?? 0.0
         ..[1] = math.cos(rotation)
-        ..[2] = math.sin(rotation);
+        ..[2] = math.sin(rotation)
+        ..[3] = full && material.anisotropyMap != null ? 1.0 : 0.0;
       // An infinite attenuation distance, the default, is nought here: the
       // stage reads nought as a medium that takes nothing away.
       final distance = layers?.attenuationDistance ?? double.infinity;
@@ -1449,6 +1458,39 @@ extension _MeshEncode on Renderer {
         sampler: _anisotropic(material.sheenMapSampler, anisotropy),
       );
     }
+    // `pbrLayeredFull`'s three: white where a material has none, which the
+    // stage reads as no coat normal and no turn (their w lanes above say so)
+    // and as a specular map that leaves the factors as they are.
+    final full = identical(material.lighting, LightingModel.pbrLayeredFull);
+    void bindLayerTexture(
+      String slot,
+      TextureHandle? texture,
+      SamplerDescriptor? sampler,
+    ) {
+      if (!_keepsSampler(fragmentShader, slot, declared: full)) return;
+      encoder.bindTexture(
+        fragmentShader,
+        slot,
+        texture ?? fallbackAlbedo,
+        sampler: _anisotropic(sampler, anisotropy),
+      );
+    }
+
+    bindLayerTexture(
+      _kCoatNormalTextureSlot,
+      material.coatNormalMap,
+      material.coatNormalMapSampler,
+    );
+    bindLayerTexture(
+      _kAnisotropyTextureSlot,
+      material.anisotropyMap,
+      material.anisotropyMapSampler,
+    );
+    bindLayerTexture(
+      _kSpecularTextureSlot,
+      material.specularMap,
+      material.specularMapSampler,
+    );
     // `M3`: the scene behind, while the transparent pass lends it, and black
     // otherwise — the stage reads it only when `LayerInfo.scene_color` says
     // there is one, but a declared sampler nobody binds is a crash on Metal.
@@ -1588,7 +1630,7 @@ extension _MeshEncode on Renderer {
             compare == CompareFunction.less ||
             compare == CompareFunction.lessEqual) &&
         !(cut &&
-            identical(material.lighting, LightingModel.pbrLayered) &&
+            material.lighting.isLayered &&
             material.textureTransforms.containsKey(MaterialMap.baseColor));
     if (possible) return _OpaqueRoute.predraw;
     if (fade == 1.0) return _OpaqueRoute.draw;
