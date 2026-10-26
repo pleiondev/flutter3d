@@ -31,6 +31,15 @@
 # picture. The application prints its verdict with `print` and exits with a code,
 # which is all this script ever read.
 #
+# **Nothing here needs the screen, or the person in front of it.** On macOS the
+# application sees the scene's name in its environment and keeps out of the
+# way: it never activates, has no Dock icon and puts its window off every
+# screen (MainFlutterWindow.swift), and it draws its frames on its own timer
+# rather than the display's (GoldenRunner.drive). It used to open in front of
+# whatever someone was doing, once a scene, and a window covered by the next
+# thing they clicked stopped drawing until the scene's time ran out. Run it on
+# a machine in use, or with the display asleep; the verdicts are the same.
+#
 # --cpu draws the same scenes through flutter3d_cpu and compares against that
 # backend's own references, in packages/flutter3d_cpu/test/goldens. Its own,
 # not Impeller's: the software rasteriser has no multisampling, so it cannot
@@ -199,6 +208,28 @@ if [[ "$CPU" == true ]]; then
   SCENE_TIMEOUT=${FLUTTER3D_SCENE_TIMEOUT:-1800}
 fi
 
+# **How long a scene may go without drawing a frame, which is what a hang
+# looks like and what the limit above was too blunt to see.** The application
+# prints a line for every frame it counts (`golden frame N of 90`), so a log
+# that has stopped growing is a scene that has stopped drawing. Half an hour
+# was the price of a hang on the software backend while the only clock was the
+# whole scene's, and the commonest hang was not the renderer at all: a window
+# someone had covered stopped getting frames from the display. That one is gone
+# — the runner draws on its own timer and the window is off screen — and what
+# remains is reported as STALL after this long without a frame rather than
+# after the whole scene's allowance.
+#
+# Thirty seconds on Impeller, where a frame is milliseconds and loading the
+# model before the first one is a few seconds. Two minutes on the software
+# backend, whose slowest frame — volumetric fog round the clustered lights, on
+# the forge's Linux runner — is about ten seconds; the half hour above stays as
+# the scene's whole allowance, because that scene's ninety frames still need
+# fifteen minutes there.
+STALL_TIMEOUT=${FLUTTER3D_STALL_TIMEOUT:-30}
+if [[ "$CPU" == true ]]; then
+  STALL_TIMEOUT=${FLUTTER3D_STALL_TIMEOUT:-120}
+fi
+
 # Kills the example app and *waits for it to be gone*.
 #
 # `pkill` only asks. The next launch used to start while the previous process
@@ -242,17 +273,28 @@ run_scene() {
   ) >"$log" 2>&1 &
   local pid=$!
 
-  local waited=0
+  local waited=0 quiet=0 size=0 grown
   while kill -0 "$pid" 2>/dev/null; do
-    if [[ $waited -ge $SCENE_TIMEOUT ]]; then
+    grown="$(wc -c <"$log" | tr -d ' ')"
+    if [[ "$grown" -gt "$size" ]]; then
+      size="$grown"
+      quiet=0
+    fi
+    if [[ $waited -ge $SCENE_TIMEOUT || $quiet -ge $STALL_TIMEOUT ]]; then
       kill -TERM "$pid" 2>/dev/null || true
       sleep 2
       kill -9 "$pid" 2>/dev/null || true
       wait "$pid" 2>/dev/null || true
+      if [[ $quiet -ge $STALL_TIMEOUT ]]; then
+        stall="no frame in ${quiet}s"
+      else
+        stall="still drawing after ${waited}s"
+      fi
       return 124
     fi
     sleep 1
     waited=$((waited + 1))
+    quiet=$((quiet + 1))
   done
   wait "$pid" 2>/dev/null
 }
@@ -266,6 +308,7 @@ free_mib() {
 
 pass=0
 fail=0
+stall=""
 stopped=""
 failed_scenes=()
 # `mktemp -t prefix` means two different things. BSD takes the prefix and
@@ -300,16 +343,29 @@ for scene in "${SCENES[@]}"; do
   # leftover and gets killed too. The suite launches and drives that app
   # anyway, so it already needed it to itself.
   reap_app
+  stall=""
   run_scene "$scene" "$log"
 
   # One retry, and only when the run produced no verdict at all — a launch
-  # macOS refused to foreground, or a timeout. Neither says anything about the
+  # that died before drawing, or a stall. Neither says anything about the
   # picture. A scene that rendered and *disagreed* is never retried: that is a
   # finding, and retrying until a golden agrees is how a suite comes to pin
   # nothing.
   if ! grep -q "GOLDEN $scene:" "$log"; then
     reap_app
+    stall=""
     run_scene "$scene" "$log"
+  fi
+
+  # Its own word, because it is its own finding: not a picture that disagreed
+  # but a scene that stopped drawing, and the last frame it counted says where.
+  if [[ -n "$stall" ]] && ! grep -q "GOLDEN $scene:" "$log"; then
+    last="$(grep -o 'golden frame [0-9]* of [0-9]*' "$log" | tail -1)"
+    echo "STALL ($stall; ${last:-no frame drawn})"
+    grep -E "Error|Exception|error:" "$log" | sed 's/^/    /'
+    fail=$((fail + 1))
+    failed_scenes+=("$scene")
+    continue
   fi
 
   # The application exits 0 on a match and non-zero otherwise, but it also
@@ -343,7 +399,7 @@ for scene in "${SCENES[@]}"; do
     pass=$((pass + 1))
   else
     echo "FAILED"
-    grep -E "GOLDEN|Failed to foreground|Error|Exception|error:" "$log" |
+    grep -E "GOLDEN|Error|Exception|error:" "$log" |
       sed 's/^/    /'
     fail=$((fail + 1))
     failed_scenes+=("$scene")

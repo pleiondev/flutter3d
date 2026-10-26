@@ -103,6 +103,25 @@ BACKENDS = {
 
 DEFAULT_BACKEND = "webgl"
 
+# Flags every run gets, whichever backend: the ones that stop Chrome slowing a
+# page it believes nobody is looking at. Headless Chrome has no window to be
+# covered and draws at full rate without them today, which is what was
+# measured; they are here so that a run never depends on that staying true,
+# because a throttled page looks exactly like a stalled scene. None of them
+# touches the adapter, so WebGPU still gets the hardware one.
+#
+# And the two that keep a fresh profile away from the macOS keychain: Chrome
+# reaches for its "Safe Storage" item the first time it encrypts anything, and
+# the answer can be a system dialog in front of whatever the person at the
+# machine is doing. Nothing a golden run stores is worth protecting.
+UNTHROTTLED = (
+    "--disable-backgrounding-occluded-windows",
+    "--disable-renderer-backgrounding",
+    "--disable-background-timer-throttling",
+    "--use-mock-keychain",
+    "--password-store=basic",
+)
+
 
 def goldens_directory(backend):
     """Where this backend's references live, beside its own package's tests."""
@@ -197,6 +216,7 @@ def run_scene(port, scene, backend, update, profile):
         [chrome_binary(),
          "--headless=new",
          "--disable-gpu-sandbox",
+         *UNTHROTTLED,
          *BACKENDS[backend].flags,
          *EXTRA_FLAGS,
          f"--user-data-dir={profile}",
@@ -247,7 +267,8 @@ def main(argv):
             print(f"{scene:<28}", end="", flush=True)
             verdict = run_scene(port, scene, backend, update, profile)
             if verdict is None:
-                print("STALLED (no verdict in "
+                # The desktop runner's word for the same finding.
+                print("STALL (no verdict in "
                       f"{SCENE_TIMEOUT:.0f}s)")
                 stalled.append(scene)
                 continue
@@ -262,8 +283,12 @@ def main(argv):
 
     print()
     print(f"{passed} passed, {len(failed)} failed, {len(stalled)} stalled")
-    for scene in failed + stalled:
-        print(f"  {scene}")
+    # Each under its own word: a scene that stopped drawing is a different
+    # finding from one that drew the wrong picture.
+    for scene in failed:
+        print(f"  failed {scene}")
+    for scene in stalled:
+        print(f"  STALL  {scene}")
     return 0 if not failed and not stalled else 1
 
 

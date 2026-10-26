@@ -500,6 +500,10 @@ class _SpikePageState extends State<_SpikePage>
     _ticker = createTicker((elapsed) {
       setState(() => _elapsed = elapsed);
     })..start();
+
+    // A golden run draws whether or not the window is on a screen — see
+    // `GoldenRunner.drive`.
+    _golden?.drive();
   }
 
   /// Selects whatever the tap landed on, or clears the selection.
