@@ -4,6 +4,13 @@
 #
 #   tool/ipa_size.sh                     build and measure at HEAD
 #   tool/ipa_size.sh --keep              leave the scratch copy for a look
+#   tool/ipa_size.sh --no-selection      the example as committed, no hook
+#
+# **With the shader selection on**, as P5 asks and as the APK was measured:
+# the copy runs `dart run flutter3d_build:init`, the quickstart's step, so
+# the build hook writes the project's own bundle of the stages it needs.
+# `flutter3d_impeller`'s full bundle still ships beside it as the fallback;
+# the list of the largest files printed at the end shows both.
 #
 # **A scratch copy, never the checkout.** The example has no platform
 # folders on purpose (its pubspec says why), so the copy is where
@@ -28,11 +35,13 @@ cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 
 KEEP=false
+SELECTION=true
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --keep) KEEP=true ;;
+    --no-selection) SELECTION=false ;;
     -h | --help)
-      sed -n '2,25p' "$0"
+      sed -n '2,32p' "$0"
       exit 0
       ;;
     *)
@@ -66,6 +75,9 @@ rm -rf "$SCRATCH/.dart_tool/hooks_runner"
 EXAMPLE="$SCRATCH/packages/flutter3d_app/example"
 cd "$EXAMPLE" || exit 1
 flutter create --platforms=ios --org dev.pleion.flutter3d . >/dev/null || exit 1
+if [[ "$SELECTION" == true ]]; then
+  dart run flutter3d_build:init >/dev/null || exit 1
+fi
 flutter build ipa --release --no-codesign || exit 1
 
 APP="$EXAMPLE/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
@@ -83,18 +95,19 @@ ditto "$APP" "$PAYLOAD/Payload/Runner.app"
 IPA_BYTES="$(stat -f %z "$PAYLOAD/Runner.ipa")"
 APP_BYTES="$(find "$APP" -type f -exec stat -f %z {} + | awk '{s += $1} END {print s}')"
 FLUTTER_VERSION="$(flutter --version --machine 2>/dev/null | sed -n 's/.*"frameworkVersion": *"\([^"]*\)".*/\1/p')"
-mib() { awk -v b="$1" 'BEGIN {printf "%.1f", b / 1048576}'; }
-thousands() { printf "%'d" "$1" 2>/dev/null || echo "$1"; }
+mib() { LC_ALL=C awk -v b="$1" 'BEGIN {printf "%.1f", b / 1048576}'; }
+thousands() { LC_ALL=en_US.UTF-8 printf "%'d" "$1"; }
 
 echo
 echo "commit:        $COMMIT"
 echo "flutter:       $FLUTTER_VERSION"
 echo "date:          $(date +%Y-%m-%d)"
-echo "ipa (zipped):  $(LC_NUMERIC=en_US.UTF-8 thousands "$IPA_BYTES") bytes, $(mib "$IPA_BYTES") MiB"
-echo "app (on disk): $(LC_NUMERIC=en_US.UTF-8 thousands "$APP_BYTES") bytes, $(mib "$APP_BYTES") MiB"
-echo "largest parts of the app:"
-(cd "$APP" && du -sk Frameworks/* Frameworks/App.framework/flutter_assets Runner 2>/dev/null | sort -rn | head -8 |
-  awk '{printf "  %8.1f MiB  %s\n", $1 / 1024, $2}')
+echo "selection:     $SELECTION"
+echo "ipa (zipped):  $(thousands "$IPA_BYTES") bytes, $(mib "$IPA_BYTES") MiB"
+echo "app (on disk): $(thousands "$APP_BYTES") bytes, $(mib "$APP_BYTES") MiB"
+echo "largest files of the app:"
+(cd "$APP" && find . -type f -size +500k -exec stat -f "%z %N" {} + | sort -rn | head -8 |
+  LC_ALL=C awk '{printf "  %8.1f MiB  %s\n", $1 / 1048576, $2}')
 
 STATUS=0
 if (( IPA_BYTES > 25 * 1048576 )); then
