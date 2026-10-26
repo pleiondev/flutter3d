@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **The depth stage writes the id and the surface's depth.** A check draws
+  through `MeshVertex` and `ObjectIdDepth` into two RGBA8 targets, a
+  surface placed 3.3 m down the view axis by its model matrix, and asks for
+  the id in the first and that depth, decoded as `Renderer.pick` decodes it,
+  in the second; a bundle without the stage declines.
 - **`EnvironmentOcclusion` links** through the shared full-screen vertex
   stage, with the other post stages in `checkLinking`.
 - **A batch's copies each write their own object id.** A check draws two

@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **The bundle gains `ObjectIdDepth`**: the picking pass's body, shared
+  with `ObjectId` through `lib/object_id.glsl`, writing beside the id the
+  surface's depth on the view axis (`PickDepthInfo`'s `eye` and
+  `forward`) into a second attachment as four bytes, the mantissa's 23 bits
+  and the biased exponent, split by arithmetic since `impellerc`'s GLSL ES
+  output has no bit casts. `ObjectId` compiles to what it did.
 - **The bundle gains `EnvironmentOcclusion`**: the scene's light kept,
   faded or taken away by the surface buffer's depth against an AR
   runtime's depth image, inside one view's rectangle and through two

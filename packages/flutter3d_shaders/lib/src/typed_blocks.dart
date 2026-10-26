@@ -1275,6 +1275,25 @@ final class ParticleMeshInfoBlock extends UniformBlock {
   };
 }
 
+/// `PickDepthInfo`.
+final class PickDepthInfoBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `PickDepthInfo`.
+  PickDepthInfoBlock() : super('PickDepthInfo');
+
+  /// `eye`: Vector4, at byte 0.
+  final Float32List eye = Float32List(4);
+
+  /// `forward`: Vector4, at byte 16.
+  final Float32List forward = Float32List(4);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'eye': eye,
+    'forward': forward,
+  };
+}
+
 /// `PlanarReflectionInfo`.
 final class PlanarReflectionInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name

@@ -134848,6 +134848,289 @@ fn main(@location(5) v_texcoord: vec2<f32>, @location(0) v_color: vec4<f32>, @lo
         ),
       ],
     ),
+    'ObjectIdDepth': WebGpuStage(
+      wgsl: r'''
+struct ClipInfo {
+    clip_params: vec4<f32>,
+    clip_planes: array<vec4<f32>, 6>,
+    clip_box: mat4x4<f32>,
+}
+
+struct IdInfo {
+    id: vec4<f32>,
+    mask: vec4<f32>,
+}
+
+struct PickDepthInfo {
+    eye: vec4<f32>,
+    forward: vec4<f32>,
+}
+
+struct FragmentOutput {
+    @location(1) member: vec4<f32>,
+    @location(0) member_1: vec4<f32>,
+}
+
+var<private> g_albedo: vec3<f32>;
+var<private> g_debug_surface: vec3<f32>;
+var<private> g_debug_surface_on: bool;
+var<private> g_premultiply: bool;
+var<private> g_pass_through: f32;
+@group(1) @binding(0) 
+var<uniform> clip_info: ClipInfo;
+@group(1) @binding(1) 
+var<uniform> id_info: IdInfo;
+@group(1) @binding(3) 
+var base_color_texture_tex: texture_2d<f32>;
+@group(1) @binding(4) 
+var base_color_texture_smp: sampler;
+var<private> v_texcoord_1: vec2<f32>;
+var<private> v_color_1: vec4<f32>;
+var<private> v_world_position_1: vec3<f32>;
+var<private> frag_depth: vec4<f32>;
+@group(1) @binding(2) 
+var<uniform> pick_depth_info: PickDepthInfo;
+var<private> frag_color: vec4<f32>;
+var<private> v_instance_1: vec4<f32>;
+var<private> v_normal_1: vec3<f32>;
+var<private> v_tangent_1: vec4<f32>;
+var<private> v_lightmap_uv_1: vec2<f32>;
+
+fn EncodePickDepth_u0028_f1_u003b(depth: ptr<function, f32>) -> vec4<f32> {
+    var exponent: f32;
+    var mantissa: f32;
+    var biased: f32;
+    var bits: f32;
+
+    let _e49 = (*depth);
+    if !((_e49 > 0f)) {
+        return vec4<f32>(0f, 0f, 0f, 0f);
+    }
+    let _e52 = (*depth);
+    exponent = floor(log2(_e52));
+    let _e55 = (*depth);
+    let _e56 = exponent;
+    mantissa = (_e55 / exp2(_e56));
+    let _e59 = mantissa;
+    if (_e59 >= 2f) {
+        let _e61 = mantissa;
+        mantissa = (_e61 * 0.5f);
+        let _e63 = exponent;
+        exponent = (_e63 + 1f);
+    }
+    let _e65 = mantissa;
+    if (_e65 < 1f) {
+        let _e67 = mantissa;
+        mantissa = (_e67 * 2f);
+        let _e69 = exponent;
+        exponent = (_e69 - 1f);
+    }
+    let _e71 = exponent;
+    biased = clamp((_e71 + 127f), 1f, 254f);
+    let _e74 = mantissa;
+    bits = floor(((_e74 - 1f) * 8388608f));
+    let _e78 = bits;
+    let _e83 = bits;
+    let _e85 = floor((_e83 / 256f));
+    let _e90 = bits;
+    let _e93 = biased;
+    return (vec4<f32>((_e78 - (floor((_e78 / 256f)) * 256f)), (_e85 - (floor((_e85 / 256f)) * 256f)), floor((_e90 / 65536f)), _e93) / vec4(255f));
+}
+
+fn ClippedAway_u0028_vf3_u003b(p: ptr<function, vec3<f32>>) -> bool {
+    var count: i32;
+    var i: i32;
+    var plane: vec4<f32>;
+    var mode: f32;
+    var local: vec3<f32>;
+    var inside: bool;
+
+    let _e53 = clip_info.clip_params[0u];
+    count = i32(_e53);
+    i = 0i;
+    loop {
+        let _e55 = i;
+        if (_e55 < 6i) {
+            let _e57 = i;
+            let _e58 = count;
+            if (_e57 >= _e58) {
+                break;
+            }
+            let _e60 = i;
+            let _e63 = clip_info.clip_planes[_e60];
+            plane = _e63;
+            let _e64 = plane;
+            let _e66 = (*p);
+            let _e69 = plane[3u];
+            if ((dot(_e64.xyz, _e66) + _e69) < 0f) {
+                return true;
+            }
+            continue;
+        } else {
+            break;
+        }
+        continuing {
+            let _e72 = i;
+            i = (_e72 + 1i);
+        }
+    }
+    let _e76 = clip_info.clip_params[1u];
+    mode = _e76;
+    let _e77 = mode;
+    if (_e77 == 0f) {
+        return false;
+    }
+    let _e80 = clip_info.clip_box;
+    let _e81 = (*p);
+    local = (_e80 * vec4<f32>(_e81.x, _e81.y, _e81.z, 1f)).xyz;
+    let _e88 = local;
+    inside = all((abs(_e88) <= vec3<f32>(1f, 1f, 1f)));
+    let _e92 = inside;
+    let _e93 = mode;
+    return (_e92 != (_e93 > 0f));
+}
+
+fn main_1() {
+    var cutoff: f32;
+    var alpha: f32;
+    var param: vec3<f32>;
+    var param_1: f32;
+    var first: vec3<f32>;
+    var id: f32;
+    var bytes: vec3<f32>;
+
+    g_albedo = vec3<f32>(0f, 0f, 0f);
+    g_debug_surface = vec3<f32>(0f, 0f, 0f);
+    g_debug_surface_on = false;
+    g_premultiply = false;
+    g_pass_through = 0f;
+    let _e53 = id_info.mask[0u];
+    cutoff = _e53;
+    let _e54 = cutoff;
+    if (_e54 >= 0f) {
+        let _e56 = v_texcoord_1;
+        let _e57 = textureSample(base_color_texture_tex, base_color_texture_smp, _e56);
+        let _e61 = id_info.mask[1u];
+        let _e64 = v_color_1[3u];
+        alpha = ((_e57.w * _e61) * _e64);
+        let _e66 = alpha;
+        let _e67 = cutoff;
+        if (_e66 < _e67) {
+            discard;
+        }
+    }
+    let _e69 = v_world_position_1;
+    param = _e69;
+    let _e70 = ClippedAway_u0028_vf3_u003b((&param));
+    if _e70 {
+        discard;
+    }
+    let _e71 = v_world_position_1;
+    let _e73 = pick_depth_info.eye;
+    let _e77 = pick_depth_info.forward;
+    param_1 = dot((_e71 - _e73.xyz), _e77.xyz);
+    let _e80 = EncodePickDepth_u0028_f1_u003b((&param_1));
+    frag_depth = _e80;
+    let _e83 = id_info.mask[2u];
+    if (_e83 < 0.5f) {
+        let _e86 = id_info.id;
+        let _e87 = _e86.xyz;
+        frag_color = vec4<f32>(_e87.x, _e87.y, _e87.z, 1f);
+        return;
+    }
+    let _e93 = id_info.id;
+    first = floor(((_e93.xyz * 255f) + vec3(0.5f)));
+    let _e100 = first[0u];
+    let _e102 = first[1u];
+    let _e106 = first[2u];
+    let _e110 = v_instance_1[0u];
+    id = (((_e100 + (_e102 * 256f)) + (_e106 * 65536f)) + floor((_e110 + 0.5f)));
+    let _e114 = id;
+    let _e119 = id;
+    let _e121 = floor((_e119 / 256f));
+    let _e126 = id;
+    bytes = vec3<f32>((_e114 - (floor((_e114 / 256f)) * 256f)), (_e121 - (floor((_e121 / 256f)) * 256f)), floor((_e126 / 65536f)));
+    let _e130 = bytes;
+    let _e132 = (_e130 / vec3(255f));
+    frag_color = vec4<f32>(_e132.x, _e132.y, _e132.z, 1f);
+    return;
+}
+
+@fragment 
+fn main(@location(5) v_texcoord: vec2<f32>, @location(0) v_color: vec4<f32>, @location(7) v_world_position: vec3<f32>, @location(1) v_instance: vec4<f32>, @location(3) v_normal: vec3<f32>, @location(4) v_tangent: vec4<f32>, @location(2) v_lightmap_uv: vec2<f32>) -> FragmentOutput {
+    v_texcoord_1 = v_texcoord;
+    v_color_1 = v_color;
+    v_world_position_1 = v_world_position;
+    v_instance_1 = v_instance;
+    v_normal_1 = v_normal;
+    v_tangent_1 = v_tangent;
+    v_lightmap_uv_1 = v_lightmap_uv;
+    main_1();
+    let _e16 = frag_depth;
+    let _e17 = frag_color;
+    return FragmentOutput(_e16, _e17);
+}
+''',
+      attributes: <WebGpuAttribute>[],
+      blocks: <WebGpuBlock>[
+        WebGpuBlock(
+          name: 'ClipInfo',
+          group: 1,
+          binding: 0,
+          sizeInBytes: 176,
+          members: <WebGpuBlockMember>[
+            WebGpuBlockMember(
+              name: 'clip_params',
+              offsetInBytes: 0,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'clip_planes',
+              offsetInBytes: 16,
+              sizeInBytes: 96,
+            ),
+            WebGpuBlockMember(
+              name: 'clip_box',
+              offsetInBytes: 112,
+              sizeInBytes: 64,
+            ),
+          ],
+        ),
+        WebGpuBlock(
+          name: 'IdInfo',
+          group: 1,
+          binding: 1,
+          sizeInBytes: 32,
+          members: <WebGpuBlockMember>[
+            WebGpuBlockMember(name: 'id', offsetInBytes: 0, sizeInBytes: 16),
+            WebGpuBlockMember(name: 'mask', offsetInBytes: 16, sizeInBytes: 16),
+          ],
+        ),
+        WebGpuBlock(
+          name: 'PickDepthInfo',
+          group: 1,
+          binding: 2,
+          sizeInBytes: 32,
+          members: <WebGpuBlockMember>[
+            WebGpuBlockMember(name: 'eye', offsetInBytes: 0, sizeInBytes: 16),
+            WebGpuBlockMember(
+              name: 'forward',
+              offsetInBytes: 16,
+              sizeInBytes: 16,
+            ),
+          ],
+        ),
+      ],
+      samplers: <WebGpuSampler>[
+        WebGpuSampler(
+          name: 'base_color_texture',
+          group: 1,
+          textureBinding: 3,
+          samplerBinding: 4,
+          dimension: WebGpuTextureDimension.twoDimensional,
+        ),
+      ],
+    ),
     'VertexTextureProbe': WebGpuStage(
       wgsl: r'''
 var<private> frag_color: vec4<f32>;

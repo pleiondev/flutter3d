@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`ObjectIdDepthShader`** is the `ObjectIdDepth` stage here: the id,
+  and the surface's depth on the view axis in the second attachment, as the
+  bytes the GLSL stage writes.
 - **A both-sides lighting model is handed one `BothSidesLight`.**
   `BothSidesShade` takes the surface and the light (`front`, `back`,
   `cosine`, `toLight`, `visibility`) rather than six positional
