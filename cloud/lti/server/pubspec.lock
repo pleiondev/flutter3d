@@ -111,56 +111,56 @@ packages:
       path: "../../../packages/flutter3d_education"
       relative: true
     source: path
-    version: "1.0.0-rc.2"
+    version: "1.0.0-rc.3"
   flutter3d_education_lti:
     dependency: "direct main"
     description:
       path: "../../../packages/flutter3d_education_lti"
       relative: true
     source: path
-    version: "1.0.0-rc.2"
+    version: "1.0.0-rc.3"
   flutter3d_fields:
     dependency: "direct overridden"
     description:
       path: "../../../packages/flutter3d_fields"
       relative: true
     source: path
-    version: "1.0.0-rc.2"
+    version: "1.0.0-rc.3"
   flutter3d_foundation:
     dependency: "direct overridden"
     description:
       path: "../../../packages/flutter3d_foundation"
       relative: true
     source: path
-    version: "1.0.0-rc.2"
+    version: "1.0.0-rc.3"
   flutter3d_matter:
     dependency: "direct overridden"
     description:
       path: "../../../packages/flutter3d_matter"
       relative: true
     source: path
-    version: "1.0.0-rc.2"
+    version: "1.0.0-rc.3"
   flutter3d_physics:
     dependency: "direct overridden"
     description:
       path: "../../../packages/flutter3d_physics"
       relative: true
     source: path
-    version: "1.0.0-rc.2"
+    version: "1.0.0-rc.3"
   flutter3d_plugin_api:
     dependency: "direct overridden"
     description:
       path: "../../../packages/flutter3d_plugin_api"
       relative: true
     source: path
-    version: "1.0.0-rc.2"
+    version: "1.0.0-rc.3"
   flutter3d_sim:
     dependency: "direct overridden"
     description:
       path: "../../../packages/flutter3d_sim"
       relative: true
     source: path
-    version: "1.0.0-rc.2"
+    version: "1.0.0-rc.3"
   frontend_server_client:
     dependency: transitive
     description:
