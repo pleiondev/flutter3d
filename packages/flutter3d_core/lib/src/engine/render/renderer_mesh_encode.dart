@@ -156,6 +156,10 @@ final Expando<Float32List> _followedViewports = Expando<Float32List>(
   'followed viewport',
 );
 
+/// The `dash` bound for a dashed polyline, with the frame's time in its w,
+/// one list per material's own list.
+final Expando<Float32List> _timedDashes = Expando<Float32List>('timed dash');
+
 extension _MeshEncode on Renderer {
   /// Says the draws that follow go into a view of [rect]'s pixels — what a
   /// polyline that follows its target is widened against.
@@ -173,7 +177,7 @@ extension _MeshEncode on Renderer {
     RenderMaterial material,
     Map<String, Float32List> given,
   ) {
-    if (material.lighting != LightingModel.polyline) return given;
+    if (!material.lighting.isPolyline) return given;
     final viewport = given['viewport'];
     final size = _drawViewSizes[this];
     if (viewport == null ||
@@ -194,6 +198,35 @@ extension _MeshEncode on Renderer {
       return <String, Float32List>{...given, 'viewport': bound};
     }
     return <String, Float32List>{...given, 'viewport': size};
+  }
+
+  /// [given] with the view's size as its `viewport` ([_withViewSize]) and,
+  /// when [material] is a dashed polyline, the frame's time in the w of its
+  /// `dash`, so its pattern runs at its `flowSpeed` by the frame's
+  /// `MaterialTime`; anything else is bound as given. The time goes into a
+  /// list of the renderer's beside the material's own, which keeps what the
+  /// application wrote.
+  ///
+  /// **The same values to both stages.** The dashed stage declares the
+  /// vertex stage's block, and where a backend links the two stages' blocks
+  /// of one name into one (WebGL2) or binds a block by name for the whole
+  /// pass (the software rasteriser), the fragment stage's binding is the
+  /// one the vertex stage reads: bound without the view's size, it widened
+  /// the line against nothing.
+  Map<String, Float32List> _withPolylineFrame(
+    RenderMaterial material,
+    Map<String, Float32List> given,
+  ) {
+    if (!identical(material.lighting, LightingModel.polylineDashed)) {
+      return _withViewSize(material, given);
+    }
+    final sized = _withViewSize(material, given);
+    final dash = sized['dash'];
+    if (dash == null || dash.length != 4) return sized;
+    final bound = (_timedDashes[dash] ??= Float32List(4))
+      ..setRange(0, 3, dash)
+      ..[3] = _materialFrame.frame[0];
+    return <String, Float32List>{...sized, 'dash': bound};
   }
 
   /// Binds the morph state for a draw through one of the mesh vertex stages.
@@ -725,7 +758,8 @@ extension _MeshEncode on Renderer {
     // did, which is why no golden could move.
     //
     // A polyline made without a size is bound the size of the view it is
-    // drawn into, here and nowhere else: the viewport is the vertex stage's.
+    // drawn into, here and, for the dashed stage that shares the block, in
+    // the fragment stage's binding below.
     if ((node.parametersFor(material).isNotEmpty ||
             material.lighting.slots.blocks.isNotEmpty) &&
         ownStage) {
@@ -733,7 +767,7 @@ extension _MeshEncode on Renderer {
         encoder,
         activeVertexShader,
         material,
-        _withViewSize(material, node.parametersFor(material)),
+        _withPolylineFrame(material, node.parametersFor(material)),
       );
     }
 
@@ -1266,7 +1300,7 @@ extension _MeshEncode on Renderer {
         encoder,
         fragmentShader,
         material,
-        node.parametersFor(material),
+        _withPolylineFrame(material, node.parametersFor(material)),
       );
     }
     // Not safe in the same way, and the asymmetry is the encoder's: a sampler

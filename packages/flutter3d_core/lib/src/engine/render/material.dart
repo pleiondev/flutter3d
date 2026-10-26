@@ -200,10 +200,25 @@ final class RenderMaterial {
   /// face, would draw a route through the mountain. A line laid exactly on the
   /// ground it follows will fight that ground for depth, and the answer there
   /// is to lift the points, not to bias the pass.
+  ///
+  /// **[dash] and [gap] cut it into dashes**, each a length in metres along
+  /// the line as `buildPolyline` measures it from its first point, so a
+  /// dash is as long in the world wherever the camera is and the pattern
+  /// runs on round every elbow. [flowSpeed], in metres a second, runs the
+  /// pattern towards the line's end with the frame's time (`MaterialTime`,
+  /// so a replay draws the same): a route that shows which way it goes, or
+  /// back along it when negative. Given a dash and a gap, the line is drawn
+  /// with [LightingModel.polylineDashed]; without them it is the solid line
+  /// it always was. They are the material's `dash` parameter, x the dash, y
+  /// the gap and z the speed, and a write into [polylineDash] takes effect
+  /// on the next frame.
   factory RenderMaterial.polyline({
     String? name,
     double? viewportWidth,
     double? viewportHeight,
+    double dash = 0,
+    double gap = 0,
+    double flowSpeed = 0,
   }) {
     if ((viewportWidth == null) != (viewportHeight == null)) {
       throw ArgumentError(
@@ -211,17 +226,26 @@ final class RenderMaterial {
         'or neither; only one was given.',
       );
     }
+    if (!(dash >= 0) || !(gap >= 0) || (dash > 0) != (gap > 0)) {
+      throw ArgumentError(
+        'A dashed line takes a dash and a gap, both longer than nothing; '
+        'dash $dash and gap $gap were given. Leave both out for a solid line.',
+      );
+    }
+    final dashed = dash > 0;
+    final parameters = MaterialParameters()
+      ..setNamed('viewport', <double>[
+        viewportWidth ?? 0,
+        viewportHeight ?? 0,
+        0,
+        0,
+      ]);
+    if (dashed) parameters.setNamed('dash', <double>[dash, gap, flowSpeed, 0]);
     return RenderMaterial(
       name: name,
-      lighting: LightingModel.polyline,
+      lighting: dashed ? LightingModel.polylineDashed : LightingModel.polyline,
       doubleSided: true,
-      parameters: MaterialParameters()
-        ..setNamed('viewport', <double>[
-          viewportWidth ?? 0,
-          viewportHeight ?? 0,
-          0,
-          0,
-        ]),
+      parameters: parameters,
     );
   }
 
@@ -257,7 +281,16 @@ final class RenderMaterial {
   /// renderer never writes into it: it binds the size of the view being
   /// drawn in its place at each draw, so the material keeps following.
   Float32List? get polylineViewport =>
-      lighting == LightingModel.polyline ? parameters['viewport'] : null;
+      lighting.isPolyline ? parameters['viewport'] : null;
+
+  /// A dashed [RenderMaterial.polyline]'s dash, gap and flow speed in x, y
+  /// and z, as the list the renderer binds, so a write takes effect on the
+  /// next frame; w is the renderer's, which binds the frame's time there.
+  /// Null for any other material, a solid line among them.
+  Float32List? get polylineDash =>
+      identical(lighting, LightingModel.polylineDashed)
+      ? parameters['dash']
+      : null;
 
   /// A label for logs and tools, or null when the material has none.
   final String? name;

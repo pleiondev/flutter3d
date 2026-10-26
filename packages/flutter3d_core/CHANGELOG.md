@@ -518,6 +518,14 @@
   (`MaterialParameter.width`, `MaterialBlockMember.count`); a default is
   one value for every element or one per element. A short table no longer
   needs a texture written through `writeTexture`.
+- **A line in dashes.** `RenderMaterial.polyline(dash:, gap:, flowSpeed:)`
+  cuts a polyline into dashes measured in metres along it, as
+  `buildPolyline` counts its distance, and runs them towards its end at
+  `flowSpeed` metres a second by the frame's `MaterialTime`, so a route
+  shows its direction and a replay draws the same. A dashed line draws
+  with `LightingModel.polylineDashed` (the `PolylineDash` stage) and keeps
+  following its target; `RenderMaterial.polylineDash` is the list a write
+  into takes effect from. A line given no dash is the solid one it was.
 - **A full-screen stage reads `uv` from the top on WebGL2 too.** The
   full-screen triangle there pairs `v = 0` with the bottom row, so a stage
   in the material language that placed something by `uv.y`, a shockwave

@@ -3225,6 +3225,7 @@ fn main(@builtin(vertex_index) gl_VertexIndex: u32, @location(0) position: vec3<
       wgsl: r'''
 struct MaterialParams {
     viewport: vec4<f32>,
+    dash: vec4<f32>,
 }
 
 struct FrameInfo {
@@ -3528,13 +3529,14 @@ fn main(@location(3) tangent: vec4<f32>, @location(0) position: vec3<f32>, @loca
           name: 'MaterialParams',
           group: 0,
           binding: 1,
-          sizeInBytes: 16,
+          sizeInBytes: 32,
           members: <WebGpuBlockMember>[
             WebGpuBlockMember(
               name: 'viewport',
               offsetInBytes: 0,
               sizeInBytes: 16,
             ),
+            WebGpuBlockMember(name: 'dash', offsetInBytes: 16, sizeInBytes: 16),
           ],
         ),
       ],
@@ -7841,6 +7843,828 @@ fn main(@location(7) v_world_position: vec3<f32>, @location(5) v_texcoord: vec2<
           group: 1,
           textureBinding: 2,
           samplerBinding: 3,
+          dimension: WebGpuTextureDimension.twoDimensional,
+        ),
+      ],
+    ),
+    'PolylineDash': WebGpuStage(
+      wgsl: r'''
+struct Surface {
+    albedo: vec3<f32>,
+    alpha: f32,
+    n: vec3<f32>,
+    v: vec3<f32>,
+    n_dot_v: f32,
+    metallic: f32,
+    roughness: f32,
+    occlusion: f32,
+    emissive: vec3<f32>,
+    ambient: vec3<f32>,
+    exposure: f32,
+}
+
+struct FogInfo {
+    fog: vec4<f32>,
+    eye: vec4<f32>,
+    forward: vec4<f32>,
+    projection: vec4<f32>,
+}
+
+struct FragInfo {
+    light_position: array<vec4<f32>, 8>,
+    light_color: array<vec4<f32>, 8>,
+    light_direction: array<vec4<f32>, 8>,
+    light_cone: array<vec4<f32>, 8>,
+    base_color: vec4<f32>,
+    emissive: vec4<f32>,
+    camera_position: vec4<f32>,
+    material: vec4<f32>,
+    material2_: vec4<f32>,
+    frame_params: vec4<f32>,
+    shadow_params: vec4<f32>,
+    shadow_matrix: mat4x4<f32>,
+    shadow_matrix_far: mat4x4<f32>,
+    shadow_matrix_farthest: mat4x4<f32>,
+    shadow_cascades: vec4<f32>,
+    ambient_sky: vec4<f32>,
+    ambient_ground: vec4<f32>,
+    shadow_bias: vec4<f32>,
+    target_origin: vec4<f32>,
+    debug_view: vec4<f32>,
+    probe_position: vec4<f32>,
+    probe_box_center: vec4<f32>,
+    probe_box_half: vec4<f32>,
+    clip_params: vec4<f32>,
+    clip_planes: array<vec4<f32>, 6>,
+    clip_box: mat4x4<f32>,
+}
+
+struct MaterialParams {
+    viewport: vec4<f32>,
+    dash: vec4<f32>,
+}
+
+struct FragmentOutput {
+    @location(2) member: vec4<f32>,
+    @location(1) member_1: vec4<f32>,
+    @location(0) member_2: vec4<f32>,
+}
+
+var<private> g_albedo: vec3<f32>;
+var<private> g_debug_surface: vec3<f32>;
+var<private> g_debug_surface_on: bool;
+var<private> g_premultiply: bool;
+var<private> g_pass_through: f32;
+var<private> light_transmittance: vec3<f32>;
+@group(1) @binding(0) 
+var<uniform> fog_info: FogInfo;
+var<private> v_world_position_1: vec3<f32>;
+var<private> frag_albedo: vec4<f32>;
+var<private> frag_surface: vec4<f32>;
+var<private> v_normal_1: vec3<f32>;
+var<private> gl_FrontFacing_1: bool;
+var<private> frag_color: vec4<f32>;
+@group(1) @binding(1) 
+var<uniform> frag_info: FragInfo;
+@group(1) @binding(3) 
+var base_color_texture_tex: texture_2d<f32>;
+@group(1) @binding(4) 
+var base_color_texture_smp: sampler;
+var<private> v_texcoord_1: vec2<f32>;
+var<private> v_color_1: vec4<f32>;
+@group(1) @binding(2) 
+var<uniform> polyline_params: MaterialParams;
+var<private> v_tangent_1: vec4<f32>;
+var<private> v_lightmap_uv_1: vec2<f32>;
+
+fn ViewDepth_u0028_() -> f32 {
+    let _e85 = v_world_position_1;
+    let _e87 = fog_info.eye;
+    let _e91 = fog_info.forward;
+    return dot((_e85 - _e87.xyz), _e91.xyz);
+}
+
+fn WeightedBlendedWeight_u0028_f1_u003b(alpha: ptr<function, f32>) -> f32 {
+    var z: f32;
+    var near: f32;
+    var far: f32;
+    var far3_: f32;
+
+    let _e90 = ViewDepth_u0028_();
+    z = abs(_e90);
+    let _e92 = z;
+    near = (_e92 / 5f);
+    let _e94 = z;
+    far = (_e94 / 200f);
+    let _e96 = far;
+    let _e97 = far;
+    let _e99 = far;
+    far3_ = ((_e96 * _e97) * _e99);
+    let _e101 = (*alpha);
+    let _e102 = near;
+    let _e103 = near;
+    let _e106 = far3_;
+    let _e107 = far3_;
+    return (_e101 * clamp((10f / ((0.00001f + (_e102 * _e103)) + (_e106 * _e107))), 0.01f, 3000f));
+}
+
+fn WriteWeightedBlended_u0028_() {
+    var mode: f32;
+    var alpha_1: f32;
+    var weight: f32;
+    var param: f32;
+    var accumulate: vec4<f32>;
+    var revealage: bool;
+    var local: vec4<f32>;
+
+    let _e94 = fog_info.forward[3u];
+    mode = _e94;
+    let _e95 = mode;
+    if (_e95 > 0.5f) {
+        let _e98 = frag_color[3u];
+        alpha_1 = _e98;
+        let _e99 = alpha_1;
+        param = _e99;
+        let _e100 = WeightedBlendedWeight_u0028_f1_u003b((&param));
+        weight = _e100;
+        let _e101 = frag_color;
+        let _e103 = weight;
+        let _e104 = (_e101.xyz * _e103);
+        let _e105 = alpha_1;
+        let _e106 = weight;
+        accumulate = vec4<f32>(_e104.x, _e104.y, _e104.z, (_e105 * _e106));
+        let _e112 = mode;
+        let _e114 = mode;
+        revealage = ((_e112 > 1.5f) && (_e114 < 2.5f));
+        let _e117 = revealage;
+        if _e117 {
+            let _e118 = alpha_1;
+            local = vec4(_e118);
+        } else {
+            let _e120 = accumulate;
+            local = _e120;
+        }
+        let _e121 = local;
+        frag_color = _e121;
+        let _e122 = mode;
+        if (_e122 > 2.5f) {
+            let _e124 = alpha_1;
+            frag_surface = vec4(_e124);
+        }
+    }
+    return;
+}
+
+fn EncodeOctahedral_u0028_vf3_u003b(n: ptr<function, vec3<f32>>) -> vec2<f32> {
+    var e: vec2<f32>;
+
+    let _e88 = (*n)[0u];
+    let _e91 = (*n)[1u];
+    let _e95 = (*n)[2u];
+    let _e98 = (*n);
+    (*n) = (_e98 / vec3(((abs(_e88) + abs(_e91)) + abs(_e95))));
+    let _e101 = (*n);
+    e = _e101.xy;
+    let _e104 = (*n)[2u];
+    if (_e104 < 0f) {
+        let _e106 = (*n);
+        let _e112 = (*n)[0u];
+        let _e116 = (*n)[1u];
+        e = ((vec2(1f) - abs(_e106.yx)) * vec2<f32>(select(-1f, 1f, (_e112 >= 0f)), select(-1f, 1f, (_e116 >= 0f))));
+    }
+    let _e121 = e;
+    return ((_e121 * 0.5f) + vec2(0.5f));
+}
+
+fn LinearToSrgb_u0028_vf3_u003b(linear: ptr<function, vec3<f32>>) -> vec3<f32> {
+    let _e86 = (*linear);
+    let _e88 = (*linear);
+    let _e92 = (*linear);
+    return mix((_e86 * 12.92f), ((pow(_e88, vec3<f32>(0.41666666f, 0.41666666f, 0.41666666f)) * 1.055f) - vec3<f32>(0.055f, 0.055f, 0.055f)), step(vec3<f32>(0.0031308f, 0.0031308f, 0.0031308f), _e92));
+}
+
+fn WriteSurfaceGeometry_u0028_f1_u003b(roughness: ptr<function, f32>) {
+    var param_1: vec3<f32>;
+    var geometric: vec3<f32>;
+    var param_2: vec3<f32>;
+
+    let _e89 = g_albedo;
+    param_1 = clamp(_e89, vec3<f32>(0f, 0f, 0f), vec3<f32>(1f, 1f, 1f));
+    let _e91 = LinearToSrgb_u0028_vf3_u003b((&param_1));
+    frag_albedo = vec4<f32>(_e91.x, _e91.y, _e91.z, 1f);
+    let _e96 = g_debug_surface_on;
+    if _e96 {
+        let _e97 = g_debug_surface;
+        let _e98 = ViewDepth_u0028_();
+        frag_surface = vec4<f32>(_e97.x, _e97.y, _e97.z, _e98);
+        return;
+    }
+    let _e103 = v_normal_1;
+    geometric = normalize(_e103);
+    let _e105 = gl_FrontFacing_1;
+    if !(_e105) {
+        let _e107 = geometric;
+        geometric = -(_e107);
+    }
+    let _e109 = geometric;
+    param_2 = _e109;
+    let _e110 = EncodeOctahedral_u0028_vf3_u003b((&param_2));
+    let _e111 = (*roughness);
+    let _e113 = ViewDepth_u0028_();
+    frag_surface = vec4<f32>(_e110.x, _e110.y, clamp(_e111, 0f, 1f), _e113);
+    return;
+}
+
+fn Orthographic_u0028_() -> bool {
+    let _e87 = fog_info.projection[0u];
+    return (_e87 > 0.5f);
+}
+
+fn EyeDistance_u0028_() -> f32 {
+    var local_1: f32;
+
+    let _e86 = Orthographic_u0028_();
+    if _e86 {
+        let _e87 = ViewDepth_u0028_();
+        local_1 = max(_e87, 0f);
+    } else {
+        let _e89 = v_world_position_1;
+        let _e91 = fog_info.eye;
+        local_1 = distance(_e89, _e91.xyz);
+    }
+    let _e94 = local_1;
+    return _e94;
+}
+
+fn ApplyFog_u0028_vf3_u003b(color: ptr<function, vec3<f32>>) -> vec3<f32> {
+    var density: f32;
+    var d: f32;
+    var falloff: f32;
+    var k: f32;
+    var local_2: f32;
+
+    let _e93 = fog_info.fog[3u];
+    density = _e93;
+    let _e94 = density;
+    if (_e94 <= 0f) {
+        let _e96 = (*color);
+        return _e96;
+    }
+    let _e97 = EyeDistance_u0028_();
+    d = _e97;
+    let _e100 = fog_info.eye[3u];
+    falloff = _e100;
+    let _e101 = falloff;
+    if (_e101 > 0f) {
+        let _e103 = falloff;
+        let _e105 = v_world_position_1[1u];
+        let _e108 = fog_info.eye[1u];
+        k = (_e103 * (_e105 - _e108));
+        let _e111 = k;
+        if (abs(_e111) > 0.001f) {
+            let _e114 = k;
+            let _e118 = k;
+            local_2 = ((1f - exp(-(_e114))) / _e118);
+        } else {
+            let _e120 = k;
+            local_2 = (1f - (0.5f * _e120));
+        }
+        let _e123 = local_2;
+        let _e124 = density;
+        density = (_e124 * _e123);
+    }
+    let _e127 = fog_info.fog;
+    let _e129 = (*color);
+    let _e130 = density;
+    let _e132 = d;
+    return mix(_e127.xyz, _e129, vec3(clamp(exp((-(_e130) * _e132)), 0f, 1f)));
+}
+
+fn WriteSurface_u0028_vf3_u003b_f1_u003b_f1_u003b(linearColor: ptr<function, vec3<f32>>, alpha_2: ptr<function, f32>, roughness_1: ptr<function, f32>) {
+    var weight_1: f32;
+    var param_3: vec3<f32>;
+    var param_4: f32;
+
+    let _e91 = g_premultiply;
+    let _e92 = (*alpha_2);
+    weight_1 = select(1f, _e92, _e91);
+    let _e94 = (*linearColor);
+    param_3 = _e94;
+    let _e95 = ApplyFog_u0028_vf3_u003b((&param_3));
+    let _e96 = weight_1;
+    let _e97 = (_e95 * _e96);
+    let _e98 = (*alpha_2);
+    let _e99 = g_pass_through;
+    frag_color = vec4<f32>(_e97.x, _e97.y, _e97.z, (_e98 * (1f - _e99)));
+    let _e106 = (*roughness_1);
+    param_4 = _e106;
+    WriteSurfaceGeometry_u0028_f1_u003b((&param_4));
+    WriteWeightedBlended_u0028_();
+    return;
+}
+
+fn WriteSurface_u0028_vf3_u003b_f1_u003b(linearColor_1: ptr<function, vec3<f32>>, alpha_3: ptr<function, f32>) {
+    var param_5: vec3<f32>;
+    var param_6: f32;
+    var param_7: f32;
+
+    let _e90 = (*linearColor_1);
+    param_5 = _e90;
+    let _e91 = (*alpha_3);
+    param_6 = _e91;
+    param_7 = 1f;
+    WriteSurface_u0028_vf3_u003b_f1_u003b_f1_u003b((&param_5), (&param_6), (&param_7));
+    return;
+}
+
+fn TowardsEye_u0028_() -> vec3<f32> {
+    var local_3: vec3<f32>;
+
+    let _e86 = Orthographic_u0028_();
+    if _e86 {
+        let _e88 = fog_info.forward;
+        local_3 = -(_e88.xyz);
+    } else {
+        let _e92 = fog_info.eye;
+        let _e94 = v_world_position_1;
+        local_3 = normalize((_e92.xyz - _e94));
+    }
+    let _e97 = local_3;
+    return _e97;
+}
+
+fn ClippedAway_u0028_vf3_u003b(p: ptr<function, vec3<f32>>) -> bool {
+    var count: i32;
+    var i: i32;
+    var plane: vec4<f32>;
+    var mode_1: f32;
+    var local_4: vec3<f32>;
+    var inside: bool;
+
+    let _e94 = frag_info.clip_params[0u];
+    count = i32(_e94);
+    i = 0i;
+    loop {
+        let _e96 = i;
+        if (_e96 < 6i) {
+            let _e98 = i;
+            let _e99 = count;
+            if (_e98 >= _e99) {
+                break;
+            }
+            let _e101 = i;
+            let _e104 = frag_info.clip_planes[_e101];
+            plane = _e104;
+            let _e105 = plane;
+            let _e107 = (*p);
+            let _e110 = plane[3u];
+            if ((dot(_e105.xyz, _e107) + _e110) < 0f) {
+                return true;
+            }
+            continue;
+        } else {
+            break;
+        }
+        continuing {
+            let _e113 = i;
+            i = (_e113 + 1i);
+        }
+    }
+    let _e117 = frag_info.clip_params[1u];
+    mode_1 = _e117;
+    let _e118 = mode_1;
+    if (_e118 == 0f) {
+        return false;
+    }
+    let _e121 = frag_info.clip_box;
+    let _e122 = (*p);
+    local_4 = (_e121 * vec4<f32>(_e122.x, _e122.y, _e122.z, 1f)).xyz;
+    let _e129 = local_4;
+    inside = all((abs(_e129) <= vec3<f32>(1f, 1f, 1f)));
+    let _e133 = inside;
+    let _e134 = mode_1;
+    return (_e133 != (_e134 > 0f));
+}
+
+fn HashedAlphaNoise_u0028_vf3_u003b_f1_u003b(scenePosition: ptr<function, vec3<f32>>, cutoff: ptr<function, f32>) -> f32 {
+    var key: f32;
+    var origin: vec3<f32>;
+    var cell: vec3<f32>;
+    var p3_: vec3<f32>;
+
+    let _e91 = (*cutoff);
+    key = (-2f - _e91);
+    let _e93 = key;
+    let _e96 = key;
+    let _e98 = floor((_e96 / 128f));
+    let _e103 = key;
+    origin = vec3<f32>(floor((_e93 / 16384f)), (_e98 - (floor((_e98 / 128f)) * 128f)), (_e103 - (floor((_e103 / 128f)) * 128f)));
+    let _e109 = (*scenePosition);
+    let _e112 = origin;
+    let _e113 = (floor((_e109 * 16f)) + _e112);
+    let _e114 = vec3(128f);
+    cell = (_e113 - (floor((_e113 / _e114)) * _e114));
+    let _e119 = cell;
+    p3_ = fract((_e119 * 0.1031f));
+    let _e122 = p3_;
+    let _e123 = p3_;
+    let _e128 = p3_;
+    p3_ = (_e128 + vec3(dot(_e122, (_e123.zyx + vec3(31.32f)))));
+    let _e132 = p3_[0u];
+    let _e134 = p3_[1u];
+    let _e137 = p3_[2u];
+    return fract(((_e132 + _e134) * _e137));
+}
+
+fn SrgbToLinear_u0028_vf3_u003b(srgb: ptr<function, vec3<f32>>) -> vec3<f32> {
+    let _e86 = (*srgb);
+    let _e89 = (*srgb);
+    let _e94 = (*srgb);
+    return mix((_e86 / vec3(12.92f)), pow(((_e89 + vec3<f32>(0.055f, 0.055f, 0.055f)) / vec3(1.055f)), vec3<f32>(2.4f, 2.4f, 2.4f)), step(vec3<f32>(0.04045f, 0.04045f, 0.04045f), _e94));
+}
+
+fn ColorMapToLinear_u0028_vf3_u003b_f1_u003b(texel: ptr<function, vec3<f32>>, flag: ptr<function, f32>) -> vec3<f32> {
+    var linearLight: bool;
+    var local_5: vec3<f32>;
+    var param_8: vec3<f32>;
+
+    let _e92 = frag_info.emissive[3u];
+    let _e93 = (*flag);
+    let _e95 = floor((_e92 / _e93));
+    linearLight = ((_e95 - (floor((_e95 / 2f)) * 2f)) > 0.5f);
+    let _e101 = linearLight;
+    if _e101 {
+        let _e102 = (*texel);
+        local_5 = _e102;
+    } else {
+        let _e103 = (*texel);
+        param_8 = _e103;
+        let _e104 = SrgbToLinear_u0028_vf3_u003b((&param_8));
+        local_5 = _e104;
+    }
+    let _e105 = local_5;
+    return _e105;
+}
+
+fn MaterialLodBias_u0028_() -> f32 {
+    let _e87 = frag_info.target_origin[1u];
+    return _e87;
+}
+
+fn ReadSurface_u0028_() -> Surface {
+    var texel_1: vec4<f32>;
+    var s: Surface;
+    var param_9: vec3<f32>;
+    var param_10: f32;
+    var param_11: vec3<f32>;
+    var cutoff_1: f32;
+    var edge: f32;
+    var param_12: vec3<f32>;
+    var param_13: f32;
+    var param_14: vec3<f32>;
+
+    let _e95 = v_texcoord_1;
+    let _e96 = MaterialLodBias_u0028_();
+    let _e97 = textureSampleBias(base_color_texture_tex, base_color_texture_smp, _e95, _e96);
+    texel_1 = _e97;
+    let _e98 = texel_1;
+    param_9 = _e98.xyz;
+    param_10 = 2f;
+    let _e100 = ColorMapToLinear_u0028_vf3_u003b_f1_u003b((&param_9), (&param_10));
+    let _e102 = frag_info.base_color;
+    param_11 = _e102.xyz;
+    let _e104 = SrgbToLinear_u0028_vf3_u003b((&param_11));
+    let _e106 = v_color_1;
+    s.albedo = ((_e100 * _e104) * _e106.xyz);
+    let _e111 = texel_1[3u];
+    let _e114 = frag_info.base_color[3u];
+    let _e117 = v_color_1[3u];
+    s.alpha = ((_e111 * _e114) * _e117);
+    let _e121 = s.albedo;
+    g_albedo = _e121;
+    let _e124 = frag_info.material2_[0u];
+    cutoff_1 = _e124;
+    let _e125 = cutoff_1;
+    if (_e125 > 1f) {
+        let _e127 = cutoff_1;
+        edge = (_e127 - 1f);
+        let _e130 = s.alpha;
+        let _e131 = edge;
+        let _e134 = s.alpha;
+        let _e135 = fwidth(_e134);
+        s.alpha = clamp((((_e130 - _e131) / max(_e135, 0.0001f)) + 0.5f), 0f, 1f);
+    } else {
+        let _e141 = cutoff_1;
+        if (_e141 >= 0f) {
+            let _e144 = s.alpha;
+            let _e145 = cutoff_1;
+            if (_e144 < _e145) {
+                discard;
+            }
+            s.alpha = 1f;
+        } else {
+            let _e148 = cutoff_1;
+            if (_e148 < -1.5f) {
+                let _e151 = s.alpha;
+                let _e152 = v_world_position_1;
+                param_12 = _e152;
+                let _e153 = cutoff_1;
+                param_13 = _e153;
+                let _e154 = HashedAlphaNoise_u0028_vf3_u003b_f1_u003b((&param_12), (&param_13));
+                if (_e151 < _e154) {
+                    discard;
+                }
+            }
+        }
+    }
+    let _e156 = v_world_position_1;
+    param_14 = _e156;
+    let _e157 = ClippedAway_u0028_vf3_u003b((&param_14));
+    if _e157 {
+        discard;
+    }
+    let _e158 = cutoff_1;
+    let _e160 = cutoff_1;
+    g_premultiply = ((_e158 < 0f) && (_e160 > -0.75f));
+    let _e163 = v_normal_1;
+    s.n = normalize(_e163);
+    let _e166 = gl_FrontFacing_1;
+    if !(_e166) {
+        let _e169 = s.n;
+        s.n = -(_e169);
+    }
+    let _e172 = TowardsEye_u0028_();
+    s.v = _e172;
+    let _e175 = s.n;
+    let _e177 = s.v;
+    s.n_dot_v = max(dot(_e175, _e177), 0.0001f);
+    let _e183 = frag_info.material[0u];
+    s.metallic = clamp(_e183, 0f, 1f);
+    let _e188 = frag_info.material[1u];
+    s.roughness = clamp(_e188, 0.02f, 1f);
+    let _e192 = frag_info.ambient_ground;
+    let _e195 = frag_info.ambient_sky;
+    let _e199 = s.n[1u];
+    let _e206 = frag_info.material[2u];
+    s.ambient = (mix(_e192.xyz, _e195.xyz, vec3(((_e199 * 0.5f) + 0.5f))) * _e206);
+    let _e211 = frag_info.frame_params[0u];
+    s.exposure = max(_e211, 0f);
+    s.occlusion = 1f;
+    s.emissive = vec3<f32>(0f, 0f, 0f);
+    let _e216 = s;
+    return _e216;
+}
+
+fn main_1() {
+    var dash: vec4<f32>;
+    var period: f32;
+    var along: f32;
+    var s_1: Surface;
+    var param_15: vec3<f32>;
+    var param_16: f32;
+    var phi_807_: bool;
+
+    g_albedo = vec3<f32>(0f, 0f, 0f);
+    g_debug_surface = vec3<f32>(0f, 0f, 0f);
+    g_debug_surface_on = false;
+    g_premultiply = false;
+    g_pass_through = 0f;
+    light_transmittance = vec3<f32>(1f, 1f, 1f);
+    let _e92 = polyline_params.dash;
+    dash = _e92;
+    let _e94 = dash[0u];
+    let _e95 = (_e94 > 0f);
+    phi_807_ = _e95;
+    if _e95 {
+        let _e97 = dash[1u];
+        phi_807_ = (_e97 > 0f);
+    }
+    let _e100 = phi_807_;
+    if _e100 {
+        let _e102 = dash[0u];
+        let _e104 = dash[1u];
+        period = (_e102 + _e104);
+        let _e107 = v_texcoord_1[0u];
+        let _e109 = dash[2u];
+        let _e111 = dash[3u];
+        along = (_e107 - (_e109 * _e111));
+        let _e114 = along;
+        let _e115 = period;
+        let _e116 = along;
+        let _e117 = period;
+        let _e123 = dash[0u];
+        if ((_e114 - (_e115 * floor((_e116 / _e117)))) >= _e123) {
+            discard;
+        }
+    }
+    let _e125 = ReadSurface_u0028_();
+    s_1 = _e125;
+    g_albedo = vec3<f32>(0f, 0f, 0f);
+    let _e127 = s_1.albedo;
+    param_15 = _e127;
+    let _e129 = s_1.alpha;
+    param_16 = _e129;
+    WriteSurface_u0028_vf3_u003b_f1_u003b((&param_15), (&param_16));
+    return;
+}
+
+@fragment 
+fn main(@location(7) v_world_position: vec3<f32>, @location(3) v_normal: vec3<f32>, @builtin(front_facing) gl_FrontFacing: bool, @location(5) v_texcoord: vec2<f32>, @location(0) v_color: vec4<f32>, @location(4) v_tangent: vec4<f32>, @location(2) v_lightmap_uv: vec2<f32>) -> FragmentOutput {
+    v_world_position_1 = v_world_position;
+    v_normal_1 = v_normal;
+    gl_FrontFacing_1 = gl_FrontFacing;
+    v_texcoord_1 = v_texcoord;
+    v_color_1 = v_color;
+    v_tangent_1 = v_tangent;
+    v_lightmap_uv_1 = v_lightmap_uv;
+    main_1();
+    let _e17 = frag_albedo;
+    let _e18 = frag_surface;
+    let _e19 = frag_color;
+    return FragmentOutput(_e17, _e18, _e19);
+}
+''',
+      attributes: <WebGpuAttribute>[],
+      blocks: <WebGpuBlock>[
+        WebGpuBlock(
+          name: 'FogInfo',
+          group: 1,
+          binding: 0,
+          sizeInBytes: 64,
+          members: <WebGpuBlockMember>[
+            WebGpuBlockMember(name: 'fog', offsetInBytes: 0, sizeInBytes: 16),
+            WebGpuBlockMember(name: 'eye', offsetInBytes: 16, sizeInBytes: 16),
+            WebGpuBlockMember(
+              name: 'forward',
+              offsetInBytes: 32,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'projection',
+              offsetInBytes: 48,
+              sizeInBytes: 16,
+            ),
+          ],
+        ),
+        WebGpuBlock(
+          name: 'FragInfo',
+          group: 1,
+          binding: 1,
+          sizeInBytes: 1136,
+          members: <WebGpuBlockMember>[
+            WebGpuBlockMember(
+              name: 'light_position',
+              offsetInBytes: 0,
+              sizeInBytes: 128,
+            ),
+            WebGpuBlockMember(
+              name: 'light_color',
+              offsetInBytes: 128,
+              sizeInBytes: 128,
+            ),
+            WebGpuBlockMember(
+              name: 'light_direction',
+              offsetInBytes: 256,
+              sizeInBytes: 128,
+            ),
+            WebGpuBlockMember(
+              name: 'light_cone',
+              offsetInBytes: 384,
+              sizeInBytes: 128,
+            ),
+            WebGpuBlockMember(
+              name: 'base_color',
+              offsetInBytes: 512,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'emissive',
+              offsetInBytes: 528,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'camera_position',
+              offsetInBytes: 544,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'material',
+              offsetInBytes: 560,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'material2',
+              offsetInBytes: 576,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'frame_params',
+              offsetInBytes: 592,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'shadow_params',
+              offsetInBytes: 608,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'shadow_matrix',
+              offsetInBytes: 624,
+              sizeInBytes: 64,
+            ),
+            WebGpuBlockMember(
+              name: 'shadow_matrix_far',
+              offsetInBytes: 688,
+              sizeInBytes: 64,
+            ),
+            WebGpuBlockMember(
+              name: 'shadow_matrix_farthest',
+              offsetInBytes: 752,
+              sizeInBytes: 64,
+            ),
+            WebGpuBlockMember(
+              name: 'shadow_cascades',
+              offsetInBytes: 816,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'ambient_sky',
+              offsetInBytes: 832,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'ambient_ground',
+              offsetInBytes: 848,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'shadow_bias',
+              offsetInBytes: 864,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'target_origin',
+              offsetInBytes: 880,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'debug_view',
+              offsetInBytes: 896,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'probe_position',
+              offsetInBytes: 912,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'probe_box_center',
+              offsetInBytes: 928,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'probe_box_half',
+              offsetInBytes: 944,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'clip_params',
+              offsetInBytes: 960,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'clip_planes',
+              offsetInBytes: 976,
+              sizeInBytes: 96,
+            ),
+            WebGpuBlockMember(
+              name: 'clip_box',
+              offsetInBytes: 1072,
+              sizeInBytes: 64,
+            ),
+          ],
+        ),
+        WebGpuBlock(
+          name: 'MaterialParams',
+          group: 1,
+          binding: 2,
+          sizeInBytes: 32,
+          members: <WebGpuBlockMember>[
+            WebGpuBlockMember(
+              name: 'viewport',
+              offsetInBytes: 0,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(name: 'dash', offsetInBytes: 16, sizeInBytes: 16),
+          ],
+        ),
+      ],
+      samplers: <WebGpuSampler>[
+        WebGpuSampler(
+          name: 'base_color_texture',
+          group: 1,
+          textureBinding: 3,
+          samplerBinding: 4,
           dimension: WebGpuTextureDimension.twoDimensional,
         ),
       ],

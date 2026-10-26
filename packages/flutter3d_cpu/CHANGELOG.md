@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`PolylineDash`** is drawn: `PolylineDashShader`, the unlit stage with
+  a dashed line's gaps cut out as `polyline_dash.frag` cuts them.
 - **A both-sides lighting model is handed one `BothSidesLight`.**
   `BothSidesShade` takes the surface and the light (`front`, `back`,
   `cosine`, `toLight`, `visibility`) rather than six positional

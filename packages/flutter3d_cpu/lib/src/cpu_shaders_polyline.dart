@@ -13,6 +13,7 @@ import 'package:vector_math/vector_math.dart';
 
 import 'cpu_shader.dart';
 import 'cpu_shaders_layout.dart';
+import 'cpu_shaders_lit.dart' show UnlitShader;
 
 /// `kNear` in the GLSL.
 const double _kNear = 1e-4;
@@ -152,6 +153,29 @@ final class PolylineVertexShader extends CpuVertexShaderByIndex {
       here.z,
       here.w,
     );
+  }
+}
+
+/// `polyline_dash.frag`: [UnlitShader] with a dashed line's gaps cut out,
+/// measured along the line in metres and run along it at the flow speed by
+/// the time the renderer writes into the dash's w.
+final class PolylineDashShader extends CpuFragmentShader {
+  /// Keeps no state, so one const instance serves every draw;
+  /// `builtinCpuShaders` files it under `PolylineDash`.
+  const PolylineDashShader();
+
+  @override
+  Vector4? run(Float32List v, ShaderBindings bindings, FragmentContext c) {
+    final dash = bindings.vec4('MaterialParams', 'dash', Vector4.zero());
+    // A dash and a gap both longer than nothing, or the line is solid.
+    if (dash.x > 0 && dash.y > 0) {
+      final period = dash.x + dash.y;
+      final along = v[kVUv] - dash.z * dash.w;
+      if (along - period * (along / period).floorToDouble() >= dash.x) {
+        return null;
+      }
+    }
+    return const UnlitShader().run(v, bindings, c);
   }
 }
 

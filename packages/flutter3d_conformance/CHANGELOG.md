@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **A dashed line leaves its gaps and runs on with the time.** A check
+  draws a band through `PolylineVertex` and `PolylineDash`, both stages
+  bound one `MaterialParams`, and reads its dashes back where the distance
+  puts them, still and a quarter on; the pair links in `checkLinking`.
 - **`EnvironmentOcclusion` links** through the shared full-screen vertex
   stage, with the other post stages in `checkLinking`.
 - **A batch's copies each write their own object id.** A check draws two

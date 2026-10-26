@@ -1,5 +1,6 @@
 ## 1.0.0-rc.3
 
+- **`PolylineDash`** is in the generated table.
 - **A multiview pass places each view through its transform.** A pass
   with `RenderPassDescriptor.viewTransforms` links its programs through
   `withViewTransforms`: the vertex stage's `main` renamed and called from

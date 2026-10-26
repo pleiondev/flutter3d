@@ -135,6 +135,7 @@ const List<RequiredShader> requiredShaders = <RequiredShader>[
   RequiredShader(name: 'ParticleVertex', fragment: false),
   RequiredShader(name: 'Pbr', fragment: true),
   RequiredShader(name: 'PbrLayered', fragment: true),
+  RequiredShader(name: 'PolylineDash', fragment: true),
   RequiredShader(name: 'PolylineVertex', fragment: false),
   RequiredShader(name: 'ProbePrefilter', fragment: true),
   RequiredShader(name: 'ProbeBlend', fragment: true),

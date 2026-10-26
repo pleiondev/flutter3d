@@ -9612,6 +9612,206 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
         },
       },
+      'PolylineDash': <String, Map<String, UniformMemberLayout>>{
+        'FogInfo': <String, UniformMemberLayout>{
+          'fog': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'eye': UniformMemberLayout(
+            offset: 16,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'forward': UniformMemberLayout(
+            offset: 32,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'projection': UniformMemberLayout(
+            offset: 48,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+        },
+        'FragInfo': <String, UniformMemberLayout>{
+          'light_position': UniformMemberLayout(
+            offset: 0,
+            byteLength: 128,
+            elements: 8,
+            type: 'Vector4',
+          ),
+          'light_color': UniformMemberLayout(
+            offset: 128,
+            byteLength: 128,
+            elements: 8,
+            type: 'Vector4',
+          ),
+          'light_direction': UniformMemberLayout(
+            offset: 256,
+            byteLength: 128,
+            elements: 8,
+            type: 'Vector4',
+          ),
+          'light_cone': UniformMemberLayout(
+            offset: 384,
+            byteLength: 128,
+            elements: 8,
+            type: 'Vector4',
+          ),
+          'base_color': UniformMemberLayout(
+            offset: 512,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'emissive': UniformMemberLayout(
+            offset: 528,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'camera_position': UniformMemberLayout(
+            offset: 544,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'material': UniformMemberLayout(
+            offset: 560,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'material2': UniformMemberLayout(
+            offset: 576,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'frame_params': UniformMemberLayout(
+            offset: 592,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'shadow_params': UniformMemberLayout(
+            offset: 608,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'shadow_matrix': UniformMemberLayout(
+            offset: 624,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+          'shadow_matrix_far': UniformMemberLayout(
+            offset: 688,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+          'shadow_matrix_farthest': UniformMemberLayout(
+            offset: 752,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+          'shadow_cascades': UniformMemberLayout(
+            offset: 816,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'ambient_sky': UniformMemberLayout(
+            offset: 832,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'ambient_ground': UniformMemberLayout(
+            offset: 848,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'shadow_bias': UniformMemberLayout(
+            offset: 864,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'target_origin': UniformMemberLayout(
+            offset: 880,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'debug_view': UniformMemberLayout(
+            offset: 896,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_position': UniformMemberLayout(
+            offset: 912,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_center': UniformMemberLayout(
+            offset: 928,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'probe_box_half': UniformMemberLayout(
+            offset: 944,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_params': UniformMemberLayout(
+            offset: 960,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 976,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 1072,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
+        'MaterialParams': <String, UniformMemberLayout>{
+          'viewport': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'dash': UniformMemberLayout(
+            offset: 16,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+        },
+      },
       'PolylineVertex': <String, Map<String, UniformMemberLayout>>{
         'FrameInfo': <String, UniformMemberLayout>{
           'mvp': UniformMemberLayout(
@@ -9636,6 +9836,12 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         'MaterialParams': <String, UniformMemberLayout>{
           'viewport': UniformMemberLayout(
             offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'dash': UniformMemberLayout(
+            offset: 16,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',

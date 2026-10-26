@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The bundle gains `PolylineDash`**: `Unlit` behind `PolylineVertex`
+  with a dashed line's gaps cut out by its distance in metres and run on
+  by the time in `MaterialParams.dash`. `PolylineVertex` declares the same
+  `dash` member, unread, since both stages are bound one block.
 - **The bundle gains `EnvironmentOcclusion`**: the scene's light kept,
   faded or taken away by the surface buffer's depth against an AR
   runtime's depth image, inside one view's rectangle and through two
