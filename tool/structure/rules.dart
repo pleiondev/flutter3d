@@ -374,6 +374,10 @@ List<Rule> get allRules => <Rule>[
     run: _ciReadFromTheEnvironment,
   ),
   (
+    name: 'a call into flutter3d_webgpu folds away with FLUTTER3D_WEBGPU',
+    run: _webGpuCallsFoldWithTheDefine,
+  ),
+  (
     name:
         'a key flutter3d_assets.yaml did not read at the release moves format',
     run: _assetsKeysMoveFormat,
@@ -8478,6 +8482,37 @@ List<Finding> _ciReadFromTheEnvironment() => <Finding>[
             file.path.substring(file.path.indexOf('packages/')),
             'reads `CI` with `bool.fromEnvironment`, a define no CI runner '
             'passes ($name): read `Platform.environment[\'CI\']`',
+          ),
+];
+
+/// Every library outside `flutter3d_webgpu` that calls one of its entry
+/// points tests `webGpuInThisBuild` first.
+///
+/// **A runtime test of the backend does not fold.** dart2js ships what is
+/// reachable, and only a constant makes a branch unreachable. The view's
+/// run-time shaders called `webGpuMaterialHost()` under
+/// `backend == BackendId.webgpu` alone, so a build made with
+/// `FLUTTER3D_WEBGPU=false` carried WebGPU's whole WGSL table, about 6.4 MB
+/// of `main.dart.js`, for a device it could never open, the opposite of
+/// what `backend_web.dart` says the define is for.
+///
+/// Mutation: take `webGpuInThisBuild &&` out of `flutter3d_app`'s
+/// `runtime_shaders_web.dart`, and this names the file.
+List<Finding> _webGpuCallsFoldWithTheDefine() => <Finding>[
+  for (final MapEntry(key: name, value: directory) in packages.entries)
+    if (name != 'flutter3d_webgpu' &&
+        Directory('${directory.path}/lib').existsSync())
+      for (final file
+          in Directory('${directory.path}/lib')
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((File f) => f.path.endsWith('.dart')))
+        if (reachesWebGpuPastTheDefine(file.readAsStringSync()))
+          Finding(
+            file.path.substring(file.path.indexOf('packages/')),
+            'calls into flutter3d_webgpu under a runtime test alone ($name): '
+            'test `webGpuInThisBuild` first, so a build with '
+            '`FLUTTER3D_WEBGPU=false` does not carry WebGPU',
           ),
 ];
 

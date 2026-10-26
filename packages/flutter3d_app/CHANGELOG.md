@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **A WebGL2-only build no longer carries WebGPU's shaders.** The view's
+  run-time shaders reached WebGPU's material host under a test of the
+  opened backend alone, which dart2js cannot fold, so a build made with
+  `FLUTTER3D_WEBGPU=false` shipped the whole WGSL table. They now test the
+  define first, as the backend registry does: the example's
+  `main.dart.js` in that build goes from 2,488,795 to 1,220,621 bytes
+  gzipped.
 - **A view hands its quality controller the device's heat.**
   `ViewSettings.quality` takes an `AdaptiveQuality`: each frame is drawn
   at its `apply`, and each frame drawn goes back to its `recordFrame` with

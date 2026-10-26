@@ -20,6 +20,7 @@ import 'package:flutter3d_webgpu/flutter3d_webgpu_web.dart';
 
 import 'backend_report.dart';
 import 'surface/scene_surface.dart';
+import 'webgpu_define.dart';
 
 /// Whether this build's frames are best drawn at a size the application
 /// fixes.
@@ -84,10 +85,11 @@ const bool presentsInOneWidget = false;
 /// browser build onto a backend whose references were still being recorded
 /// would have changed what three shipped games look like with nothing to
 /// say whether it changed them for the worse.
-const bool _tryWebGpu = bool.fromEnvironment(
-  'FLUTTER3D_WEBGPU',
-  defaultValue: true,
-);
+///
+/// The constant itself is `webGpuInThisBuild`, shared with every other web
+/// file that calls into `flutter3d_webgpu`, so each of them folds away with
+/// this one.
+const bool _tryWebGpu = webGpuInThisBuild;
 
 /// A registry holding this platform's backends: WebGL2 as the fallback and,
 /// unless `FLUTTER3D_WEBGPU=false`, WebGPU preferred, each with its

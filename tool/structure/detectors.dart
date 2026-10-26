@@ -1873,6 +1873,22 @@ String _copiedChecks(String list, Set<String> copied) =>
 bool readsCiAsDefine(String source) =>
     RegExp(r'''fromEnvironment\(\s*['"]CI['"]''').hasMatch(codeOf(source));
 
+/// Whether [source] imports `flutter3d_webgpu` and calls one of its entry
+/// points (a `webGpu…()` function or `WebGpuDevice.open`) without reading
+/// `webGpuInThisBuild`, the constant a WebGL2-only build folds the call away
+/// by.
+bool reachesWebGpuPastTheDefine(String source) {
+  final code = codeOf(source);
+  // An import directive, not the package's name in a string: the
+  // migration table quotes `WebGpuDevice.open(...)` in its prose.
+  return RegExp(
+        r'''^\s*import\s+['"]package:flutter3d_webgpu/''',
+        multiLine: true,
+      ).hasMatch(code) &&
+      RegExp(r'\b(webGpu[A-Z]\w*|WebGpuDevice\.open)\s*\(').hasMatch(code) &&
+      !RegExp(r'\bwebGpuInThisBuild\b').hasMatch(code);
+}
+
 /// The keys `flutter3d_assets.yaml`'s reader accepts, as `format`,
 /// `rules.glob` and `classes.lods`, and the format version it declares.
 ///
@@ -5066,6 +5082,36 @@ List<Finding> proveDetectorsWork() {
     ),
     'the environment read, a comment, and another define',
     'only the define nobody passes is the bug',
+  );
+  fires(
+    'WebGPU past the define',
+    reachesWebGpuPastTheDefine(
+      "import 'package:flutter3d_webgpu/flutter3d_webgpu.dart';\n"
+      'final webGpu = backend == BackendId.webgpu;\n'
+      'final host = webGpu ? webGpuMaterialHost() : null;\n',
+    ),
+    'a call guarded by the opened backend alone',
+  );
+  quiet(
+    'WebGPU past the define',
+    !reachesWebGpuPastTheDefine(
+          "import 'package:flutter3d_webgpu/flutter3d_webgpu.dart';\n"
+          'final webGpu = webGpuInThisBuild && backend == BackendId.webgpu;\n'
+          'final host = webGpu ? webGpuMaterialHost() : null;\n',
+        ) &&
+        !reachesWebGpuPastTheDefine(
+          "import 'package:flutter3d_webgpu/flutter3d_webgpu_web.dart'\n"
+          '    show WebGpuXrCanvas;\n'
+          '// webGpuMaterialHost() is not called here\n'
+          'final gpu = device.extension<WebGpuXrCanvas>();\n',
+        ) &&
+        !reachesWebGpuPastTheDefine(
+          "const note = 'package:flutter3d_webgpu/ moved: "
+          "`WebGpuDevice.open(width: w)` opens it';\n",
+        ),
+    'the guarded call, a file that names a type and calls nothing, and a '
+        'string quoting both',
+    'only an entry point the define cannot fold is the bug',
   );
   const manifestAt1 =
       "const Set<String> _topLevelKeys = <String>{'format', 'rules'};\n"
