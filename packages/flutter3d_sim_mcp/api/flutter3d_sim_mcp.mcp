@@ -49,8 +49,6 @@ server flutter3d.sim
   schema 1.1.0
   alias bisect -> run.bisect
   alias digest -> run.digest
-  alias entities -> state.entities
-  alias entity -> state.entity
   alias expect -> run.expect
   alias frame -> view.frame
   alias open -> level.open

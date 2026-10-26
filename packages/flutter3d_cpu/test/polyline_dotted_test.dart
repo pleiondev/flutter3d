@@ -1,12 +1,12 @@
-/// A `RenderMaterial.polyline` given a dash and a gap draws in dashes,
+/// A `RenderMaterial.polyline` given a segment and a gap draws dotted,
 /// measured in metres along the line, and runs them on at its flow speed by
 /// the frame's `MaterialTime`.
 ///
-///     dart test test/polyline_dash_test.dart
+///     dart test test/polyline_dotted_test.dart
 ///
 /// Measured in rendered pixels on the software device, along the middle row
 /// of a line across the frame: the renderer, the time it writes into the
-/// dash and the stage together.
+/// pattern and the stage together.
 library;
 
 import 'dart:typed_data';
@@ -75,58 +75,58 @@ double _share(List<bool> row) {
 }
 
 void main() {
-  test('a dash and a gap cut the line by its length in metres', () async {
+  test('a segment and a gap cut the line by its length in metres', () async {
     final solid = await _row(RenderMaterial.polyline());
-    final dashed = await _row(RenderMaterial.polyline(dash: 0.5, gap: 1.0));
-    // Mutation: compare the remainder with the gap rather than the dash, or
+    final dotted = await _row(RenderMaterial.polyline(segment: 0.5, gap: 1.0));
+    // Mutation: compare the remainder with the gap rather than the segment, or
     // leave the line on the plain stage, and the share is two thirds or one.
     expect(_share(solid), 1.0);
-    // Four dashes of half a metre from the first at nought to the last
+    // Four segments of half a metre from the first at nought to the last
     // ending at five metres: two metres drawn in five.
-    expect(_share(dashed), closeTo(0.4, 0.03));
-    // The centre of the frame is 3.25 m along: a quarter into a dash.
-    expect(dashed[_width ~/ 2], isTrue);
+    expect(_share(dotted), closeTo(0.4, 0.03));
+    // The centre of the frame is 3.25 m along: a quarter into a segment.
+    expect(dotted[_width ~/ 2], isTrue);
   });
 
-  test('the dashes run on at the flow speed by the frame\'s time', () async {
+  test('the segments run on at the flow speed by the frame\'s time', () async {
     final material = RenderMaterial.polyline(
-      dash: 0.5,
+      segment: 0.5,
       gap: 1.0,
       flowSpeed: 0.5,
     );
-    // Mutation: bind the dash without the frame's time in its w, and the
+    // Mutation: bind the pattern without the frame's time in its w, and the
     // pattern stands still.
     final still = await _row(material);
     final second = await _row(material, seconds: 1);
     final period = await _row(material, seconds: 3);
-    // Half a metre on, the centre is a quarter into the gap after the dash
+    // Half a metre on, the centre is a quarter into the gap after the segment
     // before it; a whole period on, it is where it started.
     expect(still[_width ~/ 2], isTrue);
     expect(second[_width ~/ 2], isFalse);
     expect(period, still);
     // The time is the renderer's to write: the material keeps its own.
-    expect(material.polylineDash, <double>[0.5, 1.0, 0.5, 0]);
+    expect(material.polylinePattern, <double>[0.5, 1.0, 0.5, 0]);
   });
 
-  test('a dash needs a gap, and a solid line keeps its stage', () {
+  test('a segment needs a gap, and a solid line keeps its stage', () {
     expect(RenderMaterial.polyline().lighting, same(LightingModel.polyline));
-    expect(RenderMaterial.polyline().polylineDash, isNull);
+    expect(RenderMaterial.polyline().polylinePattern, isNull);
     expect(
-      RenderMaterial.polyline(dash: 1, gap: 2).lighting,
-      same(LightingModel.polylineDashed),
+      RenderMaterial.polyline(segment: 1, gap: 2).lighting,
+      same(LightingModel.polylineDotted),
     );
-    // Named by its stage, so a saved dashed line reads back as this model.
+    // Named by its stage, so a saved dotted line reads back as this model.
     expect(
-      LightingModels.shipped.named('PolylineDash'),
-      same(LightingModel.polylineDashed),
+      LightingModels.shipped.named('PolylineDotted'),
+      same(LightingModel.polylineDotted),
     );
     expect(
-      LightingModel.byName('PolylineDash'),
-      same(LightingModel.polylineDashed),
+      LightingModel.byName('PolylineDotted'),
+      same(LightingModel.polylineDotted),
     );
-    expect(() => RenderMaterial.polyline(dash: 1), throwsArgumentError);
+    expect(() => RenderMaterial.polyline(segment: 1), throwsArgumentError);
     expect(
-      () => RenderMaterial.polyline(dash: -1, gap: 1),
+      () => RenderMaterial.polyline(segment: -1, gap: 1),
       throwsArgumentError,
     );
   });

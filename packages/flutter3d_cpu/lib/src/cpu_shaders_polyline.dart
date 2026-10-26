@@ -156,22 +156,22 @@ final class PolylineVertexShader extends CpuVertexShaderByIndex {
   }
 }
 
-/// `polyline_dash.frag`: [UnlitShader] with a dashed line's gaps cut out,
+/// `polyline_dotted.frag`: [UnlitShader] with a dotted line's gaps cut out,
 /// measured along the line in metres and run along it at the flow speed by
-/// the time the renderer writes into the dash's w.
-final class PolylineDashShader extends CpuFragmentShader {
+/// the time the renderer writes into the pattern's w.
+final class PolylineDottedShader extends CpuFragmentShader {
   /// Keeps no state, so one const instance serves every draw;
-  /// `builtinCpuShaders` files it under `PolylineDash`.
-  const PolylineDashShader();
+  /// `builtinCpuShaders` files it under `PolylineDotted`.
+  const PolylineDottedShader();
 
   @override
   Vector4? run(Float32List v, ShaderBindings bindings, FragmentContext c) {
-    final dash = bindings.vec4('MaterialParams', 'dash', Vector4.zero());
-    // A dash and a gap both longer than nothing, or the line is solid.
-    if (dash.x > 0 && dash.y > 0) {
-      final period = dash.x + dash.y;
-      final along = v[kVUv] - dash.z * dash.w;
-      if (along - period * (along / period).floorToDouble() >= dash.x) {
+    final pattern = bindings.vec4('MaterialParams', 'pattern', Vector4.zero());
+    // A segment and a gap both longer than nothing, or the line is solid.
+    if (pattern.x > 0 && pattern.y > 0) {
+      final period = pattern.x + pattern.y;
+      final along = v[kVUv] - pattern.z * pattern.w;
+      if (along - period * (along / period).floorToDouble() >= pattern.x) {
         return null;
       }
     }

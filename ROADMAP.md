@@ -52,7 +52,7 @@ the level editor, and terrain and viewport commands for agents; instance
 picking, and a pick's depth and position, contributor hits held to the
 cut and the meshes in front, and particles and overlays answering them;
 `SceneEncodeRequest` with a layer mask, a mesh list, a cull mode and an
-override material; material language 5 with uniform arrays; dashed
+override material; material language 5 with uniform arrays; dotted
 polylines and `pbrLayeredFull`; line sets and draw ranges, feature edges
 and a scene's line sets written through `sceneToModelDocument`; the clip
 planes' GPU half and eye-dome lighting; two-plane video on the GPU and a

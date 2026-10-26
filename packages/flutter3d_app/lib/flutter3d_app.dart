@@ -64,6 +64,7 @@ export 'package:flutter3d_particles/flutter3d_particles.dart'
         ParticleColorGradient,
         ParticleColorOverLife,
         ParticleCurve,
+        ParticleDepthCollision,
         ParticleDrag,
         ParticleEffect,
         ParticleEmitter,

@@ -14,8 +14,8 @@
 ///
 /// **Two tiers, and the split is a correction.** This file used to say it was
 /// shader-free as a whole, and that stopped being true the day a check needed a
-/// pipeline: 62 of the 109 link stages and draw. A new
-/// backend following the old promise would have met 62 shader checks
+/// pipeline: 66 of the 113 link stages and draw. A new
+/// backend following the old promise would have met 66 shader checks
 /// it could do nothing about, so the lists say which is which — [coreChecks]
 /// needs clears, uploads and readback alone, [shaderChecks] needs the bundle.
 /// The tiers answer "can this be asked yet", not "does this matter": the
@@ -319,7 +319,7 @@ void runDeviceConformance({
 /// **This list is why the two exist separately.** The library used to say it
 /// was shader-free as a whole, and it stopped being true the day the third
 /// check needed a pipeline — so a new backend, following the promise, would
-/// have hit 62 shader checks it had no way to act on yet. Clears,
+/// have hit 66 shader checks it had no way to act on yet. Clears,
 /// uploads and readback only: the answers here are the cheapest ones to get,
 /// and they are the ones worth having first.
 List<ConformanceCheck> get coreChecks => <ConformanceCheck>[
@@ -525,11 +525,11 @@ List<ConformanceCheck> get shaderChecks => <ConformanceCheck>[
     name: 'an object id survives the draw and the readback',
     run: checkObjectIdDrawsAndDecodes,
   ),
-  // A dashed line cut by the distance the polyline stage passes along it,
+  // A dotted line cut by the distance the polyline stage passes along it,
   // through the one fragment stage sharing that stage's block.
   ConformanceCheck(
-    name: 'a dashed line leaves its gaps and runs on with the time',
-    run: checkPolylineDashCutsGaps,
+    name: 'a dotted line leaves its gaps and runs on with the time',
+    run: checkPolylineDottedCutsGaps,
   ),
   // A batch's copies numbered in the id target, through the instanced
   // layout no other check draws: what a tap naming one instance rests on.

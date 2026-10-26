@@ -37,9 +37,9 @@ import 'json_write_through.dart' show asFloat32;
 final class HeightfieldTexcoords {
   const HeightfieldTexcoords._(this.name);
 
-  /// From the world's own X and Z, one repeat every `metersPerTexture`: a
+  /// From the scene's own X and Z, one repeat every `metersPerTexture`: a
   /// material's texture density in metres, the same on every field.
-  static const HeightfieldTexcoords world = HeightfieldTexcoords._('world');
+  static const HeightfieldTexcoords scene = HeightfieldTexcoords._('scene');
 
   /// From nought to one across the field, corner to corner, both ways: the
   /// first sample at (0, 0) and the far corner at (1, 1), whatever the
@@ -51,7 +51,7 @@ final class HeightfieldTexcoords {
   /// Every value this version names, in declaration order. A later version
   /// appends; nothing is removed or renamed within a major.
   static const List<HeightfieldTexcoords> values = <HeightfieldTexcoords>[
-    world,
+    scene,
     field,
   ];
 
@@ -88,7 +88,7 @@ final class HeightfieldGeometry {
     required String material,
     double metersPerTexture = 8.0,
     ShadowCasting shadowCasting = ShadowCasting.on,
-    HeightfieldTexcoords texcoords = HeightfieldTexcoords.world,
+    HeightfieldTexcoords texcoords = HeightfieldTexcoords.scene,
   }) {
     final bool overField = identical(texcoords, HeightfieldTexcoords.field);
     final int columns = field.columns;

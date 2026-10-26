@@ -204,10 +204,10 @@ Future<void> checkLinking(GraphicsDevice device) async {
     // that is least likely to have been copied right — the line writes a normal
     // and a tangent it has no geometry for.
     _StagePair('PolylineVertex', 'Unlit'),
-    // `LightingModel.polylineDashed`: the same vertex stage behind the
-    // dashes, the one fragment stage that reads the line's distance and
+    // `LightingModel.polylineDotted`: the same vertex stage behind the
+    // dotted line, the one fragment stage that reads the line's distance and
     // shares the stage's block.
-    _StagePair('PolylineVertex', 'PolylineDash'),
+    _StagePair('PolylineVertex', 'PolylineDotted'),
     // `C4`: the card and the stage that reads the atlases through it. The
     // vertex stage repacks the varyings — the eye's direction rides in the
     // colour — so this is the other pair where a copied varying could be

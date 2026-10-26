@@ -1707,8 +1707,8 @@ what it shows, and what two of them may share.
   once per mesh by `findFeatureEdges`, as renderer-owned line sets in the
   scene pass only. They are never in the scene graph, never picked, and
   never cast shadows. Off by default.
-- **A dashed line's stages share one block.** `PolylineVertex` and
-  `PolylineDash` read one `MaterialParams` (`viewport`, `dash`); the
+- **A dotted line's stages share one block.** `PolylineVertex` and
+  `PolylineDotted` read one `MaterialParams` (`viewport`, `pattern`); the
   renderer writes the view size and the frame's time into both.
   `LightingModel.pbrLayeredFull` draws no point-light shadow and no
   lightmap, which is how it fits in sixteen samplers.

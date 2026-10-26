@@ -7,7 +7,7 @@ import 'hi_z_occlusion.dart';
 /// The depth of what a camera last saw, read back from the device: where a
 /// point stands against the scene — since 1.0.0-rc.3.
 ///
-/// Opened with `Renderer.openSceneDepth` and kept up to date by that
+/// Opened with `Renderer.createSceneDepthReading` and kept up to date by that
 /// renderer for as long as it is open: every frame drawn through one view
 /// that fills the frame reduces its depth to [width] × [height] cells (the
 /// pass hi-Z occlusion reads, `RenderStep.hiZOcclusion`) and the cells land
@@ -62,7 +62,7 @@ final class SceneDepthReading {
   int get readings => _readings;
 
   /// Whether [close] was called.
-  bool get closed => _closed;
+  bool get isClosed => _closed;
 
   /// The camera the standing reading was seen through, or null.
   Object? get camera => _hasReading ? _camera : null;

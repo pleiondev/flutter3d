@@ -298,9 +298,9 @@ The joints are scene nodes that the clip moves, so the lines follow the animatio
 
 **Line sets and ranges (since rc.3).** `LineSetNode` draws separate segments, or points as squares, with a colour per point and a width in pixels or, with `PointSizing.scene`, in metres; width and sizing change without rebuilding the buffer, and `LineSetNode.live(capacity)` is written in place. `MeshNode.drawRange` draws a window of one index buffer, so a slicer shows layers 1 to N of one toolpath. A glTF file's `LINES`, `LINE_STRIP`, `LINE_LOOP` and `POINTS` primitives load into `ModelDocument.lines` and draw at 1 px, the way glTF draws them; `ModelInstance.lines` widens them. `sceneToModelDocument(root)` writes a scene's line sets back out, beside its meshes, for the glTF writer.
 
-**Dashes and edges (since rc.3).** `RenderMaterial.polyline(dash: 2, gap: 1, flowSpeed: 0.5)` draws a line in dashes measured in metres along it, running towards its end at `flowSpeed` metres a second by the frame's `MaterialTime`. `RenderSettings(edges: EdgeSettings(enabled: true))` inks the creases and open rims of opaque meshes over any look, found once per mesh by `findFeatureEdges` at `creaseAngle`; it is off by default.
+**Dotted lines and edges (since rc.3).** `RenderMaterial.polyline(segment: 2, gap: 1, flowSpeed: 0.5)` draws a dotted line, segments and gaps measured in metres along it, running towards its end at `flowSpeed` metres a second by the frame's `MaterialTime`. `RenderSettings(edges: EdgeSettings(enabled: true))` inks the creases and open rims of opaque meshes over any look, found once per mesh by `findFeatureEdges` at `creaseAngle`; it is off by default.
 
-**What lines do not do yet.** Outlining a mesh's hard edges (`EdgeSettings`) and built-in dashes along a line are 1.1. Until then, a dashed route is a merged list of short polylines, and a line coloured by data uses `colors` with the table from [Colours that are data](/core/rendering/#colours-that-are-data). The glTF and `.f3d` writers do not write lines back yet, and say so in a warning.
+**What lines do not do yet.** A line coloured by data uses `colors` with the table from [Colours that are data](/core/rendering/#colours-that-are-data). The `.f3d` writer does not write lines back yet, and says so in a warning.
 
 ### Procedural textures
 

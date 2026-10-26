@@ -3084,7 +3084,7 @@ final class LightingModel
   static const LightingModel pbrLayeredFull = LightingModel('PBR (layered, every texture)', 'PbrLayeredFull', usesMetallic: true, usesEnvironment: true)
   static const LightingModel planarReflection = …
   static const LightingModel polyline = …
-  static const LightingModel polylineDashed = …
+  static const LightingModel polylineDotted = …
   static const LightingModel shadowCatcher = LightingModel('Shadow catcher', 'ShadowCatcher', usesMetallicRoughnessMap: false, usesMaterialParameters: false)
   static const LightingModel subsurface = …
   static const LightingModel terrainLayers = …
@@ -3398,7 +3398,7 @@ final class MaterialExtensions
   MaterialExtensions mapTextures(TextureBinding? Function(TextureBinding binding) map)
   MaterialExtensions({this.ior = 1.5, this.specular = 1.0, this.specularTexture, this.specularColor = LinearColor.white, this.specularColorTexture, this.clearcoat = 0.0, this.clearcoatTexture, this.clearcoatRoughness = 0.0, this.clearcoatRoughnessTexture, this.clearcoatNormalTexture, this.clearcoatNormalScale = 1.0, this.sheenColor = LinearColor.black, this.sheenColorTexture, this.sheenRoughness = 0.0, this.sheenRoughnessTexture, this.anisotropyStrength = 0.0, this.anisotropyRotation = 0.0, this.anisotropyTexture, this.transmission = 0.0, this.transmissionTexture, this.thickness = 0.0, this.thicknessTexture, this.attenuationDistance = double.infinity, this.attenuationColor = LinearColor.white, this.convexVolume = false, this.dispersion = 0.0, this.iridescence = 0.0, this.iridescenceTexture, this.iridescenceIor = 1.3, this.iridescenceThicknessMinimum = 100.0, this.iridescenceThicknessMaximum = 400.0, this.iridescenceThicknessTexture})
   String toString()
-  bool get drawnByFullLayers
+  bool get hasFullLayerTextures
   bool get shades
   final LinearColor attenuationColor
   final LinearColor sheenColor
@@ -5275,7 +5275,7 @@ final class RenderListener
 
 final class RenderMaterial
   CompareFunction? depthCompare
-  Float32List? get polylineDash
+  Float32List? get polylinePattern
   Float32List? get polylineViewport
   LightingModel lighting
   LinearColor emissive
@@ -5323,7 +5323,7 @@ final class RenderMaterial
   double occlusionStrength
   double roughness
   factory RenderMaterial.impostor({String? name, required TextureHandle albedo, required TextureHandle normalDepth})
-  factory RenderMaterial.polyline({String? name, double? viewportWidth, double? viewportHeight, double dash = 0, double gap = 0, double flowSpeed = 0})
+  factory RenderMaterial.polyline({String? name, double? viewportWidth, double? viewportHeight, double segment = 0, double gap = 0, double flowSpeed = 0})
   final Map<MaterialMap, TextureTransform> textureTransforms
   final Map<String, TextureHandle> extraTextures
   final MaterialParameters parameters
@@ -5520,7 +5520,7 @@ final class Renderer with RenderServices
   RenderHooks get hooks
   RenderTargetPool get targetPool
   SceneBindings get sceneBindings
-  SceneDepthReading openSceneDepth()
+  SceneDepthReading createSceneDepthReading()
   ShaderLibrary get shaders
   ShaderReflection? reflectShader(String name)
   TextureHandle get fallbackAlbedo
@@ -5804,8 +5804,8 @@ final class SceneBvh
 final class SceneDepthReading
   Object? get camera
   SceneDepthSample? sample(Vector3 point)
-  bool get closed
   bool get hasReading
+  bool get isClosed
   int get readings
   static const int height = HiZOcclusion.height
   static const int width = HiZOcclusion.width
@@ -8516,7 +8516,7 @@ final class LightingModel
   static const LightingModel pbrLayeredFull = LightingModel('PBR (layered, every texture)', 'PbrLayeredFull', usesMetallic: true, usesEnvironment: true)
   static const LightingModel planarReflection = …
   static const LightingModel polyline = …
-  static const LightingModel polylineDashed = …
+  static const LightingModel polylineDotted = …
   static const LightingModel shadowCatcher = LightingModel('Shadow catcher', 'ShadowCatcher', usesMetallicRoughnessMap: false, usesMaterialParameters: false)
   static const LightingModel subsurface = …
   static const LightingModel terrainLayers = …
@@ -8656,7 +8656,7 @@ final class MaterialExtensions
   MaterialExtensions mapTextures(TextureBinding? Function(TextureBinding binding) map)
   MaterialExtensions({this.ior = 1.5, this.specular = 1.0, this.specularTexture, this.specularColor = LinearColor.white, this.specularColorTexture, this.clearcoat = 0.0, this.clearcoatTexture, this.clearcoatRoughness = 0.0, this.clearcoatRoughnessTexture, this.clearcoatNormalTexture, this.clearcoatNormalScale = 1.0, this.sheenColor = LinearColor.black, this.sheenColorTexture, this.sheenRoughness = 0.0, this.sheenRoughnessTexture, this.anisotropyStrength = 0.0, this.anisotropyRotation = 0.0, this.anisotropyTexture, this.transmission = 0.0, this.transmissionTexture, this.thickness = 0.0, this.thicknessTexture, this.attenuationDistance = double.infinity, this.attenuationColor = LinearColor.white, this.convexVolume = false, this.dispersion = 0.0, this.iridescence = 0.0, this.iridescenceTexture, this.iridescenceIor = 1.3, this.iridescenceThicknessMinimum = 100.0, this.iridescenceThicknessMaximum = 400.0, this.iridescenceThicknessTexture})
   String toString()
-  bool get drawnByFullLayers
+  bool get hasFullLayerTextures
   bool get shades
   final LinearColor attenuationColor
   final LinearColor sheenColor

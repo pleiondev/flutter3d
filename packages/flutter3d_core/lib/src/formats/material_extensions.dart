@@ -28,7 +28,7 @@ import 'surface_material.dart';
 /// stages have no sampler to spare for every one). The specular textures, the
 /// clear coat's own normal map and the anisotropy texture are drawn by
 /// `LightingModel.pbrLayeredFull` where a loader is asked for it
-/// ([drawnByFullLayers]), and kept for the writers otherwise; the iridescence
+/// ([hasFullLayerTextures]), and kept for the writers otherwise; the iridescence
 /// textures are kept here so a round trip loses nothing, and not drawn — a
 /// loader says so.
 final class MaterialExtensions {
@@ -291,7 +291,7 @@ final class MaterialExtensions {
   /// `LightingModel.pbrLayered` does not: the clear coat's normal map, the
   /// anisotropy texture, or a specular texture. The iridescence textures are
   /// drawn by neither.
-  bool get drawnByFullLayers =>
+  bool get hasFullLayerTextures =>
       clearcoatNormalTexture != null ||
       anisotropyTexture != null ||
       specularTexture != null ||

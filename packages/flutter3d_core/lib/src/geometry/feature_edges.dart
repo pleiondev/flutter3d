@@ -27,6 +27,8 @@ import 'mesh_data.dart';
 /// its first face lists it, so one mesh gives the same list every time.
 Float32List findFeatureEdges(
   MeshData mesh, {
+
+  /// In radians.
   double creaseAngle = math.pi / 4,
   bool boundaries = true,
 }) {

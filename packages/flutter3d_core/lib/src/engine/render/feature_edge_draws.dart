@@ -45,9 +45,6 @@ final class FeatureEdgeDraws {
   int _frame = 0;
   EdgeSettings _settings = const EdgeSettings();
 
-  /// How many edge buffers are held, for a test of what is given back.
-  int get heldBuffers => _edges.length;
-
   /// Starts a frame drawn with [settings]: retires what earlier frames
   /// stopped drawing.
   void beginFrame(EdgeSettings settings) {
@@ -126,6 +123,8 @@ final class _EdgeKey {
   const _EdgeKey(this.source, this.creaseAngle, this.boundaries, this.color);
 
   final MeshData source;
+
+  /// In radians.
   final double creaseAngle;
   final bool boundaries;
   final LinearColor color;

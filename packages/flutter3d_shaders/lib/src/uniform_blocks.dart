@@ -10334,7 +10334,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
         },
       },
-      'PolylineDash': <String, Map<String, UniformMemberLayout>>{
+      'PolylineDotted': <String, Map<String, UniformMemberLayout>>{
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -10526,7 +10526,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
-          'dash': UniformMemberLayout(
+          'pattern': UniformMemberLayout(
             offset: 16,
             byteLength: 16,
             elements: 1,
@@ -10534,7 +10534,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
         },
       },
-      'PolylineDashDebug': <String, Map<String, UniformMemberLayout>>{
+      'PolylineDottedDebug': <String, Map<String, UniformMemberLayout>>{
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -10726,7 +10726,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
-          'dash': UniformMemberLayout(
+          'pattern': UniformMemberLayout(
             offset: 16,
             byteLength: 16,
             elements: 1,
@@ -10762,7 +10762,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
-          'dash': UniformMemberLayout(
+          'pattern': UniformMemberLayout(
             offset: 16,
             byteLength: 16,
             elements: 1,

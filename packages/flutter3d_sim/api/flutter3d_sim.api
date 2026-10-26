@@ -1465,7 +1465,7 @@ final class Heightfield
   void normalAt(double x, double z, Vector3 out)
 
 final class HeightfieldGeometry
-  BrushSurface build(Heightfield field, {required String material, double metersPerTexture = 8.0, ShadowCasting shadowCasting = ShadowCasting.on, HeightfieldTexcoords texcoords = HeightfieldTexcoords.world})
+  BrushSurface build(Heightfield field, {required String material, double metersPerTexture = 8.0, ShadowCasting shadowCasting = ShadowCasting.on, HeightfieldTexcoords texcoords = HeightfieldTexcoords.scene})
   const HeightfieldGeometry()
 
 final class HeightfieldTexcoords
@@ -1473,8 +1473,8 @@ final class HeightfieldTexcoords
   final String name
   static HeightfieldTexcoords? byName(String name)
   static const HeightfieldTexcoords field = HeightfieldTexcoords._('field')
-  static const HeightfieldTexcoords world = HeightfieldTexcoords._('world')
-  static const List<HeightfieldTexcoords> values = <HeightfieldTexcoords>[world, field]
+  static const HeightfieldTexcoords scene = HeightfieldTexcoords._('scene')
+  static const List<HeightfieldTexcoords> values = <HeightfieldTexcoords>[scene, field]
 
 final class HeightfieldTiles
   Aabb3 bounds(int tileX, int tileZ)

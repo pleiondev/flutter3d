@@ -292,9 +292,9 @@ final class ViewportPane {
   double span;
 
   /// Where a flat pane is cut, or null for a pane that shows everything:
-  /// the coordinate along the axis it looks down — a height for the plan,
-  /// Z for the front, X for the side — past which nothing is drawn or
-  /// picked.
+  /// the coordinate in metres along the axis it looks down — a height for
+  /// the plan, Z for the front, X for the side — past which nothing is drawn
+  /// or picked.
   ///
   /// **What makes an indoor level's plan a plan.** From a kilometre up the
   /// top pane shows a building's roof, which is the one thing nobody editing

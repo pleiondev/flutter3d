@@ -19,7 +19,7 @@
 //   normal     the previous point (this one again at the start of the line)
 //   texcoord   x the distance along the line in metres, y 0 on one side and
 //              1 on the other — passed through, for a fragment stage that
-//              wants dashes or an edge falloff
+//              wants a dotted pattern or an edge falloff
 //   tangent    xyz the next point (this one again at the end), w the half
 //              width in pixels, signed for which side of the line this is
 //   color      the colour at this point, which is what makes a gradient
@@ -78,11 +78,11 @@ uniform MaterialParams {
   /// every half width, so a line's width is one number written here rather
   /// than a rebuilt buffer. Both nought, the line is as it always was.
   vec4 viewport;
-  /// A dashed line's dash, gap, flow speed and time, which `polyline_dash.frag`
-  /// reads; declared here, unread, because the material's parameters are one
+  /// A dotted line's segment, gap, flow speed and time, which
+  /// `polyline_dotted.frag` reads; declared here, unread, because the material's parameters are one
   /// block bound to both stages and a backend refuses a member its stage's
   /// block has not got.
-  vec4 dash;
+  vec4 pattern;
 }
 params;
 

@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3251 places,
+only in a major version. To get there, and on to this release, the API changed in 3256 places,
 386 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -248,7 +248,7 @@ carried out:
 
 ### `flutter3d_core`
 
-- <a id="core-LightingModel-values"></a>**`LightingModel.values`** (nothing to do). Eight models join the end of the list, subsurface, cloth, hair, terrainLayers, grass, shadowCatcher, polylineDashed and pbrLayeredFull, and the eleven before keep their order; LightingModel.builtIn is unchanged. A switch over LightingModel already has a default, since it is an open set; one that lists every model by hand adds the eight or a wildcard.
+- <a id="core-LightingModel-values"></a>**`LightingModel.values`** (nothing to do). Eight models join the end of the list, subsurface, cloth, hair, terrainLayers, grass, shadowCatcher, polylineDotted and pbrLayeredFull, and the eleven before keep their order; LightingModel.builtIn is unchanged. A switch over LightingModel already has a default, since it is an open set; one that lists every model by hand adds the eight or a wildcard.
 - <a id="core-PhotoAlpha-values"></a>**`PhotoAlpha.values`** (nothing to do). PhotoAlpha.glow joins the end of the list, and opaque and keep keep their order. A switch over PhotoAlpha already has a default, since it is an open set; one that lists every value by hand adds glow.
 - <a id="core-PipelineNode-keys"></a>**`PipelineNode.keys`** (nothing to do). A pipeline node reads an optional `when` key now, so the set of keys it knows holds it. Code that checked a key against the set to keep it as unknown keeps `when` in PipelineNode.when instead.
 - <a id="core-RenderSettings-specularAntiAliasing"></a>**`RenderSettings`** (nothing to do). RenderSettings.specularAntiAliasing is on by default, so the metal-rough model widens its highlight where the vertex normal turns within a pixel and frames of small polished curved surfaces change slightly. Every call compiles as it did; pass specularAntiAliasing: false to draw the highlights rc.2 drew. A custom GLSL stage that read FragInfo.target_origin.z > 0.5 as energy compensation calls EnergyCompensation() instead, since the lane now carries two switches.

@@ -336,7 +336,7 @@ entries:
     kind: none
     reason: >-
       Eight models join the end of the list, subsurface, cloth, hair,
-      terrainLayers, grass, shadowCatcher, polylineDashed and
+      terrainLayers, grass, shadowCatcher, polylineDotted and
       pbrLayeredFull, and the eleven before keep their order;
       LightingModel.builtIn is unchanged. A switch over LightingModel
       already has a default, since it is an open set; one that lists every

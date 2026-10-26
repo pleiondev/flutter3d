@@ -9,9 +9,9 @@
   surface placed 3.3 m down the view axis by its model matrix, and asks for
   the id in the first and that depth, decoded as `Renderer.pick` decodes it,
   in the second; a bundle without the stage declines.
-- **A dashed line leaves its gaps and runs on with the time.** A check
-  draws a band through `PolylineVertex` and `PolylineDash`, both stages
-  bound one `MaterialParams`, and reads its dashes back where the distance
+- **A dotted line leaves its gaps and runs on with the time.** A check
+  draws a band through `PolylineVertex` and `PolylineDotted`, both stages
+  bound one `MaterialParams`, and reads its segments back where the distance
   puts them, still and a quarter on; the pair links in `checkLinking`.
 - **`PbrLayeredFull` links** through every mesh vertex stage, with the
   other lighting models in `checkLinking`.

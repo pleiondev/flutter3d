@@ -154,21 +154,21 @@ final class LightingModel {
     vertexStageMorphs: false,
   );
 
-  /// [polyline] in dashes — what `RenderMaterial.polyline` draws with when
-  /// it is given a dash and a gap: the same `PolylineVertex`, and the
-  /// `PolylineDash` stage, which is [unlit]'s with the gaps cut out along
+  /// [polyline] dotted — what `RenderMaterial.polyline` draws with when it
+  /// is given a segment and a gap: the same `PolylineVertex`, and the
+  /// `PolylineDotted` stage, which is [unlit]'s with the gaps cut out along
   /// the line's length in metres and the pattern run along it at the
   /// material's `flowSpeed`.
   ///
   /// **A model of its own rather than a switch in [polyline]**, so a solid
   /// line keeps the stage it always had, and every picture drawn before
-  /// dashes is drawn as it was. No opaque variant: the depth pre-draw would
+  /// dotted lines is drawn as it was. No opaque variant: the depth pre-draw would
   /// write depth where a gap is, and the gap would hide what is behind it.
   ///
   /// Absent from [builtIn], for [polyline]'s reason.
-  static const LightingModel polylineDashed = LightingModel(
-    'Polyline (dashed)',
-    'PolylineDash',
+  static const LightingModel polylineDotted = LightingModel(
+    'Polyline (dotted)',
+    'PolylineDotted',
     vertexShaderName: 'PolylineVertex',
     usesMaterialMaps: false,
     usesMetallicRoughnessMap: false,
@@ -176,10 +176,10 @@ final class LightingModel {
     vertexStageMorphs: false,
   );
 
-  /// Whether this is [polyline] or [polylineDashed]: drawn by
+  /// Whether this is [polyline] or [polylineDotted]: drawn by
   /// `PolylineVertex`, widened against the target it is drawn into.
   bool get isPolyline =>
-      identical(this, polyline) || identical(this, polylineDashed);
+      identical(this, polyline) || identical(this, polylineDotted);
 
   /// An octahedral impostor's card — `C4`: its own `ImpostorVertex`, which
   /// turns the card to the eye, and the `Impostor` stage, which reads the
@@ -698,12 +698,12 @@ final class LightingModel {
     terrainLayers,
     grass,
     shadowCatcher,
-    polylineDashed,
+    polylineDotted,
     pbrLayeredFull,
   ];
 
   /// The models a document names by word that are not in [builtIn]: the
-  /// ones D49 and D50 add, the dashed polyline and the shadow catcher, which
+  /// ones D49 and D50 add, the dotted polyline and the shadow catcher, which
   /// [LightingModels.named] reads as it reads a built-in one, in any case.
   static const List<LightingModel> _namedBeyondBuiltIn = <LightingModel>[
     subsurface,
@@ -712,7 +712,7 @@ final class LightingModel {
     terrainLayers,
     grass,
     shadowCatcher,
-    polylineDashed,
+    polylineDotted,
   ];
 
   /// The built-in model a document calls [name], or null for a name this
@@ -771,14 +771,14 @@ final class LightingModel {
   ///
   /// [layerTextures] asks for [pbrLayeredFull] where [layers] carries one of
   /// the textures it draws and [pbrLayered] does not
-  /// (`MaterialExtensions.drawnByFullLayers`); off, as it is by default, a
+  /// (`MaterialExtensions.hasFullLayerTextures`); off, as it is by default, a
   /// surface is drawn as before.
   LightingModel withLayers(
     MaterialExtensions? layers, {
     bool textureTransforms = false,
     bool layerTextures = false,
   }) => identical(this, pbr) && ((layers?.shades ?? false) || textureTransforms)
-      ? (layerTextures && (layers?.drawnByFullLayers ?? false)
+      ? (layerTextures && (layers?.hasFullLayerTextures ?? false)
             ? pbrLayeredFull
             : pbrLayered)
       : this;

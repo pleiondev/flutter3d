@@ -1832,14 +1832,15 @@ List<EditorTool> get editorTools => <EditorTool>[
   ..._viewportTools,
 ];
 
-/// The points of a stroke, as world X and Z pairs, or null when [value] is
-/// not a list of them. The schema has already held each to two numbers.
-List<(double, double)>? _strokePoints(Object? value) {
+/// The points of a stroke, scene X in `x` and Z in `y`, or null when
+/// [value] is not a list of [x, z] pairs. The schema has already held each
+/// to two numbers.
+List<Vector2>? _strokePoints(Object? value) {
   if (value is! List || value.isEmpty) return null;
-  final points = <(double, double)>[];
+  final points = <Vector2>[];
   for (final point in value) {
     if (point case [final num x, final num z]) {
-      points.add((x.toDouble(), z.toDouble()));
+      points.add(Vector2(x.toDouble(), z.toDouble()));
     } else {
       return null;
     }

@@ -156,9 +156,9 @@ final Expando<Float32List> _followedViewports = Expando<Float32List>(
   'followed viewport',
 );
 
-/// The `dash` bound for a dashed polyline, with the frame's time in its w,
+/// The `pattern` bound for a dotted polyline, with the frame's time in its w,
 /// one list per material's own list.
-final Expando<Float32List> _timedDashes = Expando<Float32List>('timed dash');
+final Expando<Float32List> _timedPatterns = Expando<Float32List>('timed pattern');
 
 extension _MeshEncode on Renderer {
   /// Says the draws that follow go into a view of [rect]'s pixels — what a
@@ -201,13 +201,13 @@ extension _MeshEncode on Renderer {
   }
 
   /// [given] with the view's size as its `viewport` ([_withViewSize]) and,
-  /// when [material] is a dashed polyline, the frame's time in the w of its
-  /// `dash`, so its pattern runs at its `flowSpeed` by the frame's
+  /// when [material] is a dotted polyline, the frame's time in the w of its
+  /// `pattern`, so its pattern runs at its `flowSpeed` by the frame's
   /// `MaterialTime`; anything else is bound as given. The time goes into a
   /// list of the renderer's beside the material's own, which keeps what the
   /// application wrote.
   ///
-  /// **The same values to both stages.** The dashed stage declares the
+  /// **The same values to both stages.** The dotted stage declares the
   /// vertex stage's block, and where a backend links the two stages' blocks
   /// of one name into one (WebGL2) or binds a block by name for the whole
   /// pass (the software rasteriser), the fragment stage's binding is the
@@ -217,16 +217,16 @@ extension _MeshEncode on Renderer {
     RenderMaterial material,
     Map<String, Float32List> given,
   ) {
-    if (!identical(material.lighting, LightingModel.polylineDashed)) {
+    if (!identical(material.lighting, LightingModel.polylineDotted)) {
       return _withViewSize(material, given);
     }
     final sized = _withViewSize(material, given);
-    final dash = sized['dash'];
-    if (dash == null || dash.length != 4) return sized;
-    final bound = (_timedDashes[dash] ??= Float32List(4))
-      ..setRange(0, 3, dash)
+    final pattern = sized['pattern'];
+    if (pattern == null || pattern.length != 4) return sized;
+    final bound = (_timedPatterns[pattern] ??= Float32List(4))
+      ..setRange(0, 3, pattern)
       ..[3] = _materialFrame.frame[0];
-    return <String, Float32List>{...sized, 'dash': bound};
+    return <String, Float32List>{...sized, 'pattern': bound};
   }
 
   /// Binds the morph state for a draw through one of the mesh vertex stages.
@@ -762,7 +762,7 @@ extension _MeshEncode on Renderer {
     // did, which is why no golden could move.
     //
     // A polyline made without a size is bound the size of the view it is
-    // drawn into, here and, for the dashed stage that shares the block, in
+    // drawn into, here and, for the dotted stage that shares the block, in
     // the fragment stage's binding below.
     if ((node.parametersFor(material).isNotEmpty ||
             material.lighting.slots.blocks.isNotEmpty) &&

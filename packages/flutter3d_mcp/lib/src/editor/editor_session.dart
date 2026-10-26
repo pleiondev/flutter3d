@@ -887,15 +887,15 @@ final class EditorSession {
   /// between neighbours that the brush leaves no gap, a quarter of its
   /// radius apart.
   static Iterable<(double, double)> _along(
-    List<(double, double)> points,
+    List<Vector2> points,
     TerrainBrush brush,
   ) sync* {
     if (points.isEmpty) return;
-    yield points.first;
+    yield (points.first.x, points.first.y);
     final step = brush.radius / 4.0;
     for (var i = 1; i < points.length; i++) {
-      final (x0, z0) = points[i - 1];
-      final (x1, z1) = points[i];
+      final (x0, z0) = (points[i - 1].x, points[i - 1].y);
+      final (x1, z1) = (points[i].x, points[i].y);
       final dx = x1 - x0, dz = z1 - z0;
       final length = math.sqrt(dx * dx + dz * dz);
       final count = math.max(1, (length / step).ceil());
@@ -905,13 +905,10 @@ final class EditorSession {
     }
   }
 
-  /// One stroke of [tool] with [brush] through [points] (world X and Z), as
-  /// one step of undo, as the editor's drag across the ground is.
-  Answer sculpt(
-    TerrainTool tool,
-    List<(double, double)> points,
-    TerrainBrush brush,
-  ) {
+  /// One stroke of [tool] with [brush] through [points] (each a scene X in
+  /// `x` and a scene Z in `y`, in metres), as one step of undo, as the
+  /// editor's drag across the ground is.
+  Answer sculpt(TerrainTool tool, List<Vector2> points, TerrainBrush brush) {
     if (!tool.sculpts) {
       return Answer(did: false, says: '${tool.name} paints — call level.paint');
     }
@@ -935,7 +932,7 @@ final class EditorSession {
     }
     final ground = editing.level.heightfield!;
     final heights = <double>[
-      for (final (x, z) in points) ground.heightAt(x, z),
+      for (final point in points) ground.heightAt(point.x, point.y),
     ];
     return Answer(
       did: true,
@@ -947,9 +944,9 @@ final class EditorSession {
   }
 
   /// One stroke of paint, ground layer [layer] with [brush] through
-  /// [points], as one step of undo; the splat map is written beside the
-  /// level when it is saved.
-  Answer paint(int layer, List<(double, double)> points, TerrainBrush brush) {
+  /// [points] (as [sculpt] takes them), as one step of undo; the splat map
+  /// is written beside the level when it is saved.
+  Answer paint(int layer, List<Vector2> points, TerrainBrush brush) {
     if (layer < 0 || layer > 3) {
       return Answer(
         did: false,

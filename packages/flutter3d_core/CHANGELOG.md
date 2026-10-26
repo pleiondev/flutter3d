@@ -9,7 +9,7 @@
   or density-less ones skipped. With one placed the march runs even when
   `VolumetricFogSettings.density` is nought; with none, and the setting
   off as it is by default, nothing changes.
-- **The depth a camera saw, on the CPU.** `Renderer.openSceneDepth`
+- **The depth a camera saw, on the CPU.** `Renderer.createSceneDepthReading`
   hands out a `SceneDepthReading` the renderer keeps up to date while it
   is open: each frame through one full-frame view reduces its depth (the
   hi-Z pass, now run while a reading is open whatever `occlusion` says)
@@ -263,7 +263,7 @@
   its end, `PipelineNode.keys` gains `when`, which a node now reads, and
   `LightingModel.values` gains `subsurface`, `cloth`, `hair`,
   `terrainLayers`, `grass` and `shadowCatcher` after `normals`, then
-  `polylineDashed` and `pbrLayeredFull`. Every
+  `polylineDotted` and `pbrLayeredFull`. Every
   value and key before keeps its name and order; a `switch` that lists
   every value by hand adds the new ones; `LightingModel.builtIn` is
   unchanged.
@@ -609,14 +609,14 @@
   (`MaterialParameter.width`, `MaterialBlockMember.count`); a default is
   one value for every element or one per element. A short table no longer
   needs a texture written through `writeTexture`.
-- **A line in dashes.** `RenderMaterial.polyline(dash:, gap:, flowSpeed:)`
-  cuts a polyline into dashes measured in metres along it, as
+- **A dotted line.** `RenderMaterial.polyline(segment:, gap:, flowSpeed:)`
+  cuts a polyline into segments and gaps measured in metres along it, as
   `buildPolyline` counts its distance, and runs them towards its end at
   `flowSpeed` metres a second by the frame's `MaterialTime`, so a route
-  shows its direction and a replay draws the same. A dashed line draws
-  with `LightingModel.polylineDashed` (the `PolylineDash` stage) and keeps
-  following its target; `RenderMaterial.polylineDash` is the list a write
-  into takes effect from. A line given no dash is the solid one it was.
+  shows its direction and a replay draws the same. A dotted line draws
+  with `LightingModel.polylineDotted` (the `PolylineDotted` stage) and keeps
+  following its target; `RenderMaterial.polylinePattern` is the list a write
+  into takes effect from. A line given no segment is the solid one it was.
 - **The layer textures that were kept are drawn, on request.**
   `LightingModel.pbrLayeredFull` is the layered model with the clear
   coat's own normal map (`RenderMaterial.coatNormalMap`, scaled by
@@ -627,7 +627,7 @@
   stays inside WebGL2's sixteen samplers by giving up the point lights'
   shadows and the lightmap, so `withLayers` hands it out only with
   `layerTextures: true` and where the material has such a texture
-  (`MaterialExtensions.drawnByFullLayers`); a bundle without the stage
+  (`MaterialExtensions.hasFullLayerTextures`); a bundle without the stage
   draws it as `pbrLayered`. `LightingModel.isLayered` answers for both.
 - **A full-screen stage reads `uv` from the top on WebGL2 too.** The
   full-screen triangle there pairs `v = 0` with the bottom row, so a stage

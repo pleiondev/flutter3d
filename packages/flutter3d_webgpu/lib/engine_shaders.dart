@@ -3225,7 +3225,7 @@ fn main(@builtin(vertex_index) gl_VertexIndex: u32, @location(0) position: vec3<
       wgsl: r'''
 struct MaterialParams {
     viewport: vec4<f32>,
-    dash: vec4<f32>,
+    pattern: vec4<f32>,
 }
 
 struct FrameInfo {
@@ -3536,7 +3536,11 @@ fn main(@location(3) tangent: vec4<f32>, @location(0) position: vec3<f32>, @loca
               offsetInBytes: 0,
               sizeInBytes: 16,
             ),
-            WebGpuBlockMember(name: 'dash', offsetInBytes: 16, sizeInBytes: 16),
+            WebGpuBlockMember(
+              name: 'pattern',
+              offsetInBytes: 16,
+              sizeInBytes: 16,
+            ),
           ],
         ),
       ],
@@ -7847,7 +7851,7 @@ fn main(@location(7) v_world_position: vec3<f32>, @location(5) v_texcoord: vec2<
         ),
       ],
     ),
-    'PolylineDash': WebGpuStage(
+    'PolylineDotted': WebGpuStage(
       wgsl: r'''
 struct Surface {
     albedo: vec3<f32>,
@@ -7901,7 +7905,7 @@ struct FragInfo {
 
 struct MaterialParams {
     viewport: vec4<f32>,
-    dash: vec4<f32>,
+    pattern: vec4<f32>,
 }
 
 struct FragmentOutput {
@@ -8416,7 +8420,7 @@ fn ReadSurface_u0028_() -> Surface {
 }
 
 fn main_1() {
-    var dash: vec4<f32>;
+    var pattern: vec4<f32>;
     var period: f32;
     var along: f32;
     var s_1: Surface;
@@ -8430,29 +8434,29 @@ fn main_1() {
     g_premultiply = false;
     g_pass_through = 0f;
     light_transmittance = vec3<f32>(1f, 1f, 1f);
-    let _e92 = polyline_params.dash;
-    dash = _e92;
-    let _e94 = dash[0u];
+    let _e92 = polyline_params.pattern;
+    pattern = _e92;
+    let _e94 = pattern[0u];
     let _e95 = (_e94 > 0f);
     phi_807_ = _e95;
     if _e95 {
-        let _e97 = dash[1u];
+        let _e97 = pattern[1u];
         phi_807_ = (_e97 > 0f);
     }
     let _e100 = phi_807_;
     if _e100 {
-        let _e102 = dash[0u];
-        let _e104 = dash[1u];
+        let _e102 = pattern[0u];
+        let _e104 = pattern[1u];
         period = (_e102 + _e104);
         let _e107 = v_texcoord_1[0u];
-        let _e109 = dash[2u];
-        let _e111 = dash[3u];
+        let _e109 = pattern[2u];
+        let _e111 = pattern[3u];
         along = (_e107 - (_e109 * _e111));
         let _e114 = along;
         let _e115 = period;
         let _e116 = along;
         let _e117 = period;
-        let _e123 = dash[0u];
+        let _e123 = pattern[0u];
         if ((_e114 - (_e115 * floor((_e116 / _e117)))) >= _e123) {
             discard;
         }
@@ -8655,7 +8659,11 @@ fn main(@location(7) v_world_position: vec3<f32>, @location(3) v_normal: vec3<f3
               offsetInBytes: 0,
               sizeInBytes: 16,
             ),
-            WebGpuBlockMember(name: 'dash', offsetInBytes: 16, sizeInBytes: 16),
+            WebGpuBlockMember(
+              name: 'pattern',
+              offsetInBytes: 16,
+              sizeInBytes: 16,
+            ),
           ],
         ),
       ],
@@ -8669,7 +8677,7 @@ fn main(@location(7) v_world_position: vec3<f32>, @location(3) v_normal: vec3<f3
         ),
       ],
     ),
-    'PolylineDashDebug': WebGpuStage(
+    'PolylineDottedDebug': WebGpuStage(
       wgsl: r'''
 struct Surface {
     albedo: vec3<f32>,
@@ -8723,7 +8731,7 @@ struct FragInfo {
 
 struct MaterialParams {
     viewport: vec4<f32>,
-    dash: vec4<f32>,
+    pattern: vec4<f32>,
 }
 
 struct FragmentOutput {
@@ -9578,7 +9586,7 @@ fn ReadSurface_u0028_() -> Surface {
 }
 
 fn main_1() {
-    var dash: vec4<f32>;
+    var pattern: vec4<f32>;
     var period: f32;
     var along: f32;
     var s_2: Surface;
@@ -9594,29 +9602,29 @@ fn main_1() {
     g_premultiply = false;
     g_pass_through = 0f;
     light_transmittance = vec3<f32>(1f, 1f, 1f);
-    let _e145 = polyline_params.dash;
-    dash = _e145;
-    let _e147 = dash[0u];
+    let _e145 = polyline_params.pattern;
+    pattern = _e145;
+    let _e147 = pattern[0u];
     let _e148 = (_e147 > 0f);
     phi_1284_ = _e148;
     if _e148 {
-        let _e150 = dash[1u];
+        let _e150 = pattern[1u];
         phi_1284_ = (_e150 > 0f);
     }
     let _e153 = phi_1284_;
     if _e153 {
-        let _e155 = dash[0u];
-        let _e157 = dash[1u];
+        let _e155 = pattern[0u];
+        let _e157 = pattern[1u];
         period = (_e155 + _e157);
         let _e160 = v_texcoord_1[0u];
-        let _e162 = dash[2u];
-        let _e164 = dash[3u];
+        let _e162 = pattern[2u];
+        let _e164 = pattern[3u];
         along = (_e160 - (_e162 * _e164));
         let _e167 = along;
         let _e168 = period;
         let _e169 = along;
         let _e170 = period;
-        let _e176 = dash[0u];
+        let _e176 = pattern[0u];
         if ((_e167 - (_e168 * floor((_e169 / _e170)))) >= _e176) {
             discard;
         }
@@ -9828,7 +9836,11 @@ fn main(@location(7) v_world_position: vec3<f32>, @location(3) v_normal: vec3<f3
               offsetInBytes: 0,
               sizeInBytes: 16,
             ),
-            WebGpuBlockMember(name: 'dash', offsetInBytes: 16, sizeInBytes: 16),
+            WebGpuBlockMember(
+              name: 'pattern',
+              offsetInBytes: 16,
+              sizeInBytes: 16,
+            ),
           ],
         ),
       ],

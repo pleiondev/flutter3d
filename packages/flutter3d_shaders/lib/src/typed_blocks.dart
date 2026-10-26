@@ -1118,13 +1118,13 @@ final class MaterialParamsBlock extends UniformBlock {
   /// `viewport`: Vector4, at byte 0.
   final Float32List viewport = Float32List(4);
 
-  /// `dash`: Vector4, at byte 16.
-  final Float32List dash = Float32List(4);
+  /// `pattern`: Vector4, at byte 16.
+  final Float32List pattern = Float32List(4);
 
   @override
   late final Map<String, Float32List> members = <String, Float32List>{
     'viewport': viewport,
-    'dash': dash,
+    'pattern': pattern,
   };
 }
 

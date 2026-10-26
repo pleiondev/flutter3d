@@ -95,7 +95,7 @@ final class ParticleSystem {
   );
 
   /// The depth the camera last saw, which a [ParticleDepthCollision] among
-  /// a particle's affectors collides with: `Renderer.openSceneDepth` of the
+  /// a particle's affectors collides with: `Renderer.createSceneDepthReading` of the
   /// renderer drawing the scene these particles are in, or null, the
   /// default, for none, which such a collision passes through — since
   /// 1.0.0-rc.3.

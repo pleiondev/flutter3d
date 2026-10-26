@@ -1,12 +1,12 @@
-/// The dashed polyline stage, `PolylineDash`, drawn behind `PolylineVertex`.
+/// The dotted polyline stage, `PolylineDotted`, drawn behind `PolylineVertex`.
 ///
-/// A dashed route is the one place a stage cuts a line by the distance the
+/// A dotted route is the one place a stage cuts a line by the distance the
 /// vertex stage passes it, measured in the world rather than on the screen,
 /// and the one fragment stage that shares the vertex stage's `MaterialParams`
 /// block. Both are things a backend can get wrong without a crash: a
 /// varying that arrives at another location reads the side of the band as
 /// the distance and draws it solid, and a block packed against the other
-/// stage's layout reads the viewport as the dash.
+/// stage's layout reads the viewport as the pattern.
 library;
 
 import 'dart:typed_data';
@@ -19,31 +19,31 @@ import '../flutter3d_conformance.dart';
 const int _width = 16;
 const int _height = 4;
 
-/// A band across the frame through `PolylineVertex`/`PolylineDash`, two
-/// units long and cut into quarters, draws its dashes where the distance
+/// A band across the frame through `PolylineVertex`/`PolylineDotted`, two
+/// units long and cut into quarters, draws its segments where the distance
 /// says and leaves the clear colour in the gaps; run on by a quarter, the
 /// two change places.
 ///
 /// The line runs from the left edge to the right through the middle of a
 /// 16 × 4 target, with the identity for every matrix, so its distance is
 /// two at the right edge and each pixel column is an eighth of it: two
-/// columns a dash, two a gap. The stage's `FragInfo` is left unset, so a
-/// dash is black or white by how a backend fills a block it was handed no
-/// members of, and the clear is red: a dash is any pixel that is not the
+/// columns a segment, two a gap. The stage's `FragInfo` is left unset, so a
+/// segment is black or white by how a backend fills a block it was handed no
+/// members of, and the clear is red: a segment is any pixel that is not the
 /// clear.
 ///
 /// Mutations watched go red:
 ///
-///  * `PolylineDashShader` in `cpu_shaders_polyline.dart` comparing against
-///    the gap rather than the dash — columns 0 and 1 come out red;
-///  * the same reading the flow without the time in `dash.w` — the run-on
+///  * `PolylineDottedShader` in `cpu_shaders_polyline.dart` comparing against
+///    the gap rather than the segment — columns 0 and 1 come out red;
+///  * the same reading the flow without the time in `pattern.w` — the run-on
 ///    pattern is the still one.
-Future<void> checkPolylineDashCutsGaps(GraphicsDevice device) async {
+Future<void> checkPolylineDottedCutsGaps(GraphicsDevice device) async {
   final vertex = device.shaders['PolylineVertex'];
-  final fragment = device.shaders['PolylineDash'];
+  final fragment = device.shaders['PolylineDotted'];
   require(
     vertex != null && fragment != null,
-    'the PolylineVertex or PolylineDash stages are missing, so a dashed line '
+    'the PolylineVertex or PolylineDotted stages are missing, so a dotted line '
     'cannot be asked about at all',
   );
 
@@ -75,8 +75,8 @@ Future<void> checkPolylineDashCutsGaps(GraphicsDevice device) async {
         0,
         0,
       ]),
-      // A quarter dash, a quarter gap, running a quarter a second.
-      'dash': Float32List.fromList(<double>[0.25, 0.25, 0.25, time]),
+      // A quarter segment, a quarter gap, running a quarter a second.
+      'pattern': Float32List.fromList(<double>[0.25, 0.25, 0.25, time]),
     };
     final pass = device.beginRenderPass(
       RenderPassDescriptor(
@@ -119,20 +119,20 @@ Future<void> checkPolylineDashCutsGaps(GraphicsDevice device) async {
     final bytes = (await device.readback(target)).buffer.asUint8List();
     final row = (_height ~/ 2) * _width;
     // Drawn is anything but the clear's red.
-    bool dash(int at) => bytes[at] < 128 || bytes[at + 1] >= 128;
-    return <bool>[for (var x = 0; x < _width; x++) dash((row + x) * 4)];
+    bool drawn(int at) => bytes[at] < 128 || bytes[at + 1] >= 128;
+    return <bool>[for (var x = 0; x < _width; x++) drawn((row + x) * 4)];
   }
 
-  String pattern(List<bool> dashes) =>
-      dashes.map((dash) => dash ? '-' : ' ').join();
+  String pattern(List<bool> segments) =>
+      segments.map((drawn) => drawn ? '-' : ' ').join();
   const still = '--  --  --  --  ';
   const runOn = '  --  --  --  --';
 
   final atRest = pattern(await drawn(time: 0));
   require(
     atRest == still,
-    'a dashed line a quarter on and a quarter off drew "$atRest" across its '
-    'sixteen columns where "$still" was expected (a dash is "-"). The stage '
+    'a dotted line a quarter on and a quarter off drew "$atRest" across its '
+    'sixteen columns where "$still" was expected (a segment is "-"). The stage '
     'cuts by the distance PolylineVertex passes in the texcoord\'s x; a line '
     'drawn solid has lost it, and one cut elsewhere reads its block at '
     'another layout than the vertex stage\'s.',
@@ -140,8 +140,8 @@ Future<void> checkPolylineDashCutsGaps(GraphicsDevice device) async {
   final flowed = pattern(await drawn(time: 1));
   require(
     flowed == runOn,
-    'a second on at a quarter a second, the dashes drew "$flowed" where '
-    '"$runOn" was expected: the pattern runs by the time in dash.w.',
+    'a second on at a quarter a second, the segments drew "$flowed" where '
+    '"$runOn" was expected: the pattern runs by the time in pattern.w.',
   );
 }
 

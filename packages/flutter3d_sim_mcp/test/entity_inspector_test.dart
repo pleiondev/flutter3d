@@ -152,9 +152,9 @@ void main() {
     final tools = <String, SimTool>{
       for (final tool in simToolsFor(_WorldGame())) tool.spec.name: tool,
     };
-    expect(simToolNames['entities']!.name, 'state.entities');
-    expect(simToolNames['entity']!.name, 'state.entity');
-    final answer = await tools['entity']!.runOn(session, <String, Object?>{
+    expect(simToolNames['state.entities']!.name, 'state.entities');
+    expect(simToolNames['state.entity']!.name, 'state.entity');
+    final answer = await tools['state.entity']!.runOn(session, <String, Object?>{
       'entity': '10',
       'entities': <String, Object?>{
         'ecs': <Object?>['world'],

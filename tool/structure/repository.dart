@@ -3452,6 +3452,7 @@ const Map<String, String> hookContextTypes = <String, String>{
   'LevelSwapped': _madeEvent,
   'LevelsTextureNode': _visited,
   'LightFixtureBuild': _madeForCall,
+  'MaterialArrayRead': _visited,
   'MaterialInputRef': _visited,
   'MaterialLet': _visited,
   'MaterialLocalRef': _visited,
@@ -3868,6 +3869,8 @@ const Map<String, String> nullAsErrorAllowed = <String, String>{
       'fragment',
   'uploadCoatMap': 'absent: a material with no coat maps binds white',
   'uploadSheenMap': 'absent: a material with no sheen maps binds white',
+  'uploadSpecularMap':
+      'absent: a material with no specular map binds white',
   'EditorCommand.fromJson':
       'an agent\'s command whose arguments do not read is refused whole, as '
       'a value the server answers with',
@@ -4053,6 +4056,8 @@ const List<String> _offlineEncoders = <String>[
   'encodeBc3',
   'encodeCompressedPng',
   'encodeEtc2Rgb8',
+  'encodeUastc',
+  'encodeUastcBlock',
   'inflate',
   'optimizeTriangleOrder',
   'optimizeVertexCache',
@@ -4063,6 +4068,7 @@ const List<String> _offlineEncoders = <String>[
   'splatShC0',
   'splatVerticesPerSplat',
   'textureBytes',
+  'uastcDataFormatDescriptor',
   'writeKtx2',
   'writeKtx2WithMips',
 ];
@@ -4154,6 +4160,7 @@ const List<String> _coreFormatInternals = <String>[
 ];
 
 const List<String> _coreMaterialLanguage = <String>[
+  'MaterialArrayRead',
   'MaterialExpressionVisitor',
   'MaterialInputRef',
   'MaterialLocalRef',
@@ -4174,6 +4181,7 @@ const List<String> _coreMaterialLanguage = <String>[
   'firstMaterialVersion',
   'isEngineBlockName',
   'materialAmbientInputs',
+  'materialArrayLimit',
   'materialBuiltinVersions',
   'materialBuiltins',
   'materialCameraInputs',
@@ -4277,6 +4285,7 @@ const List<String> _coreRendererInternals = <String>[
   'textureDecodeCap',
   'uploadCoatMap',
   'uploadSheenMap',
+  'uploadSpecularMap',
 ];
 
 const List<String> _coreHelpers = <String>[

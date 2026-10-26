@@ -79,7 +79,7 @@ final class ParticlePlaneCollision extends ParticleAffector {
 /// simulated on the CPU, before the frame it is drawn in has a depth
 /// buffer, so it collides with the last one the renderer read back
 /// (`ParticleStep.sceneDepth`, the system's `ParticleSystem.sceneDepth`
-/// from `Renderer.openSceneDepth`). The GPU backends reduce and read their
+/// from `Renderer.createSceneDepthReading`). The GPU backends reduce and read their
 /// own depth, and the software one the buffer it rasterised, so a spark
 /// bounces off the same step on each. A system with no reading passes
 /// through, as an effect document asking for `"against": "depth"` did before

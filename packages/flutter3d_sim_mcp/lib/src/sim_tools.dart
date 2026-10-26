@@ -319,7 +319,7 @@ List<SimTool> simToolsFor(HeadlessGame game) => <SimTool>[
   ),
   _tool(
     mcpTool(
-      name: 'entities',
+      name: 'state.entities',
       description:
           'The inspector: every entity the run would save right now, each '
           'with the names of its components, in order. component narrows '
@@ -359,7 +359,7 @@ List<SimTool> simToolsFor(HeadlessGame game) => <SimTool>[
   ),
   _tool(
     mcpTool(
-      name: 'entity',
+      name: 'state.entity',
       description:
           'One entity of the run as it stands: every component with its '
           'value as the save holds it, or the one component names. The '

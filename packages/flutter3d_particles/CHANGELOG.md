@@ -2,7 +2,7 @@
 
 - **Particles bounce off what the camera saw.** `ParticleDepthCollision`
   stops particles against the depth the renderer last read back,
-  `ParticleSystem.sceneDepth` (a `Renderer.openSceneDepth` reading, handed
+  `ParticleSystem.sceneDepth` (a `Renderer.createSceneDepthReading` reading, handed
   to affectors as `ParticleStep.sceneDepth`), turning the speed into the
   surface by `bounce`, taking `friction` off the speed along it, up to
   `thickness` metres behind it, and reporting a landing as a hit. A

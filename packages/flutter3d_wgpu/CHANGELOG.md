@@ -1,7 +1,7 @@
 ## 1.0.0-rc.3
 
 - **A block both stages read links on the drawing device.** A stage pair
-  that declares one uniform block in each stage's own group, as a dashed
+  that declares one uniform block in each stage's own group, as a dotted
   line's `MaterialParams` and the grass sway's `GrassInfo` are, links when
   the two copies hold the same members at the same offsets, and each is
   filled through its own stage; two blocks of one name laid out apart are

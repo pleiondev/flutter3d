@@ -1,5 +1,5 @@
 /// `ParticleDepthCollision`: particles stopped against the depth the camera
-/// last saw, read back through `Renderer.openSceneDepth` — drawn by the
+/// last saw, read back through `Renderer.createSceneDepthReading` — drawn by the
 /// software backend through a real renderer, whose depth pyramid is the
 /// one the GPU backends reduce and read.
 ///
@@ -90,7 +90,7 @@ void main() {
     // Mutation: leave the depth pyramid off unless hi-Z occlusion is on, and
     // an open reading never gets a frame's depth.
     final stage = _Stage();
-    final depth = stage.renderer.openSceneDepth();
+    final depth = stage.renderer.createSceneDepthReading();
     expect(depth.hasReading, isFalse);
     expect(depth.sample(Vector3.zero()), isNull);
     await stage.draw();
@@ -115,7 +115,7 @@ void main() {
       // Mutation: return from `ParticleDepthCollision.apply` without turning
       // the velocity, and the particle falls through the floor.
       final stage = _Stage();
-      final depth = stage.renderer.openSceneDepth();
+      final depth = stage.renderer.createSceneDepthReading();
       await stage.draw();
       await stage.draw();
 
@@ -137,7 +137,7 @@ void main() {
 
   test('a landing is a hit a collision sub-emitter fires on', () async {
     final stage = _Stage();
-    final depth = stage.renderer.openSceneDepth();
+    final depth = stage.renderer.createSceneDepthReading();
     await stage.draw();
     await stage.draw();
     const splash = ParticleEffect(
@@ -175,7 +175,7 @@ void main() {
   test('a closed reading is no longer read for, and a system with it passes '
       'through', () async {
     final stage = _Stage();
-    final depth = stage.renderer.openSceneDepth();
+    final depth = stage.renderer.createSceneDepthReading();
     await stage.draw();
     final readings = depth.readings;
     expect(readings, greaterThan(0));
@@ -188,7 +188,7 @@ void main() {
 
   test('the origin moving drops the reading until the next frame', () async {
     final stage = _Stage();
-    final depth = stage.renderer.openSceneDepth();
+    final depth = stage.renderer.createSceneDepthReading();
     await stage.draw();
     expect(depth.hasReading, isTrue);
     stage.scene.shiftOrigin(WorldPosition(10.0, 0.0, 0.0));

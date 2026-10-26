@@ -2353,7 +2353,7 @@ void main() {
 //   normal     the previous point (this one again at the start of the line)
 //   texcoord   x the distance along the line in metres, y 0 on one side and
 //              1 on the other — passed through, for a fragment stage that
-//              wants dashes or an edge falloff
+//              wants a dotted pattern or an edge falloff
 //   tangent    xyz the next point (this one again at the end), w the half
 //              width in pixels, signed for which side of the line this is
 //   color      the colour at this point, which is what makes a gradient
@@ -2412,11 +2412,11 @@ layout(std140) uniform MaterialParams {
   /// every half width, so a line's width is one number written here rather
   /// than a rebuilt buffer. Both nought, the line is as it always was.
   vec4 viewport;
-  /// A dashed line's dash, gap, flow speed and time, which `polyline_dash.frag`
-  /// reads; declared here, unread, because the material's parameters are one
+  /// A dotted line's segment, gap, flow speed and time, which
+  /// `polyline_dotted.frag` reads; declared here, unread, because the material's parameters are one
   /// block bound to both stages and a backend refuses a member its stage's
   /// block has not got.
-  vec4 dash;
+  vec4 pattern;
 }
 params;
 
@@ -9045,38 +9045,38 @@ void main() {
 }
 
 ''',
-    'PolylineDash': r'''#version 300 es
+    'PolylineDotted': r'''#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
 precision highp samplerCube;
 
-// A polyline's dashes — `LightingModel.polylineDashed`: `Unlit` behind
+// A dotted polyline — `LightingModel.polylineDotted`: `Unlit` behind
 // `PolylineVertex`, with the gaps cut out; the body is
-// `lib/polyline_dash.glsl`, shared with the debug twin beside this file.
+// `lib/polyline_dotted.glsl`, shared with the debug twin beside this file.
 //
 // **A stage of its own rather than a branch in `Unlit`**, so a solid line and
 // every unlit surface keep the stage they always had, and only a material
-// that asked for dashes reads this block. Not at mediump: the distance along
-// a route of kilometres needs every bit of a float to place a dash of one
+// that asked for a pattern reads this block. Not at mediump: the distance along
+// a route of kilometres needs every bit of a float to place a segment of one
 // metre.
 //
-// No opaque variant, which keeps a dashed line out of the depth pre-draw: the
+// No opaque variant, which keeps a dotted line out of the depth pre-draw: the
 // pre-draw would write depth where a gap is, and the gap would hide what is
 // behind it.
-// --- lib/polyline_dash.glsl ---
-// A polyline's dashes, for `lighting/polyline_dash.frag` and its debug twin
-// `lighting/polyline_dash_debug.frag`. A header rather than the stage itself
+// --- lib/polyline_dotted.glsl ---
+// A dotted polyline, for `lighting/polyline_dotted.frag` and its debug twin
+// `lighting/polyline_dotted_debug.frag`. A header rather than the stage itself
 // so both stages are this text: the twin defines `F3D_DEBUG_VIEWS` first.
 //
 // **Measured along the line, in metres.** `buildPolyline` writes the
 // distance from the first point into the texcoord's x and the vertex stage
-// passes it through, so a dash is the same length in the world however the
+// passes it through, so a segment is the same length in the world however the
 // camera sees it, and the pattern runs on round every elbow rather than
 // starting again at each segment.
 
-#ifndef POLYLINE_DASH_GLSL_
-#define POLYLINE_DASH_GLSL_
+#ifndef POLYLINE_DOTTED_GLSL_
+#define POLYLINE_DOTTED_GLSL_
 
 // `Unlit`'s reasons: no shadow term and no light list, so neither block is
 // declared and left unbound.
@@ -11484,10 +11484,10 @@ layout(std140) uniform MaterialParams {
   /// What `PolylineVertex` reads; declared here because the material's
   /// parameters are one block bound to both stages.
   vec4 viewport;
-  /// x: the length of a dash in metres. y: the gap after it. z: how fast the
+  /// x: the length of a segment in metres. y: the gap after it. z: how fast the
   /// pattern runs along the line, metres a second, towards the line's end.
   /// w: the frame's time in seconds, which the renderer writes.
-  vec4 dash;
+  vec4 pattern;
 }
 polyline_params;
 
@@ -11501,12 +11501,12 @@ float LightVisibility(Surface s, LightSample light, int index) {
 }
 
 void main() {
-  vec4 dash = polyline_params.dash;
-  // A dash and a gap both longer than nothing, or the line is solid.
-  if (dash.x > 0.0 && dash.y > 0.0) {
-    float period = dash.x + dash.y;
-    float along = v_texcoord.x - dash.z * dash.w;
-    if (along - period * floor(along / period) >= dash.x) discard;
+  vec4 pattern = polyline_params.pattern;
+  // A segment and a gap both longer than nothing, or the line is solid.
+  if (pattern.x > 0.0 && pattern.y > 0.0) {
+    float period = pattern.x + pattern.y;
+    float along = v_texcoord.x - pattern.z * pattern.w;
+    if (along - period * floor(along / period) >= pattern.x) discard;
   }
   Surface s = ReadSurface();
   g_albedo = vec3(0.0);
@@ -11516,33 +11516,33 @@ void main() {
   WriteSurface(s.albedo, s.alpha);
 }
 
-#endif  // POLYLINE_DASH_GLSL_
+#endif  // POLYLINE_DOTTED_GLSL_
 
 
 ''',
-    'PolylineDashDebug': r'''#version 300 es
+    'PolylineDottedDebug': r'''#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
 precision highp samplerCube;
 
-// `PolylineDash` with the debug views compiled in — see `F3D_DEBUG_VIEWS` in
+// `PolylineDotted` with the debug views compiled in — see `F3D_DEBUG_VIEWS` in
 // `lib/surface.glsl`. The renderer draws through it in place of
-// `PolylineDash` only while a view is on.
+// `PolylineDotted` only while a view is on.
 #define F3D_DEBUG_VIEWS
-// --- lib/polyline_dash.glsl ---
-// A polyline's dashes, for `lighting/polyline_dash.frag` and its debug twin
-// `lighting/polyline_dash_debug.frag`. A header rather than the stage itself
+// --- lib/polyline_dotted.glsl ---
+// A dotted polyline, for `lighting/polyline_dotted.frag` and its debug twin
+// `lighting/polyline_dotted_debug.frag`. A header rather than the stage itself
 // so both stages are this text: the twin defines `F3D_DEBUG_VIEWS` first.
 //
 // **Measured along the line, in metres.** `buildPolyline` writes the
 // distance from the first point into the texcoord's x and the vertex stage
-// passes it through, so a dash is the same length in the world however the
+// passes it through, so a segment is the same length in the world however the
 // camera sees it, and the pattern runs on round every elbow rather than
 // starting again at each segment.
 
-#ifndef POLYLINE_DASH_GLSL_
-#define POLYLINE_DASH_GLSL_
+#ifndef POLYLINE_DOTTED_GLSL_
+#define POLYLINE_DOTTED_GLSL_
 
 // `Unlit`'s reasons: no shadow term and no light list, so neither block is
 // declared and left unbound.
@@ -13950,10 +13950,10 @@ layout(std140) uniform MaterialParams {
   /// What `PolylineVertex` reads; declared here because the material's
   /// parameters are one block bound to both stages.
   vec4 viewport;
-  /// x: the length of a dash in metres. y: the gap after it. z: how fast the
+  /// x: the length of a segment in metres. y: the gap after it. z: how fast the
   /// pattern runs along the line, metres a second, towards the line's end.
   /// w: the frame's time in seconds, which the renderer writes.
-  vec4 dash;
+  vec4 pattern;
 }
 polyline_params;
 
@@ -13967,12 +13967,12 @@ float LightVisibility(Surface s, LightSample light, int index) {
 }
 
 void main() {
-  vec4 dash = polyline_params.dash;
-  // A dash and a gap both longer than nothing, or the line is solid.
-  if (dash.x > 0.0 && dash.y > 0.0) {
-    float period = dash.x + dash.y;
-    float along = v_texcoord.x - dash.z * dash.w;
-    if (along - period * floor(along / period) >= dash.x) discard;
+  vec4 pattern = polyline_params.pattern;
+  // A segment and a gap both longer than nothing, or the line is solid.
+  if (pattern.x > 0.0 && pattern.y > 0.0) {
+    float period = pattern.x + pattern.y;
+    float along = v_texcoord.x - pattern.z * pattern.w;
+    if (along - period * floor(along / period) >= pattern.x) discard;
   }
   Surface s = ReadSurface();
   g_albedo = vec3(0.0);
@@ -13982,7 +13982,7 @@ void main() {
   WriteSurface(s.albedo, s.alpha);
 }
 
-#endif  // POLYLINE_DASH_GLSL_
+#endif  // POLYLINE_DOTTED_GLSL_
 
 
 ''',

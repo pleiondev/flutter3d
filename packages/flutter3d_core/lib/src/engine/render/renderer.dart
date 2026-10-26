@@ -1595,7 +1595,7 @@ final class Renderer with RenderServices {
   /// on the first frame that asks for [OcclusionMode.hiZ].
   HiZOcclusion? _hiZ;
 
-  /// The scene-depth readings open on this renderer ([openSceneDepth]),
+  /// The scene-depth readings open on this renderer ([createSceneDepthReading]),
   /// each handed every depth pyramid read back while it is.
   final List<SceneDepthReading> _sceneDepths = <SceneDepthReading>[];
 
@@ -3550,7 +3550,7 @@ final class Renderer with RenderServices {
   /// reading when it is on as well); a wireframe frame, or one of several
   /// views, reads nothing and leaves the last reading standing. Closing the
   /// last one stops the pass, so a renderer nobody asks costs nothing.
-  SceneDepthReading openSceneDepth() {
+  SceneDepthReading createSceneDepthReading() {
     final reading = engineSceneDepthReading(_sceneDepths.remove);
     _sceneDepths.add(reading);
     return reading;
