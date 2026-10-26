@@ -63,6 +63,22 @@ void main() {
     addTearDown(registration.cancel);
   });
 
+  // A tool finds the extensions a game offers by listing them, so the ones
+  // added since rc.2 left the number where rc.2 published it; it moves when
+  // an extension rc.2 had changes, and this expectation moves with it.
+  //
+  // Mutation: raise `vmSchemaVersion` to 1.1.0 for a new extension again.
+  test('a new extension leaves the schema version where rc.2 put it', () {
+    final published =
+        File(
+          '../../tool/api/baseline/v1.0.0-rc.2/flutter3d_plugin_api.api',
+        ).readAsLinesSync().singleWhere(
+          (line) => line.startsWith('const String vmSchemaVersion '),
+        );
+    expect(published, "const String vmSchemaVersion = '1.0.0'");
+    expect(vmSchemaVersion, '1.0.0');
+  });
+
   test('the engine registers its own areas through the internal library', () {
     final registration = engine.registerFlutter3dExtension(
       'ext.flutter3d.render.vmTestOnly',

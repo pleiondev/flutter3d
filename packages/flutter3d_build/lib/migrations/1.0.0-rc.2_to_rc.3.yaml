@@ -198,16 +198,6 @@ entries:
       constant with `'1.0.0'` reads the newer number; a host compares it as
       a version.
 
-  - id: plugin_api-vmSchemaVersion-1.1
-    package: flutter3d_plugin_api
-    symbol: vmSchemaVersion
-    kind: none
-    reason: >-
-      The `ext.flutter3d.*` surface is schema 1.1.0, a minor past rc.2's
-      1.0.0, for the extensions rc.3 adds; a tool that reads 1.0.0 calls
-      every extension as before. Code that compared the constant with
-      `'1.0.0'` reads the newer number; a tool compares it as a version.
-
   - id: particles-EffectDocument-formatVersion-3
     package: flutter3d_particles
     symbol: EffectDocument.formatVersion
