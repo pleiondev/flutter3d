@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A pick names the particle under the cursor.** `ParticleContributor`
+  answers `hitTest` with the nearest live particle whose disc (half its
+  size round its centre) the ray crosses, and `MeshParticleContributor`
+  with the nearest whose copy of the mesh's box it enters, each as a
+  `ContributorHit` whose `part` is the `Particle` itself and whose
+  `element` is its index in `aliveAt`. Neither is taken away by the
+  section cut, which particles are not drawn through; a mesh in front
+  hides them, as the depth test does on screen.
 - **A firework's spark lays its trail and ends in its burst.**
   `ParticleEffect.subEmitters` lists `SubEmitter`s, each setting off an
   effect of its own from a particle: `SubEmitter.birth` once where it is

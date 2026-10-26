@@ -30,6 +30,7 @@
 library;
 
 import 'dart:developer' as developer;
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d_core/flutter3d_core.dart';
@@ -161,6 +162,65 @@ final class MeshParticleContributor extends PassContributor {
   @override
   vm.Aabb3 boundsFor(ContributorBoundsContext context) =>
       particles.boundsOf(mesh.bounds);
+
+  /// The live particle nearest along the ray among those whose copy of
+  /// [mesh] it passes through — since 1.0.0-rc.3: `ContributorHit.part` is
+  /// the `Particle` itself and `ContributorHit.element` its index in
+  /// [ParticleSystem.aliveAt] on this frame.
+  ///
+  /// **A copy is hit inside its box**: the mesh's bounds scaled by the
+  /// particle's size and put at its position, as [boundsFor] places it — the
+  /// shape of a spark or a shard, not its every triangle. The distance is
+  /// to where the ray enters the box, nought from inside it. Not cut by the
+  /// section cut, which the particle stages do not read; hidden by a mesh in
+  /// front, as the depth test hides it on screen.
+  @override
+  ContributorHit? hitTest(ContributorHitContext context) {
+    final o = context.ray.origin;
+    final d = context.ray.direction;
+    final low = mesh.bounds.min;
+    final high = mesh.bounds.max;
+    var best = double.infinity;
+    var found = -1;
+    for (var i = 0; i < particles.aliveCount; i++) {
+      final particle = particles.aliveAt(i);
+      final s = particle.size;
+      if (s == 0.0) continue;
+      final p = particle.position;
+      // The slabs of the copy's box, axis by axis; a negative size mirrors
+      // the box, which is the same box.
+      var enter = 0.0;
+      var leave = best;
+      for (var axis = 0; axis < 3; axis++) {
+        final a = p[axis] + low[axis] * s;
+        final b = p[axis] + high[axis] * s;
+        final lo = math.min(a, b);
+        final hi = math.max(a, b);
+        final dir = d[axis];
+        final from = o[axis];
+        if (dir == 0.0) {
+          if (from < lo || from > hi) leave = -1.0;
+          continue;
+        }
+        final t0 = (lo - from) / dir;
+        final t1 = (hi - from) / dir;
+        enter = math.max(enter, math.min(t0, t1));
+        leave = math.min(leave, math.max(t0, t1));
+      }
+      if (enter > leave || enter >= best) continue;
+      best = enter;
+      found = i;
+    }
+    if (found < 0) return null;
+    return ContributorHit(
+      this,
+      element: found,
+      part: particles.aliveAt(found),
+      distance: best,
+      position: d * best + o,
+      clippable: false,
+    );
+  }
 
   @override
   void encode(ContributorFrame frame) {
