@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter3d_core/flutter3d_core.dart' show DebugView;
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show Vector3Foundation;
+    show Vector3Foundation, WorldPosition;
 import 'package:flutter3d_mcp/kit.dart'
     show
         Answer,
@@ -82,6 +84,7 @@ final class EditorSession {
             : EditorPlayStopped(editing.path),
       ),
     );
+    _readLayers();
     events.opened(editing);
   }
 
@@ -790,6 +793,294 @@ final class EditorSession {
     );
   }
 
+  // --- the ground -----------------------------------------------------------
+
+  /// The splat map as it was last read or written, so a save writes the
+  /// picture only when the document holds another one.
+  TerrainLayerMask? _layersWritten;
+
+  /// Reads the splat map the ground names (or the one beside the level)
+  /// into the document, when the document has none and the file is there.
+  void _readLayers() {
+    if (editing.terrainLayers != null) return;
+    final path = TerrainLayerMask.pathFor(
+      editing.path,
+      editing.level.heightfield,
+    );
+    final file = File(path);
+    if (!file.existsSync()) return;
+    try {
+      editing.terrainLayers = _layersWritten = TerrainLayerMask.fromPng(
+        file.readAsBytesSync(),
+      );
+    } on Object {
+      // A picture that does not read is ground painted in layer nought;
+      // the level itself opens.
+    }
+  }
+
+  /// Writes the splat map where the ground of the level written to [to]
+  /// names it, when it changed since it was read or written, or [always]
+  /// for a copy.
+  void _writeLayers(String to, {bool always = false}) {
+    final layers = editing.terrainLayers;
+    if (layers == null || (identical(layers, _layersWritten) && !always)) {
+      return;
+    }
+    File(
+      TerrainLayerMask.pathFor(to, editing.level.heightfield),
+    ).writeAsBytesSync(layers.toPng());
+    _layersWritten = layers;
+  }
+
+  /// Gives a level flat ground, [columns] by [rows] samples [cellSize]
+  /// metres apart, its first sample at [origin] — under the middle of what
+  /// the level holds when not given — as one step of undo. Ground already
+  /// there is replaced, and its paint goes with it until an undo.
+  Answer addGround({
+    int columns = 65,
+    int rows = 65,
+    double cellSize = 1.0,
+    Vector3? origin,
+  }) {
+    if (columns < 2 || rows < 2 || cellSize <= 0.0) {
+      return Answer(
+        did: false,
+        says:
+            'ground needs two samples along each axis and a cell of some '
+            'size, not ${columns}x$rows at $cellSize m',
+      );
+    }
+    final middle = LevelView.defaultCamera(editing.level)?.at ?? Vector3.zero();
+    final corner =
+        origin ??
+        Vector3(
+          (middle.x - (columns - 1) * cellSize / 2).roundToDouble(),
+          0.0,
+          (middle.z - (rows - 1) * cellSize / 2).roundToDouble(),
+        );
+    final replacing = editing.level.heightfield != null;
+    editing.history.remember('add ground');
+    editing
+      ..terrainLayers = null
+      ..level = withHeightfield(
+        editing.level,
+        Heightfield(
+          columns: columns,
+          rows: rows,
+          cellSize: cellSize,
+          heights: Float32List(columns * rows),
+          origin: WorldPosition(corner.x, corner.y, corner.z),
+        ),
+      );
+    return Answer(
+      did: true,
+      says:
+          '${replacing ? 'replaced the ground with' : 'added'} flat ground '
+          '${columns}x$rows samples $cellSize m apart, from ${_place(corner)} '
+          'to ${_place(corner + Vector3((columns - 1) * cellSize, 0.0, (rows - 1) * cellSize))}'
+          ' — terrain.sculpt and terrain.paint work on it',
+    );
+  }
+
+  /// The points a stroke through [points] dabs at: each point, and enough
+  /// between neighbours that the brush leaves no gap, a quarter of its
+  /// radius apart.
+  static Iterable<(double, double)> _along(
+    List<(double, double)> points,
+    TerrainBrush brush,
+  ) sync* {
+    if (points.isEmpty) return;
+    yield points.first;
+    final step = brush.radius / 4.0;
+    for (var i = 1; i < points.length; i++) {
+      final (x0, z0) = points[i - 1];
+      final (x1, z1) = points[i];
+      final dx = x1 - x0, dz = z1 - z0;
+      final length = math.sqrt(dx * dx + dz * dz);
+      final count = math.max(1, (length / step).ceil());
+      for (var k = 1; k <= count; k++) {
+        yield (x0 + dx * k / count, z0 + dz * k / count);
+      }
+    }
+  }
+
+  /// One stroke of [tool] with [brush] through [points] (world X and Z), as
+  /// one step of undo, as the editor's drag across the ground is.
+  Answer sculpt(
+    TerrainTool tool,
+    List<(double, double)> points,
+    TerrainBrush brush,
+  ) {
+    if (!tool.sculpts) {
+      return Answer(
+        did: false,
+        says: '${tool.name} paints — call terrain.paint',
+      );
+    }
+    final stroke = TerrainStroke.begin(editing, tool, brush);
+    if (stroke == null) {
+      return Answer(
+        did: false,
+        says: 'the level has no ground — call terrain.ground first',
+      );
+    }
+    for (final (x, z) in _along(points, brush)) {
+      stroke.dab(x, z);
+    }
+    if (!stroke.finish()) {
+      return Answer(
+        did: false,
+        says:
+            'the ${tool.name} stroke changed nothing — off the ground, or '
+            'nothing there to ${tool.name}',
+      );
+    }
+    final ground = editing.level.heightfield!;
+    final heights = <double>[
+      for (final (x, z) in points) ground.heightAt(x, z),
+    ];
+    return Answer(
+      did: true,
+      says:
+          '${stroke.says}: ${stroke.dabs} dabs, the ground now '
+          '${heights.map((double h) => h.toStringAsFixed(2)).join(', ')} m at '
+          'the points given — one step of undo',
+    );
+  }
+
+  /// One stroke of paint, ground layer [layer] with [brush] through
+  /// [points], as one step of undo; the splat map is written beside the
+  /// level when it is saved.
+  Answer paint(int layer, List<(double, double)> points, TerrainBrush brush) {
+    if (layer < 0 || layer > 3) {
+      return Answer(
+        did: false,
+        says: 'the ground has layers 0 to 3, not $layer',
+      );
+    }
+    final stroke = TerrainPaintStroke.begin(editing, layer, brush);
+    if (stroke == null) {
+      return Answer(
+        did: false,
+        says: 'the level has no ground — call terrain.ground first',
+      );
+    }
+    for (final (x, z) in _along(points, brush)) {
+      stroke.dab(x, z);
+    }
+    if (!stroke.finish()) {
+      return Answer(
+        did: false,
+        says:
+            'the stroke changed nothing — off the ground, or layer $layer '
+            'was already all there was',
+      );
+    }
+    final mask = editing.terrainLayers!;
+    var covered = 0;
+    for (var y = 0; y < mask.height; y++) {
+      for (var x = 0; x < mask.width; x++) {
+        if (mask.weight(layer, x, y) >= 0.5) covered++;
+      }
+    }
+    final share = covered * 100 / (mask.width * mask.height);
+    return Answer(
+      did: true,
+      says:
+          '${stroke.says}: ${stroke.dabs} dabs; layer $layer is most of '
+          '${share.toStringAsFixed(1)}% of the ground — written to '
+          '${editing.level.heightfield!.splatMap} beside the level on '
+          'level.save, one step of undo',
+    );
+  }
+
+  // --- the panes ------------------------------------------------------------
+
+  /// How the agent's picture is split, as the editor application's is: what
+  /// `view.viewports` sets and `view.panes` draws. One pane until set.
+  final EditorViewports viewports = EditorViewports();
+
+  /// Cuts the picture as [layout] (its own name for each pane's angle when
+  /// [panes] leaves one out), then sets each pane [panes] describes — its
+  /// `angle`, `center`, `span` and `cut`, a null cut taking the cut away —
+  /// and says what the panes are.
+  Answer setViewports({String? layout, List<Map<String, Object?>>? panes}) {
+    if (layout != null) {
+      final cut = ViewportLayout.byName(layout);
+      if (cut == null) {
+        return Answer(
+          did: false,
+          says:
+              'there is no layout "$layout": '
+              '${ViewportLayout.values.map((ViewportLayout l) => l.name).join(', ')}',
+        );
+      }
+      viewports.layout = cut;
+    }
+    final asked = panes ?? const <Map<String, Object?>>[];
+    for (var i = 0; i < asked.length && i < viewports.panes.length; i++) {
+      final pane = viewports.panes[i];
+      final change = asked[i];
+      if (change['angle'] case final String name) {
+        final angle = ViewAngle.byName(name);
+        if (angle == null) {
+          return Answer(
+            did: false,
+            says:
+                'pane ${i + 1}: there is no angle "$name": '
+                '${ViewAngle.values.map((ViewAngle a) => a.name).join(', ')}',
+          );
+        }
+        pane.angle = angle;
+      }
+      if (change['center'] case [final num x, final num y, final num z]) {
+        pane.center.setValues(x.toDouble(), y.toDouble(), z.toDouble());
+      }
+      if (change['span'] case final num span) {
+        pane.span = span
+            .toDouble()
+            .clamp(ViewportPane.minSpan, ViewportPane.maxSpan)
+            .toDouble();
+      }
+      if (change.containsKey('cut')) {
+        pane.cut = switch (change['cut']) {
+          final num at => at.toDouble(),
+          _ => null,
+        };
+      }
+    }
+    return Answer(did: true, says: viewportsSaid);
+  }
+
+  /// The panes shown, one line each: the way each looks, and for a flat one
+  /// what it is centred on, how many metres it shows and where it is cut.
+  String get viewportsSaid {
+    String paneSaid(int i, ViewportPane pane) {
+      if (!pane.angle.isFlat) return '  ${i + 1} ${pane.angle.name}';
+      final cut = pane.cut == null ? '' : ', cut at ${pane.cut} m';
+      return '  ${i + 1} ${pane.angle.name} on ${_place(pane.center)}, '
+          '${pane.span} m tall$cut';
+    }
+
+    final count = viewports.layout.paneCount;
+    return <String>[
+      '${viewports.layout.name}, $count pane${count == 1 ? '' : 's'}:',
+      for (final (i, pane) in viewports.shown.indexed) paneSaid(i, pane),
+    ].join('\n');
+  }
+
+  /// A picture of every pane shown in one frame, each in its rectangle: the
+  /// perspective ones from [from] looking at [at], the flat ones as their
+  /// panes say.
+  Future<Answer> panes(Vector3? from, Vector3? at) async {
+    final camera =
+        _camera(from, at) ??
+        LevelCamera(from: Vector3(8, 6, 8), at: Vector3.zero());
+    final png = await LevelView.of(editing.level).panes(viewports, camera);
+    return Answer(did: true, says: viewportsSaid, png: png);
+  }
+
   static String _place(Vector3 it) => <double>[it.x, it.y, it.z]
       .map(
         (double v) => v == v.roundToDouble()
@@ -841,6 +1132,7 @@ final class EditorSession {
     events.emit(EditorDocumentSaving(editing.path, to: to));
     final document = editing.write(claiming: elsewhere ? author : null);
     File(to).writeAsStringSync(document);
+    _writeLayers(to, always: elsewhere);
     editing.saved();
     events.emit(EditorDocumentSaved(editing.path, to: to));
     // Not a copy: the running game plays the original, not the file beside it.

@@ -1770,6 +1770,232 @@ List<EditorTool> get editorTools => <EditorTool>[
         .importFile(arguments['path']! as String, at: _point(arguments, 'at')),
   ),
   ..._experimentTools,
+  ..._terrainTools,
+  ..._viewportTools,
+];
+
+/// The points of a stroke, as world X and Z pairs, or null when [value] is
+/// not a list of them. The schema has already held each to two numbers.
+List<(double, double)>? _strokePoints(Object? value) {
+  if (value is! List || value.isEmpty) return null;
+  final points = <(double, double)>[];
+  for (final point in value) {
+    if (point case [final num x, final num z]) {
+      points.add((x.toDouble(), z.toDouble()));
+    } else {
+      return null;
+    }
+  }
+  return points;
+}
+
+/// The brush a terrain call names, the editor's own where it names none.
+TerrainBrush _brushOf(Map<String, Object?> arguments) {
+  const fallback = TerrainBrush();
+  double read(String key, double otherwise, double min, double max) =>
+      switch (arguments[key]) {
+        final num value when value.isFinite =>
+          value.toDouble().clamp(min, max).toDouble(),
+        _ => otherwise,
+      };
+  return TerrainBrush(
+    radius: read('radius', fallback.radius, 0.1, 256.0),
+    strength: read('strength', fallback.strength, 0.0, 64.0),
+    falloff: read('falloff', fallback.falloff, 0.0, 1.0),
+  );
+}
+
+/// What a terrain stroke takes beside what it does: where, and the brush.
+Map<String, Schema> get _strokeProperties => <String, Schema>{
+  'points': ListSchema(
+    description:
+        'where the stroke goes, as [x, z] pairs in metres; the brush dabs at '
+        'each and often enough between neighbours to leave no gap',
+    items: ListSchema(items: NumberSchema(), minItems: 2, maxItems: 2),
+    minItems: 1,
+  ),
+  'radius': NumberSchema(description: 'metres across the middle; default 4'),
+  'strength': NumberSchema(
+    description:
+        'how hard each dab pushes: metres at the middle for raise and lower, '
+        'a fraction of the way for the rest; default 0.25',
+  ),
+  'falloff': NumberSchema(
+    description: 'the outer fraction of the radius a dab fades over; 0.5',
+  ),
+};
+
+/// The `terrain.*` tools: the level's ground added, sculpted and painted,
+/// each stroke one step of undo, as the editor's own drag is.
+List<EditorTool> get _terrainTools => <EditorTool>[
+  _told(
+    mcpTool(
+      name: 'terrain.ground',
+      description:
+          'Give the level flat ground to sculpt and paint: a heightfield of '
+          'columns by rows samples cellSize metres apart, its first sample '
+          'at origin — under the middle of the level when left out. Ground '
+          'already there is replaced. Undoable.',
+      inputSchema: ObjectSchema(
+        properties: <String, Schema>{
+          'columns': IntegerSchema(description: 'samples along +X; 65'),
+          'rows': IntegerSchema(description: 'samples along +Z; 65'),
+          'cellSize': NumberSchema(description: 'metres between samples; 1'),
+          'origin': _vector('where the first sample stands'),
+        },
+      ),
+    ),
+    (EditorSession session, Map<String, Object?> arguments) =>
+        session.addGround(
+          columns: arguments['columns'] as int? ?? 65,
+          rows: arguments['rows'] as int? ?? 65,
+          cellSize: (arguments['cellSize'] as num?)?.toDouble() ?? 1.0,
+          origin: _point(arguments, 'origin'),
+        ),
+  ),
+  _told(
+    mcpTool(
+      name: 'terrain.sculpt',
+      description:
+          'One stroke over the ground: raise or lower it under a soft '
+          'brush, smooth it (each sample toward its neighbours), or flatten '
+          'it toward the height where the stroke begins. The answer says the '
+          'ground\'s height at each point after. One step of undo, however '
+          'many points. Needs ground: terrain.ground.',
+      inputSchema: ObjectSchema(
+        properties: <String, Schema>{
+          'tool': UntitledSingleSelectEnumSchema(
+            description: 'what the stroke does',
+            values: <String>[
+              for (final tool in TerrainTool.values)
+                if (tool.sculpts) tool.name,
+            ],
+          ),
+          ..._strokeProperties,
+        },
+        required: <String>['tool', 'points'],
+      ),
+    ),
+    (EditorSession session, Map<String, Object?> arguments) {
+      final tool = TerrainTool.byName('${arguments['tool']}');
+      final points = _strokePoints(arguments['points']);
+      if (tool == null || points == null) {
+        return Answer(
+          did: false,
+          says: 'terrain.sculpt takes a tool and points as [x, z] pairs',
+        );
+      }
+      return session.sculpt(tool, points, _brushOf(arguments));
+    },
+  ),
+  _told(
+    mcpTool(
+      name: 'terrain.paint',
+      description:
+          'One stroke of paint over the ground: lay layer 1, 2 or 3 of the '
+          'terrain-layers material over what is there, or layer 0 to take '
+          'the others away. The splat map is written beside the level on '
+          'level.save and the ground names it. One step of undo. Needs '
+          'ground: terrain.ground.',
+      inputSchema: ObjectSchema(
+        properties: <String, Schema>{
+          'layer': IntegerSchema(description: 'the layer, 0 to 3'),
+          ..._strokeProperties,
+        },
+        required: <String>['layer', 'points'],
+      ),
+    ),
+    (EditorSession session, Map<String, Object?> arguments) {
+      final layer = arguments['layer'];
+      final points = _strokePoints(arguments['points']);
+      if (layer is! int || points == null) {
+        return Answer(
+          did: false,
+          says: 'terrain.paint takes a layer and points as [x, z] pairs',
+        );
+      }
+      return session.paint(layer, points, _brushOf(arguments));
+    },
+  ),
+];
+
+/// `view.viewports` and `view.panes`: the picture split as the editor
+/// application splits it, a plan cut above the floor included.
+List<EditorTool> get _viewportTools => <EditorTool>[
+  _told(
+    mcpTool(
+      name: 'view.viewports',
+      description:
+          'Split the picture view.panes draws, as the level editor splits '
+          'its own: layout single, sideBySide (the picture and the plan), '
+          'stacked (the picture over the front) or quad, and for each pane '
+          'in order its angle (perspective, top, front, side), the center '
+          'and span in metres a flat pane shows, and its cut — the height '
+          'above which a plan draws nothing, so an indoor level\'s rooms '
+          'show through the roof (null takes it away). Everything optional; '
+          'the answer lists the panes.',
+      inputSchema: ObjectSchema(
+        properties: <String, Schema>{
+          'layout': UntitledSingleSelectEnumSchema(
+            description: 'how the picture is cut',
+            values: <String>[
+              for (final layout in ViewportLayout.values) layout.name,
+            ],
+          ),
+          'panes': ListSchema(
+            description: 'changes to each pane, in order',
+            items: ObjectSchema(
+              properties: <String, Schema>{
+                'angle': UntitledSingleSelectEnumSchema(
+                  values: <String>[
+                    for (final angle in ViewAngle.values) angle.name,
+                  ],
+                ),
+                'center': _vector('what a flat pane is centred on'),
+                'span': NumberSchema(
+                  description: 'metres a flat pane shows top to bottom',
+                ),
+                'cut': NumberSchema(
+                  description:
+                      'where a flat pane is cut along the axis it looks '
+                      'down: a height for top',
+                ),
+              },
+            ),
+          ),
+        },
+      ),
+      hints: ToolHints.reads,
+    ),
+    (EditorSession session, Map<String, Object?> arguments) =>
+        session.setViewports(
+          layout: arguments['layout'] as String?,
+          panes: switch (arguments['panes']) {
+            final List<Object?> panes => <Map<String, Object?>>[
+              for (final pane in panes)
+                if (pane is Map)
+                  pane.cast<String, Object?>()
+                else
+                  const <String, Object?>{},
+            ],
+            _ => null,
+          },
+        ),
+  ),
+  _tool(
+    mcpTool(
+      name: 'view.panes',
+      description:
+          'A picture of every pane view.viewports set, in one 320×200 '
+          'frame drawn in software as view.screenshot draws: the perspective '
+          'panes from the camera you name, the flat ones as their panes say, '
+          'a cut plan without what is above its cut.',
+      inputSchema: ObjectSchema(properties: _cameraProperties),
+      hints: ToolHints.reads,
+    ),
+    (EditorSession session, Map<String, Object?> arguments) =>
+        session.panes(_point(arguments, 'from'), _point(arguments, 'at')),
+  ),
 ];
 
 /// The `experiment.*` tools: an `f3d.experiment` document opened beside the

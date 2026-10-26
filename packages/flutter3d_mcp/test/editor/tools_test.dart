@@ -89,6 +89,13 @@ void main() {
       'experiment.edit',
       'experiment.undo',
       'experiment.save',
+      // The ground, added, sculpted and painted.
+      'terrain.ground',
+      'terrain.sculpt',
+      'terrain.paint',
+      // The picture split into panes.
+      'view.viewports',
+      'view.panes',
     };
     expect(
       namesOf(editorTools).difference(editorCommandNames.toSet()),
