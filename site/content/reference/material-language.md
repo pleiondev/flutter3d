@@ -55,7 +55,7 @@ An update is `rename a -> b`, `scale a <factor>` or `remove a`, under the versio
 
 ## What a source holds
 
-**Not in the language yet.** Uniform arrays (until then, a texture written through `writeTexture` carries a table), writing depth from a fragment (`out depth`) and loops. A stage that needs a loop today is a [computed texture](#computed-textures) lowered to the kernel language, which has them, on the backends that run compute. The built-in `time` and the camera are version 5's: `Kelp` above sets a `uniform float time` of its own, which a version 5 file reads as [`time`](#the-frame) instead.
+**Not in the language yet.** Writing depth from a fragment (`out depth`) and loops. A stage that needs a loop today is a [computed texture](#computed-textures) lowered to the kernel language, which has them, on the backends that run compute. The built-in `time` and the camera are version 5's: `Kelp` above sets a `uniform float time` of its own, which a version 5 file reads as [`time`](#the-frame) instead.
 
 A source is one of three kinds, each named by the word it opens with:
 
@@ -337,6 +337,10 @@ material Heat {
 ```
 
 `RenderSettings.dataColors()` draws the colours it reads as written, with the edges still smoothed.
+
+## Uniform arrays
+
+From version 5, `uniform vec3 palette[4] = { vec3(…), … };` declares a fixed-length array of up to 256 elements of any of the four types, its default one value per element or one for them all; `palette[i]` reads the element at the whole part of `i`, clamped to the array, on every backend. A draw sets it laid out as std140 lays an array: four floats an element, a `float` first in its lane, so `float weights[8]` is 32 numbers. A uniform only: a `param` is folded and cannot be indexed at draw time.
 
 ## Typed accessors
 

@@ -39,16 +39,27 @@ rumble; specular anti-aliasing, bloom without fireflies, orthographic
 fits, a shockwave, colour-vision simulation, display-referred surfaces,
 the depth, stall and NaN diagnostics, conditional pipelines, the parity
 probe and `flutter3d render`, contact sounds, spring bones and streamed
-cells; box-projected probes with blend volumes, sub-emitters, tube and
-disc lights and a quality policy that reads the heat; the collision
-overlay, the scene inspector over the VM service and MCP, and the build's
-size report; split viewports and terrain sculpting and painting in the
-level editor; instance picking; material language 5; line sets and draw
-ranges; the clip planes' GPU half and eye-dome lighting; two-plane video
-on the GPU and a browser's `<video>` element through `PlatformTextures`;
-reflections at a lower resolution, an effect that reads its last frame and
-a node mask for custom passes; Rapier in the browser; MSAA and indirect
-draws on the wgpu drawing device.
+cells; box-projected probes with blend volumes, sub-emitters (written in
+an `.f3dfx` too), tube and disc lights as widgets and a quality policy
+that reads the heat in a real view; local fog volumes and particles
+colliding with the depth readback; the collision overlay, the scene
+inspector over the VM service and MCP, and the build's size report; GPU,
+memory and network panels in the inspector, a Basis Universal encoder in
+the asset build, a plugin's model decoder handed its import settings in
+the build, and an entity inspector in the simulation's MCP server; split
+viewports, a cut plane and terrain sculpting and painting with undo in
+the level editor, and terrain and viewport commands for agents; instance
+picking, and a pick's depth and position, contributor hits held to the
+cut and the meshes in front, and particles and overlays answering them;
+`SceneEncodeRequest` with a layer mask, a mesh list, a cull mode and an
+override material; material language 5 with uniform arrays; dashed
+polylines and `pbrLayeredFull`; line sets and draw ranges, feature edges
+and a scene's line sets written through `sceneToModelDocument`; the clip
+planes' GPU half and eye-dome lighting; two-plane video on the GPU and a
+browser's `<video>` element through `PlatformTextures`; reflections at a
+lower resolution, an effect that reads its last frame and a node mask for
+custom passes; Rapier in the browser; MSAA and indirect draws on the wgpu
+drawing device.
 
 The tag waits for:
 
@@ -99,30 +110,18 @@ plugin builds.
   - **The viewers.** The modeller, the share page, the gallery and the MCP
     render on `ModelViewer3D`; section caps (`ClipPlane.cap`) and shadows
     that follow a cut; eye-dome lighting per pixel, so meshes and other
-    clouds shade a cloud; BCF viewpoints; `EdgeSettings`, screen-space
-    feature edges independent of the looks; the `.f3d` writer writing lines
+    clouds shade a cloud; BCF viewpoints; the `.f3d` writer writing lines
     back, as the glTF writer does from rc.3.
   - **The renderer.** Bent normals and specular occlusion, a depth-mip
     chain for the occlusion pass, linear fog with sky blend and sun
     in-scatter, SMAA's diagonal search and the shadow map as an input to a
-    custom pass; local fog volumes (boxes and spheres of density in the
-    volumetric fog's march); particles colliding with the depth buffer, on
-    the depth readback; batching draws that differ only in their material's
+    custom pass; batching draws that differ only in their material's
     numbers (about 9 µs per unbatched draw today, measured by
     `flutter3d_core/tool/bench_draw_submission.dart`; no GPU-driven culling
     is needed); an r32Float surface depth where float32 is renderable; a
     `depthGap` debug channel; float and depth readback in the HAL, so the
-    NaN tracer checks on every backend and `PickResult.depth` and
-    `position` can be read; the section cut and the meshes in front applied
-    to a contributor's pick (`PassContributor.hitTest` answers from rc.3,
-    uncut and unoccluded), particles answering it, and `SceneEncodeRequest` with a
-    layer mask, a mesh list, a cull mode and an override stage; 16-bit
-    integer single-channel formats; eight active morph targets chosen per
-    draw out of any number.
-  - **The material language.** Fixed-length std140 uniform arrays;
-    `dash`, `gap` and `flowSpeed` on the polyline material;
-    `pbrLayeredFull` drawing the three kept glTF layer textures on
-    sixteen-sampler devices.
+    NaN tracer checks on every backend; 16-bit integer single-channel
+    formats; eight active morph targets chosen per draw out of any number.
   - **The backends.** One Dart layer over `webgpu.h` for the wgpu and WebGPU
     encoders; compute, multi-draw-indirect, queries and bundles on the wgpu
     drawing device; float images on the wgpu sidecar and shared-memory
@@ -131,16 +130,11 @@ plugin builds.
   - **Physics and games.** Carved navmesh obstacles, perception memory and
     teams; sounding contacts on every demo; run-time retargeting of a clip
     onto another skeleton; a `flutter3d cells` command over the build's
-    `writeLevelCells`; sub-emitters written in an `.f3dfx` effect.
-  - **Tools.** GPU, memory and network panels in the inspector; a Basis
-    encoder; a plugin's model decoder handed its import settings in the
-    build; a scene inspector in `flutter3d_sim_mcp`; `parityFrame`
-    registered by `Scene3D` and `Flutter3dView` themselves.
-  - **Editors and lessons.** The stock editor drawing a data plugin's node;
-    undo for terrain paint, a splat-map field on the level's heightfield
-    and a field-UV option on `HeightfieldGeometry`, terrain and viewport
-    commands for agents, and a cut plane for an indoor level's plan; a
-    lesson's questions in the headset viewer.
+    `writeLevelCells`.
+  - **Tools.** `parityFrame` registered by `Scene3D` and `Flutter3dView`
+    themselves.
+  - **Editors and lessons.** The stock editor drawing a data plugin's node,
+    and a lesson's questions in the headset viewer.
 - **1.2**: living materials, where wetting and heat change a surface's look
   and mass. Physics-driven audio is not on this list any more: it ships in
   1.0.0-rc.3, where `flutter3d_game_physics`' `contacts.dart` turns contact

@@ -956,7 +956,10 @@ build reads none of them and hands the matching rule's to that plugin's
 importer (`ImportRequest.settings`), so a plugin's import settings never
 need a new format; one whose id is no installed plugin package is a
 warning in the build's log, and one under format 1 is refused with the
-format that reads it. The hook's `user_defines`, under
+format that reads it. A model decoder reads the project's import
+settings only through `ModelDecodeContext.settingsOf(<its pluginId>)`;
+the asset build hands it the `<pluginId>.<option>` keys of the manifest
+rule that matched the file. The hook's `user_defines`, under
 the project's own package name, are `textures`, `deviceClasses` and
 `fullShaders`; a
 `textures` or `deviceClasses` value that is not one of the choices fails the
@@ -1695,6 +1698,23 @@ what it shows, and what two of them may share.
   around its execute, so a node that touches a graph resource it did not
   declare, or writes one it declared only read, is a
   `HalContractViolation` naming the node.
+- **A scene depth reading is last frame's.** A `SceneDepthReading` is the
+  depth one full-frame view saw last frame, reduced to 256×128 cells; it
+  answers nothing for what was hidden, off view, or moved since, and is
+  dropped when the scene's origin moves.
+- **Feature edges come from the geometry.** `RenderSettings.edges` draws
+  the creases and rims of opaque meshes that kept their source data, found
+  once per mesh by `findFeatureEdges`, as renderer-owned line sets in the
+  scene pass only. They are never in the scene graph, never picked, and
+  never cast shadows. Off by default.
+- **A dashed line's stages share one block.** `PolylineVertex` and
+  `PolylineDash` read one `MaterialParams` (`viewport`, `dash`); the
+  renderer writes the view size and the frame's time into both.
+  `LightingModel.pbrLayeredFull` draws no point-light shadow and no
+  lightmap, which is how it fits in sixteen samplers.
+- **The editor's undo covers the ground's paint.** Each step restores
+  `Editing.terrainLayers` with the level, and a mask held there is never
+  painted in place.
 
 ## Names
 
@@ -2051,7 +2071,7 @@ the surface buffer's depth say theirs in the sections above.
 
 - **Picking.** `Renderer.pick(PickRequest)` answers a `PickResult`, and
   `pickPixel` is its node. A minor adds what a pick reports about a mesh
-  (a depth, a world position) as fields of `PickResult` and `PickRequest`,
+  (a normal, a radius) as fields of `PickResult` and `PickRequest`,
   never as a second pick method. **`PickResult` names a mesh and only a
   mesh**: what a contributor draws (a splat, a point of a cloud, anything a
   `PassContributor` encodes) answers from the same pick as a
@@ -2061,10 +2081,25 @@ the surface buffer's depth say theirs in the sections above.
   along the ray through the point and fills the holder nearest first
   before the pick's future completes. A request without one asks no
   contributor, and a contributor that does not override `hitTest` is never
-  hit. `ContributorHit` (contributor, node, element, distance, position)
-  and `ContributorHitContext` grow by optional fields and members. A
-  contributor hit is not occluded by a mesh, nor cut by the section: the
-  caller compares distances. An instanced batch answers
+  hit. `PickResult.depth` is how far along the pick's ray the surface is,
+  from the near plane (the measure `ContributorHit.distance` uses), and
+  `PickResult.position` is that point in scene space. Both are read off
+  the frame that answered the pick through the `ObjectIdDepth` stage,
+  which writes each surface's depth on the view axis beside its id in a
+  second RGBA8 target, and both are null with a bundle that has no such
+  stage. `ContributorHit` (contributor, node, element, distance,
+  position, part, clippable, occludable) and `ContributorHitContext`
+  (which carries the frame's `clipping`) grow by optional fields and
+  members. The frame holds a contributor's hit to the picture: a hit the
+  section cut takes away is dropped unless `clippable` is false, a hit
+  behind the mesh under the point is dropped unless `occludable` is
+  false, and a hit with neither a distance nor a position is kept.
+  Particles and `MeshOverlay` answer with `clippable` false, as they are
+  drawn uncut; what an overlay draws through the model is not
+  `occludable`; splats are not cut, as they are drawn whole.
+  `SceneEncodeRequest` grows by optional fields (`layerMask`, `meshes`,
+  `cullMode`, `overrideMaterial` since rc.3), each null drawing what rc.2
+  drew. An instanced batch answers
   as the batch, with `PickResult.instance` naming the copy; `Raycaster`
   answers the same copy as `HitResult.instanceIndex`, and a point of a
   `PointCloudNode` through `Raycaster.intersectPoints` as `PointHit.index`.
