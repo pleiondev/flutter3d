@@ -137,10 +137,22 @@ void main() {
     () {
       // Read off the screen's source, which no test mounts without a window.
       final main = File('lib/main.dart').readAsStringSync();
-      expect(main, contains('_terrain?.place(loaded.scene, ground, _mask)'));
-      expect(main, contains('_mask = await _readMask(found)'));
+      expect(
+        main,
+        contains(
+          '_terrain?.place(loaded.scene, ground, editing.terrainLayers)',
+        ),
+      );
+      expect(main, contains('editing.terrainLayers = _maskWritten'));
+      expect(
+        main,
+        contains('TerrainLayerMask.pathFor(found, editing.level.heightfield)'),
+      );
       expect(main, contains('await _saveMask(path, force: copy)'));
       expect(main, contains('stroke.finish()'));
+      // Paint goes through the document's undo, as a sculpt does.
+      expect(main, contains('TerrainPaintStroke.begin('));
+      expect(main, contains('paint.finish()'));
     },
   );
 }

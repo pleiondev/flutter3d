@@ -260,8 +260,13 @@ class _EditorScreenState extends State<EditorScreen>
   );
 
   /// How the picture is cut into panes, and where each flat one looks. One
-  /// pane, the fly camera's, until the split button or `\` says otherwise.
-  final EditorViewports _viewports = EditorViewports();
+  /// pane, the fly camera's, until the split button or `\` says otherwise,
+  /// or until the split kept from last time has been read ([_readLayout]).
+  EditorViewports _viewports = EditorViewports();
+
+  /// Writes [_viewports] back a moment after the last change to them, as
+  /// [_layoutWrite] does the panels, so a pan is one write.
+  Timer? _viewportsWrite;
 
   /// A camera and a view per pane kept, for the picture once it is split.
   /// One pane draws through [_view], as the editor always has.
@@ -279,16 +284,15 @@ class _EditorScreenState extends State<EditorScreen>
   /// Which of the four layers [TerrainTool.paint] lays on, nought to three.
   int _paintLayer = 1;
 
-  /// The sculpting stroke the pointer is drawing, or whether it is
-  /// painting; at most one of the two.
+  /// The sculpting or painting stroke the pointer is drawing; at most one of
+  /// the two.
   TerrainStroke? _stroke;
-  bool _painting = false;
+  TerrainPaintStroke? _paint;
 
-  /// The level's splat map, read from beside it when it opened or made at
-  /// the first dab of paint, and whether it has changed since it was read
-  /// or written. Written beside the level when the level is saved.
-  TerrainLayerMask? _mask;
-  bool _maskUnsaved = false;
+  /// The splat map as it was last read or written, so a save writes the
+  /// picture only when the document's (`Editing.terrainLayers`, which undo
+  /// moves with the level) is another one.
+  TerrainLayerMask? _maskWritten;
 
   /// How long since the last dab, so a slow hand and a fast one raise the
   /// same hill in the same time.
@@ -392,9 +396,23 @@ class _EditorScreenState extends State<EditorScreen>
 
   Future<void> _readLayout() async {
     final saved = await _layoutMemory.read();
-    // A panel moved before the read landed is the person's, and wins.
-    if (!mounted || _layoutWrite != null) return;
-    setState(() => _arrangement = saved);
+    final split = await _layoutMemory.readViewports();
+    if (!mounted) return;
+    // A panel moved or a view split before the read landed is the
+    // person's, and wins.
+    setState(() {
+      if (_layoutWrite == null) _arrangement = saved;
+      if (_viewportsWrite == null) _viewports = split;
+    });
+  }
+
+  /// Writes the split of the picture down a moment after the last change.
+  void _rememberViewports() {
+    _viewportsWrite?.cancel();
+    _viewportsWrite = Timer(
+      const Duration(milliseconds: 400),
+      () => unawaited(_layoutMemory.writeViewports(_viewports)),
+    );
   }
 
   static Bindings _bindings() {
@@ -504,8 +522,9 @@ class _EditorScreenState extends State<EditorScreen>
         hasAssets: editorDisk.hasDirectory,
       );
       final looks = await _readLooks(assetRoot);
-      _mask = await _readMask(found);
-      _maskUnsaved = false;
+      editing.terrainLayers = _maskWritten = await _readMask(
+        TerrainLayerMask.pathFor(found, editing.level.heightfield),
+      );
       // Closed while the plugins that heard it open are still installed.
       _documentEvents.close();
       await _installProjectPlugins(assetRoot);
@@ -617,7 +636,7 @@ class _EditorScreenState extends State<EditorScreen>
       );
       dressing.placeMarker(loaded.scene, editing);
       if (editing.level.heightfield case final Heightfield ground) {
-        _terrain?.place(loaded.scene, ground, _mask);
+        _terrain?.place(loaded.scene, ground, editing.terrainLayers);
       }
       unawaited(
         dressing
@@ -897,7 +916,7 @@ class _EditorScreenState extends State<EditorScreen>
   void _pointerMove(PointerMoveEvent event, Size size) {
     final from = _dragged;
     if (from == null) return;
-    if (_stroke != null || _painting) {
+    if (_stroke != null || _paint != null) {
       _terrainDab(event.localPosition, size);
       return;
     }
@@ -915,6 +934,7 @@ class _EditorScreenState extends State<EditorScreen>
       // A flat pane has no direction to turn: a drag over it slides it.
       if (_flatPane(size) case (final pane, final height)) {
         pane.pan(Vector2(by.dx, by.dy), height);
+        _rememberViewports();
         return;
       }
       _fly.look(Vector2(by.dx, by.dy));
@@ -942,7 +962,7 @@ class _EditorScreenState extends State<EditorScreen>
     _grabbed = null;
     _handle = null;
     if (from == null) return;
-    if (_stroke != null || _painting) {
+    if (_stroke != null || _paint != null) {
       _pressedPane = null;
       _endTerrainStroke();
       return;
@@ -1007,6 +1027,7 @@ class _EditorScreenState extends State<EditorScreen>
         at: hit.at,
         size: hit.size,
       );
+      _rememberViewports();
       return;
     }
     _fly.position.addScaled(_fly.forward, -event.scrollDelta.dy * 0.05);
@@ -1253,6 +1274,19 @@ class _EditorScreenState extends State<EditorScreen>
     // side by side, two stacked, four, and back to one.
     if (!command && key == LogicalKeyboardKey.backslash) {
       _stepLayout();
+      return KeyEventResult.handled;
+    }
+
+    // X cuts the plan above the floor, so an indoor level's rooms show
+    // through their ceiling; shift and alt move the cut up and down.
+    if (!command && key == LogicalKeyboardKey.keyX) {
+      _cut(
+        by: pressed.isShiftPressed
+            ? 1.0
+            : pressed.isAltPressed
+            ? -1.0
+            : 0.0,
+      );
       return KeyEventResult.handled;
     }
 
@@ -2045,6 +2079,10 @@ class _EditorScreenState extends State<EditorScreen>
       unawaited(_layoutMemory.write(_arrangement));
     }
     _layoutWrite?.cancel();
+    if (_viewportsWrite?.isActive ?? false) {
+      unawaited(_layoutMemory.writeViewports(_viewports));
+    }
+    _viewportsWrite?.cancel();
     _liveMaterials.dispose();
     unawaited(_gameMaterials?.dispose());
     _documentEvents
@@ -2417,7 +2455,7 @@ class _EditorScreenState extends State<EditorScreen>
               Rect.fromLTWH(r.x, r.y, r.width, r.height),
           ],
           labels: <String>[
-            for (final pane in _viewports.shown) pane.angle.name,
+            for (final pane in _viewports.shown) PaneViews.labelOf(pane),
           ],
           active: _viewports.active,
           onLabelTap: _stepPaneAngle,
@@ -2528,6 +2566,7 @@ class _EditorScreenState extends State<EditorScreen>
       _viewports.frameAll(_fly.position + _fly.forward * 8.0);
     }
     setState(() {});
+    _rememberViewports();
     _cubit.say(
       layout.paneCount == 1
           ? 'one view'
@@ -2541,7 +2580,43 @@ class _EditorScreenState extends State<EditorScreen>
     final pane = _viewports.panes[index];
     pane.angle = pane.angle.next;
     setState(() {});
+    _rememberViewports();
     _cubit.say('view ${index + 1}: ${pane.angle.name}');
+  }
+
+  /// The plan the cut keys act on: the active pane when it looks down, or
+  /// else the first shown pane that does; null when no plan is shown.
+  ViewportPane? get _plan {
+    final shown = _viewports.shown;
+    final active = shown[_viewports.active.clamp(0, shown.length - 1)];
+    if (identical(active.angle, ViewAngle.top)) return active;
+    for (final pane in shown) {
+      if (identical(pane.angle, ViewAngle.top)) return pane;
+    }
+    return null;
+  }
+
+  /// X: cuts the plan at the fly camera's height — the eye of somebody
+  /// standing in the room, which is where an architect cuts a plan — or
+  /// takes the cut away. Shift-X and alt-X raise and lower it a metre.
+  void _cut({double by = 0.0}) {
+    final plan = _plan;
+    if (plan == null) {
+      _cubit.say('no plan to cut — \\ splits the view, a label turns a pane');
+      return;
+    }
+    final cut = plan.cut;
+    plan.cut = switch ((cut, by)) {
+      (null, _) => (_fly.position.y * 4.0).roundToDouble() / 4.0,
+      (_?, 0.0) => null,
+      (final at?, _) => at + by,
+    };
+    setState(() {});
+    _rememberViewports();
+    _cubit.say(switch (plan.cut) {
+      null => 'plan: whole',
+      final at => 'plan: cut at ${at.toStringAsFixed(2)} m',
+    });
   }
 
   // --- the ground ------------------------------------------------------------
@@ -2559,6 +2634,9 @@ class _EditorScreenState extends State<EditorScreen>
       const cell = 1.0;
       final corner = _fly.position + _fly.ground * 16.0;
       editing.history.remember('add ground');
+      // New ground is unpainted; the old map goes with the old ground, and
+      // comes back with it on undo.
+      editing.terrainLayers = null;
       editing.level = withHeightfield(
         editing.level,
         Heightfield(
@@ -2573,7 +2651,6 @@ class _EditorScreenState extends State<EditorScreen>
           ),
         ),
       );
-      _mask = null;
       _changed('added flat ground — the terrain tools work on it');
     }
     const tools = TerrainTool.values;
@@ -2624,8 +2701,13 @@ class _EditorScreenState extends State<EditorScreen>
       if (stroke == null) return false;
       _stroke = stroke;
     } else {
-      _mask ??= TerrainLayerMask(ground.columns, ground.rows);
-      _painting = true;
+      final paint = TerrainPaintStroke.begin(
+        editing,
+        _paintLayer,
+        _terrainBrush,
+      );
+      if (paint == null) return false;
+      _paint = paint;
     }
     _dabClock
       ..reset()
@@ -2655,46 +2737,33 @@ class _EditorScreenState extends State<EditorScreen>
       }
       return;
     }
-    final mask = _mask;
-    final ground = _editing?.level.heightfield;
-    if (mask == null || ground == null) return;
-    if (mask.paint(
-      ground,
-      hit.x,
-      hit.z,
-      _paintLayer,
-      _terrainBrush,
-      scale: scale,
-    )) {
-      _maskUnsaved = true;
-      _terrain?.maskChanged(mask);
+    final paint = _paint;
+    if (paint != null && paint.dab(hit.x, hit.z, scale: scale)) {
+      _terrain?.maskChanged(paint.mask);
     }
   }
 
-  /// Ends the stroke: a sculpt becomes one step of undo, and the scene is
-  /// built again from the document; paint stays in the splat map until the
-  /// level is saved.
+  /// Ends the stroke: a sculpt or a stroke of paint becomes one step of
+  /// undo, and the scene is built again from the document. The splat map is
+  /// written beside the level when the level is saved.
   void _endTerrainStroke() {
     final stroke = _stroke;
-    final painted = _painting;
+    final paint = _paint;
     _stroke = null;
-    _painting = false;
+    _paint = null;
     _dabClock.stop();
     if (stroke != null && stroke.finish()) {
       _changed(stroke.says);
       return;
     }
-    if (painted && _maskUnsaved) {
-      _cubit.say(
-        'painted layer $_paintLayer — written beside the level on save',
-      );
+    if (paint != null && paint.finish()) {
+      _changed('${paint.says} — written beside the level on save');
     }
   }
 
-  /// The splat map beside the level at [levelPath], or null when there is
-  /// none or it cannot be read.
-  Future<TerrainLayerMask?> _readMask(String levelPath) async {
-    final path = TerrainLayerMask.pathBeside(levelPath);
+  /// The splat map at [path], or null when there is none or it cannot be
+  /// read.
+  Future<TerrainLayerMask?> _readMask(String path) async {
     if (!editorDisk.exists(path)) return null;
     try {
       return TerrainLayerMask.fromPng(await editorDisk.readBytes(path));
@@ -2704,12 +2773,15 @@ class _EditorScreenState extends State<EditorScreen>
     }
   }
 
-  /// Writes the splat map beside the level saved at [levelPath], when it
-  /// has changed since it was read, or when [force]d for a copy.
+  /// Writes the splat map where the ground of the level saved at
+  /// [levelPath] names it, when it is another map than the one last read or
+  /// written, or when [force]d for a copy.
   Future<void> _saveMask(String levelPath, {bool force = false}) async {
-    final mask = _mask;
-    if (mask == null || !(_maskUnsaved || force)) return;
-    final path = TerrainLayerMask.pathBeside(levelPath);
+    final editing = _editing;
+    final mask = editing?.terrainLayers;
+    if (editing == null || mask == null) return;
+    if (identical(mask, _maskWritten) && !force) return;
+    final path = TerrainLayerMask.pathFor(levelPath, editing.level.heightfield);
     final slash = path.lastIndexOf('/');
     // Through the disk's own writer of files under a folder, which every
     // disk has — the desktop's, the browser's and the tests' in memory.
@@ -2717,7 +2789,7 @@ class _EditorScreenState extends State<EditorScreen>
       slash < 0 ? '.' : path.substring(0, slash),
       <String, Uint8List>{path.substring(slash + 1): mask.toPng()},
     );
-    _maskUnsaved = false;
+    _maskWritten = mask;
   }
 
   /// The drawn nodes standing for what is selected beside the primary.
