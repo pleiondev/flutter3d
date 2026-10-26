@@ -22,7 +22,9 @@ void main() {
 
   test('every twin defines F3D_DEBUG_VIEWS', () {
     final twins = fragment.keys.where((name) => name.endsWith('Debug'));
-    expect(twins, hasLength(13));
+    // As many as WebGPU's table has: the six lighting models twice, the
+    // impostor, and the stages that gained debug views since.
+    expect(twins, hasLength(20));
     for (final twin in twins) {
       expect(define.hasMatch(fragment[twin]!), isTrue, reason: twin);
       expect(
