@@ -27,12 +27,20 @@ import '../ktx2_format.dart';
 /// `Ktx2Container.levels`' own order — a caller with an encoder's single-level
 /// output and a caller with `ap-08`'s future mip chain call this the same
 /// way.
+///
+/// [dataFormatDescriptor], when given, is written as the file's descriptor
+/// before the key/value data, and every level then starts on a sixteen-byte
+/// boundary, as the specification asks of a block format: what a Basis
+/// Universal file needs, since its undefined `vkFormat` leaves the
+/// descriptor's colour model to say which Basis it holds
+/// (`uastcDataFormatDescriptor`). Without it the file is written as before.
 Uint8List writeKtx2({
   required int vkFormat,
   required int pixelWidth,
   required int pixelHeight,
   required List<Uint8List> levels,
   Map<String, String> keyValues = const <String, String>{},
+  Uint8List? dataFormatDescriptor,
 }) {
   if (levels.isEmpty) {
     throw ArgumentError('writeKtx2 needs at least one level (level 0).');
@@ -45,7 +53,9 @@ Uint8List writeKtx2({
   // Each entry is a u32 length, then the key, a NUL, the value and its own
   // NUL, then padding to the next multiple of four — the layout
   // `_checkKeyValues` reads back.
-  final kvdByteOffset = levelIndexEnd;
+  final dfdByteOffset = levelIndexEnd;
+  final dfdByteLength = dataFormatDescriptor?.lengthInBytes ?? 0;
+  final kvdByteOffset = dfdByteOffset + dfdByteLength;
   final entries = <Uint8List>[];
   for (final MapEntry(:key, :value) in keyValues.entries) {
     final payload = <int>[...key.codeUnits, 0, ...value.codeUnits, 0];
@@ -60,6 +70,7 @@ Uint8List writeKtx2({
   final levelOffsets = <int>[];
   var cursor = kvdByteOffset + kvdByteLength;
   for (final level in levels) {
+    if (dataFormatDescriptor != null) cursor = (cursor + 15) & ~15;
     levelOffsets.add(cursor);
     cursor += level.lengthInBytes;
   }
@@ -84,6 +95,25 @@ Uint8List writeKtx2({
     Ktx2HeaderField.supercompressionScheme,
     Ktx2SupercompressionScheme.none,
   );
+
+  if (dataFormatDescriptor != null) {
+    view
+      ..setUint32(
+        ktx2IndexOffset + Ktx2IndexField.dfdByteOffset,
+        dfdByteOffset,
+        Endian.little,
+      )
+      ..setUint32(
+        ktx2IndexOffset + Ktx2IndexField.dfdByteLength,
+        dfdByteLength,
+        Endian.little,
+      );
+    bytes.setRange(
+      dfdByteOffset,
+      dfdByteOffset + dfdByteLength,
+      dataFormatDescriptor,
+    );
+  }
 
   if (kvdByteLength != 0) {
     view.setUint32(

@@ -5,7 +5,7 @@
 /// hooks:
 ///   user_defines:
 ///     my_game:                  # the project's `name:`
-///       textures: bc            # auto, bc, etc2, astc, universal or none
+///       textures: bc            # auto, bc, etc2, astc, universal, basis or none
 ///       deviceClasses: [web]    # phone, web, desktop
 ///       fullShaders: true
 /// ```

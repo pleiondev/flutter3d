@@ -63,6 +63,14 @@ final class TextureFamily {
   /// RGBA8 against what the device reports sampling.
   static const TextureFamily universal = TextureFamily._('universal');
 
+  /// Basis Universal UASTC LDR 4×4 in KTX2, the interchange format every
+  /// Basis-aware tool and `KHR_texture_basisu` reader opens: sixteen bytes
+  /// a block, alpha kept, unpacked to RGBA8 by this engine's loader. Opt
+  /// in where the files are also read by something other than this engine;
+  /// [universal] is the one this engine loads in a GPU format. Never what a
+  /// build hook picks on its own.
+  static const TextureFamily basis = TextureFamily._('basis');
+
   /// The value called [name], or null for a name this version does not
   /// know, which is what a file written by a later version can carry.
   static TextureFamily? byName(String name) {
@@ -80,6 +88,7 @@ final class TextureFamily {
     etc2,
     astc,
     universal,
+    basis,
     none,
   ];
 
@@ -130,7 +139,7 @@ Options:
                              input: the output directory, mirroring the
                              input's own relative paths (default: alongside
                              each source file).
-  --textures <family>       auto | bc | etc2 | astc | universal | none
+  --textures <family>       auto | bc | etc2 | astc | universal | basis | none
                              (default: auto). Chooses which compressed texture
                              family a converted image targets. `bc` picks BC1
                              for an opaque image and BC3 for one with alpha;
@@ -143,11 +152,14 @@ Options:
                              the load turns it into BC, ASTC, ETC2 or RGBA8
                              against what the device samples, so one cooked
                              file serves every device family at twenty bytes
-                             a block. `auto` behaves like `none` here: the
-                             machine converting a texture is not the one that
-                             loads it, so only a build hook, which is told its
-                             target, resolves it. Name a family, or
-                             `universal` for a file every device can load.
+                             a block. `basis` writes Basis Universal UASTC in
+                             KTX2, sixteen bytes a block with alpha kept, for
+                             files other tools read too. `auto` behaves like
+                             `none` here: the machine converting a texture is
+                             not the one that loads it, so only a build hook,
+                             which is told its target, resolves it. Name a
+                             family, or `universal` for a file every device
+                             can load.
   --no-mips                 Skip the mip chain and keep the base level alone.
                              Every compressed image otherwise carries one,
                              down to the last level that is whole 4x4 blocks.

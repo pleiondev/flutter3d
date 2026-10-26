@@ -95,6 +95,9 @@ EncodedImage _encodeOne(
   if (family == TextureFamily.universal) {
     return _encodeUniversal(image, source, hasAlpha, mips, label, report);
   }
+  if (family == TextureFamily.basis) {
+    return _encodeBasis(image, source, hasAlpha, mips, label, report);
+  }
   switch (family) {
     case TextureFamily.bc:
       if (hasAlpha) {
@@ -183,6 +186,38 @@ EncodedImage _encodeUniversal(
       keyValues: <String, String>{
         universalBlockKey: hasAlpha ? universalBlockRgba : universalBlockRgb,
       },
+    ),
+    name: image.name,
+    mimeType: 'image/ktx2',
+    sourceUri: image.sourceUri,
+  );
+}
+
+/// The `basis` family: Basis Universal UASTC, a format no GPU samples
+/// either, so the header says undefined like [_encodeUniversal]'s, and the
+/// data format descriptor says UASTC and whether the blocks carry alpha —
+/// the field every Basis reader looks at.
+EncodedImage _encodeBasis(
+  EncodedImage image,
+  Rgba8Image source,
+  bool hasAlpha,
+  bool mips,
+  String label,
+  void Function(String message)? report,
+) {
+  final levels = _encodeLevels(source, encodeUastc, mips: mips);
+  report?.call(
+    '$label: ${source.width}x${source.height}, ${levels.length} '
+    'level${levels.length == 1 ? '' : 's'} of Basis Universal UASTC '
+    '(${hasAlpha ? 'with' : 'without'} alpha)',
+  );
+  return EncodedImage(
+    bytes: writeKtx2(
+      vkFormat: VkFormat.undefined,
+      pixelWidth: source.width,
+      pixelHeight: source.height,
+      levels: levels,
+      dataFormatDescriptor: uastcDataFormatDescriptor(alpha: hasAlpha),
     ),
     name: image.name,
     mimeType: 'image/ktx2',
