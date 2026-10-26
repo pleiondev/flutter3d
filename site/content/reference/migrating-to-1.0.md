@@ -235,7 +235,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 20 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 20 nothing to do.*
+*Generated from `flutter3d_build/lib/migrations/` — 21 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 21 nothing to do.*
 
 ### `flutter3d_build`
 
@@ -253,6 +253,10 @@ carried out:
 - <a id="core-PipelineNode-keys"></a>**`PipelineNode.keys`** (nothing to do). A pipeline node reads an optional `when` key now, so the set of keys it knows holds it. Code that checked a key against the set to keep it as unknown keeps `when` in PipelineNode.when instead.
 - <a id="core-RenderSettings-specularAntiAliasing"></a>**`RenderSettings`** (nothing to do). RenderSettings.specularAntiAliasing is on by default, so the metal-rough model widens its highlight where the vertex normal turns within a pixel and frames of small polished curved surfaces change slightly. Every call compiles as it did; pass specularAntiAliasing: false to draw the highlights rc.2 drew. A custom GLSL stage that read FragInfo.target_origin.z > 0.5 as energy compensation calls EnergyCompensation() instead, since the lane now carries two switches.
 - <a id="core-materialLanguageVersion-5"></a>**`materialLanguageVersion`** (nothing to do). The material language reads version 5 now: the frame's time, fragCoord, the camera in the vertex block, globals, colormap, sampleDepth and the builtins exp, atan2, reflect, refract and cross; every version 4 source reads as the published 1.0.0-rc.2 read it. Code that compared a source's version with this constant reads the newer number.
+
+### `flutter3d_hardware`
+
+- <a id="hardware-BlendState-additive"></a>**`BlendState.additive`** (nothing to do). BlendState.additive keeps the alpha it lands on (alpha factors zero and one) where it summed it like the colour, so light drawn over a transparent target no longer makes it opaque. Every use compiles as it did. A pass that summed alpha through it, such as a weighted accumulation, names BlendState(sourceColorFactor: BlendFactor.one, destinationColorFactor: BlendFactor.one, sourceAlphaFactor: BlendFactor.one, destinationAlphaFactor: BlendFactor.one).
 
 ### `flutter3d_mcp`
 

@@ -339,3 +339,16 @@ entries:
       and flutter3d_viewer_kit, the packages rc.3 publishes; every name
       before stays. A plugin from outside never held one of those names,
       since the engine's packages hold them on pub.dev.
+
+  - id: hardware-BlendState-additive
+    package: flutter3d_hardware
+    symbol: BlendState.additive
+    kind: none
+    reason: >-
+      BlendState.additive keeps the alpha it lands on (alpha factors zero
+      and one) where it summed it like the colour, so light drawn over a
+      transparent target no longer makes it opaque. Every use compiles as
+      it did. A pass that summed alpha through it, such as a weighted
+      accumulation, names BlendState(sourceColorFactor: BlendFactor.one,
+      destinationColorFactor: BlendFactor.one, sourceAlphaFactor:
+      BlendFactor.one, destinationAlphaFactor: BlendFactor.one).
