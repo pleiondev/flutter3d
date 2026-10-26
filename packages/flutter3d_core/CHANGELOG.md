@@ -39,6 +39,14 @@
   `ContributorHitContext.metersPerPixel`. A contributor that does not
   override `hitTest` is never hit, and a request without `contributors`
   asks none.
+- **A node draws part of a scene, in one look, from either side.**
+  `SceneEncodeRequest` takes `layerMask` (a mesh sharing no bit with it is
+  left out), `meshes` (these, in order, instead of every mesh of the
+  scene), `cullMode` (instead of each material's) and `overrideMaterial`
+  (every mesh drawn with it, keeping its own geometry, skin and
+  transform), so a back-face pass of one model or a single-colour pass of
+  one layer needs no scene of its own. Each is null by default, which
+  draws what rc.2 drew.
 - **A round softbox throws a round highlight.** `AreaLightShape.disc`
   is a disc `width` across along +X and `height` along +Y (an ellipse
   where they differ), emitting from its −Z face as a panel does,

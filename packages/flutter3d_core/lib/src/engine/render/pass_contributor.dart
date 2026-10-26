@@ -8,12 +8,14 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_shaders/internal.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import '../scene/mesh_node.dart';
 import '../scene/scene.dart';
 import 'depth_turn.dart' show TurnedBundleEncoder;
 import 'draw_journal.dart';
 import 'frame_graph.dart';
 import 'frame_plan.dart';
 import 'frame_resources.dart';
+import 'material.dart' show RenderMaterial;
 import 'render_node.dart';
 import 'render_view.dart';
 import 'renderer.dart';
@@ -696,6 +698,10 @@ final class SceneEncodeRequest {
     required this.viewProjection,
     required this.cameraPosition,
     this.casterIndex = -1,
+    this.layerMask,
+    this.meshes,
+    this.cullMode,
+    this.overrideMaterial,
   });
 
   /// The frame being drawn. The shadows a draw samples come from
@@ -723,6 +729,39 @@ final class SceneEncodeRequest {
   /// Which light the frame's directional shadow map belongs to, as
   /// [SceneShadows.from] takes it; -1 for none.
   final int casterIndex;
+
+  /// Which layers are drawn: a mesh whose `SceneNode.layerMask` shares no
+  /// bit with this is left out, as a view's `CameraView.layerMask` leaves it
+  /// out of the frame. Null, the default, draws every layer — since
+  /// 1.0.0-rc.3.
+  final int? layerMask;
+
+  /// The meshes drawn instead of every mesh of [scene], in this order, or
+  /// null for all of them — since 1.0.0-rc.3.
+  ///
+  /// Each is still drawn only while it is visible in its hierarchy and
+  /// passes [layerMask], and is lit by [scene]'s lights, as every mesh here
+  /// is: a back-face pass of one model (a gem's inside, a hull's interior)
+  /// names that model's meshes rather than building a scene of its own.
+  final List<MeshNode>? meshes;
+
+  /// The culling every draw uses instead of its material's, or null, the
+  /// default, for the material's own: back faces culled unless
+  /// `RenderMaterial.doubleSided` or the settings' `backfaceCulling` say
+  /// otherwise — since 1.0.0-rc.3. [CullMode.frontFace] draws the far side
+  /// of a closed mesh.
+  final CullMode? cullMode;
+
+  /// The material every mesh is drawn with instead of its own, or null, the
+  /// default — since 1.0.0-rc.3.
+  ///
+  /// **A material rather than a bare stage**, because a stage alone has no
+  /// numbers to bind: the override's lighting model is the fragment stage,
+  /// its fields are what that stage reads and its alpha mode decides the
+  /// blend, while each mesh keeps its own geometry, skin, instances and
+  /// transform. It is how the engine's own silhouette and planar reflection
+  /// passes draw a scene in one look.
+  final RenderMaterial? overrideMaterial;
 }
 
 /// A [ReactiveFrame], for the renderer that draws the reactive mask. Not
