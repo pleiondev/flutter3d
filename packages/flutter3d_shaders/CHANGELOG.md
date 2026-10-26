@@ -24,6 +24,11 @@
   `F3D_NO_POINT_SHADOW` and the new `F3D_NO_LIGHTMAP` so it binds sixteen
   samplers as the layered stage does. Every other stage compiles to what it
   computed before.
+- **Both new stages have debug twins.** `PolylineDashDebug` and
+  `PbrLayeredFullDebug` are the two with `F3D_DEBUG_VIEWS` compiled in, so
+  a debug view shows a dashed line and a fully layered surface as it shows
+  every other lit stage; the dash body is `lib/polyline_dash.glsl`, shared
+  by `PolylineDash` and its twin.
 - **The bundle gains `EnvironmentOcclusion`**: the scene's light kept,
   faded or taken away by the surface buffer's depth against an AR
   runtime's depth image, inside one view's rectangle and through two

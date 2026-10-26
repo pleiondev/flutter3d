@@ -74,12 +74,14 @@ entry PbrDebug fragment
 entry PbrLayered fragment
 entry PbrLayeredDebug fragment
 entry PbrLayeredFull fragment
+entry PbrLayeredFullDebug fragment
 entry PbrLayeredOpaque fragment
 entry PbrLayeredOpaqueDebug fragment
 entry PbrOpaque fragment
 entry PbrOpaqueDebug fragment
 entry PlanarReflection fragment
 entry PolylineDash fragment
+entry PolylineDashDebug fragment
 entry PolylineVertex vertex
 entry PrefixSum compute
 entry ProbeBlend fragment
@@ -460,6 +462,15 @@ fragment PbrLayeredFull in 5 vec2 v_lightmap_uv
 fragment PbrLayeredFull out 0 vec4 frag_color
 fragment PbrLayeredFull out 1 vec4 frag_surface
 fragment PbrLayeredFull out 2 vec4 frag_albedo
+fragment PbrLayeredFullDebug in 0 vec3 v_world_position
+fragment PbrLayeredFullDebug in 1 vec3 v_normal
+fragment PbrLayeredFullDebug in 2 vec2 v_texcoord
+fragment PbrLayeredFullDebug in 3 vec4 v_tangent
+fragment PbrLayeredFullDebug in 4 vec4 v_color
+fragment PbrLayeredFullDebug in 5 vec2 v_lightmap_uv
+fragment PbrLayeredFullDebug out 0 vec4 frag_color
+fragment PbrLayeredFullDebug out 1 vec4 frag_surface
+fragment PbrLayeredFullDebug out 2 vec4 frag_albedo
 fragment PbrLayeredOpaque in 0 vec3 v_world_position
 fragment PbrLayeredOpaque in 1 vec3 v_normal
 fragment PbrLayeredOpaque in 2 vec2 v_texcoord
@@ -512,6 +523,15 @@ fragment PolylineDash in 5 vec2 v_lightmap_uv
 fragment PolylineDash out 0 vec4 frag_color
 fragment PolylineDash out 1 vec4 frag_surface
 fragment PolylineDash out 2 vec4 frag_albedo
+fragment PolylineDashDebug in 0 vec3 v_world_position
+fragment PolylineDashDebug in 1 vec3 v_normal
+fragment PolylineDashDebug in 2 vec2 v_texcoord
+fragment PolylineDashDebug in 3 vec4 v_tangent
+fragment PolylineDashDebug in 4 vec4 v_color
+fragment PolylineDashDebug in 5 vec2 v_lightmap_uv
+fragment PolylineDashDebug out 0 vec4 frag_color
+fragment PolylineDashDebug out 1 vec4 frag_surface
+fragment PolylineDashDebug out 2 vec4 frag_albedo
 fragment ProbeBlend in 0 vec2 v_uv
 fragment ProbeBlend out 0 vec4 frag_color
 fragment ProbePrefilter in 0 vec2 v_uv
@@ -2615,6 +2635,81 @@ stage PbrLayeredFull sampler scene_color_texture sampler2D
 stage PbrLayeredFull sampler shadow_texture sampler2D
 stage PbrLayeredFull sampler sheen_texture sampler2D
 stage PbrLayeredFull sampler specular_texture sampler2D
+stage PbrLayeredFullDebug block FogInfo
+stage PbrLayeredFullDebug block FogInfo member eye 16 16 1 Vector4
+stage PbrLayeredFullDebug block FogInfo member fog 0 16 1 Vector4
+stage PbrLayeredFullDebug block FogInfo member forward 32 16 1 Vector4
+stage PbrLayeredFullDebug block FogInfo member projection 48 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo
+stage PbrLayeredFullDebug block FragInfo member ambient_ground 848 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member ambient_sky 832 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member base_color 512 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member camera_position 544 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage PbrLayeredFullDebug block FragInfo member clip_params 960 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member clip_planes 976 96 6 Vector4
+stage PbrLayeredFullDebug block FragInfo member debug_view 896 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member emissive 528 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member frame_params 592 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member light_color 128 128 8 Vector4
+stage PbrLayeredFullDebug block FragInfo member light_cone 384 128 8 Vector4
+stage PbrLayeredFullDebug block FragInfo member light_direction 256 128 8 Vector4
+stage PbrLayeredFullDebug block FragInfo member light_position 0 128 8 Vector4
+stage PbrLayeredFullDebug block FragInfo member material 560 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member material2 576 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member probe_box_center 928 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member probe_box_half 944 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member probe_position 912 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member shadow_bias 864 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member shadow_cascades 816 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member shadow_matrix 624 64 1 Matrix
+stage PbrLayeredFullDebug block FragInfo member shadow_matrix_far 688 64 1 Matrix
+stage PbrLayeredFullDebug block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
+stage PbrLayeredFullDebug block FragInfo member shadow_params 608 16 1 Vector4
+stage PbrLayeredFullDebug block FragInfo member target_origin 880 16 1 Vector4
+stage PbrLayeredFullDebug block IrradianceInfo
+stage PbrLayeredFullDebug block IrradianceInfo member atlas 64 16 1 Vector4
+stage PbrLayeredFullDebug block IrradianceInfo member counts 32 16 1 Vector4
+stage PbrLayeredFullDebug block IrradianceInfo member origin 0 16 1 Vector4
+stage PbrLayeredFullDebug block IrradianceInfo member spacing 16 16 1 Vector4
+stage PbrLayeredFullDebug block IrradianceInfo member tiles 48 16 1 Vector4
+stage PbrLayeredFullDebug block LayerInfo
+stage PbrLayeredFullDebug block LayerInfo member anisotropy 48 16 1 Vector4
+stage PbrLayeredFullDebug block LayerInfo member attenuation 80 16 1 Vector4
+stage PbrLayeredFullDebug block LayerInfo member coat 16 16 1 Vector4
+stage PbrLayeredFullDebug block LayerInfo member iridescence 96 16 1 Vector4
+stage PbrLayeredFullDebug block LayerInfo member scene_color 272 16 1 Vector4
+stage PbrLayeredFullDebug block LayerInfo member scene_levels 304 96 6 Vector4
+stage PbrLayeredFullDebug block LayerInfo member scene_view_projection 400 64 1 Matrix
+stage PbrLayeredFullDebug block LayerInfo member scene_viewport 288 16 1 Vector4
+stage PbrLayeredFullDebug block LayerInfo member sheen 32 16 1 Vector4
+stage PbrLayeredFullDebug block LayerInfo member specular 0 16 1 Vector4
+stage PbrLayeredFullDebug block LayerInfo member transmission 64 16 1 Vector4
+stage PbrLayeredFullDebug block LayerInfo member uv_transform 112 160 10 Vector4
+stage PbrLayeredFullDebug block LightListInfo
+stage PbrLayeredFullDebug block LightListInfo member cluster_depth 288 16 1 Vector4
+stage PbrLayeredFullDebug block LightListInfo member cluster_grid 272 16 1 Vector4
+stage PbrLayeredFullDebug block LightListInfo member cluster_view_projection 208 64 1 Matrix
+stage PbrLayeredFullDebug block LightListInfo member indices 16 96 6 Vector4
+stage PbrLayeredFullDebug block LightListInfo member list 0 16 1 Vector4
+stage PbrLayeredFullDebug block LightListInfo member scales 112 96 6 Vector4
+stage PbrLayeredFullDebug block LightListInfo member slot_rows 304 32 2 Vector4
+stage PbrLayeredFullDebug sampler anisotropy_texture sampler2D
+stage PbrLayeredFullDebug sampler base_color_texture sampler2D
+stage PbrLayeredFullDebug sampler coat_normal_texture sampler2D
+stage PbrLayeredFullDebug sampler coat_texture sampler2D
+stage PbrLayeredFullDebug sampler emissive_texture sampler2D
+stage PbrLayeredFullDebug sampler environment_texture samplerCube
+stage PbrLayeredFullDebug sampler irradiance_texture sampler2D
+stage PbrLayeredFullDebug sampler light_list_texture sampler2D
+stage PbrLayeredFullDebug sampler ltc_texture sampler2D
+stage PbrLayeredFullDebug sampler metallic_roughness_texture sampler2D
+stage PbrLayeredFullDebug sampler normal_texture sampler2D
+stage PbrLayeredFullDebug sampler occlusion_texture sampler2D
+stage PbrLayeredFullDebug sampler scene_color_texture sampler2D
+stage PbrLayeredFullDebug sampler shadow_texture sampler2D
+stage PbrLayeredFullDebug sampler sheen_texture sampler2D
+stage PbrLayeredFullDebug sampler specular_texture sampler2D
 stage PbrLayeredOpaque block FogInfo
 stage PbrLayeredOpaque block FogInfo member eye 16 16 1 Vector4
 stage PbrLayeredOpaque block FogInfo member fog 0 16 1 Vector4
@@ -2961,6 +3056,42 @@ stage PolylineDash block MaterialParams
 stage PolylineDash block MaterialParams member dash 16 16 1 Vector4
 stage PolylineDash block MaterialParams member viewport 0 16 1 Vector4
 stage PolylineDash sampler base_color_texture sampler2D
+stage PolylineDashDebug block FogInfo
+stage PolylineDashDebug block FogInfo member eye 16 16 1 Vector4
+stage PolylineDashDebug block FogInfo member fog 0 16 1 Vector4
+stage PolylineDashDebug block FogInfo member forward 32 16 1 Vector4
+stage PolylineDashDebug block FogInfo member projection 48 16 1 Vector4
+stage PolylineDashDebug block FragInfo
+stage PolylineDashDebug block FragInfo member ambient_ground 848 16 1 Vector4
+stage PolylineDashDebug block FragInfo member ambient_sky 832 16 1 Vector4
+stage PolylineDashDebug block FragInfo member base_color 512 16 1 Vector4
+stage PolylineDashDebug block FragInfo member camera_position 544 16 1 Vector4
+stage PolylineDashDebug block FragInfo member clip_box 1072 64 1 Matrix
+stage PolylineDashDebug block FragInfo member clip_params 960 16 1 Vector4
+stage PolylineDashDebug block FragInfo member clip_planes 976 96 6 Vector4
+stage PolylineDashDebug block FragInfo member debug_view 896 16 1 Vector4
+stage PolylineDashDebug block FragInfo member emissive 528 16 1 Vector4
+stage PolylineDashDebug block FragInfo member frame_params 592 16 1 Vector4
+stage PolylineDashDebug block FragInfo member light_color 128 128 8 Vector4
+stage PolylineDashDebug block FragInfo member light_cone 384 128 8 Vector4
+stage PolylineDashDebug block FragInfo member light_direction 256 128 8 Vector4
+stage PolylineDashDebug block FragInfo member light_position 0 128 8 Vector4
+stage PolylineDashDebug block FragInfo member material 560 16 1 Vector4
+stage PolylineDashDebug block FragInfo member material2 576 16 1 Vector4
+stage PolylineDashDebug block FragInfo member probe_box_center 928 16 1 Vector4
+stage PolylineDashDebug block FragInfo member probe_box_half 944 16 1 Vector4
+stage PolylineDashDebug block FragInfo member probe_position 912 16 1 Vector4
+stage PolylineDashDebug block FragInfo member shadow_bias 864 16 1 Vector4
+stage PolylineDashDebug block FragInfo member shadow_cascades 816 16 1 Vector4
+stage PolylineDashDebug block FragInfo member shadow_matrix 624 64 1 Matrix
+stage PolylineDashDebug block FragInfo member shadow_matrix_far 688 64 1 Matrix
+stage PolylineDashDebug block FragInfo member shadow_matrix_farthest 752 64 1 Matrix
+stage PolylineDashDebug block FragInfo member shadow_params 608 16 1 Vector4
+stage PolylineDashDebug block FragInfo member target_origin 880 16 1 Vector4
+stage PolylineDashDebug block MaterialParams
+stage PolylineDashDebug block MaterialParams member dash 16 16 1 Vector4
+stage PolylineDashDebug block MaterialParams member viewport 0 16 1 Vector4
+stage PolylineDashDebug sampler base_color_texture sampler2D
 stage PolylineVertex block FrameInfo
 stage PolylineVertex block FrameInfo member model 64 64 1 Matrix
 stage PolylineVertex block FrameInfo member mvp 0 64 1 Matrix

@@ -15,6 +15,10 @@
     "type": "fragment",
     "file": "shaders/lighting/polyline_dash.frag"
   },
+  "PolylineDashDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/polyline_dash_debug.frag"
+  },
   "PlanarReflection": {
     "type": "fragment",
     "file": "shaders/lighting/planar_reflection.frag"
@@ -42,6 +46,10 @@
   "PbrLayeredFull": {
     "type": "fragment",
     "file": "shaders/lighting/pbr_layered_full.frag"
+  },
+  "PbrLayeredFullDebug": {
+    "type": "fragment",
+    "file": "shaders/lighting/pbr_layered_full_debug.frag"
   },
   "Toon": {
     "type": "fragment",

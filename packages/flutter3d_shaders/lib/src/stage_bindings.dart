@@ -740,6 +740,33 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
       'specular_texture',
     },
   ),
+  'PbrLayeredFullDebug': StageBindings(
+    blocks: <String>{
+      'FogInfo',
+      'FragInfo',
+      'IrradianceInfo',
+      'LayerInfo',
+      'LightListInfo',
+    },
+    samplers: <String>{
+      'anisotropy_texture',
+      'base_color_texture',
+      'coat_normal_texture',
+      'coat_texture',
+      'emissive_texture',
+      'environment_texture',
+      'irradiance_texture',
+      'light_list_texture',
+      'ltc_texture',
+      'metallic_roughness_texture',
+      'normal_texture',
+      'occlusion_texture',
+      'scene_color_texture',
+      'shadow_texture',
+      'sheen_texture',
+      'specular_texture',
+    },
+  ),
   'PbrLayeredOpaque': StageBindings(
     blocks: <String>{
       'FogInfo',
@@ -849,6 +876,10 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     samplers: <String>{'reflection_texture'},
   ),
   'PolylineDash': StageBindings(
+    blocks: <String>{'FogInfo', 'FragInfo', 'MaterialParams'},
+    samplers: <String>{'base_color_texture'},
+  ),
+  'PolylineDashDebug': StageBindings(
     blocks: <String>{'FogInfo', 'FragInfo', 'MaterialParams'},
     samplers: <String>{'base_color_texture'},
   ),
