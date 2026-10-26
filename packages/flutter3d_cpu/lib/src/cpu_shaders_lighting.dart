@@ -634,14 +634,15 @@ final class BothSidesLight {
   /// side nothing.
   final LightSample? back;
 
-  /// The signed cosine to the light: below nought for a light behind.
+  /// The signed cosine to the light, a fraction from -1 to 1: below nought
+  /// for a light behind.
   final double cosine;
 
   /// The direction to the light.
   final Vector3 toLight;
 
-  /// The shadow the light in front would cast, which the model applies
-  /// itself.
+  /// The shadow the light in front would cast, a fraction from 0 (fully
+  /// shadowed) to 1 (fully lit), which the model applies itself.
   final double visibility;
 }
 
