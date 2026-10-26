@@ -1472,10 +1472,11 @@ final class WgpuDevice extends WgpuDrawingDevice {
           f.stage.blocks,
           (WgslBlock b) => b.name,
           (WgslBlock a, WgslBlock b) =>
-              a.group == b.group &&
-              a.binding == b.binding &&
               a.sizeInBytes == b.sizeInBytes &&
-              a.offsetInBinding == b.offsetInBinding,
+              (a.group == b.group
+                  ? a.binding == b.binding &&
+                        a.offsetInBinding == b.offsetInBinding
+                  : _laidOutAlike(a, b)),
           'uniform block',
           name,
         ),
@@ -1591,6 +1592,25 @@ final class WgpuDevice extends WgpuDrawingDevice {
               (a.format, a.offsetInBytes, found.location),
         ]),
     ];
+  }
+
+  /// Whether [a] and [b], one block declared by each stage in the group that
+  /// stage owns, hold the same members at the same offsets. A material whose
+  /// vertex stage reads its own parameters (a dashed line's `MaterialParams`,
+  /// the grass sway's `GrassInfo`) declares the block once per stage; each
+  /// copy is filled through the stage it is bound to, so the two are one
+  /// block when laid out alike, and two different blocks otherwise.
+  static bool _laidOutAlike(WgslBlock a, WgslBlock b) {
+    if (a.members.length != b.members.length) return false;
+    for (final (index, member) in a.members.indexed) {
+      final other = b.members[index];
+      if (member.name != other.name ||
+          member.offsetInBytes != other.offsetInBytes ||
+          member.sizeInBytes != other.sizeInBytes) {
+        return false;
+      }
+    }
+    return true;
   }
 
   static Map<String, T> _merged<T>(
