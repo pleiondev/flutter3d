@@ -6,6 +6,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -393,6 +395,46 @@ void _geometryTests() {
       // that the drawn normal is a unit vector out of the ground.
       expect(smooth.dot(faceted), greaterThan(0.9));
     });
+
+    test('can span the field from nought to one, wherever it stands', () {
+      // The field option is what a picture over the whole field — its splat
+      // map — is read through. Mutation: compute it from the world's X and Z
+      // like the default, and the far corner of a field standing at (100, 40)
+      // lands far past one.
+      final heights = Float32List(5 * 3);
+      final field = Heightfield(
+        columns: 5,
+        rows: 3,
+        cellSize: 2.0,
+        heights: heights,
+        origin: WorldPosition(100.0, 0.0, 40.0),
+      );
+      final surface = const HeightfieldGeometry().build(
+        field,
+        material: 'turf',
+        texcoords: HeightfieldTexcoords.field,
+      );
+      final uv = surface.texcoords;
+      expect(uv[0], 0.0);
+      expect(uv[1], 0.0);
+      final last = (3 * 5 - 1) * 2;
+      expect(uv[last], 1.0);
+      expect(uv[last + 1], 1.0);
+      // The middle sample of a row is half way across.
+      expect(uv[2 * 2], closeTo(0.5, 1e-7));
+
+      // And the default is the world's, as before.
+      final world = const HeightfieldGeometry().build(
+        field,
+        material: 'turf',
+        metersPerTexture: 4.0,
+      );
+      expect(world.texcoords[0], closeTo(25.0, 1e-5));
+      expect(
+        HeightfieldTexcoords.byName('field'),
+        same(HeightfieldTexcoords.field),
+      );
+    });
   });
 }
 
@@ -424,6 +466,38 @@ void _documentTests() {
           );
         }
       }
+    });
+
+    test('names its splat map, and only when it has one', () {
+      // Mutation: leave `splatMap` out of `toJson`. The painted ground then
+      // reads back as one material, and the picture beside the level is
+      // orphaned on the first save.
+      final heights = Float32List(4);
+      final painted = Heightfield(
+        columns: 2,
+        rows: 2,
+        cellSize: 1.0,
+        heights: heights,
+        splatMap: 'crypt.layers.png',
+      );
+      final read = Heightfield.fromJson(
+        jsonDecode(jsonEncode(painted.toJson())) as Map<String, Object?>,
+      );
+      expect(read.splatMap, 'crypt.layers.png');
+      expect(read.region(0, 0, 2, 2).splatMap, 'crypt.layers.png');
+
+      final plain = Heightfield(
+        columns: 2,
+        rows: 2,
+        cellSize: 1.0,
+        heights: heights,
+      );
+      expect(plain.toJson().containsKey('splatMap'), isFalse);
+      expect(Heightfield.fromJson(plain.toJson()).splatMap, isNull);
+      expect(
+        () => Heightfield.fromJson(plain.toJson()..['splatMap'] = 3),
+        throwsA(isA<LevelFormatException>()),
+      );
     });
 
     test('is absent from a level that has none', () {

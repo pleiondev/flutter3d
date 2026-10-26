@@ -48,13 +48,15 @@ final class Heightfield {
   /// Builds a field from [heights], row-major, `columns * rows` of them.
   ///
   /// [origin] is where sample `(0, 0)` sits in the world; the field extends
-  /// along +X and +Z from there.
+  /// along +X and +Z from there. [splatMap] names the picture that says
+  /// which ground layer lies where.
   Heightfield({
     required this.columns,
     required this.rows,
     required this.cellSize,
     required Float32List heights,
     WorldPosition? origin,
+    this.splatMap,
   }) : assert(columns > 1 && rows > 1, 'a field of one sample has no surface'),
        assert(cellSize > 0.0, 'a cell of no width has no place to stand'),
        assert(
@@ -110,6 +112,13 @@ final class Heightfield {
       cellSize: json.numberOr('cellSize', 1.0),
       heights: Float32List.view(Uint8List.fromList(bytes).buffer),
       origin: json['origin'] == null ? null : json.worldPosition('origin'),
+      splatMap: switch (json['splatMap']) {
+        null => null,
+        final String path when path.isNotEmpty => path,
+        final other => throw LevelFormatException(
+          'the heightfield\'s "splatMap" is a path, not $other',
+        ),
+      },
     );
   }
 
@@ -121,6 +130,7 @@ final class Heightfield {
     if (origin.x != 0.0 || origin.y != 0.0 || origin.z != 0.0)
       'origin': <double>[origin.x, origin.y, origin.z],
     'heights': base64Encode(_heights.buffer.asUint8List()),
+    'splatMap': ?splatMap,
   };
 
   /// Samples along +X.
@@ -135,6 +145,21 @@ final class Heightfield {
   /// Where sample `(0, 0)` is, in world space: a [WorldPosition], in
   /// doubles, as the level file holds it.
   final WorldPosition origin;
+
+  /// The splat map: a picture, by its path relative to the level file, whose
+  /// red, green and blue say how much of ground layers one, two and three
+  /// lie on each part of the field, layer nought being what is left. Null
+  /// for ground drawn in one material.
+  ///
+  /// **It covers the field corner to corner**, its first texel at [origin]
+  /// and its last at the far corner, the way `HeightfieldTexcoords.field`
+  /// lays texture coordinates; a picture of any size stretches to fit.
+  /// **A path and not the pixels**, as a level names its textures: an image
+  /// in base64 in the JSON would be the largest thing in the file and the
+  /// one nobody can open in a paint program. Optional, so a level written
+  /// before it existed reads as it did, and a field that names none is
+  /// written without the key.
+  final String? splatMap;
 
   /// [origin]'s X and Z in float32, as the field has always placed its
   /// samples: a field answers the heights it answered when its corner was a
@@ -187,6 +212,9 @@ final class Heightfield {
       cellSize: cellSize,
       heights: heights,
       origin: origin.translated(column * cellSize, 0, row * cellSize),
+      // The whole field's picture: a piece is laid back into the field it
+      // was cut from (`LevelCells.join`), and the picture with it.
+      splatMap: splatMap,
     );
   }
 

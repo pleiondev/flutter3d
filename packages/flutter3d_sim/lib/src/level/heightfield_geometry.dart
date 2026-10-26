@@ -30,6 +30,46 @@ import 'brush_surface.dart';
 import 'heightfield.dart';
 import 'json_write_through.dart' show asFloat32;
 
+/// How [HeightfieldGeometry] lays texture coordinates over a field.
+///
+/// A class with constants rather than an enum, so a later version can add a
+/// way without breaking a `switch` written against this one.
+final class HeightfieldTexcoords {
+  const HeightfieldTexcoords._(this.name);
+
+  /// From the world's own X and Z, one repeat every `metersPerTexture`: a
+  /// material's texture density in metres, the same on every field.
+  static const HeightfieldTexcoords world = HeightfieldTexcoords._('world');
+
+  /// From nought to one across the field, corner to corner, both ways: the
+  /// first sample at (0, 0) and the far corner at (1, 1), whatever the
+  /// field's size and wherever it stands. What a picture covering the field
+  /// is read through — its splat map ([Heightfield.splatMap]), a mask
+  /// painted in an editor. `metersPerTexture` is not read.
+  static const HeightfieldTexcoords field = HeightfieldTexcoords._('field');
+
+  /// Every value this version names, in declaration order. A later version
+  /// appends; nothing is removed or renamed within a major.
+  static const List<HeightfieldTexcoords> values = <HeightfieldTexcoords>[
+    world,
+    field,
+  ];
+
+  /// The value called [name], or null for one this version does not know.
+  static HeightfieldTexcoords? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The stable name.
+  final String name;
+
+  @override
+  String toString() => 'HeightfieldTexcoords.$name';
+}
+
 /// Turns a field of heights into the triangles that draw it.
 final class HeightfieldGeometry {
   /// Builds the geometry maker.
@@ -39,20 +79,25 @@ final class HeightfieldGeometry {
   ///
   /// [metersPerTexture] is how far the ground goes before its material repeats,
   /// so a map's texture density is a number in metres rather than a guess about
-  /// how many samples a field happens to have.
+  /// how many samples a field happens to have. [texcoords] says whether the
+  /// coordinates follow the world, as they always have, or span the field from
+  /// nought to one ([HeightfieldTexcoords.field]); the tangents follow +X
+  /// either way, since both lay u along it.
   BrushSurface build(
     Heightfield field, {
     required String material,
     double metersPerTexture = 8.0,
     ShadowCasting shadowCasting = ShadowCasting.on,
+    HeightfieldTexcoords texcoords = HeightfieldTexcoords.world,
   }) {
+    final bool overField = identical(texcoords, HeightfieldTexcoords.field);
     final int columns = field.columns;
     final int rows = field.rows;
     final int vertices = columns * rows;
 
     final positions = Float32List(vertices * 3);
     final normals = Float32List(vertices * 3);
-    final texcoords = Float32List(vertices * 2);
+    final uvs = Float32List(vertices * 2);
     final tangents = Float32List(vertices * 4);
 
     final double cell = field.cellSize;
@@ -93,8 +138,14 @@ final class HeightfieldGeometry {
         normals[v * 3 + 1] = ny;
         normals[v * 3 + 2] = nz;
 
-        texcoords[v * 2] = x / metersPerTexture;
-        texcoords[v * 2 + 1] = z / metersPerTexture;
+        // Over the field, a division by the count of cells rather than a sum
+        // of steps, so the far edge lands on one exactly.
+        uvs[v * 2] = overField
+            ? column / (columns - 1)
+            : x / metersPerTexture;
+        uvs[v * 2 + 1] = overField
+            ? row / (rows - 1)
+            : z / metersPerTexture;
 
         // Along +X, laid on the surface: the slope of the ground under the
         // texture's u axis. Handedness is constant because the mapping is.
@@ -136,7 +187,7 @@ final class HeightfieldGeometry {
       shadowCasting: shadowCasting,
       positions: positions,
       normals: normals,
-      texcoords: texcoords,
+      texcoords: uvs,
       tangents: tangents,
       indices: indices,
     );

@@ -216,6 +216,7 @@ final class LevelCells {
       cellSize: cell,
       heights: heights,
       origin: WorldPosition(minX, pieces.first.origin.y, minZ),
+      splatMap: pieces.first.splatMap,
     );
   }
 
