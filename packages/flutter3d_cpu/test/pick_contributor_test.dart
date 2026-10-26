@@ -125,9 +125,11 @@ void main() {
   });
 
   test('the mesh and the contributor answer side by side', () async {
-    // A box in front of the cloud. Mutation: drop the contributors' answer
-    // when a mesh is found — the holder is empty; make the mesh's pick
-    // a contributor's — the PickResult names no mesh.
+    // A box in front of the cloud, and a recorder answering in front of the
+    // box. Mutation: drop the contributors' answer when a mesh is found — the
+    // holder is empty; make the mesh's pick a contributor's — the PickResult
+    // names no mesh; skip the depth test — the cloud's point behind the box
+    // answers too.
     final it = _Stage();
     final box = MeshNode(
       DeviceMesh.upload(it.device, CuboidShape(size: Vector3.all(1.0)).build()),
@@ -144,8 +146,8 @@ void main() {
     expect(identical((await mesh)?.node, box), isTrue);
     expect(
       <PassContributor>[for (final hit in hits.all) hit.contributor],
-      <PassContributor>[recorder, it.points],
-      reason: 'nearest first',
+      <PassContributor>[recorder],
+      reason: 'the point six metres out is behind the box',
     );
   });
 

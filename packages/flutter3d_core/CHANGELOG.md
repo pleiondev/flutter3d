@@ -39,6 +39,24 @@
   `ContributorHitContext.metersPerPixel`. A contributor that does not
   override `hitTest` is never hit, and a request without `contributors`
   asks none.
+- **A pick says how far away it landed, and a contributor's hit is held
+  to the picture.** `PickResult.depth` (along the pick's ray from the near
+  plane, the measure `ContributorHit.distance` uses) and
+  `PickResult.position` (in scene space) are read off the frame that
+  answered the pick: a pick of a point draws the id pass through the new
+  `ObjectIdDepth` stage, which writes each surface's depth on the view
+  axis beside its id into a second RGBA8 target, read at the same pixel, so
+  the depth is the drawn pixel's own — skinned, morphed, masked and cut —
+  on every backend. A bundle without the stage picks as before, with no
+  depth; `captureObjectIds` still draws the id alone. The contributors'
+  hits now answer what the eye sees: a hit the section cut took away is
+  dropped (`ContributorHit.clippable`, true by default;
+  `ContributorHitContext.clipping` hands the cut to `hitTest`, and a
+  point cloud steps past its cut-away points to the nearest left), and a
+  hit behind the mesh under the point is dropped (`ContributorHit.occludable`,
+  true by default). `ContributorHit.part` names which of a contributor's
+  own things the element counts in. Splats keep answering through a cut,
+  as they are drawn through one.
 - **A node draws part of a scene, in one look, from either side.**
   `SceneEncodeRequest` takes `layerMask` (a mesh sharing no bit with it is
   left out), `meshes` (these, in order, instead of every mesh of the

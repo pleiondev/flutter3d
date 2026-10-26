@@ -959,6 +959,9 @@ final class Renderer with RenderServices {
 
   final IdInfoBlock _idInfo = IdInfoBlock();
 
+  /// The view axis the pick pass's depth stage measures on.
+  final PickDepthInfoBlock _pickDepthInfo = PickDepthInfoBlock();
+
   final LineInfoBlock _lineInfo = LineInfoBlock();
 
   final SkinInfoBlock _skinInfo = SkinInfoBlock();

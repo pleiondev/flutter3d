@@ -115,14 +115,16 @@ void main() {
     views: <CameraView>[view],
   );
 
-  /// The pass drawing ids: the only one with a frame-sized eight-bit colour
-  /// attachment and a depth attachment beside it.
+  /// The pass drawing ids: the only one whose first colour attachment is
+  /// frame-sized and eight-bit with a depth attachment beside it — and, for
+  /// a pick of a point, the depth target as its second.
   Iterable<FakePass> idPasses() => device.passes.where(
     (FakePass pass) =>
-        pass.descriptor.colors.length == 1 &&
+        pass.descriptor.colors.isNotEmpty &&
         pass.descriptor.depth != null &&
-        pass.color.texture.format == TextureFormat.r8g8b8a8UNormInt &&
-        pass.color.texture.width == _width,
+        pass.descriptor.colors.first.texture.format ==
+            TextureFormat.r8g8b8a8UNormInt &&
+        pass.descriptor.colors.first.texture.width == _width,
   );
 
   test('costs nothing on a frame nobody asked', () {
@@ -133,13 +135,14 @@ void main() {
     expect(device.readbacks, isEmpty);
   });
 
-  test('draws every mesh as its own number and reads one pixel back', () async {
+  test('draws every mesh as its own number and reads one pixel back, with '
+      'its depth', () async {
     final asked = renderer.pickPixel(0.75, 0.5);
     frame();
 
     final pass = idPasses().single;
     expect(pass.submitted, isTrue);
-    expect(pass.color.clearValue?.channels, <double>[
+    expect(pass.descriptor.colors.first.clearValue?.channels, <double>[
       0.0,
       0.0,
       0.0,
@@ -170,12 +173,25 @@ void main() {
     expect(ids[0][3], 1.0);
     expect(pass.drawCount, 2);
 
-    // The pixel three quarters across and half way down, and only that.
-    // Mutation: read the whole target — a frame of bytes per click.
-    final readback = device.readbacks.single;
-    expect(identical(readback.texture, pass.color.texture), isTrue);
+    // The pixel three quarters across and half way down, and only that, of
+    // the ids and of the depths beside them. Mutation: read the whole target
+    // — a frame of bytes per click; leave the depth target out of the pass —
+    // the pick has no depth to read.
+    final depths = pass.descriptor.colors[1];
+    expect(depths.texture.format, TextureFormat.r8g8b8a8UNormInt);
+    expect(depths.texture.width, _width);
+    expect(depths.clearValue?.channels, <double>[
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+    ], reason: 'zero is the depth of no surface');
+    expect(device.readbacks.map((FakeReadback r) => r.texture), <TextureHandle>[
+      pass.descriptor.colors.first.texture,
+      depths.texture,
+    ]);
     expect(
-      readback.region,
+      device.readbacks.map((FakeReadback r) => r.region).toSet().single,
       const ScreenRect(
         x: _width * 3 ~/ 4,
         y: _height ~/ 2,
@@ -183,6 +199,14 @@ void main() {
         height: 1,
       ),
     );
+    // The view's axis, for the depth stage, with every draw.
+    final axes = pass
+        .recordedOf<RecordedUniformBlock>()
+        .where((RecordedUniformBlock b) => b.block == 'PickDepthInfo')
+        .map((RecordedUniformBlock b) => b.members['forward']!)
+        .toList();
+    expect(axes, hasLength(2));
+    expect(axes.first.sublist(0, 3), <double>[0.0, 0.0, -1.0]);
 
     // The fake answers zeros, which is the clear: nothing there.
     expect(await asked, isNull);
@@ -229,7 +253,7 @@ void main() {
     renderer.pickPixel(1.5, -0.5).ignore();
     frame();
     expect(
-      device.readbacks.single.region,
+      device.readbacks.map((FakeReadback r) => r.region).toSet().single,
       const ScreenRect(x: _width - 1, y: 0, width: 1, height: 1),
     );
   });
@@ -239,7 +263,7 @@ void main() {
     renderer.pickPixel(0.9, 0.9).ignore();
     frame();
     expect(idPasses(), hasLength(1));
-    expect(device.readbacks, hasLength(2));
+    expect(device.readbacks, hasLength(4), reason: 'an id and a depth each');
   });
 
   test('hands the id stage a masked material\'s texture and cutoff', () async {
@@ -323,6 +347,7 @@ void main() {
       final second = renderer.pickPixel(0.75, 0.5);
       frame();
       expect(idPasses(), hasLength(1), reason: 'the pass ran');
+      // Each question's id is asked and refused, and its depth never asked.
       expect(device.readbacks, hasLength(2), reason: 'both were asked');
       await expectLater(first, throwsStateError);
       await expectLater(second, throwsStateError);
@@ -356,7 +381,7 @@ void main() {
       };
       final asked = renderer.pickPixel(0.5, 0.5);
       expect(frame, throwsStateError);
-      expect(device.readbacks, hasLength(1), reason: 'the id pass had run');
+      expect(device.readbacks, hasLength(2), reason: 'the id pass had run');
       await expectLater(asked, throwsStateError);
       // The device's answer, arriving at a completer already finished.
       await pumpEventQueue();
@@ -381,7 +406,7 @@ void main() {
     expect(failure.node, 'failing overlay');
     expect(failure.owner, 'the application');
     expect(failure.error, isStateError);
-    expect(device.readbacks, hasLength(1), reason: 'the id pass ran');
+    expect(device.readbacks, hasLength(2), reason: 'the id pass ran');
     expect(identical(await asked, right), isTrue);
     await pumpEventQueue();
   });

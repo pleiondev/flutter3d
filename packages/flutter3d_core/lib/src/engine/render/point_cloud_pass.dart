@@ -168,6 +168,9 @@ final class PointCloudContributor extends PassContributor {
   @override
   ContributorHit? hitTest(ContributorHitContext context) {
     final caster = Raycaster();
+    // Past the cut-away points to the nearest one left, where the cloud is
+    // cut at all: the raycaster reads the node's `clippable`.
+    caster.clipping = context.clipping;
     final ray = context.ray;
     final half = node.pointSize * 0.5;
     if (half <= 0.0) return null;
@@ -181,6 +184,7 @@ final class PointCloudContributor extends PassContributor {
         element: hit.index,
         distance: hit.distance,
         position: hit.point,
+        clippable: node.clippable,
       );
     }
 
@@ -240,6 +244,7 @@ final class PointCloudContributor extends PassContributor {
           element: hit.index,
           distance: t,
           position: p,
+          clippable: node.clippable,
         );
       }
       from = t + 1e-6 * (1.0 + t);

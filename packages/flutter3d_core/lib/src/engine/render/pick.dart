@@ -32,9 +32,10 @@ final class PickRequest {
   /// [ContributorHit], and one pick asks both.** The id pass draws meshes,
   /// so a contributor is asked instead: each active one's
   /// `PassContributor.hitTest` is handed the ray through the point, in the
-  /// frame that draws the ids, and what they answer is in [contributors]
-  /// before the pick's future completes. Null asks nothing of them, which
-  /// costs what rc.2's pick cost.
+  /// frame that draws the ids, and what they answer — less what the cut took
+  /// away and what a mesh hides, as `ContributorHit` says — is in
+  /// [contributors] before the pick's future completes. Null asks nothing
+  /// of them, which costs what rc.2's pick cost.
   final ContributorHits? contributors;
 }
 
@@ -100,19 +101,27 @@ final class ContributorHits {
 /// cloud, a particle — and names itself here. Fields a minor adds are
 /// optional, so a contributor written against 1.0 answers the same way.
 ///
-/// **Not occluded by meshes.** The contributor answers from the ray alone,
-/// so a cloud behind a wall still answers; a caller comparing the two reads
-/// [distance] against the mesh's.
+/// **What the eye sees there, as the meshes are** — since 1.0.0-rc.3. The
+/// contributor answers from the ray alone, and the frame then takes away a
+/// hit the section cut took away (`RenderSettings.clipping`, unless
+/// [clippable] is false) and a hit a mesh in front of it hides (the mesh's
+/// `PickResult.depth` nearer than [distance], unless [occludable] is false),
+/// so a point behind a wall or in the cut-away half of a model is not
+/// answered. A hit with neither [distance] nor [position] cannot be placed
+/// and is kept.
 final class ContributorHit {
-  /// What [contributor] drew under the point: [element] of [node], at
-  /// [distance] along the ray and [position] in the scene, each where the
-  /// contributor can say.
+  /// What [contributor] drew under the point: [element] of [node] (or of
+  /// [part]), at [distance] along the ray and [position] in the scene, each
+  /// where the contributor can say.
   const ContributorHit(
     this.contributor, {
     this.node,
     this.element,
     this.distance,
     this.position,
+    this.part,
+    this.clippable = true,
+    this.occludable = true,
   });
 
   /// Which contributor answered — the one registered with
@@ -137,6 +146,24 @@ final class ContributorHit {
   /// `Scene.origin`); null when the contributor cannot say.
   final Vector3? position;
 
+  /// Which of [contributor]'s own things [element] counts in, where it has
+  /// more than one, or null — since 1.0.0-rc.3: the `Particle` a particle
+  /// contributor drew, the `OverlayBatch` of a `MeshOverlay`. Open, so a
+  /// contributor names its parts in its own types.
+  final Object? part;
+
+  /// Whether the frame's section cut takes this hit away where it falls in
+  /// the cut-away part — since 1.0.0-rc.3. True by default, as a mesh is
+  /// cut; a contributor whose drawing the cut does not reach (a particle, an
+  /// overlay, a node whose `clippable` is false) says false, so its pick
+  /// answers as its picture shows.
+  final bool clippable;
+
+  /// Whether a mesh nearer along the ray hides this hit — since 1.0.0-rc.3.
+  /// True by default, for what is depth-tested against the scene; false for
+  /// what is drawn through it, as a gizmo's ghost is.
+  final bool occludable;
+
   @override
   String toString() =>
       'ContributorHit(${contributor.runtimeType}'
@@ -150,8 +177,9 @@ final class ContributorHit {
 /// node, so every result names what was hit.
 final class PickResult {
   /// The answer that [node] is drawn at the point — copy [instance] of it,
-  /// when it is an instanced batch.
-  const PickResult(this.node, {this.instance});
+  /// when it is an instanced batch — [depth] along the pick's ray, at
+  /// [position] in the scene.
+  const PickResult(this.node, {this.instance, this.depth, this.position});
 
   /// The mesh whose pixel is under the point. An instanced batch answers as
   /// the batch, and [instance] says which of its copies.
@@ -167,4 +195,22 @@ final class PickResult {
   /// a batch that does not fit is drawn as one id, as rc.2 drew every batch,
   /// and answers as the batch alone.
   final int? instance;
+
+  /// How far along the pick's ray the surface under the point is, in the
+  /// scene's metres from the ray's origin at the camera's near plane — the
+  /// measure `ContributorHit.distance` uses, so the two compare — since
+  /// 1.0.0-rc.3.
+  ///
+  /// **Read off the frame that answered the pick**, not cast again on the
+  /// host: the id pass writes each surface's depth beside its id, so it is
+  /// the depth of the very pixel the id came from, skinned, morphed, masked
+  /// and cut as it was drawn, exact to float32 on every backend. Null where
+  /// the device's shader bundle has no `ObjectIdDepth` stage (one built
+  /// before rc.3).
+  final double? depth;
+
+  /// Where the surface under the point is, in scene space (float32,
+  /// relative to `Scene.origin`): the pick's ray at [depth]. Null where
+  /// [depth] is — since 1.0.0-rc.3.
+  final Vector3? position;
 }
