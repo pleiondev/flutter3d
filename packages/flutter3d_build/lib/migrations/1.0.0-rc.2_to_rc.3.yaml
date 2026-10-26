@@ -187,6 +187,47 @@ entries:
       permissionReasons) are read now, so the set is empty. Code that
       checked a key against it reads the key from the manifest instead.
 
+  - id: sim_mcp-simMcpSchemaVersion-1.1
+    package: flutter3d_sim_mcp
+    symbol: simMcpSchemaVersion
+    kind: none
+    reason: >-
+      The simulation server's tools are schema 1.1.0, a minor past rc.2's
+      1.0.0, for the `state.entities` and `state.entity` tools; a host that
+      reads 1.0.0 calls every tool as before. Code that compared the
+      constant with `'1.0.0'` reads the newer number; a host compares it as
+      a version.
+
+  - id: plugin_api-vmSchemaVersion-1.1
+    package: flutter3d_plugin_api
+    symbol: vmSchemaVersion
+    kind: none
+    reason: >-
+      The `ext.flutter3d.*` surface is schema 1.1.0, a minor past rc.2's
+      1.0.0, for the extensions rc.3 adds; a tool that reads 1.0.0 calls
+      every extension as before. Code that compared the constant with
+      `'1.0.0'` reads the newer number; a tool compares it as a version.
+
+  - id: particles-EffectDocument-formatVersion-3
+    package: flutter3d_particles
+    symbol: EffectDocument.formatVersion
+    kind: none
+    reason: >-
+      `.f3dfx` is at version 3 for sub-emitters; a document without them is
+      still written at 2 (`writtenVersion`), and versions 1 and 2 read as
+      before. Code that compared a document's version with the constant
+      reads the newer number.
+
+  - id: core-materialSyntax-brackets
+    package: flutter3d_core
+    symbol: materialSyntax
+    kind: none
+    reason: >-
+      The material language's punctuation gains `[` and `]`, for version
+      5's uniform arrays; every source that read before reads the same. A
+      tool that tokenises with the constant sees a bracket as punctuation
+      where it saw an unknown character.
+
   - id: mcp-editorMcpSchemaVersion-1.4
     package: flutter3d_mcp
     symbol: editorMcpSchemaVersion
@@ -235,9 +276,10 @@ entries:
     symbol: TextureFamily.values
     kind: none
     reason: >-
-      TextureFamily.astc joins the list after etc2; every family before
-      keeps its name, and auto never chooses it. A switch over
-      TextureFamily that named each family adds astc or a wildcard.
+      TextureFamily.astc joins the list after etc2, and TextureFamily.basis
+      after universal, before none; every family before keeps its name,
+      and auto never chooses either. A switch over TextureFamily that named
+      each family adds astc and basis or a wildcard.
 
   - id: shaders-ShaderStageNeed-values
     package: flutter3d_shaders
@@ -293,11 +335,12 @@ entries:
     symbol: LightingModel.values
     kind: none
     reason: >-
-      Six models join the end of the list, subsurface, cloth, hair,
-      terrainLayers, grass and shadowCatcher, and the eleven before keep
-      their order; LightingModel.builtIn is unchanged. A switch over
-      LightingModel already has a default, since it is an open set; one
-      that lists every model by hand adds the six or a wildcard.
+      Eight models join the end of the list, subsurface, cloth, hair,
+      terrainLayers, grass, shadowCatcher, polylineDashed and
+      pbrLayeredFull, and the eleven before keep their order;
+      LightingModel.builtIn is unchanged. A switch over LightingModel
+      already has a default, since it is an open set; one that lists every
+      model by hand adds the eight or a wildcard.
 
   - id: sim-simFormats
     package: flutter3d_sim

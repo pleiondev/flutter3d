@@ -20,6 +20,10 @@
   document with no sub-emitters is still written at 2
   (`EffectDocument.writtenVersion`), so an rc.2 reader opens it, and
   versions 1 and 2 read as before.
+- **Breaking: `EffectDocument.formatVersion` is 3.** A version-2 reader
+  refuses an effect file with sub-emitters; one without them is still
+  written at 2. Code that compared a document's version with the constant
+  reads the newer number.
 - **A pick names the particle under the cursor.** `ParticleContributor`
   answers `hitTest` with the nearest live particle whose disc (half its
   size round its centre) the ray crosses, and `MeshParticleContributor`

@@ -26,7 +26,7 @@ typedef VmExtensionHandler =
 /// It moves by the rule a tool server's schema version does: a new extension
 /// or a new optional parameter is a minor, a removed extension or a removed
 /// result key a major.
-const String vmSchemaVersion = '1.0.0';
+const String vmSchemaVersion = '1.1.0';
 
 /// The extension that answers `{"schemaVersion": …, "extensions": […],
 /// "aliases": {…}}`: [vmSchemaVersion], the name of every `ext.flutter3d.*`

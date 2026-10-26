@@ -262,7 +262,8 @@
 - **Breaking: three open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, `PipelineNode.keys` gains `when`, which a node now reads, and
   `LightingModel.values` gains `subsurface`, `cloth`, `hair`,
-  `terrainLayers`, `grass` and `shadowCatcher` after `normals`. Every
+  `terrainLayers`, `grass` and `shadowCatcher` after `normals`, then
+  `polylineDashed` and `pbrLayeredFull`. Every
   value and key before keeps its name and order; a `switch` that lists
   every value by hand adds the new ones; `LightingModel.builtIn` is
   unchanged.
@@ -572,6 +573,10 @@
   `materialLanguageVersion` is 5; every version 4 source reads as rc.2
   read it, and keeps every name version 5 takes. Code that compared a
   source's version with the constant reads the newer number.
+- **Breaking: `materialSyntax` reads brackets.** Its punctuation gains
+  `[` and `]`, for version 5's uniform arrays; every source that read
+  before reads the same, and a tool that tokenises with the constant sees
+  a bracket as punctuation where it saw an unknown character.
 - **A material reads the frame it is drawn in.** In a `f3dmat 5` source,
   `time`, `deltaTime` and `frame` in every block, `fragCoord` (pixels from
   the top left, on every backend) on the fragment side, and

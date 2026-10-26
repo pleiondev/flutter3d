@@ -7,6 +7,10 @@
   `EntityLayout` or the call's `entities`, as `run.bisect` takes it.
   `SimSession.listEntities` and `readEntity` are the same reading, and
   the tool schema version is 1.1.0.
+- **Breaking: `simMcpSchemaVersion` is `'1.1.0'`**, a minor past rc.2's
+  1.0.0, for `state.entities` and `state.entity`; a host that reads 1.0.0
+  calls every tool as before. Code that compared the constant with
+  `'1.0.0'` reads the newer number; a host compares it as a version.
 
 ## 1.0.0-rc.2
 

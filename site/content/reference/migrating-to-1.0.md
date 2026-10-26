@@ -202,7 +202,7 @@ the game reads every version of them as before.
 | `f3d.telemetry` | `.upload.json` | `flutter3d_sim` | v1 | nothing to lift |
 | `f3d.rule` | `.f3d.rule` | `flutter3d_sim` | v1 | nothing to lift |
 | `f3d.levelCells` | `.cells.json` | `flutter3d_sim` | v1 | nothing to lift |
-| `f3d.effect` | `.f3dfx` | `flutter3d_particles` | v1–v2 | lifted to v2 through its chain |
+| `f3d.effect` | `.f3dfx` | `flutter3d_particles` | v1–v3 | lifted to v2, and to v3 only for an effect with sub-emitters |
 | `f3d.plugin` | `.f3dplugin` | `flutter3d_plugin_runtime` | v1–v4 | lifted to v4 through its chain |
 | `f3d.physicalMaterial` | `.material.json` | `flutter3d_matter` | v1–v2 | lifted to v2 through its chain |
 | `f3d.voxelWorld` | `.voxels.json` | `flutter3d_voxel` | v1 | nothing to lift |
@@ -235,11 +235,11 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 21 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 21 nothing to do.*
+*Generated from `flutter3d_build/lib/migrations/` — 25 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 25 nothing to do.*
 
 ### `flutter3d_build`
 
-- <a id="build-TextureFamily-values"></a>**`TextureFamily.values`** (nothing to do). TextureFamily.astc joins the list after etc2; every family before keeps its name, and auto never chooses it. A switch over TextureFamily that named each family adds astc or a wildcard.
+- <a id="build-TextureFamily-values"></a>**`TextureFamily.values`** (nothing to do). TextureFamily.astc joins the list after etc2, and TextureFamily.basis after universal, before none; every family before keeps its name, and auto never chooses either. A switch over TextureFamily that named each family adds astc and basis or a wildcard.
 - <a id="build-cliCommands"></a>**`cliCommands`** (nothing to do). cliCommands gains pipeline and render, listed after visibility in the order `flutter3d help` shows them; decode-worker, doctor and help move two places on. Code that matched a command by name reads as before; code that indexed the list reads the name instead.
 
 ### `flutter3d_conformance`
@@ -248,11 +248,12 @@ carried out:
 
 ### `flutter3d_core`
 
-- <a id="core-LightingModel-values"></a>**`LightingModel.values`** (nothing to do). Six models join the end of the list, subsurface, cloth, hair, terrainLayers, grass and shadowCatcher, and the eleven before keep their order; LightingModel.builtIn is unchanged. A switch over LightingModel already has a default, since it is an open set; one that lists every model by hand adds the six or a wildcard.
+- <a id="core-LightingModel-values"></a>**`LightingModel.values`** (nothing to do). Eight models join the end of the list, subsurface, cloth, hair, terrainLayers, grass, shadowCatcher, polylineDashed and pbrLayeredFull, and the eleven before keep their order; LightingModel.builtIn is unchanged. A switch over LightingModel already has a default, since it is an open set; one that lists every model by hand adds the eight or a wildcard.
 - <a id="core-PhotoAlpha-values"></a>**`PhotoAlpha.values`** (nothing to do). PhotoAlpha.glow joins the end of the list, and opaque and keep keep their order. A switch over PhotoAlpha already has a default, since it is an open set; one that lists every value by hand adds glow.
 - <a id="core-PipelineNode-keys"></a>**`PipelineNode.keys`** (nothing to do). A pipeline node reads an optional `when` key now, so the set of keys it knows holds it. Code that checked a key against the set to keep it as unknown keeps `when` in PipelineNode.when instead.
 - <a id="core-RenderSettings-specularAntiAliasing"></a>**`RenderSettings`** (nothing to do). RenderSettings.specularAntiAliasing is on by default, so the metal-rough model widens its highlight where the vertex normal turns within a pixel and frames of small polished curved surfaces change slightly. Every call compiles as it did; pass specularAntiAliasing: false to draw the highlights rc.2 drew. A custom GLSL stage that read FragInfo.target_origin.z > 0.5 as energy compensation calls EnergyCompensation() instead, since the lane now carries two switches.
 - <a id="core-materialLanguageVersion-5"></a>**`materialLanguageVersion`** (nothing to do). The material language reads version 5 now: the frame's time, fragCoord, the camera in the vertex block, globals, colormap, sampleDepth and the builtins exp, atan2, reflect, refract and cross; every version 4 source reads as the published 1.0.0-rc.2 read it. Code that compared a source's version with this constant reads the newer number.
+- <a id="core-materialSyntax-brackets"></a>**`materialSyntax`** (nothing to do). The material language's punctuation gains `[` and `]`, for version 5's uniform arrays; every source that read before reads the same. A tool that tokenises with the constant sees a bracket as punctuation where it saw an unknown character.
 
 ### `flutter3d_hardware`
 
@@ -261,6 +262,10 @@ carried out:
 ### `flutter3d_mcp`
 
 - <a id="mcp-editorMcpSchemaVersion-1.4"></a>**`editorMcpSchemaVersion`** (nothing to do). The editor server's tools are schema 1.4.0, a minor past rc.2's 1.3.0, for `editor.events` and the `scene.tree`, `scene.node` and `scene.set` tools; a host that reads 1.3.0 calls every tool as before. Code that compared the constant with `'1.3.0'` reads the newer number; a host compares it as a version.
+
+### `flutter3d_particles`
+
+- <a id="particles-EffectDocument-formatVersion-3"></a>**`EffectDocument.formatVersion`** (nothing to do). `.f3dfx` is at version 3 for sub-emitters; a document without them is still written at 2 (`writtenVersion`), and versions 1 and 2 read as before. Code that compared a document's version with the constant reads the newer number.
 
 ### `flutter3d_physics`
 
@@ -274,6 +279,7 @@ carried out:
 
 - <a id="plugin_api-PluginManifest-engineNamespaces"></a>**`PluginManifest.engineNamespaces`** (nothing to do). The engine's namespaces gain flutter3d_openxr, flutter3d_physics_rapier and flutter3d_viewer_kit, the packages rc.3 publishes; every name before stays. A plugin from outside never held one of those names, since the engine's packages hold them on pub.dev.
 - <a id="plugin_api-PluginManifest-reservedKeys"></a>**`PluginManifest.reservedKeys`** (nothing to do). The four keys it held (optionalDependsOn, conflicts, requires, permissionReasons) are read now, so the set is empty. Code that checked a key against it reads the key from the manifest instead.
+- <a id="plugin_api-vmSchemaVersion-1.1"></a>**`vmSchemaVersion`** (nothing to do). The `ext.flutter3d.*` surface is schema 1.1.0, a minor past rc.2's 1.0.0, for the extensions rc.3 adds; a tool that reads 1.0.0 calls every extension as before. Code that compared the constant with `'1.0.0'` reads the newer number; a tool compares it as a version.
 
 ### `flutter3d_shaders`
 
@@ -287,6 +293,10 @@ carried out:
 - <a id="sim-EngineLoop-frame-quarantine"></a>**`EngineLoop.frame`** (nothing to do). A frame-phase system that throws is quarantined and the frame goes on, where it used to throw out of frame(). Code that caught that throw listens for PluginFaulted on the frame channel, or reads EngineLoop.quarantinedSystems.
 - <a id="sim-EngineLoop-time"></a>**`EngineLoop.time`** (nothing to do). EngineLoop.time is a getter and a setter of the same type where it was a field, so that a VirtualTime set as the loop's clock is journalled. Every read and write compiles as it did.
 - <a id="sim-simFormats"></a>**`simFormats`** (nothing to do). simFormats gains ruleFormat (f3d.rule) and LevelCellManifest.format (f3d.levelCells) at its end, and every format before keeps its place. Code that registers the list as a whole reads them as it reads the others; code that indexed it reads the format's id instead.
+
+### `flutter3d_sim_mcp`
+
+- <a id="sim_mcp-simMcpSchemaVersion-1.1"></a>**`simMcpSchemaVersion`** (nothing to do). The simulation server's tools are schema 1.1.0, a minor past rc.2's 1.0.0, for the `state.entities` and `state.entity` tools; a host that reads 1.0.0 calls every tool as before. Code that compared the constant with `'1.0.0'` reads the newer number; a host compares it as a version.
 
 *Generated from `flutter3d_build/lib/migrations/` — 1136 entries from 1.0.0-rc.1 to 1.0.0-rc.2, 78 by hand: 491 `dart fix`, 306 `migrate`, 78 by hand, 241 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
