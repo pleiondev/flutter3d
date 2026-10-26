@@ -1168,9 +1168,9 @@ environment:
   sdk: ">=3.12.0 <4.0.0"
 
 dependencies:
-  flutter3d_hardware: ^1.0.0-rc.2
-  flutter3d_shaders: ^1.0.0-rc.2
-  flutter3d_foundation: ^1.0.0-rc.2
+  flutter3d_hardware: ^1.0.0-rc.3
+  flutter3d_shaders: ^1.0.0-rc.3
+  flutter3d_foundation: ^1.0.0-rc.3
 
 # What makes a project's build compile its materials for this backend too:
 # the build hook finds this among the project's dependencies and runs the
@@ -1181,8 +1181,8 @@ flutter3d_backend:
   compiler: bin/material_compiler.dart
 
 dev_dependencies:
-  flutter3d_conformance: ^1.0.0-rc.2
-  flutter3d_core: ^1.0.0-rc.2
+  flutter3d_conformance: ^1.0.0-rc.3
+  flutter3d_core: ^1.0.0-rc.3
   test: ^1.25.0
   vector_math: ^2.2.0
 ''';

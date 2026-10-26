@@ -9,7 +9,7 @@ The engine's lit models cover most surfaces. When one of yours needs light added
 ## 1. Wire the build
 
 ```bash
-flutter pub add dev:flutter3d_build:^1.0.0-rc.2
+flutter pub add dev:flutter3d_build:^1.0.0-rc.3
 dart run flutter3d_build:init
 ```
 

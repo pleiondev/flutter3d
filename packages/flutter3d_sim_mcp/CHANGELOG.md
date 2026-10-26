@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **Breaking: both servers say the version they are.** `simMcpVersion`
+  and `renderMcpVersion` are `'1.0.0-rc.3'`, the pubspec's, where they
+  said `'1.0.0-rc.2'`; a client that compared one with a literal reads the
+  new number.
 - **An inspector for the simulation.** `state.entities` lists every
   entity the run would save now with the names of its components (a
   component narrows it; `offset` and `limit` page), and `state.entity`

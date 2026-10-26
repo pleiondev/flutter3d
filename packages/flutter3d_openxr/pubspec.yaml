@@ -1,6 +1,6 @@
 name: flutter3d_openxr
 description: "OpenXR for flutter3d: an XrSession over the OpenXR loader, for Meta Quest, Android XR and Pico headsets on Android and SteamVR on the desktop."
-version: 1.0.0-rc.2
+version: 1.0.0-rc.3
 resolution: workspace
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
@@ -31,13 +31,13 @@ dependencies:
 
   # The contract this package is a runtime of: `XrSession`, its frames,
   # layers and swapchains.
-  flutter3d_app: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_app: '>=1.0.0-rc.3 <1.1.0'
   # The poses' and controls' tape names: `XrPoseSources`, `XrControl`.
-  flutter3d_sim: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_sim: '>=1.0.0-rc.3 <1.1.0'
   # `RigidPose`, `UnsupportedCapabilityException`.
-  flutter3d_foundation: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
   # The device a frame is drawn on, and 2K's sharing vocabulary.
-  flutter3d_hardware: ^1.0.0-rc.2
+  flutter3d_hardware: ^1.0.0-rc.3
   vector_math: ^2.2.0
   # Memory for the calls: strings, structs and the frame's bytes.
   ffi: ^2.1.0
@@ -57,9 +57,9 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   # A device that holds real pixels, so the copy into the runtime's images
   # is checked byte for byte.
-  flutter3d_cpu: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_cpu: '>=1.0.0-rc.3 <1.1.0'
   # `Flutter3dView(xr:)` driven by the session over the fake runtime.
-  flutter3d: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d: '>=1.0.0-rc.3 <1.1.0'
 
 flutter:
   plugin:

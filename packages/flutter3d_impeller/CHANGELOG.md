@@ -1,3 +1,10 @@
+## 1.0.0-rc.3
+
+- **The instanced grass stage reads the instance index on OpenGL ES.**
+  `engineIndexUse` lists `GrassVertexInstanced` as reading both the vertex
+  and the instance index, as the other instanced stages are, so the GLES
+  backend feeds it the index its blades are placed by.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, a stale shader bundle is refused and says

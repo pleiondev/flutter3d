@@ -1,6 +1,6 @@
 # Roadmap
 
-Revised 2026-10-25, for the 1.0.0-rc.2 tree.
+Revised 2026-10-26, for the 1.0.0-rc.3 tree.
 
 This file is rewritten at every candidate and at every release, and a
 structure rule fails when the version it names is not the one the packages
@@ -17,16 +17,20 @@ the plan disagree, the plan was revised later and this file is wrong.
 
 `1.0.0-rc.2` is on pub.dev: 61 packages, tagged `v1.0.0-rc.2` on
 2026-10-24. Everything a user can write against it is the 1.0 contract,
-and a break between it and the next candidate comes only with its entry in
-the migration table and a **Breaking:** line in its package's change log.
-The tree is still at `1.0.0-rc.2` and holds 64 packages to publish: the
-viewer kit, OpenXR and the Rapier backend joined them for rc.3. Until
-1.0.0 a prerelease is never pub.dev's default, so a constraint asks for it
-by name.
+and a break between it and rc.3 comes only with its entry in the
+`1.0.0-rc.2_to_rc.3` migration table and a **Breaking:** line in its
+package's change log.
+
+The tree carries `1.0.0-rc.3`: 64 packages, the viewer kit, OpenXR and the
+Rapier backend new among them, every version, sibling floor, constraint the
+tools write and the migration table's `to:` moved to it. It is not on
+pub.dev yet, so the published candidate is still rc.2, and a project asks
+for whichever it wants by name: until 1.0.0 a prerelease is never pub.dev's
+default.
 
 ## 1.0.0-rc.3: breadth
 
-1.0.0 follows rc.3, never rc.2. In the tree now: `ModelViewer3D` with a
+1.0.0 follows rc.3, never rc.2. In the rc.3 tree: `ModelViewer3D` with a
 network source and AR, video and camera textures; text, billboards,
 sprites, point clouds and clip planes; the subsurface, cloth and hair
 models, ground in layers and grass; reverb, ribbon trails and grass
@@ -64,10 +68,11 @@ drawing device.
 The tag waits for:
 
 - **What rc.3 still has to land**: its proofs. The additive recheck is
-  done. Multiview in the scene pass (`RenderSettings.multiview`, off by
-  default) and the occlusion pass over the environment's depth
-  (`EnvironmentOcclusionNode`, fed by WebXR depth sensing) are in and
-  proven headless; they wait on Quest, WebXR and ARCore.
+  done and the version is moved. Multiview in the scene pass
+  (`RenderSettings.multiview`, off by default) and the occlusion pass over
+  the environment's depth (`EnvironmentOcclusionNode`, fed by WebXR depth
+  sensing) are in and proven headless; they wait on Quest, WebXR and
+  ARCore.
 - **Green.** The full local `tool/ci.sh` and the forge's jobs, and seven
   green nights.
 - **Proof on hardware** (R0, all of it), and the new looks recorded on the

@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **Breaking: the three servers say the version they are.**
+  `editorMcpVersion`, `modelMcpVersion` and `projectMcpVersion` are
+  `'1.0.0-rc.3'`, the pubspec's, where they said `'1.0.0-rc.2'`; a client
+  that compared one with a literal reads the new number.
 - **The inspector's panels, for an agent.** `render.gpuHistory`,
   `render.memoryHistory` and `net.history` ask the running game (the one
   `play.start` runs, or any by `vmService`) for its `ProfilePanels`: each

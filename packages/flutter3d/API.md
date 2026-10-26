@@ -730,14 +730,16 @@ The XR contract is in `flutter3d_app`. A runtime (OpenXR, WebXR, a
 platform's own) implements `XrSession`; the view drives it through an
 `XrDriver` when `Flutter3dView.xr` is set.
 
-**What ships in rc.2.** The contract below, and one runtime behind it:
-`HolderXrSession` in `flutter3d_stereo`, a phone in a holder (or held
-up) as an inline session, its head from a `HeadTracker`. There is no
-WebXR runtime yet (it comes in rc.3, with hit tests and the floor), no
+**What ships in rc.3.** The contract below, and three runtimes behind
+it: `HolderXrSession` in `flutter3d_stereo`, a phone in a holder (or held
+up) as an inline session, its head from a `HeadTracker`; `WebXrSession`
+in `flutter3d_app`, WebXR on WebGL2 and WebGPU with immersive VR and AR, hit tests,
+anchors, planes and depth occlusion; and `OpenXrSession` in
+`flutter3d_openxr`, a headset through the OpenXR loader. There is no
 ARKit or ARCore session for phone AR (planes, image and face tracking,
-the camera image: 1.x, as packages of their own), and no headset
-runtime (OpenXR on a headset is planned for rc.3). An application that needs one of those today implements
-`XrSession` itself; the shapes are open for it.
+the camera image: 1.x, as packages of their own). An application that
+needs one today implements `XrSession` itself; the shapes are open for
+it.
 
 | Type | What it is |
 |---|---|
@@ -948,13 +950,13 @@ pipeline's next input is a `PipelineDescriptor` field, read by
 ### Migrating from 0.8
 
 ```bash
-dart pub global activate flutter3d_build 1.0.0-rc.2
-dart pub global activate flutter3d_lints 1.0.0-rc.2
+dart pub global activate flutter3d_build 1.0.0-rc.3
+dart pub global activate flutter3d_lints 1.0.0-rc.3
 dart pub global run flutter3d_build:migrate --dry-run .
 dart pub global run flutter3d_build:migrate .
 ```
 
-`flutter3d migrate` moves the constraints to `^1.0.0-rc.2`, rewrites the
+`flutter3d migrate` moves the constraints to `^1.0.0-rc.3`, rewrites the
 imports of libraries that moved, runs `dart fix` with the fix data every
 package ships, applies the rewrites that need resolved code through the
 `flutter3d_lints` plugin, and prints a report; each change it leaves to you

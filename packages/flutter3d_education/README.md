@@ -69,7 +69,7 @@ Reporting an answer to a learning platform is `CheckReporter` in
 (`flutter3d_editor_core`'s experiment editing), and so does an agent through
 the editor's MCP server.
 
-What is not here yet: nothing in rc.2 plays a scenario by itself, setting each
+What is not here yet: nothing in the package plays a scenario by itself, setting each
 step's parameters, running it and comparing the probes with what the step
 expects. An application does that with its loop and `ExpectedReading.agrees`.
 `unknowns` and `observations`, for estimating a parameter from readings of the

@@ -23,8 +23,8 @@ The [quickstart](/quickstart/) explains each of these lines; here they are in or
 ```bash
 flutter create my_scene
 cd my_scene
-flutter pub add flutter3d:^1.0.0-rc.2 flutter3d_app:^1.0.0-rc.2 flutter3d_particles:^1.0.0-rc.2
-flutter pub add dev:flutter3d_build:^1.0.0-rc.2
+flutter pub add flutter3d:^1.0.0-rc.3 flutter3d_app:^1.0.0-rc.3 flutter3d_particles:^1.0.0-rc.3
+flutter pub add dev:flutter3d_build:^1.0.0-rc.3
 dart run flutter3d_build:init
 flutter clean
 ```
@@ -287,4 +287,4 @@ You now have a scene, a renderer and a loop. What you do not have yet is a *game
 
 - [Build a shooter](/shooter/tutorial/): weapons, monsters that path around corners, an inventory, locked doors, saves
 - [Build a platformer](/platformer/tutorial/): a double jump with coyote time, wall slides, ice and conveyors, springs, checkpoints
-- [The cookbook](https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook): thirty tasks, one file each
+- [The cookbook](https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook): thirty-six tasks, one file each

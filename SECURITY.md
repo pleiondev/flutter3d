@@ -1,6 +1,6 @@
 # Security policy
 
-Revised 2026-10-22, for the `1.0.0-rc.2` tree.
+Revised 2026-10-26, for the `1.0.0-rc.3` tree.
 
 ## Reporting a vulnerability
 
@@ -38,8 +38,9 @@ talk to a network or load code come after it.
 
 **Data an application may not control:**
 
-- **Asset parsing.** glTF, GLB, OBJ, STL, PLY, KTX2, Draco, Radiance `.hdr`
-  and `.f3d` are read from files an application may not control. A
+- **Asset parsing.** glTF, GLB, OBJ, STL, PLY, LAS, KTX2, Draco, Radiance
+  `.hdr` and `.f3d` are read from files an application may not control,
+  and since rc.3 a model can arrive over HTTP or from the hub. A
   malformed document must fail, not read out of bounds or allocate without
   limit.
 - **The writers on the other side of those decoders.** `F3dWriter`,
@@ -88,10 +89,12 @@ talk to a network or load code come after it.
   its token, from a browser page or another machine; a tool call that reads
   or writes a file outside the project it was given; and a document an
   agent makes the editor open that gets past the rules above. The VM
-  service extensions an application registers (`ext.flutter3d.*`) exist
-  only where the VM service does, in debug and profile builds, and are
-  reached only by whoever already holds its address and token; one that
-  reads or writes outside the application's own assets is in scope.
+  service extensions an application registers (`ext.flutter3d.*`, which
+  since rc.3 also read and edit the running scene for the inspector and
+  hot-swap assets on a file change) exist only where the VM service does,
+  in debug and profile builds, and are reached only by whoever already
+  holds its address and token; one that reads or writes outside the
+  application's own assets is in scope.
 - **The build tool** (`flutter3d_build`). Its hook runs on the developer's
   machine on every build, reads `assets_src/` and runs `impellerc`,
   `glslangValidator` and `naga` on what it finds there; `migrate` rewrites
@@ -99,11 +102,33 @@ talk to a network or load code come after it.
   hook write outside the project's `flutter3d_generated/` or run something
   other than those tools, and a project file that makes `migrate` edit
   outside the project it was pointed at.
-- **The model hub's references** (`flutter3d_hub`). The 1.0 package holds
-  the reference format and the checksum and downloads nothing; the client
-  that downloads comes later. A reference carrying `#sha256=` that is
-  accepted for other bytes is in scope now.
-- **Wasm plugins** (`flutter3d_plugin_runtime`). A module reaches the world
+- **The model hub's client** (`flutter3d_hub`, and `HubAssetSource` in
+  `flutter3d_core`). `HubClient` reads a `<uuid>@<n>` reference from the
+  device's cache, then from the hub and its mirrors over HTTPS, and hashes
+  every file against the hub's answer and the reference's checksum; `flutter3d
+  doctor vendor` copies one into a project the same way. In scope: bytes
+  accepted that do not match the hash, a cache entry written outside the
+  cache's directory or read back for another reference, a mirror's answer
+  trusted where the hub's would be refused, and a server answer that makes
+  the client allocate without limit.
+- **Models over HTTP** (`NetworkAssetSource` in `flutter3d_app`), registered
+  by an application under a scheme it chooses; plugins cannot register one.
+  In scope: a read that reaches a host or a path other than the one the
+  model and its sibling files resolve to, and a `NetworkAssetCache` entry
+  served for another URL.
+- **Native libraries a build hook fetches.** The Rapier backend
+  (`flutter3d_physics_rapier`) and the OpenXR shim (`flutter3d_openxr`)
+  download a pinned binary or SDK and check its SHA-256 before using it, or
+  build from source. In scope: a hook that uses bytes other than the pinned
+  ones, or writes outside the build's own output.
+- **XR runtimes** (`WebXrSession` in `flutter3d_app`, `OpenXrSession` in
+  `flutter3d_openxr`). They read poses, hands, hit tests, anchors and depth
+  from the browser or the headset's runtime. In scope: a session that asks
+  for a feature the application did not request, and data from the runtime
+  that reads out of bounds.
+- **Wasm plugins** (`flutter3d_plugin_runtime`), loaded by a game and, since
+  rc.3, installed into the released level editor from a project without a
+  rebuild. A module reaches the world
   only through the `f3d` imports and has no I/O. The default runtime is the
   package's own interpreter, which meters fuel per step, call depth and
   memory pages; the browser's own WebAssembly runtime holds the memory

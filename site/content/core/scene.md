@@ -100,7 +100,7 @@ final viewer = OrbitController(camera, distance: 4.0, minPitch: 0.05);
 viewer.animateTo(target: Vector3(0.4, 1.1, 0.0), distance: 1.5);
 ```
 
-**What the widget answers, and what it does not yet.** `OrbitCamera3D` in a `Scene3D` is this controller with gestures: one finger or a mouse drag turns it, a pinch or the wheel moves it in and out, and a fling spins on and slows. It does not pan, and a two-finger twist does nothing. It also has no controller you can hold in rc.2, so a "reset view" button or a fly-to on a tap cannot reach it. An application that needs either holds an `OrbitController` over its own camera in a `Flutter3dView` and writes its own gestures, which is a dozen lines:
+**What the widget answers, and what it does not yet.** `OrbitCamera3D` in a `Scene3D` is this controller with gestures: one finger or a mouse drag turns it, a pinch or the wheel moves it in and out, and a fling spins on and slows. It pans only with `pans: true`, and a two-finger twist does nothing. A "reset view" button or a fly-to on a tap reaches it through an `OrbitCamera3DController` passed as `controller:` (below). A bare `Flutter3dView` holds an `OrbitController` over its own camera and writes its own gestures, which is a dozen lines:
 
 ```dart
 var twist = 0.0;
@@ -128,7 +128,7 @@ final view = GestureDetector(
 // A button anywhere: orbit.animateTo(yaw: 0.0, pitch: 0.35);
 ```
 
-The declarative versions come in rc.3: an `OrbitCamera3DController` for reset, framing, auto-rotate and fly-to from a button, `Scene3D(gestures: ...)` to choose which gestures the view takes (a view inside a scrolling page that should leave one-finger drags to the page), `onHover`, `Camera3D(viewport: ...)`, and `Flutter3dView(onTap: ...)`.
+The declarative versions came in rc.3: an `OrbitCamera3DController` for reset, framing, auto-rotate and fly-to from a button, `Scene3D(gestures: ...)` to choose which gestures the view takes (a view inside a scrolling page that should leave one-finger drags to the page), `onHover` and `onLongPress` on `Mesh3D` and `Model3D`, and `Flutter3dView(onTap: ...)` with `Flutter3dEngine.hitTest` for a bare view. `Camera3D(viewport: ...)` is 1.1.
 
 ## Lights
 
@@ -238,7 +238,7 @@ void describe(ModelInstance model, MeshNode picked) {
 
 The index is the one in the file, so it is also the key into a table the application built from the document. A node of another instance or of the scene answers null.
 
-**A hover is a pick on every pointer move.** `Mesh3D.onTap` and `Model3D.onTap` hand a `Tap3D`, and only for a tap: a hover arrives through a callback of its own (`onHover`, rc.3) and never reaches `onTap`. Until then a view with a camera you hold casts the same ray under a `MouseRegion`; it costs one BVH walk a move, which a mouse at 120 Hz affords:
+**A hover is a pick on every pointer move.** `Mesh3D.onTap` and `Model3D.onTap` hand a `Tap3D`, and only for a tap: a hover arrives through a callback of its own (`onHover`, which hands a `Hover3D`) and never reaches `onTap`. A bare view with a camera you hold casts the same ray under a `MouseRegion`; it costs one BVH walk a move, which a mouse at 120 Hz affords:
 
 ```dart
 import 'package:flutter/gestures.dart' show PointerHoverEvent;
@@ -279,9 +279,9 @@ Widget labelled(CameraNode camera, Size size, Vector3 point, String text) {
 }
 ```
 
-Build it again when the camera moves, from the view's `onFrame` or a listenable it updates. The label does not know what is in front of the point, so one that should hide behind the model casts a ray from the camera to the point first (`Raycaster`, above) and hides when something nearer answers. The marker itself is ordinary geometry: a `DiscShape` for the dot, a ring of [lines a given number of pixels wide](/core/geometry/#lines-a-given-number-of-pixels-wide) for the accuracy, a `ConeShape` turned to the heading. `Anchored3D`, a widget that follows a node, hides behind geometry and draws its callout line on its own, comes in rc.3, and so does `TextNode` for text drawn in the scene itself.
+Build it again when the camera moves, from the view's `onFrame` or a listenable it updates. The label does not know what is in front of the point, so one that should hide behind the model casts a ray from the camera to the point first (`Raycaster`, above) and hides when something nearer answers. The marker itself is ordinary geometry: a `DiscShape` for the dot, a ring of [lines a given number of pixels wide](/core/geometry/#lines-a-given-number-of-pixels-wide) for the accuracy, a `ConeShape` turned to the heading. In a declarative scene, `Anchored3D` does all of this on its own: it pins a Flutter widget over a point of the scene, hides it behind geometry, optionally clamps it to the screen and draws its leader line. `TextNode` draws text in the scene itself.
 
-The viewer kit comes in rc.3 as well: clip planes and section boxes, measurements, a transform gizmo, a navigation cube, snapping, and saved views. A clip plane's cap fill is 1.x. [What 1.0 is](/reference/what-1.0-is/#not-yet) lists the rest that comes later.
+`flutter3d_viewer_kit` adds what a viewer needs on top of a scene: section planes and boxes drawn by the renderer's cut (`ViewSections`), which picking respects; distance, angle and area measurements that snap to vertices, edges and faces (`MeasureTool`, `Snapper`); parts hidden, isolated and pulled apart (`ExplodedView`); a transform gizmo for any node; a navigation cube; and saved views (`ViewBookmark`). A clip plane's cap fill is 1.x. [What 1.0 is](/reference/what-1.0-is/#not-yet) lists the rest that comes later.
 
 ### LOD groups
 

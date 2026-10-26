@@ -152,7 +152,8 @@ host target.
 **XR (since 1.0.0-rc.3).** WebXR: immersive VR and AR and inline on WebGL2
 and WebGPU through `WebXrSession`; a session begins from a user gesture,
 the picture is copied into the browser's layer and shown one browser frame
-late, and light, depth, scene meshes, eye gaze and layers are refused.
+late; depth occlusion is in and proven headless, not yet on a device, and
+light estimation, scene meshes, eye gaze and layers are refused.
 OpenXR (Quest, Android XR, Pico; SteamVR or Monado on Windows and Linux)
 through `flutter3d_openxr`: built and tested headless, the frame copied
 through host memory, not yet measured on a headset; its Windows and Linux
@@ -179,8 +180,8 @@ mirror are up, a hub reference reads only from a device's cache.
 ### Not measured yet
 
 Some numbers an application team asks for before choosing an engine have
-not been taken for rc.2. Nothing here claims them, and each is planned
-with the hardware runs of rc.3:
+not been taken yet. Nothing here claims them; each is measured on real
+hardware before rc.3 is published, and written here when it is:
 
 - **Long runs.** No soak has been recorded: not two hours on a phone, not
   a kiosk-like scene left for a working day on Windows or in Chrome. A view
@@ -283,8 +284,8 @@ Every public name is covered, with no experimental exceptions, and the
 snapshot in each package's `api/` is what a release is compared against.
 
 **The engine ships under one major.minor.** The 64 packages of the shelf
-share a major and a minor, now the release candidate `1.0.0-rc.1`, and ask
-for `'>=1.0.0-rc.1 <1.1.0'` of each other, one minor, so a 1.1 of one never
+share a major and a minor, now the release candidate `1.0.0-rc.3`, and ask
+for `'>=1.0.0-rc.3 <1.1.0'` of each other, one minor, so a 1.1 of one never
 resolves under a 1.0 of another; an application asks with a caret. A minor
 or a major moves all of them together. A patch goes only to the package
 that needs it, so after 1.0.0 `flutter3d_impeller` can be at 1.0.1 beside

@@ -1,3 +1,8 @@
+## 1.0.0-rc.3
+
+**Nothing in this package changed since 1.0.0-rc.2.** This version
+goes up with the rest of the engine.
+
 ## 1.0.0-rc.2
 
 **Since the 2026-10-14 upload, nothing in the API moved.** The fix data

@@ -118,6 +118,28 @@ void main() {
     expect(bumpChangelog('## 1.0.0\n', '1.0.0-rc.1', '1.0.0-rc.2'), isNull);
   });
 
+  test('a top CHANGELOG heading already at the new number stays', () {
+    const written = '## 1.0.0-rc.2\n\n- new\n\n## 1.0.0-rc.1\n\n- old\n';
+    // Mutation: refuse anything but `from`, and a tree whose notes were
+    // written under the next number as they landed cannot move at all.
+    expect(bumpChangelog(written, '1.0.0-rc.1', '1.0.0-rc.2'), written);
+  });
+
+  test('a package whose notes are under the new number moves the rest', () {
+    final root = _tree(coreHeading: '## 1.0.0-rc.2\n\n- New.\n\n## 1.0.0-rc.1');
+    final plan = _plan(root);
+    // Its heading needs no edit; its pubspec still moves.
+    expect(plan.keys, isNot(contains('packages/flutter3d_core/CHANGELOG.md')));
+    expect(
+      plan['packages/flutter3d_core/pubspec.yaml'],
+      contains('version: 1.0.0-rc.2\n'),
+    );
+    expect(
+      plan['packages/flutter3d_hardware/CHANGELOG.md'],
+      startsWith('## 1.0.0-rc.2\n\n- Hardware.'),
+    );
+  });
+
   test(
     'the tree moves: versions, floors, headings, the number and the table',
     () {

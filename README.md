@@ -25,10 +25,12 @@ widgets that run it. A game starts with
 [`flutter3d_game`](https://pub.dev/packages/flutter3d_game) instead: it is
 the one facade, re-exporting the renderer, the view and what a first game
 uses of the simulation, the physics and the audio. All 64 packages carry
-one number and go out together as the release candidate `1.0.0-rc.2`, so ask
-for `^1.0.0-rc.2`: that resolves against every other and admits 1.0.0
+one number and go out together as the release candidate `1.0.0-rc.3`, so ask
+for `^1.0.0-rc.3`: that resolves against every other and admits 1.0.0
 itself, which follows. `1.0.0-rc.1` went up on 2026-10-14 with 45 of them,
-the build tool not among them, so it is not one to start from. Until 1.0.0
+the build tool not among them, so it is not one to start from; `1.0.0-rc.2`
+went up on 2026-10-24 with 61, and a project on it moves with
+`flutter3d migrate`. Until 1.0.0
 pub.dev keeps 0.8.x as the default, and a plain `flutter pub add flutter3d`
 brings 0.8.5. From 1.0.0
 they follow strict semver, and the candidate already does: a break waits
@@ -52,8 +54,8 @@ The documentation at <https://flutter3d.pleion.dev> has the
 [quickstart](https://flutter3d.pleion.dev/quickstart/), guides, tutorials
 for three of the four genres, a page for
 [laboratories and lessons](https://flutter3d.pleion.dev/education/), and the
-generated API reference. [`examples/cookbook`](examples/cookbook) is thirty
-tasks, one file each. The model editor runs in a browser at
+generated API reference. [`examples/cookbook`](examples/cookbook) is
+thirty-six tasks, one file each. The model editor runs in a browser at
 <https://models.pleion.dev>, with its own
 [tutorial](https://models.pleion.dev/learn/modeler/).
 
@@ -61,8 +63,8 @@ tasks, one file each. The model editor runs in a browser at
 
 ```bash
 flutter create my_scene && cd my_scene
-flutter pub add flutter3d:^1.0.0-rc.2 flutter3d_app:^1.0.0-rc.2
-flutter pub add dev:flutter3d_build:^1.0.0-rc.2
+flutter pub add flutter3d:^1.0.0-rc.3 flutter3d_app:^1.0.0-rc.3
+flutter pub add dev:flutter3d_build:^1.0.0-rc.3
 dart run flutter3d_build:init   # the build hook, the assets line, .gitignore
 flutter clean
 ```
@@ -84,7 +86,7 @@ The level editor and the model editor are MCP servers too, plain Dart over
 stdio, one document per process. Add the package to your project:
 
 ```bash
-flutter pub add dev:flutter3d_mcp:^1.0.0-rc.2
+flutter pub add dev:flutter3d_mcp:^1.0.0-rc.3
 ```
 
 and give your agent's host the two servers:
@@ -211,12 +213,12 @@ too.
 
 ## Coming from 0.8
 
-From 0.8 to this release the API changed in 3255 places, 386 of them left
+From 0.8 to this release the API changed in 3262 places, 386 of them left
 to you; 392 are backend internals no application called. One command does the rest:
 
 ```bash
-dart pub global activate flutter3d_build 1.0.0-rc.2
-dart pub global activate flutter3d_lints 1.0.0-rc.2
+dart pub global activate flutter3d_build 1.0.0-rc.3
+dart pub global activate flutter3d_lints 1.0.0-rc.3
 dart pub global run flutter3d_build:migrate --dry-run path/to/your_game
 ```
 

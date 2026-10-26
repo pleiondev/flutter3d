@@ -14,7 +14,7 @@ and scenes and prefabs as level documents with `prefabs`. It is the
 `flutter3d` command from `flutter3d_build`:
 
 ```sh
-dart pub global activate flutter3d_build 1.0.0-rc.2
+dart pub global activate flutter3d_build 1.0.0-rc.3
 flutter3d doctor                       # what is installed, and what is missing
 flutter3d convert MyUnityGame/Assets/Prefabs/Crate.prefab -o assets_src/imported
 flutter3d convert 'MyGodotGame/**.tscn' -o assets_src/imported --dry-run
@@ -208,12 +208,12 @@ Neither the converter nor the loader reads the formats below in 1.0, and readers
 | DICOM | Medical imaging | Decode slices with a DICOM library and fill a [field](https://pub.dev/packages/flutter3d_fields) or a texture. Volume rendering comes in 1.x |
 | URDF, COLLADA | Robotics | Convert the meshes to glTF and build the joint tree as scene nodes from the URDF's XML |
 | VTK, EnSight, CGNS | Simulation results | Export the surface with values per vertex and colour it by data ([colours that are data](/core/rendering/#colours-that-are-data)) |
-| LAZ, E57, COPC | Point clouds and scans | Point clouds are not drawn in rc.2; a point cloud node comes in rc.3. A splat capture is read ([splats](/core/assets/#splats)) |
+| LAZ, E57, COPC | Point clouds and scans | `PointCloudNode` draws a cloud from PLY or LAS, or one fed live; these three compressed and scanner formats are not read. A splat capture is read ([splats](/core/assets/#splats)) |
 | 3D Tiles, terrain DEMs | Geospatial | Globes, tiles and elevation models come in 1.x. Today, a local area in metres around a `GeoOrigin` |
 
 **Writing a decoder is the supported way in.** A `ModelDecoder` turns bytes into the same `ModelDocument` every built-in format produces, so a model in your format goes through the cache, instancing, picking and the converter's report like any other. It can page through a file too large to read at once ([a format of your own](/core/assets/#a-format-of-your-own)), and a plugin registers it with `addModelDecoder` so every load in the app finds it. An extension package for one of the formats above will be exactly that: a decoder in a package of its own.
 
-Two outputs people ask about are not in the engine either: animated GIF or WebP export of a turntable (capture frames with `capturePhoto` and encode them with an image package), and 3D text extruded from a font (build the outline into a mesh yourself, or model the lettering and load it). Flat text and labels that face the camera come in rc.3.
+Two outputs people ask about are not in the engine either: animated GIF or WebP export of a turntable (capture frames with `capturePhoto` and encode them with an image package), and 3D text extruded from a font (build the outline into a mesh yourself, or model the lettering and load it). Flat text and labels that face the camera are `TextNode` and `BillboardNode`.
 
 ## External tools
 

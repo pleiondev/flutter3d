@@ -124,7 +124,7 @@
 
 format: 1
 from: 1.0.0-rc.2
-to: unchosen
+to: 1.0.0-rc.3
 # The date `dart fix` shows on every fix generated from this table.
 date: 2026-10-24
 guide: https://flutter3d.pleion.dev/reference/migrating-to-1.0/
@@ -135,7 +135,7 @@ guide: https://flutter3d.pleion.dev/reference/migrating-to-1.0/
 # name and what to use instead. The structure rule holds `versions:` to the
 # pubspecs.
 packages:
-  constraint: ^1.0.0-rc.2
+  constraint: ^1.0.0-rc.3
   versions:
   renamed:
   removed:
@@ -385,3 +385,52 @@ entries:
       accumulation, names BlendState(sourceColorFactor: BlendFactor.one,
       destinationColorFactor: BlendFactor.one, sourceAlphaFactor:
       BlendFactor.one, destinationAlphaFactor: BlendFactor.one).
+
+  - id: build-pluginAuthorMcpVersion-rc.3
+    package: flutter3d_build
+    symbol: pluginAuthorMcpVersion
+    kind: none
+    reason: >-
+      The version the plugin MCP server announces follows the package's.
+
+  - id: build-flutter3dBuildVersionConstraint-rc.3
+    package: flutter3d_build
+    symbol: flutter3dBuildVersionConstraint
+    kind: none
+    reason: >-
+      The constraint `init` writes follows the package's version.
+
+  - id: mcp-editorMcpVersion-rc.3
+    package: flutter3d_mcp
+    symbol: editorMcpVersion
+    kind: none
+    reason: >-
+      The version the editor server announces follows the package's.
+
+  - id: mcp-modelMcpVersion-rc.3
+    package: flutter3d_mcp
+    symbol: modelMcpVersion
+    kind: none
+    reason: >-
+      The version the modelling server announces follows the package's.
+
+  - id: mcp-projectMcpVersion-rc.3
+    package: flutter3d_mcp
+    symbol: projectMcpVersion
+    kind: none
+    reason: >-
+      The version the project server announces follows the package's.
+
+  - id: simMcp-simMcpVersion-rc.3
+    package: flutter3d_sim_mcp
+    symbol: simMcpVersion
+    kind: none
+    reason: >-
+      The version the playing server announces follows the package's.
+
+  - id: simMcp-renderMcpVersion-rc.3
+    package: flutter3d_sim_mcp
+    symbol: renderMcpVersion
+    kind: none
+    reason: >-
+      The version the diagnostic server announces follows the package's.
