@@ -1,5 +1,5 @@
-/// `terrain.*` and `view.viewports` / `view.panes`: the ground sculpted and
-/// painted by an agent as the editor's own drag does it, one step of undo a
+/// `level.ground`, `level.sculpt`, `level.paint` and `view.viewports` /
+/// `view.panes`: the ground sculpted and painted by an agent as the editor's own drag does it, one step of undo a
 /// stroke, and the picture split and cut as the editor application's is.
 ///
 ///     dart test test/editor/terrain_tools_test.dart
@@ -70,16 +70,16 @@ void main() {
           .runOn(session, arguments ?? const <String, Object?>{});
 
   test('a sculpt needs ground, and is one step of undo', () async {
-    final refused = await call('terrain.sculpt', <String, Object?>{
+    final refused = await call('level.sculpt', <String, Object?>{
       'tool': 'raise',
       'points': <Object?>[
         <double>[0.0, 0.0],
       ],
     });
     expect(refused.did, isFalse);
-    expect(refused.says, contains('terrain.ground'));
+    expect(refused.says, contains('level.ground'));
 
-    final ground = await call('terrain.ground', <String, Object?>{
+    final ground = await call('level.ground', <String, Object?>{
       'columns': 33,
       'rows': 33,
       'origin': <double>[-16.0, 0.0, -16.0],
@@ -89,7 +89,7 @@ void main() {
 
     // Mutation: dab only at the points given, not between them — the
     // middle of a 10 m stroke with a 2 m brush is left flat.
-    final raised = await call('terrain.sculpt', <String, Object?>{
+    final raised = await call('level.sculpt', <String, Object?>{
       'tool': 'raise',
       'points': <Object?>[
         <double>[-5.0, 0.0],
@@ -112,12 +112,12 @@ void main() {
   test(
     'paint is undone, saved where the ground names it, and read back',
     () async {
-      await call('terrain.ground', <String, Object?>{
+      await call('level.ground', <String, Object?>{
         'columns': 17,
         'rows': 17,
         'origin': <double>[-8.0, 0.0, -8.0],
       });
-      final painted = await call('terrain.paint', <String, Object?>{
+      final painted = await call('level.paint', <String, Object?>{
         'layer': 2,
         'points': <Object?>[
           <double>[0.0, 0.0],
@@ -147,7 +147,7 @@ void main() {
       expect(session.editing.terrainLayers!.weight(2, 8, 8), 1.0);
       expect(session.editing.canUndo, isFalse);
 
-      final layer = await call('terrain.paint', <String, Object?>{
+      final layer = await call('level.paint', <String, Object?>{
         'layer': 7,
         'points': <Object?>[
           <double>[0.0, 0.0],

@@ -500,7 +500,10 @@ EditorTool _gameTool(
     );
     return switch (answer) {
       GameExtensionReply(:final Map<String, Object?> json, refused: null) =>
-        Answer(did: true, says: const JsonEncoder.withIndent('  ').convert(json)),
+        Answer(
+          did: true,
+          says: const JsonEncoder.withIndent('  ').convert(json),
+        ),
       GameExtensionReply(refused: final String? why) => Answer(
         did: false,
         says: why ?? 'the game did not answer',
@@ -1880,12 +1883,15 @@ Map<String, Schema> get _strokeProperties => <String, Schema>{
   ),
 };
 
-/// The `terrain.*` tools: the level's ground added, sculpted and painted,
-/// each stroke one step of undo, as the editor's own drag is.
+/// The ground tools, `level.ground`, `level.sculpt` and `level.paint`: the
+/// level's ground added, sculpted and painted, each stroke one step of
+/// undo, as the editor's own drag is. They sit under `level.`, an area the
+/// engine already holds, since a new area would refuse a plugin of that
+/// name.
 List<EditorTool> get _terrainTools => <EditorTool>[
   _told(
     mcpTool(
-      name: 'terrain.ground',
+      name: 'level.ground',
       description:
           'Give the level flat ground to sculpt and paint: a heightfield of '
           'columns by rows samples cellSize metres apart, its first sample '
@@ -1910,13 +1916,13 @@ List<EditorTool> get _terrainTools => <EditorTool>[
   ),
   _told(
     mcpTool(
-      name: 'terrain.sculpt',
+      name: 'level.sculpt',
       description:
           'One stroke over the ground: raise or lower it under a soft '
           'brush, smooth it (each sample toward its neighbours), or flatten '
           'it toward the height where the stroke begins. The answer says the '
           'ground\'s height at each point after. One step of undo, however '
-          'many points. Needs ground: terrain.ground.',
+          'many points. Needs ground: level.ground.',
       inputSchema: ObjectSchema(
         properties: <String, Schema>{
           'tool': UntitledSingleSelectEnumSchema(
@@ -1937,7 +1943,7 @@ List<EditorTool> get _terrainTools => <EditorTool>[
       if (tool == null || points == null) {
         return Answer(
           did: false,
-          says: 'terrain.sculpt takes a tool and points as [x, z] pairs',
+          says: 'level.sculpt takes a tool and points as [x, z] pairs',
         );
       }
       return session.sculpt(tool, points, _brushOf(arguments));
@@ -1945,13 +1951,13 @@ List<EditorTool> get _terrainTools => <EditorTool>[
   ),
   _told(
     mcpTool(
-      name: 'terrain.paint',
+      name: 'level.paint',
       description:
           'One stroke of paint over the ground: lay layer 1, 2 or 3 of the '
           'terrain-layers material over what is there, or layer 0 to take '
           'the others away. The splat map is written beside the level on '
           'level.save and the ground names it. One step of undo. Needs '
-          'ground: terrain.ground.',
+          'ground: level.ground.',
       inputSchema: ObjectSchema(
         properties: <String, Schema>{
           'layer': IntegerSchema(description: 'the layer, 0 to 3'),
@@ -1966,7 +1972,7 @@ List<EditorTool> get _terrainTools => <EditorTool>[
       if (layer is! int || points == null) {
         return Answer(
           did: false,
-          says: 'terrain.paint takes a layer and points as [x, z] pairs',
+          says: 'level.paint takes a layer and points as [x, z] pairs',
         );
       }
       return session.paint(layer, points, _brushOf(arguments));

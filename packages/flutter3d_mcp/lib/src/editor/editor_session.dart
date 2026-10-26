@@ -879,7 +879,7 @@ final class EditorSession {
           '${replacing ? 'replaced the ground with' : 'added'} flat ground '
           '${columns}x$rows samples $cellSize m apart, from ${_place(corner)} '
           'to ${_place(corner + Vector3((columns - 1) * cellSize, 0.0, (rows - 1) * cellSize))}'
-          ' — terrain.sculpt and terrain.paint work on it',
+          ' — level.sculpt and level.paint work on it',
     );
   }
 
@@ -913,16 +913,13 @@ final class EditorSession {
     TerrainBrush brush,
   ) {
     if (!tool.sculpts) {
-      return Answer(
-        did: false,
-        says: '${tool.name} paints — call terrain.paint',
-      );
+      return Answer(did: false, says: '${tool.name} paints — call level.paint');
     }
     final stroke = TerrainStroke.begin(editing, tool, brush);
     if (stroke == null) {
       return Answer(
         did: false,
-        says: 'the level has no ground — call terrain.ground first',
+        says: 'the level has no ground — call level.ground first',
       );
     }
     for (final (x, z) in _along(points, brush)) {
@@ -963,7 +960,7 @@ final class EditorSession {
     if (stroke == null) {
       return Answer(
         did: false,
-        says: 'the level has no ground — call terrain.ground first',
+        says: 'the level has no ground — call level.ground first',
       );
     }
     for (final (x, z) in _along(points, brush)) {

@@ -37,8 +37,8 @@ const String editorMcpVersion = '1.0.0-rc.2';
 /// `scene.node` and `scene.set`, the running game's scene read and tuned,
 /// and `render.gpuHistory`, `render.memoryHistory` and `net.history`, the
 /// inspector's panels over the game's last frames, after 1.0.0-rc.2
-/// published 1.3.0; and in the same release `terrain.ground`,
-/// `terrain.sculpt` and `terrain.paint`, the level's ground added,
+/// published 1.3.0; and in the same release `level.ground`,
+/// `level.sculpt` and `level.paint`, the level's ground added,
 /// sculpted and painted, and `view.viewports` and `view.panes`, the
 /// picture split and cut as the editor application's is.
 const String editorMcpSchemaVersion = '1.4.0';
@@ -69,6 +69,9 @@ const Map<String, ToolName> editorToolNames = <String, ToolName>{
   'generate_level': ToolName('level.generate', hints: ToolHints.destroys),
   // Writes the importer's files into the project and places in the level.
   'asset.import': ToolName('asset.import', hints: ToolHints.writes),
+  'level.ground': ToolName('level.ground', hints: ToolHints.writes),
+  'level.paint': ToolName('level.paint', hints: ToolHints.writes),
+  'level.sculpt': ToolName('level.sculpt', hints: ToolHints.writes),
   'list': ToolName('level.list', hints: ToolHints.reads),
   'moveBy': ToolName('selection.move', hints: ToolHints.writes),
   'net.history': ToolName('net.history', hints: ToolHints.reads),
@@ -138,9 +141,6 @@ const Map<String, ToolName> editorToolNames = <String, ToolName>{
   'setLights': ToolName('light.replaceAll', hints: ToolHints.writes),
   'setOverride': ToolName('prefab.setOverride', hints: ToolHints.writes),
   'setPrefabField': ToolName('prefab.setField', hints: ToolHints.writes),
-  'terrain.ground': ToolName('terrain.ground', hints: ToolHints.writes),
-  'terrain.paint': ToolName('terrain.paint', hints: ToolHints.writes),
-  'terrain.sculpt': ToolName('terrain.sculpt', hints: ToolHints.writes),
   'turn': ToolName('selection.turn', hints: ToolHints.writes),
   'undo': ToolName('history.undo', hints: ToolHints.writes),
   'unpackPrefab': ToolName('prefab.unpack', hints: ToolHints.writes),
@@ -278,8 +278,8 @@ camera sees and what is in the way. Look before and after you change things.
 plan above the floor so an indoor level's rooms show through the roof;
 `view.panes` draws them.
 
-`terrain.ground` gives the level ground; `terrain.sculpt` raises, lowers,
-smooths and flattens it along a stroke of [x, z] points and `terrain.paint`
+`level.ground` gives the level ground; `level.sculpt` raises, lowers,
+smooths and flattens it along a stroke of [x, z] points and `level.paint`
 lays one of its four layers, each stroke one step of undo.
 
 `play.start` runs the game this level belongs to. While it runs, every

@@ -94,9 +94,9 @@ void main() {
       'experiment.undo',
       'experiment.save',
       // The ground, added, sculpted and painted.
-      'terrain.ground',
-      'terrain.sculpt',
-      'terrain.paint',
+      'level.ground',
+      'level.sculpt',
+      'level.paint',
       // The picture split into panes.
       'view.viewports',
       'view.panes',

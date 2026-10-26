@@ -190,9 +190,28 @@ tool level.generate
   arg seed required {"type":"integer"}
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
+tool level.ground
+  says Give the level flat ground to sculpt and paint: a heightfield of columns by rows samples cellSize metres apart, its first sample at origin — under the middle of the level when left out.
+  hints writes
+  arg cellSize {"type":"number"}
+  arg columns {"type":"integer"}
+  arg origin {"items":{"type":"number"},"maxItems":3,"minItems":3,"type":"array"}
+  arg rows {"type":"integer"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
 tool level.list
   says Everything in the level, one line each: the kind, the index, what the document calls it, where it is and how big it is.
   hints readOnly
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
+tool level.paint
+  says One stroke of paint over the ground: lay layer 1, 2 or 3 of the terrain-layers material over what is there, or layer 0 to take the others away.
+  hints writes
+  arg falloff {"type":"number"}
+  arg layer required {"type":"integer"}
+  arg points required {"items":{"items":{"type":"number"},"maxItems":2,"minItems":2,"type":"array"},"minItems":1,"type":"array"}
+  arg radius {"type":"number"}
+  arg strength {"type":"number"}
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
 tool level.place
@@ -207,6 +226,16 @@ tool level.save
   says Write the document out.
   hints destructive
   arg path {"type":"string"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
+tool level.sculpt
+  says One stroke over the ground: raise or lower it under a soft brush, smooth it (each sample toward its neighbours), or flatten it toward the height where the stroke begins.
+  hints writes
+  arg falloff {"type":"number"}
+  arg points required {"items":{"items":{"type":"number"},"maxItems":2,"minItems":2,"type":"array"},"minItems":1,"type":"array"}
+  arg radius {"type":"number"}
+  arg strength {"type":"number"}
+  arg tool required {"enum":["raise","lower","smooth","flatten"],"type":"string"}
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
 tool level.validate
@@ -541,35 +570,6 @@ tool selection.turn
   says Turn the selected entity about the vertical, in radians.
   hints writes
   arg by required {"type":"number"}
-  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
-
-tool terrain.ground
-  says Give the level flat ground to sculpt and paint: a heightfield of columns by rows samples cellSize metres apart, its first sample at origin — under the middle of the level when left out.
-  hints writes
-  arg cellSize {"type":"number"}
-  arg columns {"type":"integer"}
-  arg origin {"items":{"type":"number"},"maxItems":3,"minItems":3,"type":"array"}
-  arg rows {"type":"integer"}
-  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
-
-tool terrain.paint
-  says One stroke of paint over the ground: lay layer 1, 2 or 3 of the terrain-layers material over what is there, or layer 0 to take the others away.
-  hints writes
-  arg falloff {"type":"number"}
-  arg layer required {"type":"integer"}
-  arg points required {"items":{"items":{"type":"number"},"maxItems":2,"minItems":2,"type":"array"},"minItems":1,"type":"array"}
-  arg radius {"type":"number"}
-  arg strength {"type":"number"}
-  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
-
-tool terrain.sculpt
-  says One stroke over the ground: raise or lower it under a soft brush, smooth it (each sample toward its neighbours), or flatten it toward the height where the stroke begins.
-  hints writes
-  arg falloff {"type":"number"}
-  arg points required {"items":{"items":{"type":"number"},"maxItems":2,"minItems":2,"type":"array"},"minItems":1,"type":"array"}
-  arg radius {"type":"number"}
-  arg strength {"type":"number"}
-  arg tool required {"enum":["raise","lower","smooth","flatten"],"type":"string"}
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
 tool view.panes
