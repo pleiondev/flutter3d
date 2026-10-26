@@ -95,10 +95,10 @@ final class EditorSelectedPiece
   Map<String, Object?> toJson()
   String toString()
   bool operator ==(Object other)
-  const EditorSelectedPiece({required this.kind, required this.index, this.id})
+  const EditorSelectedPiece({required this.kind, this.index, this.id})
   final String kind
   final String? id
-  final int index
+  final int? index
   int get hashCode
 
 final class EditorSelectionChanged extends EditorEvent

@@ -30,7 +30,15 @@ final class BloomUpsampleShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const BloomUpsampleShader()
 
-typedef BothSidesShade = Vector3 Function(Surface s, LightSample? front, LightSample? back, double cosine, Vector3 toLight, double visibility);
+final class BothSidesLight
+  const BothSidesLight({required this.front, required this.back, required this.cosine, required this.toLight, required this.visibility})
+  final LightSample? back
+  final LightSample? front
+  final Vector3 toLight
+  final double cosine
+  final double visibility
+
+typedef BothSidesShade = Vector3 Function(Surface s, BothSidesLight light);
 
 final class CameraVelocityShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)

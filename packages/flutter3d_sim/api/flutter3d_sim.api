@@ -896,7 +896,7 @@ abstract base class EduDataSource
   const EduDataSource()
 
 final class EngineLoop extends LoopRegistry
-  EngineLoop({required this.input, EcsWorld? world, WorldTiming timing = const WorldTiming(), this.simulationBase = SimulationVersion.engineOnly, this.catchUp = const CatchUp.announce(), this.drainLook, this.longestFrameSeconds = 0.25, Iterable<Flutter3dPlugin> plugins = const <Flutter3dPlugin>[], Iterable<PluginRegistry> registries = const <PluginRegistry>[], MaterialCatalog? materials, String? backend, int reconcileWindow = 600, int stepEventLimit = 4096, this.determinismCheck, this.profile = SimulationProfile.deterministic})
+  EngineLoop({required this.input, EcsWorld? world, WorldTiming timing = const WorldTiming(), this.simulationBase = SimulationVersion.engineOnly, this.catchUp = const CatchUp.announce(), this.drainLook, this.longestFrameSeconds = 0.25, Iterable<Flutter3dPlugin> plugins = const <Flutter3dPlugin>[], Iterable<PluginRegistry> registries = const <PluginRegistry>[], MaterialCatalog? materials, String? backend, PluginDevice? pluginDevice, int reconcileWindow = 600, int stepEventLimit = 4096, this.determinismCheck, this.profile = SimulationProfile.deterministic})
   FieldRegistry get fields
   FrameCadence? cadence
   InputTapePlayback? playback
@@ -2789,7 +2789,7 @@ final class RuleAcknowledged extends GameEvent
   String get name
   const RuleAcknowledged(this.rule)
   final String rule
-  static const String eventName = 'rule.acknowledged'
+  static const String eventName = 'f3d.rule.acknowledged'
   static final EventCodec<RuleAcknowledged> codec
 
 final class RuleBook
@@ -2807,7 +2807,7 @@ final class RuleCleared extends GameEvent
   const RuleCleared({required this.rule, required this.awaitingAcknowledgement})
   final String rule
   final bool awaitingAcknowledgement
-  static const String eventName = 'rule.cleared'
+  static const String eventName = 'f3d.rule.cleared'
   static final EventCodec<RuleCleared> codec
 
 final class RuleDocument extends FormatDocument
@@ -2880,7 +2880,7 @@ final class RuleTripped extends GameEvent
   final String message
   final String rule
   final bool acknowledge
-  static const String eventName = 'rule.tripped'
+  static const String eventName = 'f3d.rule.tripped'
   static final EventCodec<RuleTripped> codec
 
 final class RunLoop
