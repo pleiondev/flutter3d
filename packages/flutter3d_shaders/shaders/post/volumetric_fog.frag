@@ -61,6 +61,9 @@ point_shadow;
 // without limit is a hang rather than a slow frame.
 #define kFogCellLights 16
 
+// `F15`: the most fog volumes the march reads, `FogVolumeNode.maxDrawn`.
+#define kFogVolumes 8
+
 uniform VolumeFogInfo {
   // Screen to world, for turning a stored depth back into a point.
   mat4 inverse_view_projection;
@@ -116,6 +119,26 @@ uniform VolumeFogInfo {
 
   // x, y: one over the light list texture's width and height. zw unused.
   vec4 list;
+
+  // `F15`, the fog volumes. rgb: the sun's colour times its intensity, as
+  // `sun_radiance` without the air's albedo, which a volume's colour takes
+  // the place of. w: how many volumes, nought for none.
+  vec4 sun_light;
+
+  // rgb: `ambient` without the air's albedo. w unused.
+  vec4 ambient_light;
+
+  // Each volume's scene-to-local transform, three rows a volume (a point's
+  // local x, y and z are `dot(row.xyz, p) + row.w`), local to a unit cube
+  // from minus one to one, or the sphere of radius one inside it.
+  vec4 volume_rows[3 * kFogVolumes];
+
+  // rgb: each volume's albedo. w: the extinction σ it adds, per metre.
+  vec4 volume_medium[kFogVolumes];
+
+  // x: each volume's shape, nought a box and one a sphere. y: how far in
+  // from its surface it fades in, a share of the half size. zw unused.
+  vec4 volume_shape[kFogVolumes];
 }
 fog_info;
 
@@ -135,6 +158,22 @@ float Density(float y) {
   float exponent = clamp(-fog_info.medium.y * (y - fog_info.medium.z),
                          -30.0, 30.0);
   return max(fog_info.medium.x, 0.0) * exp(exponent);
+}
+
+// How much of volume [v] is at [world]: one inside, nought outside, and
+// a ramp over the share of the half size `volume_shape.y` names, inward
+// from its surface.
+float VolumeShare(int v, vec3 world) {
+  vec4 p = vec4(world, 1.0);
+  vec3 local = vec3(dot(fog_info.volume_rows[v * 3], p),
+                    dot(fog_info.volume_rows[v * 3 + 1], p),
+                    dot(fog_info.volume_rows[v * 3 + 2], p));
+  vec3 a = abs(local);
+  float reach = fog_info.volume_shape[v].x > 0.5 ? length(local)
+                                                  : max(a.x, max(a.y, a.z));
+  float edge = fog_info.volume_shape[v].y;
+  if (edge <= 0.0) return reach <= 1.0 ? 1.0 : 0.0;
+  return clamp((1.0 - reach) / edge, 0.0, 1.0);
 }
 
 // Whether [world] is lit by the sun: `LitAt` from `light_shafts.frag`, one
@@ -363,23 +402,46 @@ void main() {
   float g = fog_info.sun.w;
   float sunPhase = HenyeyGreenstein(dot(along, fog_info.sun.xyz), g);
   bool clustered = fog_info.albedo.w > 0.5;
+  int volumes = int(fog_info.sun_light.w + 0.5);
   float transmittance = 1.0;
   vec3 inscatter = vec3(0.0);
   for (int i = 0; i < 64; i++) {
     if (i >= steps) break;
     float travelled = offset + float(i) * stride;
     vec3 at = origin + along * travelled;
-    float stepTransmittance = exp(-Density(at.y) * stride);
+    float air = Density(at.y);
 
     // The cascade by the way along the ray from the eye's plane, as
     // `light_shafts.frag` picks it: the distance from the eye through a
     // perspective lens, the depth through an orthographic one (`P7`).
-    vec3 light = fog_info.sun_radiance.rgb *
-                     (sunPhase * LitAt(at, travelled)) +
+    float sunLit = sunPhase * LitAt(at, travelled);
+    vec3 cluster = clustered ? ClusterLight(at, along, g) : vec3(0.0);
+    vec3 light = fog_info.sun_radiance.rgb * sunLit +
                  fog_info.ambient.rgb * 0.07957747;
-    if (clustered) {
-      light += fog_info.albedo.rgb * ClusterLight(at, along, g);
+    if (clustered) light += fog_info.albedo.rgb * cluster;
+
+    // `F15`: the volumes this step is in add their σ, and the light the
+    // step catches is the air's and theirs weighed by how much of the σ is
+    // whose, each tinted by its own albedo. With none the step is the
+    // air's alone, as it was before there were volumes.
+    float sigma = air;
+    if (volumes > 0) {
+      vec3 tint = vec3(0.0);
+      float extra = 0.0;
+      for (int v = 0; v < kFogVolumes; v++) {
+        if (v >= volumes) break;
+        float share = VolumeShare(v, at) * fog_info.volume_medium[v].w;
+        tint += fog_info.volume_medium[v].rgb * share;
+        extra += share;
+      }
+      if (extra > 0.0) {
+        vec3 bare = fog_info.sun_light.rgb * sunLit +
+                    fog_info.ambient_light.rgb * 0.07957747 + cluster;
+        sigma = air + extra;
+        light = (light * air + bare * tint) / sigma;
+      }
     }
+    float stepTransmittance = exp(-sigma * stride);
     inscatter += light * (transmittance * (1.0 - stepTransmittance));
     transmittance *= stepTransmittance;
   }

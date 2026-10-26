@@ -21,6 +21,27 @@ const String _block = 'VolumeFogInfo';
 /// `kFogCellLights`: the most lights one step reads from its cell.
 const int _kFogCellLights = 16;
 
+/// `kFogVolumes`: the most fog volumes the march reads — `F15`.
+const int _kFogVolumes = 8;
+
+/// `VolumeShare`: how much of volume [v] is at [world], one inside, nought
+/// outside, ramped over the share of the half size `volume_shape.y` names.
+double _volumeShare(ShaderBindings b, int v, Vector3 world) {
+  double lane(int row) {
+    final r = b.vec4(_block, 'volume_rows', Vector4.zero(), at: v * 3 + row);
+    return r.x * world.x + r.y * world.y + r.z * world.z + r.w;
+  }
+
+  final x = lane(0), y = lane(1), z = lane(2);
+  final shape = b.vec4(_block, 'volume_shape', Vector4.zero(), at: v);
+  final reach = shape.x > 0.5
+      ? math.sqrt(x * x + y * y + z * z)
+      : math.max(x.abs(), math.max(y.abs(), z.abs()));
+  final edge = shape.y;
+  if (edge <= 0.0) return reach <= 1.0 ? 1.0 : 0.0;
+  return ((1.0 - reach) / edge).clamp(0.0, 1.0);
+}
+
 /// `HenyeyGreenstein` from the shader.
 double _henyeyGreenstein(double cosine, double g) {
   final g2 = g * g;
@@ -120,28 +141,58 @@ final class VolumetricFogShader extends CpuFragmentShader {
     final ambient = b.vec4(_block, 'ambient', Vector4.zero());
     final albedo = b.vec4(_block, 'albedo', Vector4.zero());
     final clustered = albedo.w > 0.5;
+    final sunLight = b.vec4(_block, 'sun_light', Vector4.zero());
+    final ambientLight = b.vec4(_block, 'ambient_light', Vector4.zero());
+    final volumes = (sunLight.w + 0.5).floor();
 
     var transmittance = 1.0;
     final inscatter = Vector3.zero();
     for (var i = 0; i < steps && i < 64; i++) {
       final travelled = offset + i * stride;
       final at = origin + along * travelled;
-      final stepTransmittance = math.exp(-density(at.y) * stride);
+      final air = density(at.y);
       // By the way along the ray from the eye's plane, as the GLSL picks
       // the cascade — `P7`.
       final sunShare = sunPhase * litAt(at, travelled);
-      final light = Vector3(
+      final cell = clustered ? _clusterLight(b, at, along, g) : Vector3.zero();
+      var light = Vector3(
         sunRadiance.x * sunShare + ambient.x * 0.07957747,
         sunRadiance.y * sunShare + ambient.y * 0.07957747,
         sunRadiance.z * sunShare + ambient.z * 0.07957747,
       );
       if (clustered) {
-        final cell = _clusterLight(b, at, along, g);
         light
           ..x += albedo.x * cell.x
           ..y += albedo.y * cell.y
           ..z += albedo.z * cell.z;
       }
+      // `F15`: the volumes this step is in, weighed into the light by their
+      // share of the σ and tinted by their own albedo.
+      var sigma = air;
+      if (volumes > 0) {
+        final tint = Vector3.zero();
+        var extra = 0.0;
+        for (var v = 0; v < _kFogVolumes && v < volumes; v++) {
+          final medium = b.vec4(_block, 'volume_medium', Vector4.zero(), at: v);
+          final share = _volumeShare(b, v, at) * medium.w;
+          tint.addScaled(Vector3(medium.x, medium.y, medium.z), share);
+          extra += share;
+        }
+        if (extra > 0.0) {
+          final bare = Vector3(
+            sunLight.x * sunShare + ambientLight.x * 0.07957747 + cell.x,
+            sunLight.y * sunShare + ambientLight.y * 0.07957747 + cell.y,
+            sunLight.z * sunShare + ambientLight.z * 0.07957747 + cell.z,
+          );
+          sigma = air + extra;
+          light = Vector3(
+            (light.x * air + bare.x * tint.x) / sigma,
+            (light.y * air + bare.y * tint.y) / sigma,
+            (light.z * air + bare.z * tint.z) / sigma,
+          );
+        }
+      }
+      final stepTransmittance = math.exp(-sigma * stride);
       inscatter.addScaled(light, transmittance * (1.0 - stepTransmittance));
       transmittance *= stepTransmittance;
     }

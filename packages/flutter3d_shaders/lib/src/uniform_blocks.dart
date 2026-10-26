@@ -14210,6 +14210,36 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'sun_light': UniformMemberLayout(
+            offset: 512,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'ambient_light': UniformMemberLayout(
+            offset: 528,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'volume_rows': UniformMemberLayout(
+            offset: 544,
+            byteLength: 384,
+            elements: 24,
+            type: 'Vector4',
+          ),
+          'volume_medium': UniformMemberLayout(
+            offset: 928,
+            byteLength: 128,
+            elements: 8,
+            type: 'Vector4',
+          ),
+          'volume_shape': UniformMemberLayout(
+            offset: 1056,
+            byteLength: 128,
+            elements: 8,
+            type: 'Vector4',
+          ),
         },
       },
       'VolumetricFogUpsample': <String, Map<String, UniformMemberLayout>>{

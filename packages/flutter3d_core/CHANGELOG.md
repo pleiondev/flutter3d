@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **Fog where it is placed.** `FogVolumeNode` is a box or a sphere
+  (`FogVolumeShape`, its unit cube or the sphere inside it, scaled by the
+  node) of fog with its own `density`, `color` and soft `edge`, kept by
+  `Scene.fogVolumes`. The volumetric fog's march adds each one's σ where a
+  step falls inside it and scatters the light it catches by its colour; at
+  most `FogVolumeNode.maxDrawn` (8) a frame, first attached first, hidden
+  or density-less ones skipped. With one placed the march runs even when
+  `VolumetricFogSettings.density` is nought; with none, and the setting
+  off as it is by default, nothing changes.
 - **The depth a camera saw, on the CPU.** `Renderer.openSceneDepth`
   hands out a `SceneDepthReading` the renderer keeps up to date while it
   is open: each frame through one full-frame view reduces its depth (the

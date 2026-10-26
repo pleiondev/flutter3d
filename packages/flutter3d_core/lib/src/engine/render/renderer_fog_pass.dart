@@ -39,6 +39,7 @@ extension _FogPass on Renderer {
     required int height,
     required vm.Vector3? toLight,
     required vm.Vector3? radiance,
+    required List<FogVolumeNode> volumes,
   }) {
     developer.Timeline.startSync('Renderer.volumetricFog');
     // Half the scene's size, rounded up so an odd edge keeps its last
@@ -159,6 +160,20 @@ extension _FogPass on Renderer {
       ..[2] = 0.0
       ..[3] = 0.0;
 
+    // `F15`: the volumes, and the sun and ambient without the air's albedo
+    // for the light a volume tints with its own. The count rides in the
+    // sun's spare lane; nought leaves the march as it was.
+    info.sunLight
+      ..[0] = sunLight.x
+      ..[1] = sunLight.y
+      ..[2] = sunLight.z
+      ..[3] = _writeFogVolumes(info, volumes).toDouble();
+    info.ambientLight
+      ..[0] = ambient.x
+      ..[1] = ambient.y
+      ..[2] = ambient.z
+      ..[3] = 0.0;
+
     drawFullscreen(
       FullscreenDraw(
         target: half,
@@ -237,5 +252,47 @@ extension _FogPass on Renderer {
     );
     developer.Timeline.finishSync();
     return target;
+  }
+
+  /// Writes the first [FogVolumeNode.maxDrawn] of [volumes] that draw into
+  /// [info]'s volume rows and returns how many it wrote.
+  ///
+  /// Each as the march reads it: the inverse of its scene matrix, scaled so
+  /// the node's unit cube is the shader's cube from minus one to one, as
+  /// three rows; its albedo and σ; its shape and edge. A volume whose matrix
+  /// cannot be inverted (scaled to nothing) is skipped, as one with no
+  /// density is.
+  int _writeFogVolumes(VolumeFogInfoBlock info, List<FogVolumeNode> volumes) {
+    final toLocal = vm.Matrix4.zero();
+    var written = 0;
+    for (final volume in volumes) {
+      if (written == FogVolumeNode.maxDrawn) break;
+      if (!Renderer._drawsFogVolume(volume)) continue;
+      // Scene to the node's local space, then doubled: its cube from minus
+      // a half to a half becomes the shader's from minus one to one.
+      if (toLocal.copyInverse(volume.sceneMatrix) == 0.0) continue;
+      final m = toLocal.storage;
+      for (var row = 0; row < 3; row++) {
+        final at = (written * 3 + row) * 4;
+        info.volumeRows
+          ..[at] = 2.0 * m[row]
+          ..[at + 1] = 2.0 * m[4 + row]
+          ..[at + 2] = 2.0 * m[8 + row]
+          ..[at + 3] = 2.0 * m[12 + row];
+      }
+      final color = volume.color;
+      info.volumeMedium
+        ..[written * 4] = color.r
+        ..[written * 4 + 1] = color.g
+        ..[written * 4 + 2] = color.b
+        ..[written * 4 + 3] = volume.density;
+      info.volumeShape
+        ..[written * 4] = volume.shape.code.toDouble()
+        ..[written * 4 + 1] = volume.edge.clamp(0.0, 1.0)
+        ..[written * 4 + 2] = 0.0
+        ..[written * 4 + 3] = 0.0;
+      written++;
+    }
+    return written;
   }
 }

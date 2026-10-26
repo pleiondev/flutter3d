@@ -45,6 +45,7 @@ import '../geometry/device_mesh.dart';
 import '../scene/billboard_node.dart' show BillboardView;
 import '../scene/camera_node.dart';
 import '../scene/decal_node.dart';
+import '../scene/fog_volume_node.dart';
 import '../scene/instanced_mesh_node.dart';
 import '../scene/irradiance_field.dart';
 import '../scene/irradiance_gather.dart' show irradianceReach;
@@ -1026,6 +1027,11 @@ final class Renderer with RenderServices {
 
   final ShaftInfoBlock _shaftInfo = ShaftInfoBlock();
   final VolumeFogInfoBlock _volumeFogInfo = VolumeFogInfoBlock();
+
+  /// Whether the fog's march reads [volume] — `F15`: shown, and with some
+  /// density to add.
+  static bool _drawsFogVolume(FogVolumeNode volume) =>
+      volume.density > 0.0 && volume.isVisibleInHierarchy;
 
   final FogUpsampleInfoBlock _fogUpsampleInfo = FogUpsampleInfoBlock();
 
@@ -4798,7 +4804,14 @@ final class Renderer with RenderServices {
     // After the accumulate nodes, so it reads the versions they left.
     schedule
       ..stage(RenderAnchor.beforeVolumetricFog, <FrameGraphNode>[
-        _VolumetricFogNode(this, view, s, fogToLight, fogRadiance),
+        _VolumetricFogNode(
+          this,
+          view,
+          s,
+          fogToLight,
+          fogRadiance,
+          scene.scene.fogVolumes,
+        ),
       ])
       ..stage(RenderAnchor.beforeLightShafts, <FrameGraphNode>[
         _LightShaftsNode(this, view, s, sunToLight, sunRadiance),

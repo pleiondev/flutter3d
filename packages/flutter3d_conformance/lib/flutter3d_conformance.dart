@@ -63,6 +63,7 @@ import 'src/core_checks.dart';
 import 'src/draw_checks.dart';
 import 'src/field_checks.dart';
 import 'src/field_residence_checks.dart';
+import 'src/fog_volume_checks.dart';
 import 'src/frame_checks.dart';
 import 'src/geometry_overwrite_checks.dart';
 import 'src/loaded_bundle_checks.dart';
@@ -551,6 +552,12 @@ List<ConformanceCheck> get shaderChecks => <ConformanceCheck>[
   ConformanceCheck(
     name: 'two video planes convert by the colour equation, NV12 and NV21',
     run: checkVideoPlanesConvert,
+  ),
+  // Since 1.0.0-rc.3: a fog volume thickens and tints the air it stands in,
+  // and none placed leaves the air clear.
+  ConformanceCheck(
+    name: 'a fog volume is marched where it stands and nowhere else',
+    run: checkFogVolumeMarches,
   ),
 ];
 

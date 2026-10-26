@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **The software march reads the fog volumes** as `volumetric_fog.frag`
+  does: `VolumeFogInfo`'s volume rows, medium and shape, the light
+  without the air's albedo, and the count in `sun_light.w`.
 - **A both-sides lighting model is handed one `BothSidesLight`.**
   `BothSidesShade` takes the surface and the light (`front`, `back`,
   `cosine`, `toLight`, `visibility`) rather than six positional

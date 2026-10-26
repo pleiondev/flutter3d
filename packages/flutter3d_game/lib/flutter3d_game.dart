@@ -355,6 +355,8 @@ export 'package:flutter3d/flutter3d.dart'
         Flutter3dPlugin,
         FmatFormatException,
         FogSettings,
+        FogVolumeNode,
+        FogVolumeShape,
         FootLeg,
         FootPlantGoal,
         FormatDocument,

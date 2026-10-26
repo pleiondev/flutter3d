@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **`VolumetricFog` marches up to eight fog volumes.** `VolumeFogInfo`
+  gains `sun_light` and `ambient_light` (the air's light without its
+  albedo, the count of volumes in `sun_light.w`), `volume_rows` (three
+  scene-to-local rows a volume), `volume_medium` (albedo and σ) and
+  `volume_shape` (box or sphere, and the edge), appended after `list` so
+  every earlier member keeps its offset. With no volumes the march is the
+  one it was.
 - **The bundle gains `EnvironmentOcclusion`**: the scene's light kept,
   faded or taken away by the surface buffer's depth against an AR
   runtime's depth image, inside one view's rectangle and through two
