@@ -194,7 +194,7 @@ final class CompositeShader extends CpuFragmentShader {
 
     // Skipped at exactly one, which is what both settings off comes to: a
     // multiply by one is exact, so this is a shortcut rather than a difference,
-    // and it keeps the frames 120 goldens hold untouched by arithmetic
+    // and it keeps the frames 124 goldens hold untouched by arithmetic
     // they never used to go through.
     if (shade != 1.0) color.scale(shade);
 
