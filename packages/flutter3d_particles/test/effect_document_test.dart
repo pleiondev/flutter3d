@@ -156,8 +156,18 @@ void main() {
         (debris.effect.affectors.last as ParticleSpin).randomizeStart,
         isFalse,
       );
-      expect(debris.effect.affectors, hasLength(3), reason: 'depth is not one');
-      expect(debris.unsupported.single, contains('depth'));
+      // The collision against the depth is read too, since rc.3: it stops
+      // the debris against whatever the system's reading saw.
+      expect(debris.effect.affectors, hasLength(4));
+      expect(
+        debris.effect.affectors[2],
+        isA<ParticleDepthCollision>().having(
+          (c) => c.thickness,
+          'thickness',
+          ParticleDepthCollision.defaultThickness,
+        ),
+      );
+      expect(debris.unsupported, isEmpty);
       expect(debris.triggers.single.direction, Vector3(0.0, 1.0, 0.0));
 
       final smoke = document['smoke']!;
@@ -580,7 +590,7 @@ void main() {
       final effects = ParticleEffects(ParticleSystem(capacity: 1024, seed: 1));
       effects.addDocument(_fixture(), events: bus);
       expect(effects.names, <String>['core', 'debris', 'smoke', 'glow']);
-      expect(effects.unsupported.keys, <String>['debris']);
+      expect(effects.unsupported, isEmpty, reason: 'depth is read since rc.3');
 
       bus.show(_Blast(Vector3(5.0, 0.0, 5.0)));
       expect(effects.system.aliveCount, 90 + 12, reason: 'core and debris');

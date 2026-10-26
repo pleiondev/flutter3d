@@ -1701,18 +1701,35 @@ extension _PostPasses on Renderer {
     required double aspect,
   }) {
     final hiZ = _hiZ;
-    if (hiZ == null || _pyramidInFlight) return;
+    if ((hiZ == null && _sceneDepths.isEmpty) || _pyramidInFlight) return;
     _pyramidInFlight = true;
     final epoch = _hiZEpoch;
+    final readings = <SceneDepthReading>[..._sceneDepths];
+    final depthEpoch = _sceneDepthEpoch;
     final viewProjection = _finiteViewProjection(camera, aspect);
     final eye = camera.readViewOrigin();
     final forward = camera.readForward();
     final far = _DepthConvention._finiteFar(camera.projection);
     Future<ByteData>.sync(() => device.readback(target))
         .then((ByteData bytes) {
+          // The scene-depth readings asked when this was, unless the
+          // origin moved while it was in the air: its places are elsewhere.
+          if (depthEpoch == _sceneDepthEpoch) {
+            for (final reading in readings) {
+              acceptSceneDepth(
+                reading,
+                bytes,
+                viewProjection: viewProjection,
+                eye: eye,
+                forward: forward,
+                far: far,
+                camera: camera,
+              );
+            }
+          }
           // Thrown away while it was in the air: a frame since has run
           // without hi-Z, and the scene this saw is not one to trust.
-          if (epoch != _hiZEpoch) return;
+          if (hiZ == null || epoch != _hiZEpoch) return;
           hiZ.accept(
             bytes,
             viewProjection: viewProjection,

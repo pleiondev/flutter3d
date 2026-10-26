@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **Particles bounce off what the camera saw.** `ParticleDepthCollision`
+  stops particles against the depth the renderer last read back,
+  `ParticleSystem.sceneDepth` (a `Renderer.openSceneDepth` reading, handed
+  to affectors as `ParticleStep.sceneDepth`), turning the speed into the
+  surface by `bounce`, taking `friction` off the speed along it, up to
+  `thickness` metres behind it, and reporting a landing as a hit. A
+  `.f3dfx` collision `"against": "depth"` reads into it (with `bounce`,
+  `friction` and `thickness`) instead of being listed as unsupported; with
+  no reading it passes through, as it drew before.
 - **An effect document writes its sub-emitters.** An effect in a `.f3dfx`
   lists `subEmitters`, each a `trigger` (birth, trail, death, collision),
   the `effect` of the same document it sets off, `inheritVelocity` and,

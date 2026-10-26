@@ -550,6 +550,8 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         SceneBindingContext,
         SceneBindings,
         SceneBvh,
+        SceneDepthReading,
+        SceneDepthSample,
         SceneEncodeRequest,
         SceneNode,
         SceneNodeKind,

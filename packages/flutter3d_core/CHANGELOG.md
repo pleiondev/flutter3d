@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **The depth a camera saw, on the CPU.** `Renderer.openSceneDepth`
+  hands out a `SceneDepthReading` the renderer keeps up to date while it
+  is open: each frame through one full-frame view reduces its depth (the
+  hi-Z pass, now run while a reading is open whatever `occlusion` says)
+  and reads it back, on the GPU backends and the software one alike.
+  `sample` answers, for a point in scene space, a `SceneDepthSample` with
+  the surface's depth, the point's, where the surface is and which way it
+  faces. A move of the scene's origin drops the reading until the next;
+  closing the last reading stops the pass.
 - **A stereo pair in one scene pass.** `RenderSettings.multiview` (off by
   default) draws a frame's views into the layers of one target in a single
   pass on a device with `DeviceFeature.multiview`: one render list culled

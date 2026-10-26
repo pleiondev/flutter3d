@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter3d_core/flutter3d_core.dart' show SceneDepthReading;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show LinearColor;
 import 'package:vector_math/vector_math.dart';
@@ -45,14 +46,20 @@ abstract base class ParticleAffector {
 /// before every call, so a step allocates nothing for it; an affector reads
 /// it during [ParticleAffector.apply] and does not keep it.
 final class ParticleStep {
-  /// A step advancing [particle] by [dt] seconds.
-  ParticleStep({required this.particle, required this.dt});
+  /// A step advancing [particle] by [dt] seconds, against [sceneDepth]
+  /// when there is one.
+  ParticleStep({required this.particle, required this.dt, this.sceneDepth});
 
   /// The particle being advanced.
   Particle particle;
 
   /// The step's length, in seconds.
   double dt;
+
+  /// The depth the camera last saw, which a `ParticleDepthCollision` stops
+  /// particles against: the system's `ParticleSystem.sceneDepth`, null when
+  /// nobody handed it one — since 1.0.0-rc.3.
+  SceneDepthReading? sceneDepth;
 
   /// How soon after one hit another is still the same landing, in seconds:
   /// see [collide].

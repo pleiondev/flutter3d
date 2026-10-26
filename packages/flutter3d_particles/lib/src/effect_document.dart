@@ -382,9 +382,10 @@ final class EffectDescription {
   /// The bus events it goes off on, in the order written.
   final List<EffectTrigger> triggers;
 
-  /// What the document asked for that this build reads and does not do —
-  /// collision against the scene's depth, which a simulation on the CPU has
-  /// no depth to read for. Each entry is a sentence a plugin list can show.
+  /// What the document asked for that this build reads and does not do,
+  /// each a sentence a plugin list can show. Empty for every effect this
+  /// build reads: collision against the scene's depth, the one entry it
+  /// once had, is `ParticleDepthCollision` since 1.0.0-rc.3.
   final List<String> unsupported;
 
   final Map<String, Object?> _json;
@@ -902,28 +903,38 @@ final class _EffectReader {
           },
         );
       case 'collide':
+        final bounce = or('bounce', 0.0);
+        final friction = or('friction', 0.0);
+        if (bounce < 0.0 || friction < 0.0 || friction > 1.0) {
+          throw EffectFormatException(
+            '$_where: a collision\'s "bounce" is at least 0 and its '
+            '"friction" between 0 and 1',
+          );
+        }
         switch (json['against'] ?? 'plane') {
           case 'plane':
-            final bounce = or('bounce', 0.0);
-            final friction = or('friction', 0.0);
-            if (bounce < 0.0 || friction < 0.0 || friction > 1.0) {
-              throw EffectFormatException(
-                '$_where: a collision\'s "bounce" is at least 0 and its '
-                '"friction" between 0 and 1',
-              );
-            }
             return ParticlePlaneCollision(
               height: or('height', 0.0),
               bounce: bounce,
               friction: friction,
             );
           case 'depth':
-            unsupported.add(
-              '$_where collides against the scene\'s depth, which particles '
-              'simulated on the CPU have none of to read; it is drawn '
-              'without the collision. A floor is "against": "plane"',
+            // Against the depth the system is handed
+            // (`ParticleSystem.sceneDepth`); with none, through.
+            final thickness = or(
+              'thickness',
+              ParticleDepthCollision.defaultThickness,
             );
-            return null;
+            if (thickness <= 0.0) {
+              throw EffectFormatException(
+                '$_where: a depth collision\'s "thickness" is metres above 0',
+              );
+            }
+            return ParticleDepthCollision(
+              bounce: bounce,
+              friction: friction,
+              thickness: thickness,
+            );
           case final Object? other:
             throw EffectFormatException(
               '$_where: a collision is "against" plane or depth, not $other',

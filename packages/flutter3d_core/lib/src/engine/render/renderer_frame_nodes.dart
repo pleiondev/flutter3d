@@ -2959,7 +2959,8 @@ final class _DepthPyramidNode extends RenderNode {
 
   @override
   bool get isActive =>
-      _settings.occlusion == OcclusionMode.hiZ &&
+      (_settings.occlusion == OcclusionMode.hiZ ||
+          _renderer._sceneDepths.isNotEmpty) &&
       !_settings.wireframe &&
       _views == 1 &&
       _fillsFrame(_view.viewportFraction);

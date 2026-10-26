@@ -54,6 +54,7 @@ import '../scene/mesh_node.dart';
 import '../scene/morph_state.dart';
 import '../scene/occlusion/hi_z_occlusion.dart';
 import '../scene/occlusion/occlusion_test.dart';
+import '../scene/occlusion/scene_depth_reading.dart';
 import '../scene/occlusion/software_occlusion.dart';
 import '../scene/planar_reflector_node.dart';
 import '../scene/projection.dart';
@@ -1575,6 +1576,14 @@ final class Renderer with RenderServices {
   /// on the first frame that asks for [OcclusionMode.hiZ].
   HiZOcclusion? _hiZ;
 
+  /// The scene-depth readings open on this renderer ([openSceneDepth]),
+  /// each handed every depth pyramid read back while it is.
+  final List<SceneDepthReading> _sceneDepths = <SceneDepthReading>[];
+
+  /// Advanced when the scene's origin moves, so a reading in the air when
+  /// it did lands on nothing.
+  int _sceneDepthEpoch = 0;
+
   /// `C9`: the repacked index buffers of split meshes, made on the first draw
   /// of a mesh that has clusters, so a scene without one allocates nothing.
   ClusterDraws? _clusterDraws;
@@ -2523,6 +2532,8 @@ final class Renderer with RenderServices {
       hiZ.reset();
       _hiZEpoch++;
     }
+    _sceneDepths.forEach(dropSceneDepth);
+    _sceneDepthEpoch++;
   }
 
   /// 1x1 opaque white, bound when a material has no base-colour texture.
@@ -3509,6 +3520,21 @@ final class Renderer with RenderServices {
   /// its [PickResult.node], under the same rules and failing the same way.
   Future<MeshNode?> pickPixel(double u, double v) =>
       pick(PickRequest(u, v)).then((PickResult? result) => result?.node);
+
+  /// A reading of the depth this renderer's frames see, kept up to date
+  /// until it is closed — since 1.0.0-rc.3. See [SceneDepthReading].
+  ///
+  /// While one is open, every frame drawn through a single view that fills
+  /// the frame reduces its depth and reads it back, whatever
+  /// [RenderSettings.occlusion] says (the hi-Z pass, which shares the
+  /// reading when it is on as well); a wireframe frame, or one of several
+  /// views, reads nothing and leaves the last reading standing. Closing the
+  /// last one stops the pass, so a renderer nobody asks costs nothing.
+  SceneDepthReading openSceneDepth() {
+    final reading = engineSceneDepthReading(_sceneDepths.remove);
+    _sceneDepths.add(reading);
+    return reading;
+  }
 
   /// Which mesh the next frame draws at every pixel: [pickPixel]'s pass, run
   /// for the whole frame and read back whole.
