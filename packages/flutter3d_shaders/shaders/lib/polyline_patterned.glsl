@@ -1,6 +1,7 @@
-// A dotted polyline, for `lighting/polyline_dotted.frag` and its debug twin
-// `lighting/polyline_dotted_debug.frag`. A header rather than the stage itself
-// so both stages are this text: the twin defines `F3D_DEBUG_VIEWS` first.
+// A patterned polyline, for `lighting/polyline_patterned.frag` and its debug
+// twin `lighting/polyline_patterned_debug.frag`. A header rather than the
+// stage itself so both stages are this text: the twin defines
+// `F3D_DEBUG_VIEWS` first.
 //
 // **Measured along the line, in metres.** `buildPolyline` writes the
 // distance from the first point into the texcoord's x and the vertex stage
@@ -8,8 +9,8 @@
 // camera sees it, and the pattern runs on round every elbow rather than
 // starting again at each segment.
 
-#ifndef POLYLINE_DOTTED_GLSL_
-#define POLYLINE_DOTTED_GLSL_
+#ifndef POLYLINE_PATTERNED_GLSL_
+#define POLYLINE_PATTERNED_GLSL_
 
 // `Unlit`'s reasons: no shadow term and no light list, so neither block is
 // declared and left unbound.
@@ -53,4 +54,4 @@ void main() {
   WriteSurface(s.albedo, s.alpha);
 }
 
-#endif  // POLYLINE_DOTTED_GLSL_
+#endif  // POLYLINE_PATTERNED_GLSL_

@@ -7851,7 +7851,7 @@ fn main(@location(7) v_world_position: vec3<f32>, @location(5) v_texcoord: vec2<
         ),
       ],
     ),
-    'PolylineDotted': WebGpuStage(
+    'PolylinePatterned': WebGpuStage(
       wgsl: r'''
 struct Surface {
     albedo: vec3<f32>,
@@ -8677,7 +8677,7 @@ fn main(@location(7) v_world_position: vec3<f32>, @location(3) v_normal: vec3<f3
         ),
       ],
     ),
-    'PolylineDottedDebug': WebGpuStage(
+    'PolylinePatternedDebug': WebGpuStage(
       wgsl: r'''
 struct Surface {
     albedo: vec3<f32>,

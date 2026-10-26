@@ -2353,7 +2353,7 @@ void main() {
 //   normal     the previous point (this one again at the start of the line)
 //   texcoord   x the distance along the line in metres, y 0 on one side and
 //              1 on the other — passed through, for a fragment stage that
-//              wants a dotted pattern or an edge falloff
+//              wants a patterned pattern or an edge falloff
 //   tangent    xyz the next point (this one again at the end), w the half
 //              width in pixels, signed for which side of the line this is
 //   color      the colour at this point, which is what makes a gradient
@@ -2412,8 +2412,8 @@ layout(std140) uniform MaterialParams {
   /// every half width, so a line's width is one number written here rather
   /// than a rebuilt buffer. Both nought, the line is as it always was.
   vec4 viewport;
-  /// A dotted line's segment, gap, flow speed and time, which
-  /// `polyline_dotted.frag` reads; declared here, unread, because the material's parameters are one
+  /// A patterned line's segment, gap, flow speed and time, which
+  /// `polyline_patterned.frag` reads; declared here, unread, because the material's parameters are one
   /// block bound to both stages and a backend refuses a member its stage's
   /// block has not got.
   vec4 pattern;
@@ -9045,15 +9045,15 @@ void main() {
 }
 
 ''',
-    'PolylineDotted': r'''#version 300 es
+    'PolylinePatterned': r'''#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
 precision highp samplerCube;
 
-// A dotted polyline — `LightingModel.polylineDotted`: `Unlit` behind
+// A patterned polyline — `LightingModel.polylinePatterned`: `Unlit` behind
 // `PolylineVertex`, with the gaps cut out; the body is
-// `lib/polyline_dotted.glsl`, shared with the debug twin beside this file.
+// `lib/polyline_patterned.glsl`, shared with the debug twin beside this file.
 //
 // **A stage of its own rather than a branch in `Unlit`**, so a solid line and
 // every unlit surface keep the stage they always had, and only a material
@@ -9061,13 +9061,14 @@ precision highp samplerCube;
 // a route of kilometres needs every bit of a float to place a segment of one
 // metre.
 //
-// No opaque variant, which keeps a dotted line out of the depth pre-draw: the
-// pre-draw would write depth where a gap is, and the gap would hide what is
-// behind it.
-// --- lib/polyline_dotted.glsl ---
-// A dotted polyline, for `lighting/polyline_dotted.frag` and its debug twin
-// `lighting/polyline_dotted_debug.frag`. A header rather than the stage itself
-// so both stages are this text: the twin defines `F3D_DEBUG_VIEWS` first.
+// No opaque variant, which keeps a patterned line out of the depth pre-draw:
+// the pre-draw would write depth where a gap is, and the gap would hide what
+// is behind it.
+// --- lib/polyline_patterned.glsl ---
+// A patterned polyline, for `lighting/polyline_patterned.frag` and its debug
+// twin `lighting/polyline_patterned_debug.frag`. A header rather than the
+// stage itself so both stages are this text: the twin defines
+// `F3D_DEBUG_VIEWS` first.
 //
 // **Measured along the line, in metres.** `buildPolyline` writes the
 // distance from the first point into the texcoord's x and the vertex stage
@@ -9075,8 +9076,8 @@ precision highp samplerCube;
 // camera sees it, and the pattern runs on round every elbow rather than
 // starting again at each segment.
 
-#ifndef POLYLINE_DOTTED_GLSL_
-#define POLYLINE_DOTTED_GLSL_
+#ifndef POLYLINE_PATTERNED_GLSL_
+#define POLYLINE_PATTERNED_GLSL_
 
 // `Unlit`'s reasons: no shadow term and no light list, so neither block is
 // declared and left unbound.
@@ -11516,24 +11517,25 @@ void main() {
   WriteSurface(s.albedo, s.alpha);
 }
 
-#endif  // POLYLINE_DOTTED_GLSL_
+#endif  // POLYLINE_PATTERNED_GLSL_
 
 
 ''',
-    'PolylineDottedDebug': r'''#version 300 es
+    'PolylinePatternedDebug': r'''#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
 precision highp samplerCube;
 
-// `PolylineDotted` with the debug views compiled in — see `F3D_DEBUG_VIEWS` in
-// `lib/surface.glsl`. The renderer draws through it in place of
-// `PolylineDotted` only while a view is on.
+// `PolylinePatterned` with the debug views compiled in — see
+// `F3D_DEBUG_VIEWS` in `lib/surface.glsl`. The renderer draws through it in place of
+// `PolylinePatterned` only while a view is on.
 #define F3D_DEBUG_VIEWS
-// --- lib/polyline_dotted.glsl ---
-// A dotted polyline, for `lighting/polyline_dotted.frag` and its debug twin
-// `lighting/polyline_dotted_debug.frag`. A header rather than the stage itself
-// so both stages are this text: the twin defines `F3D_DEBUG_VIEWS` first.
+// --- lib/polyline_patterned.glsl ---
+// A patterned polyline, for `lighting/polyline_patterned.frag` and its debug
+// twin `lighting/polyline_patterned_debug.frag`. A header rather than the
+// stage itself so both stages are this text: the twin defines
+// `F3D_DEBUG_VIEWS` first.
 //
 // **Measured along the line, in metres.** `buildPolyline` writes the
 // distance from the first point into the texcoord's x and the vertex stage
@@ -11541,8 +11543,8 @@ precision highp samplerCube;
 // camera sees it, and the pattern runs on round every elbow rather than
 // starting again at each segment.
 
-#ifndef POLYLINE_DOTTED_GLSL_
-#define POLYLINE_DOTTED_GLSL_
+#ifndef POLYLINE_PATTERNED_GLSL_
+#define POLYLINE_PATTERNED_GLSL_
 
 // `Unlit`'s reasons: no shadow term and no light list, so neither block is
 // declared and left unbound.
@@ -13982,7 +13984,7 @@ void main() {
   WriteSurface(s.albedo, s.alpha);
 }
 
-#endif  // POLYLINE_DOTTED_GLSL_
+#endif  // POLYLINE_PATTERNED_GLSL_
 
 
 ''',

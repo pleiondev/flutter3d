@@ -10334,7 +10334,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
         },
       },
-      'PolylineDotted': <String, Map<String, UniformMemberLayout>>{
+      'PolylinePatterned': <String, Map<String, UniformMemberLayout>>{
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,
@@ -10534,7 +10534,7 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
         },
       },
-      'PolylineDottedDebug': <String, Map<String, UniformMemberLayout>>{
+      'PolylinePatternedDebug': <String, Map<String, UniformMemberLayout>>{
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
             offset: 0,

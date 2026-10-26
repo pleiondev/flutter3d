@@ -525,11 +525,11 @@ List<ConformanceCheck> get shaderChecks => <ConformanceCheck>[
     name: 'an object id survives the draw and the readback',
     run: checkObjectIdDrawsAndDecodes,
   ),
-  // A dotted line cut by the distance the polyline stage passes along it,
+  // A patterned line cut by the distance the polyline stage passes along it,
   // through the one fragment stage sharing that stage's block.
   ConformanceCheck(
-    name: 'a dotted line leaves its gaps and runs on with the time',
-    run: checkPolylineDottedCutsGaps,
+    name: 'a patterned line leaves its gaps and runs on with the time',
+    run: checkPolylinePatternedCutsGaps,
   ),
   // A batch's copies numbered in the id target, through the instanced
   // layout no other check draws: what a tap naming one instance rests on.

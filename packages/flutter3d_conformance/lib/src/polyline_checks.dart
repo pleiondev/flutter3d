@@ -1,6 +1,7 @@
-/// The dotted polyline stage, `PolylineDotted`, drawn behind `PolylineVertex`.
+/// The patterned polyline stage, `PolylinePatterned`, drawn behind
+/// `PolylineVertex`.
 ///
-/// A dotted route is the one place a stage cuts a line by the distance the
+/// A patterned route is the one place a stage cuts a line by the distance the
 /// vertex stage passes it, measured in the world rather than on the screen,
 /// and the one fragment stage that shares the vertex stage's `MaterialParams`
 /// block. Both are things a backend can get wrong without a crash: a
@@ -19,7 +20,7 @@ import '../flutter3d_conformance.dart';
 const int _width = 16;
 const int _height = 4;
 
-/// A band across the frame through `PolylineVertex`/`PolylineDotted`, two
+/// A band across the frame through `PolylineVertex`/`PolylinePatterned`, two
 /// units long and cut into quarters, draws its segments where the distance
 /// says and leaves the clear colour in the gaps; run on by a quarter, the
 /// two change places.
@@ -34,17 +35,17 @@ const int _height = 4;
 ///
 /// Mutations watched go red:
 ///
-///  * `PolylineDottedShader` in `cpu_shaders_polyline.dart` comparing against
-///    the gap rather than the segment — columns 0 and 1 come out red;
+///  * `PolylinePatternedShader` in `cpu_shaders_polyline.dart` comparing
+///    against the gap rather than the segment — columns 0 and 1 come out red;
 ///  * the same reading the flow without the time in `pattern.w` — the run-on
 ///    pattern is the still one.
-Future<void> checkPolylineDottedCutsGaps(GraphicsDevice device) async {
+Future<void> checkPolylinePatternedCutsGaps(GraphicsDevice device) async {
   final vertex = device.shaders['PolylineVertex'];
-  final fragment = device.shaders['PolylineDotted'];
+  final fragment = device.shaders['PolylinePatterned'];
   require(
     vertex != null && fragment != null,
-    'the PolylineVertex or PolylineDotted stages are missing, so a dotted line '
-    'cannot be asked about at all',
+    'the PolylineVertex or PolylinePatterned stages are missing, so a '
+    'patterned line cannot be asked about at all',
   );
 
   final white = ByteData(4)
@@ -131,7 +132,7 @@ Future<void> checkPolylineDottedCutsGaps(GraphicsDevice device) async {
   final atRest = pattern(await drawn(time: 0));
   require(
     atRest == still,
-    'a dotted line a quarter on and a quarter off drew "$atRest" across its '
+    'a patterned line a quarter on and a quarter off drew "$atRest" across its '
     'sixteen columns where "$still" was expected (a segment is "-"). The stage '
     'cuts by the distance PolylineVertex passes in the texcoord\'s x; a line '
     'drawn solid has lost it, and one cut elsewhere reads its block at '

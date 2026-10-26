@@ -263,7 +263,7 @@
   its end, `PipelineNode.keys` gains `when`, which a node now reads, and
   `LightingModel.values` gains `subsurface`, `cloth`, `hair`,
   `terrainLayers`, `grass` and `shadowCatcher` after `normals`, then
-  `polylineDotted` and `pbrLayeredFull`. Every
+  `polylinePatterned` and `pbrLayeredFull`. Every
   value and key before keeps its name and order; a `switch` that lists
   every value by hand adds the new ones; `LightingModel.builtIn` is
   unchanged.
@@ -609,13 +609,13 @@
   (`MaterialParameter.width`, `MaterialBlockMember.count`); a default is
   one value for every element or one per element. A short table no longer
   needs a texture written through `writeTexture`.
-- **A dotted line.** `RenderMaterial.polyline(segment:, gap:, flowSpeed:)`
+- **A patterned line.** `RenderMaterial.polyline(segment:, gap:, flowSpeed:)`
   cuts a polyline into segments and gaps measured in metres along it, as
   `buildPolyline` counts its distance, and runs them towards its end at
   `flowSpeed` metres a second by the frame's `MaterialTime`, so a route
-  shows its direction and a replay draws the same. A dotted line draws
-  with `LightingModel.polylineDotted` (the `PolylineDotted` stage) and keeps
-  following its target; `RenderMaterial.polylinePattern` is the list a write
+  shows its direction and a replay draws the same. A patterned line draws
+  with `LightingModel.polylinePatterned` (the `PolylinePatterned` stage) and
+  keeps following its target; `RenderMaterial.polylinePattern` is the list a write
   into takes effect from. A line given no segment is the solid one it was.
 - **The layer textures that were kept are drawn, on request.**
   `LightingModel.pbrLayeredFull` is the layered model with the clear

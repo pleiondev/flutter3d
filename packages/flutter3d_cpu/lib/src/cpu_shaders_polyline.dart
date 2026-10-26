@@ -156,13 +156,13 @@ final class PolylineVertexShader extends CpuVertexShaderByIndex {
   }
 }
 
-/// `polyline_dotted.frag`: [UnlitShader] with a dotted line's gaps cut out,
-/// measured along the line in metres and run along it at the flow speed by
-/// the time the renderer writes into the pattern's w.
-final class PolylineDottedShader extends CpuFragmentShader {
+/// `polyline_patterned.frag`: [UnlitShader] with a patterned line's gaps cut
+/// out, measured along the line in metres and run along it at the flow speed
+/// by the time the renderer writes into the pattern's w.
+final class PolylinePatternedShader extends CpuFragmentShader {
   /// Keeps no state, so one const instance serves every draw;
-  /// `builtinCpuShaders` files it under `PolylineDotted`.
-  const PolylineDottedShader();
+  /// `builtinCpuShaders` files it under `PolylinePatterned`.
+  const PolylinePatternedShader();
 
   @override
   Vector4? run(Float32List v, ShaderBindings bindings, FragmentContext c) {

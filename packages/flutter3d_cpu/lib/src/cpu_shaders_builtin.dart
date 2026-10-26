@@ -253,8 +253,10 @@ Map<String, CpuStage> builtinCpuShaders() {
     ),
     'DebugLineVertex': const CpuStage.vertex(DebugLineVertexShader()),
     'PolylineVertex': const CpuStage.vertex(PolylineVertexShader()),
-    'PolylineDotted': const CpuStage.fragment(PolylineDottedShader()),
-    'PolylineDottedDebug': const CpuStage.fragment(PolylineDottedShader()),
+    'PolylinePatterned': const CpuStage.fragment(PolylinePatternedShader()),
+    'PolylinePatternedDebug': const CpuStage.fragment(
+      PolylinePatternedShader(),
+    ),
     // `C4`: the octahedral impostor's card and the stage that reads its
     // atlases.
     'ImpostorVertex': const CpuStage.vertex(ImpostorVertexShader()),

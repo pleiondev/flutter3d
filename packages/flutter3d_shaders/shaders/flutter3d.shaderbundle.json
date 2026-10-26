@@ -11,13 +11,13 @@
     "type": "fragment",
     "file": "shaders/lighting/xray.frag"
   },
-  "PolylineDotted": {
+  "PolylinePatterned": {
     "type": "fragment",
-    "file": "shaders/lighting/polyline_dotted.frag"
+    "file": "shaders/lighting/polyline_patterned.frag"
   },
-  "PolylineDottedDebug": {
+  "PolylinePatternedDebug": {
     "type": "fragment",
-    "file": "shaders/lighting/polyline_dotted_debug.frag"
+    "file": "shaders/lighting/polyline_patterned_debug.frag"
   },
   "PlanarReflection": {
     "type": "fragment",

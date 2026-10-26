@@ -1,8 +1,8 @@
-/// A `RenderMaterial.polyline` given a segment and a gap draws dotted,
-/// measured in metres along the line, and runs them on at its flow speed by
+/// A `RenderMaterial.polyline` given a segment and a gap draws its segments
+/// and gaps, measured in metres along the line, and runs them on at its flow speed by
 /// the frame's `MaterialTime`.
 ///
-///     dart test test/polyline_dotted_test.dart
+///     dart test test/polyline_patterned_test.dart
 ///
 /// Measured in rendered pixels on the software device, along the middle row
 /// of a line across the frame: the renderer, the time it writes into the
@@ -77,15 +77,17 @@ double _share(List<bool> row) {
 void main() {
   test('a segment and a gap cut the line by its length in metres', () async {
     final solid = await _row(RenderMaterial.polyline());
-    final dotted = await _row(RenderMaterial.polyline(segment: 0.5, gap: 1.0));
+    final patterned = await _row(
+      RenderMaterial.polyline(segment: 0.5, gap: 1.0),
+    );
     // Mutation: compare the remainder with the gap rather than the segment, or
     // leave the line on the plain stage, and the share is two thirds or one.
     expect(_share(solid), 1.0);
     // Four segments of half a metre from the first at nought to the last
     // ending at five metres: two metres drawn in five.
-    expect(_share(dotted), closeTo(0.4, 0.03));
+    expect(_share(patterned), closeTo(0.4, 0.03));
     // The centre of the frame is 3.25 m along: a quarter into a segment.
-    expect(dotted[_width ~/ 2], isTrue);
+    expect(patterned[_width ~/ 2], isTrue);
   });
 
   test('the segments run on at the flow speed by the frame\'s time', () async {
@@ -113,16 +115,16 @@ void main() {
     expect(RenderMaterial.polyline().polylinePattern, isNull);
     expect(
       RenderMaterial.polyline(segment: 1, gap: 2).lighting,
-      same(LightingModel.polylineDotted),
+      same(LightingModel.polylinePatterned),
     );
-    // Named by its stage, so a saved dotted line reads back as this model.
+    // Named by its stage, so a saved patterned line reads back as this model.
     expect(
-      LightingModels.shipped.named('PolylineDotted'),
-      same(LightingModel.polylineDotted),
+      LightingModels.shipped.named('PolylinePatterned'),
+      same(LightingModel.polylinePatterned),
     );
     expect(
-      LightingModel.byName('PolylineDotted'),
-      same(LightingModel.polylineDotted),
+      LightingModel.byName('PolylinePatterned'),
+      same(LightingModel.polylinePatterned),
     );
     expect(() => RenderMaterial.polyline(segment: 1), throwsArgumentError);
     expect(
