@@ -15,13 +15,21 @@ final class MaterialBlockMember {
     required this.type,
     required this.offset,
     this.defaultValue = const <double>[],
+    this.count,
   });
 
   /// The member's name in the block, as the source declares it.
   final String name;
 
-  /// The member's type: a `float` or a vector of up to four.
+  /// The member's type: a `float` or a vector of up to four; for an array,
+  /// the type of each element.
   final ExpressionType type;
+
+  /// How many elements the member has when it is an array — version 5's
+  /// `uniform vec3 palette[4]` — or null for one value. Each element takes
+  /// a lane of sixteen bytes, as std140 lays an array of any of the four
+  /// types out, and the emitted stage declares it as an array of `vec4`.
+  final int? count;
 
   /// What the member is when a material sets nothing for it: the value its
   /// source declares (`uniform(Hair) float shift = 0.1;`), as many numbers
@@ -35,11 +43,15 @@ final class MaterialBlockMember {
   final List<double> defaultValue;
 
   /// Bytes from the start of the block, as std140 lays a `float`, `vec2`,
-  /// `vec3` or `vec4` out: aligned to 4, 8, 16 and 16.
+  /// `vec3` or `vec4` out: aligned to 4, 8, 16 and 16, and an array to 16.
   final int offset;
 
-  /// The bytes the member takes: four a component.
-  int get size => type.components * 4;
+  /// The bytes the member takes: four a component, or sixteen an element
+  /// of an array.
+  int get size => switch (count) {
+    final elements? => elements * 16,
+    null => type.components * 4,
+  };
 
   /// The member as a binding plan writes it: name, type and offset, not
   /// the default.
@@ -47,6 +59,7 @@ final class MaterialBlockMember {
     'name': name,
     'type': type.name,
     'offset': offset,
+    'count': ?count,
   };
 
   @override
@@ -55,11 +68,12 @@ final class MaterialBlockMember {
       other.name == name &&
       other.type == type &&
       other.offset == offset &&
+      other.count == count &&
       _sameNumbers(other.defaultValue, defaultValue);
 
   @override
   int get hashCode =>
-      Object.hash(name, type, offset, Object.hashAll(defaultValue));
+      Object.hash(name, type, offset, count, Object.hashAll(defaultValue));
 
   static bool _sameNumbers(List<double> a, List<double> b) {
     if (a.length != b.length) return false;
@@ -213,6 +227,7 @@ final class MaterialSlotTable {
     var offset = 0;
     for (final parameter in uniforms) {
       final align = switch (parameter.type.components) {
+        _ when parameter.count != null => 16,
         1 => 4,
         2 => 8,
         _ => 16,
@@ -224,9 +239,10 @@ final class MaterialSlotTable {
           type: parameter.type,
           offset: offset,
           defaultValue: List<double>.unmodifiable(parameter.defaultValue),
+          count: parameter.count,
         ),
       );
-      offset += parameter.type.components * 4;
+      offset += parameter.width * 4;
     }
     return List<MaterialBlockMember>.unmodifiable(members);
   }

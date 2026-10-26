@@ -126,13 +126,20 @@ import 'material_words.dart';
 /// which no version of it has had.
 ///
 /// `:` and `>` are version 3's, for an `updates` block's `2: rename a -> b`;
-/// in an expression they are refused as they were.
+/// in an expression they are refused as they were. `[` and `]` are version
+/// 5's, for a uniform array and the element read of it; a source of an
+/// older version that writes one is refused with the version that has them.
 const ExpressionSyntax materialSyntax = ExpressionSyntax(
   units: false,
   exponents: false,
   logic: false,
-  punctuation: '{}=;:>',
+  punctuation: '{}=;:>[]',
 );
+
+/// The most elements a uniform array may have — version 5: 256, four
+/// kilobytes of a block, well inside the sixteen WebGL2 and every other
+/// backend promise a uniform block at the least.
+const int materialArrayLimit = 256;
 
 /// What the engine binds, and therefore the only names a `texture` declaration
 /// with `=` may point at.
@@ -1502,12 +1509,45 @@ final class _Parser extends ExpressionParser {
         where: nameToken,
       );
     }
+    // `uniform vec3 palette[4] = …;` — version 5: a fixed-length array.
+    int? count;
+    if (current.kind == '[') {
+      final open = expectToken('[', '"["');
+      if (version < materialLanguageFrameVersion) {
+        fail(
+          'a uniform array is material language version '
+          '$materialLanguageFrameVersion: open the file with "f3dmat '
+          '$materialLanguageFrameVersion".',
+          where: open,
+        );
+      }
+      if (!uniform) {
+        fail(
+          'an array is a uniform: a param is folded into the shader, and an '
+          'array is read at an index the draw decides. Declare it '
+          '"uniform ${type.name} ${nameToken.text}[…]".',
+          where: open,
+        );
+      }
+      final at = current;
+      count = wholeNumber('an array\'s length', from: 1);
+      if (count > materialArrayLimit) {
+        fail(
+          'an array has at most $materialArrayLimit elements, not $count; a '
+          'longer table is a texture the material samples.',
+          where: at,
+        );
+      }
+      expectToken(']', '"]" after the array\'s length');
+    }
     expectToken(
       '=',
       '"=" and a default value — a parameter without one is a '
           'parameter a variant can forget to set',
     );
-    final value = parseConstant(type);
+    final value = count == null
+        ? parseConstant(type)
+        : parseArrayDefault(type, count);
     expectToken(';', '";" after the parameter');
     parameters.add(
       MaterialParameter(
@@ -1516,8 +1556,41 @@ final class _Parser extends ExpressionParser {
         value,
         uniform: uniform,
         block: block,
+        count: count,
       ),
     );
+  }
+
+  /// An array's default — version 5: one constant of the element's [type]
+  /// for every element, or `{ a, b, … }` with exactly [count] of them; laid
+  /// out as std140 lays the array, each element in a lane of four.
+  List<double> parseArrayDefault(ExpressionType type, int count) {
+    final List<List<double>> elements;
+    if (current.kind == '{') {
+      final open = expectToken('{', '"{"');
+      final written = <List<double>>[parseConstant(type)];
+      while (skipIf(',')) {
+        written.add(parseConstant(type));
+      }
+      expectToken('}', '"}" after the array\'s elements');
+      if (written.length != count) {
+        fail(
+          'the array has $count elements and its default gives '
+          '${written.length}; give one value for every element, or one '
+          'value for them all.',
+          where: open,
+        );
+      }
+      elements = written;
+    } else {
+      elements = List<List<double>>.filled(count, parseConstant(type));
+    }
+    return <double>[
+      for (final element in elements) ...<double>[
+        ...element,
+        for (var lane = element.length; lane < 4; lane++) 0,
+      ],
+    ];
   }
 
   /// `globals { float wind = 0.0; vec3 tint = vec3(1.0); }` — version 5:
@@ -1660,7 +1733,9 @@ final class _Parser extends ExpressionParser {
     final component = materialFrameInputs.indexWhere((i) => i.name == name);
     if (component >= 0) {
       return ExpressionSwizzle(
-        MaterialParamRef(hiddenUniform(materialFrameMember, ExpressionType.vec4)),
+        MaterialParamRef(
+          hiddenUniform(materialFrameMember, ExpressionType.vec4),
+        ),
         <int>[component],
         ExpressionType.float,
       );
@@ -2045,6 +2120,10 @@ final class _Parser extends ExpressionParser {
     final local = locals[name];
     if (local != null) return MaterialLocalRef(name, local);
     final parameter = parameterNamed(name);
+    // Version 5: an array is read an element at a time.
+    if (parameter?.count case final count?) {
+      return arrayRead(parameter!, count, token);
+    }
     // Carried as a reference and folded by `specializeMaterial`, so that one
     // parse serves every variant.
     if (parameter != null) return MaterialParamRef(parameter);
@@ -2141,6 +2220,49 @@ final class _Parser extends ExpressionParser {
       readIn('vertex block', materialCameraInputs);
     }
     fail('"$name" is not bound here.', where: token);
+  }
+
+  /// `palette[i]` — version 5: the element of [array], [count] long, at the
+  /// index after the name [token], a `float`.
+  Expression arrayRead(
+    MaterialParameter array,
+    int count,
+    ExpressionToken token,
+  ) {
+    if (current.kind != '[') {
+      fail(
+        '"${token.text}" is an array of $count; read one element of it, as '
+        'in ${token.text}[0.0].',
+        where: token,
+      );
+    }
+    expectToken('[', '"["');
+    final index = parseExpression();
+    if (index.type != ExpressionType.float) {
+      fail(
+        'an array is read at a float, whose whole part counts from nought, '
+        'not at a ${index.type}.',
+        where: token,
+      );
+    }
+    expectToken(']', '"]" after the index');
+    return MaterialArrayRead(array, index);
+  }
+
+  /// A primary and its swizzles, and a refusal for `[` after anything but
+  /// a uniform array, which [arrayRead] has already read.
+  @override
+  Expression parsePostfix() {
+    final value = super.parsePostfix();
+    if (current.kind == '[') {
+      fail(
+        version < materialLanguageFrameVersion
+            ? '"[" reads an element of a uniform array, which is material '
+                  'language version $materialLanguageFrameVersion.'
+            : '"[" reads an element of a uniform array, and this is not one.',
+      );
+    }
+    return value;
   }
 
   MaterialParameter? parameterNamed(String name) {

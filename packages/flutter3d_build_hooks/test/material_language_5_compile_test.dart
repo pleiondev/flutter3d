@@ -22,7 +22,8 @@ import 'package:test/test.dart';
 /// time, in a material that lights itself; a card the vertex block turns to
 /// the camera, with scan lines counted by `fragCoord`; and grass that sways
 /// with a global wind; a heat map through `colormap`; and a full-screen
-/// stage reading the scene's depth away from its pixel with `sampleDepth`.
+/// stage reading the scene's depth away from its pixel with `sampleDepth`;
+/// and bands read out of uniform arrays.
 String _fixture(String name) =>
     File('../flutter3d_core/test/fixtures/v5/$name.f3dmat').readAsStringSync();
 
@@ -33,12 +34,14 @@ void main() {
     ('grass', <String>['Grass', 'GrassVertex']),
     ('heat', <String>['Heat']),
     ('edges', <String>['Edges']),
+    ('bands', <String>['Bands']),
   ]) {
     test('version 5 compiles on Impeller, WebGL2 and WebGPU: $name', () {
       // Mutation: write `atan2` into the GLSL as the language names it,
       // spread `refract`'s ratio into a vector, read the camera from a
       // block the vertex stage does not declare, or declare the surface
-      // buffer twice for `sampleDepth`, and no backend compiles it.
+      // buffer twice for `sampleDepth`, or index an array with a float,
+      // and no backend compiles it.
       final MaterialCompilers located;
       try {
         located = MaterialCompilers.locate();

@@ -1,0 +1,20 @@
+// Contour bands in version 5 of the material language: the height of the
+// surface picks one of four colours out of a uniform array, each with a
+// shade of its own from a second, so a draw recolours a band by writing
+// four numbers rather than a table texture.
+f3dmat 5
+material Bands {
+  uniform float spacing = 0.5;
+  uniform vec3 palette[4] = {
+    vec3(0.1, 0.2, 0.6),
+    vec3(0.2, 0.6, 0.3),
+    vec3(0.8, 0.7, 0.3),
+    vec3(0.95, 0.95, 0.95)
+  };
+  uniform float shade[4] = 1.0;
+
+  fragment {
+    let band = floor(world.y / spacing) + 2.0;
+    return vec4(palette[band] * shade[band], alpha);
+  }
+}

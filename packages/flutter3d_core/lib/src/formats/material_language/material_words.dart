@@ -76,6 +76,11 @@ const Map<String, int> materialWordVersions = <String, int>{
   'remove': 3,
 };
 
+/// The forms the grammar reads that no word opens, by the version that
+/// brought each: `array`, a uniform's fixed length in `[` `]` and the
+/// element read of it, version 5.
+const Map<String, int> materialFormVersions = <String, int>{'array': 5};
+
 /// The emitter's own names and `surface.glsl`'s, which a `let` or a
 /// `uniform` would collide with once the stage is written: `s` and
 /// `result` are the emitter's locals, the `v_…` varyings are what the

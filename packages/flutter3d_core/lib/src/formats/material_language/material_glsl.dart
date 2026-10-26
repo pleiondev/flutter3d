@@ -494,7 +494,14 @@ void _uniformBlock(
   for (final block in table.blocks) {
     out.writeln('uniform ${block.name} {');
     for (final member in block.members) {
-      out.writeln('  ${member.type.name} ${member.name};');
+      // Version 5: an array of any of the four types is declared as one of
+      // `vec4`, which std140 lays out exactly as it lays the array, so the
+      // translators to GLSL ES and WGSL meet only the `vec4` arrays the
+      // engine's own blocks already have; a read takes the element's lanes.
+      out.writeln(switch (member.count) {
+        final count? => '  vec4 ${member.name}[$count];',
+        null => '  ${member.type.name} ${member.name};',
+      });
     }
     out
       ..writeln('}')
@@ -1265,6 +1272,22 @@ final class _GlslExpressions extends MaterialExpressionVisitor<String> {
     return fullscreen && _rendered.contains(binding)
         ? 'texture($binding, f3d_from_top($at))'
         : 'texture($binding, $at)';
+  }
+
+  // Version 5: the element at the index's whole part, clamped to the array
+  // first so a truncation toward nought is the floor, and narrowed to the
+  // element's lanes of the `vec4` the block declares.
+  @override
+  String visitArrayRead(MaterialArrayRead expression) {
+    final array = expression.array;
+    final last = _number(array.count! - 1.0);
+    final element =
+        '${_blockInstance(array.block!)}.${array.name}'
+        '[int(clamp(${_glsl(expression.index)}, 0.0, $last))]';
+    return switch (array.type.components) {
+      4 => element,
+      final lanes => '$element.${'xyzw'.substring(0, lanes)}',
+    };
   }
 
   @override

@@ -69,17 +69,36 @@ final class MaterialParameter {
     this.defaultValue, {
     this.uniform = false,
     this._block,
+    this.count,
   });
 
   /// The parameter's name as the source declares it, and what a variant
   /// sets it by.
   final String name;
 
-  /// The parameter's type: a `float` or a vector of up to four.
+  /// The parameter's type: a `float` or a vector of up to four. For an
+  /// array, the type of each element.
   final ExpressionType type;
 
-  /// As many numbers as [type] has components.
+  /// [width] numbers: as many as [type] has components, or for an array
+  /// every element in a lane of four.
   final List<double> defaultValue;
+
+  /// How many elements the parameter has when it is a fixed-length array —
+  /// `uniform vec3 palette[4] = …;`, version 5 — or null for one value.
+  ///
+  /// **Laid out as std140 lays an array out**: every element in a lane of
+  /// four floats, whatever its type, so `float weights[8]` is 32 numbers
+  /// with each weight first in its lane. That is the value a draw sets, the
+  /// list a block is filled from, on every backend alike.
+  final int? count;
+
+  /// How many floats a value of this parameter takes: [type]'s components,
+  /// or four for each element of an array.
+  int get width => switch (count) {
+    final elements? => elements * 4,
+    null => type.components,
+  };
 
   /// Declared with `uniform` rather than `param` — `P8`: not folded, but a
   /// member of the `MaterialParams` block, read from `RenderMaterial.parameters`
@@ -929,6 +948,11 @@ abstract base class MaterialExpressionVisitor<R> extends ExpressionVisitor<R> {
   /// Answers a `sample(slot, uv)`.
   R visitSample(MaterialSample expression);
 
+  /// Answers one element of a uniform array, `palette[i]` — version 5.
+  /// [visitUnknown] unless a translator says otherwise, so a visitor
+  /// written before arrays refuses the node by name.
+  R visitArrayRead(MaterialArrayRead expression) => visitUnknown(expression);
+
   /// A variable a material did not bind: none the parser makes.
   @override
   R visitVariable(ExpressionVariable expression) => visitUnknown(expression);
@@ -1011,6 +1035,40 @@ final class MaterialSample extends Expression {
   R accept<R>(ExpressionVisitor<R> visitor) =>
       visitor is MaterialExpressionVisitor<R>
       ? visitor.visitSample(this)
+      : visitor.visitUnknown(this);
+}
+
+/// `palette[i]` — version 5: one element of a uniform array, of the
+/// array's element type.
+///
+/// **The element at the whole part of [index], clamped to the array**, on
+/// every backend: an index below nought reads the first element and one
+/// past the end the last, as `clamp` and a truncation write it in GLSL,
+/// WGSL and the kernel language and as the software evaluator computes it.
+/// An index out of range is undefined in GLSL; here it is a colour a
+/// reader can predict.
+final class MaterialArrayRead extends Expression {
+  /// The element of [array] at [index].
+  MaterialArrayRead(this.array, this.index) : super(array.type);
+
+  /// The array read: a `uniform` whose [MaterialParameter.count] is set.
+  final MaterialParameter array;
+
+  /// Which element, a `float` whose whole part counts from nought.
+  final Expression index;
+
+  /// The element [index] picks out of [count] when it is [value]: its
+  /// whole part, clamped to `0 … count - 1`.
+  static int elementAt(double value, int count) {
+    if (value.isNaN || value <= 0) return 0;
+    if (value >= count - 1) return count - 1;
+    return value.floor();
+  }
+
+  @override
+  R accept<R>(ExpressionVisitor<R> visitor) =>
+      visitor is MaterialExpressionVisitor<R>
+      ? visitor.visitArrayRead(this)
       : visitor.visitUnknown(this);
 }
 
@@ -1312,7 +1370,7 @@ final class MaterialProgram {
         for (final parameter in parameters)
           ParameterDeclaration(
             parameter.name,
-            components: parameter.type.components,
+            components: parameter.width,
             defaultValue: List<double>.unmodifiable(parameter.defaultValue),
             isUniform: parameter.uniform,
           ),
@@ -1667,6 +1725,12 @@ final class _Folder extends MaterialExpressionVisitor<Expression> {
   @override
   Expression visitSample(MaterialSample expression) =>
       MaterialSample(expression.slot, expression.uv.accept(this));
+
+  // An array is a uniform, so its element stays a read whatever the index
+  // folds to: the values arrive with each draw.
+  @override
+  Expression visitArrayRead(MaterialArrayRead expression) =>
+      MaterialArrayRead(expression.array, expression.index.accept(this));
 
   @override
   Expression visitUnknown(Expression expression) => throw ArgumentError.value(

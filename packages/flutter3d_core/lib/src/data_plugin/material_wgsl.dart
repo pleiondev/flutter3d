@@ -280,7 +280,7 @@ PackedStage spliceMaterialWgsl(
     declarations
       ..writeln('struct F3dMaterialParams {')
       ..writeAll(<String>[
-        for (final p in uniforms) '    m_${p.name}: ${_type(p.type)},\n',
+        for (final p in uniforms) '    m_${p.name}: ${_memberType(p)},\n',
       ])
       ..writeln('}')
       ..writeln()
@@ -374,7 +374,7 @@ PackedStage fullscreenMaterialWgsl(
     out
       ..writeln('struct F3dMaterialParams {')
       ..writeAll(<String>[
-        for (final p in uniforms) '    m_${p.name}: ${_type(p.type)},\n',
+        for (final p in uniforms) '    m_${p.name}: ${_memberType(p)},\n',
       ])
       ..writeln('}')
       ..writeln()
@@ -471,12 +471,15 @@ PreparedBlock _paramsBlock(
   var offset = 0;
   for (final parameter in uniforms) {
     final components = parameter.type.components;
+    // Version 5: an array is a lane of sixteen bytes an element.
     final align = switch (components) {
+      _ when parameter.count != null => 16,
       1 => 4,
       2 => 8,
       _ => 16,
     };
     final size = switch (components) {
+      _ when parameter.count != null => parameter.width * 4,
       1 => 4,
       2 => 8,
       3 => 12,
@@ -500,6 +503,13 @@ PreparedBlock _paramsBlock(
     members: members,
   );
 }
+
+/// [parameter]'s type as a member of the struct: its own, or for an array
+/// (version 5) one of `vec4<f32>`, as the GLSL emitter declares it.
+String _memberType(MaterialParameter parameter) => switch (parameter.count) {
+  final count? => 'array<vec4<f32>, $count>',
+  null => _type(parameter.type),
+};
 
 String _type(ExpressionType type) => switch (type.components) {
   1 => 'f32',
@@ -644,6 +654,21 @@ final class _WgslWriter extends MaterialExpressionVisitor<String> {
     final name = expression.slot.bindingName;
     return 'textureSample(${name}_tex, ${name}_smp, '
         '${this.expression(expression.uv)})';
+  }
+
+  // Version 5: the element at the index's whole part, clamped to the array,
+  // narrowed to the element's lanes as the GLSL emitter narrows it.
+  @override
+  String visitArrayRead(MaterialArrayRead expression) {
+    final array = expression.array;
+    final last = _number(array.count! - 1.0);
+    final element =
+        '$params.m_${array.name}'
+        '[u32(clamp(${this.expression(expression.index)}, 0.0, $last))]';
+    return switch (array.type.components) {
+      4 => element,
+      final lanes => '$element.${'xyzw'.substring(0, lanes)}',
+    };
   }
 
   @override

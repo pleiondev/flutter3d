@@ -69,6 +69,9 @@ String materialVocabularySnapshot() {
     for (final MapEntry(key: word, value: since)
         in materialWordVersions.entries)
       'f3dmat word $word $since',
+    for (final MapEntry(key: form, value: since)
+        in materialFormVersions.entries)
+      'f3dmat form $form $since',
     for (final blend in MaterialBlend.all)
       'f3dmat blend ${blend.name} ${materialWordVersions['blend']}',
     for (final compare in materialDepthCompares)
