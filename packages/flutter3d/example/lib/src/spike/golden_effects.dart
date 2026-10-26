@@ -210,10 +210,9 @@ abstract final class GoldenEffects {
         final dy = (y + 0.5) / size * 2.0 - 1.0;
         final r = math.min(1.0, math.sqrt(dx * dx + dy * dy));
         final v = ((1.0 - r) * (1.0 - r) * 255.0).round();
-        // The alpha falls off with the light: the additive blend adds the
-        // texel's alpha to the coverage as well, so an opaque texel would
-        // claim the whole quad over the transparent ground, black corners
-        // and all.
+        // The alpha falls off with the light. The additive blend keeps the
+        // coverage it lands on, so over the transparent ground the sprite
+        // leaves its light and no coverage of its own.
         falloff.setAll((y * size + x) * 4, <int>[v, v, v, v]);
       }
     }
