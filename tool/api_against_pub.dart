@@ -109,6 +109,13 @@ void main(List<String> args) {
       siblings: changelogs,
       released: declarationsIn(releasedSnapshots(from)),
       outsideSemver: outsideSemverIn(releasedSnapshots(from)),
+      entryPoints: entryPointsIn(snapshots[package] ?? ''),
+      releasedEntryPoints: switch (read(
+        'tool/api/baseline/v$from/$package.api',
+      )) {
+        '' => null,
+        final snapshot => entryPointsIn(snapshot),
+      },
     );
     stdout.writeln(
       problems.isEmpty
@@ -211,6 +218,16 @@ Set<String> outsideSemverIn(Iterable<String> snapshots) {
   return outside.difference(inside);
 }
 
+/// The names each library of [snapshot] declares, keyed by its path under
+/// `lib/` (`standard.dart`, `src/x.dart`), the way dart_apitool names an
+/// entry point.
+Map<String, Set<String>> entryPointsIn(
+  String snapshot,
+) => <String, Set<String>>{
+  for (final MapEntry(key: uri, value: library) in parseApi(snapshot).entries)
+    uri.substring(uri.indexOf('/') + 1): library.declarations.keys.toSet(),
+};
+
 /// Every declaration of [snapshots], by name, wherever it is.
 Map<String, List<ApiBlock>> declarationsIn(Iterable<String> snapshots) {
   final out = <String, List<ApiBlock>>{};
@@ -278,6 +295,8 @@ List<String> unownedBreaks({
   Map<String, String> siblings = const <String, String>{},
   Map<String, List<ApiBlock>> released = const <String, List<ApiBlock>>{},
   Set<String> outsideSemver = const <String>{},
+  Map<String, Set<String>> entryPoints = const <String, Set<String>>{},
+  Map<String, Set<String>>? releasedEntryPoints,
 }) {
   // The line of [subject]'s [member] in [blocks], or null.
   String? lineOf(
@@ -323,6 +342,25 @@ List<String> unownedBreaks({
   final owners = <String, Set<String>>{};
   for (final change in breaks) {
     final member = change.member;
+    // **An entry point the snapshots say did not lose the name.**
+    // dart_apitool reports a type as dropped from a library when another
+    // library starts exporting it too: `kit.dart` gaining an export made
+    // every kit type "removed" from `model.dart`, which still exports the
+    // ones its `show` list names and never exported the rest. So a removal
+    // is believed only when the release's snapshot had the name in that
+    // library and the current one does not. With no release snapshot
+    // ([releasedEntryPoints] null) only the second half is asked.
+    if (RegExp(r'^Entry point removed: (.+)$').firstMatch(change.what)
+        case final removed?
+        when member == null &&
+            ((entryPoints[removed[1]!]?.contains(change.subject) ?? false) ||
+                (releasedEntryPoints != null &&
+                    !(releasedEntryPoints[removed[1]!]?.contains(
+                          change.subject,
+                        ) ??
+                        false)))) {
+      continue;
+    }
     final declaring = member == null
         ? const <String>[]
         : declaringSupertypes(change.subject, member, declarations);

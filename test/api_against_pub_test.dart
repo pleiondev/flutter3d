@@ -334,6 +334,57 @@ void main() {
     );
   });
 
+  test('an entry point the snapshots say did not lose a name has not lost '
+      'it', () {
+    // dart_apitool said every kit type was removed from `model.dart` when
+    // `kit.dart` gained an export, both the ones `model.dart` still shows
+    // and the ones its `show` list never named, and every post addon from
+    // `standard.dart`, which still exports each one. Mutation: drop either
+    // half of the entry-point check in [unownedBreaks], and `Ruler` is named
+    // twice.
+    List<String> owed(
+      String library, {
+      Map<String, Set<String>>? releasedEntryPoints,
+    }) => unownedBreaks(
+      breaks: breaksIn(
+        _report(<Map<String, Object?>>[
+          _node('Class Ruler', <Map<String, Object?>>[
+            _change('Entry point removed: $library'),
+          ]),
+        ]),
+      ),
+      changelogs: const <String, String>{'flutter3d_hardware': ''},
+      table: _table(const <String>[]),
+      declarations: declarationsIn(<String>[_current]),
+      released: declarationsIn(<String>[_released]),
+      entryPoints: entryPointsIn(_current),
+      releasedEntryPoints: releasedEntryPoints,
+    );
+    expect(
+      entryPointsIn(_current)['flutter3d_hardware.dart'],
+      contains('Ruler'),
+    );
+    // Still declared there now.
+    expect(owed('flutter3d_hardware.dart'), isEmpty);
+    // Never declared there: the release's `builtin.dart` had no `Ruler`.
+    expect(
+      owed('builtin.dart', releasedEntryPoints: entryPointsIn(_released)),
+      isEmpty,
+    );
+    // Declared there at the release and not now: a removal, still owed,
+    // and owed too when there is no release snapshot to ask.
+    expect(
+      owed(
+        'builtin.dart',
+        releasedEntryPoints: const <String, Set<String>>{
+          'builtin.dart': <String>{'Ruler'},
+        },
+      ),
+      hasLength(2),
+    );
+    expect(owed('builtin.dart'), hasLength(2));
+  });
+
   test('a name only a library outside semver declared needs no label', () {
     // `builtin.dart` changes in any release, as the structure rule
     // classifies it, but it still migrates. Mutation: drop
