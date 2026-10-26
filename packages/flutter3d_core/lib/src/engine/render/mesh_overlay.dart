@@ -14,6 +14,7 @@ import '../scene/camera_node.dart';
 import '../scene/projection.dart' show ProjectionRequest;
 import 'identity_indices.dart';
 import 'pass_contributor.dart';
+import 'pick.dart' show ContributorHit;
 import 'render_node.dart' show FrameContextInternals;
 
 /// What a modeller draws on top of the surface: edges, vertices, the selection.
@@ -421,6 +422,79 @@ final class MeshOverlay extends PassContributor {
       ..vertex(d, color);
   }
 
+  /// How near a pick's ray must pass to a line of [lines] or [linesThrough]
+  /// to hit it, in pixels of the view across — since 1.0.0-rc.3. A drawn
+  /// line is a pixel wide, which no finger lands on.
+  double lineHitPixels = 8;
+
+  /// What the overlay drew under a pick's point — since 1.0.0-rc.3: the
+  /// nearest along the ray of a triangle of [handles], [fill] or
+  /// [handlesThrough] the ray passes through, and of a line of [lines] or
+  /// [linesThrough] it passes within [lineHitPixels] of.
+  ///
+  /// `ContributorHit.part` is the [OverlayBatch] the hit is in and
+  /// `ContributorHit.element` the index of the primitive's first vertex in
+  /// it — in the order the batch was written, so a caller that wrote a
+  /// gizmo's handles knows which one it was. The distance is to the
+  /// triangle, or to the line's nearest approach.
+  ///
+  /// **As the picture shows it.** The overlay is drawn whole through a
+  /// section cut, so its hits are never cut; what was written inside
+  /// [throughGeometry] is drawn through the model, so a mesh in front does
+  /// not hide it, while the rest is depth-tested and hidden as on screen.
+  @override
+  ContributorHit? hitTest(ContributorHitContext context) {
+    final o = context.ray.origin;
+    final d = context.ray.direction;
+    final camera = context.view.camera;
+    final forward = camera.readForward();
+    // A depth on the view axis, for the width a line is hit within.
+    final startDepth = (o - camera.readViewOrigin()).dot(forward);
+    final slope = d.dot(forward);
+    ContributorHit? best;
+    var nearest = double.infinity;
+    void take(OverlayBatch batch, int first, double t, {required bool over}) {
+      if (t >= nearest) return;
+      nearest = t;
+      best = ContributorHit(
+        this,
+        element: first,
+        part: batch,
+        distance: t,
+        position: d * t + o,
+        clippable: false,
+        occludable: !over,
+      );
+    }
+
+    for (final (batch, over) in <(OverlayBatch, bool)>[
+      (handles, false),
+      (fill, false),
+      (handlesThrough, true),
+    ]) {
+      for (var v = 0; v + 3 <= batch.vertexCount; v += 3) {
+        final t = batch._triangleAlong(v, o, d);
+        if (t != null) take(batch, v, t, over: over);
+      }
+    }
+    for (final (batch, over) in <(OverlayBatch, bool)>[
+      (lines, false),
+      (linesThrough, true),
+    ]) {
+      for (var v = 0; v + 2 <= batch.vertexCount; v += 2) {
+        final approach = batch._segmentApproach(v, o, d);
+        if (approach == null) continue;
+        final (:along, :across) = approach;
+        final reach =
+            0.5 *
+            lineHitPixels *
+            context.metersPerPixel(startDepth + along * slope);
+        if (across <= reach) take(batch, v, along, over: over);
+      }
+    }
+    return best;
+  }
+
   @override
   void relinkShaders() => _pipeline = null;
 
@@ -509,6 +583,68 @@ final class OverlayBatch {
         if (value > max[axis]) max[axis] = value;
       }
     }
+  }
+
+  /// How far along the ray from [o] down the unit [d] it crosses the
+  /// triangle of vertices [first] to `first + 2`, or null where it misses
+  /// it or the triangle is behind the ray's start. Either face.
+  double? _triangleAlong(int first, Vector3 o, Vector3 d) {
+    const f = MeshOverlay.floatsPerVertex;
+    final a = first * f, b = a + f, c = b + f;
+    final ax = _data[a], ay = _data[a + 1], az = _data[a + 2];
+    final e1x = _data[b] - ax, e1y = _data[b + 1] - ay, e1z = _data[b + 2] - az;
+    final e2x = _data[c] - ax, e2y = _data[c + 1] - ay, e2z = _data[c + 2] - az;
+    // Möller and Trumbore: the ray's crossing in the triangle's own
+    // coordinates.
+    final px = d.y * e2z - d.z * e2y;
+    final py = d.z * e2x - d.x * e2z;
+    final pz = d.x * e2y - d.y * e2x;
+    final det = e1x * px + e1y * py + e1z * pz;
+    if (det.abs() < 1e-12) return null;
+    final inv = 1.0 / det;
+    final tx = o.x - ax, ty = o.y - ay, tz = o.z - az;
+    final u = (tx * px + ty * py + tz * pz) * inv;
+    if (u < 0.0 || u > 1.0) return null;
+    final qx = ty * e1z - tz * e1y;
+    final qy = tz * e1x - tx * e1z;
+    final qz = tx * e1y - ty * e1x;
+    final v = (d.x * qx + d.y * qy + d.z * qz) * inv;
+    if (v < 0.0 || u + v > 1.0) return null;
+    final t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+    return t < 0.0 ? null : t;
+  }
+
+  /// Where the ray from [o] down the unit [d] comes nearest the line of
+  /// vertices [first] and `first + 1`: how far [along] the ray, and how far
+  /// [across] from the line there; null where that is behind the ray's
+  /// start.
+  ({double along, double across})? _segmentApproach(
+    int first,
+    Vector3 o,
+    Vector3 d,
+  ) {
+    const f = MeshOverlay.floatsPerVertex;
+    final a = first * f, b = a + f;
+    final px = _data[a], py = _data[a + 1], pz = _data[a + 2];
+    final vx = _data[b] - px, vy = _data[b + 1] - py, vz = _data[b + 2] - pz;
+    final wx = o.x - px, wy = o.y - py, wz = o.z - pz;
+    final dv = d.x * vx + d.y * vy + d.z * vz;
+    final vv = vx * vx + vy * vy + vz * vz;
+    final dw = d.x * wx + d.y * wy + d.z * wz;
+    final vw = vx * wx + vy * wy + vz * wz;
+    final denominator = vv - dv * dv;
+    // Where along the line, held to its two ends; a line along the ray is
+    // met at its start.
+    final s = vv == 0.0 || denominator.abs() < 1e-12
+        ? 0.0
+        : ((vw - dv * dw) / denominator).clamp(0.0, 1.0);
+    final cx = px + vx * s, cy = py + vy * s, cz = pz + vz * s;
+    final along = (cx - o.x) * d.x + (cy - o.y) * d.y + (cz - o.z) * d.z;
+    if (along < 0.0) return null;
+    final ex = o.x + d.x * along - cx;
+    final ey = o.y + d.y * along - cy;
+    final ez = o.z + d.z * along - cz;
+    return (along: along, across: math.sqrt(ex * ex + ey * ey + ez * ez));
   }
 
   /// One vertex at [at], in scene space, in [color], written as it is.

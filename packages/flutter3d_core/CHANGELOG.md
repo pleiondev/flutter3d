@@ -57,6 +57,12 @@
   true by default). `ContributorHit.part` names which of a contributor's
   own things the element counts in. Splats keep answering through a cut,
   as they are drawn through one.
+- **A tap finds the overlay's handle.** `MeshOverlay.hitTest` answers the
+  nearest triangle of `handles`, `fill` or `handlesThrough` the ray passes
+  through and the nearest line of `lines` or `linesThrough` it passes within
+  `lineHitPixels` (8) of, with the batch as `ContributorHit.part` and the
+  primitive's first vertex as its `element`. Never cut; what was written
+  inside `throughGeometry` is not hidden by the model it is drawn through.
 - **A node draws part of a scene, in one look, from either side.**
   `SceneEncodeRequest` takes `layerMask` (a mesh sharing no bit with it is
   left out), `meshes` (these, in order, instead of every mesh of the
