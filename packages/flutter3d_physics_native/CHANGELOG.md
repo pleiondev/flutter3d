@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **The build hook names every target it is built for.** `hook/targets.dart`
+  lists each target Flutter ships an engine for (Android arm, arm64 and
+  x64; iOS device and both simulators; macOS, Linux and Windows on x64 and
+  arm64) with its triple, the hook takes its deterministic flags from that
+  table, and a target outside it is built with a warning.
 - **A body switches between dynamic and kinematic on the core.**
   `f3d_body_set_type` and `f3d_body_get_type`, `NativeWorld.setType` and
   `typeOf`, under the rule `RigidBody.isKinematic` states; `NativeDynamics`

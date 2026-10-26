@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A render program reports what it turned away.**
+  `RenderProgramFrame.reportOverflow` takes a `RenderProgramOverflow` (a
+  resource of the program's own, its capacity, how many it dropped), which
+  the host lists in the frame's overflows. The default does nothing, so an
+  existing implementation compiles as it was.
 - **A selected piece need not be a row.** `EditorSelectedPiece.index` is
   optional: a brush face or a prefab's child, in no list of the document,
   is named by its `id` alone, and `toJson` leaves the missing index out.

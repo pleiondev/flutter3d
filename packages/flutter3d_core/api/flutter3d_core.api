@@ -2423,7 +2423,8 @@ final class FrameResources
 final class FrameResult
   FrameResult toHeld()
   PassSkip? skipReasonOf(String name)
-  const FrameResult({required this.frame, required this.cpuMicros, required this.submitMicros, required this.drawCalls, required this.triangles, required this.instances, required this.culled, required this.pipelineSwitches, required this.debugLines, required this.lights, required this.lightsDropped, required this.pipelines, required this.shadowCasters, required this.skinnedDraws, this.shadowsDenied = 0, this.batchedDraws = 0, this.multiviewViews = 0, this.multiviewDeclined, this.wireframeDeclined = false, this.alphaToCoverageDeclined = false, this.targetBytes = 0, this.exposure = RenderSettings.defaultExposure, this.passes = const <FramePass>[], this.resources = const <FrameResourceUse>[], this.skipped = const <SkippedPass>[], this.antiAliasing = const EffectiveAntiAliasing(msaaSamples: 1, fxaa: false, msaaDeclined: null), this.pipelineStalls = const <PipelineStall>[], this.pipelineRefusals = const <PipelineRefusedException>[], this.nodeFailures = const <NodeFailure>[], this.held = false})
+  ResourceOverflow? overflowOf(String resource)
+  const FrameResult({required this.frame, required this.cpuMicros, required this.submitMicros, required this.drawCalls, required this.triangles, required this.instances, required this.culled, required this.pipelineSwitches, required this.debugLines, required this.lights, required this.lightsDropped, required this.pipelines, required this.shadowCasters, required this.skinnedDraws, this.shadowsDenied = 0, this.batchedDraws = 0, this.multiviewViews = 0, this.multiviewDeclined, this.wireframeDeclined = false, this.alphaToCoverageDeclined = false, this.targetBytes = 0, this.exposure = RenderSettings.defaultExposure, this.passes = const <FramePass>[], this.resources = const <FrameResourceUse>[], this.skipped = const <SkippedPass>[], this.antiAliasing = const EffectiveAntiAliasing(msaaSamples: 1, fxaa: false, msaaDeclined: null), this.pipelineStalls = const <PipelineStall>[], this.pipelineRefusals = const <PipelineRefusedException>[], this.nodeFailures = const <NodeFailure>[], this.held = false, this.overflows = const <ResourceOverflow>[]})
   double get ev100
   final EffectiveAntiAliasing antiAliasing
   final List<FramePass> passes
@@ -2431,6 +2432,7 @@ final class FrameResult
   final List<NodeFailure> nodeFailures
   final List<PipelineRefusedException> pipelineRefusals
   final List<PipelineStall> pipelineStalls
+  final List<ResourceOverflow> overflows
   final List<SkippedPass> skipped
   final String? multiviewDeclined
   final TextureHandle frame
@@ -5345,6 +5347,7 @@ abstract base mixin class RenderServices
   RenderServices()
   abstract void drawFullscreen(FullscreenDraw draw)
   abstract void encodeScene(SceneEncodeRequest request)
+  void reportOverflow(ResourceOverflow overflow)
 
 final class RenderSettings
   RenderSettings copyWith({double? specular, double? exposure, bool? wireframe, bool? backfaceCulling, bool? batchIdenticalDraws, bool? multiview, DebugDrawSettings? debug, List<SceneNode>? highlighted, List<InstanceRef>? highlightedInstances, bool? tonemap, TonemapCurve? tonemapCurve, AntiAliasSettings? antiAlias, BloomSettings? bloom, LookSettings? look, ShadowSettings? shadows, bool? surfaceBuffer, bool? showSurfaceBuffer, bool? showShadowMap, bool? showStaticShadowMap, bool? showVelocity, bool? showPointShadowDebug, ReflectionSettings? reflections, AmbientOcclusionSettings? ambientOcclusion, ContactShadowSettings? contactShadows, FogSettings? fog, SkySettings? sky, int? anisotropy, double? lightFadeBand, AutoExposureSettings? autoExposure, XraySettings? xray, double? renderScale, SpatialUpscaleSettings? spatialUpscale, LocalExposureSettings? localExposure, OutputTransform? outputTransform, Duration? frameWorkBudget, bool? energyCompensation, bool? specularAntiAliasing, DiffuseModel? diffuseModel, bool? clusteredLights, bool? aliasTargets, OcclusionMode? occlusion, LightShaftSettings? lightShafts, VolumetricFogSettings? volumetricFog, DepthOfFieldSettings? depthOfField, MotionBlurSettings? motionBlur, PlanarReflectionSettings? planarReflections, DecalSettings? decals, ViewportShadingSettings? viewportShading, HighContrastSettings? highContrast, EdgeSettings? edges, DebugViewSettings? debugView, TransparencyMode? transparency, bool? reflectionProbes, bool? renderTextures, bool? irradianceUpdates, bool? reversedDepth, Set<RenderStep>? stepsOff, PhysicalCamera? camera, bool? physicalCamera, SettingsExtensions? extensions, TelemetryLevel? telemetry, ClippingSettings? clipping, bool clearCamera = false})
@@ -5553,6 +5556,7 @@ final class Renderer with RenderServices
   void releaseMeshAfterFrame(DeviceMesh mesh)
   void releaseTextureAfterFrame(TextureHandle texture)
   void relinkShaders()
+  void reportOverflow(ResourceOverflow overflow)
   void warmUp({required int width, required int height, required Scene scene, required List<CameraView> views, RenderSettings settings = const RenderSettings()})
 
 final class RendererSteps extends RenderStepRegistry with PluginFaultSource
@@ -5644,6 +5648,18 @@ final class ResourceOrigin
   static const List<ResourceOrigin> values = <ResourceOrigin>[drawn, kept]
   static const ResourceOrigin drawn = ResourceOrigin._('drawn')
   static const ResourceOrigin kept = ResourceOrigin._('kept')
+
+final class ResourceOverflow
+  String toString()
+  bool operator ==(Object other)
+  const ResourceOverflow({required this.resource, required this.capacity, required this.dropped})
+  final String resource
+  final int capacity
+  final int dropped
+  int get hashCode
+  static const String fogVolumes = 'fog volumes'
+  static const String lights = 'lights'
+  static const String pointShadowRows = 'point shadow rows'
 
 final class ResourcePriority implements Comparable<ResourcePriority>
   String toString()

@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A full pool shows up in the frame.** `ParticleContributor` and
+  `MeshParticleContributor` report the particles their pool turned away
+  since the previous frame in `FrameResult.overflows`, under
+  `ParticleContributor.overflowResource`; a reset pool starts counting
+  again.
 - **Particles bounce off what the camera saw.** `ParticleDepthCollision`
   stops particles against the depth the renderer last read back,
   `ParticleSystem.sceneDepth` (a `Renderer.createSceneDepthReading` reading, handed

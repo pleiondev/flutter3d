@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **A fifth shockwave ring shows up in the frame.** When a spawn lets a
+  ring go to make room, `ShockwaveAddon` reports it in
+  `FrameResult.overflows` under `ShockwaveAddon.overflowResource`.
 - **New: a shockwave.** `ShockwaveAddon` in `distortion.dart`: a ring
   spawned on the addon (`spawn(Shockwave(x:, y:))`) runs out across the
   finished picture, bending it, with red read from further out than blue at

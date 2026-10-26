@@ -1517,6 +1517,19 @@ resource) answers null. `f3d.object_ids` moved first, to revision 2 in
 The full-screen inputs of the material language read the same encodings
 (`sceneDepth` is the surface buffer's `a`, a million where it is zero).
 
+### What a frame turned away
+
+**Every bounded resource that turns something away lists it in
+`FrameResult.overflows`** (since 1.0.0-rc.3): a `ResourceOverflow` with
+the resource's name, its capacity and how many it dropped, one entry a
+resource a view, the largest count where it was reported twice. The
+renderer's own caps (lights, point-shadow rows, fog volumes), a contributor
+through `RenderServices.reportOverflow` and a Wasm render program through
+`RenderProgramFrame.reportOverflow` all report into the same list. A held
+frame repeats the list of the frame it holds, and a frame where everything
+fits reports an empty one. The names are part of the contract; a new cap
+adds a name, as an addition.
+
 ## Views
 
 What a `Flutter3dView` (and `Scene3D` over it) promises about when it draws,

@@ -930,6 +930,14 @@ abstract base class RenderProgramFrame
   abstract void setParameter(RenderParameterWrite write)
   const RenderProgramFrame()
   int? lightCode(String name)
+  void reportOverflow(RenderProgramOverflow overflow)
+
+final class RenderProgramOverflow
+  String toString()
+  const RenderProgramOverflow({required this.resource, required this.capacity, required this.dropped})
+  final String resource
+  final int capacity
+  final int dropped
 
 abstract base class RenderStepRegistry extends PluginRegistry
   List<RenderAnchor> get anchors

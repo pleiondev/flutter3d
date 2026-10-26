@@ -234,6 +234,7 @@ final class ParticleContributor extends PassContributor
   final SixWayMaterial? sixWay
   final TextureHandle? texture
   final double softness
+  static const String overflowResource = 'flutter3d_particles.particles'
   vm.Aabb3 boundsFor(ContributorBoundsContext context)
   void encode(ContributorFrame frame)
   void encodeReactive(ReactiveFrame frame)

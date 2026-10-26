@@ -773,6 +773,7 @@ final class MaskInfoBlock extends UniformBlock
 
 final class MaterialParamsBlock extends UniformBlock
   MaterialParamsBlock()
+  final Float32List depthBias
   final Float32List pattern
   final Float32List viewport
   late final Map<String, Float32List> members

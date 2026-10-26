@@ -205,7 +205,10 @@ final class RenderMaterial {
   /// eye, the way `MeshOverlay.biasPixels` does so an edge sits on its own
   /// face, would draw a route through the mountain. A line laid exactly on the
   /// ground it follows will fight that ground for depth, and the answer there
-  /// is to lift the points, not to bias the pass.
+  /// is to lift the points, not to bias the pass. The stage does take a
+  /// `depth_bias` material parameter (a constant, a slope factor and a clamp,
+  /// applied in the vertex stage and never across the near plane), which a
+  /// material here leaves at zero; the renderer's feature edges set it.
   ///
   /// **[segment] and [gap] make it a patterned line**, each a length in metres
   /// along the line as `buildPolyline` measures it from its first point, so

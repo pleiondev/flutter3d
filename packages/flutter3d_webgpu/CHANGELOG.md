@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **The polyline stages' `depth_bias` and the NaN guard in the bloom and
+  the depth of field** are in the generated table.
 - **`VolumetricFog`'s fog volumes** are in the generated table.
 - **`ObjectIdDepth`** is in the generated table.
 - **`PolylinePatterned`** and **`PbrLayeredFull`** are in the generated table.

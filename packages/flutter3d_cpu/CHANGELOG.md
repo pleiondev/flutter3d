@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A NaN pixel stays in its pixel.** The software bloom threshold counts
+  a NaN or infinite texel as black and `DepthOfFieldShader` leaves it out
+  of the gather, as the GLSL stages now do; for finite pixels the
+  arithmetic is unchanged bit for bit.
+- **`PolylineVertexShader` applies the line's `depth_bias`**: a constant,
+  a factor on the band's steepest depth slope and an optional clamp, never
+  across the near plane in either depth convention. All zero leaves z as it
+  was.
 - **The software march reads the fog volumes** as `volumetric_fog.frag`
   does: `VolumeFogInfo`'s volume rows, medium and shape, the light
   without the air's albedo, and the count in `sun_light.w`.

@@ -1,5 +1,19 @@
 ## 1.0.0-rc.3
 
+- **A line can pull itself towards the eye in its own stage.**
+  `PolylineVertex` and `PolylinePatterned` read a new `MaterialParams`
+  member, `depth_bias` (x a constant in normalised depth, y a factor on the
+  band's steepest depth slope, z an optional clamp), applied to the
+  vertex's z and never across the near plane. Zero, the default, gives the
+  z it gave before bit for bit. `MaterialParamsBlock.depthBias` writes it.
+- **A NaN pixel stays in its pixel through the bloom and the blur.**
+  `bloom_threshold.frag` reads each tap through a finiteness test, so a NaN
+  or infinite texel counts as black, and `depth_of_field.frag` leaves a
+  non-finite tap out of its average and gives a non-finite centre no
+  weight.
+- **Two shader sets read from the same files are equal.** `ShaderSet` and
+  `WebGlSectionSources` compare their maps entry by entry and hash them in
+  an order-independent way, rather than by the maps' identity.
 - **`VolumetricFog` marches up to eight fog volumes.** `VolumeFogInfo`
   gains `sun_light` and `ambient_light` (the air's light without its
   albedo, the count of volumes in `sun_light.w`), `volume_rows` (three

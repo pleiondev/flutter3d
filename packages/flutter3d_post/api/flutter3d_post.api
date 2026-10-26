@@ -51,6 +51,7 @@ final class ShockwaveAddon extends RenderStepAddon
   final double fringe
   final double thickness
   int get alive
+  static const String overflowResource = 'flutter3d_post.shockwave.rings'
   static const int maxWaves = 4
   void clear()
   void install(PluginHost host)
@@ -137,6 +138,7 @@ final class ShockwaveAddon extends RenderStepAddon
   final double fringe
   final double thickness
   int get alive
+  static const String overflowResource = 'flutter3d_post.shockwave.rings'
   static const int maxWaves = 4
   void clear()
   void install(PluginHost host)

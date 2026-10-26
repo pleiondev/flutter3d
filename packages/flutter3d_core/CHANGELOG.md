@@ -1,5 +1,22 @@
 ## 1.0.0-rc.3
 
+- **Every cap says what it turned away, in one list.**
+  `FrameResult.overflows` holds a `ResourceOverflow` (the resource, its
+  capacity and how many it dropped) for each bounded resource that left
+  something out of the frame, and `FrameResult.overflowOf` finds one by
+  name. The renderer reports lights past 32, point-shadow rows past 6 and
+  fog volumes past `FogVolumeNode.maxDrawn`, which used to be dropped
+  without a word. A contributor reports through
+  `RenderServices.reportOverflow`, which does nothing unless the renderer
+  overrides it. A resource reported twice in a view keeps the larger count,
+  a held frame repeats the previous list, and a frame where everything fits
+  allocates nothing.
+- **Feature edges sit on their faces the same way on every backend.**
+  `FeatureEdgeDraws` no longer borrows the top material depth layer, which
+  became a device depth bias on some backends and draw order on others;
+  edge line sets set the polyline stage's own `depth_bias` (the same
+  constant and slope factor as before), with its signs turned for a
+  reversed-depth pass.
 - **Fog where it is placed.** `FogVolumeNode` is a box or a sphere
   (`FogVolumeShape`, its unit cube or the sphere inside it, scaled by the
   node) of fog with its own `density`, `color` and soft `edge`, kept by

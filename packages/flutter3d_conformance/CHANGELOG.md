@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The bloom and the depth of field leave a NaN or an infinite pixel
+  out.** Two checks draw a grey picture with one NaN and one infinite
+  texel through `BloomThreshold` and through `DepthOfField` and require
+  the grey everywhere, so a driver that folds the guard away fails.
 - **A fog volume is marched where it stands.** A check draws
   `VolumetricFog` with one box over the left half of the frame and reads
   back little let through and a red glow there, clear air beside it, and
