@@ -3,6 +3,11 @@
 - **`VolumetricFog`'s fog volumes** are in the generated table.
 - **`ObjectIdDepth`** is in the generated table.
 - **`PolylinePatterned`** and **`PbrLayeredFull`** are in the generated table.
+- **`PbrLayeredFull` compiles in a browser.** Its coat normal map was
+  sampled under a test of the fragment's own tangent, and Chrome refused the
+  module (`'textureSampleBias' must only be called from uniform control
+  flow`), so every draw with the full layered model failed. The sample is
+  taken above the branch now; the other backends draw the same picture.
 - **`EnvironmentOcclusion`** is in the generated table.
 - **Grass draws.** A block both stages declare, each in its own group and
   laid out alike, now pairs: the grass stage's `GrassInfo` used to throw
