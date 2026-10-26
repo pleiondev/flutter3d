@@ -37,7 +37,10 @@ Matcher _refusedWith(String text) => throwsA(
 );
 
 void main() {
-  group('the v1 fixture', () {
+  // The fixture is a file on disk, which a browser run of this package
+  // cannot open; the rest of the file reads and writes in memory and runs
+  // in both.
+  group('the v1 fixture', testOn: 'vm', () {
     late final Map<String, Object?> json =
         jsonDecode(File('test/fixtures/v1/tank.f3d.rule').readAsStringSync())
             as Map<String, Object?>;
