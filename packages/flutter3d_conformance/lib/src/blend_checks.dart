@@ -139,6 +139,60 @@ Future<void> checkBlendColorReachesTheBlend(GraphicsDevice device) async {
   );
 }
 
+/// [BlendState.additive] adds the colour and keeps the attachment's alpha.
+///
+/// A premultiplied (0.5, 0.25, 0, 0.5) added over a ground of
+/// (0, 0, 0.25, 0.25) has to come back (128, 64, 64, 64): the colours summed,
+/// the ground's quarter alpha left exactly as it was. Light added to a pixel
+/// does not make it more opaque, and a glow drawn over a transparent target
+/// that wrote its coverage into the alpha would composite over the page as
+/// an opaque smear — which is what every backend drew while the state summed
+/// the alpha like the colour (191 here).
+///
+/// Asked of every device because each one translates the four factors on
+/// its own, and only the alpha pair tells "keep" from "add" or "replace".
+///
+/// Mutations watched go red:
+///
+///  * `BlendState.additive` with a source alpha factor of one — the alpha
+///    comes back 191;
+///  * a destination alpha factor of zero — it comes back 0, the ground lost;
+///  * `CpuEncoder._blendInto` reading the colour factors for the alpha
+///    channel — 191 again.
+Future<void> checkAdditiveKeepsTheAlpha(GraphicsDevice device) async {
+  final vertex = device.shaders['DebugLineVertex'];
+  final fragment = device.shaders['DebugLine'];
+  require(
+    vertex != null && fragment != null,
+    'the debug-line stages are missing, so this cannot draw a flat colour',
+  );
+  final drawn = await _centerOf(
+    device,
+    vertex: vertex!,
+    fragment: fragment!,
+    equation: BlendState.additive,
+    constant: null,
+    clear: const ClearColor(0.0, 0.0, 0.25, 0.25),
+    colour: const <double>[0.5, 0.25, 0.0, 0.5],
+    channels: 4,
+  );
+  require(
+    (drawn[0] - 128).abs() <= 4 &&
+        (drawn[1] - 64).abs() <= 4 &&
+        (drawn[2] - 64).abs() <= 4,
+    'a premultiplied (0.5, 0.25, 0, 0.5) added over (0, 0, 0.25, 0.25) should '
+    'have left (128, 64, 64); the centre came back ${drawn.sublist(0, 3)}. '
+    'The colour terms were not both taken at one.',
+  );
+  require(
+    (drawn[3] - 64).abs() <= 4,
+    'BlendState.additive drawn over a ground of alpha 0.25 left an alpha of '
+    '${drawn[3]} rather than 64: the additive state keeps the destination\'s '
+    'alpha (source factor zero, destination factor one). Above 64 the '
+    "source's coverage was summed in; below, the ground was lost.",
+  );
+}
+
 /// A backend with the colour pair and not the alpha pair refuses a state
 /// naming the alpha pair by its own feature, `blendConstantAlpha`.
 void _refusesTheAlphaPair(GraphicsDevice device, BlendState equation) {
@@ -176,14 +230,19 @@ void _refusesTheAlphaPair(GraphicsDevice device, BlendState equation) {
   }
 }
 
-/// Draws one full-frame white triangle through [equation], having set
-/// [constant] first when it is not null, and reads the centre pixel back.
+/// Draws one full-frame triangle of [colour], white unless named, through
+/// [equation] over a target cleared to [clear], opaque black unless named,
+/// having set [constant] first when it is not null, and reads the first
+/// [channels] of the centre pixel back.
 Future<List<int>> _centerOf(
   GraphicsDevice device, {
   required ShaderHandle vertex,
   required ShaderHandle fragment,
   required BlendState equation,
   required LinearColor? constant,
+  ClearColor? clear,
+  List<double> colour = const <double>[1, 1, 1, 1],
+  int channels = 3,
 }) async {
   final target = device.createTexture(
     const RenderTargetDescriptor(
@@ -200,7 +259,7 @@ Future<List<int>> _centerOf(
           loadAction: LoadAction.clear,
           // Opaque black, so the destination term is visible if it survives
           // the zero factor it was given.
-          clearValue: ClearColor(0.0, 0.0, 0.0, 1.0),
+          clearValue: clear ?? ClearColor(0.0, 0.0, 0.0, 1.0),
         ),
       ],
     ),
@@ -222,9 +281,9 @@ Future<List<int>> _centerOf(
     ..bindVertexData(
       ByteData.sublistView(
         Float32List.fromList(<double>[
-          -1, -1, 0.5, 1, 1, 1, 1, //
-          3, -1, 0.5, 1, 1, 1, 1,
-          -1, 3, 0.5, 1, 1, 1, 1,
+          -1, -1, 0.5, ...colour, //
+          3, -1, 0.5, ...colour,
+          -1, 3, 0.5, ...colour,
         ]),
       ),
       3,
@@ -239,7 +298,7 @@ Future<List<int>> _centerOf(
 
   final pixels = await device.readback(target);
   final at = ((_size ~/ 2) * _size + _size ~/ 2) * 4;
-  return pixels.buffer.asUint8List().sublist(at, at + 3);
+  return pixels.buffer.asUint8List().sublist(at, at + channels);
 }
 
 /// The other half of the rule: a backend with no constant refuses, from both

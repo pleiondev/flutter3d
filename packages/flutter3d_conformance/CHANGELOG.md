@@ -47,6 +47,10 @@
   thirty frames and a switch off and on fails. A quarantined system or
   node stops no loop, so no other check would see it; the eight checks
   before keep their names and order.
+- **An additive draw is held to the alpha it lands on.** A shader check,
+  "an additive draw keeps the alpha it lands on", adds a premultiplied colour over a
+  quarter-alpha ground and requires the colours summed and the alpha left
+  at a quarter; a backend that sums or drops the alpha fails.
 
 ## 1.0.0-rc.2
 

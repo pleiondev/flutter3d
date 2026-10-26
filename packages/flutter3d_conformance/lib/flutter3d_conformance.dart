@@ -497,6 +497,12 @@ List<ConformanceCheck> get shaderChecks => <ConformanceCheck>[
     name: 'a blend constant reaches the blend, or is refused',
     run: checkBlendColorReachesTheBlend,
   ),
+  // The alpha pair of the state particles and glows draw with, which summed
+  // the coverage into a transparent target's alpha on every backend.
+  ConformanceCheck(
+    name: 'an additive draw keeps the alpha it lands on',
+    run: checkAdditiveKeepsTheAlpha,
+  ),
   // The three multisampling fields of the HAL, which nothing held. The one
   // check here a backend may decline — see `decline`, and the software
   // rasteriser, which multisamples nothing and says so.
