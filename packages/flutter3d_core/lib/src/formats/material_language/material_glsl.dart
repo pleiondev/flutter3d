@@ -441,7 +441,9 @@ String _emitStandard(MaterialProgram program, {required bool debugViews}) {
       out.writeln(switch (statement) {
         MaterialOutput(:final output, :final value) =>
           '  ${output.type.name} f3d_out_${output.name} = ${_glsl(value)};',
-        _ => statement.accept(const _GlslStatements(_noReturn)),
+        _ => statement.accept(
+          const _GlslStatements(_noReturn, _GlslExpressions()),
+        ),
       });
     }
     for (final statement in surface) {
@@ -799,6 +801,17 @@ String emitMaterialVertex(
 /// the shared `FullscreenVertex`. The picture is `scene_texture`; the
 /// scene's depth, when the body reads `sceneDepth`, the surface buffer as
 /// `surface_texture`; every other slot under the name the source binds it.
+///
+/// **`uv` is counted from the top of the picture here as everywhere**, and
+/// `v_uv` is not on a backend whose row zero is the bottom: there the
+/// full-screen triangle pairs `v = 0` with the bottom row, so that sampling
+/// a rendered target, stored the same way up, needs no flip. A stage that
+/// reads `uv` as a place, a ring spawned three tenths down, would land
+/// mirrored. So the body reads `f3d_uv`, `v_uv` turned over by
+/// `FragCoordInfo`'s rows, and a sample of the two targets the frame
+/// rendered, `scene` and the surface buffer, turns its coordinate back.
+/// A texture of the stage's own is uploaded, row zero at `v = 0` on every
+/// backend, and is sampled where the body says.
 String _emitFullscreen(MaterialProgram program) {
   final readsDepth = program.inputsUsed.contains('sceneDepth');
   final out = StringBuffer()
@@ -810,13 +823,19 @@ String _emitFullscreen(MaterialProgram program) {
     ..writeln('in vec2 v_uv;')
     ..writeln()
     ..writeln('out vec4 frag_color;')
+    ..writeln()
+    // The target's rows, which the renderer binds for every full-screen
+    // draw; it brings `lib/frag_coord.glsl`, version 5's `fragCoord`, too.
+    ..writeln('#include <lib/frag_coord_info.glsl>')
+    ..writeln()
+    ..writeln('// A coordinate turned between the top of the picture and the')
+    ..writeln('// way the target stores it: the same flip both ways.')
+    ..writeln('vec2 f3d_from_top(vec2 at) {')
+    ..writeln(
+      '  return frag_coord_info.origin.x > 0.0 ? vec2(at.x, 1.0 - at.y) : at;',
+    )
+    ..writeln('}')
     ..writeln();
-  // Version 5's `fragCoord`, counted from the top of the target.
-  if (program.inputsUsed.contains(materialFragCoordInput.name)) {
-    out
-      ..writeln('#include <lib/frag_coord.glsl>')
-      ..writeln();
-  }
   for (final slot in program.textures) {
     out.writeln('uniform sampler2D ${slot.bindingName};');
   }
@@ -827,7 +846,9 @@ String _emitFullscreen(MaterialProgram program) {
   }
   out.writeln();
   _uniformBlock(out, program);
-  out.writeln('void main() {');
+  out
+    ..writeln('void main() {')
+    ..writeln('  vec2 f3d_uv = f3d_from_top(v_uv);');
   if (readsDepth) {
     out
       ..writeln(
@@ -838,7 +859,13 @@ String _emitFullscreen(MaterialProgram program) {
         '$materialNothingBehind;',
       );
   }
-  _statements(out, program.body, (value) => '  frag_color = ${_glsl(value)};');
+  const expressions = _GlslExpressions(fullscreen: true);
+  _statements(
+    out,
+    program.body,
+    (value) => '  frag_color = ${value.accept(expressions)};',
+    expressions: expressions,
+  );
   out.writeln('}');
   return out.toString();
 }
@@ -849,9 +876,10 @@ String _emitFullscreen(MaterialProgram program) {
 void _statements(
   StringBuffer out,
   List<MaterialStatement> body,
-  String Function(Expression value) returns,
-) {
-  final writer = _GlslStatements(returns);
+  String Function(Expression value) returns, {
+  _GlslExpressions expressions = const _GlslExpressions(),
+}) {
+  final writer = _GlslStatements(returns, expressions);
   for (final statement in body) {
     out.writeln(statement.accept(writer));
   }
@@ -859,21 +887,23 @@ void _statements(
 
 /// One statement as a line of GLSL.
 final class _GlslStatements extends MaterialStatementVisitor<String> {
-  const _GlslStatements(this.returns);
+  const _GlslStatements(this.returns, this.expressions);
 
   final String Function(Expression value) returns;
+
+  final _GlslExpressions expressions;
 
   @override
   String visitLet(MaterialLet statement) =>
       '  ${statement.value.type.name} ${statement.name} = '
-      '${_glsl(statement.value)};';
+      '${statement.value.accept(expressions)};';
 
   @override
   String visitReturn(MaterialReturn statement) => returns(statement.value);
 
   @override
   String visitOutput(MaterialOutput statement) =>
-      '  ${statement.output.glsl} = ${_glsl(statement.value)};';
+      '  ${statement.output.glsl} = ${statement.value.accept(expressions)};';
 
   @override
   String visitUnknown(MaterialStatement statement) => throw ArgumentError.value(
@@ -1129,8 +1159,22 @@ String _glsl(Expression expression) =>
     expression.accept(const _GlslExpressions());
 
 /// One expression as GLSL text.
+///
+/// [fullscreen] for a full-screen stage's body: `uv` is `f3d_uv`, counted
+/// from the top, and a sample of a target the frame rendered is turned back
+/// to the way it is stored — see [_emitFullscreen].
 final class _GlslExpressions extends MaterialExpressionVisitor<String> {
-  const _GlslExpressions();
+  const _GlslExpressions({this.fullscreen = false});
+
+  final bool fullscreen;
+
+  /// The slots a full-screen stage reads that the frame rendered.
+  static const Set<String> _rendered = <String>{
+    'scene_texture',
+    'surface_texture',
+  };
+
+  String _glsl(Expression expression) => expression.accept(this);
 
   @override
   String visitConstant(ExpressionConstant expression) {
@@ -1140,7 +1184,10 @@ final class _GlslExpressions extends MaterialExpressionVisitor<String> {
   }
 
   @override
-  String visitInputRef(MaterialInputRef expression) => expression.input.glsl;
+  String visitInputRef(MaterialInputRef expression) {
+    final glsl = expression.input.glsl;
+    return fullscreen && glsl == 'v_uv' ? 'f3d_uv' : glsl;
+  }
 
   @override
   String visitLocalRef(MaterialLocalRef expression) => expression.name;
@@ -1212,8 +1259,13 @@ final class _GlslExpressions extends MaterialExpressionVisitor<String> {
   }
 
   @override
-  String visitSample(MaterialSample expression) =>
-      'texture(${expression.slot.bindingName}, ${_glsl(expression.uv)})';
+  String visitSample(MaterialSample expression) {
+    final binding = expression.slot.bindingName;
+    final at = _glsl(expression.uv);
+    return fullscreen && _rendered.contains(binding)
+        ? 'texture($binding, f3d_from_top($at))'
+        : 'texture($binding, $at)';
+  }
 
   @override
   String visitUnknown(Expression expression) => throw ArgumentError.value(

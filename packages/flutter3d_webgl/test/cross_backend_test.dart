@@ -386,7 +386,8 @@ const Map<String, double> _budgets = <String, double>{
   // flutter3d_post and the section cuts, measured against Impeller on
   // 2026-10-25. Nought for the colour vision; the glow's lit ball (0.105%)
   // and the cuts' silhouettes and edges (0.137%), which Impeller
-  // multisamples. The shockwave is held back: see [_provisional].
+  // multisamples. Nought for the shockwave too, recorded on 2026-10-26 once
+  // a full-screen stage read uv from the top here (11.3% apart before).
   'post-shockwave': 0.01,
   'color-vision': 0.01,
   'glow-overlay': 0.12,
@@ -415,27 +416,17 @@ const Map<String, double> _budgets = <String, double>{
 /// file cannot afford: a name in this set is a comparison that never runs.
 /// Empty is the ordinary state of it.
 ///
-/// **`post-shockwave` is here because the picture is wrong**, not because
-/// nobody ran it: on 2026-10-25 the stand drew the ring spawned at `y: 0.3`
-/// at seven tenths of the way down, mirrored top to bottom, while Impeller,
-/// WebGPU and the software rasteriser agree it is three tenths down (11.3%
-/// of the frame apart). The full-screen stage `RuntimeShaders` translates to
-/// GLSL ES hands it `uv` with nought at the bottom, so a stage that reads
-/// `uv.y` as a place rather than only sampling with it lands upside down
-/// here; the colour-vision stage reads `uv.x` alone and agrees to the pixel.
-/// A picture of the mirrored ring would be agreement with nothing; the name
-/// leaves once the coordinate is settled and the frame records. [_why]
-/// carries the sentence the runner prints.
-const Set<String> _provisional = <String>{'post-shockwave'};
+/// **A scene can also be here because the picture is wrong**, not because
+/// nobody ran it: a picture of a frame this backend draws differently from
+/// the other three would be agreement with nothing. [_why] then carries the
+/// sentence the runner prints. `post-shockwave` was the first, its ring
+/// mirrored top to bottom until a full-screen stage in the material language
+/// read `uv` from the top of the picture on this backend too.
+const Set<String> _provisional = <String>{};
 
 /// Why a scene in [_provisional] is held back, where it is not the merge's
 /// recording that [_skipReason] describes.
-const Map<String, String> _why = <String, String>{
-  'post-shockwave':
-      'WebGL2 draws the run-time full-screen stage with uv.y flipped, so the '
-      'ring spawned at y 0.3 lands at 0.7; recorded once the coordinate is '
-      'settled',
-};
+const Map<String, String> _why = <String, String>{};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

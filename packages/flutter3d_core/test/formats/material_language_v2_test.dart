@@ -342,6 +342,54 @@ fullscreen Fog {
       expect(glsl, contains('uniform sampler2D surface_texture;'));
       expect(glsl, contains('frag_color ='));
     });
+
+    test('a full-screen stage reads uv from the top of the picture on a '
+        'backend whose rows start at the bottom', () {
+      // WebGL2's full-screen triangle hands `v_uv` with nought at the bottom
+      // row, so a sampled frame needs no flip; a ring placed by `uv.y` came
+      // out mirrored there until the body read `uv` turned over by the
+      // target's rows. Mutation: read `v_uv` straight and the first two
+      // lines below fail; turn the frame's coordinate back nowhere and the
+      // samples read the picture upside down.
+      final glsl = emitMaterialFragment(
+        specializeMaterial(
+          _parse('''
+f3dmat 2
+fullscreen Ring {
+  texture ramp = ramp_texture;
+  fragment {
+    let c = sample(scene, uv + vec2(0.0, 0.1));
+    let d = sample(ramp, uv);
+    let far = clamp(sceneDepth * 0.01, 0.0, 1.0);
+    return vec4(c.rgb * d.r * step(uv.y, 0.3) + vec3(far * 0.0), c.a);
+  }
+}'''),
+          const MaterialVariant('Ring'),
+        ),
+      );
+      expect(glsl, contains('#include <lib/frag_coord_info.glsl>'));
+      expect(glsl, contains('vec2 f3d_uv = f3d_from_top(v_uv);'));
+      expect(glsl, contains('frag_coord_info.origin.x > 0.0'));
+      expect(glsl, contains('step(f3d_uv.y, 0.3)'));
+      // The picture the frame rendered is stored the way the target is, so
+      // its coordinate is turned back; the stage's own texture was
+      // uploaded, row zero at v = 0 everywhere, and is sampled as written.
+      expect(
+        glsl,
+        contains(
+          'texture(scene_texture, f3d_from_top((f3d_uv + vec2(0.0, 0.1))))',
+        ),
+      );
+      expect(glsl, contains('texture(ramp_texture, f3d_uv)'));
+      // The depth at the stage's own pixel is read where it is stored.
+      expect(glsl, contains('textureLod(surface_texture, v_uv, 0.0)'));
+      final body = glsl.substring(glsl.indexOf('void main()'));
+      expect(
+        RegExp(r'\bv_uv\b').allMatches(body).length,
+        2,
+        reason: 'v_uv is read only to turn it over and for the depth here',
+      );
+    });
   });
 
   test('the bindings carry the scene depth and the vertex stage', () {
