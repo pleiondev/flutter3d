@@ -368,6 +368,166 @@ void main() {
     );
   });
 
+  group('sub-emitters, version 3', () {
+    EffectDocument v3() => EffectDocument.parse(
+      File('test/fixtures/v3/blast.f3dfx').readAsStringSync(),
+      from: 'blast.f3dfx',
+    );
+
+    test('the v3 fixture reads, each sub-emitter holding the effect it '
+        'names', () {
+      // Mutation: skip `_resolve`, and debris that lands strikes no sparks.
+      final document = v3();
+      final debris = document['debris']!.effect.subEmitters;
+      expect(debris, hasLength(2));
+      expect(debris.first.trigger, SubEmitterTrigger.collision);
+      expect(debris.first.inheritVelocity, 0.3);
+      expect(debris.first.effect.count, 6);
+      expect(debris.last.trigger, SubEmitterTrigger.death);
+      expect(debris.last.effect, same(document['embers']!.effect));
+      final sparks = debris.first.effect.subEmitters.single;
+      expect(sparks.trigger, SubEmitterTrigger.death);
+      expect(sparks.effect, same(document['embers']!.effect));
+      final core = document['core']!.effect.subEmitters.single;
+      expect(core.trigger, SubEmitterTrigger.trail);
+      expect(core.perSecond, 30.0);
+      expect(document['smoke']!.effect.subEmitters, isEmpty);
+    });
+
+    test('the v3 fixture is written back as it was read, at version 3', () {
+      // Mutation: write `formatVersion` as 2 still, and an rc.2 reader opens
+      // the file and draws the blast without a single spark.
+      final file = jsonDecode(
+        File('test/fixtures/v3/blast.f3dfx').readAsStringSync(),
+      );
+      final written = v3().toJson();
+      expect(written['version'], 3);
+      // Every key, the unknown `author` among them; the envelope's writer
+      // puts an unknown key after the effects, so the maps are compared.
+      expect(jsonDecode(jsonEncode(written)), file);
+      final again = EffectDocument.fromJson(written);
+      expect(jsonDecode(jsonEncode(again.toJson())), file);
+    });
+
+    test('a document without sub-emitters is still written at version 2, '
+        'and the older fixtures still read', () {
+      // Mutation: write every document at `formatVersion`, and a file that
+      // needs nothing new is refused by every rc.2 reader.
+      expect(EffectDocument.formatVersion, 3);
+      expect(_fixture().toJson()['version'], 2);
+      final v2 = EffectDocument.parse(
+        File('test/fixtures/v2/blast.f3dfx').readAsStringSync(),
+      );
+      expect(v2.effects.map((e) => e.name), <String>[
+        'core',
+        'debris',
+        'smoke',
+        'glow',
+      ]);
+      expect(v2.toJson()['version'], 2);
+    });
+
+    test('a parent and its child from a document step as the same effects '
+        'written in Dart', () {
+      const ember = ParticleEffect(
+        count: 3,
+        emitter: SphereEmitter(speed: Range(0.5, 1.0)),
+        lifetime: Range(0.1, 0.2),
+        size: Range.exact(0.02),
+        color: LinearColor(1.0, 0.4, 0.1),
+      );
+      const dart = ParticleEffect(
+        count: 5,
+        emitter: SphereEmitter(speed: Range(2.0, 4.0)),
+        lifetime: Range(0.1, 0.25),
+        size: Range.exact(0.05),
+        color: LinearColor(2.0, 1.0, 0.3),
+        subEmitters: <SubEmitter>[
+          SubEmitter.death(ember, inheritVelocity: 0.5),
+        ],
+      );
+      final document = EffectDocument.fromJson(<String, Object?>{
+        'format': 'f3d.effect',
+        'version': 3,
+        'effects': <Object?>[
+          <String, Object?>{
+            'name': 'spark',
+            'count': 5,
+            'lifetime': <double>[0.1, 0.25],
+            'size': 0.05,
+            'color': <double>[2.0, 1.0, 0.3],
+            'emitter': <String, Object?>{
+              'shape': 'sphere',
+              'speed': <double>[2.0, 4.0],
+            },
+            'subEmitters': <Object?>[
+              <String, Object?>{
+                'trigger': 'death',
+                'effect': 'ember',
+                'inheritVelocity': 0.5,
+              },
+            ],
+          },
+          <String, Object?>{
+            'name': 'ember',
+            'count': 3,
+            'lifetime': <double>[0.1, 0.2],
+            'size': 0.02,
+            'color': <double>[1.0, 0.4, 0.1],
+            'emitter': <String, Object?>{
+              'shape': 'sphere',
+              'speed': <double>[0.5, 1.0],
+            },
+          },
+        ],
+      });
+      final read = _burstAndRun(document['spark']!.effect, seconds: 0.3);
+      expect(read, isNotEmpty, reason: 'the embers outlive the sparks');
+      expect(read, _burstAndRun(dart, seconds: 0.3));
+    });
+
+    test('each mistake in a sub-emitter is named', () {
+      Map<String, Object?> parent(Object? subEmitters) =>
+          _one(<String, Object?>{'subEmitters': subEmitters})..['version'] = 3;
+      expect(
+        () => EffectDocument.fromJson(
+          parent(<Object?>[
+            <String, Object?>{'trigger': 'death', 'effect': 'nowhere'},
+          ]),
+        ),
+        _refusal('a sub-emitter names "nowhere"'),
+      );
+      expect(
+        () => EffectDocument.fromJson(
+          parent(<Object?>[
+            <String, Object?>{'trigger': 'death', 'effect': 'puff'},
+          ]),
+        ),
+        _refusal('"puff" → "puff" set each other off in a ring'),
+      );
+      expect(
+        () => EffectDocument.fromJson(
+          parent(<Object?>[
+            <String, Object?>{'trigger': 'landing', 'effect': 'puff'},
+          ]),
+        ),
+        _refusal('"trigger" is landing; it is one of birth, trail, death'),
+      );
+      expect(
+        () => EffectDocument.fromJson(
+          parent(<Object?>[
+            <String, Object?>{'trigger': 'trail', 'effect': 'puff'},
+          ]),
+        ),
+        _refusal('a trail sub-emitter says how many particles a second'),
+      );
+      expect(
+        () => EffectDocument.fromJson(parent('sparks')),
+        _refusal('"subEmitters" is not a list'),
+      );
+    });
+  });
+
   group('a floor', () {
     test('stops a fall, and bounces it by the fraction asked', () {
       // Mutation: test the position after the move, or forget the bounce. A

@@ -222,6 +222,26 @@ _readerLifts = <String, Map<String, Object?> Function(Map<String, Object?>)>{
   ).toJson(),
 };
 
+/// Formats written at the lowest version that holds what a document says,
+/// each with that version for a document already lifted through its chain
+/// and the sentence the guide gives: a file is lifted that far and no
+/// further, so a build from before the bump still opens what it can draw.
+final Map<String, (int Function(Map<String, Object?> lifted), String)>
+_writtenAtLowest =
+    <String, (int Function(Map<String, Object?> lifted), String)>{
+      EffectDocument.format.id: (
+        (Map<String, Object?> lifted) =>
+            EffectDocument.fromJson(lifted).writtenVersion,
+        'lifted to v2, and to v${EffectDocument.formatVersion} only for an '
+            'effect with sub-emitters',
+      ),
+    };
+
+/// The version [spec]'s [lifted] document is written at: the lowest that
+/// holds it for a format in [_writtenAtLowest], the newest otherwise.
+int _targetVersion(FormatSpec spec, Map<String, Object?> lifted) =>
+    _writtenAtLowest[spec.id]?.$1(lifted) ?? spec.version;
+
 /// Formats the engine still writes below their newest version on purpose:
 /// the version under which a file stays, and why.
 ///
@@ -414,6 +434,7 @@ Map<String, Object?> currentDocument(
   final lifted = spec.lift(<String, Object?>{...document}, from: from);
   return <String, Object?>{
     ...spec.envelope(
+      version: _targetVersion(spec, lifted),
       requires: <String>[
         if (document['requires'] case final List<Object?> requires)
           for (final name in requires) '$name',
@@ -547,11 +568,20 @@ DataMigration migrateData(
       ));
       continue;
     }
+    final to = switch (lifted['version']) {
+      final int version => version,
+      _ => spec.version,
+    };
+    // Already at the lowest version that holds it: nothing is behind.
+    if (to == from) {
+      result.current[spec.id] = (result.current[spec.id] ?? 0) + 1;
+      continue;
+    }
     result.lifted.add((
       path: path,
       format: spec.id,
       from: from,
-      to: spec.version,
+      to: to,
       note: _readerLifts.containsKey(spec.id)
           ? 'read and written by the ${spec.id} reader'
           : null,
@@ -587,6 +617,8 @@ String generateDataGuide() {
       'kept below v${_keptBelow[spec.id]!.$1}, at the lowest version that '
           'holds it',
     _ when spec.version == spec.since => 'nothing to lift',
+    _ when _writtenAtLowest.containsKey(spec.id) =>
+      _writtenAtLowest[spec.id]!.$2,
     _ when _readAsItIs.containsKey(spec.id) =>
       'read as it is: ${_readAsItIs[spec.id]}',
     _ when _readerLifts.containsKey(spec.id) =>

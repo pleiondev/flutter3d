@@ -17,6 +17,8 @@ import 'dart:io';
 
 import 'package:flutter3d_build/src/migrate/data.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
+import 'package:flutter3d_particles/flutter3d_particles.dart'
+    show EffectDocument;
 import 'package:flutter3d_sim/flutter3d_sim.dart' show Level;
 import 'package:test/test.dart';
 
@@ -214,7 +216,7 @@ void main() {
       }
       expect(
         kept.contains(path) ||
-            text.contains('$path: ${spec.id} v$version → v${spec.version}'),
+            text.contains('$path: ${spec.id} v$version → v${_written(spec)}'),
         isTrue,
         reason: '$path is not in the report:\n$text',
       );
@@ -255,7 +257,8 @@ void main() {
             key: value,
       };
       expect(body(now), body(old), reason: path);
-      expect(spec.versionOf(now), spec.version, reason: path);
+      expect(spec.versionOf(now), _written(spec), reason: path);
+      expect(lifted.to, _written(spec), reason: path);
       expect(now['format'], spec.id, reason: path);
     }
   });
@@ -354,7 +357,10 @@ void main() {
     expect(row('f3d.level'), contains('lifted to v5 by its reader'));
     expect(row('f3d.run'), contains('v1–v5'));
     expect(row('f3d.run'), contains('kept below v5'));
-    expect(row('f3d.effect'), contains('lifted to v2 through its chain'));
+    expect(
+      row('f3d.effect'),
+      contains('lifted to v2, and to v3 only for an effect with sub-emitters'),
+    );
     expect(row('f3d.model'), contains('read as it is'));
     expect(row('f3d.assets'), contains('read as it is: a version-1'));
     expect(row('f3d.match'), contains('left as it is'));
@@ -373,3 +379,9 @@ void main() {
 /// A JSON object read from [text].
 Map<String, Object?> _parse(String text) =>
     (jsonDecode(text) as Map<Object?, Object?>).cast<String, Object?>();
+
+/// The version `migrate --data` lifts a fixture of [spec] to: the newest,
+/// except for an effect, written at 2 unless it has sub-emitters, which no
+/// fixture below version 3 has.
+int _written(FormatSpec spec) =>
+    spec.id == EffectDocument.format.id ? 2 : spec.version;

@@ -1,5 +1,16 @@
 ## 1.0.0-rc.3
 
+- **An effect document writes its sub-emitters.** An effect in a `.f3dfx`
+  lists `subEmitters`, each a `trigger` (birth, trail, death, collision),
+  the `effect` of the same document it sets off, `inheritVelocity` and,
+  for a trail, `perSecond`; the parent's `ParticleEffect.subEmitters`
+  holds the named effects, children built first. A name the document does
+  not describe, or effects that set each other off in a ring, is refused
+  with the effects named. The format is at version 3, which a version-2
+  reader refuses rather than drawing the blast without its sparks; a
+  document with no sub-emitters is still written at 2
+  (`EffectDocument.writtenVersion`), so an rc.2 reader opens it, and
+  versions 1 and 2 read as before.
 - **A firework's spark lays its trail and ends in its burst.**
   `ParticleEffect.subEmitters` lists `SubEmitter`s, each setting off an
   effect of its own from a particle: `SubEmitter.birth` once where it is
