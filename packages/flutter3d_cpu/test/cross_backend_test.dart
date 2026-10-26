@@ -461,6 +461,29 @@ void main() {
     );
   });
 
+  test('the picture a failed comparison leaves is never committed', () {
+    // Every set a golden pass writes `<scene>.actual.png` beside: this one,
+    // Impeller's, and the two browser sets. An unignored one is one `git add`
+    // from a commit and, through the site, from being published.
+    //
+    // Mutation: delete this package's `.gitignore`.
+    for (final set in <String>[
+      'test/goldens',
+      '../flutter3d/test/goldens',
+      '../flutter3d_webgl/test/goldens',
+      '../flutter3d_webgpu/test/goldens',
+    ]) {
+      final probe = '$set/scene.actual.png';
+      final ignored = Process.runSync('git', <String>[
+        'check-ignore',
+        '--no-index',
+        '-q',
+        probe,
+      ]);
+      expect(ignored.exitCode, 0, reason: '$probe is not ignored');
+    }
+  });
+
   for (final entry in _budgets.entries) {
     test('cpu and impeller draw ${entry.key} the same picture', () async {
       final a = File('${mine.path}/${entry.key}.png');
