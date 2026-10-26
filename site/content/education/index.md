@@ -56,7 +56,7 @@ final quiz = Scene3D(
 
 A part's name is whatever the modelling tool called it, so a file whose parts are called `Mesh.004` needs a table from those names to the words the question accepts. `CheckReporter` in `flutter3d_education_lti` sends the answer, and the attempt it took, to a learning platform as an xAPI statement.
 
-Two things the document holds are not run for you yet. Nothing in rc.2 plays a scenario by itself (setting a step's parameters, running it, comparing the probes with what the step expects): an application does that with its loop and `ExpectedReading.agrees`, which compares a reading in any unit of the right kind. And `unknowns` and `observations`, for estimating a parameter from readings of the real thing, are kept and written, and nothing estimates them. The [package's README](https://pub.dev/packages/flutter3d_education) lists every field.
+Two things the document holds are not run for you yet. Nothing in the engine plays a scenario by itself (setting a step's parameters, running it, comparing the probes with what the step expects): an application does that with its loop and `ExpectedReading.agrees`, which compares a reading in any unit of the right kind. And `unknowns` and `observations`, for estimating a parameter from readings of the real thing, are kept and written, and nothing estimates them. The [package's README](https://pub.dev/packages/flutter3d_education) lists every field.
 
 ## Where this is going
 

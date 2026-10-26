@@ -27,9 +27,9 @@ be right. All of it can be got wrong long before there is a runtime to blame.
 Who drives the frame is `flutter3d_app`'s XR contract (`XrSession`), which a
 headset's runtime implements with a swapchain, its own timing and a pose
 predicted by a compositor rather than reported by a sensor. This package's
-`HolderXrSession` is the one runtime behind it in rc.2: a phone, with no
-swapchain and the phone's own clock. A headset runtime is not in rc.2; WebXR
-comes in rc.3.
+`HolderXrSession` is the runtime for a phone: no swapchain and the phone's
+own clock. A browser's WebXR is `WebXrSession` in `flutter3d_app`, and a
+headset's OpenXR is `OpenXrSession` in `flutter3d_openxr`.
 
 Lens distortion is missing for a plainer reason. A lens bends straight lines
 outward. Undoing that means drawing the frame into a texture and sampling it
@@ -71,8 +71,8 @@ down its −Z), so it goes into the camera as it is; a view with its own north
 multiplies a fixed turn in front of it. Draw the camera with an ordinary
 `Flutter3dView(camera: camera)`, and draw the sky behind a see-through view
 (`examples/cookbook/lib/see_through_view.dart`) when the picture should sit
-over the phone's own camera feed. That feed, as a texture inside the scene,
-comes in rc.3.
+over the phone's own camera feed. That feed, as a texture inside the scene, is a
+`VideoTexture` in `flutter3d_app`, written from the camera's frames.
 
 ## The holder, and why a centred pair is wrong in one
 

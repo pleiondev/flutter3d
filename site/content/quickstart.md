@@ -8,7 +8,7 @@ From `flutter create` to a model on screen that you can turn with a finger, in a
 
 <div class="goal">
 <ul>
-<li>A new Flutter app with the engine at <code>^1.0.0-rc.2</code></li>
+<li>A new Flutter app with the engine at <code>^1.0.0-rc.3</code></li>
 <li>The build hook that converts your models and compiles the shaders your app needs</li>
 <li>The two platform keys, and how to tell when they are missing</li>
 <li>A <code>Scene3D</code> with a <code>Model3D</code> in it, on macOS and in Chrome</li>
@@ -41,17 +41,17 @@ cd my_scene
 `flutter3d` is the engine. `flutter3d_app` is the view and the widgets that run it, and it depends on the backends your platform draws with (Impeller on a device, WebGPU and WebGL2 in a browser, the software rasteriser when none of them starts), choosing among them at run time.
 
 ```bash
-flutter pub add flutter3d:^1.0.0-rc.2 flutter3d_app:^1.0.0-rc.2
+flutter pub add flutter3d:^1.0.0-rc.3 flutter3d_app:^1.0.0-rc.3
 ```
 
 <div class="warn">
-<p><strong>Write the constraint.</strong> Until 1.0.0 is out, pub.dev's default version is still 0.8.x, so a plain <code>flutter pub add flutter3d</code> brings 0.8.5, and nothing on this page is true of it. <code>^1.0.0-rc.2</code> asks for the candidate this page is written against and admits 1.0.0 when it follows. The <code>1.0.0-rc.1</code> upload has only 45 of the 61 packages, without the build tool of the next step, and nothing here was written against it.</p>
+<p><strong>Write the constraint.</strong> Until 1.0.0 is out, pub.dev's default version is still 0.8.x, so a plain <code>flutter pub add flutter3d</code> brings 0.8.5, and nothing on this page is true of it. <code>^1.0.0-rc.3</code> asks for the candidate this page is written against and admits 1.0.0 when it follows. The <code>1.0.0-rc.1</code> upload has only 45 of the 61 packages, without the build tool of the next step, and nothing here was written against it. A project already on <code>^1.0.0-rc.2</code> moves with <code>flutter3d migrate</code>.</p>
 </div>
 
 ## Add the build hook {.step}
 
 ```bash
-flutter pub add dev:flutter3d_build:^1.0.0-rc.2
+flutter pub add dev:flutter3d_build:^1.0.0-rc.3
 dart run flutter3d_build:init
 flutter clean
 ```
@@ -64,7 +64,7 @@ The hook also compiles the engine's shaders into your project, with your SDK's o
 <p><strong>Why <code>flutter clean</code>.</strong> A project that was built once before the hook existed keeps build output that has never heard of it, and Flutter does not always notice that a hook appeared. Cleaning once, right after <code>init</code>, makes the first build run it. You do not need to clean again for a new model; the hook picks those up by itself.</p>
 </div>
 
-`dart run flutter3d_build:flutter3d doctor` (or `flutter3d doctor`, after `dart pub global activate flutter3d_build 1.0.0-rc.2`) checks the hook, the asset lines, the shader bundle and the platform keys of the next step, and says what to change.
+`dart run flutter3d_build:flutter3d doctor` (or `flutter3d doctor`, after `dart pub global activate flutter3d_build 1.0.0-rc.3`) checks the hook, the asset lines, the shader bundle and the platform keys of the next step, and says what to change.
 
 ## Turn Flutter GPU on for the app {.step}
 
@@ -237,7 +237,7 @@ flutter run -d macos
 The steps above are what `flutter3d create project` does in one command, with an application of one of three kinds already in `lib/main.dart` and a `test/widget_test.dart` that opens it on the software device:
 
 ```bash
-dart pub global activate flutter3d_build 1.0.0-rc.2
+dart pub global activate flutter3d_build 1.0.0-rc.3
 flutter3d create project my_viewer --kind viewer   # a model a drag turns: Scene3D, OrbitCamera3D, Model3D
 flutter3d create project my_arcade --kind arcade   # a Flame game over a 3D layer
 flutter3d create project my_scene                  # one lit sphere in a Scene3D

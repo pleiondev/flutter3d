@@ -34,7 +34,7 @@ What it does not decide is the size of a frame. A `Flutter3dView` draws at the l
 
 On the web each view shows its device's frame on a canvas of its own: WebGPU configures a context per canvas, and WebGL2 copies the frame onto the view's canvas. So one device shows in any number of views, and a page of views under one `Flutter3dScope` holds one WebGL or WebGPU context rather than one a view, under the browser's cap on live contexts (Chrome keeps sixteen and drops the oldest). The picture never takes the keyboard focus: Tab moves past it.
 
-**On the web a device shows in one widget.** The web presenters blit into the device's own canvas and hand Flutter one `HtmlElementView` of it, so a page with three views opens three devices, each with its GPU context, and the browser caps how many live contexts a page may hold (Chrome drops the oldest past sixteen). A page that wants several pictures of one scene draws them with one device for now, as `RenderTexture`s shown inside one view. `Flutter3dScope`, a scope that shares a device, a renderer, assets and one ticker across views (and with them many live views on one web page), comes in rc.3; until then each `Flutter3dView` on the web is a context of its own.
+**On the web a device shows in one widget.** The web presenters blit into the device's own canvas and hand Flutter one `HtmlElementView` of it, so a page with three views opens three devices, each with its GPU context, and the browser caps how many live contexts a page may hold (Chrome drops the oldest past sixteen). A page of several views puts them under one `Flutter3dScope`: it holds one device, one renderer, a `ModelAssetCache` and one ticker with a shared cap, and a `Flutter3dView` under it whose `DeviceSettings` name no device borrows them. Each view then shows the scope's device on a canvas of its own, so twelve product cards are one WebGL or WebGPU context and one decoded model, under the browser's cap. A view outside a scope is a context of its own, as before.
 
 **Natively, two live views may share a renderer and a scene.** A floor plan beside the perspective, a front view beside a side view: hand both views the same `Scene` and a camera each, and they may borrow one device and one `Renderer` as well. Each view draws through its own `CameraView`, and the frame the renderer answers belongs to that view until its next frame, so neither shows the other's picture:
 
@@ -210,7 +210,7 @@ It was extracted when the second game wanted rebinding, which mattered for acces
 
 ## Accessibility
 
-To a screen reader a 3D view is one rectangle of pixels. `Flutter3dView` and `Scene3D` publish no semantics of their own in rc.2, so VoiceOver or TalkBack arriving at one finds nothing to read, and a person exploring by touch finds no target. Describing the scene from its own nodes, as `Scene3D(semantics: ...)` will, comes in rc.3. What works today is the following, and an application that uses it is not waiting on anything.
+To a screen reader a 3D view is one rectangle of pixels. A `Flutter3dView` publishes no semantics of its own, so VoiceOver or TalkBack arriving at one finds nothing to read, and a person exploring by touch finds no target. `Scene3D(semantics: true)` describes a declarative scene from its own widgets: each one with a `semanticsLabel` is announced where it stands on the glass, refreshed as the camera moves, with nothing listed by hand. For a bare view, or for parts a widget does not stand for, the following works too.
 
 **A label for the view.** Wrap the view in Flutter's own `Semantics`, saying what it shows and what a gesture does there, the way a chart or an image is labelled. That is the alt text, and it is most of what a product picture or a decorative scene needs.
 
@@ -311,7 +311,7 @@ The report is per renderer. Views that share one renderer report together, and a
 
 A view can be driven by an XR session instead of the display. `Flutter3dView.xr` (and `Scene3D(xr:)`) takes `XrSettings`: the `XrSession`, a runtime's side of the contract, and an `XrSessionRequest` for the mode, the reference space and the capabilities required and wanted. Once a session starts, the runtime paces the frames, its poses enter the loop's input as external state (so a recorded session replays), the eyes are placed under the camera by the runtime's poses and angles, and the screen shows them side by side.
 
-**rc.2 ships the contract and one runtime.** `HolderXrSession` in `flutter3d_stereo` is a phone in a holder, or held up in the hands, as an inline session. The head comes from a `HeadTracker` (Android's rotation sensor through `SensorHeadTracker`), and each eye's frustum from the holder's lenses:
+**rc.3 has the contract and three runtimes**: a phone in a holder, WebXR in a browser and OpenXR on a headset. `HolderXrSession` in `flutter3d_stereo` is a phone in a holder, or held up in the hands, as an inline session. The head comes from a `HeadTracker` (Android's rotation sensor through `SensorHeadTracker`), and each eye's frustum from the holder's lenses:
 
 ```dart
 import 'package:flutter3d_stereo/flutter3d_stereo.dart';
@@ -330,13 +330,18 @@ final room = Scene3D(
 
 A holder has no immersive mode, no anchors and no swapchain, and refuses each with an `UnsupportedCapabilityException` that names it, as every runtime refuses what it lacks. `package:flutter3d_app/xr_testing.dart` has `FakeXrSession` for tests.
 
-**What the contract names for runtimes that come later.** `XrSession.placeAnchor` fixes a point to the real world. An `XrAnchor` keeps its id across sessions and is kept in a level as an entity, and an outdoor one carries a `GeoOrigin`, so a bench placed on a real table, or a marker placed at a real address, is there when the level opens again. `XrCapability.lightEstimation` brings the room's light in `XrFrame.light`, and `planes`, `hands`, `depthOcclusion` and `passthrough` are named too. None of them has a runtime behind it in rc.2:
+**A page enters XR through the browser.** `WebXrSession` in `flutter3d_app` is WebXR on WebGL2: immersive VR and AR, and inline. `WebXrSession.query()` says which modes and features the browser offers before a button asks for one. In immersive AR it casts a ray into the room (`XrCapability.hitTest`, the floor and the surfaces the browser found), places anchors, reads the planes, and occludes the scene by the browser's depth when the session asks for `depthOcclusion`. The page has to be served over HTTPS, as every WebXR page does.
 
-- WebXR (immersive sessions in a browser, hit tests against the floor) comes in rc.3, and so does launching a model into the platform's own viewer (Quick Look on iOS, Scene Viewer on Android).
+**A headset runs the engine through OpenXR.** `OpenXrSession` in `flutter3d_openxr` is a session over the OpenXR loader, for Meta Quest, Android XR and Pico headsets on Android and for SteamVR or Monado on Windows and Linux. Tracked hands, passthrough where the runtime has it, and panels as layers of their own; the frame goes into the runtime's images by copy. Poses and hands go on the tape, so a headset session records and replays like any other run.
+
+**A model into the platform's own viewer.** `ModelViewer3D(ar: ViewerAr(usdz:, glb:))` offers AR without a session of the engine's: Apple's Quick Look with a USDZ on an iPhone or an iPad, Google's Scene Viewer with a GLB on Android. The platform's viewer draws the model, not this engine, so it shows the file as it is.
+
+**What the contract names beyond today's runtimes.** `XrSession.placeAnchor` fixes a point to the real world. An `XrAnchor` keeps its id across sessions and is kept in a level as an entity, and an outdoor one carries a `GeoOrigin`, so a bench placed on a real table, or a marker placed at a real address, is there when the level opens again. `XrCapability.lightEstimation` brings the room's light in `XrFrame.light`, and no runtime fills it yet. Still to come:
+
 - AR on a phone through ARKit and ARCore (planes, face and body tracking, the camera's intrinsics in the frame) is 1.x.
-- Showing a configured variant of a model in AR needs `ModelInstance.toDocument`, which comes in rc.3.
+- Showing a configured variant of a model in AR needs `ModelInstance.toDocument`, which is 1.1; until then Quick Look and Scene Viewer show the file you hand them.
 
-[What 1.0 is](/reference/what-1.0-is/#not-yet) lists the rest of what comes after rc.2.
+[What 1.0 is](/reference/what-1.0-is/#not-yet) lists the rest of what comes after rc.3.
 
 ## One import for all of it
 
