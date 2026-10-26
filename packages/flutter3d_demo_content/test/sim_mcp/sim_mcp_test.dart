@@ -144,27 +144,33 @@ void main() {
     return (did: result.isError != true, says: says ?? '', png: png);
   }
 
-  test('the nine tools an agent is offered are the ones it can call', () async {
-    final offered = await connection.listTools(ListToolsRequest());
-    final names = offered.tools.map((t) => t.name).toSet();
-    // Each published as `area.verb`, and the schema every server answers.
-    // The written names still answer until 2.0, but an agent is not offered
-    // them: each would be a second copy of a tool it already has.
-    expect(names, <String>{
-      'level.open',
-      'run.step',
-      'state.snapshot',
-      'run.digest',
-      'run.write',
-      'view.frame',
-      'run.expect',
-      'run.verify',
-      'run.bisect',
-      'flutter3d.schema',
-    });
-    // Mutation: list the aliases again, or drop them from the wire.
-    expect((await call('digest')).says, (await call('run.digest')).says);
-  });
+  test(
+    'the eleven tools an agent is offered are the ones it can call',
+    () async {
+      final offered = await connection.listTools(ListToolsRequest());
+      final names = offered.tools.map((t) => t.name).toSet();
+      // Each published as `area.verb`, and the schema every server answers.
+      // The written names still answer until 2.0, but an agent is not offered
+      // them: each would be a second copy of a tool it already has. The two
+      // `state.entit…` tools inspect the simulation entity by entity.
+      expect(names, <String>{
+        'level.open',
+        'run.step',
+        'state.snapshot',
+        'state.entities',
+        'state.entity',
+        'run.digest',
+        'run.write',
+        'view.frame',
+        'run.expect',
+        'run.verify',
+        'run.bisect',
+        'flutter3d.schema',
+      });
+      // Mutation: list the aliases again, or drop them from the wire.
+      expect((await call('digest')).says, (await call('run.digest')).says);
+    },
+  );
 
   test('a run before opening a level is refused, not crashed', () async {
     final result = await call('step', <String, Object?>{'steps': 1});
