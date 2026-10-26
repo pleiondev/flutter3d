@@ -2878,6 +2878,10 @@ const String _ownStateKey =
 /// stays the path it reads. `ProjectToolRun` and `OfferedTool.run` were
 /// given a `ToolCall`.
 const Map<String, String> hookValueParameters = <String, String>{
+  'RenderServices.reportOverflow':
+      'flutter3d_core: a record a contributor makes and hands in, which the renderer implements; the caller is the plugin, so the record grows by its own optional fields',
+  'RenderProgramFrame.reportOverflow':
+      'flutter3d_plugin_api: a record a render program makes and hands in, which the host implements; the caller is the plugin, so the record grows by its own optional fields',
   'HubCache.model':
       'flutter3d_hub: the reference it is asked about, whose own members it reads',
   'HubCache.read':

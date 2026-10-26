@@ -341,7 +341,11 @@ const Set<String> pluginContractRoots = <String>{
 /// `PluginFaultSource`, a node or a system that threw, reported as an event
 /// rather than out of the frame. The editor's events live in `editor.dart`,
 /// outside this count.
-const int pluginApiTypeBudget = 90;
+/// One more, also at 1.0.0-rc.3: `RenderProgramOverflow`, what a render
+/// program reports when a resource of its own turns something away, so the
+/// frame's overflow list reaches a Wasm module without the runtime naming
+/// the renderer's `ResourceOverflow`.
+const int pluginApiTypeBudget = 91;
 
 /// The packages of the simulation stack: what steps a run, which a server
 /// replays with no window and no GPU.

@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`ResourceOverflow` and `RenderProgramOverflow` are exported**, so code
+  that reads `FrameResult.overflows` or reports from a render program
+  names them through this package.
 - **Every layer texture, when asked.** `ModelAsset.fromDocument(
   layerTextures: true)` and `LayerImages(layerTextures: true)` draw a
   surface with a clear coat normal map, an anisotropy texture or specular
