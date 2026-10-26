@@ -157,8 +157,8 @@ There are widgets for groups (`Node3D`), shapes (`Mesh3D`, with `onTap`), models
 </div>
 
 <div class="note">
-<p><strong>The viewer widget arrives in rc.3.</strong> A model viewer in one widget, with its own camera, lights and loading state, is part of <code>1.0.0-rc.3</code>. Until then the four lines above are the viewer.</p>
-<p><strong>A configured model is set up in code for now.</strong> <code>Model3D(variant:, parts:, time:, animationGraph:)</code>, a material variant, parts shown and hidden, a clip held at a time and an animation graph all as widget arguments, comes in rc.3 too. Today <code>onLoaded</code> hands the <code>ModelInstance</code>, and the same changes are a few lines on it: <code>materialNamed</code> for a colour, <code>root.findByName</code> and the node's <code>isVisible</code> for a part, <code>selectVariant</code> for one of the file's <a href="/core/assets/#variants">material variants</a>.</p>
+<p><strong>Only a model to show?</strong> <code>ModelViewer3D(src:, alt:)</code> is the scene above in one widget: its own camera, lights, loading progress and error line, framing on arrival, <code>autoRotate</code>, <code>hotspots</code> pinned to points of the model, and on a phone <code>ar:</code> for the system's AR button. The cookbook's <a href="https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook/lib/buy_button.dart">buy button</a> puts one on a product page.</p>
+<p><strong>A configured model is a widget too.</strong> <code>Model3D(variant:, parts:, time:, animationGraph:)</code> takes one of the file's <a href="/core/assets/#variants">material variants</a>, parts shown, hidden or tinted by name (<code>Part3D.hidden()</code>, <code>Part3D(tint:)</code>), a clip held at a time and an animation graph. <code>onLoaded</code> still hands the <code>ModelInstance</code> for anything the arguments do not say.</p>
 </div>
 
 ## Without widgets {.step}
