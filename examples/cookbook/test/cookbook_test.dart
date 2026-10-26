@@ -17,12 +17,15 @@ import 'package:flutter3d_cookbook/buy_button.dart';
 import 'package:flutter3d_cookbook/campfire.dart';
 import 'package:flutter3d_cookbook/clothing_on_a_body.dart';
 import 'package:flutter3d_cookbook/colour_by_data.dart';
+import 'package:flutter3d_cookbook/cut_out_still.dart';
 import 'package:flutter3d_cookbook/day_and_night.dart';
 import 'package:flutter3d_cookbook/decal_on_a_wall.dart';
 import 'package:flutter3d_cookbook/falling_crates.dart';
 import 'package:flutter3d_cookbook/follow_a_ball.dart';
 import 'package:flutter3d_cookbook/instanced_particles.dart';
+import 'package:flutter3d_cookbook/label_follows_a_part.dart';
 import 'package:flutter3d_cookbook/level_from_a_file.dart';
+import 'package:flutter3d_cookbook/light_up_on_hover.dart';
 import 'package:flutter3d_cookbook/load_and_orbit.dart';
 import 'package:flutter3d_cookbook/many_lamps.dart';
 import 'package:flutter3d_cookbook/material_ladder.dart';
@@ -39,9 +42,12 @@ import 'package:flutter3d_cookbook/see_through_view.dart';
 import 'package:flutter3d_cookbook/show_one_floor.dart' as floor;
 import 'package:flutter3d_cookbook/skeleton_as_lines.dart';
 import 'package:flutter3d_cookbook/sun_and_shadow.dart';
+import 'package:flutter3d_cookbook/tap_a_bare_view.dart';
 import 'package:flutter3d_cookbook/tap_to_pick.dart';
 import 'package:flutter3d_cookbook/ten_times_faster.dart';
+import 'package:flutter3d_cookbook/text_in_the_scene.dart';
 import 'package:flutter3d_cookbook/twin_over_rest.dart';
+import 'package:flutter3d_cookbook/video_on_a_screen.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_hub/flutter3d_hub.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,12 +59,15 @@ final Map<String, Widget Function()> recipes = <String, Widget Function()>{
   'campfire': Campfire.new,
   'clothing_on_a_body': ClothingOnABody.new,
   'colour_by_data': ColourByData.new,
+  'cut_out_still': CutOutStill.new,
   'day_and_night': DayAndNight.new,
   'decal_on_a_wall': DecalOnAWall.new,
   'falling_crates': FallingCrates.new,
   'follow_a_ball': FollowABall.new,
   'instanced_particles': InstancedParticles.new,
+  'label_follows_a_part': LabelFollowsAPart.new,
   'level_from_a_file': LevelFromAFile.new,
+  'light_up_on_hover': LightUpOnHover.new,
   'load_and_orbit': LoadAndOrbit.new,
   'many_lamps': ManyLamps.new,
   'material_ladder': MaterialLadder.new,
@@ -75,9 +84,12 @@ final Map<String, Widget Function()> recipes = <String, Widget Function()>{
   'show_one_floor': floor.ShowOneFloor.new,
   'skeleton_as_lines': SkeletonAsLines.new,
   'sun_and_shadow': SunAndShadow.new,
+  'tap_a_bare_view': TapABareView.new,
   'tap_to_pick': TapToPick.new,
   'ten_times_faster': TenTimesFaster.new,
+  'text_in_the_scene': TextInTheScene.new,
   'twin_over_rest': TwinOverRest.new,
+  'video_on_a_screen': VideoOnAScreen.new,
 };
 
 /// The recipes that show a picture they made rather than a view: drawn in an
@@ -237,14 +249,14 @@ void main() {
     await leave(tester);
   });
 
-  test('the cookbook is thirty recipes, each one listed here', () {
+  test('the cookbook is thirty-six recipes, each one listed here', () {
     final files = Directory('lib')
         .listSync()
         .whereType<File>()
         .map((file) => file.uri.pathSegments.last.replaceAll('.dart', ''))
         .toSet();
     expect(files, recipes.keys.toSet());
-    expect(files, hasLength(30));
+    expect(files, hasLength(36));
   });
 
   test('the README lists every recipe and no other', () {

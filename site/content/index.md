@@ -44,7 +44,7 @@ It is a game engine first. The same fixed step, probes and time source carry a v
   <li><a href="https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook">
     <span class="card-kind">Recipes</span>
     <h3>Cookbook</h3>
-    <p>Thirty tasks, one file each: a GLB with a buy button, a level with physics, a twin fed by REST, a pendulum with a slider.</p>
+    <p>Thirty-six tasks, one file each: a GLB with a buy button, a level with physics, a twin fed by REST, a pendulum with a slider.</p>
   </a></li>
   <li><a href="/education/">
     <span class="card-kind">Laboratories</span>

@@ -1,6 +1,6 @@
 # The cookbook
 
-Thirty tasks an application on flutter3d writes, one file each, forty lines
+Thirty-six tasks an application on flutter3d writes, one file each, forty lines
 of code or fewer. Each file is a whole program: its `main` runs it, and the
 widget it runs is what you copy.
 
@@ -41,6 +41,12 @@ flutter run -d macos -t lib/load_and_orbit.dart
 | Measure between two taps, in millimetres | [`measure_between_taps.dart`](lib/measure_between_taps.dart) |
 | A model's skeleton drawn as lines while it walks | [`skeleton_as_lines.dart`](lib/skeleton_as_lines.dart) |
 | Show one storey of a model's parts, or all of them | [`show_one_floor.dart`](lib/show_one_floor.dart) |
+| A label on a part that follows it and hides behind it | [`label_follows_a_part.dart`](lib/label_follows_a_part.dart) |
+| A part that lights up under the mouse | [`light_up_on_hover.dart`](lib/light_up_on_hover.dart) |
+| A tap on a bare view, answered with what it hit | [`tap_a_bare_view.dart`](lib/tap_a_bare_view.dart) |
+| A label in the scene that faces the camera | [`text_in_the_scene.dart`](lib/text_in_the_scene.dart) |
+| A video on a screen in the scene | [`video_on_a_screen.dart`](lib/video_on_a_screen.dart) |
+| A still with a transparent background, for a page | [`cut_out_still.dart`](lib/cut_out_still.dart) |
 
 ## How it is held
 
@@ -96,22 +102,3 @@ isolate reaches.
 The level is `assets/levels/courtyard.json`, a document the application
 reads itself from the bundle, so it is declared under `assets:` in
 `pubspec.yaml` rather than converted.
-
-## Arriving with 1.0.0-rc.3
-
-These need API that rc.3 adds, so they are not here yet. Each lands with
-the release that brings what it uses, held by the same test:
-
-- A model viewer in one widget, with its own camera, lights and loading
-  state (the viewer widget).
-- A label that faces the camera over a model (text and billboards).
-- A video on a screen in the scene (external textures).
-- A label or hotspot that follows a part of a model and hides behind it
-  (`Anchored3D`). Until then `camera.viewProjection` places a Flutter widget
-  over a point by hand.
-- A part that lights up under the mouse (`onHover`), and a tap on a bare
-  `Flutter3dView` answered with what it hit (`Flutter3dView(onTap:)`). Today
-  a tap reaches `Mesh3D` and `Model3D` (`tap_to_pick.dart`), and
-  `Renderer.pick` answers one asked imperatively.
-- A still with a transparent background, ready to lay over a page
-  (`PhotoAlpha.keep`). Today's stills are opaque.
