@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **A strip light and a round softbox are widgets.** `Light3D.area` and
+  `Light3D` take `areaShape`, so an area light is a tube `width` long and
+  `height` across or a disc as well as a rectangle; null keeps the
+  rectangle.
 - **A bare view holds a plugin's `requires` and `nativeApis` to its
   device.** `Flutter3dView` hands its loop the device it opened as a
   `PluginDevice`: the features by name, the limits by the keys
