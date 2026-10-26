@@ -19,6 +19,8 @@ import 'package:hooks/hooks.dart';
 import 'package:logging/logging.dart';
 import 'package:native_toolchain_c/native_toolchain_c.dart';
 
+import 'targets.dart';
+
 /// The core's sources, as `tool/build_wasm.dart` and the C tests list them.
 const List<String> coreSources = <String>[
   'csrc/src/f3d_world.c',
@@ -52,26 +54,30 @@ const List<String> coreSources = <String>[
 void main(List<String> args) async {
   await build(args, (input, output) async {
     if (!input.config.buildCodeAssets) return;
-    final msvc = input.config.code.targetOS == OS.windows;
+    final code = input.config.code;
+    final msvc = code.targetOS == OS.windows;
+    // The table's line for this target (`targets.dart`). One nobody listed
+    // still builds, with the same flags, and says it is outside the matrix
+    // CI builds.
+    final target = coreTargetFor(
+      code.targetOS,
+      code.targetArchitecture,
+      iosSdk: code.targetOS == OS.iOS ? code.iOS.targetSdk : null,
+    );
+    if (target == null) {
+      logger.warning(
+        'flutter3d_physics_native: ${code.targetOS} '
+        '${code.targetArchitecture} is not a target in hook/targets.dart; '
+        'building the core with the same flags, untested.',
+      );
+    }
     await CBuilder.library(
       name: 'f3d_physics',
       assetName: 'src/core/calls_native.g.dart',
       sources: coreSources,
       includes: const <String>['csrc/include', 'csrc/src'],
       std: 'c11',
-      flags: msvc
-          // MSVC contracts nothing without /fp:fast; /fp:precise says so.
-          ? const <String>['/fp:precise']
-          : <String>[
-              '-ffp-contract=off',
-              '-fno-fast-math',
-              // The pool's threads: in libc everywhere but older glibc.
-              if (input.config.code.targetOS == OS.linux) '-pthread',
-              // 32-bit x86 rounds as everywhere else only in SSE2, not on
-              // the x87 it uses by default; f3d_internal.h refuses it.
-              if (input.config.code.targetArchitecture ==
-                  Architecture.ia32) ...<String>['-msse2', '-mfpmath=sse'],
-            ],
+      flags: coreFlags(code.targetOS, code.targetArchitecture),
     ).run(input: input, output: output, logger: logger);
     // The liquid's native CPU executor, apart from the core: optimised and
     // vectorised, so not under the core's deterministic flags, and never
