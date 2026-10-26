@@ -9,6 +9,8 @@
 /// pipeline drew was compared — or recorded — as if it were the whole picture.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_example/src/spike/golden_runner.dart';
@@ -34,14 +36,17 @@ final class RunEnded implements Exception {
 FrameResult _frame(
   GraphicsDevice device, {
   List<PipelineRefusedException> refusals = const [],
+  int? width,
+  bool held = false,
 }) => FrameResult(
   frame: device.createTexture(
     RenderTargetDescriptor(
-      width: _scene.width,
+      width: width ?? _scene.width,
       height: _scene.height,
       format: TextureFormat.r8g8b8a8UNormInt,
     ),
   ),
+  held: held,
   cpuMicros: 1,
   submitMicros: 1,
   drawCalls: 1,
@@ -96,6 +101,40 @@ void main() {
       expect(said, hasLength(1));
     });
   }
+
+  test('a held frame is not counted towards the capture frame', () async {
+    // Mutation: drop the `held` check from `GoldenRunner.offer`, and the held
+    // answer on the ninetieth call is taken as the capture: the picture of the
+    // frame before, which is how the temporal scenes missed under load. The
+    // held frame here carries a target of the wrong width so that capturing
+    // it says so in the verdict.
+    final said = <String>[];
+    final ended = <Object>[];
+    final runner = GoldenRunner.forTest(
+      _scene,
+      say: said.add,
+      exit: (code) => throw RunEnded(code),
+    );
+    final device = FakeBackend();
+    // The verdict is reached after an await and ends by throwing, so it is
+    // caught here rather than left to fail the test as an unhandled error.
+    void offer(FrameResult frame) => runZonedGuarded(
+      () => runner.offer(device, frame),
+      (error, _) => ended.add(error),
+    );
+
+    for (var i = 1; i < GoldenRunner.captureFrame; i++) {
+      offer(_frame(device));
+    }
+    offer(_frame(device, width: 1, held: true));
+    await pumpEventQueue();
+    expect(said, isEmpty, reason: 'a held frame was taken as the capture');
+
+    offer(_frame(device));
+    await pumpEventQueue();
+    expect(said, isNotEmpty);
+    expect(said.first, isNot(contains('rendered 1x')));
+  });
 
   testWidgets('a golden run draws while the application is hidden', (
     tester,
