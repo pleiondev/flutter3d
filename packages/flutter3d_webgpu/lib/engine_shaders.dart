@@ -3226,6 +3226,7 @@ fn main(@builtin(vertex_index) gl_VertexIndex: u32, @location(0) position: vec3<
 struct MaterialParams {
     viewport: vec4<f32>,
     pattern: vec4<f32>,
+    depth_bias: vec4<f32>,
 }
 
 struct FrameInfo {
@@ -3322,138 +3323,188 @@ fn main_1() {
     var row: vec3<f32>;
     var scale: f32;
     var offset: vec2<f32>;
+    var bias: f32;
+    var depthChange: f32;
+    var steepest: f32;
+    var pulled: f32;
+    var local_2: f32;
     var phi_255_: bool;
 
-    let _e61 = params.viewport;
-    viewport_1 = _e61.xy;
-    let _e64 = tangent_1[3u];
-    halfWidth = abs(_e64);
-    let _e67 = tangent_1[3u];
-    side = select(1f, -1f, (_e67 < 0f));
-    let _e71 = frame_info.mvp;
-    let _e72 = position_1;
-    here = (_e71 * vec4<f32>(_e72.x, _e72.y, _e72.z, 1f));
-    let _e79 = frame_info.mvp;
-    let _e80 = normal_1;
-    before = (_e79 * vec4<f32>(_e80.x, _e80.y, _e80.z, 1f));
-    let _e87 = frame_info.mvp;
-    let _e88 = tangent_1;
-    let _e89 = _e88.xyz;
-    after = (_e87 * vec4<f32>(_e89.x, _e89.y, _e89.z, 1f));
-    let _e96 = here[3u];
-    if (_e96 < 0.0001f) {
-        let _e99 = after[3u];
-        if (_e99 >= 0.0001f) {
-            let _e101 = here;
-            param = _e101;
-            let _e102 = after;
-            param_1 = _e102;
-            let _e103 = InFront_u0028_vf4_u003b_vf4_u003b((&param), (&param_1));
-            local = _e103;
+    let _e66 = params.viewport;
+    viewport_1 = _e66.xy;
+    let _e69 = tangent_1[3u];
+    halfWidth = abs(_e69);
+    let _e72 = tangent_1[3u];
+    side = select(1f, -1f, (_e72 < 0f));
+    let _e76 = frame_info.mvp;
+    let _e77 = position_1;
+    here = (_e76 * vec4<f32>(_e77.x, _e77.y, _e77.z, 1f));
+    let _e84 = frame_info.mvp;
+    let _e85 = normal_1;
+    before = (_e84 * vec4<f32>(_e85.x, _e85.y, _e85.z, 1f));
+    let _e92 = frame_info.mvp;
+    let _e93 = tangent_1;
+    let _e94 = _e93.xyz;
+    after = (_e92 * vec4<f32>(_e94.x, _e94.y, _e94.z, 1f));
+    let _e101 = here[3u];
+    if (_e101 < 0.0001f) {
+        let _e104 = after[3u];
+        if (_e104 >= 0.0001f) {
+            let _e106 = here;
+            param = _e106;
+            let _e107 = after;
+            param_1 = _e107;
+            let _e108 = InFront_u0028_vf4_u003b_vf4_u003b((&param), (&param_1));
+            local = _e108;
         } else {
-            let _e104 = here;
-            param_2 = _e104;
-            let _e105 = before;
-            param_3 = _e105;
-            let _e106 = InFront_u0028_vf4_u003b_vf4_u003b((&param_2), (&param_3));
-            local = _e106;
+            let _e109 = here;
+            param_2 = _e109;
+            let _e110 = before;
+            param_3 = _e110;
+            let _e111 = InFront_u0028_vf4_u003b_vf4_u003b((&param_2), (&param_3));
+            local = _e111;
         }
-        let _e107 = local;
-        here = _e107;
+        let _e112 = local;
+        here = _e112;
     }
-    let _e108 = before;
-    param_4 = _e108;
-    let _e109 = here;
-    param_5 = _e109;
-    let _e110 = InFront_u0028_vf4_u003b_vf4_u003b((&param_4), (&param_5));
-    before = _e110;
-    let _e111 = after;
-    param_6 = _e111;
-    let _e112 = here;
-    param_7 = _e112;
-    let _e113 = InFront_u0028_vf4_u003b_vf4_u003b((&param_6), (&param_7));
-    after = _e113;
-    let _e114 = after;
-    param_8 = _e114;
-    let _e115 = viewport_1;
-    param_9 = _e115;
-    let _e116 = ToPixels_u0028_vf4_u003b_vf2_u003b((&param_8), (&param_9));
-    let _e117 = before;
-    param_10 = _e117;
-    let _e118 = viewport_1;
-    param_11 = _e118;
-    let _e119 = ToPixels_u0028_vf4_u003b_vf2_u003b((&param_10), (&param_11));
-    dir = (_e116 - _e119);
-    let _e121 = dir;
-    dirLength = length(_e121);
-    let _e123 = dirLength;
-    if (_e123 > 0.000000001f) {
-        let _e126 = dir[1u];
-        let _e129 = dir[0u];
-        let _e131 = dirLength;
-        local_1 = (vec2<f32>(-(_e126), _e129) / vec2(_e131));
+    let _e113 = before;
+    param_4 = _e113;
+    let _e114 = here;
+    param_5 = _e114;
+    let _e115 = InFront_u0028_vf4_u003b_vf4_u003b((&param_4), (&param_5));
+    before = _e115;
+    let _e116 = after;
+    param_6 = _e116;
+    let _e117 = here;
+    param_7 = _e117;
+    let _e118 = InFront_u0028_vf4_u003b_vf4_u003b((&param_6), (&param_7));
+    after = _e118;
+    let _e119 = after;
+    param_8 = _e119;
+    let _e120 = viewport_1;
+    param_9 = _e120;
+    let _e121 = ToPixels_u0028_vf4_u003b_vf2_u003b((&param_8), (&param_9));
+    let _e122 = before;
+    param_10 = _e122;
+    let _e123 = viewport_1;
+    param_11 = _e123;
+    let _e124 = ToPixels_u0028_vf4_u003b_vf2_u003b((&param_10), (&param_11));
+    dir = (_e121 - _e124);
+    let _e126 = dir;
+    dirLength = length(_e126);
+    let _e128 = dirLength;
+    if (_e128 > 0.000000001f) {
+        let _e131 = dir[1u];
+        let _e134 = dir[0u];
+        let _e136 = dirLength;
+        local_1 = (vec2<f32>(-(_e131), _e134) / vec2(_e136));
     } else {
         local_1 = vec2<f32>(1f, 0f);
     }
-    let _e134 = local_1;
-    segmentNormal = _e134;
-    let _e137 = params.viewport[3u];
-    if (_e137 > 0f) {
-        let _e141 = params.viewport[3u];
-        let _e142 = halfWidth;
-        halfWidth = (_e142 * _e141);
+    let _e139 = local_1;
+    segmentNormal = _e139;
+    let _e142 = params.viewport[3u];
+    if (_e142 > 0f) {
+        let _e146 = params.viewport[3u];
+        let _e147 = halfWidth;
+        halfWidth = (_e147 * _e146);
     }
-    let _e146 = params.viewport[2u];
-    if (_e146 > 0f) {
-        let _e151 = frame_info.mvp[0][1u];
-        let _e155 = frame_info.mvp[1][1u];
-        let _e159 = frame_info.mvp[2][1u];
-        row = vec3<f32>(_e151, _e155, _e159);
-        let _e163 = frame_info.model[0];
-        scale = max(length(_e163.xyz), 0.000000001f);
-        let _e167 = row;
-        let _e169 = scale;
-        let _e172 = viewport_1[1u];
-        let _e176 = here[3u];
-        let _e178 = halfWidth;
-        halfWidth = (_e178 * ((((length(_e167) / _e169) * _e172) * 0.5f) / _e176));
+    let _e151 = params.viewport[2u];
+    if (_e151 > 0f) {
+        let _e156 = frame_info.mvp[0][1u];
+        let _e160 = frame_info.mvp[1][1u];
+        let _e164 = frame_info.mvp[2][1u];
+        row = vec3<f32>(_e156, _e160, _e164);
+        let _e168 = frame_info.model[0];
+        scale = max(length(_e168.xyz), 0.000000001f);
+        let _e172 = row;
+        let _e174 = scale;
+        let _e177 = viewport_1[1u];
+        let _e181 = here[3u];
+        let _e183 = halfWidth;
+        halfWidth = (_e183 * ((((length(_e172) / _e174) * _e177) * 0.5f) / _e181));
     }
-    let _e180 = segmentNormal;
-    let _e181 = halfWidth;
-    let _e183 = side;
-    offset = ((_e180 * _e181) * _e183);
-    let _e185 = dirLength;
-    let _e186 = (_e185 <= 0.000000001f);
-    phi_255_ = _e186;
-    if _e186 {
-        let _e188 = texcoord_1[0u];
-        phi_255_ = (_e188 < 0f);
-    }
-    let _e191 = phi_255_;
+    let _e185 = segmentNormal;
+    let _e186 = halfWidth;
+    let _e188 = side;
+    offset = ((_e185 * _e186) * _e188);
+    let _e190 = dirLength;
+    let _e191 = (_e190 <= 0.000000001f);
+    phi_255_ = _e191;
     if _e191 {
-        let _e192 = side;
-        let _e194 = texcoord_1[0u];
-        let _e198 = halfWidth;
-        offset = (vec2<f32>(_e192, select(-1f, 1f, (_e194 < -1.5f))) * _e198);
+        let _e193 = texcoord_1[0u];
+        phi_255_ = (_e193 < 0f);
     }
-    let _e200 = here;
-    let _e202 = offset;
-    let _e203 = viewport_1;
-    let _e207 = here[3u];
-    let _e209 = (_e200.xy + ((_e202 / (_e203 * 0.5f)) * _e207));
-    let _e210 = here;
-    let _e211 = _e210.zw;
-    unnamed.gl_Position = vec4<f32>(_e209.x, _e209.y, _e211.x, _e211.y);
-    let _e219 = frame_info.model;
-    let _e220 = position_1;
-    v_world_position = (_e219 * vec4<f32>(_e220.x, _e220.y, _e220.z, 1f)).xyz;
-    let _e228 = frame_info.normal_matrix;
-    v_normal = normalize((mat3x3<f32>(_e228[0].xyz, _e228[1].xyz, _e228[2].xyz) * vec3<f32>(0f, 1f, 0f)));
-    let _e238 = texcoord_1;
-    v_texcoord = _e238;
+    let _e196 = phi_255_;
+    if _e196 {
+        let _e197 = side;
+        let _e199 = texcoord_1[0u];
+        let _e203 = halfWidth;
+        offset = (vec2<f32>(_e197, select(-1f, 1f, (_e199 < -1.5f))) * _e203);
+    }
+    let _e207 = params.depth_bias[0u];
+    bias = _e207;
+    let _e210 = params.depth_bias[1u];
+    let _e212 = dirLength;
+    if ((_e210 != 0f) && (_e212 > 0.000000001f)) {
+        let _e216 = after[2u];
+        let _e218 = after[3u];
+        let _e221 = before[2u];
+        let _e223 = before[3u];
+        depthChange = ((_e216 / _e218) - (_e221 / _e223));
+        let _e226 = depthChange;
+        let _e229 = dir[0u];
+        let _e232 = dir[1u];
+        let _e236 = dirLength;
+        let _e237 = dirLength;
+        steepest = ((abs(_e226) * max(abs(_e229), abs(_e232))) / (_e236 * _e237));
+        let _e242 = params.depth_bias[1u];
+        let _e243 = steepest;
+        let _e245 = bias;
+        bias = (_e245 + (_e242 * _e243));
+    }
+    let _e249 = params.depth_bias[2u];
+    if (_e249 > 0f) {
+        let _e251 = bias;
+        let _e254 = params.depth_bias[2u];
+        let _e258 = params.depth_bias[2u];
+        bias = clamp(_e251, -(_e254), _e258);
+    }
+    let _e261 = here[2u];
+    let _e262 = bias;
+    let _e264 = here[3u];
+    pulled = (_e261 - (_e262 * _e264));
+    let _e267 = bias;
+    if (_e267 > 0f) {
+        let _e269 = pulled;
+        let _e271 = here[2u];
+        local_2 = max(_e269, min(_e271, 0f));
+    } else {
+        let _e274 = pulled;
+        let _e276 = here[2u];
+        let _e278 = here[3u];
+        local_2 = min(_e274, max(_e276, _e278));
+    }
+    let _e281 = local_2;
+    pulled = _e281;
+    let _e282 = here;
+    let _e284 = offset;
+    let _e285 = viewport_1;
+    let _e289 = here[3u];
+    let _e291 = (_e282.xy + ((_e284 / (_e285 * 0.5f)) * _e289));
+    let _e292 = pulled;
+    let _e294 = here[3u];
+    unnamed.gl_Position = vec4<f32>(_e291.x, _e291.y, _e292, _e294);
+    let _e300 = frame_info.model;
+    let _e301 = position_1;
+    v_world_position = (_e300 * vec4<f32>(_e301.x, _e301.y, _e301.z, 1f)).xyz;
+    let _e309 = frame_info.normal_matrix;
+    v_normal = normalize((mat3x3<f32>(_e309[0].xyz, _e309[1].xyz, _e309[2].xyz) * vec3<f32>(0f, 1f, 0f)));
+    let _e319 = texcoord_1;
+    v_texcoord = _e319;
     v_tangent = vec4<f32>(1f, 0f, 0f, 1f);
-    let _e239 = color_1;
-    v_color = _e239;
+    let _e320 = color_1;
+    v_color = _e320;
     v_lightmap_uv = vec2<f32>(0f, 0f);
     v_instance = vec4<f32>(0f, 0f, 0f, 0f);
     return;
@@ -3529,7 +3580,7 @@ fn main(@location(3) tangent: vec4<f32>, @location(0) position: vec3<f32>, @loca
           name: 'MaterialParams',
           group: 0,
           binding: 1,
-          sizeInBytes: 32,
+          sizeInBytes: 48,
           members: <WebGpuBlockMember>[
             WebGpuBlockMember(
               name: 'viewport',
@@ -3539,6 +3590,11 @@ fn main(@location(3) tangent: vec4<f32>, @location(0) position: vec3<f32>, @loca
             WebGpuBlockMember(
               name: 'pattern',
               offsetInBytes: 16,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'depth_bias',
+              offsetInBytes: 32,
               sizeInBytes: 16,
             ),
           ],
@@ -7906,6 +7962,7 @@ struct FragInfo {
 struct MaterialParams {
     viewport: vec4<f32>,
     pattern: vec4<f32>,
+    depth_bias: vec4<f32>,
 }
 
 struct FragmentOutput {
@@ -8652,7 +8709,7 @@ fn main(@location(7) v_world_position: vec3<f32>, @location(3) v_normal: vec3<f3
           name: 'MaterialParams',
           group: 1,
           binding: 2,
-          sizeInBytes: 32,
+          sizeInBytes: 48,
           members: <WebGpuBlockMember>[
             WebGpuBlockMember(
               name: 'viewport',
@@ -8662,6 +8719,11 @@ fn main(@location(7) v_world_position: vec3<f32>, @location(3) v_normal: vec3<f3
             WebGpuBlockMember(
               name: 'pattern',
               offsetInBytes: 16,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'depth_bias',
+              offsetInBytes: 32,
               sizeInBytes: 16,
             ),
           ],
@@ -8732,6 +8794,7 @@ struct FragInfo {
 struct MaterialParams {
     viewport: vec4<f32>,
     pattern: vec4<f32>,
+    depth_bias: vec4<f32>,
 }
 
 struct FragmentOutput {
@@ -9829,7 +9892,7 @@ fn main(@location(7) v_world_position: vec3<f32>, @location(3) v_normal: vec3<f3
           name: 'MaterialParams',
           group: 1,
           binding: 2,
-          sizeInBytes: 32,
+          sizeInBytes: 48,
           members: <WebGpuBlockMember>[
             WebGpuBlockMember(
               name: 'viewport',
@@ -9839,6 +9902,11 @@ fn main(@location(7) v_world_position: vec3<f32>, @location(3) v_normal: vec3<f3
             WebGpuBlockMember(
               name: 'pattern',
               offsetInBytes: 16,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'depth_bias',
+              offsetInBytes: 32,
               sizeInBytes: 16,
             ),
           ],

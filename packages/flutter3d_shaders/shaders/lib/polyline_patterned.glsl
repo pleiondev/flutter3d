@@ -26,6 +26,8 @@ uniform MaterialParams {
   /// pattern runs along the line, metres a second, towards the line's end.
   /// w: the frame's time in seconds, which the renderer writes.
   vec4 pattern;
+  /// What `PolylineVertex` reads, as `viewport` is: the line's depth bias.
+  vec4 depth_bias;
 }
 polyline_params;
 

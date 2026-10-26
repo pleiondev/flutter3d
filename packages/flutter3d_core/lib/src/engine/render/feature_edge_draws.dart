@@ -1,5 +1,4 @@
-import 'package:flutter3d_core/formats.dart'
-    show LightingModel, materialDepthLayerLimit;
+import 'package:flutter3d_core/formats.dart' show LightingModel;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show LinearColor;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
@@ -117,6 +116,27 @@ final class FeatureEdgeDraws {
   }
 }
 
+/// The depth bias that lays an edge over the faces it bounds, in the order of
+/// `PolylineVertex`'s `depth_bias`: a constant of 64 steps of a 24-bit depth
+/// buffer and sixteen times the band's steepest slope, unclamped — the bias
+/// the topmost depth layer gave a polygon, which is what the edges were drawn
+/// with where a device had one.
+///
+/// **In the stage, not the device's depth bias**, so every backend pulls the
+/// band the same distance: Impeller has no depth bias to set, and a device's
+/// steps are those of its own depth format. A depth layer drew the edges
+/// through the device's where there was one and through the order of the
+/// draws where there was not, and a silhouette's band, which meets the face
+/// it bounds at a grazing depth, came out a different shape on each.
+const List<double> _edgeDepthBias = <double>[1.0 / (1 << 18), 16.0, 0.0, 0.0];
+
+/// [lines], drawn over the faces its edges bound: a band laid exactly on its
+/// own surface would fight it for depth.
+LineSetNode _overFaces(LineSetNode lines) {
+  lines.material.parameters.setNamed('depth_bias', _edgeDepthBias);
+  return lines;
+}
+
 /// A source mesh, the two choices its edges were found with and the colour
 /// they were written in.
 final class _EdgeKey {
@@ -164,10 +184,7 @@ final class _Edges {
       width: settings.width,
       name: 'feature edges',
     );
-    // Over the faces they bound: a band laid exactly on its own surface
-    // would fight it for depth.
-    node.material.depthLayer = materialDepthLayerLimit;
-    return _Edges(node);
+    return _Edges(_overFaces(node));
   }
 
   final LineSetNode? node;
@@ -178,9 +195,7 @@ final class _Edges {
 
 /// One mesh node's share of its mesh's edges.
 final class _Placed {
-  _Placed(this.edges)
-    : node = LineSetNode.sharing(edges)
-        ..material.depthLayer = materialDepthLayerLimit;
+  _Placed(this.edges) : node = _overFaces(LineSetNode.sharing(edges));
 
   final LineSetNode edges;
   final LineSetNode node;

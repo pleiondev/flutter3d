@@ -10,6 +10,9 @@ import 'dart:typed_data';
 import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
+import 'package:flutter3d_hardware/flutter3d_hardware.dart'
+    show DeviceFeature, GraphicsDevice;
+import 'package:flutter3d_hardware/testing.dart' show MaskedDevice;
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -40,25 +43,34 @@ final class _SceneProbe extends RenderNode {
 
 /// A unit cube turned 45 degrees about y, unlit white, so the crease between
 /// its two visible faces runs down the middle of the frame.
+///
+/// [withoutDepthBias] draws through a device that has no depth bias to set,
+/// as Impeller has none; [from] puts the camera elsewhere.
 final class _Stage {
-  _Stage() {
+  _Stage({bool withoutDepthBias = false, Vector3? from}) {
     device = CpuDevice(
       width: _size,
       height: _size,
       shaders: CpuShaderLibrary(builtinCpuShaders()),
     );
+    final GraphicsDevice drawing = withoutDepthBias
+        ? MaskedDevice(
+            device,
+            disabledFeatures: const <DeviceFeature>{DeviceFeature.depthBias},
+          )
+        : device;
     camera = CameraNode()
-      ..setPosition(0.0, 0.0, 4.0)
+      ..setPosition(from?.x ?? 0.0, from?.y ?? 0.0, from?.z ?? 4.0)
       ..lookAt(Vector3.zero());
     cube = MeshNode(
-      DeviceMesh.upload(device, CuboidShape().build()),
+      DeviceMesh.upload(drawing, CuboidShape().build()),
       RenderMaterial(lighting: LightingModel.unlit),
     )..setRotation(Quaternion.axisAngle(Vector3(0, 1, 0), math.pi / 4));
     scene = Scene()
       ..add(camera)
       ..add(cube);
     probe = _SceneProbe(device);
-    renderer = Renderer.create(device: device)..renderSteps.addNode(probe);
+    renderer = Renderer.create(device: drawing)..renderSteps.addNode(probe);
   }
 
   late final CpuDevice device;
@@ -68,7 +80,10 @@ final class _Stage {
   late final _SceneProbe probe;
   late final Renderer renderer;
 
-  Float32List draw([EdgeSettings edges = const EdgeSettings()]) {
+  Float32List draw([
+    EdgeSettings edges = const EdgeSettings(),
+    bool reversedDepth = true,
+  ]) {
     renderer.render(
       width: _size,
       height: _size,
@@ -78,6 +93,7 @@ final class _Stage {
         bloom: const BloomSettings(enabled: false),
         tonemap: false,
         edges: edges,
+        reversedDepth: reversedDepth,
       ),
     );
     return Float32List.fromList(probe.last!);
@@ -157,5 +173,48 @@ void main() {
     stage.cube.tint = const LinearColor(1, 1, 1, 0.99);
     final blended = stage.draw(_on);
     expect(_at(blended, middle, middle), greaterThan(2.0));
+  });
+
+  test('the edges ink as much whichever way the depth runs', () {
+    // From above and in front, so the cube's nearest corner sits on the near
+    // plane a reversed pass fits to the scene.
+    // Mutation: bind the edges' depth bias unturned in a reversed pass — the
+    // bands are pushed behind the faces they bound. Or let the stage pull a
+    // band across the near plane — the bands at the nearest corner are cut
+    // away. Either way the reversed frame inks less.
+    final from = Vector3(0.0, 2.2, 3.4);
+    int inkOf({required bool reversed}) {
+      final stage = _Stage(from: from);
+      final plain = stage.draw(const EdgeSettings(), reversed);
+      final inked = stage.draw(_on, reversed);
+      var count = 0;
+      for (var y = 0; y < _size; y++) {
+        for (var x = 0; x < _size; x++) {
+          if ((_at(plain, x, y) - _at(inked, x, y)).abs() > 0.03) count++;
+        }
+      }
+      return count;
+    }
+
+    final ordinary = inkOf(reversed: false);
+    expect(ordinary, greaterThan(200));
+    expect(inkOf(reversed: true), closeTo(ordinary, ordinary * 0.02));
+  });
+
+  test('a device with no depth bias draws the edges as one with it does', () {
+    // From above, so the top face meets the two side faces at a grazing
+    // depth along the silhouette, where a bias decides the band's shape.
+    // Mutation: lay the edges over their faces with the device's depth bias
+    // again (a depth layer) — the device without one draws them through the
+    // order of the draws instead, and the silhouettes come out apart.
+    for (final reversed in <bool>[true, false]) {
+      final from = Vector3(0.0, 2.2, 3.4);
+      final biased = _Stage(from: from).draw(_on, reversed);
+      final unbiased = _Stage(
+        withoutDepthBias: true,
+        from: from,
+      ).draw(_on, reversed);
+      expect(unbiased, biased, reason: '$reversed');
+    }
   });
 }

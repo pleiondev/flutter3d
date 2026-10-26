@@ -394,12 +394,15 @@ const Map<String, double> _budgets = <String, double>{
   'section-clip': 0.16,
   // The looks that are off by default, measured against Impeller on
   // 2026-10-26. Nought for the fog volumes; the patterned line's band sides
-  // and dash ends (0.229%); the feature edges (1.032%), two-pixel bands
-  // that are all edge and, on a silhouette, meet their face at a grazing
-  // depth; the layered balls' silhouettes (0.135%).
+  // and dash ends (0.229%); the feature edges, two-pixel bands that are all
+  // edge (0.497%, re-recorded on both sides on 2026-10-26 once the line
+  // stage pulled them towards the eye on every backend alike; 1.032% while
+  // a silhouette's band, meeting its face at a grazing depth, was pulled by
+  // the device's depth bias here and by nothing on Impeller); the layered
+  // balls' silhouettes (0.135%).
   'fog-volumes': 0.01,
   'polyline-patterned': 0.26,
-  'feature-edges': 1.15,
+  'feature-edges': 0.52,
   'layered-full': 0.15,
 };
 

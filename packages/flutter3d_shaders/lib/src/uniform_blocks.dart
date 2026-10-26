@@ -10532,6 +10532,12 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'depth_bias': UniformMemberLayout(
+            offset: 32,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
       },
       'PolylinePatternedDebug': <String, Map<String, UniformMemberLayout>>{
@@ -10732,6 +10738,12 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'depth_bias': UniformMemberLayout(
+            offset: 32,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
       },
       'PolylineVertex': <String, Map<String, UniformMemberLayout>>{
@@ -10764,6 +10776,12 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'pattern': UniformMemberLayout(
             offset: 16,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'depth_bias': UniformMemberLayout(
+            offset: 32,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',

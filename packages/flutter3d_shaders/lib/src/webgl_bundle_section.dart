@@ -19,6 +19,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'bundle_section_exception.dart';
+import 'map_entries.dart';
 import 'stage_interface.dart';
 
 /// What the section decodes to.
@@ -35,11 +36,11 @@ final class WebGlSectionSources {
   @override
   bool operator ==(Object other) =>
       other is WebGlSectionSources &&
-      other.vertex == vertex &&
-      other.fragment == fragment;
+      sameEntries(other.vertex, vertex) &&
+      sameEntries(other.fragment, fragment);
 
   @override
-  int get hashCode => Object.hash(vertex, fragment);
+  int get hashCode => Object.hash(entriesHash(vertex), entriesHash(fragment));
 
   @override
   String toString() =>
