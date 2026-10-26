@@ -22,12 +22,12 @@ Twelve steps. The engine underneath is the one the [shooter](/shooter/tutorial/)
 dependencies:
   flutter: { sdk: flutter }
 
-  flutter3d_impeller: ^1.0.0-rc.2
-  flutter3d:          ^1.0.0-rc.2
-  flutter3d_game:     ^1.0.0-rc.2
-  flutter3d_game_racing: ^1.0.0-rc.2
-  flutter3d_app:      ^1.0.0-rc.2
-  flutter3d_audio:    ^1.0.0-rc.2
+  flutter3d_impeller: ^1.0.0-rc.3
+  flutter3d:          ^1.0.0-rc.3
+  flutter3d_game:     ^1.0.0-rc.3
+  flutter3d_game_racing: ^1.0.0-rc.3
+  flutter3d_app:      ^1.0.0-rc.3
+  flutter3d_audio:    ^1.0.0-rc.3
   vector_math: ^2.2.0
 ```
 

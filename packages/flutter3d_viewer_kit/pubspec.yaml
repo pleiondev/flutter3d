@@ -1,6 +1,6 @@
 name: flutter3d_viewer_kit
 description: "A product, BIM or CAD viewer's tools over a scene: snapped measurements, an exploded view, an element tree, sections, bookmarks, a transform gizmo and a nav cube."
-version: 1.0.0-rc.2
+version: 1.0.0-rc.3
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
 issue_tracker: https://github.com/pleiondev/flutter3d/issues
@@ -27,17 +27,17 @@ platforms:
 dependencies:
   # The scene graph, the raycaster, the orbit and the overlay the tools draw
   # into.
-  flutter3d_core: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_core: '>=1.0.0-rc.3 <1.1.0'
   # `MeshPicker`, for snapping onto a mesh that is being edited rather than
   # drawn.
-  flutter3d_mesh: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_mesh: '>=1.0.0-rc.3 <1.1.0'
   # `LinearColor`, which the overlay speaks.
-  flutter3d_foundation: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
 
   vector_math: ^2.2.0
 
 dev_dependencies:
   # `wrapShader`, so a test builds a `MeshOverlay` with no device behind it.
-  flutter3d_hardware: ^1.0.0-rc.2
+  flutter3d_hardware: ^1.0.0-rc.3
   test: ^1.25.0
   flutter_lints: ^6.0.0

@@ -165,11 +165,11 @@ List<DiagnosticTool> get diagnosticTools
 
 const String renderMcpSchemaVersion = '1.0.0'
 
-const String renderMcpVersion = '1.0.0-rc.2'
+const String renderMcpVersion = '1.0.0-rc.3'
 
 const String simMcpSchemaVersion = '1.1.0'
 
-const String simMcpVersion = '1.0.0-rc.2'
+const String simMcpVersion = '1.0.0-rc.3'
 
 const Map<String, ToolName> simToolNames = …
 

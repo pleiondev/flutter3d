@@ -13,26 +13,26 @@ dependencies:
 
   # The renderer, and what every application repeats over it: the device
   # `openDevice` picks, the frame surface and clock.
-  flutter3d: '>=1.0.0-rc.2 <1.1.0'
-  flutter3d_app: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_app: '>=1.0.0-rc.3 <1.1.0'
 
   # The water and the bodies in it: the physics core's shallow water, its
   # spray, and the stones and logs that fall into it.
-  flutter3d_physics_native: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_physics_native: '>=1.0.0-rc.3 <1.1.0'
 
   # The loop the world is stepped by: a fixed step at the world's rate,
   # phase by phase, and the frame after it.
-  flutter3d_sim: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_sim: '>=1.0.0-rc.3 <1.1.0'
 
   # The water and the fire, drawn.
-  flutter3d_effects: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_effects: '>=1.0.0-rc.3 <1.1.0'
   # The elements' simulation the effects draw: the bodies, waters and
   # fires stepped, and their events.
-  flutter3d_elements: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_elements: '>=1.0.0-rc.3 <1.1.0'
 
   # The run file a played run is written into: `DemoRecording`, which
   # takes the loop's journal and each step's event digest with the input.
-  flutter3d_game: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_game: '>=1.0.0-rc.3 <1.1.0'
 
   vector_math: ^2.2.0
 
@@ -54,7 +54,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
   # A device with no GPU behind it, for the test that plays the valley.
-  flutter3d_cpu: '>=1.0.0-rc.2 <1.1.0'
+  flutter3d_cpu: '>=1.0.0-rc.3 <1.1.0'
 
 # The valley draws no icon of its own, but `flutter3d_game` asks for the
 # Material icon font and `flutter3d_game_ui`'s widgets draw from it, showing a

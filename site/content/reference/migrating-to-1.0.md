@@ -1,5 +1,5 @@
 ---
-description: Move a project written against flutter3d 0.8 to 1.0.0-rc.2, with one command for the dependencies, dart fix for the renames and moves, and a list of what is left for you.
+description: Move a project written against flutter3d 0.8 to 1.0.0-rc.3, with one command for the dependencies, dart fix for the renames and moves, and a list of what is left for you.
 ---
 
 # Migrating from 0.8 to 1.0
@@ -14,7 +14,7 @@ changed.
 
 <div class="goal">
 <ul>
-<li>Your dependencies on 1.0.0-rc.2, your imports where the names now live</li>
+<li>Your dependencies on 1.0.0-rc.3, your imports where the names now live</li>
 <li>Renames, moved names and deprecated calls rewritten by tools</li>
 <li>A short list of what needs a decision from you, each with a TODO in the code</li>
 </ul>
@@ -26,8 +26,8 @@ Commit or stash first: the migration edits your files in place, and a clean
 `git diff` is the easiest way to read what it did.
 
 ```bash
-dart pub global activate flutter3d_build 1.0.0-rc.2
-dart pub global activate flutter3d_lints 1.0.0-rc.2
+dart pub global activate flutter3d_build 1.0.0-rc.3
+dart pub global activate flutter3d_lints 1.0.0-rc.3
 dart pub global run flutter3d_build:migrate --dry-run .   # see what it would do
 dart pub global run flutter3d_build:migrate .
 ```
@@ -39,7 +39,7 @@ migration has moved the constraints.
 `migrate` works through the project in this order:
 
 1. **Dependencies.** Every dependency on a flutter3d package moves to
-   `^1.0.0-rc.2`, or to the package's own number for the few that are
+   `^1.0.0-rc.3`, or to the package's own number for the few that are
    versioned apart (`pad_input`, `flutter3d_pointer_lock`). A renamed package
    is renamed in the pubspec (`pointer_lock` is `flutter3d_pointer_lock`). Path
    and git dependencies are left alone and listed.
@@ -90,7 +90,7 @@ cannot.
 
 ```yaml
 plugins:
-  flutter3d_lints: ^1.0.0-rc.2
+  flutter3d_lints: ^1.0.0-rc.3
 ```
 
 The plugin also turns on the fixed-step rules described in its README. A
@@ -235,12 +235,14 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 24 entries from 1.0.0-rc.2 to the release after 1.0.0-rc.2, 0 by hand: 24 nothing to do.*
+*Generated from `flutter3d_build/lib/migrations/` — 31 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 0 by hand: 31 nothing to do.*
 
 ### `flutter3d_build`
 
 - <a id="build-TextureFamily-values"></a>**`TextureFamily.values`** (nothing to do). TextureFamily.astc joins the list after etc2, and TextureFamily.basis after universal, before none; every family before keeps its name, and auto never chooses either. A switch over TextureFamily that named each family adds astc and basis or a wildcard.
 - <a id="build-cliCommands"></a>**`cliCommands`** (nothing to do). cliCommands gains pipeline and render, listed after visibility in the order `flutter3d help` shows them; decode-worker, doctor and help move two places on. Code that matched a command by name reads as before; code that indexed the list reads the name instead.
+- <a id="build-flutter3dBuildVersionConstraint-rc.3"></a>**`flutter3dBuildVersionConstraint`** (nothing to do). The constraint `init` writes follows the package's version.
+- <a id="build-pluginAuthorMcpVersion-rc.3"></a>**`pluginAuthorMcpVersion`** (nothing to do). The version the plugin MCP server announces follows the package's.
 
 ### `flutter3d_conformance`
 
@@ -262,6 +264,9 @@ carried out:
 ### `flutter3d_mcp`
 
 - <a id="mcp-editorMcpSchemaVersion-1.4"></a>**`editorMcpSchemaVersion`** (nothing to do). The editor server's tools are schema 1.4.0, a minor past rc.2's 1.3.0, for `editor.events` and the `scene.tree`, `scene.node` and `scene.set` tools; a host that reads 1.3.0 calls every tool as before. Code that compared the constant with `'1.3.0'` reads the newer number; a host compares it as a version.
+- <a id="mcp-editorMcpVersion-rc.3"></a>**`editorMcpVersion`** (nothing to do). The version the editor server announces follows the package's.
+- <a id="mcp-modelMcpVersion-rc.3"></a>**`modelMcpVersion`** (nothing to do). The version the modelling server announces follows the package's.
+- <a id="mcp-projectMcpVersion-rc.3"></a>**`projectMcpVersion`** (nothing to do). The version the project server announces follows the package's.
 
 ### `flutter3d_particles`
 
@@ -295,7 +300,9 @@ carried out:
 
 ### `flutter3d_sim_mcp`
 
+- <a id="simMcp-renderMcpVersion-rc.3"></a>**`renderMcpVersion`** (nothing to do). The version the diagnostic server announces follows the package's.
 - <a id="sim_mcp-simMcpSchemaVersion-1.1"></a>**`simMcpSchemaVersion`** (nothing to do). The simulation server's tools are schema 1.1.0, a minor past rc.2's 1.0.0, for the `state.entities` and `state.entity` tools; a host that reads 1.0.0 calls every tool as before. Code that compared the constant with `'1.0.0'` reads the newer number; a host compares it as a version.
+- <a id="simMcp-simMcpVersion-rc.3"></a>**`simMcpVersion`** (nothing to do). The version the playing server announces follows the package's.
 
 *Generated from `flutter3d_build/lib/migrations/` — 1136 entries from 1.0.0-rc.1 to 1.0.0-rc.2, 78 by hand: 491 `dart fix`, 306 `migrate`, 78 by hand, 241 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 

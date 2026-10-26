@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **Breaking: the plugin author's server and `init` say the version they
+  are.** `pluginAuthorMcpVersion` is `'1.0.0-rc.3'` and
+  `flutter3dBuildVersionConstraint` is `'^1.0.0-rc.3'`, the pubspec's,
+  where they said rc.2; a client that compared one with a literal reads the
+  new number.
 - **`migrate --data` lifts an effect no further than it needs.** An
   `.f3dfx` is written at version 2 unless it has sub-emitters, so a
   version-1 effect comes out at 2, and one already at 2 is current.
