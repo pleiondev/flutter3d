@@ -135,6 +135,14 @@ pipeline:
           timeout: 180
           steps: [tool/refchain_ci.sh gpu]
           screenshots: ["packages/*/test/goldens/*.actual.png"]
+        # The physics core's build hook for every target of its table each
+        # runner has a compiler for: Linux x86-64 here, MSVC's on Windows,
+        # Apple's and the NDK's on the Mac. Minutes, and a target that stops
+        # compiling is a release that does not build for somebody.
+        hook-matrix:
+          os: [linux, windows, macos]
+          timeout: 30
+          steps: [tool/refchain_ci.sh hook-matrix]
 
     - name: release
       when: { branch: [main, 1.0.0] }
@@ -188,6 +196,27 @@ pipeline:
           os: [macos]
           timeout: 90
           steps: [tool/refchain_ci.sh ios]
+        # The conformance checks on the software GPUs a phone's drivers are
+        # held to: a headless Android emulator through OpenGL ES (ANGLE over
+        # SwiftShader) and through Vulkan (SwiftShader), and Windows through
+        # ANGLE on WARP. Neither has passed yet (the first local run took
+        # both emulator modes down inside a check), so they hold nothing
+        # until a run says they do; the device logs and the verdicts come
+        # back as artifacts either way.
+        android-emulator:
+          os: [macos]
+          required: false
+          timeout: 120
+          steps: [tool/refchain_ci.sh android-emulator]
+          artifacts: [build/conformance/*]
+          expire_days: 90
+        windows-angle:
+          os: [windows]
+          required: false
+          timeout: 90
+          steps: [tool/refchain_ci.sh windows-angle]
+          artifacts: [build/conformance/*]
+          expire_days: 90
 
     # Frame pacing through Impeller on the Mac, after everything else: a
     # shared desk machine's timings are evidence, not a gate, so nothing

@@ -836,6 +836,10 @@ final class Renderer with RenderServices {
   /// being drawn — `A1.7`. Emptied at the top of each [render].
   final List<PipelineStall> _frameStalls = <PipelineStall>[];
 
+  /// What [reportOverflow] heard during the frame being drawn, one entry a
+  /// resource — since 1.0.0-rc.3. Emptied at the top of each drawn frame.
+  final List<ResourceOverflow> _frameOverflows = <ResourceOverflow>[];
+
   final List<PipelineStall> _stallLog = <PipelineStall>[];
 
   /// The draw a pipeline built now is for — `A9`: the material's and the
@@ -5222,6 +5226,21 @@ final class Renderer with RenderServices {
     );
   }
 
+  /// Lists [overflow] in the frame being drawn — since 1.0.0-rc.3. A second
+  /// report of the same resource in one frame, from another view, keeps the
+  /// larger count rather than adding: each view meets the same cap.
+  @override
+  void reportOverflow(ResourceOverflow overflow) {
+    if (overflow.dropped <= 0) return;
+    for (var i = 0; i < _frameOverflows.length; i++) {
+      final kept = _frameOverflows[i];
+      if (kept.resource != overflow.resource) continue;
+      if (overflow.dropped > kept.dropped) _frameOverflows[i] = overflow;
+      return;
+    }
+    _frameOverflows.add(overflow);
+  }
+
   @override
   void drawFullscreen(FullscreenDraw draw) {
     // One encoder per pass, because Metal allows a single encoder open at a
@@ -6040,6 +6059,7 @@ final class Renderer with RenderServices {
       return held;
     }
     _frameStalls.clear();
+    _frameOverflows.clear();
     // Item 26: a view is an object. A disposed one is a caller's mistake; one
     // its visibility hook hides is left out, keeping its history for when it
     // is shown again — unless that leaves nothing to draw. The first view's
@@ -7007,6 +7027,27 @@ final class Renderer with RenderServices {
     for (final refusal in refusals) {
       developer.log('$refusal', name: 'flutter3d.pipelineRefused');
     }
+    // The engine's own caps, beside what the frame's contributors, nodes and
+    // programs reported while it drew: one list of everything left out. Made
+    // only when something was, so a frame that fits allocates nothing here.
+    if (scenePass.lightOverflow > 0) {
+      reportOverflow(
+        ResourceOverflow(
+          resource: ResourceOverflow.lights,
+          capacity: LightBuffer.maxLights + LightBuffer.maxExtraLights,
+          dropped: scenePass.lightOverflow,
+        ),
+      );
+    }
+    if (_shadowsDenied > 0) {
+      reportOverflow(
+        ResourceOverflow(
+          resource: ResourceOverflow.pointShadowRows,
+          capacity: shadowedLights,
+          dropped: _shadowsDenied,
+        ),
+      );
+    }
     final result = FrameResult(
       frame: frame,
       wireframeDeclined: wireframeDeclined,
@@ -7094,6 +7135,10 @@ final class Renderer with RenderServices {
         ...compileFailures,
         ...nodeFailures,
       ]),
+      // Nothing allocated on the frame where everything fitted.
+      overflows: _frameOverflows.isEmpty
+          ? const <ResourceOverflow>[]
+          : List<ResourceOverflow>.unmodifiable(_frameOverflows),
     );
     // Said once, on the frame it happened, in debug builds; the report
     // carries it either way.

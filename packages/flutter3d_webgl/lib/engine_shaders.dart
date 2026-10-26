@@ -110768,6 +110768,28 @@ layout(std140) uniform BloomInfo {
 }
 bloom_info;
 
+/// [c], or black where any channel of it is NaN or infinite.
+///
+/// **The bloom chain's one way in, guarded.** Every later step averages
+/// neighbours, so one NaN texel in the HDR frame — a normal of length nought
+/// divided by itself, an overflow in a half-float target — would spread down
+/// the chain and back up it into a square of black or white the size of the
+/// widest level. Here, at the first read, it costs three comparisons and is
+/// left out: the pixel itself still shows whatever the scene wrote, and the
+/// glow around it is the glow of its neighbours.
+///
+/// **One comparison that a NaN fails, asked the right way round.** Not
+/// `isnan` and not the bits, for the reason `NonFinite` in
+/// `lib/surface.glsl` gives (WGSL has no `isNan`, `impellerc`'s GLSL ES has
+/// no bit casts); and not `c != c` either, which a shader compiler working
+/// under fast arithmetic — Metal's by default, under ANGLE in Chrome — is
+/// free to fold to false, and did: the conformance check found the NaN
+/// spread on WebGL2 on a Mac. `abs(c) < 3e38` is a comparison with a
+/// constant the compiler cannot answer for it, and a NaN answers false.
+vec3 Finite(vec3 c) {
+  return all(lessThan(abs(c), vec3(3.0e38))) ? c : vec3(0.0);
+}
+
 /// Rec. 709 luma, which is what "how bright does this look" means.
 float Luminance(vec3 color) {
   return dot(color, vec3(0.2126, 0.7152, 0.0722));
@@ -110810,10 +110832,10 @@ void main() {
   // neighbours, own the whole quad, and it flickers as it crosses texels —
   // "fireflies". The weight takes the energy of a lone outlier down to about
   // its neighbours' and leaves a uniformly bright quad an exact average.
-  vec3 s0 = texture(source_texture, v_uv + texel * vec2(-0.5, -0.5)).rgb;
-  vec3 s1 = texture(source_texture, v_uv + texel * vec2(0.5, -0.5)).rgb;
-  vec3 s2 = texture(source_texture, v_uv + texel * vec2(-0.5, 0.5)).rgb;
-  vec3 s3 = texture(source_texture, v_uv + texel * vec2(0.5, 0.5)).rgb;
+  vec3 s0 = Finite(texture(source_texture, v_uv + texel * vec2(-0.5, -0.5)).rgb);
+  vec3 s1 = Finite(texture(source_texture, v_uv + texel * vec2(0.5, -0.5)).rgb);
+  vec3 s2 = Finite(texture(source_texture, v_uv + texel * vec2(-0.5, 0.5)).rgb);
+  vec3 s3 = Finite(texture(source_texture, v_uv + texel * vec2(0.5, 0.5)).rgb);
   //
   // **Unless `BloomSettings.fireflySuppression` is on — `A1`.** The weight is
   // what makes a speck's glow depend on where it lands: filling one quad it
@@ -119629,6 +119651,13 @@ float CircleAt(float depth) {
   return CircleOfConfusion(depth, dof_info.lens, dof_info.params);
 }
 
+// Whether every channel of [c] is neither NaN nor infinite: `abs(c) < 3e38`,
+// a comparison a NaN fails, asked so that no compiler can answer it for the
+// hardware — `Finite` in `bloom_threshold.frag` says why not `c != c`.
+bool AllFinite(vec3 c) {
+  return all(lessThan(abs(c), vec3(3.0e38)));
+}
+
 // How far the iris reaches in the direction [angle], as a share of the circle
 // that holds it: one everywhere for a round aperture, and down to the cosine
 // of half a sector across the middle of a straight blade. `mod` rather than a
@@ -119667,8 +119696,18 @@ void main() {
     return;
   }
 
-  vec3 total = centre.rgb;
-  float weight = 1.0;
+  // **A NaN or an infinity stays where it is.** The gather averages every
+  // tap that reaches here, so one non-finite pixel would turn every pixel
+  // whose disc covers it into the same, a disc of black the size of the blur.
+  // So a non-finite tap is left out of the average, as one that does not
+  // reach is, and a non-finite centre weighs nothing: the pixel takes its
+  // neighbours' colour. In focus, above, it is handed on as it came.
+  // **Selected, never multiplied by nought or skipped by a negated test**: a
+  // NaN times nought is a NaN, and `!(x < k)` is what a compiler working
+  // under fast arithmetic may rewrite as `x >= k`, which a NaN also fails.
+  bool centreUsable = AllFinite(centre.rgb);
+  vec3 total = centreUsable ? centre.rgb : vec3(0.0);
+  float weight = centreUsable ? 1.0 : 0.0;
   // The nearer, more blurred layer: its colour, and how much of this pixel
   // its discs cover.
   vec3 nearTotal = vec3(0.0);
@@ -119708,6 +119747,9 @@ void main() {
     vec4 tap = textureLod(scene_texture, at, 0.0);
     float tapDepth = textureLod(surface_texture, at, 0.0).a;
     float tapRadius = CircleAt(tapDepth);
+    // A non-finite colour, or a depth that makes no circle, reaches nowhere.
+    bool usable = AllFinite(tap.rgb) && abs(tapRadius) < 3.0e38;
+    vec3 tapColour = usable ? tap.rgb : vec3(0.0);
     float tapFar = tapDepth <= 0.0 ? 1e9 : tapDepth;
 
     // Would this sample's own disc have reached here? A sharp pixel in front
@@ -119717,24 +119759,25 @@ void main() {
     // reaches no further than this pixel's own disc either. Half a texel of
     // soft edge, so the reach does not step.
     float tapReach = tapFar > centreFar ? min(tapRadius, radius) : tapRadius;
-    float reach = clamp(tapReach * backReach - r + 0.5, 0.0, 1.0);
+    float reach =
+        usable ? clamp(tapReach * backReach - r + 0.5, 0.0, 1.0) : 0.0;
 
-    if (tapFar < centreFar && tapRadius > radius) {
+    if (usable && tapFar < centreFar && tapRadius > radius) {
       // In front and more blurred: a disc spread over this pixel. Each
       // sample stands for an equal share of the gather's area, and a disc
       // of radius c puts 1 / (pi c^2) of its light on each unit of it, so
       // the share it covers is reach * (gather / c)^2 / samples.
       float spread = gather / max(tapRadius, 0.5);
-      nearTotal += tap.rgb * reach;
+      nearTotal += tapColour * reach;
       nearWeight += reach;
       nearCover += reach * spread * spread;
     } else {
-      total += tap.rgb * reach;
+      total += tapColour * reach;
       weight += reach;
     }
   }
 
-  vec3 far = total / weight;
+  vec3 far = weight > 0.0 ? total / weight : vec3(0.0);
   vec3 near = nearTotal / max(nearWeight, 1e-5);
   float cover = clamp(nearCover / float(samples), 0.0, 1.0);
   frag_color = vec4(mix(far, near, cover), centre.a);

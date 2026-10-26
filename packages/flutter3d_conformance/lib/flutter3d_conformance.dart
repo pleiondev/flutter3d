@@ -14,8 +14,8 @@
 ///
 /// **Two tiers, and the split is a correction.** This file used to say it was
 /// shader-free as a whole, and that stopped being true the day a check needed a
-/// pipeline: 66 of the 113 link stages and draw. A new
-/// backend following the old promise would have met 66 shader checks
+/// pipeline: 68 of the 115 link stages and draw. A new
+/// backend following the old promise would have met 68 shader checks
 /// it could do nothing about, so the lists say which is which — [coreChecks]
 /// needs clears, uploads and readback alone, [shaderChecks] needs the bundle.
 /// The tiers answer "can this be asked yet", not "does this matter": the
@@ -69,6 +69,7 @@ import 'src/geometry_overwrite_checks.dart';
 import 'src/loaded_bundle_checks.dart';
 import 'src/multisample_checks.dart';
 import 'src/multiview_checks.dart';
+import 'src/nan_guard_checks.dart';
 import 'src/output_checks.dart';
 import 'src/pass_coverage_checks.dart';
 import 'src/picking_checks.dart';
@@ -319,7 +320,7 @@ void runDeviceConformance({
 /// **This list is why the two exist separately.** The library used to say it
 /// was shader-free as a whole, and it stopped being true the day the third
 /// check needed a pipeline — so a new backend, following the promise, would
-/// have hit 66 shader checks it had no way to act on yet. Clears,
+/// have hit 68 shader checks it had no way to act on yet. Clears,
 /// uploads and readback only: the answers here are the cheapest ones to get,
 /// and they are the ones worth having first.
 List<ConformanceCheck> get coreChecks => <ConformanceCheck>[
@@ -571,6 +572,16 @@ List<ConformanceCheck> get shaderChecks => <ConformanceCheck>[
   ConformanceCheck(
     name: 'a fog volume is marched where it stands and nowhere else',
     run: checkFogVolumeMarches,
+  ),
+  // Since 1.0.0-rc.3: a NaN or an infinity in the HDR frame stays in its
+  // pixel through the bloom's first step and the depth of field's gather.
+  ConformanceCheck(
+    name: 'the bloom leaves a NaN or an infinite pixel out',
+    run: checkBloomLeavesNonFiniteOut,
+  ),
+  ConformanceCheck(
+    name: 'the depth of field leaves a NaN or an infinite pixel out',
+    run: checkDepthOfFieldLeavesNonFiniteOut,
   ),
 ];
 

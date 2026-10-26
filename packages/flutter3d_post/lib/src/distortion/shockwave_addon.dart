@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d_core/data_plugins.dart'
@@ -150,8 +151,17 @@ final class ShockwaveAddon extends RenderStepAddon {
         description: 'A ring that bends the picture as it runs out.',
       );
 
-  /// How many rings are drawn at once; spawning another lets the oldest go.
+  /// How many rings are drawn at once; spawning another lets the oldest go,
+  /// and the frame that let it go reports it in `FrameResult.overflows` as
+  /// [overflowResource].
   static const int maxWaves = 4;
+
+  /// The name the rings report under when more than [maxWaves] run at once
+  /// — since 1.0.0-rc.3.
+  static const String overflowResource = 'flutter3d_post.shockwave.rings';
+
+  /// Rings the last [_at] let go early to keep [maxWaves].
+  int _cut = 0;
 
   /// How wide a ring's band is, a fraction of the picture's height.
   final double thickness;
@@ -214,9 +224,8 @@ final class ShockwaveAddon extends RenderStepAddon {
     _running.removeWhere(
       (running) => time - running.start >= running.wave.durationSeconds,
     );
-    if (_running.length > maxWaves) {
-      _running.removeRange(0, _running.length - maxWaves);
-    }
+    _cut = math.max(_running.length - maxWaves, 0);
+    if (_cut > 0) _running.removeRange(0, _cut);
     return <({Shockwave wave, double age})>[
       for (final running in _running)
         (wave: running.wave, age: time - running.start),
@@ -248,6 +257,15 @@ final class _ShockwaveProgram extends RenderProgram {
   @override
   void run(RenderProgramFrame frame) {
     final waves = _addon._at(frame.time);
+    if (_addon._cut > 0) {
+      frame.reportOverflow(
+        RenderProgramOverflow(
+          resource: ShockwaveAddon.overflowResource,
+          capacity: ShockwaveAddon.maxWaves,
+          dropped: _addon._cut,
+        ),
+      );
+    }
     if (waves.isEmpty) return;
     for (var i = 0; i < ShockwaveAddon.maxWaves; i++) {
       final ring = i < waves.length ? waves[i] : null;

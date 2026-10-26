@@ -28,6 +28,28 @@ uniform BloomInfo {
 }
 bloom_info;
 
+/// [c], or black where any channel of it is NaN or infinite.
+///
+/// **The bloom chain's one way in, guarded.** Every later step averages
+/// neighbours, so one NaN texel in the HDR frame — a normal of length nought
+/// divided by itself, an overflow in a half-float target — would spread down
+/// the chain and back up it into a square of black or white the size of the
+/// widest level. Here, at the first read, it costs three comparisons and is
+/// left out: the pixel itself still shows whatever the scene wrote, and the
+/// glow around it is the glow of its neighbours.
+///
+/// **One comparison that a NaN fails, asked the right way round.** Not
+/// `isnan` and not the bits, for the reason `NonFinite` in
+/// `lib/surface.glsl` gives (WGSL has no `isNan`, `impellerc`'s GLSL ES has
+/// no bit casts); and not `c != c` either, which a shader compiler working
+/// under fast arithmetic — Metal's by default, under ANGLE in Chrome — is
+/// free to fold to false, and did: the conformance check found the NaN
+/// spread on WebGL2 on a Mac. `abs(c) < 3e38` is a comparison with a
+/// constant the compiler cannot answer for it, and a NaN answers false.
+vec3 Finite(vec3 c) {
+  return all(lessThan(abs(c), vec3(3.0e38))) ? c : vec3(0.0);
+}
+
 /// Rec. 709 luma, which is what "how bright does this look" means.
 float Luminance(vec3 color) {
   return dot(color, vec3(0.2126, 0.7152, 0.0722));
@@ -70,10 +92,10 @@ void main() {
   // neighbours, own the whole quad, and it flickers as it crosses texels —
   // "fireflies". The weight takes the energy of a lone outlier down to about
   // its neighbours' and leaves a uniformly bright quad an exact average.
-  vec3 s0 = texture(source_texture, v_uv + texel * vec2(-0.5, -0.5)).rgb;
-  vec3 s1 = texture(source_texture, v_uv + texel * vec2(0.5, -0.5)).rgb;
-  vec3 s2 = texture(source_texture, v_uv + texel * vec2(-0.5, 0.5)).rgb;
-  vec3 s3 = texture(source_texture, v_uv + texel * vec2(0.5, 0.5)).rgb;
+  vec3 s0 = Finite(texture(source_texture, v_uv + texel * vec2(-0.5, -0.5)).rgb);
+  vec3 s1 = Finite(texture(source_texture, v_uv + texel * vec2(0.5, -0.5)).rgb);
+  vec3 s2 = Finite(texture(source_texture, v_uv + texel * vec2(-0.5, 0.5)).rgb);
+  vec3 s3 = Finite(texture(source_texture, v_uv + texel * vec2(0.5, 0.5)).rgb);
   //
   // **Unless `BloomSettings.fireflySuppression` is on — `A1`.** The weight is
   // what makes a speck's glow depend on where it lands: filling one quad it

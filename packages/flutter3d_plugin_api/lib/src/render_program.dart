@@ -79,6 +79,39 @@ abstract base class RenderProgramFrame {
   /// The code the light type called [name] (`acme.tube`) is packed with
   /// this frame, or null where no hook packs it.
   int? lightCode(String name) => null;
+
+  /// Says that a bounded resource of the program's — a ring of a fixed
+  /// number of slots, a table of so many entries — turned something away
+  /// this frame — since 1.0.0-rc.3. In a renderer it is listed in the
+  /// frame's `FrameResult.overflows` beside the engine's own caps; nothing
+  /// happens by default, for a frame outside one.
+  void reportOverflow(RenderProgramOverflow overflow) {}
+}
+
+/// What a [RenderProgram] reports through
+/// [RenderProgramFrame.reportOverflow]: a resource of its own, what it
+/// holds, and how much did not fit this frame — since 1.0.0-rc.3.
+final class RenderProgramOverflow {
+  /// [resource], which holds [capacity], turned [dropped] away this frame.
+  const RenderProgramOverflow({
+    required this.resource,
+    required this.capacity,
+    required this.dropped,
+  });
+
+  /// What overflowed, in the plugin's namespace
+  /// (`flutter3d_post.shockwave.rings`).
+  final String resource;
+
+  /// How many the resource holds.
+  final int capacity;
+
+  /// How many it turned away since the previous frame.
+  final int dropped;
+
+  @override
+  String toString() =>
+      'RenderProgramOverflow($resource: $dropped past $capacity)';
 }
 
 /// What a [RenderProgram] sets one of its parameters with
