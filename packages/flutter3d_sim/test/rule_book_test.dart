@@ -128,10 +128,10 @@ void main() {
     // The alarm asks for no acknowledgement, and lowers straight to normal.
     expect(book.stateOf('tank.hot'), RuleState.normal);
     expect(heard, <String>[
-      '1:rule.tripped:tank.warm',
-      '3:rule.tripped:tank.hot',
-      '4:rule.cleared:tank.warm',
-      '4:rule.cleared:tank.hot',
+      '1:f3d.rule.tripped:tank.warm',
+      '3:f3d.rule.tripped:tank.hot',
+      '4:f3d.rule.cleared:tank.warm',
+      '4:f3d.rule.cleared:tank.hot',
     ]);
   });
 
@@ -172,12 +172,12 @@ void main() {
       RuleState.normal,
     ]);
     expect(heard, <String>[
-      '0:rule.tripped:tank.warm',
-      '2:rule.acknowledged:tank.warm',
-      '4:rule.cleared:tank.warm',
-      '5:rule.tripped:tank.warm',
-      '6:rule.cleared:tank.warm',
-      '8:rule.acknowledged:tank.warm',
+      '0:f3d.rule.tripped:tank.warm',
+      '2:f3d.rule.acknowledged:tank.warm',
+      '4:f3d.rule.cleared:tank.warm',
+      '5:f3d.rule.tripped:tank.warm',
+      '6:f3d.rule.cleared:tank.warm',
+      '8:f3d.rule.acknowledged:tank.warm',
     ]);
     expect(recorder.tape.frames[2].external, fed[2]);
   });

@@ -188,7 +188,7 @@ final class RuleTripped extends GameEvent {
   });
 
   /// The name it is declared and published under.
-  static const String eventName = 'rule.tripped';
+  static const String eventName = 'f3d.rule.tripped';
 
   /// Its codec: the rule's id, severity by name, message and whether it
   /// waits for a person.
@@ -241,7 +241,7 @@ final class RuleCleared extends GameEvent {
   });
 
   /// The name it is declared and published under.
-  static const String eventName = 'rule.cleared';
+  static const String eventName = 'f3d.rule.cleared';
 
   /// Its codec: the rule's id and whether it still waits for a person.
   static final EventCodec<RuleCleared> codec = EventCodec<RuleCleared>.of(
@@ -273,7 +273,7 @@ final class RuleAcknowledged extends GameEvent {
   const RuleAcknowledged(this.rule);
 
   /// The name it is declared and published under.
-  static const String eventName = 'rule.acknowledged';
+  static const String eventName = 'f3d.rule.acknowledged';
 
   /// Its codec: the rule's id.
   static final EventCodec<RuleAcknowledged> codec =
