@@ -290,12 +290,12 @@ const Map<String, double> _budgets = <String, double>{
   'fog-volumes': 0.01,
   'polyline-patterned': 0.01,
   'layered-full': 0.01,
-  // 0.711%, all of it on the rims that lie on a silhouette, where the two
-  // pixel band meets the face it bounds at a grazing depth and the depth
-  // layer's constant offset leaves the samples to the last bit of the
-  // depth: the two compilers round the expansion apart. The creases inside
-  // the shapes agree to the pixel.
-  'feature-edges': 0.78,
+  // 0 of 172800 since the edges pull themselves towards the eye in the line
+  // stage, re-recorded on both sides on 2026-10-26. 0.711% before, all of it
+  // on the rims that lie on a silhouette, where the two-pixel band meets the
+  // face it bounds at a grazing depth: this backend pulled the band through
+  // the device's depth bias and Impeller, which has none, did not.
+  'feature-edges': 0.01,
 };
 
 /// Scenes this set holds no picture of, and why the picture was refused.

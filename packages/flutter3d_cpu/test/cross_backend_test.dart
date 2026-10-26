@@ -425,13 +425,15 @@ const Map<String, double> _budgets = <String, double>{
   // 2026-10-26. Nought for the fog volumes: soft at every edge, and the
   // march agrees to two levels in a channel. 0.649% for the patterned line,
   // the six-pixel bands' sides and the ends of every dash, which Impeller
-  // multisamples. 1.449% for the feature edges, which are bands two pixels
-  // across and every pixel of them an edge; where a rim lies on its shape's
-  // silhouette the band also meets the face it bounds at a grazing depth.
+  // multisamples. 1.256% for the feature edges, which are bands two pixels
+  // across and every pixel of them an edge, measured on 2026-10-26 once the
+  // line stage pulled them towards the eye on every backend alike (1.449%
+  // while a silhouette's band, meeting its face at a grazing depth, was
+  // pulled by the device's depth bias here and by nothing on Impeller).
   // 0.217% for the layered balls' silhouettes.
   'fog-volumes': 0.01,
   'polyline-patterned': 0.72,
-  'feature-edges': 1.6,
+  'feature-edges': 1.3,
   'layered-full': 0.24,
 };
 
