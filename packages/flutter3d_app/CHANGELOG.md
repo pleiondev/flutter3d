@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **A bare view holds a plugin's `requires` and `nativeApis` to its
+  device.** `Flutter3dView` hands its loop the device it opened as a
+  `PluginDevice`: the features by name, the limits by the keys
+  `DeviceLimits` writes, and the native API where the backend says (the
+  wgpu drawing device names its adapter's; Impeller, the software
+  rasteriser and the browser say nothing, which every `nativeApis`
+  accepts).
 - **A browser's depth reaches the frame.** `WebXrSession` asks for
   `depth-sensing` on the CPU (floats, or sixteen-bit integers) when a
   request names `XrCapability.depthOcclusion`, and hands the first view's

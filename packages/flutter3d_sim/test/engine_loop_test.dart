@@ -49,6 +49,30 @@ final class _Writes extends Flutter3dPlugin {
   }
 }
 
+/// A plugin that asks the device for [requires] over one of [nativeApis].
+final class _Needs extends Flutter3dPlugin {
+  _Needs(
+    this.id, {
+    this.requires = const <PluginRequirement>[],
+    this.nativeApis = const <String>{},
+  });
+
+  final String id;
+  final List<PluginRequirement> requires;
+  final Set<String> nativeApis;
+
+  @override
+  PluginManifest get manifest => PluginManifest(
+    id: id,
+    apiVersion: PluginApiVersion.current,
+    requires: requires,
+    nativeApis: nativeApis,
+  );
+
+  @override
+  void install(PluginHost host) {}
+}
+
 final class _Ping extends BusEvent {
   const _Ping(this.value);
 
@@ -446,6 +470,36 @@ void main() {
         () => LoopChange.fromJson(<String, Object?>{'kind': 'warp', 'step': 0}),
         throwsA(isA<LoopChangeFormatException>()),
       );
+    });
+
+    test('the device the loop is handed holds requires and nativeApis', () {
+      // Mutation: build the manager without `device: pluginDevice`. Every
+      // plugin is on, whatever the device reports.
+      List<PluginStatus> statuses(PluginDevice? device) => EngineLoop(
+        input: InputState(),
+        pluginDevice: device,
+        plugins: <Flutter3dPlugin>[
+          _Needs('acme_fluid', requires: const [PluginRequirement.compute]),
+          _Needs('acme_mesh', nativeApis: const {'vulkan'}),
+          _Needs('acme_paint', requires: const [PluginRequirement.texture3D]),
+        ],
+      ).plugins.statuses;
+
+      final bare = statuses(
+        const PluginDevice(features: {'3d-textures'}, nativeApi: 'metal'),
+      );
+      expect(
+        <String?, String?>{
+          for (final s in bare) s.id: s.enabled ? 'on' : s.refusedBy,
+        },
+        <String, String>{
+          'acme_fluid': 'requires',
+          'acme_mesh': 'nativeApis',
+          'acme_paint': 'on',
+        },
+      );
+      // A loop with no device checks neither key.
+      expect(statuses(null).every((s) => s.enabled), isTrue);
     });
   });
 

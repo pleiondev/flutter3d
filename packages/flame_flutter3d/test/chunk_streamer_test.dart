@@ -51,4 +51,27 @@ void main() {
     streamer.cover(0, 1);
     expect(built, <int>[0, 1, 0, 1]);
   });
+
+  test('a build with context is told the index and the piece before it', () {
+    // Mutation: hand `before` the piece at `index + 1`, or nothing, and a
+    // stretch of river cannot continue from the one it follows.
+    final requests = <(int, String?)>[];
+    final streamer = ChunkStreamer<String>.withContext(
+      build: (request) {
+        requests.add((request.index, request.before));
+        return 'piece ${request.index}';
+      },
+      drop: (_) {},
+    );
+    streamer
+      ..cover(2, 4)
+      ..cover(3, 5);
+    expect(requests, <(int, String?)>[
+      (2, null),
+      (3, 'piece 2'),
+      (4, 'piece 3'),
+      (5, 'piece 4'),
+    ]);
+    expect(streamer.build(9), 'piece 9', reason: 'the index form still reads');
+  });
 }

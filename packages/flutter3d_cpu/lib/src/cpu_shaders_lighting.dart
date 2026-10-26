@@ -607,21 +607,43 @@ Vector3 accumulateLights(
 
 /// `ShadeBothSides` in `lib/lit_models.glsl`, as a callback: one light as
 /// the subsurface, cloth, hair, terrain and grass models answer it — D49,
-/// D50. [front] is the light sampled on the surface's normal and [back] on
-/// the normal turned round, either null where it gives that side nothing;
-/// [cosine] is the signed cosine to the light, [toLight] the direction to
-/// it, and [visibility] the shadow the light in front would cast, which the
-/// model applies itself. What it returns [accumulateLightsBothSides]
-/// multiplies by the light's radiance alone.
-typedef BothSidesShade =
-    Vector3 Function(
-      Surface s,
-      LightSample? front,
-      LightSample? back,
-      double cosine,
-      Vector3 toLight,
-      double visibility,
-    );
+/// D50. [BothSidesLight] says how the light falls on [s]. What it returns
+/// [accumulateLightsBothSides] multiplies by the light's radiance alone.
+///
+/// **One object for the light, so a minor can say more** (which light it
+/// is, the shadow behind) without breaking a model written against 1.0.
+typedef BothSidesShade = Vector3 Function(Surface s, BothSidesLight light);
+
+/// One light as a [BothSidesShade] is handed it — since 1.0.0-rc.3.
+final class BothSidesLight {
+  /// The light seen from [front] and [back], at the signed [cosine], from
+  /// [toLight], under [visibility].
+  const BothSidesLight({
+    required this.front,
+    required this.back,
+    required this.cosine,
+    required this.toLight,
+    required this.visibility,
+  });
+
+  /// The light sampled on the surface's normal; null where it gives that
+  /// side nothing.
+  final LightSample? front;
+
+  /// The light sampled on the normal turned round; null where it gives that
+  /// side nothing.
+  final LightSample? back;
+
+  /// The signed cosine to the light: below nought for a light behind.
+  final double cosine;
+
+  /// The direction to the light.
+  final Vector3 toLight;
+
+  /// The shadow the light in front would cast, which the model applies
+  /// itself.
+  final double visibility;
+}
 
 /// `AccumulateLightsBothSides` from `lib/lit_models.glsl`: every light in
 /// front of the surface and behind it, through [shade], which is handed the
@@ -660,11 +682,13 @@ Vector3 accumulateLightsBothSides(
     final cosine = front != null ? front.nDotL : -back!.nDotL;
     final response = shade(
       s,
-      front,
-      back,
-      cosine,
-      light.direction,
-      visibility,
+      BothSidesLight(
+        front: front,
+        back: back,
+        cosine: cosine,
+        toLight: light.direction,
+        visibility: visibility,
+      ),
     );
     total += Vector3(
       response.x * light.radiance.x * shadowTransmittance.x,

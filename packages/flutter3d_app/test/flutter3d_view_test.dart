@@ -866,6 +866,55 @@ void main() {
     );
   });
 
+  testWidgets('a bare view holds a plugin\'s requires to the device it '
+      'opened', (tester) async {
+    // Mutation: build the loop without `pluginDevice:`, and a plugin that
+    // requires compute runs on a device without it.
+    Future<PluginStatus> standing(
+      FakeBackend device,
+      List<PluginRequirement> requires,
+    ) async {
+      PluginManager? plugins;
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: SizedBox(
+            width: 32,
+            height: 24,
+            child: Flutter3dView(
+              key: UniqueKey(),
+              device: DeviceSettings(device: device, presenter: _noPresenter),
+              view: const ViewSettings(frames: FrameDemand.onRequest),
+              plugins: PluginSettings(
+                plugins: <Flutter3dPlugin>[_RequiresPlugin(requires)],
+              ),
+              onCreated: (engine) => plugins = engine.loop.plugins,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+      return plugins!.statuses.single;
+    }
+
+    const compute = <PluginRequirement>[PluginRequirement.compute];
+    final without = await standing(FakeBackend(), compute);
+    expect(without.enabled, isFalse);
+    expect(without.refusedBy, 'requires');
+    expect(
+      (await standing(FakeBackend(compute: true), compute)).enabled,
+      isTrue,
+    );
+    // A limit, by the name `DeviceLimits` writes it under.
+    final four = <PluginRequirement>[PluginRequirement.colorAttachments(4)];
+    expect((await standing(FakeBackend(), four)).refusedBy, 'requires');
+    expect(
+      (await standing(FakeBackend(maxColorAttachments: 4), four)).enabled,
+      isTrue,
+    );
+  });
+
   testWidgets('a plugin stage the hook compiled is read by its stage name, '
       'and one it did not is null', (tester) async {
     // Mutation: read the stage's name as the asset key, and the hook's
@@ -932,6 +981,24 @@ final class _BackendPlugin extends Flutter3dPlugin {
   void install(PluginHost host) {
     backend = host.backend;
   }
+}
+
+/// A plugin that asks the device for [requires] and installs nothing.
+final class _RequiresPlugin extends Flutter3dPlugin {
+  _RequiresPlugin(this.requires);
+
+  final List<PluginRequirement> requires;
+
+  @override
+  PluginManifest get manifest => PluginManifest(
+    id: 'acme_needs.view',
+    apiVersion: const PluginApiVersion(1, 0),
+    touches: PluginTouches.view,
+    requires: requires,
+  );
+
+  @override
+  void install(PluginHost host) {}
 }
 
 /// A plugin with a lit model and an image format of its own.

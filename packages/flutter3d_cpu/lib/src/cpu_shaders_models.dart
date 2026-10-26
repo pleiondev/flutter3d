@@ -195,7 +195,8 @@ final class ClothShader extends CpuFragmentShader {
       s,
       b,
       c,
-      shade: (s, front, back, cosine, toLight, visibility) {
+      shade: (s, light) {
+        final BothSidesLight(:front, :cosine, :visibility) = light;
         final nDotL = math.max(cosine, 0.0);
         final wrapped = wraps ? math.max((cosine + 0.5) / 2.25, 0.0) : nDotL;
         final diffuse = s.albedo * wrapped;
@@ -279,7 +280,8 @@ final class SubsurfaceShader extends CpuFragmentShader {
       s,
       b,
       c,
-      shade: (s, front, back, cosine, toLight, visibility) {
+      shade: (s, light) {
+        final BothSidesLight(:front, :cosine, :toLight, :visibility) = light;
         var colourOut = Vector3.zero();
         if (front != null) {
           final lobe = math.max(s.roughness, _minRoughness);
@@ -403,7 +405,8 @@ final class HairShader extends CpuFragmentShader {
       s,
       b,
       c,
-      shade: (s, front, back, cosine, toLight, visibility) {
+      shade: (s, light) {
+        final BothSidesLight(:cosine, :toLight, :visibility) = light;
         final wrapped = (cosine * 0.75 + 0.25).clamp(0.0, 1.0);
         final colour = s.albedo * wrapped;
         final highlights =
@@ -619,7 +622,8 @@ final class GrassShader extends CpuFragmentShader {
       s,
       b,
       c,
-      shade: (s, front, back, cosine, toLight, visibility) {
+      shade: (s, light) {
+        final BothSidesLight(:front, :cosine, :toLight, :visibility) = light;
         var colour = Vector3.zero();
         if (front != null) {
           final lobe = math.max(s.roughness, _minRoughness);

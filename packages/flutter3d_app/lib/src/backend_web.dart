@@ -199,3 +199,8 @@ Widget presentFrame(
     ),
   };
 }
+
+/// The API under [device]: null in the browser, which does not tell a page
+/// what its WebGL or WebGPU runs on. `backend_native.dart`'s twin says
+/// where it can.
+String? nativeApiOf(GraphicsDevice device) => null;
