@@ -776,13 +776,13 @@ answers instead of throwing.
 language, units checked when read, with an optional clearing condition, a
 severity (an open set; an unknown one is kept and ranks as an alarm), a
 message and an acknowledgement. `RuleBook` raises and lowers rules in the
-`publish` phase and posts `rule.tripped`, `rule.cleared` and
-`rule.acknowledged` on the step channel. An acknowledgement is input
+`publish` phase and posts `f3d.rule.tripped`, `f3d.rule.cleared` and
+`f3d.rule.acknowledged` on the step channel. An acknowledgement is input
 (`flutter3d.rule.acknowledge`, tagged with the rule id). The probe's entity
 carries the published `flutter3d.ruleIndicator` component, whose numeric
 fields a `bindings:` entry maps to material parameters. The event names
-`rule.*` and the system names `flutter3d.rules` and
-`flutter3d.rules.acknowledge` are the engine's.
+`f3d.rule.*`, in the engine's namespace, and the system names
+`flutter3d.rules` and `flutter3d.rules.acknowledge` are the engine's.
 
 ### Streamed levels
 
@@ -1156,7 +1156,10 @@ too**: `FullscreenEffect.material` binds its `MaterialParams` at the
 source's defaults (`FullscreenEffect.parameters`), the surface buffer when
 it reads `sceneDepth`, and refuses a texture of its own that nothing names;
 a render step from data that samples a texture of its own is refused until
-the format can name one.
+the format can name one. A full-screen stage's `uv` counts from the top of
+the picture on every backend, WebGL2's bottom-up targets included: samples
+of `scene` and the surface buffer are turned back to storage there, and a
+texture of the stage's own is sampled at `uv` as written.
 
 **The budget.** One stage binds at most 16 textures, 16 samplers and 12
 uniform blocks, the engine's bindings and the material's own together
@@ -1985,7 +1988,9 @@ engine's number and why.
   first; enabling into a conflict throws naming the key), **`requires`**
   (device features by `DeviceFeature.name` and limits as `name>=n`, held
   to the `PluginDevice` the host hands the manager; without one nothing is
-  checked), **`permissionReasons`** (one sentence per permission the
+  checked; a `Flutter3dView` holds every plugin's `requires` and
+  `nativeApis` to the device it opened, and an `EngineLoop` built without
+  `pluginDevice` checks neither), **`permissionReasons`** (one sentence per permission the
   plugin asks for, shown wherever the permission is, a reason for an
   unasked permission refused) and **`nativeApis`** (the API under a
   backend, lower case, beside `backends`, never new backend names).

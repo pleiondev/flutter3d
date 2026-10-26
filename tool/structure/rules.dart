@@ -3958,15 +3958,7 @@ const String _countedGoldenSet = 'cpu';
 /// leave the name here, and the rule reports the entry as spent. Neither state
 /// survives a run.
 final Map<String, Map<String, String>> _goldenSetGaps =
-    <String, Map<String, String>>{
-      'webgl': <String, String>{
-        'post-shockwave':
-            'WebGL2 draws the ring spawned at y 0.3 at y 0.7: the full-screen '
-            'stage the run-time shaders translate to GLSL ES reads uv with '
-            'nought at the bottom, so a stage that places by uv.y comes out '
-            'mirrored; recorded once that is fixed',
-      },
-    };
+    <String, Map<String, String>>{};
 
 /// The scene names a set has recorded.
 ///

@@ -25,6 +25,12 @@
   `loadModelByPath` read `hub:<uuid>@<n>` as a `HubAssetSource`, so
   `Model3D(source: 'hub:…')` and a level's `asset` load a hub model with
   no generated file.
+- **The golden passes no longer need the screen.** In a golden run the
+  example never activates and keeps its window off screen, draws its
+  frames on its own timer, and `tool/golden.sh` reports a scene that stops
+  drawing as STALL within 30 s (Impeller) or 2 min (CPU). A pipeline the
+  device refuses now fails its scene with the refusal sentence instead of
+  passing.
 
 ## 1.0.0-rc.2
 
