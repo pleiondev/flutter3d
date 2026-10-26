@@ -1,3 +1,13 @@
+## 1.0.0-rc.3
+
+- **An inspector for the simulation.** `state.entities` lists every
+  entity the run would save now with the names of its components (a
+  component narrows it; `offset` and `limit` page), and `state.entity`
+  answers one entity's components and values, read through the host's
+  `EntityLayout` or the call's `entities`, as `run.bisect` takes it.
+  `SimSession.listEntities` and `readEntity` are the same reading, and
+  the tool schema version is 1.1.0.
+
 ## 1.0.0-rc.2
 
 - **Breaking: results that were records are final classes.**

@@ -70,6 +70,20 @@ Schema _predicateSchema(String description) => ObjectSchema(
   required: <String>['kind'],
 );
 
+/// Where a save keeps its entities, as the inspector takes it: the shape
+/// `run.bisect`'s `entities` has.
+final Schema _entitiesSchema = ObjectSchema(
+  description:
+      'where the save keeps its entities, to name the entity and '
+      'component: {"ecs": ["entities"]} for an entity world saved under '
+      'that key ([] for the save itself), or {"rows": "actors"} for one '
+      'row per entity; leave out for the server\'s own',
+  properties: <String, Schema>{
+    'ecs': ListSchema(items: StringSchema()),
+    'rows': StringSchema(),
+  },
+);
+
 /// The [EntityLayout] a `run.bisect` call's `entities` names: null for none, and
 /// a refusal for one that names both shapes or neither, since guessing which
 /// was meant would answer about entities the save does not have.
@@ -302,6 +316,77 @@ List<SimTool> simToolsFor(HeadlessGame game) => <SimTool>[
       inputSchema: ObjectSchema(),
     ),
     (session, args) => session.snapshot(),
+  ),
+  _tool(
+    mcpTool(
+      name: 'entities',
+      description:
+          'The inspector: every entity the run would save right now, each '
+          'with the names of its components, in order. component narrows '
+          'it to the entities that have one; offset and limit page through '
+          'a big world. Reads the state, so what it names is what bisect '
+          'compares and what run.write keeps.',
+      inputSchema: ObjectSchema(
+        properties: <String, Schema>{
+          'component': StringSchema(
+            description: 'only the entities with this component',
+          ),
+          'offset': IntegerSchema(
+            description: 'how many to skip, default 0',
+            minimum: 0,
+          ),
+          'limit': IntegerSchema(
+            description: 'the most to list, default 200',
+            minimum: 0,
+          ),
+          'entities': _entitiesSchema,
+        },
+      ),
+    ),
+    (session, args) => switch (_entityLayout(args['entities'])) {
+      _EntitiesAsked(:final layout, refused: null) => session.listEntities(
+        layout: layout,
+        component: args['component'] as String?,
+        offset: (args['offset'] as num?)?.toInt() ?? 0,
+        limit: (args['limit'] as num?)?.toInt() ?? 200,
+      ),
+      _EntitiesAsked(refused: final String why) => Answer(
+        did: false,
+        says: why,
+        png: null,
+      ),
+    },
+  ),
+  _tool(
+    mcpTool(
+      name: 'entity',
+      description:
+          'One entity of the run as it stands: every component with its '
+          'value as the save holds it, or the one component names. The '
+          'entity is named as entities lists it.',
+      inputSchema: ObjectSchema(
+        properties: <String, Schema>{
+          'entity': StringSchema(description: 'the entity, as listed'),
+          'component': StringSchema(
+            description: 'only this component; every one when left out',
+          ),
+          'entities': _entitiesSchema,
+        },
+        required: <String>['entity'],
+      ),
+    ),
+    (session, args) => switch (_entityLayout(args['entities'])) {
+      _EntitiesAsked(:final layout, refused: null) => session.readEntity(
+        args['entity']! as String,
+        layout: layout,
+        component: args['component'] as String?,
+      ),
+      _EntitiesAsked(refused: final String why) => Answer(
+        did: false,
+        says: why,
+        png: null,
+      ),
+    },
   ),
   _tool(
     mcpTool(

@@ -22,13 +22,15 @@ const String simMcpVersion = '1.0.0-rc.2';
 /// the architecture review): the minors it counted before were moves within
 /// a surface nobody had been promised yet, and a host meeting 1.2.0 at a
 /// first release would look for a 1.0 and 1.1 that never shipped.
-const String simMcpSchemaVersion = '1.0.0';
+const String simMcpSchemaVersion = '1.1.0';
 
 /// What each of the simulation's tools is published as, `area.verb`, and
 /// what it does to the run. The written name stays an alias until 2.0.
 const Map<String, ToolName> simToolNames = <String, ToolName>{
   'bisect': ToolName('run.bisect', hints: ToolHints.reads),
   'digest': ToolName('run.digest', hints: ToolHints.reads),
+  'entities': ToolName('state.entities', hints: ToolHints.reads),
+  'entity': ToolName('state.entity', hints: ToolHints.reads),
   'expect': ToolName('run.expect', hints: ToolHints.writes),
   'frame': ToolName('view.frame', hints: ToolHints.reads),
   'open': ToolName('level.open', hints: ToolHints.writes),
@@ -75,6 +77,11 @@ in pixels. `state.snapshot` is the tool worth calling most: it says the player's
 position and health, and the same for every actor the level spawned. `view.frame`
 draws an actual picture when that is worth the time; most of the time it is
 not.
+
+`state.entities` and `state.entity` are the inspector: the entities the run
+would save now, each with its components, and one entity's values, so a
+question about an enemy's state is answered from the state rather than from
+a guess.
 
 `run.digest` and `run.write` are for handing a run to something else: `run.digest` is
 what `net-04`'s divergence check compares, and `run.write` writes a `.f3drun`
