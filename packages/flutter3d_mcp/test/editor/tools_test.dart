@@ -74,6 +74,10 @@ void main() {
       'scene.tree',
       'scene.node',
       'scene.set',
+      // The inspector's panels over the running game's last frames.
+      'render.gpuHistory',
+      'render.memoryHistory',
+      'net.history',
       'capture_open',
       'capture_draw',
       'setBehaviour',

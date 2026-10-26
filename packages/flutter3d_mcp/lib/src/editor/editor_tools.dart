@@ -450,17 +450,71 @@ List<EditorTool> get _renderTools {
   ];
 }
 
+/// The running game's VM service address, for a tool that asks the game.
+final Schema _vmServiceSchema = StringSchema(
+  description:
+      'the game\'s VM service address, ws:// or http://; leave out for '
+      'the game play started',
+);
+
+/// A tool called [name] that asks the running game's [extension] with the
+/// call's arguments as its parameters and answers the game's JSON — the
+/// game `play.start` runs, or any whose VM service address is given.
+EditorTool _gameTool(
+  String name,
+  String extension,
+  String description,
+  Map<String, Schema> parameters, {
+  List<String> required = const <String>[],
+}) => _told(
+  mcpTool(
+    name: name,
+    description: description,
+    inputSchema: ObjectSchema(
+      properties: <String, Schema>{
+        'vmService': _vmServiceSchema,
+        ...parameters,
+      },
+      required: required,
+    ),
+  ),
+  (EditorSession session, Map<String, Object?> arguments) async {
+    final address = switch (arguments['vmService']) {
+      final String given when given.isNotEmpty => given,
+      _ => session.play.vmService,
+    };
+    if (address == null) {
+      return Answer(
+        did: false,
+        says: 'no game is running: call play first, or give vmService',
+      );
+    }
+    final answer = await session.play.ask(
+      address,
+      extension,
+      args: <String, String>{
+        for (final MapEntry(:key, :value) in arguments.entries)
+          if (key != 'vmService' && value != null)
+            key: value is String ? value : jsonEncode(value),
+      },
+    );
+    return switch (answer) {
+      GameExtensionReply(:final Map<String, Object?> json, refused: null) =>
+        Answer(did: true, says: const JsonEncoder.withIndent('  ').convert(json)),
+      GameExtensionReply(refused: final String? why) => Answer(
+        did: false,
+        says: why ?? 'the game did not answer',
+      ),
+    };
+  },
+);
+
 /// The running game's scene for an agent: its tree, a node's properties and
 /// a change to them, through the `ext.flutter3d.scene.*` extensions the game
 /// registered (`registerSceneExtensions`, or `registerRenderExtensions` with
 /// its scene) — the game `play.start` runs, or any whose VM service address
 /// is given.
 List<EditorTool> get _sceneTools {
-  final vmService = StringSchema(
-    description:
-        'the game\'s VM service address, ws:// or http://; leave out for '
-        'the game play started',
-  );
   final node = StringSchema(
     description:
         'a node: its path from scene.tree (0/2/1; empty for the root) or '
@@ -472,47 +526,12 @@ List<EditorTool> get _sceneTools {
     String description,
     Map<String, Schema> parameters, {
     List<String> required = const <String>[],
-  }) => _told(
-    mcpTool(
-      name: name,
-      description: description,
-      inputSchema: ObjectSchema(
-        properties: <String, Schema>{'vmService': vmService, ...parameters},
-        required: required,
-      ),
-    ),
-    (EditorSession session, Map<String, Object?> arguments) async {
-      final address = switch (arguments['vmService']) {
-        final String given when given.isNotEmpty => given,
-        _ => session.play.vmService,
-      };
-      if (address == null) {
-        return Answer(
-          did: false,
-          says: 'no game is running: call play first, or give vmService',
-        );
-      }
-      final answer = await session.play.ask(
-        address,
-        'ext.flutter3d.scene.$verb',
-        args: <String, String>{
-          for (final MapEntry(:key, :value) in arguments.entries)
-            if (key != 'vmService' && value != null)
-              key: value is String ? value : jsonEncode(value),
-        },
-      );
-      return switch (answer) {
-        GameExtensionReply(:final Map<String, Object?> json, refused: null) =>
-          Answer(
-            did: true,
-            says: const JsonEncoder.withIndent('  ').convert(json),
-          ),
-        GameExtensionReply(refused: final String? why) => Answer(
-          did: false,
-          says: why ?? 'the game did not answer',
-        ),
-      };
-    },
+  }) => _gameTool(
+    name,
+    'ext.flutter3d.scene.$verb',
+    description,
+    parameters,
+    required: required,
   );
   return <EditorTool>[
     tool(
@@ -563,6 +582,41 @@ List<EditorTool> get _sceneTools {
     ),
   ];
 }
+
+/// The inspector's panels for an agent: what the running game's frames
+/// cost on the GPU, what its renderer held and what it sent and heard, over
+/// the frames the game kept (`ProfilePanels`, registered with
+/// `registerProfileExtensions`).
+List<EditorTool> get _historyTools => <EditorTool>[
+  _gameTool(
+    'render.gpuHistory',
+    'ext.flutter3d.render.gpuHistory',
+    'What the running game\'s last few hundred frames cost: each pass\'s '
+        'CPU time and, where the device measures it, GPU time (mean, 95th '
+        'percentile, worst), its draws and triangles, costliest first, and '
+        'the frame totals. Finds the pass behind a frame that is slow one '
+        'time in thirty, which one frame\'s render.stats does not show.',
+    const <String, Schema>{},
+  ),
+  _gameTool(
+    'render.memoryHistory',
+    'ext.flutter3d.render.memoryHistory',
+    'What the running game\'s renderer held, sampled every few frames: '
+        'each sample\'s total and bytes by category (textures, buffers, '
+        'targets, pipelines), the peak, and the last sample\'s lines. '
+        'Shows memory that creeps up, which one render.memory does not.',
+    const <String, Schema>{},
+  ),
+  _gameTool(
+    'net.history',
+    'ext.flutter3d.net.history',
+    'What the running game\'s transport sent and heard over the samples it '
+        'recorded: bytes and messages each way, in total and per second, '
+        'the round trip (mean, 95th percentile, worst) and the transport\'s '
+        'own counters, such as a rollback session\'s.',
+    const <String, Schema>{},
+  ),
+];
 
 /// The capture file each session has open — `A5.23`, `capture.open`.
 final Expando<OpenCapture> _openCaptures = Expando<OpenCapture>('open capture');
@@ -1641,6 +1695,7 @@ List<EditorTool> get editorTools => <EditorTool>[
   ..._playTools,
   ..._renderTools,
   ..._sceneTools,
+  ..._historyTools,
   ..._captureTools,
   _tool(
     mcpTool(
