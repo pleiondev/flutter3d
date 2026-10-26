@@ -1,4 +1,5 @@
-import 'package:flutter3d_core/flutter3d_core.dart' show SceneDepthReading, SceneDepthSample;
+import 'package:flutter3d_core/flutter3d_core.dart'
+    show SceneDepthReading, SceneDepthSample;
 import 'package:vector_math/vector_math.dart';
 
 import 'particle_affector.dart';
