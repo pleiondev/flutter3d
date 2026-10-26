@@ -66,6 +66,25 @@ final class LevelView {
       for (final batch in parts.batches)
         if (batch.brush case final int brush) brush: batch.node,
     };
+    // The ground, which the level's scene leaves to the game's own material:
+    // drawn here in one earthy colour, so a sculpted hill is in the picture.
+    if (level.heightfield case final Heightfield ground) {
+      parts.scene.add(
+        MeshNode(
+          DeviceMesh.upload(
+            it.device,
+            meshDataOf(
+              const HeightfieldGeometry().build(ground, material: 'ground'),
+            ),
+          ),
+          RenderMaterial(
+            name: 'ground',
+            baseColor: LinearColor.fromSrgb(0.45, 0.4, 0.3, 1.0),
+          ),
+          name: 'ground',
+        ),
+      );
+    }
     // A box to be seen by, for everything a level places that has no shape.
     // Unlit, so the picture shows it in its own colour whatever the lights
     // are doing, and casting nothing, so a marker never darkens a wall.
@@ -163,6 +182,60 @@ final class LevelView {
   }) async {
     final (eye, result) = _draw(camera, debugView: debugView);
     _scene.remove(eye);
+    final pixels = await _device.readback(result.frame);
+    return encodePng(pixels.buffer.asUint8List(), width, height);
+  }
+
+  /// A PNG of every pane [viewports] shows, in one frame, each in its own
+  /// rectangle: a perspective pane from [camera], a flat one through an
+  /// orthographic camera placed as its `ViewportPane` says — centre, span
+  /// and cut — the way the editor application draws its split picture.
+  Future<Uint8List> panes(EditorViewports viewports, LevelCamera camera) async {
+    final rects = viewports.layout.rects;
+    final cameras = <CameraNode>[];
+    final views = <CameraView>[];
+    for (var i = 0; i < rects.length; i++) {
+      final r = rects[i];
+      final pane = viewports.panes[i];
+      final CameraNode eye;
+      if (pane.angle.isFlat) {
+        final at = pane.eye;
+        eye =
+            CameraNode(
+                projection: OrthographicProjection(
+                  height: pane.span,
+                  near: pane.nearPlane,
+                  far: pane.farPlane,
+                ),
+              )
+              ..setPosition(at.x, at.y, at.z)
+              ..lookAt(pane.center, up: pane.angle.up);
+      } else {
+        eye = CameraNode(
+          projection: const PerspectiveProjection(
+            fieldOfView: 1.2,
+            near: 0.05,
+            far: 200.0,
+          ),
+        )..setPositionFrom(camera.from);
+        eye.lookAt(camera.at);
+      }
+      _scene.add(eye);
+      cameras.add(eye);
+      views.add(
+        CameraView(
+          camera: eye,
+          clearColor: LinearColor.fromSrgb(0.0, 0.0, 0.0, 1.0),
+        )..viewportFraction = ViewportRect(r.x, r.y, r.width, r.height),
+      );
+    }
+    final result = _renderer.render(
+      width: width,
+      height: height,
+      scene: _scene,
+      views: views,
+    );
+    cameras.forEach(_scene.remove);
     final pixels = await _device.readback(result.frame);
     return encodePng(pixels.buffer.asUint8List(), width, height);
   }

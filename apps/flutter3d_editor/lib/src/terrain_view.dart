@@ -15,9 +15,9 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 /// `material_layer_mask`, so what a stroke paints is what the picture shows.
 ///
 /// **The mesh covers the field with texture coordinates from nought to one**
-/// both ways, as [TerrainLayerMask] covers it corner to corner: the mesh is
-/// built at the origin with one texture repeat across its width, the depth's
-/// coordinate stretched to match, and the node placed at the field's corner.
+/// both ways, as [TerrainLayerMask] covers it corner to corner
+/// ([HeightfieldTexcoords.field]): the mesh is built at the origin and the
+/// node placed at the field's corner.
 final class TerrainView {
   /// A view that uploads through [device].
   TerrainView(this.device);
@@ -107,13 +107,8 @@ final class TerrainView {
     final surface = const HeightfieldGeometry().build(
       atOrigin,
       material: 'terrain',
-      metersPerTexture: field.width,
+      texcoords: HeightfieldTexcoords.field,
     );
-    final stretch = field.depth == 0.0 ? 1.0 : field.width / field.depth;
-    final uv = surface.texcoords;
-    for (var i = 1; i < uv.length; i += 2) {
-      uv[i] *= stretch;
-    }
     return meshDataOf(surface);
   }
 }

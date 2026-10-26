@@ -6,6 +6,19 @@
   pass's CPU and GPU time over the last frames, the renderer's memory
   sampled over them, and the traffic its transport recorded. Read-only,
   in the editor tools' 1.4.0 with `scene.*`.
+- **An agent sculpts and paints the ground.** `terrain.ground` gives the
+  level a flat heightfield, `terrain.sculpt` raises, lowers, smooths or
+  flattens it along a stroke of `[x, z]` points and `terrain.paint` lays
+  one of its four layers, each stroke one step of undo with the brush's
+  `radius`, `strength` and `falloff`. `EditorSession` reads the splat map
+  the ground names when it opens and writes it beside the level on
+  `level.save`; `view.screenshot` draws the ground.
+- **An agent splits the picture as the editor does.** `view.viewports`
+  sets the layout and each pane's angle, centre, span and cut (a plan cut
+  above the floor shows an indoor level's rooms), and `view.panes` draws
+  every pane in one frame. Both join the tools of schema 1.4.0, beside
+  `EditorSession.viewports`, `addGround`, `sculpt`, `paint`,
+  `setViewports` and `panes`, and `LevelView.panes`.
 - **An agent reads and edits the running game's scene.** `scene.tree`,
   `scene.node` and `scene.set` ask the game's `ext.flutter3d.scene.*`:
   the tree with the path that names each node, a node's properties, and

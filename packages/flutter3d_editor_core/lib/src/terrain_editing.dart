@@ -219,6 +219,7 @@ final class TerrainStroke {
         cellSize: _ground.cellSize,
         heights: _samples,
         origin: _ground.origin,
+        splatMap: _ground.splatMap,
       );
 
   /// A stroke of [tool] with [brush] over [editing]'s ground, or null when
@@ -351,6 +352,110 @@ final class TerrainStroke {
   }
 }
 
+/// One stroke of paint: every dab from the press to the release, into a
+/// copy of the ground's splat map, handed to the document as one step.
+///
+/// **The same shape as [TerrainStroke], for the same reason.** The copy
+/// ([mask]) is what is drawn while the pointer is down; at [finish] it
+/// becomes [Editing.terrainLayers] after the history has remembered the one
+/// before, so undo takes the whole stroke back and redo puts it back. A
+/// ground that names no splat map yet is given one in the same step —
+/// [TerrainLayerMask.nameBeside] the level — so the picture written on save
+/// is one the level points at, and undoing the first stroke takes the name
+/// away with the paint.
+final class TerrainPaintStroke {
+  TerrainPaintStroke._(
+    this.editing,
+    this.layer,
+    this.brush,
+    this._ground,
+    this._kept,
+    this.mask,
+  );
+
+  /// A stroke laying [layer] (nought to three) with [brush] over
+  /// [editing]'s ground, or null when the level has no ground.
+  ///
+  /// It paints a copy of [Editing.terrainLayers], or a mask of layer nought
+  /// one texel per sample when the document has none yet.
+  static TerrainPaintStroke? begin(
+    Editing editing,
+    int layer,
+    TerrainBrush brush,
+  ) {
+    RangeError.checkValueInInterval(layer, 0, 3, 'layer');
+    final ground = editing.level.heightfield;
+    if (ground == null) return null;
+    final kept = editing.terrainLayers;
+    return TerrainPaintStroke._(
+      editing,
+      layer,
+      brush,
+      ground,
+      kept,
+      kept?.copy() ?? TerrainLayerMask(ground.columns, ground.rows),
+    );
+  }
+
+  /// The document the stroke is handed to.
+  final Editing editing;
+
+  /// The layer it lays on, nought to three.
+  final int layer;
+
+  /// The brush it lays it with.
+  final TerrainBrush brush;
+
+  final Heightfield _ground;
+  final TerrainLayerMask? _kept;
+
+  /// The splat map as the stroke has left it so far: what to draw while the
+  /// pointer is down, and what [finish] hands the document.
+  final TerrainLayerMask mask;
+
+  /// How many dabs changed a texel.
+  int get dabs => _dabs;
+  int _dabs = 0;
+
+  /// Dabs at ([x], [z]) in the world, [scale] times the brush's strength, as
+  /// [TerrainStroke.dab] does. True when a texel changed.
+  bool dab(double x, double z, {double scale = 1.0}) {
+    final changed = mask.paint(_ground, x, z, layer, brush, scale: scale);
+    if (changed) _dabs++;
+    return changed;
+  }
+
+  /// What the step of undo the stroke leaves is called.
+  String get says => 'paint terrain layer $layer';
+
+  /// Hands the stroke to the document as one step of undo, or nothing when
+  /// no dab changed anything or the document moved under the stroke (an
+  /// undo mid-drag, a reload). True when it did.
+  bool finish() {
+    if (_dabs == 0) return false;
+    if (!identical(editing.level.heightfield, _ground) ||
+        !identical(editing.terrainLayers, _kept)) {
+      return false;
+    }
+    editing.history.remember(says);
+    if (_ground.splatMap == null) {
+      editing.level = withHeightfield(
+        editing.level,
+        Heightfield(
+          columns: _ground.columns,
+          rows: _ground.rows,
+          cellSize: _ground.cellSize,
+          heights: _ground.copyOfSamples(),
+          origin: _ground.origin,
+          splatMap: TerrainLayerMask.nameBeside(editing.path),
+        ),
+      );
+    }
+    editing.terrainLayers = mask;
+    return true;
+  }
+}
+
 /// [level] with its ground replaced by [ground], everything else as it was.
 ///
 /// Through the document's JSON, as every whole-document change in this
@@ -422,6 +527,25 @@ final class TerrainLayerMask {
     final slash = levelPath.lastIndexOf('/');
     final stem = dot > slash ? levelPath.substring(0, dot) : levelPath;
     return '$stem.layers.png';
+  }
+
+  /// [pathBeside]'s file name alone, `crypt.layers.png`: what a ground
+  /// painted for the first time names as its `Heightfield.splatMap`, a
+  /// path relative to the level.
+  static String nameBeside(String levelPath) {
+    final beside = pathBeside(levelPath);
+    return beside.substring(beside.lastIndexOf('/') + 1);
+  }
+
+  /// Where the splat map of the level at [levelPath] with [ground] lives:
+  /// the path the ground names, relative to the level's folder, or
+  /// [pathBeside] for ground that names none.
+  static String pathFor(String levelPath, Heightfield? ground) {
+    final named = ground?.splatMap;
+    if (named == null) return pathBeside(levelPath);
+    if (named.startsWith('/')) return named;
+    final slash = levelPath.lastIndexOf('/');
+    return slash < 0 ? named : '${levelPath.substring(0, slash + 1)}$named';
   }
 
   /// The weight of layer [layer] (nought to three) at texel ([x], [y]),

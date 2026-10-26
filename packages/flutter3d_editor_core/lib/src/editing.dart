@@ -9,6 +9,7 @@ import 'package:vector_math/vector_math.dart';
 import 'editor_history.dart';
 import 'gizmos.dart';
 import 'palette_items.dart';
+import 'terrain_editing.dart' show TerrainLayerMask;
 
 /// Where the ids of rows a person adds come from: unseeded, since nothing
 /// replays an edit, and a level's ids only have to differ from each other.
@@ -65,6 +66,19 @@ final class Editing {
 
   /// Where it came from, for writing it back and for saying so on screen.
   final String path;
+
+  /// The ground's splat map as it stands, or null while the ground has
+  /// none: the picture `Heightfield.splatMap` names, read by whoever opened
+  /// the document, since this reads no disk.
+  ///
+  /// **Beside the level and under its undo.** The picture is not in the
+  /// JSON, but a stroke of paint is something a person did, and an undo that
+  /// skipped it would take back the sculpt before it instead. So [history]
+  /// keeps this beside every snapshot of [level] and puts it back with it.
+  /// It is kept by reference, which is why a mask held here is never painted
+  /// in place: a `TerrainPaintStroke` paints a copy and hands the copy in as
+  /// the new one, and the old one stays what an undo returns to.
+  TerrainLayerMask? terrainLayers;
 
   /// What is being worked on: which list, and which one in it.
   ///

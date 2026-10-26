@@ -1,5 +1,7 @@
 // The editor's picture split into panes: which pane a pointer is in, and the
 // ray a flat pane's click is traced along.
+import 'dart:convert';
+
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -210,6 +212,106 @@ void main() {
       }
       expect(viewports.showsPerspective, isTrue);
       expect(ViewportPane.far, greaterThan(ViewportPane.standOff));
+    });
+  });
+
+  group('a cut plane', () {
+    test('puts the plan\'s camera on the cut, so a ceiling is behind it', () {
+      // Mutation: ignore `cut` in `eye`. The camera stays a kilometre up,
+      // the roof is drawn over the rooms, and a click picks the roof.
+      final pane = ViewportPane(
+        angle: ViewAngle.top,
+        center: Vector3(4.0, 0.0, -2.0),
+        span: 10.0,
+      );
+      expect(pane.eye.y, ViewportPane.standOff);
+      expect(pane.nearPlane, ViewportPane.near);
+
+      pane.cut = 1.5;
+      expect(pane.eye, Vector3(4.0, 1.5, -2.0));
+      expect(pane.nearPlane, 0.0);
+      expect(pane.farPlane, greaterThanOrEqualTo(ViewportPane.far));
+      final ray = pane.flatRay(Vector2(50.0, 50.0), Vector2(100.0, 100.0));
+      expect(ray.from.y, 1.5, reason: 'a click is traced from the cut down');
+      expect(ray.along, Vector3(0.0, -1.0, 0.0));
+
+      // A floor 3 m up with the cut at 4.5 is drawn; one at 6 m is not.
+      bool drawn(double height) {
+        final depth = pane.eye.y - height;
+        return depth >= pane.nearPlane && depth <= pane.farPlane;
+      }
+
+      pane.cut = 4.5;
+      expect(drawn(3.0), isTrue);
+      expect(drawn(6.0), isFalse);
+      expect(drawn(-500.0), isTrue, reason: 'the far plane still reaches');
+    });
+
+    test('cuts an elevation along its own axis', () {
+      final front = ViewportPane(angle: ViewAngle.front, cut: 2.0);
+      expect(front.eye, Vector3(0.0, 0.0, 2.0));
+      final side = ViewportPane(angle: ViewAngle.side, cut: -3.0);
+      expect(side.eye, Vector3(-3.0, 0.0, 0.0));
+    });
+  });
+
+  group('a remembered picture', () {
+    test('comes back as it was left, every pane kept', () {
+      // Mutation: write only the shown panes. Four panes stepped down to
+      // one would then come back with the plan forgotten.
+      final viewports = EditorViewports(layout: ViewportLayout.quad);
+      viewports.panes[0]
+        ..center.setValues(3.0, 0.0, 7.0)
+        ..span = 40.0
+        ..cut = 2.25;
+      viewports.panes[3].angle = ViewAngle.top;
+      viewports.press(Vector2(150.0, 50.0), Vector2(200.0, 200.0));
+      viewports.layout = ViewportLayout.sideBySide;
+      viewports.panes[1].angle = ViewAngle.front;
+
+      final back = EditorViewports.fromJson(
+        jsonDecode(jsonEncode(viewports.toJson())),
+      );
+      expect(back.layout, ViewportLayout.sideBySide);
+      expect(back.active, 1);
+      for (var i = 0; i < 4; i++) {
+        expect(back.panes[i].angle, viewports.panes[i].angle, reason: '$i');
+        expect(back.panes[i].center, viewports.panes[i].center);
+        expect(back.panes[i].span, viewports.panes[i].span);
+        expect(back.panes[i].cut, viewports.panes[i].cut);
+      }
+      expect(back.panes[0].cut, 2.25);
+      expect(back.panes[3].angle, ViewAngle.top);
+    });
+
+    test('that cannot be read opens as a fresh picture', () {
+      for (final junk in <Object?>[
+        null,
+        'quad',
+        <String, Object?>{'layout': 'octuple', 'active': 9},
+        <String, Object?>{
+          'layout': 'quad',
+          'panes': <Object?>[
+            7,
+            <String, Object?>{'angle': 'below', 'span': 'wide', 'cut': 'x'},
+          ],
+        },
+      ]) {
+        final read = EditorViewports.fromJson(junk);
+        expect(read.active, 0);
+        expect(read.panes[1].cut, isNull);
+      }
+      final quad = EditorViewports.fromJson(<String, Object?>{
+        'layout': 'quad',
+        'panes': <Object?>[
+          7,
+          <String, Object?>{'angle': 'below'},
+        ],
+      });
+      expect(quad.layout, ViewportLayout.quad);
+      expect(quad.panes[0].angle, ViewAngle.top, reason: 'quad starts it so');
+      expect(quad.panes[1].angle, ViewAngle.top, reason: 'unknown angle');
+      expect(quad.panes[1].span, 24.0);
     });
   });
 }

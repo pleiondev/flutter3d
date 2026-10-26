@@ -2,6 +2,7 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 
 import 'editing.dart';
 import 'editor_command.dart';
+import 'terrain_editing.dart' show TerrainLayerMask;
 
 /// One step back: what the document was, what was done to it, and which state
 /// of the document the snapshot is.
@@ -10,7 +11,14 @@ import 'editor_command.dart';
 /// answers are wanted at once — a bar says "undo move by 0.25, 0, 0" and then
 /// has to put that document back. [state] is the token [EditorHistory] gave
 /// that document when it came into being; see [EditorHistory.isDirty].
-typedef _Step = ({String says, Map<String, Object?> document, int state});
+/// [layers] is the ground's splat map as it stood ([Editing.terrainLayers]),
+/// kept by reference: a mask in the document is never painted in place.
+typedef _Step = ({
+  String says,
+  Map<String, Object?> document,
+  TerrainLayerMask? layers,
+  int state,
+});
 
 /// Everything that has been done to a document, and the way back.
 ///
@@ -108,13 +116,14 @@ final class EditorHistory {
   T transaction<T>(String says, T Function() body) {
     if (_open) return body();
     final before = editing.level.toJson();
+    final layers = editing.terrainLayers;
     _open = true;
     _touched = false;
     try {
       return body();
     } finally {
       _open = false;
-      if (_touched) _push(says, before);
+      if (_touched) _push(says, before, layers);
       _touched = false;
     }
   }
@@ -135,11 +144,15 @@ final class EditorHistory {
       _touched = true;
       return;
     }
-    _push(says, editing.level.toJson());
+    _push(says, editing.level.toJson(), editing.terrainLayers);
   }
 
-  void _push(String says, Map<String, Object?> document) {
-    _undo.add((says: says, document: document, state: _state));
+  void _push(
+    String says,
+    Map<String, Object?> document,
+    TerrainLayerMask? layers,
+  ) {
+    _undo.add((says: says, document: document, layers: layers, state: _state));
     if (_undo.length > undoDepth) _undo.removeAt(0);
     // A new change is a new future. Keeping the old one would let redo put back
     // a document that never followed from what is on screen.
@@ -162,10 +175,11 @@ final class EditorHistory {
     _redo.add((
       says: step.says,
       document: editing.level.toJson(),
+      layers: editing.terrainLayers,
       state: _state,
     ));
     _state = step.state;
-    _restore(step.document);
+    _restore(step);
   }
 
   /// Puts back the change [undo] took away.
@@ -175,14 +189,17 @@ final class EditorHistory {
     _undo.add((
       says: step.says,
       document: editing.level.toJson(),
+      layers: editing.terrainLayers,
       state: _state,
     ));
     _state = step.state;
-    _restore(step.document);
+    _restore(step);
   }
 
-  void _restore(Map<String, Object?> document) {
-    editing.level = Level.fromJson(document);
+  void _restore(_Step step) {
+    editing
+      ..level = Level.fromJson(step.document)
+      ..terrainLayers = step.layers;
     // **The selection survives if it still points at something.** That is what
     // makes undoing a nudge feel like undoing a nudge rather than like losing
     // the brush — and it is why the selection is an index rather than the

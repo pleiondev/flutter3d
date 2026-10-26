@@ -39,6 +39,14 @@ final class PaneViews {
   static bool isSplit(EditorViewports viewports) =>
       viewports.layout.paneCount > 1 || viewports.panes.first.angle.isFlat;
 
+  /// What [pane]'s label says: the way it looks, and where it is cut when
+  /// it is, so a plan that hides its ceilings says so.
+  static String labelOf(ViewportPane pane) => switch (pane.cut) {
+    final cut? when pane.angle.isFlat =>
+      '${pane.angle.name} · cut ${cut.toStringAsFixed(2)} m',
+    _ => pane.angle.name,
+  };
+
   /// The views [viewports] shows, in its order: the first is the frame's
   /// own, the rest `moreViews`.
   List<CameraView> shown(EditorViewports viewports) =>
@@ -60,10 +68,12 @@ final class PaneViews {
       }
       final eye = pane.eye;
       final camera = cameras[i]
+        // A cut pane stands on its cut with its near plane there, so what is
+        // over the cut is behind the camera: see `ViewportPane.cut`.
         ..projection = OrthographicProjection(
           height: pane.span,
-          near: ViewportPane.near,
-          far: ViewportPane.far,
+          near: pane.nearPlane,
+          far: pane.farPlane,
         )
         ..setPosition(eye.x, eye.y, eye.z)
         ..lookAt(pane.center, up: pane.angle.up);

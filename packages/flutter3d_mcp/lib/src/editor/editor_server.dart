@@ -37,7 +37,10 @@ const String editorMcpVersion = '1.0.0-rc.2';
 /// `scene.node` and `scene.set`, the running game's scene read and tuned,
 /// and `render.gpuHistory`, `render.memoryHistory` and `net.history`, the
 /// inspector's panels over the game's last frames, after 1.0.0-rc.2
-/// published 1.3.0.
+/// published 1.3.0; and in the same release `terrain.ground`,
+/// `terrain.sculpt` and `terrain.paint`, the level's ground added,
+/// sculpted and painted, and `view.viewports` and `view.panes`, the
+/// picture split and cut as the editor application's is.
 const String editorMcpSchemaVersion = '1.4.0';
 
 /// What each of [editorTools] is published as, `area.verb`, and what it does
@@ -135,10 +138,16 @@ const Map<String, ToolName> editorToolNames = <String, ToolName>{
   'setLights': ToolName('light.replaceAll', hints: ToolHints.writes),
   'setOverride': ToolName('prefab.setOverride', hints: ToolHints.writes),
   'setPrefabField': ToolName('prefab.setField', hints: ToolHints.writes),
+  'terrain.ground': ToolName('terrain.ground', hints: ToolHints.writes),
+  'terrain.paint': ToolName('terrain.paint', hints: ToolHints.writes),
+  'terrain.sculpt': ToolName('terrain.sculpt', hints: ToolHints.writes),
   'turn': ToolName('selection.turn', hints: ToolHints.writes),
   'undo': ToolName('history.undo', hints: ToolHints.writes),
   'unpackPrefab': ToolName('prefab.unpack', hints: ToolHints.writes),
   'validate': ToolName('level.validate', hints: ToolHints.reads),
+  'view.panes': ToolName('view.panes', hints: ToolHints.reads),
+  // Changes how the next `view.panes` is drawn, never the document.
+  'view.viewports': ToolName('view.viewports', hints: ToolHints.reads),
 };
 
 /// A level editor, offered to an agent as a table of tools.
@@ -265,6 +274,13 @@ game started), as the editor's plugins hear it. `history.undo` goes back sixty-f
 `view.screenshot` draws the level in software, untextured, from a camera you may
 name; `view.report` says for every brush, light and entity how much of it that
 camera sees and what is in the way. Look before and after you change things.
+`view.viewports` splits the picture into a plan and elevations, and cuts a
+plan above the floor so an indoor level's rooms show through the roof;
+`view.panes` draws them.
+
+`terrain.ground` gives the level ground; `terrain.sculpt` raises, lowers,
+smooths and flattens it along a stroke of [x, z] points and `terrain.paint`
+lays one of its four layers, each stroke one step of undo.
 
 `play.start` runs the game this level belongs to. While it runs, every
 `level.save` goes to it and the game takes the level without starting over; `play.status`

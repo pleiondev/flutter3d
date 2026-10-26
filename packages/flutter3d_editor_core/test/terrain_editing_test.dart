@@ -304,5 +304,122 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('is found where the ground names it, or beside the level', () {
+      expect(
+        TerrainLayerMask.nameBeside('levels/hills.json'),
+        'hills.layers.png',
+      );
+      expect(
+        TerrainLayerMask.pathFor('levels/hills.json', null),
+        'levels/hills.layers.png',
+      );
+      final named = Heightfield(
+        columns: 2,
+        rows: 2,
+        cellSize: 1.0,
+        heights: Float32List(4),
+        splatMap: 'ground/paint.png',
+      );
+      expect(
+        TerrainLayerMask.pathFor('levels/hills.json', named),
+        'levels/ground/paint.png',
+      );
+      expect(TerrainLayerMask.pathFor('hills.json', named), 'ground/paint.png');
+    });
+  });
+
+  group('a stroke of paint', () {
+    test('is one step of undo and redo, the splat map with it', () {
+      // Mutation: drop `terrainLayers` from the history's steps. The undo
+      // then takes the ground's new name away and leaves the paint on it.
+      final editing = _open()..select(Piece.brush, 0);
+      const brush = TerrainBrush(radius: 2.0, strength: 1.0);
+      final stroke = TerrainPaintStroke.begin(editing, 2, brush)!;
+      for (var i = 0; i < 10; i++) {
+        stroke.dab(10.0 + i, 16.0);
+      }
+      // The copy shows it at once; the document not yet.
+      expect(stroke.mask.weight(2, 12, 16), 1.0);
+      expect(editing.terrainLayers, isNull);
+
+      expect(stroke.finish(), isTrue);
+      expect(editing.history.undoSays, 'paint terrain layer 2');
+      expect(editing.isDirty, isTrue);
+      expect(editing.brush, isNotNull, reason: 'the selection survives');
+      final painted = editing.terrainLayers!;
+      expect(painted.weight(2, 12, 16), 1.0);
+      expect(editing.level.heightfield!.splatMap, 'hills.layers.png');
+
+      editing.undo();
+      expect(editing.terrainLayers, isNull);
+      expect(editing.level.heightfield!.splatMap, isNull);
+      expect(editing.canUndo, isFalse, reason: 'ten dabs, one step');
+      editing.redo();
+      expect(editing.terrainLayers, same(painted));
+      expect(editing.level.heightfield!.splatMap, 'hills.layers.png');
+    });
+
+    test('paints a copy, so the map an undo returns to stays as it was', () {
+      final editing = _open();
+      const brush = TerrainBrush(radius: 2.0, strength: 1.0);
+      (TerrainPaintStroke.begin(editing, 1, brush)!..dab(8.0, 8.0)).finish();
+      final first = editing.terrainLayers!;
+      final before = Uint8List.fromList(first.rgba);
+      final second = TerrainPaintStroke.begin(editing, 3, brush)!
+        ..dab(8.0, 8.0);
+      expect(second.finish(), isTrue);
+      expect(first.rgba, before, reason: 'the first map was not painted on');
+      expect(editing.terrainLayers!.weight(3, 8, 8), 1.0);
+      editing.undo();
+      expect(editing.terrainLayers, same(first));
+      expect(editing.terrainLayers!.weight(1, 8, 8), 1.0);
+    });
+
+    test('and a sculpt between keep their own undo, in order', () {
+      final editing = _open();
+      const brush = TerrainBrush(radius: 2.0, strength: 1.0);
+      (TerrainPaintStroke.begin(editing, 1, brush)!..dab(8.0, 8.0)).finish();
+      final painted = editing.terrainLayers;
+      (TerrainStroke.begin(
+        editing,
+        TerrainTool.raise,
+        brush,
+      )!..dab(8.0, 8.0)).finish();
+      expect(editing.level.heightfield!.splatMap, 'hills.layers.png');
+      editing.undo();
+      expect(editing.terrainLayers, same(painted), reason: 'only the sculpt');
+      expect(editing.level.heightfield!.heightAt(8.0, 8.0), 0.0);
+      editing.undo();
+      expect(editing.terrainLayers, isNull);
+    });
+
+    test('that changed nothing, or found the map moved, leaves nothing', () {
+      final editing = _open();
+      final idle = TerrainPaintStroke.begin(
+        editing,
+        0,
+        const TerrainBrush(strength: 1.0),
+      )!;
+      expect(idle.dab(16.0, 16.0), isFalse, reason: 'nought is all there is');
+      expect(idle.finish(), isFalse);
+
+      final moved = TerrainPaintStroke.begin(
+        editing,
+        1,
+        const TerrainBrush(strength: 1.0),
+      )!..dab(16.0, 16.0);
+      editing.terrainLayers = TerrainLayerMask(3, 3);
+      expect(moved.finish(), isFalse);
+      expect(editing.canUndo, isFalse);
+      expect(
+        TerrainPaintStroke.begin(
+          Editing(level: Level(), path: 'empty.json'),
+          1,
+          const TerrainBrush(),
+        ),
+        isNull,
+      );
+    });
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:vector_math/vector_math.dart';
 
 /// Which way a pane of the editor's picture looks.
@@ -234,9 +236,49 @@ final class PaneHit {
 /// is centred on and how much of the level it shows.
 final class ViewportPane {
   /// A pane looking [angle], centred on [center] (the origin when null),
-  /// [span] metres tall.
-  ViewportPane({required this.angle, Vector3? center, this.span = 24.0})
-    : center = center?.clone() ?? Vector3.zero();
+  /// [span] metres tall, cut at [cut] when given.
+  ViewportPane({
+    required this.angle,
+    Vector3? center,
+    this.span = 24.0,
+    this.cut,
+  }) : center = center?.clone() ?? Vector3.zero();
+
+  /// A pane as [toJson] wrote it. A key it does not know is ignored, one it
+  /// cannot read is the default, and an angle this version does not name is
+  /// [ViewAngle.top]: a remembered layout is a convenience, never a reason
+  /// for the editor not to open.
+  factory ViewportPane.fromJson(Object? json) {
+    final map = json is Map ? json : const <Object?, Object?>{};
+    final center = map['center'];
+    final numbers = center is List && center.length == 3
+        ? center.whereType<num>().toList()
+        : const <num>[];
+    final span = map['span'];
+    final cut = map['cut'];
+    return ViewportPane(
+      angle: ViewAngle.byName('${map['angle']}') ?? ViewAngle.top,
+      center: numbers.length == 3
+          ? Vector3(
+              numbers[0].toDouble(),
+              numbers[1].toDouble(),
+              numbers[2].toDouble(),
+            )
+          : null,
+      span: span is num && span.isFinite
+          ? span.toDouble().clamp(minSpan, maxSpan)
+          : 24.0,
+      cut: cut is num && cut.isFinite ? cut.toDouble() : null,
+    );
+  }
+
+  /// The pane as plain JSON: its angle by name, centre, span and cut.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'angle': angle.name,
+    'center': <double>[center.x, center.y, center.z],
+    'span': span,
+    'cut': ?cut,
+  };
 
   /// Which way the pane looks.
   ViewAngle angle;
@@ -248,6 +290,21 @@ final class ViewportPane {
   /// How many metres of the level a flat pane shows from its top edge to
   /// its bottom. Zooming in makes it smaller.
   double span;
+
+  /// Where a flat pane is cut, or null for a pane that shows everything:
+  /// the coordinate along the axis it looks down — a height for the plan,
+  /// Z for the front, X for the side — past which nothing is drawn or
+  /// picked.
+  ///
+  /// **What makes an indoor level's plan a plan.** From a kilometre up the
+  /// top pane shows a building's roof, which is the one thing nobody editing
+  /// the rooms under it wants to see; an architect's plan is a section a
+  /// little above the floor. So the cut moves the pane's camera to [cut]
+  /// itself, with its near plane there ([nearPlane]): the roof and every
+  /// ceiling over the cut are behind the camera, and a click is traced from
+  /// the cut down ([flatRay]), so what can be picked is what can be seen.
+  /// Read by nothing for [ViewAngle.perspective].
+  double? cut;
 
   /// How far back from [center] a flat pane's camera stands, in metres: far
   /// enough that nothing in a level is behind it, and the reason its far
@@ -261,8 +318,30 @@ final class ViewportPane {
   /// A flat pane's near and far planes, in metres from its [eye].
   static const double near = 0.1, far = standOff * 2.0;
 
-  /// Where a flat pane's camera stands: [standOff] back from [center].
-  Vector3 get eye => center - angle.forward * standOff;
+  /// Where a flat pane's camera stands: [standOff] back from [center], or,
+  /// for a pane with a [cut], on the cut itself.
+  Vector3 get eye {
+    final at = center - angle.forward * standOff;
+    final cut = this.cut;
+    if (cut == null) return at;
+    // The axis the pane looks down, toward its camera; each flat angle's is
+    // a world axis, so its coordinate is the cut.
+    final back = -angle.forward;
+    return at..addScaled(back, cut - at.dot(back));
+  }
+
+  /// A flat pane's near plane, in metres from its [eye]: [near], or nought
+  /// for a cut pane, so the cut is exactly where [cut] says.
+  double get nearPlane => cut == null ? near : 0.0;
+
+  /// A flat pane's far plane, in metres from its [eye]: deep enough to reach
+  /// [standOff] past [center] however high the cut is.
+  double get farPlane {
+    final cut = this.cut;
+    if (cut == null) return far;
+    final back = -angle.forward;
+    return math.max(far, cut - center.dot(back) + standOff);
+  }
 
   /// Metres per pixel on a flat pane [heightPixels] tall.
   double metersPerPixel(double heightPixels) =>
@@ -337,6 +416,47 @@ final class EditorViewports {
         ),
         growable: false,
       );
+
+  /// The picture as [toJson] wrote it: its layout, every pane kept with its
+  /// angle, centre, span and cut, and the active pane — what the editor
+  /// remembers between sessions.
+  ///
+  /// **Forgiving, as a remembered layout should be.** A layout this version
+  /// does not name is [ViewportLayout.single], a pane missing or unreadable
+  /// is the one a fresh picture starts with, and an active pane past the
+  /// layout's is the first; nothing here throws.
+  factory EditorViewports.fromJson(Object? json) {
+    final map = json is Map ? json : const <Object?, Object?>{};
+    final layout =
+        ViewportLayout.byName('${map['layout']}') ?? ViewportLayout.single;
+    final viewports = EditorViewports(layout: layout);
+    final panes = map['panes'];
+    if (panes is List) {
+      for (var i = 0; i < _kept && i < panes.length; i++) {
+        if (panes[i] is! Map) continue;
+        final read = ViewportPane.fromJson(panes[i]);
+        viewports.panes[i]
+          ..angle = read.angle
+          ..center.setFrom(read.center)
+          ..span = read.span
+          ..cut = read.cut;
+      }
+    }
+    final active = map['active'];
+    if (active is int && active >= 0 && active < layout.paneCount) {
+      viewports._active = active;
+    }
+    return viewports;
+  }
+
+  /// The picture as plain JSON, for [EditorViewports.fromJson]: the layout
+  /// by name, all four panes kept — so a plan hidden by a single pane comes
+  /// back where it was — and the active pane.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'layout': _layout.name,
+    'panes': <Object?>[for (final pane in panes) pane.toJson()],
+    'active': _active,
+  };
 
   static const int _kept = 4;
 
