@@ -92,6 +92,52 @@ final class ObjectIdShader extends CpuFragmentShader {
   }
 }
 
+/// `object_id_depth.frag`: [ObjectIdShader]'s id, and in the second
+/// attachment how far along the view axis the surface is, as the four bytes
+/// `EncodePickDepth` in `lib/object_id.glsl` writes — since 1.0.0-rc.3.
+///
+/// The same fragments are discarded as for the id alone: the depth is
+/// written only where the id is.
+final class ObjectIdDepthShader extends CpuFragmentShader {
+  /// Keeps no state, so one const instance serves every draw;
+  /// `builtinCpuShaders` files it under `ObjectIdDepth`.
+  const ObjectIdDepthShader();
+
+  @override
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {
+    final id = const ObjectIdShader().run(v, b, c);
+    if (id == null) return null;
+    final eye = b.vec4('PickDepthInfo', 'eye', Vector4.zero());
+    final forward = b.vec4('PickDepthInfo', 'forward', Vector4.zero());
+    c.surface = _encodePickDepth(
+      (v[kVWorld] - eye.x) * forward.x +
+          (v[kVWorld + 1] - eye.y) * forward.y +
+          (v[kVWorld + 2] - eye.z) * forward.z,
+    );
+    return id;
+  }
+}
+
+/// `EncodePickDepth` from `lib/object_id.glsl`: [depth] as the four bytes
+/// of an RGBA8 texel, each as a fraction of 255 — the mantissa's 23 bits low
+/// byte first in red, green and blue, the exponent biased by 127 in alpha —
+/// or nought in all four for a depth that is not above nought.
+///
+/// Rounded to float32 first, as the GPU's highp float holds it, so the
+/// bytes are the ones a GPU writes for the same number.
+Vector4 _encodePickDepth(double depth) {
+  if (!(depth > 0.0)) return Vector4.zero();
+  final bits = (ByteData(4)..setFloat32(0, depth)).getUint32(0);
+  final exponent = ((bits >> 23) & 0xFF).clamp(1, 254);
+  final mantissa = bits & 0x7FFFFF;
+  return Vector4(
+    (mantissa & 0xFF) / 255.0,
+    ((mantissa >> 8) & 0xFF) / 255.0,
+    (mantissa >> 16) / 255.0,
+    exponent / 255.0,
+  );
+}
+
 /// `normals.frag`: the world normal as colour.
 ///
 /// A debug view, and the fastest way to tell a geometry bug from a lighting

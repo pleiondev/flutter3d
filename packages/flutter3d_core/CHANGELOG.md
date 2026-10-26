@@ -71,6 +71,38 @@
   `ContributorHitContext.metersPerPixel`. A contributor that does not
   override `hitTest` is never hit, and a request without `contributors`
   asks none.
+- **A pick says how far away it landed, and a contributor's hit is held
+  to the picture.** `PickResult.depth` (along the pick's ray from the near
+  plane, the measure `ContributorHit.distance` uses) and
+  `PickResult.position` (in scene space) are read off the frame that
+  answered the pick: a pick of a point draws the id pass through the new
+  `ObjectIdDepth` stage, which writes each surface's depth on the view
+  axis beside its id into a second RGBA8 target, read at the same pixel, so
+  the depth is the drawn pixel's own — skinned, morphed, masked and cut —
+  on every backend. A bundle without the stage picks as before, with no
+  depth; `captureObjectIds` still draws the id alone. The contributors'
+  hits now answer what the eye sees: a hit the section cut took away is
+  dropped (`ContributorHit.clippable`, true by default;
+  `ContributorHitContext.clipping` hands the cut to `hitTest`, and a
+  point cloud steps past its cut-away points to the nearest left), and a
+  hit behind the mesh under the point is dropped (`ContributorHit.occludable`,
+  true by default). `ContributorHit.part` names which of a contributor's
+  own things the element counts in. Splats keep answering through a cut,
+  as they are drawn through one.
+- **A tap finds the overlay's handle.** `MeshOverlay.hitTest` answers the
+  nearest triangle of `handles`, `fill` or `handlesThrough` the ray passes
+  through and the nearest line of `lines` or `linesThrough` it passes within
+  `lineHitPixels` (8) of, with the batch as `ContributorHit.part` and the
+  primitive's first vertex as its `element`. Never cut; what was written
+  inside `throughGeometry` is not hidden by the model it is drawn through.
+- **A node draws part of a scene, in one look, from either side.**
+  `SceneEncodeRequest` takes `layerMask` (a mesh sharing no bit with it is
+  left out), `meshes` (these, in order, instead of every mesh of the
+  scene), `cullMode` (instead of each material's) and `overrideMaterial`
+  (every mesh drawn with it, keeping its own geometry, skin and
+  transform), so a back-face pass of one model or a single-colour pass of
+  one layer needs no scene of its own. Each is null by default, which
+  draws what rc.2 drew.
 - **A round softbox throws a round highlight.** `AreaLightShape.disc`
   is a disc `width` across along +X and `height` along +Y (an ellipse
   where they differ), emitting from its −Z face as a panel does,

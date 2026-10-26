@@ -20,6 +20,14 @@
   document with no sub-emitters is still written at 2
   (`EffectDocument.writtenVersion`), so an rc.2 reader opens it, and
   versions 1 and 2 read as before.
+- **A pick names the particle under the cursor.** `ParticleContributor`
+  answers `hitTest` with the nearest live particle whose disc (half its
+  size round its centre) the ray crosses, and `MeshParticleContributor`
+  with the nearest whose copy of the mesh's box it enters, each as a
+  `ContributorHit` whose `part` is the `Particle` itself and whose
+  `element` is its index in `aliveAt`. Neither is taken away by the
+  section cut, which particles are not drawn through; a mesh in front
+  hides them, as the depth test does on screen.
 - **A firework's spark lays its trail and ends in its burst.**
   `ParticleEffect.subEmitters` lists `SubEmitter`s, each setting off an
   effect of its own from a particle: `SubEmitter.birth` once where it is

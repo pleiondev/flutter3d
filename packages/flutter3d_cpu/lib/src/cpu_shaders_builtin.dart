@@ -228,6 +228,7 @@ Map<String, CpuStage> builtinCpuShaders() {
     'DepthPredraw': const CpuStage.fragment(DepthPredrawShader()),
     'Normals': const CpuStage.fragment(NormalsShader()),
     'ObjectId': const CpuStage.fragment(ObjectIdShader()),
+    'ObjectIdDepth': const CpuStage.fragment(ObjectIdDepthShader()),
     'Luminance': const CpuStage.fragment(LuminanceShader()),
     // `C3`: the surface buffer reduced for the occlusion readback.
     'DepthPyramid': const CpuStage.fragment(DepthPyramidShader()),

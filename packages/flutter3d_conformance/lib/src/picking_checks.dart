@@ -13,6 +13,7 @@
 /// nobody was picking on.
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
@@ -369,3 +370,135 @@ const VertexLayoutDescriptor _instancedLayout = VertexLayoutDescriptor(
     ),
   ],
 );
+
+/// One draw through `MeshVertex`/`ObjectIdDepth` writes the id into its first
+/// attachment and the surface's depth on the view axis into its second, as
+/// the four bytes `Renderer.pick` decodes — what `PickResult.depth` and
+/// `position` are read from.
+///
+/// The surface is placed 3.3 m down the view axis by the model matrix alone,
+/// so the depth comes from `v_world_position` against `PickDepthInfo` and
+/// not from the clip position: 3.3 is a float whose mantissa fills all three
+/// low bytes, so a byte dropped, swapped or carried wrongly is a different
+/// number rather than a near miss.
+///
+/// **Arithmetic the GLSL ES target can do.** The stage splits the float with
+/// `log2`, `exp2`, `floor` and `mod`, since `impellerc`'s GLSL ES output has
+/// no bit casts; a backend whose `log2` rounds across a power of two is held
+/// to the one-step correction the stage makes.
+///
+/// Mutations watched go red:
+///
+///  * `ObjectIdDepthShader` in `cpu_shaders_debug.dart` measuring from the
+///    clip position — the check reports 0.5 against 3.3;
+///  * the decode below reading the bytes high first — a depth off by orders
+///    of magnitude.
+Future<void> checkObjectIdDepthEncodes(GraphicsDevice device) async {
+  final vertex = device.shaders['MeshVertex'];
+  final fragment = device.shaders['ObjectIdDepth'];
+  if (vertex == null || fragment == null) {
+    decline(
+      device,
+      'has no ObjectIdDepth stage, so a pick on it answers without a depth',
+    );
+  }
+  const id = 1 + 2 * 256 + 3 * 65536;
+  const depth = 3.3;
+
+  final white = ByteData(4)
+    ..setUint8(0, 255)
+    ..setUint8(1, 255)
+    ..setUint8(2, 255)
+    ..setUint8(3, 255);
+  final albedo = device.createTextureFromPixels(
+    width: 1,
+    height: 1,
+    format: TextureFormat.r8g8b8a8UNormInt,
+    pixels: white,
+  );
+  RenderTargetDescriptor target() => const RenderTargetDescriptor(
+    width: _size,
+    height: _size,
+    format: TextureFormat.r8g8b8a8UNormInt,
+  );
+  final ids = device.createTexture(target());
+  final depths = device.createTexture(target());
+
+  final identity = Float32List.fromList(Matrix4.identity().storage);
+  // The triangle's own z is 0.5; the model moves it to −3.3 in the world.
+  final model = Float32List.fromList(
+    Matrix4.translationValues(0.0, 0.0, -(depth + 0.5)).storage,
+  );
+  final pass = device.beginRenderPass(
+    RenderPassDescriptor(
+      colors: <ColorTarget>[
+        for (final texture in <TextureHandle>[ids, depths])
+          ColorTarget(
+            texture: texture,
+            loadAction: LoadAction.clear,
+            clearValue: ClearColor.transparentBlack,
+          ),
+      ],
+    ),
+  );
+  pass
+    ..setPrimitiveType(PrimitiveType.triangle)
+    ..setCullMode(CullMode.none)
+    ..setBlend(null)
+    ..bindPipeline(
+      device.createPipelineFrom(
+        PipelineDescriptor(vertex: vertex, fragment: fragment),
+      ),
+    )
+    ..bindUniformBlock(vertex, 'FrameInfo', <String, Float32List>{
+      'mvp': identity,
+      'model': model,
+      'normal_matrix': identity,
+    })
+    ..bindUniformBlock(fragment, 'IdInfo', <String, Float32List>{
+      'id': Float32List.fromList(<double>[
+        (id & 0xFF) / 255.0,
+        ((id >> 8) & 0xFF) / 255.0,
+        ((id >> 16) & 0xFF) / 255.0,
+        1.0,
+      ]),
+      'mask': Float32List.fromList(<double>[-1.0, 1.0, 0.0, 0.0]),
+    })
+    ..bindUniformBlock(fragment, 'PickDepthInfo', <String, Float32List>{
+      'eye': Float32List(4),
+      'forward': Float32List.fromList(<double>[0.0, 0.0, -1.0, 0.0]),
+    })
+    ..bindTexture(fragment, 'base_color_texture', albedo)
+    ..bindVertexData(ByteData.sublistView(_fullFrameTriangle), 3)
+    ..bindIndexData(
+      ByteData.sublistView(Uint16List.fromList(<int>[0, 1, 2])),
+      IndexType.int16,
+      3,
+    )
+    ..draw();
+  pass.submit();
+
+  final at = ((_size ~/ 2) * _size + _size ~/ 2) * 4;
+  final idBytes = (await device.readback(ids)).buffer.asUint8List();
+  final read = (await device.readback(depths)).buffer.asUint8List();
+  final decodedId =
+      idBytes[at] + idBytes[at + 1] * 256 + idBytes[at + 2] * 65536;
+  final bits = read[at] | (read[at + 1] << 8) | (read[at + 2] << 16);
+  final biased = read[at + 3];
+  final decoded = biased == 0
+      ? 0.0
+      : (1.0 + bits / 8388608.0) * math.pow(2.0, biased - 127);
+  require(
+    decodedId == id,
+    'the depth stage drew id $decodedId where $id was bound: the first '
+    'attachment is the id target, and the second output must not take its '
+    'place.',
+  );
+  require(
+    (decoded - depth).abs() < 1e-5,
+    'the depth stage wrote ${read.sublist(at, at + 4)}, which decodes to '
+    '$decoded, where the surface is $depth m down the view axis. Zero bytes '
+    'mean the second attachment was never written; 0.5 is the clip '
+    'position\'s depth rather than the world\'s.',
+  );
+}

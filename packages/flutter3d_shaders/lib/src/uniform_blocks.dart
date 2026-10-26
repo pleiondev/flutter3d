@@ -6312,6 +6312,56 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
         },
       },
+      'ObjectIdDepth': <String, Map<String, UniformMemberLayout>>{
+        'ClipInfo': <String, UniformMemberLayout>{
+          'clip_params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'clip_planes': UniformMemberLayout(
+            offset: 16,
+            byteLength: 96,
+            elements: 6,
+            type: 'Vector4',
+          ),
+          'clip_box': UniformMemberLayout(
+            offset: 112,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+        },
+        'IdInfo': <String, UniformMemberLayout>{
+          'id': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'mask': UniformMemberLayout(
+            offset: 16,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+        },
+        'PickDepthInfo': <String, UniformMemberLayout>{
+          'eye': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'forward': UniformMemberLayout(
+            offset: 16,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+        },
+      },
       'OutlineMask': <String, Map<String, UniformMemberLayout>>{
         'OutlineMaskInfo': <String, UniformMemberLayout>{
           'target': UniformMemberLayout(

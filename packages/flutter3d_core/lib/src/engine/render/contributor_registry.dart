@@ -2,6 +2,7 @@ import 'package:vector_math/vector_math.dart' show Aabb3;
 
 import '../../geometry/intersections.dart' show LocalRay;
 import '../scene/projection.dart' show ProjectionRequest;
+import 'clipping.dart' show ClippingSettings;
 import 'pass_contributor.dart';
 import 'pick.dart';
 import 'render_view.dart';
@@ -84,7 +85,9 @@ abstract base class PassContributor {
   /// contributor that cannot say is never hit, which is rc.2's pick.
   ///
   /// The nearest of what it drew along [ContributorHitContext.ray], where
-  /// it can tell; it is not asked whether a mesh hides the hit.
+  /// it can tell. It is not asked whether a mesh hides the hit or the cut
+  /// took it away: the frame takes those away itself, by the hit's
+  /// `distance` or `position` and its `occludable` and `clippable`.
   ContributorHit? hitTest(ContributorHitContext context) => null;
 
   /// Marks where this contributor's draws cover the frame, for the temporal
@@ -138,6 +141,7 @@ final class ContributorHitContext {
     required this.viewportWidth,
     required this.viewportHeight,
     this.viewIndex = 0,
+    this.clipping = const ClippingSettings(),
   });
 
   /// The ray through the pick's point, in scene space (float32, relative to
@@ -162,6 +166,13 @@ final class ContributorHitContext {
 
   /// How tall [view]'s viewport is, in the frame's pixels.
   final double viewportHeight;
+
+  /// The frame's section cut (`RenderSettings.clipping`) — since
+  /// 1.0.0-rc.3. The frame takes away a hit the cut removed (see
+  /// `ContributorHit.clippable`); a contributor with many elements along the
+  /// ray reads it to step past the cut-away ones to the nearest that is left,
+  /// as `PointCloudContributor` does. Nothing is cut by default.
+  final ClippingSettings clipping;
 
   /// How many of the scene's metres one pixel of [view] spans at [depth]
   /// metres in front of its camera, measured along the camera's view axis:

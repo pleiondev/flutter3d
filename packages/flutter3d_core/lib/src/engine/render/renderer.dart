@@ -961,6 +961,9 @@ final class Renderer with RenderServices {
 
   final IdInfoBlock _idInfo = IdInfoBlock();
 
+  /// The view axis the pick pass's depth stage measures on.
+  final PickDepthInfoBlock _pickDepthInfo = PickDepthInfoBlock();
+
   final LineInfoBlock _lineInfo = LineInfoBlock();
 
   final SkinInfoBlock _skinInfo = SkinInfoBlock();
@@ -5375,8 +5378,25 @@ final class Renderer with RenderServices {
     // orthographic camera was put — see `Orthographic` in `color.glsl`.
     _fogInfo.projection[0] = isOrthographic(viewProjection) ? 1.0 : 0.0;
 
-    for (final node in scene.meshes) {
+    // The request's options, each null for what rc.2 drew: every mesh, every
+    // layer, each material's own culling and look. The override goes the
+    // silhouette's route, so its blend is the one its alpha mode says.
+    final layerMask = request.layerMask;
+    final material = request.overrideMaterial;
+    final override = material == null
+        ? null
+        : _DrawOverride(
+            material: material,
+            blend: material.alphaMode != MaterialAlphaMode.blend
+                ? null
+                : material.isTransparent
+                ? _MaterialStages._blendFor(material)
+                : BlendState.alphaBlend,
+            fogged: material.fogged,
+          );
+    for (final node in request.meshes ?? scene.meshes) {
       if (!node.isVisibleInHierarchy) continue;
+      if (layerMask != null && (node.layerMask & layerMask) == 0) continue;
       _encodeNode(
         encoder: encoder,
         node: node,
@@ -5392,6 +5412,8 @@ final class Renderer with RenderServices {
         lights: passLights,
         shadowSlots: passShadowSlots,
         state: state,
+        override: override,
+        cullMode: request.cullMode,
       );
     }
   }

@@ -145,6 +145,48 @@ final class ParticleContributor extends PassContributor {
   @override
   bool get readsSceneDepth => softness > 0.0;
 
+  /// The live particle nearest along the ray among those whose disc it
+  /// passes through — since 1.0.0-rc.3: `ContributorHit.part` is the
+  /// `Particle` itself, the same object for its whole life, and
+  /// `ContributorHit.element` its index in [ParticleSystem.aliveAt] on this
+  /// frame.
+  ///
+  /// **A particle is hit within half its size of its centre**, the disc the
+  /// procedural stage draws and the circle inside a sprite's quad, whichever
+  /// way the quad faces; one [ParticleSystem.writeQuads] would skip (no size, no alpha) is
+  /// never hit. The distance is to the centre's nearest approach to the ray,
+  /// the plane the quad stands in. Not cut by the section cut, which the
+  /// particle stages do not read; hidden by a mesh in front, as the depth
+  /// test hides it on screen.
+  @override
+  ContributorHit? hitTest(ContributorHitContext context) {
+    final o = context.ray.origin;
+    final d = context.ray.direction;
+    var best = double.infinity;
+    var found = -1;
+    for (var i = 0; i < particles.aliveCount; i++) {
+      final particle = particles.aliveAt(i);
+      if (particle.size <= 0.0 || particle.linearRgba.w <= 0.0) continue;
+      final p = particle.position;
+      final vx = p.x - o.x, vy = p.y - o.y, vz = p.z - o.z;
+      final along = vx * d.x + vy * d.y + vz * d.z;
+      if (along < 0.0 || along >= best) continue;
+      final half = particle.size * 0.5;
+      if (vx * vx + vy * vy + vz * vz - along * along > half * half) continue;
+      best = along;
+      found = i;
+    }
+    if (found < 0) return null;
+    return ContributorHit(
+      this,
+      element: found,
+      part: particles.aliveAt(found),
+      distance: best,
+      position: d * best + o,
+      clippable: false,
+    );
+  }
+
   @override
   void encode(ContributorFrame frame) {
     final view = frame.view;

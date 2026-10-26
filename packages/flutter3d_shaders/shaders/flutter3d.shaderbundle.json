@@ -455,6 +455,10 @@
     "type": "fragment",
     "file": "shaders/lighting/object_id.frag"
   },
+  "ObjectIdDepth": {
+    "type": "fragment",
+    "file": "shaders/lighting/object_id_depth.frag"
+  },
   "VertexTextureProbeVertex": {
     "type": "vertex",
     "file": "shaders/probe/vertex_texture.vert"

@@ -530,6 +530,12 @@ List<ConformanceCheck> get shaderChecks => <ConformanceCheck>[
     name: 'a batch\'s copies each write their own object id',
     run: checkObjectIdNumbersInstances,
   ),
+  // The depth beside the id, in a second RGBA8 attachment: what a pick's
+  // depth and position are read from.
+  ConformanceCheck(
+    name: 'the depth stage writes the id and the surface\'s depth',
+    run: checkObjectIdDepthEncodes,
+  ),
   // `view-14`'s own row: a partial overwrite of a vertex buffer has to draw
   // what a fresh upload of the same bytes would, not merely reach the
   // device somehow.

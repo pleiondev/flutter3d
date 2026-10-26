@@ -548,6 +548,10 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     blocks: <String>{'ClipInfo', 'IdInfo'},
     samplers: <String>{'base_color_texture'},
   ),
+  'ObjectIdDepth': StageBindings(
+    blocks: <String>{'ClipInfo', 'IdInfo', 'PickDepthInfo'},
+    samplers: <String>{'base_color_texture'},
+  ),
   'OutlineMask': StageBindings(
     blocks: <String>{'OutlineMaskInfo'},
     samplers: <String>{'surface_texture'},

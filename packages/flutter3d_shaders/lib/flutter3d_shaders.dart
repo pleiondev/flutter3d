@@ -124,6 +124,7 @@ const List<RequiredShader> requiredShaders = <RequiredShader>[
   RequiredShader(name: 'MrtProbe', fragment: true),
   RequiredShader(name: 'Normals', fragment: true),
   RequiredShader(name: 'ObjectId', fragment: true),
+  RequiredShader(name: 'ObjectIdDepth', fragment: true),
   RequiredShader(name: 'Particle', fragment: true),
   RequiredShader(name: 'ParticleMesh', fragment: true),
   RequiredShader(name: 'ParticleMeshVertex', fragment: false),

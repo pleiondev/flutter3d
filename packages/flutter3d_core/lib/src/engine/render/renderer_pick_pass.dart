@@ -46,13 +46,32 @@ sealed class _PickRequest {
   /// `render` — and the device still hands back what it read; the readback
   /// arriving second at a completer already finished would throw from inside
   /// a `then`, where nothing is listening.
-  void ask(GraphicsDevice device, TextureHandle target, _IdMap ids) {
-    Future<ByteData>.sync(
-      () => device.readback(target, region: _regionOf(target)),
+  ///
+  /// [depths], when the pass drew one, is read at the same region beside
+  /// the ids, and both are handed to [_answer] together.
+  void ask(
+    GraphicsDevice device,
+    TextureHandle target,
+    _IdMap ids, {
+    TextureHandle? depths,
+  }) {
+    final region = _regionOf(target);
+    Future<List<ByteData>>.sync(
+      () => Future.wait(<Future<ByteData>>[
+        device.readback(target, region: region),
+        if (depths != null) device.readback(depths, region: region),
+      ]),
     ).then(
-      (ByteData pixels) {
+      (List<ByteData> pixels) {
         if (_completer.isCompleted) return;
-        _completer.complete(_answer(pixels, target, ids));
+        _completer.complete(
+          _answer(
+            pixels.first,
+            pixels.length > 1 ? pixels[1] : null,
+            target,
+            ids,
+          ),
+        );
       },
       onError: (Object error, StackTrace stack) {
         if (_completer.isCompleted) return;
@@ -64,8 +83,14 @@ sealed class _PickRequest {
   /// The part of the id target this question reads; null is all of it.
   ScreenRect? _regionOf(TextureHandle target);
 
-  /// What [pixels] — [_regionOf]'s bytes — say to this question.
-  Object? _answer(ByteData pixels, TextureHandle target, _IdMap ids);
+  /// What [pixels] — [_regionOf]'s bytes of the id target, and of the depth
+  /// target in [depths] where the pass drew one — say to this question.
+  Object? _answer(
+    ByteData pixels,
+    ByteData? depths,
+    TextureHandle target,
+    _IdMap ids,
+  );
 
   /// Answers a question no frame will ever answer, from `Renderer.dispose`.
   void abandon();
@@ -171,21 +196,111 @@ final class _PixelPick extends _PickRequest {
     height: 1,
   );
 
+  /// The ray through the pixel this pick reads, in the view drawn there, or
+  /// null when no view covers it. Set by the pass that draws the ids.
+  _PickRay? ray;
+
+  /// What the contributors answered, less what the section cut took away;
+  /// what a mesh hides is taken away when the depth comes back. Set by the
+  /// pass, for a request that asked the contributors.
+  List<ContributorHit> heard = const <ContributorHit>[];
+
   @override
-  PickResult? _answer(ByteData pixels, TextureHandle target, _IdMap ids) {
+  PickResult? _answer(
+    ByteData pixels,
+    ByteData? depths,
+    TextureHandle target,
+    _IdMap ids,
+  ) {
     final id = _idAt(pixels, 0);
     final index = ids.indexOf(id);
+    // The depth only where an id is: a byte the pass wrote for a mesh it
+    // numbered, never one under the clear.
+    final ray = this.ray;
+    final depth = index < 0 || depths == null || ray == null
+        ? null
+        : ray.distanceAt(_pickDepthAt(depths));
+    // Before the result, so a holder is filled before its future completes.
+    request.contributors?.fill(<ContributorHit>[
+      for (final hit in heard)
+        if (!_hidden(hit, depth)) hit,
+    ]);
     if (index < 0) return null;
     final instance = ids.instanceOf(index, id);
     return PickResult(
       ids.nodes[index],
       instance: instance < 0 ? null : instance,
+      depth: depth,
+      position: depth == null ? null : ray!.pointAt(depth),
     );
+  }
+
+  /// Whether [hit] lies behind the mesh [depth] along the ray reached.
+  ///
+  /// **A hair of slack**, one part in ten thousand of the mesh's distance:
+  /// the mesh's depth went through float32 on the device, and a point a
+  /// contributor draws on a surface — a label on a wall, a cloud scanned
+  /// off it — should not lose to the surface it sits on by a rounding.
+  bool _hidden(ContributorHit hit, double? depth) {
+    if (depth == null || !hit.occludable) return false;
+    final ray = this.ray!;
+    final position = hit.position;
+    final along =
+        hit.distance ??
+        (position == null
+            ? null
+            : (position - ray.origin).dot(ray.direction).toDouble());
+    return along != null && along > depth + depth * 1e-4;
   }
 
   /// Nothing, which is what a pick that finds no mesh answers too.
   @override
   void abandon() => completer.complete(null);
+}
+
+/// The ray one pixel pick reads along, and the view axis its depths are
+/// measured on: what turns the depth the id pass wrote into a distance along
+/// the ray and a point in the scene.
+final class _PickRay {
+  _PickRay({
+    required this.origin,
+    required this.direction,
+    required this.eye,
+    required this.forward,
+  });
+
+  /// On the camera's near plane, in scene space.
+  final vm.Vector3 origin;
+
+  /// Unit length.
+  final vm.Vector3 direction;
+
+  /// The view's eye and forward axis, as the depth stage was handed them.
+  final vm.Vector3 eye;
+  final vm.Vector3 forward;
+
+  /// How far along this ray the point is whose depth on the view axis is
+  /// [depth], or null for no depth or a ray along the view's plane.
+  double? distanceAt(double? depth) {
+    if (depth == null) return null;
+    final slope = direction.dot(forward);
+    if (slope <= 0.0) return null;
+    return (depth - (origin - eye).dot(forward)) / slope;
+  }
+
+  /// The point [distance] along this ray.
+  vm.Vector3 pointAt(double distance) => direction * distance + origin;
+}
+
+/// The depth on the view axis `EncodePickDepth` wrote into the RGBA8 texel
+/// at the start of [pixels], or null for the clear: the exponent biased by
+/// 127 in alpha, the mantissa's 23 bits below its leading one in red, green
+/// and blue, low byte first.
+double? _pickDepthAt(ByteData pixels) {
+  final biased = pixels.getUint8(3);
+  if (biased == 0) return null;
+  final bits = _idAt(pixels, 0);
+  return (1.0 + bits / 8388608.0) * math.pow(2.0, biased - 127).toDouble();
 }
 
 /// What is drawn at every pixel — [Renderer.captureObjectIds].
@@ -199,7 +314,12 @@ final class _FramePick extends _PickRequest {
   ScreenRect? _regionOf(TextureHandle target) => null;
 
   @override
-  ObjectIdFrame _answer(ByteData pixels, TextureHandle target, _IdMap map) {
+  ObjectIdFrame _answer(
+    ByteData pixels,
+    ByteData? depths,
+    TextureHandle target,
+    _IdMap map,
+  ) {
     final ids = Uint32List(target.width * target.height);
     final instances = Int32List(ids.length);
     // Neighbouring pixels are mostly the same draw, so the last run found is
@@ -270,22 +390,28 @@ extension _PickPass on Renderer {
     return shader;
   }
 
+  /// The id stage with the depth beside it — `object_id_depth.frag` — or
+  /// null for a bundle built before it, whose picks then answer without a
+  /// depth rather than failing.
+  ShaderHandle? get _objectIdDepthShader => shaders['ObjectIdDepth'];
+
   PipelineHandle _objectIdPipelineFor({
     required bool skinned,
     required bool instanced,
+    required ShaderHandle fragment,
   }) {
-    final key = instanced
-        ? 'instanced/ObjectId'
+    final variant = instanced
+        ? 'instanced/'
         : skinned
-        ? 'skinned/ObjectId'
-        : 'ObjectId';
+        ? 'skinned/'
+        : '';
     return _pipelineCache.putIfAbsent(
-      key,
+      '$variant${fragment.name}',
       () => instanced
           ? device.createPipelineFrom(
               PipelineDescriptor(
                 vertex: _instancedVertexShader,
-                fragment: _objectIdShader,
+                fragment: fragment,
                 layout: _kInstancedLayout,
               ),
             )
@@ -295,7 +421,7 @@ extension _PickPass on Renderer {
                 // same layout as the plain one and differs only in what it
                 // hands the fragment stage, which this one ignores.
                 vertex: skinned ? _skinnedVertexShader : _vertexShader,
-                fragment: _objectIdShader,
+                fragment: fragment,
               ),
             ),
     );
@@ -331,13 +457,36 @@ extension _PickPass on Renderer {
         storageMode: StorageMode.deviceTransient,
       ),
     );
+    // A pick of one point takes the depth beside the id, in a second RGBA8
+    // target of the frame's size, read at the same pixel; a frame that only
+    // asked for every pixel's id (`captureObjectIds`) draws the id alone, as
+    // rc.2 did. A bundle without the depth stage draws the id alone too, and
+    // its picks answer with no depth.
+    final depthStage = picks.any((_PickRequest pick) => pick is _PixelPick)
+        ? _objectIdDepthShader
+        : null;
+    final fragment = depthStage ?? _objectIdShader;
+    final depths = depthStage == null
+        ? null
+        : resources.transient(
+            RenderTargetDescriptor(
+              width: target.width,
+              height: target.height,
+              format: TextureFormat.r8g8b8a8UNormInt,
+            ),
+          );
     final pass = device.beginRenderPass(
       RenderPassDescriptor(
         label: _passLabel,
         colors: <ColorTarget>[
           // Zero is the id nothing has, so the clear is the answer for a pixel
-          // no mesh reaches.
+          // no mesh reaches — and zero is the depth of no surface.
           ColorTarget(texture: target, clearValue: ClearColor.transparentBlack),
+          if (depths != null)
+            ColorTarget(
+              texture: depths,
+              clearValue: ClearColor.transparentBlack,
+            ),
         ],
         depth: DepthTarget(texture: depth),
       ),
@@ -367,6 +516,12 @@ extension _PickPass on Renderer {
       final camera = view.camera;
       final aspect = rect.width / rect.height;
       final viewProjection = _viewProjection(camera, aspect);
+      if (depths != null) {
+        // The axis the depth stage measures on, the one `_pickRayAt` turns
+        // the depth back along: the view's eye and forward, in scene space.
+        _pickDepthInfo.eye.setAll(0, camera.readViewOrigin().storage);
+        _pickDepthInfo.forward.setAll(0, camera.readForward().storage);
+      }
       _renderList.build(
         scene,
         view,
@@ -393,7 +548,11 @@ extension _PickPass on Renderer {
 
         if (boundSkinned != skinned || boundInstanced != batched) {
           pass.bindPipeline(
-            _objectIdPipelineFor(skinned: skinned, instanced: batched),
+            _objectIdPipelineFor(
+              skinned: skinned,
+              instanced: batched,
+              fragment: fragment,
+            ),
           );
           boundSkinned = skinned;
           boundInstanced = batched;
@@ -501,16 +660,17 @@ extension _PickPass on Renderer {
           ..[1] = material.baseColor.a
           ..[2] = numbered ? 1.0 : 0.0
           ..[3] = 0.0;
-        pass.bindBlock(_objectIdShader, _idInfo);
+        pass.bindBlock(fragment, _idInfo);
+        if (depths != null) pass.bindBlock(fragment, _pickDepthInfo);
         // A tap through a section cut finds what the cut opened.
-        _bindClip(pass, _objectIdShader, node, settings);
+        _bindClip(pass, fragment, node, settings);
         // For every draw, not only the masked ones: the stage declares the
         // sampler, and a sampler a stage has that nothing was bound to is
         // undefined on one backend and a dropped draw on another. An unmasked
         // material's texture is sampled and ignored, which is what the scene
         // pass does with it as well.
         pass.bindTexture(
-          _objectIdShader,
+          fragment,
           _kAlbedoTextureSlot,
           material.albedo ?? fallbackAlbedo,
           sampler: material.albedoSampler,
@@ -523,14 +683,34 @@ extension _PickPass on Renderer {
     }
     pass.submit();
 
-    // The contributors are asked on the host, before any readback is queued,
-    // so a pick's holder is filled before its future can complete.
+    // Each point's ray, and the contributors asked along it, on the host
+    // while the scene is as the pass drew it: the readback answers a frame or
+    // two later. What the cut took away is dropped now; what a mesh hides
+    // waits for the depth, and the holder is filled when it comes, before the
+    // pick's future completes.
     for (final pick in picks) {
-      if (pick case _PixelPick(:final request)) {
-        request.contributors?.fill(
-          _contributorHits(request, ordered, target, width, height),
-        );
+      if (pick is! _PixelPick) continue;
+      final request = pick.request;
+      final at = _pickRayAt(
+        request,
+        ordered,
+        target,
+        width,
+        height,
+        settings.clipping,
+      );
+      if (at == null) {
+        // No view under the point: nothing to ask, nothing hidden.
+        request.contributors?.fill(const <ContributorHit>[]);
+        continue;
       }
+      pick.ray = at.ray;
+      if (request.contributors == null) continue;
+      pick.heard = <ContributorHit>[
+        for (final contributor in renderSteps._store.contributors.active)
+          if (contributor.hitTest(at.context) case final hit?)
+            if (!_cutAway(hit, at.ray, scene, settings.clipping)) hit,
+      ];
     }
 
     // After the submit, so the copy is queued behind the pass that fills the
@@ -538,25 +718,43 @@ extension _PickPass on Renderer {
     // How each question reads it, and why a refusal is one question's answer
     // rather than the frame's failure, is `_PickRequest.ask`.
     for (final pick in picks) {
-      pick.ask(device, target, ids);
+      pick.ask(device, target, ids, depths: pick is _PixelPick ? depths : null);
     }
     developer.Timeline.finishSync();
     return ids.nodes.length;
   }
 
-  /// What the active contributors drew at [request]'s point: each one's
-  /// `PassContributor.hitTest`, handed the ray through the centre of the
-  /// pixel the id pass reads, in the last of [ordered] drawn there.
+  /// Whether [cut] takes [hit] away: a hit that is [ContributorHit.clippable]
+  /// and placed — by its position, or by its distance along [ray] — in the
+  /// part the cut removes, as the id stage discards a mesh's fragment there.
+  bool _cutAway(
+    ContributorHit hit,
+    _PickRay ray,
+    Scene scene,
+    ClippingSettings cut,
+  ) {
+    if (!cut.enabled || !hit.clippable) return false;
+    final distance = hit.distance;
+    final at =
+        hit.position ?? (distance == null ? null : ray.pointAt(distance));
+    return at != null && cut.clips(scene.toWorld(at));
+  }
+
+  /// The ray through the centre of the pixel the id pass reads for
+  /// [request], in the last of [ordered] drawn there, and the question a
+  /// contributor is asked along it; null when no view covers the pixel.
   ///
   /// The ray is unprojected through the camera's own matrix for the view's
   /// aspect, the construction `Raycaster.setFromNdc` makes, so a contributor
-  /// is asked along the same line a cast through the same point would take.
-  List<ContributorHit> _contributorHits(
+  /// is asked along the same line a cast through the same point would take,
+  /// and the depth the id pass wrote is turned back into a distance along it.
+  ({_PickRay ray, ContributorHitContext context})? _pickRayAt(
     PickRequest request,
     List<CameraView> ordered,
     TextureHandle target,
     int width,
     int height,
+    ClippingSettings clipping,
   ) {
     // The pixel the id pass reads, in the frame's own pixels.
     final x =
@@ -579,7 +777,7 @@ extension _PickPass on Renderer {
           y >= rect.y &&
           y < rect.y + rect.height;
     });
-    if (index < 0) return const <ContributorHit>[];
+    if (index < 0) return null;
     final view = ordered[index];
     final rect = Renderer._viewportPixels(view.viewportFraction, width, height);
     final ndcX = (x - rect.x) / rect.width * 2.0 - 1.0;
@@ -588,18 +786,24 @@ extension _PickPass on Renderer {
       ..invert();
     final near = inverse.perspectiveTransform(vm.Vector3(ndcX, ndcY, 0.0));
     final far = inverse.perspectiveTransform(vm.Vector3(ndcX, ndcY, 1.0));
-    final context = ContributorHitContext(
-      ray: LocalRay(near, far - near)..normalizeDirection(),
-      view: view,
-      viewIndex: index,
-      request: request,
-      viewportWidth: rect.width.toDouble(),
-      viewportHeight: rect.height.toDouble(),
+    final ray = LocalRay(near, far - near)..normalizeDirection();
+    return (
+      ray: _PickRay(
+        origin: vm.Vector3.copy(ray.origin),
+        direction: vm.Vector3.copy(ray.direction),
+        eye: view.camera.readViewOrigin(),
+        forward: view.camera.readForward(),
+      ),
+      context: ContributorHitContext(
+        ray: ray,
+        view: view,
+        viewIndex: index,
+        request: request,
+        viewportWidth: rect.width.toDouble(),
+        viewportHeight: rect.height.toDouble(),
+        clipping: clipping,
+      ),
     );
-    return <ContributorHit>[
-      for (final contributor in renderSteps._store.contributors.active)
-        ?contributor.hitTest(context),
-    ];
   }
 
   /// [batch]'s drawn instances with each record's own four numbers replaced

@@ -341,6 +341,9 @@ extension _MeshEncode on Renderer {
     // `A1.2`: which of the node's draws this is. A caller always says
     // `whole`, and this decides whether that is one draw or two.
     _DrawPhase phase = _DrawPhase.whole,
+    // `SceneEncodeRequest.cullMode`, and null for every draw of the engine's
+    // own: the culling the material and the settings decide.
+    CullMode? cullMode,
   }) {
     final mesh = node.mesh;
     // The scene deals in MeshGeometry so that culling and picking need no
@@ -387,6 +390,7 @@ extension _MeshEncode on Renderer {
             mirrored: mirrored,
             orderIndependent: orderIndependent,
             phase: step,
+            cullMode: cullMode,
           );
         }
         return;
@@ -559,7 +563,7 @@ extension _MeshEncode on Renderer {
         settings.backfaceCulling &&
         !settings.wireframe &&
         !material.doubleSided;
-    encoder.setCullMode(cull ? CullMode.backFace : CullMode.none);
+    encoder.setCullMode(cullMode ?? (cull ? CullMode.backFace : CullMode.none));
 
     final blend =
         material.alphaMode == MaterialAlphaMode.blend || node.tint.a < 1.0;
@@ -768,7 +772,7 @@ extension _MeshEncode on Renderer {
         indices: indexCount,
         instances: instanced?.count ?? 1,
         state: <String, Object?>{
-          'cull': cull ? 'back' : 'none',
+          'cull': cullMode?.name ?? (cull ? 'back' : 'none'),
           'blend': 'keep',
           'depthWrite': true,
           'depthCompare': depthCompare.name,
@@ -1461,7 +1465,7 @@ extension _MeshEncode on Renderer {
       indices: indexCount,
       instances: instanced?.count ?? 1,
       state: <String, Object?>{
-        'cull': cull ? 'back' : 'none',
+        'cull': cullMode?.name ?? (cull ? 'back' : 'none'),
         'blend': orderIndependent != null
             ? 'weighted'
             : override != null
