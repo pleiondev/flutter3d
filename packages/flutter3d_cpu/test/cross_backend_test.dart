@@ -421,6 +421,18 @@ const Map<String, double> _budgets = <String, double>{
   'color-vision': 0.01,
   'glow-overlay': 0.22,
   'section-clip': 0.68,
+  // The looks that are off by default, measured against Impeller on
+  // 2026-10-26. Nought for the fog volumes: soft at every edge, and the
+  // march agrees to two levels in a channel. 0.649% for the patterned line,
+  // the six-pixel bands' sides and the ends of every dash, which Impeller
+  // multisamples. 1.449% for the feature edges, which are bands two pixels
+  // across and every pixel of them an edge; where a rim lies on its shape's
+  // silhouette the band also meets the face it bounds at a grazing depth.
+  // 0.217% for the layered balls' silhouettes.
+  'fog-volumes': 0.01,
+  'polyline-patterned': 0.72,
+  'feature-edges': 1.6,
+  'layered-full': 0.24,
 };
 
 /// How far apart two channels may be before the pixel counts as differing.

@@ -3,6 +3,7 @@ import 'package:flutter3d/flutter3d.dart';
 import 'golden_breadth.dart';
 import 'golden_effects.dart';
 import 'golden_extras.dart';
+import 'golden_looks.dart';
 import 'golden_scene.dart';
 import 'golden_stages.dart';
 
@@ -1611,6 +1612,57 @@ final List<GoldenScene> kGoldenScenes = <GoldenScene>[
     ground: false,
     stage: GoldenEffects.sectionClip,
     configure: GoldenEffects.sectionClipSettings,
+  ),
+
+  // F15. A box of red haze and a ball of blue steam in air of no density of
+  // its own. See `GoldenLooks` for these four, each a look off by default.
+  const GoldenScene(
+    name: 'fog-volumes',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenLooks.fogVolumes,
+    configure: GoldenLooks.fogVolumesSettings,
+  ),
+
+  // d7. A solid line, a patterned zigzag, a flowing ring held at a fixed
+  // time, and a gradient of dots.
+  const GoldenScene(
+    name: 'polyline-patterned',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenLooks.polylinePatterned,
+    configure: GoldenLooks.polylinePatternedSettings,
+  ),
+
+  // e9. A prism, a cylinder and an open cone with their creases and rims
+  // inked over the shading.
+  const GoldenScene(
+    name: 'feature-edges',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenLooks.featureEdges,
+    configure: GoldenLooks.featureEdgesSettings,
+  ),
+
+  // d8. The same textured lacquer drawn by the layered model and by the
+  // full one, which draws the three layer textures.
+  const GoldenScene(
+    name: 'layered-full',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenLooks.layeredFull,
   ),
 ];
 

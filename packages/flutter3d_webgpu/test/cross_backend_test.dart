@@ -283,6 +283,19 @@ const Map<String, double> _budgets = <String, double>{
   'color-vision': 0.01,
   'glow-overlay': 0.01,
   'section-clip': 0.01,
+  // The looks that are off by default, measured against Impeller on
+  // 2026-10-26: 0 of 172800 for the fog volumes, the patterned line and
+  // the layered balls, the full one once its coat normal map was sampled
+  // where WGSL lets a sample derive its level (refused before).
+  'fog-volumes': 0.01,
+  'polyline-patterned': 0.01,
+  'layered-full': 0.01,
+  // 0.711%, all of it on the rims that lie on a silhouette, where the two
+  // pixel band meets the face it bounds at a grazing depth and the depth
+  // layer's constant offset leaves the samples to the last bit of the
+  // depth: the two compilers round the expansion apart. The creases inside
+  // the shapes agree to the pixel.
+  'feature-edges': 0.78,
 };
 
 /// Scenes this set holds no picture of, and why the picture was refused.

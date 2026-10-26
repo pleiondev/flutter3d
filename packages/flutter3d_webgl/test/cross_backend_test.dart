@@ -392,6 +392,15 @@ const Map<String, double> _budgets = <String, double>{
   'color-vision': 0.01,
   'glow-overlay': 0.12,
   'section-clip': 0.16,
+  // The looks that are off by default, measured against Impeller on
+  // 2026-10-26. Nought for the fog volumes; the patterned line's band sides
+  // and dash ends (0.229%); the feature edges (1.032%), two-pixel bands
+  // that are all edge and, on a silhouette, meet their face at a grazing
+  // depth; the layered balls' silhouettes (0.135%).
+  'fog-volumes': 0.01,
+  'polyline-patterned': 0.26,
+  'feature-edges': 1.15,
+  'layered-full': 0.15,
 };
 
 /// Scenes budgeted before this set had a picture of them.
