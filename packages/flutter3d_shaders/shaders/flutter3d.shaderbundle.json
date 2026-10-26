@@ -11,6 +11,10 @@
     "type": "fragment",
     "file": "shaders/lighting/xray.frag"
   },
+  "PolylineDash": {
+    "type": "fragment",
+    "file": "shaders/lighting/polyline_dash.frag"
+  },
   "PlanarReflection": {
     "type": "fragment",
     "file": "shaders/lighting/planar_reflection.frag"
@@ -34,6 +38,10 @@
   "PbrLayered": {
     "type": "fragment",
     "file": "shaders/lighting/pbr_layered.frag"
+  },
+  "PbrLayeredFull": {
+    "type": "fragment",
+    "file": "shaders/lighting/pbr_layered_full.frag"
   },
   "Toon": {
     "type": "fragment",

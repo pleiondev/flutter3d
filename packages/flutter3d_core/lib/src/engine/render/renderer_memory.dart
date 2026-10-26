@@ -57,6 +57,21 @@ extension _MemoryAccount on Renderer {
         texture(MemoryCategory.textures, '$owner.lightmap', material.lightmap);
         texture(MemoryCategory.textures, '$owner.coat', material.coatMap);
         texture(MemoryCategory.textures, '$owner.sheen', material.sheenMap);
+        texture(
+          MemoryCategory.textures,
+          '$owner.coatNormal',
+          material.coatNormalMap,
+        );
+        texture(
+          MemoryCategory.textures,
+          '$owner.anisotropy',
+          material.anisotropyMap,
+        );
+        texture(
+          MemoryCategory.textures,
+          '$owner.specular',
+          material.specularMap,
+        );
         for (final MapEntry(:key, :value) in material.extraTextures.entries) {
           texture(MemoryCategory.textures, '$owner.$key', value);
         }

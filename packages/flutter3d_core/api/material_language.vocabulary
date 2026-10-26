@@ -110,6 +110,7 @@ f3dmat depthCompare less 2
 f3dmat depthCompare lessEqual 2
 f3dmat depthCompare never 2
 f3dmat depthCompare notEqual 2
+f3dmat form array 5
 f3dmat input ambient lightmap vec3 2
 f3dmat input camera cameraPosition vec3 5
 f3dmat input camera cameraRight vec3 5

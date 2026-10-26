@@ -6,6 +6,12 @@
 - **`ObjectIdDepthShader`** is the `ObjectIdDepth` stage here: the id,
   and the surface's depth on the view axis in the second attachment, as the
   bytes the GLSL stage writes.
+- **`PolylineDash`** is drawn: `PolylineDashShader`, the unlit stage with
+  a dashed line's gaps cut out as `polyline_dash.frag` cuts them.
+- **`PbrLayeredFull`** is drawn: `PbrShader.layeredFull`, reading the coat
+  normal map, the anisotropy texture and the specular map as the GPU stage
+  does, and like it no point light's shadow and no lightmap;
+  `accumulateLights` takes `pointShadows: false` for that.
 - **A both-sides lighting model is handed one `BothSidesLight`.**
   `BothSidesShade` takes the surface and the light (`front`, `back`,
   `cosine`, `toLight`, `visibility`) rather than six positional

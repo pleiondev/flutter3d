@@ -702,4 +702,184 @@ fullscreen Depth {
       );
     });
   });
+
+  group('uniform arrays', () {
+    const bands = '''
+f3dmat 5
+material Bands {
+  uniform float spacing = 0.5;
+  uniform vec3 palette[3] = { vec3(0.1, 0.2, 0.3), vec3(0.4, 0.5, 0.6), vec3(0.7, 0.8, 0.9) };
+  uniform float shade[3] = 1.0;
+  fragment { return vec4(palette[world.y] * shade[world.y], alpha); }
+}
+''';
+
+    List<double> at(
+      MaterialProgram program,
+      double height, {
+      Map<String, List<double>> uniforms = const <String, List<double>>{},
+    }) => evaluateMaterial(
+      program,
+      MaterialSurfaceValues(
+        inputs: <String, List<double>>{
+          ..._fragment().inputs,
+          'world': <double>[0, height, 0],
+        },
+        uniforms: uniforms,
+        sample: (slot, u, v) => const <double>[1, 1, 1, 1],
+      ),
+    );
+
+    test('are laid out as std140 lays them, a lane of four an element', () {
+      final program = parseMaterial(bands);
+      final palette = program.parameter('palette')!;
+      // Mutation: lay an element out at its own width, or forget the
+      // count, and the block a GPU reads is not the one the draw fills.
+      expect(palette.count, 3);
+      expect(palette.width, 12);
+      expect(palette.defaultValue, <double>[
+        0.1, 0.2, 0.3, 0, 0.4, 0.5, 0.6, 0, 0.7, 0.8, 0.9, 0, //
+      ]);
+      expect(program.parameter('shade')!.defaultValue, <double>[
+        1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, //
+      ]);
+      expect(program.schema['palette']!.components, 12);
+      final block = MaterialSlotTable.of(program).block('MaterialParams')!;
+      expect(
+        <(String, int, int?)>[
+          for (final member in block.members)
+            (member.name, member.offset, member.count),
+        ],
+        <(String, int, int?)>[
+          ('spacing', 0, null),
+          ('palette', 16, 3),
+          ('shade', 64, 3),
+        ],
+      );
+      expect(block.size, 112);
+      final glsl = emitMaterialFragment(
+        specializeMaterial(program, const MaterialVariant('Bands')),
+      );
+      expect(glsl, contains('  vec4 palette[3];\n  vec4 shade[3];'));
+      expect(
+        glsl,
+        contains(
+          'material_params.palette[int(clamp(v_world_position.y, 0.0, '
+          '2.0))].xyz * material_params.shade[int(clamp(v_world_position.y, '
+          '0.0, 2.0))].x',
+        ),
+      );
+    });
+
+    test('read the element at the whole part of the index, clamped', () {
+      final program = specializeMaterial(
+        parseMaterial(bands),
+        const MaterialVariant('Bands'),
+      );
+      // Mutation: round the index, read past either end, or read the bound
+      // array at its element's width, and a band reads the wrong colour.
+      expect(at(program, 1.9), _near(<double>[0.4, 0.5, 0.6, 1]));
+      expect(at(program, -3), _near(<double>[0.1, 0.2, 0.3, 1]));
+      expect(at(program, 7), _near(<double>[0.7, 0.8, 0.9, 1]));
+      // The draw's values, as the block is filled from them.
+      expect(
+        at(
+          program,
+          2,
+          uniforms: const <String, List<double>>{
+            'shade': <double>[1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0, 0, 0],
+          },
+        ),
+        _near(<double>[0.35, 0.4, 0.45, 1]),
+      );
+    });
+
+    test('are written in WGSL and the kernel language as in GLSL', () {
+      final stage = specializeMaterial(
+        parseMaterial('''
+f3dmat 5
+fullscreen Tint {
+  uniform vec4 tints[2] = vec4(1.0);
+  fragment { return sample(scene, uv) * tints[uv.x * 2.0]; }
+}
+'''),
+        const MaterialVariant('Tint'),
+      );
+      final packed = fullscreenMaterialWgsl(
+        stage,
+        uvLocation: 0,
+        from: 'tint.f3dmat',
+      );
+      // Mutation: declare the array at its element's type, or size the
+      // block without it, and naga refuses the struct or the draw binds
+      // too little.
+      expect(packed.wgsl, contains('m_tints: array<vec4<f32>, 2>,'));
+      expect(
+        packed.wgsl,
+        contains('.m_tints[u32(clamp((v_uv.x * 2.0), 0.0, 1.0))]'),
+      );
+      expect(packed.prepared.blocks.single.sizeInBytes, 32);
+
+      final kernel = lowerMaterialCompute(
+        parseMaterial('''
+f3dmat 5
+compute Ramp {
+  uniform vec2 steps[3] = { vec2(0.1, 0.2), vec2(0.3, 0.4), vec2(0.5, 0.6) };
+  kernel { let st = steps[uv.x * 3.0]; return vec4(st, 0.0, 1.0); }
+}
+'''),
+      );
+      expect(kernel.parameterBytes().lengthInBytes, 48);
+      expect(kernel.bake(3, 1).rgba, <int>[
+        26, 51, 0, 255, 76, 102, 0, 255, 128, 153, 0, 255, //
+      ]);
+    });
+
+    test("are version 5, a uniform's, and read an element at a time", () {
+      Matcher refused(String saying) => throwsA(
+        isA<MaterialSyntaxException>().having(
+          (e) => e.message,
+          'message',
+          contains(saying),
+        ),
+      );
+      expect(
+        () => parseMaterial(bands.replaceFirst('f3dmat 5', 'f3dmat 4')),
+        refused('version 5'),
+      );
+      expect(
+        () => parseMaterial(
+          bands.replaceFirst('uniform float shade', 'param float shade'),
+        ),
+        refused('an array is a uniform'),
+      );
+      expect(
+        () => parseMaterial(bands.replaceFirst('shade[3]', 'shade[257]')),
+        refused('at most 256'),
+      );
+      expect(
+        () => parseMaterial(bands.replaceFirst('shade[3]', 'shade[0]')),
+        throwsA(isA<MaterialSyntaxException>()),
+      );
+      expect(
+        () =>
+            parseMaterial(bands.replaceFirst(', vec3(0.7, 0.8, 0.9) }', ' }')),
+        refused('its default gives 2'),
+      );
+      expect(
+        () => parseMaterial(
+          bands.replaceFirst('palette[world.y] * ', 'palette * '),
+        ),
+        refused('is an array of 3'),
+      );
+      expect(
+        () => parseMaterial(bands.replaceFirst('shade[world.y]', 'shade[uv]')),
+        refused('read at a float'),
+      );
+      expect(
+        () => parseMaterial(bands.replaceFirst('* shade[', '* spacing[')),
+        refused('this is not one'),
+      );
+    });
+  });
 }

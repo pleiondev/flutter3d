@@ -128,6 +128,16 @@ Future<PackedMap?> uploadSheenMap(
   required Future<Rgba8Image?> Function(TextureBinding binding) image,
 }) => _uploadPacked(device, layers.sheenMapSources, image);
 
+/// [layers]' specular map on [device], for `LightingModel.pbrLayeredFull`:
+/// the specular colour's red, green and blue, still sRGB as authored, and
+/// the strength in alpha (`MaterialExtensions.specularMapSources`). Null,
+/// and white, as [uploadCoatMap].
+Future<PackedMap?> uploadSpecularMap(
+  GraphicsDevice device,
+  MaterialExtensions layers, {
+  required Future<Rgba8Image?> Function(TextureBinding binding) image,
+}) => _uploadPacked(device, layers.specularMapSources, image);
+
 Future<PackedMap?> _uploadPacked(
   GraphicsDevice device,
   List<PackedMapSource?> sources,

@@ -51,7 +51,14 @@ extension _RendererResources on Renderer {
     if (debug) return _debugStageFor(model, opaque: opaque)!;
     if (opaque) return _opaqueStageFor(model)!;
     return _fragmentShaders.putIfAbsent(model.shaderName, () {
-      final shader = shaders[model.shaderName];
+      // `pbrLayeredFull` from a bundle that has no such stage — one built
+      // before it, or a backend's own — draws as the layered model, its
+      // three textures undrawn, as the material drew before it asked.
+      final shader =
+          shaders[model.shaderName] ??
+          (identical(model, LightingModel.pbrLayeredFull)
+              ? shaders[LightingModel.pbrLayered.shaderName]
+              : null);
       if (shader == null) {
         // D15: a project's bundle carries the lighting models it declared;
         // the refusal names the need that brings this one.

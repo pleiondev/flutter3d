@@ -321,6 +321,25 @@ final class _Evaluator extends MaterialExpressionVisitor<List<double>> {
         : parameter.defaultValue;
   }
 
+  // Version 5: the element's lanes of the bound array, laid out a lane of
+  // four an element as the block is, and the default's where the draw
+  // binds none of the array's width.
+  @override
+  List<double> visitArrayRead(MaterialArrayRead expression) {
+    final array = expression.array;
+    final bound = surface.uniforms[array.name];
+    final value = bound != null && bound.length == array.width
+        ? bound
+        : array.defaultValue;
+    final at =
+        MaterialArrayRead.elementAt(
+          expression.index.accept(this).single,
+          array.count!,
+        ) *
+        4;
+    return value.sublist(at, at + array.type.components);
+  }
+
   @override
   List<double> visitConstruct(ExpressionConstruct expression) => <double>[
     for (final argument in expression.arguments) ...argument.accept(this),

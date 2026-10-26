@@ -33,12 +33,14 @@ const List<String> materialRecordSources = <String>[
   // Version 5: the frame's builtins, `exp`, `atan2`, `reflect`, `refract`
   // and `cross`, the frame's time, a card the vertex block turns to the
   // camera, grass that sways with a global wind, a heat map through
-  // `colormap`, and a full-screen stage reading `sampleDepth`.
+  // `colormap`, a full-screen stage reading `sampleDepth`, and bands read
+  // out of uniform arrays.
   'test/fixtures/v5/rim_glow.f3dmat',
   'test/fixtures/v5/card.f3dmat',
   'test/fixtures/v5/grass.f3dmat',
   'test/fixtures/v5/heat.f3dmat',
   'test/fixtures/v5/edges.f3dmat',
+  'test/fixtures/v5/bands.f3dmat',
   '../flutter3d/test/fixtures/materials/hatch.f3dmat',
 ];
 
@@ -63,7 +65,7 @@ void _describe(MaterialProgram program, StringBuffer text) {
       '${program.kind} inputs ${program.inputsUsed.toList()..sort()}',
     )
     ..writeln(
-      'params ${[for (final p in program.parameters) '${p.name}:${p.type}=${p.defaultValue}${p.uniform ? ' uniform ${p.block}' : ''}']}',
+      'params ${[for (final p in program.parameters) '${p.name}${p.count == null ? '' : '[${p.count}]'}:${p.type}=${p.defaultValue}${p.uniform ? ' uniform ${p.block}' : ''}']}',
     )
     ..writeln(
       'textures ${[for (final t in program.textures) '${t.name}=${t.bindingName}']}',
@@ -253,6 +255,11 @@ final class _Tree extends MaterialExpressionVisitor<String> {
   @override
   String visitSample(MaterialSample expression) =>
       'sample:${expression.slot.name}(${expression.uv.accept(this)})';
+
+  @override
+  String visitArrayRead(MaterialArrayRead expression) =>
+      'element:${expression.array.name}:${expression.type}'
+      '(${expression.index.accept(this)})';
 
   @override
   String visitUnknown(Expression expression) => '?';

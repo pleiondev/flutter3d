@@ -156,6 +156,10 @@ final Expando<Float32List> _followedViewports = Expando<Float32List>(
   'followed viewport',
 );
 
+/// The `dash` bound for a dashed polyline, with the frame's time in its w,
+/// one list per material's own list.
+final Expando<Float32List> _timedDashes = Expando<Float32List>('timed dash');
+
 extension _MeshEncode on Renderer {
   /// Says the draws that follow go into a view of [rect]'s pixels — what a
   /// polyline that follows its target is widened against.
@@ -173,7 +177,7 @@ extension _MeshEncode on Renderer {
     RenderMaterial material,
     Map<String, Float32List> given,
   ) {
-    if (material.lighting != LightingModel.polyline) return given;
+    if (!material.lighting.isPolyline) return given;
     final viewport = given['viewport'];
     final size = _drawViewSizes[this];
     if (viewport == null ||
@@ -194,6 +198,35 @@ extension _MeshEncode on Renderer {
       return <String, Float32List>{...given, 'viewport': bound};
     }
     return <String, Float32List>{...given, 'viewport': size};
+  }
+
+  /// [given] with the view's size as its `viewport` ([_withViewSize]) and,
+  /// when [material] is a dashed polyline, the frame's time in the w of its
+  /// `dash`, so its pattern runs at its `flowSpeed` by the frame's
+  /// `MaterialTime`; anything else is bound as given. The time goes into a
+  /// list of the renderer's beside the material's own, which keeps what the
+  /// application wrote.
+  ///
+  /// **The same values to both stages.** The dashed stage declares the
+  /// vertex stage's block, and where a backend links the two stages' blocks
+  /// of one name into one (WebGL2) or binds a block by name for the whole
+  /// pass (the software rasteriser), the fragment stage's binding is the
+  /// one the vertex stage reads: bound without the view's size, it widened
+  /// the line against nothing.
+  Map<String, Float32List> _withPolylineFrame(
+    RenderMaterial material,
+    Map<String, Float32List> given,
+  ) {
+    if (!identical(material.lighting, LightingModel.polylineDashed)) {
+      return _withViewSize(material, given);
+    }
+    final sized = _withViewSize(material, given);
+    final dash = sized['dash'];
+    if (dash == null || dash.length != 4) return sized;
+    final bound = (_timedDashes[dash] ??= Float32List(4))
+      ..setRange(0, 3, dash)
+      ..[3] = _materialFrame.frame[0];
+    return <String, Float32List>{...sized, 'dash': bound};
   }
 
   /// Binds the morph state for a draw through one of the mesh vertex stages.
@@ -729,7 +762,8 @@ extension _MeshEncode on Renderer {
     // did, which is why no golden could move.
     //
     // A polyline made without a size is bound the size of the view it is
-    // drawn into, here and nowhere else: the viewport is the vertex stage's.
+    // drawn into, here and, for the dashed stage that shares the block, in
+    // the fragment stage's binding below.
     if ((node.parametersFor(material).isNotEmpty ||
             material.lighting.slots.blocks.isNotEmpty) &&
         ownStage) {
@@ -737,7 +771,7 @@ extension _MeshEncode on Renderer {
         encoder,
         activeVertexShader,
         material,
-        _withViewSize(material, node.parametersFor(material)),
+        _withPolylineFrame(material, node.parametersFor(material)),
       );
     }
 
@@ -1180,7 +1214,7 @@ extension _MeshEncode on Renderer {
     // **The layers, for the one stage that reads them — `M1`.** A material
     // with none drawn with the layered model binds the defaults, which draw
     // plain metal-rough.
-    final layered = identical(material.lighting, LightingModel.pbrLayered);
+    final layered = material.lighting.isLayered;
     if (_keepsBlock(fragmentShader, _layerInfo.name, declared: layered)) {
       final layers = material.extensions;
       _layerInfo.specular
@@ -1188,10 +1222,18 @@ extension _MeshEncode on Renderer {
         ..[1] = layers?.specularColor.g ?? 1.0
         ..[2] = layers?.specularColor.b ?? 1.0
         ..[3] = layers?.specular ?? 1.0;
+      // `pbrLayeredFull` alone reads the two w lanes: the coat normal map's
+      // scale, nought where there is none, and one where an anisotropy
+      // texture turns the direction. Nought for every other draw, which is
+      // what the layered stage was always handed there.
+      final full = identical(material.lighting, LightingModel.pbrLayeredFull);
       _layerInfo.coat
         ..[0] = layers?.clearcoat ?? 0.0
         ..[1] = layers?.clearcoatRoughness ?? 0.0
-        ..[2] = layers?.ior ?? 1.5;
+        ..[2] = layers?.ior ?? 1.5
+        ..[3] = full && material.coatNormalMap != null
+            ? layers?.clearcoatNormalScale ?? 1.0
+            : 0.0;
       _layerInfo.sheen
         ..[0] = layers?.sheenColor.r ?? 0.0
         ..[1] = layers?.sheenColor.g ?? 0.0
@@ -1201,7 +1243,8 @@ extension _MeshEncode on Renderer {
       _layerInfo.anisotropy
         ..[0] = layers?.anisotropyStrength ?? 0.0
         ..[1] = math.cos(rotation)
-        ..[2] = math.sin(rotation);
+        ..[2] = math.sin(rotation)
+        ..[3] = full && material.anisotropyMap != null ? 1.0 : 0.0;
       // An infinite attenuation distance, the default, is nought here: the
       // stage reads nought as a medium that takes nothing away.
       final distance = layers?.attenuationDistance ?? double.infinity;
@@ -1270,7 +1313,7 @@ extension _MeshEncode on Renderer {
         encoder,
         fragmentShader,
         material,
-        node.parametersFor(material),
+        _withPolylineFrame(material, node.parametersFor(material)),
       );
     }
     // Not safe in the same way, and the asymmetry is the encoder's: a sampler
@@ -1419,6 +1462,39 @@ extension _MeshEncode on Renderer {
         sampler: _anisotropic(material.sheenMapSampler, anisotropy),
       );
     }
+    // `pbrLayeredFull`'s three: white where a material has none, which the
+    // stage reads as no coat normal and no turn (their w lanes above say so)
+    // and as a specular map that leaves the factors as they are.
+    final full = identical(material.lighting, LightingModel.pbrLayeredFull);
+    void bindLayerTexture(
+      String slot,
+      TextureHandle? texture,
+      SamplerDescriptor? sampler,
+    ) {
+      if (!_keepsSampler(fragmentShader, slot, declared: full)) return;
+      encoder.bindTexture(
+        fragmentShader,
+        slot,
+        texture ?? fallbackAlbedo,
+        sampler: _anisotropic(sampler, anisotropy),
+      );
+    }
+
+    bindLayerTexture(
+      _kCoatNormalTextureSlot,
+      material.coatNormalMap,
+      material.coatNormalMapSampler,
+    );
+    bindLayerTexture(
+      _kAnisotropyTextureSlot,
+      material.anisotropyMap,
+      material.anisotropyMapSampler,
+    );
+    bindLayerTexture(
+      _kSpecularTextureSlot,
+      material.specularMap,
+      material.specularMapSampler,
+    );
     // `M3`: the scene behind, while the transparent pass lends it, and black
     // otherwise — the stage reads it only when `LayerInfo.scene_color` says
     // there is one, but a declared sampler nobody binds is a crash on Metal.
@@ -1558,7 +1634,7 @@ extension _MeshEncode on Renderer {
             compare == CompareFunction.less ||
             compare == CompareFunction.lessEqual) &&
         !(cut &&
-            identical(material.lighting, LightingModel.pbrLayered) &&
+            material.lighting.isLayered &&
             material.textureTransforms.containsKey(MaterialMap.baseColor));
     if (possible) return _OpaqueRoute.predraw;
     if (fade == 1.0) return _OpaqueRoute.draw;

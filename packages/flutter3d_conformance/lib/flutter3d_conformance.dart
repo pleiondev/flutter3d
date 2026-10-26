@@ -73,6 +73,7 @@ import 'src/output_checks.dart';
 import 'src/pass_coverage_checks.dart';
 import 'src/picking_checks.dart';
 import 'src/pipeline_checks.dart';
+import 'src/polyline_checks.dart';
 import 'src/refusal_checks.dart';
 import 'src/render_target_checks.dart';
 import 'src/sampling_checks.dart';
@@ -523,6 +524,12 @@ List<ConformanceCheck> get shaderChecks => <ConformanceCheck>[
   ConformanceCheck(
     name: 'an object id survives the draw and the readback',
     run: checkObjectIdDrawsAndDecodes,
+  ),
+  // A dashed line cut by the distance the polyline stage passes along it,
+  // through the one fragment stage sharing that stage's block.
+  ConformanceCheck(
+    name: 'a dashed line leaves its gaps and runs on with the time',
+    run: checkPolylineDashCutsGaps,
   ),
   // A batch's copies numbered in the id target, through the instanced
   // layout no other check draws: what a tap naming one instance rests on.

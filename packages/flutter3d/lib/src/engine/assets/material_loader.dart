@@ -416,8 +416,13 @@ Future<RenderMaterial> loadMaterial(
 /// What [bindSurfaceMaterial] decodes a material's layer textures with: the
 /// [device] they are uploaded to, and how an [image] is read for a binding.
 final class LayerImages {
-  /// Layer textures read through [image] and uploaded to [device].
-  const LayerImages({required this.device, required this.image});
+  /// Layer textures read through [image] and uploaded to [device]; every
+  /// layer texture with [layerTextures].
+  const LayerImages({
+    required this.device,
+    required this.image,
+    this.layerTextures = false,
+  });
 
   /// The device the packed coat and sheen maps are made on.
   final GraphicsDevice device;
@@ -425,14 +430,24 @@ final class LayerImages {
   /// The decoded image a binding samples, or null when it has none.
   final Future<Rgba8Image?> Function(TextureBinding binding) image;
 
+  /// Whether a surface with a clear coat normal map, an anisotropy texture
+  /// or a specular texture is drawn with `LightingModel.pbrLayeredFull`,
+  /// which draws them, the three uploaded beside the coat and sheen maps.
+  /// Off by default: such a surface draws with `LightingModel.pbrLayered`,
+  /// the three kept and undrawn, as it always did. See
+  /// `LightingModel.pbrLayeredFull` for what the full stage trades.
+  final bool layerTextures;
+
   @override
   bool operator ==(Object other) =>
       other is LayerImages &&
       identical(other.device, device) &&
-      other.image == image;
+      other.image == image &&
+      other.layerTextures == layerTextures;
 
   @override
-  int get hashCode => Object.hash(identityHashCode(device), image);
+  int get hashCode =>
+      Object.hash(identityHashCode(device), image, layerTextures);
 
   @override
   String toString() => 'LayerImages(device: $device)';
@@ -508,9 +523,25 @@ Future<RenderMaterial> bindSurfaceMaterial(
           .withLayers(
             source.extensions,
             textureTransforms: transformsAtSampler,
+            layerTextures: layerImages?.layerTextures ?? false,
           );
-  final atSampler =
-      transformsAtSampler && identical(model, LightingModel.pbrLayered);
+  final atSampler = transformsAtSampler && model.isLayered;
+  // `LayerImages.layerTextures`: the three textures the full layered stage
+  // draws, the coat normal map and the anisotropy texture as they are and
+  // the specular textures packed into one.
+  final full = identical(model, LightingModel.pbrLayeredFull);
+  final layers = source.extensions;
+  final (coatNormal, coatNormalSampler) = full
+      ? await resolve(layers?.clearcoatNormalTexture)
+      : (null, null);
+  final (anisotropyMap, anisotropySampler) = full
+      ? await resolve(layers?.anisotropyTexture)
+      : (null, null);
+  final specular = switch ((layers, layerImages)) {
+    (final layers?, LayerImages(:final device, :final image)) when full =>
+      await uploadSpecularMap(device, layers, image: image),
+    _ => null,
+  };
 
   return RenderMaterial(
     name: source.name,
@@ -549,6 +580,12 @@ Future<RenderMaterial> bindSurfaceMaterial(
     coatMapSampler: coat?.sampler,
     sheenMap: sheen?.texture,
     sheenMapSampler: sheen?.sampler,
+    coatNormalMap: coatNormal,
+    coatNormalMapSampler: coatNormalSampler,
+    anisotropyMap: anisotropyMap,
+    anisotropyMapSampler: anisotropySampler,
+    specularMap: specular?.texture,
+    specularMapSampler: specular?.sampler,
     textureTransforms: atSampler
         ? <MaterialMap, TextureTransform>{
             for (final map in MaterialMap.values)

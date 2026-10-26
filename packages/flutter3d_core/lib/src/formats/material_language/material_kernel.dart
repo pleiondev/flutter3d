@@ -18,7 +18,9 @@
 /// * A `uniform` is read from the `f32` buffer `params`, every uniform's
 ///   components one after the other in the order the source declares them
 ///   ([MaterialComputeKernel.parameterBytes] packs it); a `param` is folded
-///   at its default, as the build does for a surface.
+///   at its default, as the build does for a surface. A uniform array
+///   (version 5) takes four floats an element, as its value is laid out,
+///   and an element is read at an index the kernel works out.
 /// * `sample(t, uv)` is bilinear between the four texels around `uv` of the
 ///   texture's base level, clamped to its edge, the texture bound by its
 ///   binding name.
@@ -119,12 +121,15 @@ final class MaterialComputeKernel {
     final all = <double>[
       for (final parameter in uniforms)
         ...switch (values[parameter.name]) {
-          final value? when value.length != parameter.type.components =>
+          final value? when value.length != parameter.width =>
             throw ArgumentError.value(
               value,
               parameter.name,
-              'is ${parameter.type.name}, of ${parameter.type.components} '
-              'components',
+              parameter.count == null
+                  ? 'is ${parameter.type.name}, of '
+                        '${parameter.type.components} components'
+                  : 'is an array of ${parameter.count}, of ${parameter.width} '
+                        'floats a lane of four an element',
             ),
           final value? => value,
           null => parameter.defaultValue,
@@ -283,7 +288,7 @@ final class _Lowering extends MaterialExpressionVisitor<String> {
     for (final parameter in program.parameters) {
       if (!parameter.uniform) continue;
       offsets[parameter.name] = at;
-      at += parameter.type.components;
+      at += parameter.width;
     }
     return offsets;
   }();
@@ -387,6 +392,21 @@ final class _Lowering extends MaterialExpressionVisitor<String> {
     final n = expression.parameter.type.components;
     if (n == 1) return '$materialComputeParameters[$at]';
     return 'vec$n(${<String>[for (var i = 0; i < n; i++) '$materialComputeParameters[${at + i}]'].join(', ')})';
+  }
+
+  // Version 5: the element's first float, the index's whole part clamped
+  // to the array, four floats an element from the array's own first.
+  @override
+  String visitArrayRead(MaterialArrayRead expression) {
+    final array = expression.array;
+    final at = _offsets[array.name];
+    if (at == null) return visitUnknown(expression);
+    final index = expression.index.accept(this);
+    final last = _float(array.count! - 1.0);
+    final first = _let('$at + 4 * i32(clamp($index, 0.0, $last))');
+    final n = array.type.components;
+    if (n == 1) return '$materialComputeParameters[$first]';
+    return 'vec$n(${<String>[for (var i = 0; i < n; i++) '$materialComputeParameters[$first + $i]'].join(', ')})';
   }
 
   @override

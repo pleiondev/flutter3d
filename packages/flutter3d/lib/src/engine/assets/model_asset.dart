@@ -224,6 +224,10 @@ final class ModelAsset {
   /// [codecs] is the image formats the engine's plugins brought
   /// (`ModelDecoders.textureCodecs`): an image of the model's in one of them
   /// is read by its codec before the engine's own decoders.
+  ///
+  /// [layerTextures] draws a surface's clear coat normal map, anisotropy
+  /// texture and specular textures, through `LightingModel.pbrLayeredFull`
+  /// (`LayerImages.layerTextures`); off by default, as before.
   static Future<ModelAsset> fromDocument(
     ModelDocument document, {
     required GraphicsDevice device,
@@ -231,6 +235,7 @@ final class ModelAsset {
     String? name,
     ImageDecoder decodeImage = defaultImageDecoder,
     TextureCodecs? codecs,
+    bool layerTextures = false,
   }) async {
     final warnings = <String>[...document.warnings];
 
@@ -383,6 +388,7 @@ final class ModelAsset {
           layerImages: LayerImages(
             device: device,
             image: (binding) => decodedImage(binding.imageIndex),
+            layerTextures: layerTextures,
           ),
         );
 
@@ -390,8 +396,7 @@ final class ModelAsset {
     /// material [index], bound as [material]: the one its maps share, unless
     /// the material reads its own at the sampler — `C8`.
     TextureTransform? bakedFor(int index, RenderMaterial material) =>
-        atSampler(index) &&
-            identical(material.lighting, LightingModel.pbrLayered)
+        atSampler(index) && material.lighting.isLayered
         ? null
         : sharedTextureTransform(document.materials[index]);
 

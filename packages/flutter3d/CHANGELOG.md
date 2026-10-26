@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **Every layer texture, when asked.** `ModelAsset.fromDocument(
+  layerTextures: true)` and `LayerImages(layerTextures: true)` draw a
+  surface with a clear coat normal map, an anisotropy texture or specular
+  textures through `LightingModel.pbrLayeredFull`, the three uploaded
+  beside the coat and sheen maps (the specular pair packed into one). Off
+  by default, and such a surface draws with `pbrLayered` as before.
 - **A model's edges are drawn with it.** `ModelAsset.fromDocument`
   uploads `ModelDocument.lines` once, and every instance draws each
   through a `LineSetNode` under the node that carries it, in its

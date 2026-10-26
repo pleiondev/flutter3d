@@ -154,6 +154,33 @@ final class LightingModel {
     vertexStageMorphs: false,
   );
 
+  /// [polyline] in dashes — what `RenderMaterial.polyline` draws with when
+  /// it is given a dash and a gap: the same `PolylineVertex`, and the
+  /// `PolylineDash` stage, which is [unlit]'s with the gaps cut out along
+  /// the line's length in metres and the pattern run along it at the
+  /// material's `flowSpeed`.
+  ///
+  /// **A model of its own rather than a switch in [polyline]**, so a solid
+  /// line keeps the stage it always had, and every picture drawn before
+  /// dashes is drawn as it was. No opaque variant: the depth pre-draw would
+  /// write depth where a gap is, and the gap would hide what is behind it.
+  ///
+  /// Absent from [builtIn], for [polyline]'s reason.
+  static const LightingModel polylineDashed = LightingModel(
+    'Polyline (dashed)',
+    'PolylineDash',
+    vertexShaderName: 'PolylineVertex',
+    usesMaterialMaps: false,
+    usesMetallicRoughnessMap: false,
+    usesMaterialParameters: false,
+    vertexStageMorphs: false,
+  );
+
+  /// Whether this is [polyline] or [polylineDashed]: drawn by
+  /// `PolylineVertex`, widened against the target it is drawn into.
+  bool get isPolyline =>
+      identical(this, polyline) || identical(this, polylineDashed);
+
   /// An octahedral impostor's card — `C4`: its own `ImpostorVertex`, which
   /// turns the card to the eye, and the `Impostor` stage, which reads the
   /// albedo atlas from the base colour slot and the normal-depth atlas from
@@ -215,6 +242,35 @@ final class LightingModel {
     usesMetallic: true,
     usesEnvironment: true,
   );
+
+  /// [pbrLayered] with the three layer textures it keeps and does not draw:
+  /// the clear coat's own normal map (`RenderMaterial.coatNormalMap`), the
+  /// anisotropy texture (`anisotropyMap`) and the specular map
+  /// (`specularMap`).
+  ///
+  /// **Inside WebGL2's sixteen samplers, by trading three.** The layered
+  /// stage binds all sixteen already, so the `PbrLayeredFull` stage gives up
+  /// the point lights' shadow atlases and the lightmap for them: a point
+  /// light lights it unshadowed, and a level's baked light does not reach
+  /// it. Car paint, brushed metal and lacquer under the sun and an
+  /// environment are what it is for.
+  ///
+  /// **Asked for, never handed out by default**: [withLayers] chooses it
+  /// only when told to (`layerTextures`), and a bundle without the stage
+  /// draws a material that names it through [pbrLayered], the three
+  /// textures undrawn as before. Absent from [builtIn], for [pbrLayered]'s
+  /// reason.
+  static const LightingModel pbrLayeredFull = LightingModel(
+    'PBR (layered, every texture)',
+    'PbrLayeredFull',
+    usesMetallic: true,
+    usesEnvironment: true,
+  );
+
+  /// Whether this is [pbrLayered] or [pbrLayeredFull]: a stage that reads
+  /// the layers, the coat and sheen maps and a transform per map.
+  bool get isLayered =>
+      identical(this, pbrLayered) || identical(this, pbrLayeredFull);
 
   /// Cel shading: the light in a few hard bands and a rim.
   ///
@@ -642,10 +698,12 @@ final class LightingModel {
     terrainLayers,
     grass,
     shadowCatcher,
+    polylineDashed,
+    pbrLayeredFull,
   ];
 
   /// The models a document names by word that are not in [builtIn]: the
-  /// ones D49 and D50 add, and the shadow catcher, which
+  /// ones D49 and D50 add, the dashed polyline and the shadow catcher, which
   /// [LightingModels.named] reads as it reads a built-in one, in any case.
   static const List<LightingModel> _namedBeyondBuiltIn = <LightingModel>[
     subsurface,
@@ -654,6 +712,7 @@ final class LightingModel {
     terrainLayers,
     grass,
     shadowCatcher,
+    polylineDashed,
   ];
 
   /// The built-in model a document calls [name], or null for a name this
@@ -709,11 +768,19 @@ final class LightingModel {
   ///
   /// [textureTransforms] asks for the layered model too — `C8`: it is the
   /// one that reads a transform per map at the sampler.
+  ///
+  /// [layerTextures] asks for [pbrLayeredFull] where [layers] carries one of
+  /// the textures it draws and [pbrLayered] does not
+  /// (`MaterialExtensions.drawnByFullLayers`); off, as it is by default, a
+  /// surface is drawn as before.
   LightingModel withLayers(
     MaterialExtensions? layers, {
     bool textureTransforms = false,
+    bool layerTextures = false,
   }) => identical(this, pbr) && ((layers?.shades ?? false) || textureTransforms)
-      ? pbrLayered
+      ? (layerTextures && (layers?.drawnByFullLayers ?? false)
+            ? pbrLayeredFull
+            : pbrLayered)
       : this;
 
   /// Shown in the UI.

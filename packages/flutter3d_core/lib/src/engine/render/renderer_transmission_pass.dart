@@ -71,7 +71,7 @@ extension _TransmissionPasses on Renderer {
   /// model reads a transmission; a material that has one and asks for plain
   /// metal-rough is drawn without it.
   static bool _transmits(RenderMaterial material) =>
-      identical(material.lighting, LightingModel.pbrLayered) &&
+      material.lighting.isLayered &&
       (material.extensions?.transmission ?? 0.0) > 0.0;
 
   /// Whether this frame has a transmissive draw for any of [views] — the

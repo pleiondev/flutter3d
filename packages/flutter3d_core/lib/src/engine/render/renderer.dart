@@ -181,6 +181,11 @@ const String _kLtcTextureSlot = 'ltc_texture';
 const String _kCoatTextureSlot = 'coat_texture';
 const String _kSheenTextureSlot = 'sheen_texture';
 
+/// `pbrLayeredFull`'s three layer textures. See `lib/pbr.glsl`.
+const String _kCoatNormalTextureSlot = 'coat_normal_texture';
+const String _kAnisotropyTextureSlot = 'anisotropy_texture';
+const String _kSpecularTextureSlot = 'specular_texture';
+
 /// The copy of the scene a transmissive draw reads — `M3`. Layered only.
 const String _kSceneColorTextureSlot = 'scene_color_texture';
 const String _kOcclusionTextureSlot = 'occlusion_texture';

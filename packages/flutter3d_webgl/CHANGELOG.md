@@ -2,6 +2,7 @@
 
 - **`VolumetricFog`'s fog volumes** are in the generated table.
 - **`ObjectIdDepth`** is in the generated table.
+- **`PolylineDash`** and **`PbrLayeredFull`** are in the generated table.
 - **A multiview pass places each view through its transform.** A pass
   with `RenderPassDescriptor.viewTransforms` links its programs through
   `withViewTransforms`: the vertex stage's `main` renamed and called from

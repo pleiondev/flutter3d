@@ -78,6 +78,11 @@ uniform MaterialParams {
   /// every half width, so a line's width is one number written here rather
   /// than a rebuilt buffer. Both nought, the line is as it always was.
   vec4 viewport;
+  /// A dashed line's dash, gap, flow speed and time, which `polyline_dash.frag`
+  /// reads; declared here, unread, because the material's parameters are one
+  /// block bound to both stages and a backend refuses a member its stage's
+  /// block has not got.
+  vec4 dash;
 }
 params;
 

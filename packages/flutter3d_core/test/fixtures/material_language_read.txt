@@ -3348,6 +3348,54 @@ void main() {
   frag_color = vec4((c.xyz * shade), c.w);
 }
 
+== test/fixtures/v5/bands.f3dmat
+name Bands v5 material inputs [alpha, world]
+params [spacing:float=[0.5] uniform MaterialParams, palette[4]:vec3=[0.1, 0.2, 0.6, 0.0, 0.2, 0.6, 0.3, 0.0, 0.8, 0.7, 0.3, 0.0, 0.95, 0.95, 0.95, 0.0] uniform MaterialParams, shade[4]:float=[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0] uniform MaterialParams]
+textures []
+fragment:
+  let band = binary:+:float(call:floor:float(binary:/:float(swizzle:float[1](input:world:vec3), param:spacing:float)), const:float[2.0])
+  return construct:vec4(binary:*:vec3(element:palette:vec3(local:band:float), element:shade:float(local:band:float)), input:alpha:float)
+--- glsl
+#version 460 core
+
+// Generated from a material written in the material language
+// — gfx-84n. The source is the thing to edit; this file is
+// what the shader build compiles and what the three GPU
+// backends translate. The software backend evaluates the same
+// tree instead of reading this.
+#define F3D_NO_POINT_SHADOW
+#define F3D_NO_LIGHT_LIST
+#include <lib/surface.glsl>
+
+uniform MaterialParams {
+  float spacing;
+  vec4 palette[4];
+  vec4 shade[4];
+}
+material_params;
+
+// Never called: this material returns the light its surface
+// emits rather than gathering any. The prototypes in
+// surface.glsl still have to be satisfied.
+vec3 ShadeLight(Surface s, LightSample light) {
+  return s.albedo;
+}
+
+float LightVisibility(Surface s, LightSample light, int i) {
+  return 1.0;
+}
+
+void main() {
+  Surface s = ReadSurface();
+  float band = (floor((v_world_position.y / material_params.spacing)) + 2.0);
+  vec4 result = vec4((material_params.palette[int(clamp(band, 0.0, 3.0))].xyz * material_params.shade[int(clamp(band, 0.0, 3.0))].x), s.alpha);
+  WriteSurface(result.rgb, result.a);
+}
+
+--- evaluated
+  at 0.05: 0.200000000000, 0.600000000000, 0.300000000000, 0.900000000000
+  at 0.5: 0.200000000000, 0.600000000000, 0.300000000000, 0.900000000000
+  at 0.95: 0.200000000000, 0.600000000000, 0.300000000000, 0.900000000000
 == ../flutter3d/test/fixtures/materials/hatch.f3dmat
 name Hatch v3 material inputs []
 params [inkColor:vec3=[0.1, 0.1, 0.1] uniform MaterialParams, spacing:float=[4.0] uniform MaterialParams]

@@ -2,6 +2,7 @@
 
 - **`VolumetricFog`'s fog volumes** are in the generated table.
 - **`ObjectIdDepth`** is in the generated table.
+- **`PolylineDash`** and **`PbrLayeredFull`** are in the generated table.
 - **`EnvironmentOcclusion`** is in the generated table.
 - **Grass draws.** A block both stages declare, each in its own group and
   laid out alike, now pairs: the grass stage's `GrassInfo` used to throw

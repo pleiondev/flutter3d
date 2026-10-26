@@ -573,6 +573,35 @@
   `sampleDepth(uv)` in a version 5 full-screen stage is the scene's depth
   at `uv`, as `sceneDepth` is at the pixel, for eye-dome lighting and
   normals from depth.
+- **A material reads a table of its own numbers.** `uniform vec3
+  palette[4] = { … };` in version 5 is a fixed-length array, up to 256
+  elements of any of the four types, read as `palette[i]` at the whole
+  part of `i` clamped to the array, on every backend, in the software
+  evaluator and in a computed texture. It is laid out as std140 lays an
+  array, a lane of four floats an element, which is the value a draw sets
+  (`MaterialParameter.width`, `MaterialBlockMember.count`); a default is
+  one value for every element or one per element. A short table no longer
+  needs a texture written through `writeTexture`.
+- **A line in dashes.** `RenderMaterial.polyline(dash:, gap:, flowSpeed:)`
+  cuts a polyline into dashes measured in metres along it, as
+  `buildPolyline` counts its distance, and runs them towards its end at
+  `flowSpeed` metres a second by the frame's `MaterialTime`, so a route
+  shows its direction and a replay draws the same. A dashed line draws
+  with `LightingModel.polylineDashed` (the `PolylineDash` stage) and keeps
+  following its target; `RenderMaterial.polylineDash` is the list a write
+  into takes effect from. A line given no dash is the solid one it was.
+- **The layer textures that were kept are drawn, on request.**
+  `LightingModel.pbrLayeredFull` is the layered model with the clear
+  coat's own normal map (`RenderMaterial.coatNormalMap`, scaled by
+  `clearcoatNormalScale`), the anisotropy texture (`anisotropyMap`, its
+  direction turned by the rotation and its blue a multiple of the
+  strength) and a specular map (`specularMap`, packed by
+  `uploadSpecularMap` from `MaterialExtensions.specularMapSources`). It
+  stays inside WebGL2's sixteen samplers by giving up the point lights'
+  shadows and the lightmap, so `withLayers` hands it out only with
+  `layerTextures: true` and where the material has such a texture
+  (`MaterialExtensions.drawnByFullLayers`); a bundle without the stage
+  draws it as `pbrLayered`. `LightingModel.isLayered` answers for both.
 - **A full-screen stage reads `uv` from the top on WebGL2 too.** The
   full-screen triangle there pairs `v = 0` with the bottom row, so a stage
   in the material language that placed something by `uv.y`, a shockwave
