@@ -162,6 +162,12 @@ final Expando<Float32List> _timedPatterns = Expando<Float32List>(
   'timed pattern',
 );
 
+/// The `depth_bias` bound for a polyline drawn into a reversed pass, its
+/// signs turned round, one list per material's own list.
+final Expando<Float32List> _turnedBiases = Expando<Float32List>(
+  'turned depth bias',
+);
+
 extension _MeshEncode on Renderer {
   /// Says the draws that follow go into a view of [rect]'s pixels — what a
   /// polyline that follows its target is widened against.
@@ -202,6 +208,26 @@ extension _MeshEncode on Renderer {
     return <String, Float32List>{...given, 'viewport': size};
   }
 
+  /// [given] with its `depth_bias` turned round when [material] is a polyline
+  /// drawn into a pass whose depth runs reversed: the stage pulls the line
+  /// towards nought, which is the far plane there, and the bias is written in
+  /// the ordinary convention, as [DepthTurningEncoder] turns a device's. The
+  /// clamp in z is a size and keeps its sign. Anything else is bound as given.
+  Map<String, Float32List> _withTurnedBias(
+    RenderMaterial material,
+    Map<String, Float32List> given,
+  ) {
+    if (!_depthReversed || !material.lighting.isPolyline) return given;
+    final bias = given['depth_bias'];
+    if (bias == null || bias.length != 4) return given;
+    final bound = (_turnedBiases[bias] ??= Float32List(4))
+      ..[0] = -bias[0]
+      ..[1] = -bias[1]
+      ..[2] = bias[2]
+      ..[3] = bias[3];
+    return <String, Float32List>{...given, 'depth_bias': bound};
+  }
+
   /// [given] with the view's size as its `viewport` ([_withViewSize]) and,
   /// when [material] is a patterned polyline, the frame's time in the w of its
   /// `pattern`, so its pattern runs at its `flowSpeed` by the frame's
@@ -219,10 +245,10 @@ extension _MeshEncode on Renderer {
     RenderMaterial material,
     Map<String, Float32List> given,
   ) {
+    final sized = _withTurnedBias(material, _withViewSize(material, given));
     if (!identical(material.lighting, LightingModel.polylinePatterned)) {
-      return _withViewSize(material, given);
+      return sized;
     }
-    final sized = _withViewSize(material, given);
     final pattern = sized['pattern'];
     if (pattern == null || pattern.length != 4) return sized;
     final bound = (_timedPatterns[pattern] ??= Float32List(4))

@@ -1121,10 +1121,14 @@ final class MaterialParamsBlock extends UniformBlock {
   /// `pattern`: Vector4, at byte 16.
   final Float32List pattern = Float32List(4);
 
+  /// `depth_bias`: Vector4, at byte 32.
+  final Float32List depthBias = Float32List(4);
+
   @override
   late final Map<String, Float32List> members = <String, Float32List>{
     'viewport': viewport,
     'pattern': pattern,
+    'depth_bias': depthBias,
   };
 }
 

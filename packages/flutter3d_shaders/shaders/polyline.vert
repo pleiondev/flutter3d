@@ -83,6 +83,15 @@ uniform MaterialParams {
   /// block bound to both stages and a backend refuses a member its stage's
   /// block has not got.
   vec4 pattern;
+  /// The line pulled towards the eye in its own depth, as a depth bias pulls a
+  /// polygon, but worked out here so every backend pulls it the same, one
+  /// with no depth bias at all among them. x: a constant, in normalised
+  /// depth. y: a factor on the band's steepest depth slope, in normalised
+  /// depth a pixel. z: above nought, the most the two together may pull.
+  /// Signed for the ordinary convention, positive pulling towards nought; the
+  /// renderer turns the signs round for a reversed pass. All nought, the line
+  /// is where it always was.
+  vec4 depth_bias;
 }
 params;
 
@@ -171,10 +180,37 @@ void main() {
     offset = vec2(side, texcoord.x < -1.5 ? 1.0 : -1.0) * halfWidth;
   }
 
+  // `params.depth_bias`: a constant and a factor on the steepest slope, the
+  // two halves of a polygon's depth bias. A band's depth runs along it and not
+  // across it, so its slope is the change in depth from the point before to
+  // the point after over the pixels between them, read as a rasteriser reads
+  // it, the larger of its runs in x and y. Depth is linear across the screen
+  // in a straight segment, so this is the slope of every pixel of the band,
+  // both ends alike.
+  float bias = params.depth_bias.x;
+  if (params.depth_bias.y != 0.0 && dirLength > 1e-9) {
+    float depthChange = after.z / after.w - before.z / before.w;
+    float steepest = abs(depthChange) * max(abs(dir.x), abs(dir.y)) /
+                     (dirLength * dirLength);
+    bias += params.depth_bias.y * steepest;
+  }
+  if (params.depth_bias.z > 0.0) {
+    bias = clamp(bias, -params.depth_bias.z, params.depth_bias.z);
+  }
+
+  // The bias at this point's own w, so it is the same in normalised depth, and
+  // never across the near plane: nought in the ordinary convention, w in the
+  // reversed one. A device's bias moves a fragment after the clipper has
+  // kept it; this moves the vertex before, and a band pulled past a near
+  // plane fitted to the scene would be cut away where it is nearest.
+  float pulled = here.z - bias * here.w;
+  pulled = bias > 0.0 ? max(pulled, min(here.z, 0.0))
+                      : min(pulled, max(here.z, here.w));
+
   // Back from pixels to clip space, at this point's own w, so the offset is the
   // same number of pixels at every depth.
   gl_Position =
-      vec4(here.xy + offset / (viewport * 0.5) * here.w, here.zw);
+      vec4(here.xy + offset / (viewport * 0.5) * here.w, pulled, here.w);
 
   v_world_position = (frame_info.model * vec4(position, 1.0)).xyz;
   // A band has no normal of its own. Up is what a route drawn over ground

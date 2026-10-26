@@ -147,10 +147,32 @@ final class PolylineVertexShader extends CpuVertexShaderByIndex {
       out[kVInstance + i] = 0.0;
     }
 
+    // `params.depth_bias`: the constant and the factor on the band's steepest
+    // slope — see the GLSL.
+    final depthBias = bindings.vec4(
+      'MaterialParams',
+      'depth_bias',
+      Vector4.zero(),
+    );
+    final slope = depthBias.y != 0 && dirLength > 1e-9
+        ? (after.z / after.w - before.z / before.w).abs() *
+              math.max(dirX.abs(), dirY.abs()) /
+              (dirLength * dirLength)
+        : 0.0;
+    final summed = depthBias.x + depthBias.y * slope;
+    final bias = depthBias.z > 0
+        ? summed.clamp(-depthBias.z, depthBias.z)
+        : summed;
+    // Never pulled across the near plane — see the GLSL.
+    final pulled = here.z - bias * here.w;
+    final z = bias > 0
+        ? math.max(pulled, math.min(here.z, 0.0))
+        : math.min(pulled, math.max(here.z, here.w));
+
     return Vector4(
       here.x + offsetX / (viewportX * 0.5) * here.w,
       here.y + offsetY / (viewportY * 0.5) * here.w,
-      here.z,
+      z,
       here.w,
     );
   }

@@ -153,4 +153,63 @@ void main() {
       );
     }
   });
+
+  group('the depth bias', () {
+    // A segment across the screen from x -1 to 1 under an identity MVP: 200
+    // pixels, its depth running from [depth] to [depth] + 0.4, so its
+    // steepest slope is 0.4 / 200 = 0.002 a pixel.
+    double depthWith(List<double> bias, {double depth = 0.2}) {
+      final bindings = ShaderBindings(<String, Map<String, Float32List>>{
+        'FrameInfo': <String, Float32List>{
+          'mvp': Float32List.fromList(Matrix4.identity().storage),
+          'model': Float32List.fromList(Matrix4.identity().storage),
+          'normal_matrix': Float32List.fromList(Matrix4.identity().storage),
+        },
+        'MaterialParams': <String, Float32List>{
+          'viewport': Float32List.fromList(<double>[
+            _viewport,
+            _viewport,
+            0,
+            0,
+          ]),
+          'depth_bias': Float32List.fromList(bias),
+        },
+      }, <String, BoundTexture>{});
+      final here = Vector3(-1, 0, depth);
+      final vertex = _vertex(
+        here: here,
+        before: here,
+        after: Vector3(1, 0, depth + 0.4),
+        sideZero: false,
+      );
+      return shader.runAt(1, 0, vertex, bindings, out).z;
+    }
+
+    test('nought leaves the depth where it was', () {
+      expect(depthWith(<double>[0, 0, 0, 0]), closeTo(0.2, 1e-7));
+    });
+
+    test('is the constant and the factor on the steepest slope', () {
+      // Mutation: drop the slope, or read it across the band rather than
+      // along it — the depth is 0.199.
+      expect(
+        depthWith(<double>[0.001, 10, 0, 0]),
+        closeTo(0.2 - 0.001 - 10 * 0.002, 1e-6),
+      );
+      expect(depthWith(<double>[0.001, 0, 0, 0]), closeTo(0.199, 1e-6));
+    });
+
+    test('is clamped by z, either way', () {
+      expect(depthWith(<double>[0.001, 10, 0.005, 0]), closeTo(0.195, 1e-6));
+      expect(depthWith(<double>[-0.001, -10, 0.005, 0]), closeTo(0.205, 1e-6));
+    });
+
+    test('never pulls a point across the near plane', () {
+      // Mutation: pull by the whole bias — the band's nearest points are
+      // clipped away, at -0.011 in the ordinary convention and 1.011 in the
+      // reversed one.
+      expect(depthWith(<double>[0.001, 10, 0, 0], depth: 0.01), 0.0);
+      expect(depthWith(<double>[-0.001, -10, 0, 0], depth: 0.99), 1.0);
+    });
+  });
 }
