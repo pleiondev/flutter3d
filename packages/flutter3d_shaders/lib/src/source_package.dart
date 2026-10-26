@@ -18,6 +18,8 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'map_entries.dart';
+
 /// Every shader file, keyed the way an `#include <…>` spells it, beside the
 /// manifest's entry points in the order it lists them, and the `shaders/`
 /// directory both were read from — which `impellerc` needs as an include
@@ -44,11 +46,12 @@ final class ShaderSet {
   bool operator ==(Object other) =>
       other is ShaderSet &&
       other.root == root &&
-      other.sources == sources &&
-      other.stages == stages;
+      sameEntries(other.sources, sources) &&
+      sameEntries(other.stages, stages);
 
   @override
-  int get hashCode => Object.hash(root, sources, stages);
+  int get hashCode =>
+      Object.hash(root, entriesHash(sources), entriesHash(stages));
 
   @override
   String toString() =>
