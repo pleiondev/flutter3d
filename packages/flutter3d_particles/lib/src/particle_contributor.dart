@@ -8,6 +8,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import 'flipbook.dart';
 import 'particle_system.dart';
+import 'pool_overflow.dart';
 import 'six_way.dart';
 
 /// How particles are drawn: additive, unculled, depth-tested but never written.
@@ -187,8 +188,20 @@ final class ParticleContributor extends PassContributor {
     );
   }
 
+  /// The name [particles]' pool reports under in `FrameResult.overflows`
+  /// when an emission found it full — since 1.0.0-rc.3.
+  static const String overflowResource = 'flutter3d_particles.particles';
+
+  /// [ParticleSystem.dropped] as the last frame reported it.
+  int _reportedDropped = 0;
+
   @override
   void encode(ContributorFrame frame) {
+    _reportedDropped = reportPoolOverflow(
+      frame,
+      particles,
+      reported: _reportedDropped,
+    );
     final view = frame.view;
     final viewProjection = frame.viewProjection;
     if (view == null || viewProjection == null) return;

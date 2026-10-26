@@ -4,6 +4,7 @@
 ///     dart test test/distortion/shockwave_addon_test.dart
 library;
 
+import 'package:flutter3d_core/flutter3d_core.dart' show ResourceOverflow;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show PluginApiVersion, PluginTouches, RenderAnchor;
 import 'package:flutter3d_post/distortion.dart';
@@ -85,12 +86,24 @@ void main() {
     for (var i = 0; i < 5; i++) {
       shockwaves.spawn(Shockwave(x: i / 10.0, y: 0.5));
     }
-    final drawn = stage.frame('PostShockwave').params.single;
+    final (:result, :params) = stage.frame('PostShockwave');
+    final drawn = params.single;
     expect(<double>[
       for (final slot in <String>['wave0', 'wave1', 'wave2', 'wave3'])
         drawn[slot]![0],
     ], f32(<double>[0.1, 0.2, 0.3, 0.4]));
     expect(shockwaves.alive, ShockwaveAddon.maxWaves);
+    // And the frame says one ring was let go, in its list of overflows.
+    // Mutation: drop the oldest without reporting it, and the list is empty.
+    expect(
+      result.overflowOf(ShockwaveAddon.overflowResource),
+      const ResourceOverflow(
+        resource: ShockwaveAddon.overflowResource,
+        capacity: ShockwaveAddon.maxWaves,
+        dropped: 1,
+      ),
+    );
+    expect(stage.frame('PostShockwave').result.overflows, isEmpty);
   });
 
   test('a ring past its duration is let go, and the step draws nothing '

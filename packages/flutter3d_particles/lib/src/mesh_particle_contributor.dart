@@ -38,6 +38,7 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'particle_system.dart';
+import 'pool_overflow.dart';
 
 /// Draws every live particle of [particles] as a copy of [mesh], in one
 /// instanced call inside the scene pass: depth-tested, never depth-written,
@@ -222,8 +223,18 @@ final class MeshParticleContributor extends PassContributor {
     );
   }
 
+  /// [ParticleSystem.dropped] as the last frame reported it.
+  int _reportedDropped = 0;
+
+  /// Reports a full pool as `ParticleContributor.overflowResource`, as the
+  /// sprite contributor does — since 1.0.0-rc.3.
   @override
   void encode(ContributorFrame frame) {
+    _reportedDropped = reportPoolOverflow(
+      frame,
+      particles,
+      reported: _reportedDropped,
+    );
     final view = frame.view;
     final viewProjection = frame.viewProjection;
     if (view == null || viewProjection == null) return;
