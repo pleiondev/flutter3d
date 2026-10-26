@@ -5,6 +5,12 @@
 #   tool/conformance.sh --stay   leave the application up with the list on screen
 #   tool/conformance.sh --linux  the same on Linux, through OpenGL ES (under
 #                                xvfb-run on a machine with no display)
+#   tool/conformance.sh --windows  the same on Windows, through OpenGL ES on
+#                                ANGLE (Direct3D 11; WARP without a GPU)
+#   tool/conformance.sh --android[=SERIAL] [--impeller-backend=vulkan|opengles]
+#                                the same on an Android device or emulator,
+#                                through the backend named (Vulkan if none),
+#                                failing if the engine drew with the other
 #
 # **Why this is a script and not a test.** Flutter GPU needs Impeller, and a
 # headless `flutter test` does not enable it — the same platform fact that makes
@@ -23,13 +29,48 @@ EXAMPLE_DIR="$(pwd)/../flutter3d/example"
 
 STAY=false
 DEVICE=macos
+ANDROID=false
+BACKEND=""
 for arg in "$@"; do
   case "$arg" in
     --stay) STAY=true ;;
     --linux) DEVICE=linux ;;
+    --windows) DEVICE=windows ;;
+    --android) ANDROID=true; DEVICE="" ;;
+    --android=*) ANDROID=true; DEVICE="${arg#--android=}" ;;
+    --impeller-backend=vulkan|--impeller-backend=opengles)
+      BACKEND="${arg#--impeller-backend=}" ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
 done
+
+# **Android, through the backend asked for and no other.** The example's
+# Gradle build writes `--impeller-backend` into the manifest key the engine
+# reads (`android/app/build.gradle.kts`), and the run is held to the line the
+# engine logs when it picks one: Impeller falls back from Vulkan to OpenGL ES
+# on a device whose Vulkan it does not trust, and a green list drawn through
+# the other backend says nothing about the one this run was for. On an
+# emulator, `tool/android_emulator_conformance.sh` starts the emulator in the
+# GPU mode that gives each backend (`swangle_indirect` for OpenGL ES through
+# ANGLE, `swiftshader_indirect` for Vulkan through SwiftShader) and calls this.
+EXTRA=()
+if [[ "$ANDROID" == true ]]; then
+  [[ -n "$BACKEND" ]] || BACKEND=vulkan
+  if [[ -z "$DEVICE" ]]; then
+    DEVICE=$(adb devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')
+    [[ -n "$DEVICE" ]] || { echo "no Android device or emulator attached" >&2; exit 2; }
+  fi
+  EXTRA=(--android-project-arg="impellerBackend=$BACKEND")
+elif [[ -n "$BACKEND" ]]; then
+  echo "--impeller-backend is for --android" >&2
+  exit 2
+fi
+# `FLUTTER3D_CONFORMANCE_SKIP='<check>|<check>'` leaves those checks out of
+# the run, each reported as a SKIP: for a device where one of them takes the
+# process down, so the rest of the list is still read.
+if [[ -n "${FLUTTER3D_CONFORMANCE_SKIP:-}" ]]; then
+  EXTRA+=(--dart-define="skip=$FLUTTER3D_CONFORMANCE_SKIP")
+fi
 
 # **Linux draws through Impeller's OpenGL ES backend, and only when asked.**
 # The embedder keeps Flutter GPU off unless the engine is given
@@ -38,7 +79,12 @@ done
 # llvmpipe, which is the strictest GLES this repository meets: it is where a
 # stage reading `gl_VertexID` was refused, before the index became an
 # attribute on that target (`flutter3d_shaders/shaders/lib/vertex_index.glsl`).
-if [[ "$DEVICE" == linux ]]; then
+#
+# **Windows the same way, through ANGLE.** The Windows embedder's GL is ANGLE
+# over Direct3D 11, so Impeller's OpenGL ES backend draws there on whatever
+# adapter Direct3D picks: a GPU, or WARP on a CI machine with none, which is
+# the strict software rasteriser this run is for.
+if [[ "$DEVICE" == linux || "$DEVICE" == windows ]]; then
   export FLUTTER_ENGINE_SWITCHES=2
   export FLUTTER_ENGINE_SWITCH_1=enable-impeller
   export FLUTTER_ENGINE_SWITCH_2=enable-flutter-gpu
@@ -64,7 +110,7 @@ fi
 
 if [[ "$STAY" == true ]]; then
   ( cd "$EXAMPLE_DIR" && exec flutter run -d "$DEVICE" -t lib/conformance_main.dart \
-      --dart-define=stay=true )
+      "${EXTRA[@]+"${EXTRA[@]}"}" --dart-define=stay=true )
   exit $?
 fi
 
@@ -78,10 +124,12 @@ TIMEOUT=${FLUTTER3D_CONFORMANCE_TIMEOUT:-600}
 # substitution open long after `flutter run` has exited — which looks like a
 # hang and is not.
 LOG="$(mktemp -t flutter3d_conformance)"
-trap 'rm -f "$LOG"' EXIT
+# `FLUTTER3D_CONFORMANCE_LOG=FILE` keeps the whole run, the device's own log
+# lines among it, for a CI job to keep as an artifact.
+trap 'if [[ -n "${FLUTTER3D_CONFORMANCE_LOG:-}" ]]; then cp "$LOG" "$FLUTTER3D_CONFORMANCE_LOG"; fi; rm -f "$LOG"' EXIT
 
 ( cd "$EXAMPLE_DIR" && exec flutter run -d "$DEVICE" --debug \
-    -t lib/conformance_main.dart ) >"$LOG" 2>&1 &
+    -t lib/conformance_main.dart "${EXTRA[@]+"${EXTRA[@]}"}" ) >"$LOG" 2>&1 &
 PID=$!
 
 WAITED=0
@@ -111,12 +159,32 @@ wait "$PID" 2>/dev/null
 # all thirty-one checks passed. A verdict read out of a printed line has to be
 # written to survive the line gaining a field, because the line will.
 if ! grep -qE '=== [0-9]+ passed, [0-9]+ failed' "$LOG"; then
-  echo "the application never reported. Last of its output:"
+  echo "the application never reported."
+  # Which check it was in, and what the engine said as it went down: the
+  # harness names each check before running it for this case.
+  LAST=$(grep -E 'RUN   ' "$LOG" | tail -1 | sed -E 's/.*RUN   //')
+  [[ -n "$LAST" ]] && echo "last check started: $LAST"
+  grep -E '\[FATAL:|Abort message|Failed to compile|ERROR: [0-9]+:[0-9]+:' "$LOG" \
+    | sed -E 's/^.*(\[FATAL:|Abort message|Failed to compile|ERROR: )/\1/' | sort -u | head -20
+  echo "Last of its output:"
   grep -vE '^(Launching|Syncing|Building|Flutter run|[a-z] [A-Z])' "$LOG" | tail -20
   exit 1
 fi
 
-grep -E '^(flutter: )?(PASS|FAIL|SKIP|        |=== )' "$LOG" | sed 's/^flutter: //'
+grep -E '^(I/)?(flutter[^:]*: )?(PASS|FAIL|SKIP|        |=== )' "$LOG" \
+  | sed -E 's/^(I\/)?flutter[^:]*: //'
+
+# The backend the engine says it drew with, on Android, against the one asked
+# for: `Using the Impeller rendering backend (Vulkan).` or `(OpenGLES).`.
+if [[ "$ANDROID" == true ]]; then
+  USED=$(sed -n 's/.*Using the Impeller rendering backend (\([A-Za-z]*\)).*/\1/p' "$LOG" | tail -1)
+  case "$BACKEND:$USED" in
+    vulkan:Vulkan|opengles:OpenGLES) echo "impeller backend: $USED" ;;
+    *)
+      echo "asked for impeller backend $BACKEND, the engine drew with '${USED:-nothing it named}'"
+      exit 1 ;;
+  esac
+fi
 
 # A decline is not a failure — the backend was asked something it is not in a
 # position to answer, and said so. It is also not nothing, so it is named rather

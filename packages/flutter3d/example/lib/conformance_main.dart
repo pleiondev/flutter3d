@@ -57,7 +57,29 @@ class _ConformanceAppState extends State<_ConformanceApp> {
       sdk: runningSdk,
     );
     final checks = conformanceChecksWith(ownShaders);
+    // **Checks left out by the run**, `--dart-define=skip=<name>|<name>`:
+    // for a device where one check takes the whole process down, so the
+    // rest of the list is still read. Each is reported as a SKIP with that
+    // reason, never as a pass, and counts with the declined.
+    const skipped = String.fromEnvironment('skip');
+    final leftOut = skipped.isEmpty
+        ? const <String>{}
+        : skipped.split('|').toSet();
     for (final check in checks) {
+      if (leftOut.contains(check.name)) {
+        declined++;
+        log
+          ..writeln('SKIP  ${check.name}')
+          ..writeln('        left out of this run with --dart-define=skip');
+        continue;
+      }
+      // **Named before it runs, on a line of its own.** A driver that aborts
+      // the process — an Android GLES blit Impeller cannot encode is a
+      // `FATAL` in the engine, not an exception — takes the report below with
+      // it, and the last `RUN` line is then the one thing that says which
+      // check it was.
+      // ignore: avoid_print
+      print('RUN   ${check.name}');
       // A device each, as the test wrapper does: a backend that leaves state
       // behind should fail on its own account rather than on the previous
       // check's.
@@ -86,8 +108,14 @@ class _ConformanceAppState extends State<_ConformanceApp> {
       '$failed failed, '
       '$declined declined ===',
     );
-    // ignore: avoid_print
-    print(log);
+    // **A line at a time.** On Android a print is one logcat message, and
+    // logcat cuts a message at about four kilobytes: the report printed whole
+    // lost everything after its twentieth line, the verdict among it, and the
+    // run read as one that never reported.
+    for (final line in log.toString().trimRight().split('\n')) {
+      // ignore: avoid_print
+      print(line);
+    }
     // Guarded: every check above awaited, and the page may be gone by now. The
     // print and the exit code below still run either way — they are the point
     // of this harness, the widget is only a courtesy.
