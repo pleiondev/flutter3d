@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **A decoder hears what the project says to its plugin.**
+  `ModelLoadRequest.importSettings` carries the `<pluginId>.<option>`
+  keys of the asset manifest's rule for the file, empty unless a caller
+  passes them, and `ModelDecodeContext.settingsOf(pluginId)` answers a
+  decoder's own by option name without the id.
+  `ModelDecoders.withDecoders` keeps them on the request it sends.
 - **A stereo pair in one scene pass.** `RenderSettings.multiview` (off by
   default) draws a frame's views into the layers of one target in a single
   pass on a device with `DeviceFeature.multiview`: one render list culled

@@ -199,6 +199,20 @@ final class ModelDecodeContext {
   /// library — and is the only way to reach the file system from here: a
   /// decode runs on a background isolate that has none.
   final AssetUriResolver resolveUri;
+
+  /// What the project said about this file to the plugin [pluginId]: the
+  /// `<pluginId>.<option>` keys of [ModelLoadRequest.importSettings], by
+  /// option name without the id, so `acme_ply.up` is `up` to `acme_ply`.
+  /// Empty when it said nothing.
+  ///
+  /// **A decoder asks by its own plugin's id**, which its author knows: the
+  /// asset build hands a decoder the settings of the manifest rule that
+  /// matched the file, every plugin's together, and each reads its own.
+  Map<String, Object?> settingsOf(String pluginId) => <String, Object?>{
+    for (final MapEntry(:key, :value) in request.importSettings.entries)
+      if (key.startsWith('$pluginId.'))
+        key.substring(pluginId.length + 1): value,
+  };
 }
 
 /// Everything a decode needs, in one sendable object.
@@ -213,7 +227,19 @@ final class ModelLoadRequest {
     this.stlNormals = StlNormals.fromFile,
     this.decoders = const <ModelDecoder>[],
     this.lightingModels,
+    this.importSettings = const <String, Object?>{},
   });
+
+  /// What a project's asset manifest says about this file to plugins:
+  /// `<pluginId>.<option>` keys with their values (text, numbers, booleans,
+  /// lists and maps of them), as the rule that matched the file spells
+  /// them. A decoder reads its own through
+  /// [ModelDecodeContext.settingsOf]; the built-in readers read none.
+  ///
+  /// Empty unless a caller passes it: the asset build passes the matched
+  /// rule's. **Sent with the request**, for the reason [decoders] gives, so
+  /// it holds plain data only.
+  final Map<String, Object?> importSettings;
 
   /// Where the file is read from, and the key its decode is cached under.
   final AssetSource source;

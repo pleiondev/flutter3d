@@ -393,14 +393,21 @@ void _writeCache(String path, Map<String, _CacheEntry> cache) {
 /// that names none writes the single `.f3d` whatever this says, and so does
 /// one that leaves out a class this build carries: the loader falls back to
 /// the single file for a class with none of its own, so that class needs it.
+///
+/// [decoders] are a project's own readers, a plugin's among them: a source
+/// one of them claims by name is planned and converted, and the decoder that
+/// reads a source is handed the `<pluginId>.<option>` keys of the rule that
+/// matched it ([ModelDecodeContext.settingsOf]). A change to those keys
+/// converts the file again.
 Future<AssetBuildReport> runAssetBuild(
   Directory projectRoot, {
   IOSink? log,
   TextureFamily textures = TextureFamily.auto,
   List<DeviceClass>? deviceClasses,
+  List<ModelDecoder> decoders = const <ModelDecoder>[],
 }) async {
   final layout = AssetLayout(projectRoot: projectRoot);
-  final plan = layout.plan();
+  final plan = layout.plan(decoders: decoders);
   final cachePath = _cachePath(layout);
   final previous = _readCache(cachePath);
   final next = <String, _CacheEntry>{};
@@ -433,6 +440,13 @@ Future<AssetBuildReport> runAssetBuild(
     final ruleLods = job.rule?.lods ?? const <double>[];
     final ruleImpostor = job.rule?.impostor ?? false;
     final chunks = job.rule?.chunks;
+    // What the rule says to plugins, for whichever decoder reads the file;
+    // stamped only where a project's decoders could read it, so a build
+    // without any keeps the cache entries it always wrote.
+    final settings = job.rule?.settings ?? const <String, Object?>{};
+    final settingsStamp = decoders.isEmpty || settings.isEmpty
+        ? ''
+        : ' settings ${jsonEncode(settings)}';
 
     // **What a build carries is exactly what it wrote.** The generated
     // directory is bundled whole, so a file a previous build left for another
@@ -487,7 +501,8 @@ Future<AssetBuildReport> runAssetBuild(
         textures: textures.name,
         lods:
             '${target.lods.join(',')}${target.impostor ? ' impostor' : ''}'
-            '${chunks == null ? '' : ' chunks $chunks'}${target.stamp}',
+            '${chunks == null ? '' : ' chunks $chunks'}${target.stamp}'
+            '$settingsStamp',
       );
       next[target.key] = entry;
 
@@ -506,6 +521,8 @@ Future<AssetBuildReport> runAssetBuild(
         chunks: chunks,
         impostorCell: target.impostorCell,
         maxTextureSide: target.maxTextureSide,
+        decoders: decoders,
+        importSettings: settings,
       );
       if (ok) anyConverted = true;
     }
@@ -539,10 +556,8 @@ Future<AssetBuildReport> runAssetBuild(
   if (sizes.isNotEmpty) {
     sink.writeln(
       'flutter3d_build: ${_readableBytes(report.totalBytes)} of models ('
-      '${[
-        for (final MapEntry(:key, :value) in report.bytesByKind.entries)
-          if (value > 0) '$key ${_readableBytes(value)}',
-      ].join(', ')}); largest ${sizes.first}',
+      '${[for (final MapEntry(:key, :value) in report.bytesByKind.entries)
+        if (value > 0) '$key ${_readableBytes(value)}'].join(', ')}); largest ${sizes.first}',
     );
   }
   return report;
@@ -635,19 +650,33 @@ Future<void> buildAssets(BuildInput input, BuildOutputBuilder output) =>
 /// Every step's inputs are declared to the hook, so an edit to any of them
 /// runs the build again. A step that throws fails the build with a
 /// [BuildError] naming it.
+///
+/// [decoders] are the project's own model readers, a plugin's among them,
+/// which the `models` step converts with ([runAssetBuild]): each is handed
+/// the `<pluginId>.<option>` keys of the manifest rule that matched its
+/// file, and reads its own with [ModelDecodeContext.settingsOf].
+///
+/// ```dart
+/// await build(arguments, buildAssetsWith(const [], decoders: [PlyDecoder()]));
+/// ```
 Future<void> Function(BuildInput input, BuildOutputBuilder output)
-buildAssetsWith(Iterable<BuildStep> steps) {
+buildAssetsWith(
+  Iterable<BuildStep> steps, {
+  List<ModelDecoder> decoders = const <ModelDecoder>[],
+}) {
   final given = List<BuildStep>.unmodifiable(steps);
+  final readers = List<ModelDecoder>.unmodifiable(decoders);
   // Checked now, when the hook is written, rather than on the first build.
   buildStepOrder(given);
   return (BuildInput input, BuildOutputBuilder output) =>
-      _buildAssets(input, output, given);
+      _buildAssets(input, output, given, readers);
 }
 
 Future<void> _buildAssets(
   BuildInput input,
   BuildOutputBuilder output,
   List<BuildStep> steps,
+  List<ModelDecoder> decoders,
 ) async {
   // `packageRoot` is a directory `Uri` — its own path ends in `/`, and
   // `Directory.fromUri(...).path` keeps that trailing slash rather than
@@ -715,6 +744,7 @@ Future<void> _buildAssets(
       deviceClasses: deviceClasses,
       fullShaders: fullShaders,
       shaderTarget: shaderTarget,
+      decoders: decoders,
     );
   } on MaterialBuildException catch (error, stackTrace) {
     Error.throwWithStackTrace(

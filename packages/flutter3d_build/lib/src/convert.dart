@@ -605,6 +605,9 @@ Future<bool> convertSplat(
 /// rather than against every argument on a command line, and calls this
 /// directly instead of going through argument parsing it has no arguments
 /// for.
+///
+/// [decoders] are read before the built-in readers, and the one that reads
+/// the file is handed [importSettings] (see [decodeModelFile]).
 Future<bool> convertOne(
   String inputPath,
   String outputPath,
@@ -618,6 +621,7 @@ Future<bool> convertOne(
   int impostorCell = 64,
   int? maxTextureSide,
   List<ModelDecoder> decoders = const <ModelDecoder>[],
+  Map<String, Object?> importSettings = const <String, Object?>{},
 }) async {
   final input = File(inputPath);
   if (!input.existsSync()) {
@@ -630,7 +634,12 @@ Future<bool> convertOne(
 
   final ModelDocument decoded;
   try {
-    decoded = await _decode(bytes, inputPath, decoders);
+    decoded = await _decode(
+      bytes,
+      inputPath,
+      decoders,
+      importSettings: importSettings,
+    );
   } on Object catch (error) {
     err.writeln('Could not decode $inputPath: $error');
     return false;
@@ -813,13 +822,24 @@ Future<F3dConversion> convertDocument(
 /// first, then the built-in reader for its suffix, sibling files read
 /// relative to it and only inside [root] (see [fileUriResolverFor]).
 ///
+/// [importSettings] are what the project says about the file to plugins,
+/// `<pluginId>.<option>` keys, handed to the decoder that reads it as
+/// [ModelLoadRequest.importSettings].
+///
 /// Throws [SourceFormatException] for a file no reader claims or a reference
 /// outside [root], and whatever the reader throws for one it cannot read.
 Future<ModelDocument> decodeModelFile(
   String path, {
   List<ModelDecoder> decoders = const <ModelDecoder>[],
   String? root,
-}) => _decode(File(path).readAsBytesSync(), path, decoders, root: root);
+  Map<String, Object?> importSettings = const <String, Object?>{},
+}) => _decode(
+  File(path).readAsBytesSync(),
+  path,
+  decoders,
+  root: root,
+  importSettings: importSettings,
+);
 
 /// [bytes] decoded the way `decodeModel` decodes them — [decoders] first,
 /// then the built-in reader for the suffix — rather than through a `switch`
@@ -829,6 +849,7 @@ Future<ModelDocument> _decode(
   String path,
   List<ModelDecoder> decoders, {
   String? root,
+  Map<String, Object?> importSettings = const <String, Object?>{},
 }) {
   if (!_recognised(path, decoders)) {
     if (isF3dFile(bytes)) {
@@ -841,6 +862,7 @@ Future<ModelDocument> _decode(
       source: _PathSource(path),
       layout: VertexLayout.standard,
       decoders: decoders,
+      importSettings: importSettings,
     ),
     bytes,
     fileUriResolverFor(path, root: root),

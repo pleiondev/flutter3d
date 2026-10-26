@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **A plugin's model decoder converts in the build, with its settings.**
+  `buildAssetsWith(steps, decoders: [...])`, `runBuildSteps(decoders:)`
+  and `runAssetBuild(decoders:)` plan the files a decoder claims by name
+  beside the built-in suffixes (`AssetLayout.plan(decoders:)`), and the
+  decoder that reads a file is handed the `<pluginId>.<option>` keys of the
+  rule that matched it (`convertOne(importSettings:)`,
+  `decodeModelFile(importSettings:)`, read with
+  `ModelDecodeContext.settingsOf`). A change to those keys converts the
+  file again; a build with no decoders keeps the cache it wrote.
 - **`AssetSize.kinds` is an open list.** A later version appends a kind,
   which takes its bytes out of `other`; read `kinds` and `byKind` to keep
   up.

@@ -119,7 +119,13 @@ final class BuildStepContext {
     this.deviceClasses,
     this.fullShaders = false,
     this.shaderTarget = ShaderBuildTarget.any,
+    this.decoders = const <ModelDecoder>[],
   });
+
+  /// The project's own model readers, which the `models` step converts
+  /// with beside the built-in ones (`runAssetBuild`); empty unless the hook
+  /// was given some.
+  final List<ModelDecoder> decoders;
 
   /// Whether the engine's bundle holds every stage, whatever the project
   /// declares — `--full-shaders`, or `fullShaders: true` among the hook's
@@ -218,6 +224,7 @@ Future<BuildStepsReport> runBuildSteps(
   List<DeviceClass>? deviceClasses,
   bool fullShaders = false,
   ShaderBuildTarget shaderTarget = ShaderBuildTarget.any,
+  List<ModelDecoder> decoders = const <ModelDecoder>[],
 }) async {
   final context = BuildStepContext(
     projectRoot: projectRoot,
@@ -226,6 +233,7 @@ Future<BuildStepsReport> runBuildSteps(
     deviceClasses: deviceClasses,
     fullShaders: fullShaders,
     shaderTarget: shaderTarget,
+    decoders: decoders,
   );
   final ordered = _ordered(_withBuiltIns(steps));
   final ran = <String>[];
@@ -353,6 +361,7 @@ final class _Models extends _BuiltInStep {
       log: context.sink,
       textures: context.textures,
       deviceClasses: context.deviceClasses,
+      decoders: context.decoders,
     );
   }
 
