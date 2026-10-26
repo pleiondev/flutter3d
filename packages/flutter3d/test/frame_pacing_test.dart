@@ -73,6 +73,50 @@ void main() {
     expect(_draw(it).held, isFalse);
   });
 
+  test('a held frame uploads nothing to the device', () {
+    final it = _stage();
+    it.device.completesImmediately = false;
+    // Something to upload on every frame that draws: a node moved between
+    // frames writes its transform, the light buffer is refilled.
+    final mesh = it.scene.meshes.first;
+    var x = 0.0;
+    FrameResult step() {
+      mesh.setPosition(x += 0.25, 0.0, -4.0);
+      return _draw(it);
+    }
+
+    for (var i = 0; i < 3; i++) {
+      expect(step().held, isFalse);
+    }
+    // Every way a frame reaches the device: calls, passes (a draw's
+    // uniforms are uploaded inside one), compute, texture and geometry
+    // writes, the frame's own begin.
+    List<int> traffic() => <int>[
+      it.device.calls.length,
+      it.device.passes.length,
+      it.device.computePasses.length,
+      it.device.uploadedTextures.length,
+      it.device.uploadedPixels.length,
+      it.device.overwrittenTextures.length,
+      it.device.uploads.length,
+      it.device.overwrites.length,
+      it.device.createdTextures.length,
+      it.device.frames,
+    ];
+    final before = traffic();
+    final held = step();
+    expect(held.held, isTrue);
+    // Mutation: refill a ring or write the moved node's uniforms before the
+    // hold is decided, and one of these moves.
+    expect(traffic(), before, reason: 'a held frame reached the device');
+    // And once the GPU catches up the next frame draws, and uploads, again:
+    // which is what makes the equality above mean something.
+    it.device.finishOldestFrame();
+    expect(step().held, isFalse);
+    expect(it.device.passes.length, greaterThan(before[1]));
+    expect(it.device.frames, greaterThan(before.last));
+  });
+
   test('a backend that finishes as it goes never holds', () {
     final it = _stage();
     for (var i = 0; i < 10; i++) {
