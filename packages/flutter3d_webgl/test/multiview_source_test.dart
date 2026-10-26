@@ -51,7 +51,10 @@ void main() {
         reason: name,
       );
     }
-    expect(() => withViewTransforms('#version 300 es\n', 2), throwsArgumentError);
+    expect(
+      () => withViewTransforms('#version 300 es\n', 2),
+      throwsArgumentError,
+    );
   });
 
   test('a stage written for multiview is left as it is', () {

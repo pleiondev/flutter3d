@@ -104,20 +104,16 @@ void main() {
       return staged.race.progress[0].s;
     }
 
-    test(
-      'a world made for Rapier sweeps its cars there',
-      () {
-        final world = CollisionWorld(backend: const RapierPhysics());
-        final document = _shipped();
-        document.level?.addTo(world);
-        stage(document, world, cars: 1);
-        // Mutation: the run's physics attached whatever the world was made
-        // for, which puts the cars on the core.
-        expect(world.sweeps, isA<RapierWorldSweeps>());
-        expect(world.rays, isA<RapierWorldRays>());
-      },
-      skip: RapierPhysics.isAvailable ? false : 'Rapier is not built here',
-    );
+    test('a world made for Rapier sweeps its cars there', () {
+      final world = CollisionWorld(backend: const RapierPhysics());
+      final document = _shipped();
+      document.level?.addTo(world);
+      stage(document, world, cars: 1);
+      // Mutation: the run's physics attached whatever the world was made
+      // for, which puts the cars on the core.
+      expect(world.sweeps, isA<RapierWorldSweeps>());
+      expect(world.rays, isA<RapierWorldRays>());
+    }, skip: RapierPhysics.isAvailable ? false : 'Rapier is not built here');
 
     test(
       'a race on Rapier drives round the ring as far as on the run\'s physics',

@@ -221,14 +221,14 @@ List<_Stage> _computeStages() {
     for (final MapEntry(key: name, value: raw) in manifest.entries)
       if ((raw! as Map<String, Object?>)['type'] != 'kernel')
         _Stage(
-        name,
-        ShaderStageKind.compute,
-        resolveIncludes(
-          sources[((raw as Map<String, Object?>)['file']! as String)
-              .replaceFirst('shaders/', '')]!,
-          sources,
-          from: name,
+          name,
+          ShaderStageKind.compute,
+          resolveIncludes(
+            sources[((raw as Map<String, Object?>)['file']! as String)
+                .replaceFirst('shaders/', '')]!,
+            sources,
+            from: name,
+          ),
         ),
-      ),
   ];
 }

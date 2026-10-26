@@ -59,9 +59,7 @@ void main() {
     final moon = WorldProperties.standard.copyWith(
       gravity: Vector3(0.0, -1.62, 0.0),
     );
-    final game = await initializeGame(
-      () => RiverGame(worldProperties: moon),
-    );
+    final game = await initializeGame(() => RiverGame(worldProperties: moon));
     game.open3d(cpuTestDevice(width: 32, height: 24).device);
     await game.ready();
 

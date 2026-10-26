@@ -154,12 +154,15 @@ void main() {
     };
     expect(simToolNames['state.entities']!.name, 'state.entities');
     expect(simToolNames['state.entity']!.name, 'state.entity');
-    final answer = await tools['state.entity']!.runOn(session, <String, Object?>{
-      'entity': '10',
-      'entities': <String, Object?>{
-        'ecs': <Object?>['world'],
+    final answer = await tools['state.entity']!.runOn(
+      session,
+      <String, Object?>{
+        'entity': '10',
+        'entities': <String, Object?>{
+          'ecs': <Object?>['world'],
+        },
       },
-    });
+    );
     expect(answer.did, isTrue);
     expect(_json(answer.says)['components'], <String, Object?>{
       'health': 50,

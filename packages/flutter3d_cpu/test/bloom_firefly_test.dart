@@ -48,7 +48,7 @@ double _light({
             const PlaneShape(width: 2.0, depth: 2.0).build(),
           ),
           RenderMaterial(
-                  baseColor: LinearColor(0.0, 0.0, 0.0, 1.0),
+            baseColor: LinearColor(0.0, 0.0, 0.0, 1.0),
             emissive: LinearColor(radiance, radiance, radiance),
           ),
         )
@@ -62,10 +62,7 @@ double _light({
     height: _size,
     scene: scene,
     views: <CameraView>[CameraView(camera: camera)],
-    settings: RenderSettings(
-      tonemap: false,
-      bloom: bloom,
-    ),
+    settings: RenderSettings(tonemap: false, bloom: bloom),
   );
   final Float32List hdr = device.readHdrPixels(result.frame);
   var sum = 0.0;

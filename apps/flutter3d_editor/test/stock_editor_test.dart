@@ -217,6 +217,8 @@ void main() {
       'document.opened /game/assets/levels/harbour.json',
       'document.closed /game/assets/levels/harbour.json',
     ]);
-    expect(second, <String>['document.opened /game/assets/levels/harbour.json']);
+    expect(second, <String>[
+      'document.opened /game/assets/levels/harbour.json',
+    ]);
   });
 }

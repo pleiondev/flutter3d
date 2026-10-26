@@ -360,26 +360,12 @@ final class RapierDynamics extends RigidDynamics with WorldMirror {
   /// and anything else convex as the hull of its support points.
   int _shaped(
     CollisionShape shape,
-    int Function(
-      int kind,
-      double a,
-      double b,
-      double c,
-      int points,
-      int count,
-    )
+    int Function(int kind, double a, double b, double c, int points, int count)
     make,
   ) {
     switch (shape) {
       case CollisionBox(:final halfExtents):
-        return make(
-          _box,
-          halfExtents.x,
-          halfExtents.y,
-          halfExtents.z,
-          0,
-          0,
-        );
+        return make(_box, halfExtents.x, halfExtents.y, halfExtents.z, 0, 0);
       case CollisionSphere(:final radius):
         return make(_sphere, radius, 0.0, 0.0, 0, 0);
       case CollisionCapsule(:final halfHeight, :final radius):
@@ -529,8 +515,10 @@ final class RapierDynamics extends RigidDynamics with WorldMirror {
         ],
         'contacts': <Object?>[
           for (final contact in _touching.values)
-            if ((slotOfCollider(contact.a), slotOfCollider(contact.b))
-                case (final int a, final int b))
+            if ((slotOfCollider(contact.a), slotOfCollider(contact.b)) case (
+              final int a,
+              final int b,
+            ))
               <Object?>[
                 a,
                 b,

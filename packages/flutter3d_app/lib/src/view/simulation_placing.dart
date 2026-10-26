@@ -20,12 +20,7 @@ import 'view_settings.dart';
 /// A simulation where it was placed: the handle the view and the game read,
 /// how the view steps it by a frame's seconds, and how it is let go.
 final class PlacedSimulation {
-  PlacedSimulation._(
-    this.handle,
-    this._advance,
-    this._dispose, [
-    this._feed,
-  ]);
+  PlacedSimulation._(this.handle, this._advance, this._dispose, [this._feed]);
 
   /// What the game submits to and the view reads published state from.
   final SimulationHandle handle;

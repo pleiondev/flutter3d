@@ -37,26 +37,29 @@ List<double> _projection({
 const _up = (pressed: false, touched: false, value: 0.0);
 
 void main() {
-  test('off the web the session compiles, is not offered and refuses', () async {
-    expect(WebXrSession.isAvailable, isFalse);
-    expect(await WebXrSession.query(), isEmpty);
-    final session = WebXrSession();
-    expect(session.runtimeName, 'WebXR');
-    await expectLater(
-      session.begin(const XrSessionRequest(mode: XrCapability.immersiveAr)),
-      throwsA(
-        isA<UnsupportedCapabilityException>().having(
-          (e) => e.feature,
-          'feature',
-          XrCapability.immersiveAr,
+  test(
+    'off the web the session compiles, is not offered and refuses',
+    () async {
+      expect(WebXrSession.isAvailable, isFalse);
+      expect(await WebXrSession.query(), isEmpty);
+      final session = WebXrSession();
+      expect(session.runtimeName, 'WebXR');
+      await expectLater(
+        session.begin(const XrSessionRequest(mode: XrCapability.immersiveAr)),
+        throwsA(
+          isA<UnsupportedCapabilityException>().having(
+            (e) => e.feature,
+            'feature',
+            XrCapability.immersiveAr,
+          ),
         ),
-      ),
-    );
-    await expectLater(
-      session.hitTest(XrHitTestRequest()),
-      throwsA(isA<UnsupportedCapabilityException>()),
-    );
-  });
+      );
+      await expectLater(
+        session.hitTest(XrHitTestRequest()),
+        throwsA(isA<UnsupportedCapabilityException>()),
+      );
+    },
+  );
 
   test('a view\'s projection gives back its four angles', () {
     // A headset's left eye: wider to the left than to the right.

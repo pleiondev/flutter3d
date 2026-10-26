@@ -73,7 +73,10 @@ void main() {
     dynamics.restoreState(state);
     run(40);
     expect(<String>[for (final b in boxes) '${b.save()}'], first);
-    expect(dynamics.contacts.map((c) => c.phase), contains(ContactPhase.persist));
+    expect(
+      dynamics.contacts.map((c) => c.phase),
+      contains(ContactPhase.persist),
+    );
   });
 
   for (final check in physicsBackendChecks) {

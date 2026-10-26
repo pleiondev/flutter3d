@@ -610,8 +610,7 @@ final class SimSession {
         'entity': entity,
         'components': <String, Object?>{
           for (final name in _byName(components.keys))
-            if (component == null || name == component)
-              name: components[name],
+            if (component == null || name == component) name: components[name],
         },
       }),
     );

@@ -99,10 +99,7 @@ double _centre(
 }) {
   final on = device ?? _device();
   final slab = MeshNode(
-    DeviceMesh.upload(
-      on,
-      CuboidShape(size: Vector3(4.0, 4.0, 0.1)).build(),
-    ),
+    DeviceMesh.upload(on, CuboidShape(size: Vector3(4.0, 4.0, 0.1)).build()),
     RenderMaterial(
       baseColor: LinearColor.white,
       metallic: 1.0,
@@ -218,7 +215,11 @@ void main() {
           levels: 3,
         );
       }, roughness: roughness);
-      expect(float, closeTo(eight, eight * 0.06), reason: 'roughness $roughness');
+      expect(
+        float,
+        closeTo(eight, eight * 0.06),
+        reason: 'roughness $roughness',
+      );
     }
   });
 
@@ -269,7 +270,10 @@ void main() {
         for (var level = 0; level < levels; level++)
           for (var face = 0; face < 6; face++)
             EncodedImage(
-              bytes: Uint8List.fromList(<int>[face, math.max(1, size >> level)]),
+              bytes: Uint8List.fromList(<int>[
+                face,
+                math.max(1, size >> level),
+              ]),
             ),
       ],
       light: ModelImageLight(

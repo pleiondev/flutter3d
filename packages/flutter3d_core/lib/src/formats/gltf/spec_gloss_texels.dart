@@ -107,6 +107,7 @@ BakedMetalRough bakeSpecularGlossiness({
   DecodedImage? diffuse,
   List<double> diffuseFactor = const <double>[1, 1, 1, 1],
   List<double> specularFactor = const <double>[1, 1, 1],
+
   /// The glossiness multiplier, a factor on the texel's alpha.
   double glossinessFactor = 1.0,
 }) {

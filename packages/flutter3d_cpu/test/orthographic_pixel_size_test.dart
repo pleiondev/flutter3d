@@ -78,9 +78,9 @@ void main() {
     final (_, camera) = _covered(pixelPerfect, 96, 64);
     // A unit to the right of the camera is eight of the frame's 96 pixels:
     // 16/96 of NDC's width of two.
-    final clip = camera.viewProjection(96 / 64).transform(
-      Vector4(1.0, 0.0, 0.0, 1.0),
-    );
+    final clip = camera
+        .viewProjection(96 / 64)
+        .transform(Vector4(1.0, 0.0, 0.0, 1.0));
     expect(clip.x / clip.w, closeTo(16.0 / 96.0, 1e-5));
   });
 }

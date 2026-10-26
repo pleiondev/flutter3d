@@ -177,37 +177,37 @@ extension _ScenePasses on Renderer {
                 viewTransforms: layered.transforms,
               )
             : RenderPassDescriptor(
-          label: _passLabel,
-          colors: <ColorTarget>[
-            colorAttachment,
-            ?surfaceAttachment,
-            // `L5`: the albedo buffer, beside the surface buffer and only with
-            // it, so the attachments stay consecutive.
-            if (albedoIsRead && surfaceAttachment != null)
-              ColorTarget(
-                texture: _albedoColor!,
-                clearValue: ClearColor.transparentBlack,
-              ),
-          ],
-          // Clear to the far plane, nearer fragments win — one the ordinary
-          // way round, nought reversed, and the encoder turns every test the
-          // draws below name. Stored for the transparent layers when they are
-          // drawn apart, for the transparent pass when the scene is split,
-          // and for the display-referred layer.
-          depth: keeps
-              ? DepthTarget(
-                  texture: orderIndependent
-                      ? _weightedBlendedTargets().depth
-                      : _storedSceneDepth(),
-                  clearValue: farDepth,
-                  storeAction: StoreAction.store,
-                )
-              : DepthTarget(
-                  texture: msaa == null
-                      ? (_depthStencilSingle ?? _depthStencil!)
-                      : _depthStencil!,
-                  clearValue: farDepth,
-                ),
+                label: _passLabel,
+                colors: <ColorTarget>[
+                  colorAttachment,
+                  ?surfaceAttachment,
+                  // `L5`: the albedo buffer, beside the surface buffer and only with
+                  // it, so the attachments stay consecutive.
+                  if (albedoIsRead && surfaceAttachment != null)
+                    ColorTarget(
+                      texture: _albedoColor!,
+                      clearValue: ClearColor.transparentBlack,
+                    ),
+                ],
+                // Clear to the far plane, nearer fragments win — one the ordinary
+                // way round, nought reversed, and the encoder turns every test the
+                // draws below name. Stored for the transparent layers when they are
+                // drawn apart, for the transparent pass when the scene is split,
+                // and for the display-referred layer.
+                depth: keeps
+                    ? DepthTarget(
+                        texture: orderIndependent
+                            ? _weightedBlendedTargets().depth
+                            : _storedSceneDepth(),
+                        clearValue: farDepth,
+                        storeAction: StoreAction.store,
+                      )
+                    : DepthTarget(
+                        texture: msaa == null
+                            ? (_depthStencilSingle ?? _depthStencil!)
+                            : _depthStencil!,
+                        clearValue: farDepth,
+                      ),
               ),
       ),
       reversed: reversed,
@@ -400,8 +400,7 @@ extension _ScenePasses on Renderer {
       developer.Timeline.startSync('RenderList.sort');
       _renderList.sort(view);
       developer.Timeline.finishSync();
-      culled +=
-          visibleBefore - (_renderList.length - _renderList.edgeDraws);
+      culled += visibleBefore - (_renderList.length - _renderList.edgeDraws);
 
       // `A2.8`, `A2.9`: what the view's depth is drawn through — the near
       // plane moved out to the nearest thing the list holds, and the depth
@@ -805,9 +804,9 @@ extension _ScenePasses on Renderer {
           : (!device.features.has(DeviceFeature.offscreenMultisample)
                 ? 'this device has no multisampled offscreen target'
                 : (layered != null
-                ? 'the views are drawn in one multiview pass '
-                      '(RenderSettings.multiview), which multisamples nothing'
-                : surfaceIsRead
+                      ? 'the views are drawn in one multiview pass '
+                            '(RenderSettings.multiview), which multisamples nothing'
+                      : surfaceIsRead
                       ? 'a pass in this frame reads the surface buffer, and '
                             'attachments in one target must agree on sample '
                             'count'

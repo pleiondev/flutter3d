@@ -34,9 +34,7 @@ final class _MaterialFrameValues {
     'f3d_camera_right' => cameraRight,
     'f3d_camera_up' => cameraUp,
     'f3d_viewport' => viewport,
-    _ => member.startsWith(materialGlobalPrefix)
-        ? globalMembers[member]
-        : null,
+    _ => member.startsWith(materialGlobalPrefix) ? globalMembers[member] : null,
   };
 }
 

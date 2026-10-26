@@ -163,4 +163,3 @@ Quaternion _axisAngle(Vector3 axis, double radians) {
     Portable.cos(radians * 0.5),
   );
 }
-

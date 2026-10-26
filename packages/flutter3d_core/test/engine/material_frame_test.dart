@@ -213,10 +213,9 @@ material acme_grass_Grass {
       MeshNode(
         DeviceMesh.upload(device, const PlaneShape().build()),
         RenderMaterial(
-          lighting: describeMaterial(grass).lightingModel(
-            label: 'Grass',
-            shaderName: 'acme_grass_Grass',
-          ),
+          lighting: describeMaterial(
+            grass,
+          ).lightingModel(label: 'Grass', shaderName: 'acme_grass_Grass'),
           parameters: MaterialParameters(schema: grass.schema),
         ),
       ),

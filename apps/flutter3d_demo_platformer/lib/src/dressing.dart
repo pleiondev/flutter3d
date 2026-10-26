@@ -106,10 +106,7 @@ final class Dressing {
   /// `molten`, or a pour, a piece of wood, a heap or a brazier without its
   /// place: a level that meant water and got none would play another run.
   static Dressing of(Level level) {
-    final pits = <_Pit>[
-      for (final entity in level.entities)
-        ?_pit(entity),
-    ];
+    final pits = <_Pit>[for (final entity in level.entities) ?_pit(entity)];
     return Dressing(
       water: <String, double>{
         for (final p in pits)

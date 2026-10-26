@@ -964,7 +964,13 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
     int baseVertex = 0,
   }) {
     if (_descriptor.viewMask == null) {
-      _drawView(instance, first, count, indexed: indexed, baseVertex: baseVertex);
+      _drawView(
+        instance,
+        first,
+        count,
+        indexed: indexed,
+        baseVertex: baseVertex,
+      );
       return;
     }
     final views = _descriptor.views;
@@ -975,7 +981,13 @@ final class CpuEncoder extends PassEncoder with CommandEncoder {
           ? null
           : Matrix4.fromFloat32List(transform);
       _useViewDepth(i);
-      _drawView(instance, first, count, indexed: indexed, baseVertex: baseVertex);
+      _drawView(
+        instance,
+        first,
+        count,
+        indexed: indexed,
+        baseVertex: baseVertex,
+      );
     }
     _viewLayer = null;
     _viewTransform = null;

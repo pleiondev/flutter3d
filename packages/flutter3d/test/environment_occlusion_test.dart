@@ -104,8 +104,16 @@ void main() {
     // behind goes black instead.
     final pixels = await _frame(depth: _halves(1.0, double.infinity));
     expect(_red(pixels, 4, 8), lessThan(8), reason: 'a hand a metre away');
-    expect(_alpha(pixels, 4, 8), lessThan(8), reason: 'the camera shows through');
-    expect(_red(pixels, 27, 8), greaterThan(200), reason: 'nothing measured there');
+    expect(
+      _alpha(pixels, 4, 8),
+      lessThan(8),
+      reason: 'the camera shows through',
+    );
+    expect(
+      _red(pixels, 27, 8),
+      greaterThan(200),
+      reason: 'nothing measured there',
+    );
     expect(_alpha(pixels, 27, 8), greaterThan(250));
   });
 

@@ -87,7 +87,9 @@ final class SmaaWeightsShader extends CpuFragmentShader {
     // `MaxSearch` in the GLSL: thirty-two when nought, else one to
     // sixty-four.
     final steps = b.vec4('SmaaInfo', 'search', Vector4.zero()).x;
-    final maxSearch = steps < 0.5 ? kSmaaMaxSearch : (steps + 0.5).floor().clamp(1, 64);
+    final maxSearch = steps < 0.5
+        ? kSmaaMaxSearch
+        : (steps + 0.5).floor().clamp(1, 64);
     // Red: an edge across the left side. Green: across the top.
     Vector4 e(int dx, int dy) =>
         edges.sample(v[0] + dx * params.x, v[1] + dy * params.y);

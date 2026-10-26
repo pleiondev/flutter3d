@@ -140,12 +140,8 @@ final class HeightfieldGeometry {
 
         // Over the field, a division by the count of cells rather than a sum
         // of steps, so the far edge lands on one exactly.
-        uvs[v * 2] = overField
-            ? column / (columns - 1)
-            : x / metersPerTexture;
-        uvs[v * 2 + 1] = overField
-            ? row / (rows - 1)
-            : z / metersPerTexture;
+        uvs[v * 2] = overField ? column / (columns - 1) : x / metersPerTexture;
+        uvs[v * 2 + 1] = overField ? row / (rows - 1) : z / metersPerTexture;
 
         // Along +X, laid on the surface: the slope of the ground under the
         // texture's u axis. Handedness is constant because the mapping is.

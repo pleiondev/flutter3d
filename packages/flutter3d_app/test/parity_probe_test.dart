@@ -110,47 +110,50 @@ void main() {
     },
   );
 
-  test('the software frame binds only what lives on the software device', () async {
-    // Mutation: leave a material's texture or a node's mesh pointing at the
-    // game's device during the software render. A software stand-in for the
-    // GPU samples another software device's texture without complaint, so
-    // the pixels alone cannot tell; the trace can: every texture bound and
-    // every buffer drawn was made by the reference device.
-    final gpu = _device();
-    final renderer = Renderer.create(device: gpu);
-    final reference = RecordingDevice(_device());
-    final report = await probeParity(
-      renderer,
-      _stage(gpu).frame,
-      reference: (_, _) => reference,
-    );
-    expect(report.differing, 0);
+  test(
+    'the software frame binds only what lives on the software device',
+    () async {
+      // Mutation: leave a material's texture or a node's mesh pointing at the
+      // game's device during the software render. A software stand-in for the
+      // GPU samples another software device's texture without complaint, so
+      // the pixels alone cannot tell; the trace can: every texture bound and
+      // every buffer drawn was made by the reference device.
+      final gpu = _device();
+      final renderer = Renderer.create(device: gpu);
+      final reference = RecordingDevice(_device());
+      final report = await probeParity(
+        renderer,
+        _stage(gpu).frame,
+        reference: (_, _) => reference,
+      );
+      expect(report.differing, 0);
 
-    final textures = <int>{};
-    final buffers = <int>{};
-    final bound = <int>{};
-    final drawn = <int>{};
-    for (final event in reference.events) {
-      switch (event) {
-        case TraceCreateTexture(:final id) ||
-            TraceCreateTextureFromPixels(:final id) ||
-            TraceCreateCubeTextureFromPixels(:final id) ||
-            TraceCreateCubeRenderTarget(:final id):
-          textures.add(id);
-        case TraceUploadGeometry(:final id):
-          buffers.add(id);
-        case TraceBindTexture(:final texture):
-          bound.add(texture);
-        case TraceBindVertexBuffer(buffer: final range):
-          drawn.add(range.buffer);
-        default:
+      final textures = <int>{};
+      final buffers = <int>{};
+      final bound = <int>{};
+      final drawn = <int>{};
+      for (final event in reference.events) {
+        switch (event) {
+          case TraceCreateTexture(:final id) ||
+              TraceCreateTextureFromPixels(:final id) ||
+              TraceCreateCubeTextureFromPixels(:final id) ||
+              TraceCreateCubeRenderTarget(:final id):
+            textures.add(id);
+          case TraceUploadGeometry(:final id):
+            buffers.add(id);
+          case TraceBindTexture(:final texture):
+            bound.add(texture);
+          case TraceBindVertexBuffer(buffer: final range):
+            drawn.add(range.buffer);
+          default:
+        }
       }
-    }
-    expect(bound, isNotEmpty);
-    expect(bound.difference(textures), isEmpty, reason: 'a foreign texture');
-    expect(drawn.difference(buffers), isEmpty, reason: 'a foreign mesh');
-    renderer.dispose();
-  });
+      expect(bound, isNotEmpty);
+      expect(bound.difference(textures), isEmpty, reason: 'a foreign texture');
+      expect(drawn.difference(buffers), isEmpty, reason: 'a foreign mesh');
+      renderer.dispose();
+    },
+  );
 
   test('and the game\'s scene is exactly as it was afterwards', () async {
     // Mutation: drop the restore, and the game's next frame draws handles

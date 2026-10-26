@@ -496,7 +496,11 @@ final class Raycaster {
 
     void test(int i) {
       _a
-        ..setValues(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2])
+        ..setValues(
+          positions[i * 3],
+          positions[i * 3 + 1],
+          positions[i * 3 + 2],
+        )
         ..applyMatrix4(m);
       final vx = _a.x - o.x, vy = _a.y - o.y, vz = _a.z - o.z;
       final t = vx * d.x + vy * d.y + vz * d.z;

@@ -305,9 +305,7 @@ class LessonCubit extends Cubit<LessonState> {
       final checks = experiment.isEmpty
           ? null
           : CheckSession.forExperiment(
-              ExperimentDocument.parse(
-                await rootBundle.loadString(experiment),
-              ),
+              ExperimentDocument.parse(await rootBundle.loadString(experiment)),
             );
 
       final widgetSurfaces = WidgetSurfaceVisuals(

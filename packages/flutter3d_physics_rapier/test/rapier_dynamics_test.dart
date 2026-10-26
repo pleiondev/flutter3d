@@ -133,85 +133,87 @@ void main() {
     expect(<String>[for (final b in boxes) '${b.save()}'], first);
   });
 
-  test('a save loads into a world staged afresh, its slots in another order',
-      () {
-    // The saved run: the floor and a lift stand before any body is added.
-    final (worldA, a) = _stage();
-    final liftA = worldA.add(
-      Collider(
-        shape: CollisionBox(Vector3(1.0, 0.1, 1.0)),
-        position: Vector3(3.0, 0.5, 0.0),
-        kind: ColliderKind.kinematic,
-      ),
-    );
-    worldA.update();
-    final boxesA = <RigidBody>[
-      for (var i = 0; i < 3; i++)
-        _box(a, Vector3(0.1 * i, 0.5 + 0.6 * i, 0.0), canRotate: true),
-      _box(a, Vector3(3.0, 0.9, 0.0)),
-    ];
-    void rise(Collider lift) =>
-        lift.moveTo(lift.position + Vector3(0.0, 0.5 * _dt, 0.0));
-    for (var i = 0; i < 30; i++) {
-      rise(liftA);
-      _run(a, 1);
-    }
-    final saves = <Map<String, Object?>>[for (final b in boxesA) b.save()];
-    final state = jsonDecode(jsonEncode(a.saveState()));
-    final liftAt = liftA.position;
+  test(
+    'a save loads into a world staged afresh, its slots in another order',
+    () {
+      // The saved run: the floor and a lift stand before any body is added.
+      final (worldA, a) = _stage();
+      final liftA = worldA.add(
+        Collider(
+          shape: CollisionBox(Vector3(1.0, 0.1, 1.0)),
+          position: Vector3(3.0, 0.5, 0.0),
+          kind: ColliderKind.kinematic,
+        ),
+      );
+      worldA.update();
+      final boxesA = <RigidBody>[
+        for (var i = 0; i < 3; i++)
+          _box(a, Vector3(0.1 * i, 0.5 + 0.6 * i, 0.0), canRotate: true),
+        _box(a, Vector3(3.0, 0.9, 0.0)),
+      ];
+      void rise(Collider lift) =>
+          lift.moveTo(lift.position + Vector3(0.0, 0.5 * _dt, 0.0));
+      for (var i = 0; i < 30; i++) {
+        rise(liftA);
+        _run(a, 1);
+      }
+      final saves = <Map<String, Object?>>[for (final b in boxesA) b.save()];
+      final state = jsonDecode(jsonEncode(a.saveState()));
+      final liftAt = liftA.position;
 
-    // The load: a world built again, its bodies added before anything
-    // stands, so Rapier hands out every slot differently.
-    final worldB = CollisionWorld(backend: const RapierPhysics());
-    final b =
-        const RapierPhysics().dynamics(DynamicsRequest(worldB))
-            as RapierDynamics;
-    final boxesB = <RigidBody>[
-      for (var i = 0; i < 3; i++)
-        _box(b, Vector3(0.1 * i, 0.5 + 0.6 * i, 0.0), canRotate: true),
-      _box(b, Vector3(3.0, 0.9, 0.0)),
-    ];
-    worldB.addBox(Vector3(0.0, -0.5, 0.0), Vector3(40.0, 1.0, 40.0));
-    final liftB = worldB.add(
-      Collider(
-        shape: CollisionBox(Vector3(1.0, 0.1, 1.0)),
-        position: liftAt,
-        kind: ColliderKind.kinematic,
-      ),
-    );
-    worldB.update();
-    expect(
-      b.slotOf(boxesB.first),
-      isNot(a.slotOf(boxesA.first)),
-      reason: 'the load must not have its slots in the saved order',
-    );
-    for (var i = 0; i < boxesB.length; i++) {
-      boxesB[i].restore(saves[i]);
-    }
-    b.restoreState(state);
+      // The load: a world built again, its bodies added before anything
+      // stands, so Rapier hands out every slot differently.
+      final worldB = CollisionWorld(backend: const RapierPhysics());
+      final b =
+          const RapierPhysics().dynamics(DynamicsRequest(worldB))
+              as RapierDynamics;
+      final boxesB = <RigidBody>[
+        for (var i = 0; i < 3; i++)
+          _box(b, Vector3(0.1 * i, 0.5 + 0.6 * i, 0.0), canRotate: true),
+        _box(b, Vector3(3.0, 0.9, 0.0)),
+      ];
+      worldB.addBox(Vector3(0.0, -0.5, 0.0), Vector3(40.0, 1.0, 40.0));
+      final liftB = worldB.add(
+        Collider(
+          shape: CollisionBox(Vector3(1.0, 0.1, 1.0)),
+          position: liftAt,
+          kind: ColliderKind.kinematic,
+        ),
+      );
+      worldB.update();
+      expect(
+        b.slotOf(boxesB.first),
+        isNot(a.slotOf(boxesA.first)),
+        reason: 'the load must not have its slots in the saved order',
+      );
+      for (var i = 0; i < boxesB.length; i++) {
+        boxesB[i].restore(saves[i]);
+      }
+      b.restoreState(state);
 
-    String told(RapierDynamics d) =>
-        d.contacts.map((c) => '#${c.feature} ${c.phase.name}').join(', ');
-    for (var i = 0; i < 40; i++) {
-      rise(liftA);
-      rise(liftB);
-      _run(a, 1);
-      _run(b, 1);
-      // Held contacts are told held, not begun again, on the first step.
-      expect(told(b), told(a), reason: 'contacts at step $i');
-    }
-    expect(told(a), contains('persist'));
-    expect(
-      <String>[for (final body in boxesB) '${body.save()}'],
-      <String>[for (final body in boxesA) '${body.save()}'],
-    );
-    // The crate rode the lift up in both.
-    expect(boxesB.last.position.y, greaterThan(1.2));
-    expect(
-      (jsonDecode(jsonEncode(b.saveState())) as Map)['rapier'],
-      (jsonDecode(jsonEncode(a.saveState())) as Map)['rapier'],
-    );
-  });
+      String told(RapierDynamics d) =>
+          d.contacts.map((c) => '#${c.feature} ${c.phase.name}').join(', ');
+      for (var i = 0; i < 40; i++) {
+        rise(liftA);
+        rise(liftB);
+        _run(a, 1);
+        _run(b, 1);
+        // Held contacts are told held, not begun again, on the first step.
+        expect(told(b), told(a), reason: 'contacts at step $i');
+      }
+      expect(told(a), contains('persist'));
+      expect(
+        <String>[for (final body in boxesB) '${body.save()}'],
+        <String>[for (final body in boxesA) '${body.save()}'],
+      );
+      // The crate rode the lift up in both.
+      expect(boxesB.last.position.y, greaterThan(1.2));
+      expect(
+        (jsonDecode(jsonEncode(b.saveState())) as Map)['rapier'],
+        (jsonDecode(jsonEncode(a.saveState())) as Map)['rapier'],
+      );
+    },
+  );
 
   test('the shared scene steps to the bits the browser steps it to', () {
     // `web_test.dart` holds the WebAssembly module to the same digest.

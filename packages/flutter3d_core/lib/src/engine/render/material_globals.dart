@@ -44,9 +44,7 @@ final class MaterialGlobals {
   final Map<String, List<double>> values;
 
   /// No globals: every material reads the defaults it declares.
-  static const MaterialGlobals none = MaterialGlobals(
-    <String, List<double>>{},
-  );
+  static const MaterialGlobals none = MaterialGlobals(<String, List<double>>{});
 
   /// Where [RenderSettings] carries the frame's [MaterialGlobals], and a
   /// level's `renderSettings` section writes them, each global a list of

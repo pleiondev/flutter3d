@@ -125,10 +125,9 @@ void main() {
     expect(picture[2 * 4], 128 + 155 * 127 ~/ 255, reason: 'as bright as d');
     expect(picture[0], picture[1], reason: 'agreement is grey');
     expect(picture[0], lessThan(100 ~/ 2), reason: 'and dimmed');
-    expect(<int>[for (var p = 0; p < 3; p++) picture[p * 4 + 3]], <int>[
-      255,
-      255,
-      255,
-    ]);
+    expect(
+      <int>[for (var p = 0; p < 3; p++) picture[p * 4 + 3]],
+      <int>[255, 255, 255],
+    );
   });
 }

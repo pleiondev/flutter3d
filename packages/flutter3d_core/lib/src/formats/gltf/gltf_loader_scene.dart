@@ -148,7 +148,8 @@ extension _GltfSceneWalk on GltfLoader {
         // its node.
         for (final decoded in lineCache.putIfAbsent(
           meshIndex,
-          () => _decodeMeshLines(meshes[meshIndex], meshIndex, reader, warnings),
+          () =>
+              _decodeMeshLines(meshes[meshIndex], meshIndex, reader, warnings),
         )) {
           lines.add(
             ModelLines(
