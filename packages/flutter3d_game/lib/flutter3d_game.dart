@@ -1065,6 +1065,7 @@ export 'package:flutter3d/flutter3d.dart'
         rootMotionExtra,
         safeRelativeAssetPath,
         samplerOptionsFor,
+        sceneToModelDocument,
         screenBoundsOfBox,
         screenMotion,
         skyNode,

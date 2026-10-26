@@ -38,6 +38,7 @@ final class PlainModelDocument extends ModelDocument {
     this.warnings = const <String>[],
     this.asset,
     this.variants = const <String>[],
+    this.lines = const <ModelLines>[],
   });
 
   @override
@@ -72,4 +73,9 @@ final class PlainModelDocument extends ModelDocument {
 
   @override
   final List<String> variants;
+
+  /// Since 1.0.0-rc.3: the lines and points given, as a scene with line
+  /// sets hands them to a writer (`sceneToModelDocument`).
+  @override
+  final List<ModelLines> lines;
 }
