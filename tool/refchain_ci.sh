@@ -27,15 +27,23 @@
 #     tapes            the physics tapes' digest column (Linux and Windows)
 #     wgpu-lavapipe    the wgpu drawing device and its sidecar through the
 #                      contract suite on Vulkan, Mesa's lavapipe
+#     hook-matrix      the physics core's build hook for every target of
+#                      hook/targets.dart the runner has a compiler for (also
+#                      on Windows and macOS)
 #   Windows, x86-64, no GPU
 #     windows-native   the native physics suite under MSVC, and the wgpu
 #                      sidecar and drawing device on Direct3D 12 through WARP
 #     desktop-windows  the desktop applications, built for Windows
+#     windows-angle    the conformance harness through Impeller's OpenGL ES
+#                      on ANGLE, Direct3D 11 on WARP
 #   macOS, the only GPU
 #     gpu              the Impeller goldens, the conformance harness and the
 #                      sample plugin's checks on WebGL2, WebGPU and Impeller
 #     ios              the iOS demos, built without signing
 #     pacing           tool/pacing.sh through Impeller
+#     android-emulator the conformance harness on a headless Android
+#                      emulator, through OpenGL ES on ANGLE over SwiftShader
+#                      and through Vulkan on SwiftShader
 #
 # **The runner's sandbox writes only two places**: the checkout and
 # CARGO_TARGET_DIR, a directory per repository that outlives the job (and on
@@ -96,9 +104,9 @@ if [[ "$HOST" == windows ]]; then
 fi
 
 case "$KIND" in
-  windows-native | desktop-windows) WANT=windows ;;
-  gpu | ios | pacing) WANT=macos ;;
-  tapes) WANT="$HOST" ;;
+  windows-native | desktop-windows | windows-angle) WANT=windows ;;
+  gpu | ios | pacing | android-emulator) WANT=macos ;;
+  tapes | hook-matrix) WANT="$HOST" ;;
   *) WANT=linux ;;
 esac
 if [[ "$HOST" != "$WANT" ]]; then
@@ -560,6 +568,29 @@ case "$KIND" in
     cat "$out/column.md"
     exit $STATUS
     ;;
+  hook-matrix)
+    # Every line of the physics hook's target table this runner has a
+    # compiler for: Linux its own, Windows MSVC's, the Mac Apple's and the
+    # NDK's. A line it cannot try is listed as skipped; one that fails to
+    # build fails the job.
+    if [[ "$HOST" == windows ]]; then
+      msvc
+    fi
+    flutter pub get
+    cd packages/flutter3d_physics_native
+    exec dart run tool/hook_matrix.dart
+    ;;
+  windows-angle)
+    # The conformance checks through Impeller's OpenGL ES backend on ANGLE,
+    # which the Windows embedder draws through; on this runner Direct3D
+    # picks WARP, the software adapter.
+    msvc
+    workspace
+    (cd packages/flutter3d/example && ./tool/build_shaders.sh)
+    mkdir -p build/conformance
+    FLUTTER3D_CONFORMANCE_LOG="$PWD/build/conformance/windows-angle.log" \
+      exec packages/flutter3d_impeller/tool/conformance.sh --windows
+    ;;
   windows-native)
     msvc
     flutter pub get
@@ -598,6 +629,42 @@ case "$KIND" in
   pacing)
     workspace
     exec tool/pacing.sh --label macos-ci
+    ;;
+  android-emulator)
+    # A JDK and the Android SDK's command-line tools for the Mac, pinned;
+    # the emulator, the platform tools and an arm64 system image installed
+    # through them, which holds each package to the repository's own sums.
+    # The emulator boots headless under Hypervisor.framework, which the
+    # runner's LaunchAgent session has.
+    unpacked jdk-21.0.12.1-mac \
+      "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.12.1%2B1/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.12.1_1.tar.gz" \
+      3623232f33a9c3baadf304480b2535f9a3cba8a58d42ecbb438ba267315d9998
+    export JAVA_HOME="$STATE/tools/jdk-21.0.12.1-mac/jdk-21.0.12.1+1/Contents/Home"
+    export ANDROID_HOME="$STATE/android-sdk"
+    export ANDROID_USER_HOME="$STATE/android-user"
+    export ANDROID_AVD_HOME="$STATE/android-avd"
+    mkdir -p "$ANDROID_AVD_HOME"
+    if [[ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
+      unpacked cmdline-tools-mac-15641748 \
+        https://dl.google.com/android/repository/commandlinetools-mac-15641748_latest.zip \
+        a2253766e128f6d4ff594d23857b67f52028a7e8773b2634dcc3d3e60d13b290
+      mkdir -p "$ANDROID_HOME/cmdline-tools"
+      cp -R "$STATE/tools/cmdline-tools-mac-15641748/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+    fi
+    export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+    image='system-images;android-35;google_apis;arm64-v8a'
+    yes | sdkmanager --licenses >/dev/null || true
+    sdkmanager --install platform-tools emulator "$image" >/dev/null
+    workspace
+    (cd packages/flutter3d/example && ./tool/build_shaders.sh)
+    mkdir -p build/conformance
+    for mode in gles vulkan; do
+      FLUTTER3D_AVD_IMAGE="$image" \
+        FLUTTER3D_CONFORMANCE_LOG="$PWD/build/conformance/android-$mode.log" \
+        packages/flutter3d_impeller/tool/android_emulator_conformance.sh "$mode" \
+        --report "$PWD/build/conformance/android-emulator.tsv" || STATUS=1
+    done
+    exit $STATUS
     ;;
   *) die "unknown kind: $KIND (the kinds are in the header of tool/refchain_ci.sh)" ;;
 esac
