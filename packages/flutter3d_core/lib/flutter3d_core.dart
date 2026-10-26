@@ -163,6 +163,7 @@ export 'src/engine/scene/billboard_node.dart';
 export 'src/engine/scene/bvh.dart';
 export 'src/engine/scene/camera_node.dart';
 export 'src/engine/scene/decal_node.dart';
+export 'src/engine/scene/fog_volume_node.dart';
 export 'src/engine/scene/free_look.dart';
 export 'src/engine/scene/impostor_node.dart';
 export 'src/engine/scene/instanced_mesh_node.dart';
@@ -178,6 +179,8 @@ export 'src/engine/scene/occlusion/hi_z_occlusion.dart' hide engineHiZOcclusion;
 export 'src/engine/scene/occlusion/occlusion_buffer.dart';
 export 'src/engine/scene/occlusion/occlusion_test.dart'
     hide OcclusionQueryInternals;
+export 'src/engine/scene/occlusion/scene_depth_reading.dart'
+    show SceneDepthReading, SceneDepthSample;
 export 'src/engine/scene/occlusion/software_occlusion.dart';
 export 'src/engine/scene/orbit_controller.dart';
 export 'src/engine/scene/planar_reflector_node.dart';

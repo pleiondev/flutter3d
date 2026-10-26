@@ -2032,6 +2032,21 @@ final class VolumeFogInfoBlock extends UniformBlock {
   /// `list`: Vector4, at byte 496.
   final Float32List list = Float32List(4);
 
+  /// `sun_light`: Vector4, at byte 512.
+  final Float32List sunLight = Float32List(4);
+
+  /// `ambient_light`: Vector4, at byte 528.
+  final Float32List ambientLight = Float32List(4);
+
+  /// `volume_rows`: 24 × Vector4, at byte 544.
+  final Float32List volumeRows = Float32List(96);
+
+  /// `volume_medium`: 8 × Vector4, at byte 928.
+  final Float32List volumeMedium = Float32List(32);
+
+  /// `volume_shape`: 8 × Vector4, at byte 1056.
+  final Float32List volumeShape = Float32List(32);
+
   @override
   late final Map<String, Float32List> members = <String, Float32List>{
     'inverse_view_projection': inverseViewProjection,
@@ -2051,5 +2066,10 @@ final class VolumeFogInfoBlock extends UniformBlock {
     'cluster_grid': clusterGrid,
     'cluster_depth': clusterDepth,
     'list': list,
+    'sun_light': sunLight,
+    'ambient_light': ambientLight,
+    'volume_rows': volumeRows,
+    'volume_medium': volumeMedium,
+    'volume_shape': volumeShape,
   };
 }

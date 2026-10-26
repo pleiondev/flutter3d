@@ -1807,6 +1807,7 @@ final class _VolumetricFogNode extends RenderNode with _NeedsSurfaceBuffer {
     this._settings,
     this._toLight,
     this._radiance,
+    this._volumes,
   );
 
   @override
@@ -1821,14 +1822,21 @@ final class _VolumetricFogNode extends RenderNode with _NeedsSurfaceBuffer {
   final vm.Vector3? _toLight;
   final vm.Vector3? _radiance;
 
+  /// `F15`: the scene's fog volumes, which the march adds to the air.
+  final List<FogVolumeNode> _volumes;
+
   @override
   String get name => 'volumetric fog';
 
+  /// On with the setting, and with air to march: the setting's own density,
+  /// or a volume placed with some of its own, so a scene of local fog alone
+  /// draws with the air's density at nought.
   @override
   bool get isActive =>
       _settings.volumetricFog.enabled &&
-      _settings.volumetricFog.density > 0.0 &&
-      _settings.volumetricFog.steps > 0;
+      _settings.volumetricFog.steps > 0 &&
+      (_settings.volumetricFog.density > 0.0 ||
+          _volumes.any(Renderer._drawsFogVolume));
 
   @override
   List<ResourceId> get reads => const <ResourceId>[
@@ -1875,6 +1883,7 @@ final class _VolumetricFogNode extends RenderNode with _NeedsSurfaceBuffer {
       height: frame.height,
       toLight: _toLight,
       radiance: _radiance,
+      volumes: _volumes,
     );
     // A different texture from the one it read, handed on as the shafts do.
     frame.resources.provide(FrameResourceIds.hdrColor, fogged);
@@ -2959,7 +2968,8 @@ final class _DepthPyramidNode extends RenderNode {
 
   @override
   bool get isActive =>
-      _settings.occlusion == OcclusionMode.hiZ &&
+      (_settings.occlusion == OcclusionMode.hiZ ||
+          _renderer._sceneDepths.isNotEmpty) &&
       !_settings.wireframe &&
       _views == 1 &&
       _fillsFrame(_view.viewportFraction);

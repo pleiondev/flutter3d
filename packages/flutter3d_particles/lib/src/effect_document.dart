@@ -36,6 +36,11 @@
 /// goes off on ([EffectTrigger]). `ParticleEffects` is what installs a
 /// document into an engine; `.f3dplugin`'s `effects` names these documents.
 ///
+/// **An effect's `subEmitters` name other effects of the same document**
+/// (version 3): `{"trigger": "death", "effect": "embers",
+/// "inheritVelocity": 0.4}`, with a `perSecond` for a `trail`, read into
+/// the parent's `ParticleEffect.subEmitters` holding the named effect.
+///
 /// **Versioned as every engine file is** (decision 8 of
 /// `tasks/1.0-stability.md`): `f3dfx` carries the version, a 1.x engine reads
 /// every 1.x document through [EffectDocument._migrations], a newer one is
@@ -377,16 +382,39 @@ final class EffectDescription {
   /// The bus events it goes off on, in the order written.
   final List<EffectTrigger> triggers;
 
-  /// What the document asked for that this build reads and does not do —
-  /// collision against the scene's depth, which a simulation on the CPU has
-  /// no depth to read for. Each entry is a sentence a plugin list can show.
+  /// What the document asked for that this build reads and does not do,
+  /// each a sentence a plugin list can show. Empty for every effect this
+  /// build reads: collision against the scene's depth, the one entry it
+  /// once had, is `ParticleDepthCollision` since 1.0.0-rc.3.
   final List<String> unsupported;
 
   final Map<String, Object?> _json;
 
   /// The effect as it was written, unknown keys included.
   Map<String, Object?> toJson() => _json;
+
+  /// This description with [effect] in place of its own: the same effect
+  /// with its sub-emitters resolved against the document.
+  EffectDescription _withEffect(ParticleEffect effect) => EffectDescription._(
+    name: name,
+    description: description,
+    effect: effect,
+    rate: rate,
+    render: render,
+    triggers: triggers,
+    unsupported: unsupported,
+    json: _json,
+  );
 }
+
+/// One `subEmitters` entry as written, before the effect it names is found
+/// in the document.
+typedef _SubEmitterEntry = ({
+  SubEmitterTrigger trigger,
+  String effect,
+  double perSecond,
+  double inheritVelocity,
+});
 
 /// A `.f3dfx` document: the effects it describes.
 final class EffectDocument extends FormatDocument {
@@ -443,12 +471,14 @@ final class EffectDocument extends FormatDocument {
         _ => throw const EffectFormatException('"effects" is not a list'),
       };
       final read = <EffectDescription>[];
+      final subEmitters = <String, List<_SubEmitterEntry>>{};
       for (final MapEntry(key: index, value: entry)
           in effects.asMap().entries) {
         if (entry is! Map<String, Object?>) {
           throw EffectFormatException('effect ${index + 1} is not an object');
         }
-        final effect = _EffectReader(vocabulary).effect(entry, index);
+        final reader = _EffectReader(vocabulary);
+        final effect = reader.effect(entry, index);
         if (read.any((e) => e.name == effect.name)) {
           throw EffectFormatException(
             'two effects are called "${effect.name}"; a name is unique in a '
@@ -456,9 +486,10 @@ final class EffectDocument extends FormatDocument {
           );
         }
         read.add(effect);
+        subEmitters[effect.name] = reader.subEmitters(entry);
       }
       return EffectDocument._(
-        List<EffectDescription>.unmodifiable(read),
+        List<EffectDescription>.unmodifiable(_resolve(read, subEmitters)),
         FormatDocument.unknownIn(json, known: _known, spec: format),
       );
     } on EffectFormatException catch (error, stackTrace) {
@@ -484,13 +515,25 @@ final class EffectDocument extends FormatDocument {
   /// what changed is the key a build from before looks for its version
   /// under, so it would refuse a version-2 file as having none — the honest
   /// answer, and the reason this is a version and not an added key.
-  static const int formatVersion = 2;
+  ///
+  /// **3 adds an effect's `subEmitters`** (since 1.0.0-rc.3): the effects
+  /// its particles set off, each naming another effect of the document.
+  /// A version-2 reader keeps keys it does not know, so it would open such
+  /// a file and draw the fireworks without their bursts; at 3 it refuses
+  /// instead, naming the version that reads it. A document with no
+  /// sub-emitters is still written at 2 ([writtenVersion]), so every 1.0
+  /// reader opens it.
+  static const int formatVersion = 3;
 
   /// Entry `i` lifts a document from version `i + 1` to `i + 2`.
   ///
   /// 1 → 2 is the identity: [FormatSpec.read] has read the version from
   /// `f3dfx` already, and the effects are written the same way in both.
-  static const List<FormatMigration> _migrations = <FormatMigration>[_identity];
+  /// 2 → 3 is the identity too: version 3 only adds a key.
+  static const List<FormatMigration> _migrations = <FormatMigration>[
+    _identity,
+    _identity,
+  ];
 
   /// The effect format in the registry: `f3d.effect`, read from its own
   /// envelope or from version 1's `"f3dfx": 1`.
@@ -522,11 +565,87 @@ final class EffectDocument extends FormatDocument {
   EffectDescription? operator [](String name) =>
       effects.where((e) => e.name == name).firstOrNull;
 
-  /// The document as JSON, in the envelope at [formatVersion], with every
+  /// The version [toJson] writes: [formatVersion] when an effect has
+  /// sub-emitters, which a version-2 reader would drop, and 2 otherwise, so
+  /// a document that does not need the newer reader does not ask for it.
+  int get writtenVersion =>
+      effects.any((e) => e.effect.subEmitters.isNotEmpty) ? formatVersion : 2;
+
+  /// The document as JSON, in the envelope at [writtenVersion], with every
   /// unknown key it was read with.
-  Map<String, Object?> toJson() => write(<String, Object?>{
-    'effects': <Object?>[for (final effect in effects) effect.toJson()],
-  });
+  Map<String, Object?> toJson() => <String, Object?>{
+    ...write(<String, Object?>{
+      'effects': <Object?>[for (final effect in effects) effect.toJson()],
+    }),
+    'version': writtenVersion,
+  };
+
+  /// [read] with each effect's [subEmitters] built from the effects they
+  /// name, children before the parents that set them off.
+  ///
+  /// A name no effect has, or effects that set each other off in a ring,
+  /// is refused: an effect is data built once, and a ring has no first
+  /// effect to build. A chain that should repeat is written out as deep as
+  /// it goes, and stops at `SubEmitter.maxDepth` generations anyway.
+  static List<EffectDescription> _resolve(
+    List<EffectDescription> read,
+    Map<String, List<_SubEmitterEntry>> subEmitters,
+  ) {
+    final byName = <String, EffectDescription>{
+      for (final effect in read) effect.name: effect,
+    };
+    final built = <String, ParticleEffect>{};
+    final building = <String>[];
+    ParticleEffect build(String name) {
+      if (built[name] case final ParticleEffect done) return done;
+      final entries = subEmitters[name]!;
+      final plain = byName[name]!.effect;
+      if (entries.isEmpty) return built[name] = plain;
+      if (building.contains(name)) {
+        final ring = <String>[
+          ...building.skipWhile((String n) => n != name),
+          name,
+        ].map((String n) => '"$n"').join(' → ');
+        throw EffectFormatException(
+          'effects $ring set each other off in a ring; a sub-emitter names '
+          'an effect that does not lead back to its own',
+        );
+      }
+      building.add(name);
+      final children = <SubEmitter>[
+        for (final entry in entries)
+          SubEmitter(
+            trigger: entry.trigger,
+            effect: switch (byName[entry.effect]) {
+              EffectDescription() => build(entry.effect),
+              null => throw EffectFormatException(
+                'effect "$name": a sub-emitter names "${entry.effect}", '
+                'which the document does not describe',
+              ),
+            },
+            perSecond: entry.perSecond,
+            inheritVelocity: entry.inheritVelocity,
+          ),
+      ];
+      building.removeLast();
+      return built[name] = ParticleEffect(
+        count: plain.count,
+        emitter: plain.emitter,
+        lifetime: plain.lifetime,
+        size: plain.size,
+        color: plain.color,
+        affectors: plain.affectors,
+        subEmitters: List<SubEmitter>.unmodifiable(children),
+      );
+    }
+
+    return <EffectDescription>[
+      for (final effect in read)
+        subEmitters[effect.name]!.isEmpty
+            ? effect
+            : effect._withEffect(build(effect.name)),
+    ];
+  }
 }
 
 /// Reads one effect, with the effect's name in every message.
@@ -595,6 +714,64 @@ final class _EffectReader {
       triggers: List<EffectTrigger>.unmodifiable(triggers),
       unsupported: List<String>.unmodifiable(unsupported),
       json: Map<String, Object?>.unmodifiable(json),
+    );
+  }
+
+  // -------------------------------------------------------- sub-emitters
+
+  /// [json]'s `subEmitters`, read and checked, the effects they set off
+  /// still names: `{"trigger": "death", "effect": "embers",
+  /// "inheritVelocity": 0.4}`, and a `perSecond` for a trail. Called after
+  /// [effect], whose name is in [_where].
+  List<_SubEmitterEntry> subEmitters(Map<String, Object?> json) =>
+      <_SubEmitterEntry>[
+        for (final MapEntry(key: i, value: raw) in _list(
+          json['subEmitters'],
+          'subEmitters',
+        ).asMap().entries)
+          _subEmitter(_object(raw, 'sub-emitter ${i + 1}')),
+      ];
+
+  _SubEmitterEntry _subEmitter(Map<String, Object?> json) {
+    final trigger = switch (json['trigger']) {
+      final String name => SubEmitterTrigger.byName(name),
+      _ => null,
+    };
+    if (trigger == null) {
+      throw EffectFormatException(
+        '$_where: a sub-emitter\'s "trigger" is ${json['trigger']}; it is one '
+        'of ${SubEmitterTrigger.values.map((t) => t.name).join(', ')}',
+      );
+    }
+    final effect = switch (json['effect']) {
+      final String value when value.isNotEmpty => value,
+      _ => throw EffectFormatException(
+        '$_where: a sub-emitter names no "effect"',
+      ),
+    };
+    final trail = trigger == SubEmitterTrigger.trail;
+    final perSecond = switch (json['perSecond']) {
+      null when trail => throw EffectFormatException(
+        '$_where: a trail sub-emitter says how many particles a second, '
+        '"perSecond"',
+      ),
+      null => 0.0,
+      final Object value => _positive(value, 'perSecond'),
+    };
+    final inherit = json['inheritVelocity'] == null
+        ? 0.0
+        : _number(json['inheritVelocity'], 'inheritVelocity');
+    if (inherit < 0.0) {
+      throw EffectFormatException(
+        '$_where: "inheritVelocity" is a share of the parent\'s velocity, '
+        'never below 0',
+      );
+    }
+    return (
+      trigger: trigger,
+      effect: effect,
+      perSecond: trail ? perSecond : 0.0,
+      inheritVelocity: inherit,
     );
   }
 
@@ -726,28 +903,38 @@ final class _EffectReader {
           },
         );
       case 'collide':
+        final bounce = or('bounce', 0.0);
+        final friction = or('friction', 0.0);
+        if (bounce < 0.0 || friction < 0.0 || friction > 1.0) {
+          throw EffectFormatException(
+            '$_where: a collision\'s "bounce" is at least 0 and its '
+            '"friction" between 0 and 1',
+          );
+        }
         switch (json['against'] ?? 'plane') {
           case 'plane':
-            final bounce = or('bounce', 0.0);
-            final friction = or('friction', 0.0);
-            if (bounce < 0.0 || friction < 0.0 || friction > 1.0) {
-              throw EffectFormatException(
-                '$_where: a collision\'s "bounce" is at least 0 and its '
-                '"friction" between 0 and 1',
-              );
-            }
             return ParticlePlaneCollision(
               height: or('height', 0.0),
               bounce: bounce,
               friction: friction,
             );
           case 'depth':
-            unsupported.add(
-              '$_where collides against the scene\'s depth, which particles '
-              'simulated on the CPU have none of to read; it is drawn '
-              'without the collision. A floor is "against": "plane"',
+            // Against the depth the system is handed
+            // (`ParticleSystem.sceneDepth`); with none, through.
+            final thickness = or(
+              'thickness',
+              ParticleDepthCollision.defaultThickness,
             );
-            return null;
+            if (thickness <= 0.0) {
+              throw EffectFormatException(
+                '$_where: a depth collision\'s "thickness" is metres above 0',
+              );
+            }
+            return ParticleDepthCollision(
+              bounce: bounce,
+              friction: friction,
+              thickness: thickness,
+            );
           case final Object? other:
             throw EffectFormatException(
               '$_where: a collision is "against" plane or depth, not $other',

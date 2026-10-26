@@ -1,5 +1,23 @@
 ## 1.0.0-rc.3
 
+- **Fog where it is placed.** `FogVolumeNode` is a box or a sphere
+  (`FogVolumeShape`, its unit cube or the sphere inside it, scaled by the
+  node) of fog with its own `density`, `color` and soft `edge`, kept by
+  `Scene.fogVolumes`. The volumetric fog's march adds each one's σ where a
+  step falls inside it and scatters the light it catches by its colour; at
+  most `FogVolumeNode.maxDrawn` (8) a frame, first attached first, hidden
+  or density-less ones skipped. With one placed the march runs even when
+  `VolumetricFogSettings.density` is nought; with none, and the setting
+  off as it is by default, nothing changes.
+- **The depth a camera saw, on the CPU.** `Renderer.openSceneDepth`
+  hands out a `SceneDepthReading` the renderer keeps up to date while it
+  is open: each frame through one full-frame view reduces its depth (the
+  hi-Z pass, now run while a reading is open whatever `occlusion` says)
+  and reads it back, on the GPU backends and the software one alike.
+  `sample` answers, for a point in scene space, a `SceneDepthSample` with
+  the surface's depth, the point's, where the surface is and which way it
+  faces. A move of the scene's origin drops the reading until the next;
+  closing the last reading stops the pass.
 - **A stereo pair in one scene pass.** `RenderSettings.multiview` (off by
   default) draws a frame's views into the layers of one target in a single
   pass on a device with `DeviceFeature.multiview`: one render list culled

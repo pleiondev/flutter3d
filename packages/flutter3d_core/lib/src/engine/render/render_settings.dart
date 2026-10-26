@@ -932,6 +932,12 @@ final class LightShaftSettings {
 /// The step offset comes from the engine's noise: the fixed pattern without a
 /// temporal resolve, a new slice of blue noise every frame with one, which the
 /// history averages away.
+///
+/// **Local fog is marched with it** (since 1.0.0-rc.3): each `FogVolumeNode`
+/// in the scene adds its own density and colour inside its box or sphere,
+/// and with one placed the march runs even at a [density] of nought, so a
+/// scene can have fog only where it puts some. None is drawn while this is
+/// off.
 final class VolumetricFogSettings {
   /// Fog off, 0.02 per metre thick at every height, marched in 24 steps over
   /// 40 m.

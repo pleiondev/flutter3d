@@ -178,6 +178,32 @@ void main() {
     expect(_light(scene).width, 1.0);
   });
 
+  test('an area light takes the tube and the disc, and goes back to the '
+      'rectangle when the widget names none', () {
+    // Mutation: leave `areaShape` unapplied, and a strip light is drawn as
+    // a panel facing the floor.
+    mount.update(<Widget>[
+      Light3D.area(
+        position: Vector3(0.0, 3.0, 0.0),
+        width: 1.2,
+        height: 0.04,
+        areaShape: AreaLightShape.tube,
+      ),
+    ]);
+    expect(_light(scene).areaShape, AreaLightShape.tube);
+    expect(_light(scene).height, 0.04);
+    mount.update(<Widget>[
+      Light3D(
+        type: LightType.area,
+        position: Vector3(0.0, 3.0, 0.0),
+        areaShape: AreaLightShape.disc,
+      ),
+    ]);
+    expect(_light(scene).areaShape, AreaLightShape.disc);
+    mount.update(<Widget>[Light3D.area(position: Vector3(0.0, 3.0, 0.0))]);
+    expect(_light(scene).areaShape, AreaLightShape.rectangle);
+  });
+
   test('a light\'s own shadow reaches its node, and goes when it goes', () {
     // Mutation: drop `shadow` from `apply`, and the lamp casts with the
     // view's settings whatever the widget asked.

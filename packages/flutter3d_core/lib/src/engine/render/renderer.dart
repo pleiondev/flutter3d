@@ -45,6 +45,7 @@ import '../geometry/device_mesh.dart';
 import '../scene/billboard_node.dart' show BillboardView;
 import '../scene/camera_node.dart';
 import '../scene/decal_node.dart';
+import '../scene/fog_volume_node.dart';
 import '../scene/instanced_mesh_node.dart';
 import '../scene/irradiance_field.dart';
 import '../scene/irradiance_gather.dart' show irradianceReach;
@@ -54,6 +55,7 @@ import '../scene/mesh_node.dart';
 import '../scene/morph_state.dart';
 import '../scene/occlusion/hi_z_occlusion.dart';
 import '../scene/occlusion/occlusion_test.dart';
+import '../scene/occlusion/scene_depth_reading.dart';
 import '../scene/occlusion/software_occlusion.dart';
 import '../scene/planar_reflector_node.dart';
 import '../scene/projection.dart';
@@ -1026,6 +1028,11 @@ final class Renderer with RenderServices {
   final ShaftInfoBlock _shaftInfo = ShaftInfoBlock();
   final VolumeFogInfoBlock _volumeFogInfo = VolumeFogInfoBlock();
 
+  /// Whether the fog's march reads [volume] — `F15`: shown, and with some
+  /// density to add.
+  static bool _drawsFogVolume(FogVolumeNode volume) =>
+      volume.density > 0.0 && volume.isVisibleInHierarchy;
+
   final FogUpsampleInfoBlock _fogUpsampleInfo = FogUpsampleInfoBlock();
 
   /// Whether this frame's fog already laid the occlusion and the contact
@@ -1574,6 +1581,14 @@ final class Renderer with RenderServices {
   /// `C3`: the last depth reading and the grid it is reprojected into, made
   /// on the first frame that asks for [OcclusionMode.hiZ].
   HiZOcclusion? _hiZ;
+
+  /// The scene-depth readings open on this renderer ([openSceneDepth]),
+  /// each handed every depth pyramid read back while it is.
+  final List<SceneDepthReading> _sceneDepths = <SceneDepthReading>[];
+
+  /// Advanced when the scene's origin moves, so a reading in the air when
+  /// it did lands on nothing.
+  int _sceneDepthEpoch = 0;
 
   /// `C9`: the repacked index buffers of split meshes, made on the first draw
   /// of a mesh that has clusters, so a scene without one allocates nothing.
@@ -2523,6 +2538,8 @@ final class Renderer with RenderServices {
       hiZ.reset();
       _hiZEpoch++;
     }
+    _sceneDepths.forEach(dropSceneDepth);
+    _sceneDepthEpoch++;
   }
 
   /// 1x1 opaque white, bound when a material has no base-colour texture.
@@ -3509,6 +3526,21 @@ final class Renderer with RenderServices {
   /// its [PickResult.node], under the same rules and failing the same way.
   Future<MeshNode?> pickPixel(double u, double v) =>
       pick(PickRequest(u, v)).then((PickResult? result) => result?.node);
+
+  /// A reading of the depth this renderer's frames see, kept up to date
+  /// until it is closed — since 1.0.0-rc.3. See [SceneDepthReading].
+  ///
+  /// While one is open, every frame drawn through a single view that fills
+  /// the frame reduces its depth and reads it back, whatever
+  /// [RenderSettings.occlusion] says (the hi-Z pass, which shares the
+  /// reading when it is on as well); a wireframe frame, or one of several
+  /// views, reads nothing and leaves the last reading standing. Closing the
+  /// last one stops the pass, so a renderer nobody asks costs nothing.
+  SceneDepthReading openSceneDepth() {
+    final reading = engineSceneDepthReading(_sceneDepths.remove);
+    _sceneDepths.add(reading);
+    return reading;
+  }
 
   /// Which mesh the next frame draws at every pixel: [pickPixel]'s pass, run
   /// for the whole frame and read back whole.
@@ -4772,7 +4804,14 @@ final class Renderer with RenderServices {
     // After the accumulate nodes, so it reads the versions they left.
     schedule
       ..stage(RenderAnchor.beforeVolumetricFog, <FrameGraphNode>[
-        _VolumetricFogNode(this, view, s, fogToLight, fogRadiance),
+        _VolumetricFogNode(
+          this,
+          view,
+          s,
+          fogToLight,
+          fogRadiance,
+          scene.scene.fogVolumes,
+        ),
       ])
       ..stage(RenderAnchor.beforeLightShafts, <FrameGraphNode>[
         _LightShaftsNode(this, view, s, sunToLight, sunRadiance),

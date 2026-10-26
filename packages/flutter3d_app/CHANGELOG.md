@@ -1,5 +1,17 @@
 ## 1.0.0-rc.3
 
+- **A view hands its quality controller the device's heat.**
+  `ViewSettings.quality` takes an `AdaptiveQuality`: each frame is drawn
+  at its `apply`, and each frame drawn goes back to its `recordFrame` with
+  its time (the passes' GPU time where every pass was measured, else
+  `cpuMicros`), its passes, and `DeviceReading.thermalPressure` from
+  `DeviceReadings.instance`, so a warming phone steps down before it is
+  throttled. Null, the default, draws the settings as they are and never
+  reads the device.
+- **A strip light and a round softbox are widgets.** `Light3D.area` and
+  `Light3D` take `areaShape`, so an area light is a tube `width` long and
+  `height` across or a disc as well as a rectangle; null keeps the
+  rectangle.
 - **A bare view holds a plugin's `requires` and `nativeApis` to its
   device.** `Flutter3dView` hands its loop the device it opened as a
   `PluginDevice`: the features by name, the limits by the keys

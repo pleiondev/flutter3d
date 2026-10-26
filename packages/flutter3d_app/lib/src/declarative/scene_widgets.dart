@@ -1013,6 +1013,7 @@ final class Light3D extends Spatial3D {
     this.shadow,
     this.width,
     this.height,
+    this.areaShape,
     super.position,
     super.children,
   });
@@ -1031,6 +1032,7 @@ final class Light3D extends Spatial3D {
        outerConeAngle = null,
        width = null,
        height = null,
+       areaShape = null,
        super(position: null);
 
   /// A light at [position] reaching [range] metres; nought is unbounded.
@@ -1047,7 +1049,8 @@ final class Light3D extends Spatial3D {
        innerConeAngle = null,
        outerConeAngle = null,
        width = null,
-       height = null;
+       height = null,
+       areaShape = null;
 
   /// A spot at [position], shining along [direction] in a cone of
   /// half-angle [outerConeAngle] radians, at full strength inside
@@ -1072,7 +1075,8 @@ final class Light3D extends Spatial3D {
     this.shadow,
   }) : type = LightType.spot,
        width = null,
-       height = null;
+       height = null,
+       areaShape = null;
 
   /// The sun: a directional light shining along [direction] (null shines
   /// down and a little across, [sunDirection]), [intensity] lux on a
@@ -1095,6 +1099,7 @@ final class Light3D extends Spatial3D {
        outerConeAngle = null,
        width = null,
        height = null,
+       areaShape = null,
        super(position: null);
 
   /// A lamp: a point light at [position], [intensity] candela in every
@@ -1118,7 +1123,8 @@ final class Light3D extends Spatial3D {
        innerConeAngle = null,
        outerConeAngle = null,
        width = null,
-       height = null;
+       height = null,
+       areaShape = null;
 
   /// A rectangle of light at [position], [width] by [height] metres, its
   /// face turned along [direction] (null faces down), reaching [range]
@@ -1132,12 +1138,17 @@ final class Light3D extends Spatial3D {
   /// from its centre, softened by its own size: a wider panel spreads its
   /// shadow faster away from the contact, with nothing else set ([shadow]'s
   /// `softness` replaces the size).
+  ///
+  /// [areaShape] makes it a tube [width] long and [height] across, shining
+  /// all round (a strip light, a neon bar), or a disc [width] by [height]
+  /// (a round softbox, a downlight); null is the rectangle.
   const Light3D.area({
     super.key,
     required super.position,
     this.direction,
     double this.width = 1.0,
     double this.height = 1.0,
+    this.areaShape,
     this.color,
     this.intensity,
     this.range = 0.0,
@@ -1214,6 +1225,11 @@ final class Light3D extends Spatial3D {
   /// engine's one metre. Ignored by the other kinds.
   final double? height;
 
+  /// An area light's shape: `AreaLightShape.rectangle`, `.tube` or `.disc`
+  /// (`LightNode.areaShape`); null is the rectangle. Ignored by the other
+  /// kinds — since 1.0.0-rc.3.
+  final AreaLightShape? areaShape;
+
   @override
   State<Light3D> createState() => _Light3DState();
 }
@@ -1244,7 +1260,8 @@ class _Light3DState extends _SpatialState<Light3D, LightNode> {
     node
       ..shadow = widget.shadow
       ..width = widget.width ?? 1.0
-      ..height = widget.height ?? 1.0;
+      ..height = widget.height ?? 1.0
+      ..areaShape = widget.areaShape ?? AreaLightShape.rectangle;
     // After the cones: a spot's default pours its flux into the outer one.
     node.intensity =
         widget.intensity ??

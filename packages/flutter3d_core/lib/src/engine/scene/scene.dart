@@ -12,6 +12,7 @@ import '../render/render_view.dart';
 import 'billboard_node.dart';
 import 'camera_node.dart';
 import 'decal_node.dart';
+import 'fog_volume_node.dart';
 import 'irradiance_field.dart';
 import 'light_buffer.dart';
 import 'light_node.dart';
@@ -90,6 +91,11 @@ final class Scene {
   /// frame, and the order they were attached in breaks ties between equal
   /// [DecalNode.order]s.
   final List<DecalNode> _decals = <DecalNode>[];
+
+  /// Fog volumes, in attachment order — `F15`. A registry for the probes'
+  /// reason: the fog's march reads every one each frame, and the first
+  /// attached are the ones drawn when there are more than it reads.
+  final List<FogVolumeNode> _fogVolumes = <FogVolumeNode>[];
 
   /// Planar reflectors, in attachment order — `P4`. A registry for the
   /// probes' reason: the renderer draws each of them a picture every frame.
@@ -258,6 +264,12 @@ final class Scene {
     _decals,
   );
 
+  /// Every fog volume attached under [root], as a read-only view — since
+  /// 1.0.0-rc.3.
+  List<FogVolumeNode> get fogVolumes => _fogVolumesView;
+  late final List<FogVolumeNode> _fogVolumesView =
+      UnmodifiableListView<FogVolumeNode>(_fogVolumes);
+
   /// Every planar reflector attached under [root], as a read-only view.
   List<PlanarReflectorNode> get reflectors => _reflectorsView;
   late final List<PlanarReflectorNode> _reflectorsView =
@@ -420,6 +432,7 @@ final class Scene {
     _billboards.clear();
     _probes.clear();
     _decals.clear();
+    _fogVolumes.clear();
     _reflectors.clear();
     _textureViews.clear();
 
@@ -634,6 +647,12 @@ extension SceneRegistry on Scene {
 
   /// Removes [node] from [Scene.decals]; called by the decal on detach.
   void unregisterDecal(DecalNode node) => _decals.remove(node);
+
+  /// Adds [node] to [Scene.fogVolumes]; called by the volume on attach.
+  void registerFogVolume(FogVolumeNode node) => _fogVolumes.add(node);
+
+  /// Removes [node] from [Scene.fogVolumes]; called by the volume on detach.
+  void unregisterFogVolume(FogVolumeNode node) => _fogVolumes.remove(node);
 
   /// Adds [node] to [Scene.reflectors]; called by the reflector on attach.
   void registerReflector(PlanarReflectorNode node) => _reflectors.add(node);

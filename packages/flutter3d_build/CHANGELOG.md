@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`migrate --data` lifts an effect no further than it needs.** An
+  `.f3dfx` is written at version 2 unless it has sub-emitters, so a
+  version-1 effect comes out at 2, and one already at 2 is current.
 - **`AssetSize.kinds` is an open list.** A later version appends a kind,
   which takes its bytes out of `other`; read `kinds` and `byKind` to keep
   up.

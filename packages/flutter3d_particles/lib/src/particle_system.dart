@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter3d_core/flutter3d_core.dart' show Scene;
+import 'package:flutter3d_core/flutter3d_core.dart'
+    show Scene, SceneDepthReading;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:flutter3d_matter/flutter3d_matter.dart'
     show WorldProperties, standardGravity;
@@ -12,6 +13,7 @@ import 'flipbook.dart';
 import 'light_emitter.dart';
 import 'particle.dart';
 import 'particle_affector.dart';
+import 'particle_collision.dart' show ParticleDepthCollision;
 import 'particle_effect.dart';
 import 'particle_emitter.dart';
 import 'particle_random.dart';
@@ -91,6 +93,17 @@ final class ParticleSystem {
     particle: _pool.isEmpty ? Particle() : _pool.first,
     dt: 0.0,
   );
+
+  /// The depth the camera last saw, which a [ParticleDepthCollision] among
+  /// a particle's affectors collides with: `Renderer.openSceneDepth` of the
+  /// renderer drawing the scene these particles are in, or null, the
+  /// default, for none, which such a collision passes through — since
+  /// 1.0.0-rc.3.
+  ///
+  /// The reading is the caller's to close. It holds the scene space the
+  /// renderer drew, so a system that does not follow that scene's origin
+  /// (`followOrigin`) collides in the wrong place once it moves.
+  SceneDepthReading? sceneDepth;
 
   /// The world these particles are in: its gravity, which a
   /// [ParticleGravity] with no acceleration of its own falls by, and its
@@ -707,7 +720,8 @@ final class ParticleSystem {
       particle.wind.setFrom(_wind);
       final step = _step
         ..particle = particle
-        ..dt = dt;
+        ..dt = dt
+        ..sceneDepth = sceneDepth;
       for (final affector in particle.affectors) {
         affector.apply(step);
       }

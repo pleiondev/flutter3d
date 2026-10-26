@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **A fog volume is marched where it stands.** A check draws
+  `VolumetricFog` with one box over the left half of the frame and reads
+  back little let through and a red glow there, clear air beside it, and
+  clear air everywhere with the count at nought.
 - **`EnvironmentOcclusion` links** through the shared full-screen vertex
   stage, with the other post stages in `checkLinking`.
 - **A batch's copies each write their own object id.** A check draws two
