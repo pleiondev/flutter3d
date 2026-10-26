@@ -63,7 +63,7 @@ migration has moved the constraints.
 
 `migrate` reads the release your project is on from its `pubspec.lock` and
 applies every migration table after it, so a project on 0.8 goes through
-`0.8_to_1.0.yaml` and, once there is a later candidate, the tables after it
+`0.8_to_1.0.yaml`, then `1.0.0-rc.1_to_rc.2.yaml` and `1.0.0-rc.2_to_rc.3.yaml`,
 in the same run. `--from <version>` says the release when there is no lock.
 `--dry-run` makes the same changes in a copy next to your project, prints
 the report and removes the copy.
