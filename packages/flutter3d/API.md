@@ -733,7 +733,7 @@ platform's own) implements `XrSession`; the view drives it through an
 **What ships in rc.3.** The contract below, and three runtimes behind
 it: `HolderXrSession` in `flutter3d_stereo`, a phone in a holder (or held
 up) as an inline session, its head from a `HeadTracker`; `WebXrSession`
-in `flutter3d_app`, WebXR on WebGL2 with immersive VR and AR, hit tests,
+in `flutter3d_app`, WebXR on WebGL2 and WebGPU with immersive VR and AR, hit tests,
 anchors, planes and depth occlusion; and `OpenXrSession` in
 `flutter3d_openxr`, a headset through the OpenXR loader. There is no
 ARKit or ARCore session for phone AR (planes, image and face tracking,
