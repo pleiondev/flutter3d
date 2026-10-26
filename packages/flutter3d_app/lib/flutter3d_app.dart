@@ -175,6 +175,7 @@ export 'src/device/device_readings.dart';
 export 'src/diagnostics/collision_overlay.dart';
 export 'src/diagnostics/issues.dart';
 export 'src/diagnostics/parity_probe.dart';
+export 'src/diagnostics/profile_panels.dart';
 export 'src/diagnostics/render_extensions.dart';
 export 'src/diagnostics/render_inspection.dart';
 export 'src/diagnostics/scene_extensions.dart';

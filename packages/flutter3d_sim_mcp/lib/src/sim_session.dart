@@ -540,6 +540,98 @@ final class SimSession {
     return _ok(jsonEncode(<String, Object?>{'step': _step, ...run.reading}));
   }
 
+  /// The entities of the open run as its save holds them, read through
+  /// [layout] or the session's [entities]: each entity's name and the names
+  /// of its components, in name order, [limit] of them from [offset]. With
+  /// [component], only the entities that have it.
+  ///
+  /// **The inspector of a running simulation**, as `scene.tree` is of a
+  /// running game's scene: it reads the state the run would save now, so
+  /// what it names is what a `.f3drun` would carry and what `bisect` would
+  /// compare. Refused before a level is open, and when neither the host nor
+  /// the call says where the save keeps its entities.
+  Answer listEntities({
+    EntityLayout? layout,
+    String? component,
+    int offset = 0,
+    int limit = 200,
+  }) {
+    final read = _entitiesNow(layout);
+    if (read.refused case final String why) return _refuse(why);
+    final all = read.entities!;
+    final names = <String>[
+      for (final name in _byName(all.keys))
+        if (component == null || all[name]!.containsKey(component)) name,
+    ];
+    final from = offset.clamp(0, names.length);
+    final to = (from + limit.clamp(0, names.length)).clamp(0, names.length);
+    return _ok(
+      jsonEncode(<String, Object?>{
+        'step': _step,
+        'total': names.length,
+        'offset': from,
+        'entities': <Map<String, Object?>>[
+          for (final name in names.sublist(from, to))
+            <String, Object?>{
+              'entity': name,
+              'components': _byName(all[name]!.keys),
+            },
+        ],
+      }),
+    );
+  }
+
+  /// One entity of the open run, every component with its value as the
+  /// save holds it, or the one [component] names; read as [listEntities]
+  /// reads. Refused, naming some that are there, for an entity the save
+  /// does not have, and for a component the entity does not have.
+  Answer readEntity(String entity, {EntityLayout? layout, String? component}) {
+    final read = _entitiesNow(layout);
+    if (read.refused case final String why) return _refuse(why);
+    final all = read.entities!;
+    final components = all[entity];
+    if (components == null) {
+      final some = _byName(all.keys).take(12).join(', ');
+      return _refuse(
+        'the save has no entity "$entity"'
+        '${all.isEmpty ? '; it has none' : '; it has $some'}'
+        '${all.length > 12 ? ' and ${all.length - 12} more' : ''}',
+      );
+    }
+    if (component != null && !components.containsKey(component)) {
+      return _refuse(
+        'entity "$entity" has no component "$component"; it has '
+        '${_byName(components.keys).join(', ')}',
+      );
+    }
+    return _ok(
+      jsonEncode(<String, Object?>{
+        'step': _step,
+        'entity': entity,
+        'components': <String, Object?>{
+          for (final name in _byName(components.keys))
+            if (component == null || name == component)
+              name: components[name],
+        },
+      }),
+    );
+  }
+
+  /// The open run's entities through [layout], or why they cannot be read.
+  _EntitiesNow _entitiesNow(EntityLayout? layout) {
+    final run = _run;
+    if (run == null) return const _EntitiesNow(refused: 'no level open');
+    final reading = layout ?? entities;
+    if (reading == null) {
+      return const _EntitiesNow(
+        refused:
+            'the host did not say where this game\'s save keeps its '
+            'entities; give entities: {"ecs": [keys]} or {"rows": key}',
+      );
+    }
+    return _EntitiesNow(entities: reading.entitiesOf(run.save()));
+  }
+
   /// Says the latest checkpoint's step and digest; a checkpoint is taken
   /// every 25 steps. Refuses before a level is open.
   Answer digest() {
@@ -621,6 +713,25 @@ final class SimSession {
     }
   }
 }
+
+/// What [SimSession._entitiesNow] read: the entities, or why not.
+final class _EntitiesNow {
+  const _EntitiesNow({this.entities, this.refused});
+
+  final Map<String, Map<String, Object?>>? entities;
+  final String? refused;
+}
+
+/// [names] in order: numbers by value, so entity 10 follows entity 9, and
+/// everything else after them by text.
+List<String> _byName(Iterable<String> names) => names.toList()
+  ..sort((a, b) {
+    final x = int.tryParse(a), y = int.tryParse(b);
+    if (x != null && y != null) return x.compareTo(y);
+    if (x != null) return -1;
+    if (y != null) return 1;
+    return a.compareTo(b);
+  });
 
 /// The sentence a bisection read through an [EntityLayout] ends with: the
 /// first component that differs and every other one, or that none does.

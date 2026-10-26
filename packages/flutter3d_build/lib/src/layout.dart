@@ -5,6 +5,9 @@ library;
 
 import 'dart:io';
 
+import 'package:flutter3d_core/flutter3d_core.dart'
+    show ModelDecoder, canDecodeFileName;
+
 import 'convert.dart';
 import 'manifest.dart';
 
@@ -66,14 +69,28 @@ final class AssetLayout {
   /// plans cleanly" half of its acceptance: nothing here needs `ap-05`'s
   /// hook to exist to prove it, because planning and converting are two
   /// different questions and this answers only the first.
-  List<AssetPlan> plan() {
+  ///
+  /// A file one of [decoders] claims by its name is planned beside the
+  /// built-in suffixes: the readers a project's hook hands
+  /// `buildAssetsWith(decoders:)`, so a plugin's format is converted by the
+  /// build as `convert` converts it.
+  List<AssetPlan> plan({List<ModelDecoder> decoders = const <ModelDecoder>[]}) {
     if (!sourcesDir.existsSync()) return const <AssetPlan>[];
 
     final result = <AssetPlan>[];
     for (final entity in sourcesDir.listSync(recursive: true)) {
       if (entity is! File) continue;
       final relative = entity.path.substring(sourcesDir.path.length + 1);
-      if (!recognizedExtensions.contains(_extensionOf(relative))) continue;
+      final extension = _extensionOf(relative);
+      final planned =
+          recognizedExtensions.contains(extension) ||
+          (extension != '.f3d' &&
+              extension != materialExtension &&
+              canDecodeFileName(
+                relative.substring(relative.lastIndexOf('/') + 1),
+                decoders: decoders,
+              ));
+      if (!planned) continue;
 
       final rule = manifest.ruleFor(relative);
       if (rule?.exclude ?? false) continue;

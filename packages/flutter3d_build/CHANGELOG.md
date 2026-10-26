@@ -3,6 +3,22 @@
 - **`migrate --data` lifts an effect no further than it needs.** An
   `.f3dfx` is written at version 2 unless it has sub-emitters, so a
   version-1 effect comes out at 2, and one already at 2 is current.
+- **Textures as Basis Universal, by choice.** `TextureFamily.basis`
+  (`--textures basis`, `textures: basis` among the hook's user defines)
+  writes each image as UASTC LDR 4×4 in KTX2 with the descriptor that
+  names it, alpha kept and a mip chain as the other families have: the
+  file every Basis-aware tool and `KHR_texture_basisu` reader opens. This
+  engine's loader unpacks it to RGBA8; `universal` stays the family it
+  loads in a GPU format.
+- **A plugin's model decoder converts in the build, with its settings.**
+  `buildAssetsWith(steps, decoders: [...])`, `runBuildSteps(decoders:)`
+  and `runAssetBuild(decoders:)` plan the files a decoder claims by name
+  beside the built-in suffixes (`AssetLayout.plan(decoders:)`), and the
+  decoder that reads a file is handed the `<pluginId>.<option>` keys of the
+  rule that matched it (`convertOne(importSettings:)`,
+  `decodeModelFile(importSettings:)`, read with
+  `ModelDecodeContext.settingsOf`). A change to those keys converts the
+  file again; a build with no decoders keeps the cache it wrote.
 - **`AssetSize.kinds` is an open list.** A later version appends a kind,
   which takes its bytes out of `other`; read `kinds` and `byKind` to keep
   up.
@@ -28,9 +44,9 @@
 - **`migrate --data` and `doctor` know the rule document.** A project's
   `.f3d.rule` files are counted and lifted with the simulation's other
   formats.
-- **Breaking: `TextureFamily.values` gains `astc`,** after `etc2`. Every
-  family before keeps its name, and `auto` never picks it; a `switch`
-  that names each family adds it.
+- **Breaking: `TextureFamily.values` gains `astc`,** after `etc2`, **and
+  `basis`**, after `universal`. Every family before keeps its name, and
+  `auto` never picks either; a `switch` that names each family adds them.
 - **Breaking: `cliCommands` gains `pipeline` and `render`**, after
   `visibility`, in help's order; `decode-worker`, `doctor` and `help` move
   two places on. Code that matches a command by name reads as before.

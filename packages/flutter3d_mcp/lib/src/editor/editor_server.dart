@@ -35,7 +35,9 @@ const String editorMcpVersion = '1.0.0-rc.2';
 /// 1.4.0 with `editor.events`, what happened to the document after a
 /// cursor: the events the editor's plugins hear, and `scene.tree`,
 /// `scene.node` and `scene.set`, the running game's scene read and tuned,
-/// after 1.0.0-rc.2 published 1.3.0.
+/// and `render.gpuHistory`, `render.memoryHistory` and `net.history`, the
+/// inspector's panels over the game's last frames, after 1.0.0-rc.2
+/// published 1.3.0.
 const String editorMcpSchemaVersion = '1.4.0';
 
 /// What each of [editorTools] is published as, `area.verb`, and what it does
@@ -66,6 +68,7 @@ const Map<String, ToolName> editorToolNames = <String, ToolName>{
   'asset.import': ToolName('asset.import', hints: ToolHints.writes),
   'list': ToolName('level.list', hints: ToolHints.reads),
   'moveBy': ToolName('selection.move', hints: ToolHints.writes),
+  'net.history': ToolName('net.history', hints: ToolHints.reads),
   'optimizeLights': ToolName('light.optimize', hints: ToolHints.writes),
   'place': ToolName('level.place', hints: ToolHints.writes),
   'placePrefab': ToolName('prefab.place', hints: ToolHints.writes),
@@ -98,7 +101,12 @@ const Map<String, ToolName> editorToolNames = <String, ToolName>{
   'render_debug_views': ToolName('render.debugViews', hints: ToolHints.reads),
   'render_draw': ToolName('render.draw', hints: ToolHints.reads),
   'render_draws': ToolName('render.draws', hints: ToolHints.reads),
+  'render.gpuHistory': ToolName('render.gpuHistory', hints: ToolHints.reads),
   'render.graph': ToolName('render.graph', hints: ToolHints.reads),
+  'render.memoryHistory': ToolName(
+    'render.memoryHistory',
+    hints: ToolHints.reads,
+  ),
   'render_memory': ToolName('render.memory', hints: ToolHints.reads),
   // Writes over whatever file is at the path it is given, when given one.
   'render.parity': ToolName('render.parity', hints: ToolHints.destroys),

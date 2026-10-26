@@ -25,7 +25,7 @@ void main() {
             'message',
             allOf(
               contains('$wrong'),
-              contains('auto, bc, etc2, astc, universal, none'),
+              contains('auto, bc, etc2, astc, universal, basis, none'),
             ),
           ),
         ),

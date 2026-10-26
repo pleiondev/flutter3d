@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **The inspector's panels, for an agent.** `render.gpuHistory`,
+  `render.memoryHistory` and `net.history` ask the running game (the one
+  `play.start` runs, or any by `vmService`) for its `ProfilePanels`: each
+  pass's CPU and GPU time over the last frames, the renderer's memory
+  sampled over them, and the traffic its transport recorded. Read-only,
+  in the editor tools' 1.4.0 with `scene.*`.
 - **An agent reads and edits the running game's scene.** `scene.tree`,
   `scene.node` and `scene.set` ask the game's `ext.flutter3d.scene.*`:
   the tree with the path that names each node, a node's properties, and

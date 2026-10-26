@@ -364,4 +364,81 @@ void main() {
     expect(result.warnings, document.warnings);
     expect(result.surfaces, document.surfaces);
   });
+
+  group('the basis family', () {
+    /// The data format descriptor's colour model byte of [ktx2].
+    int colorModelOf(Uint8List ktx2) {
+      final offset = ByteData.sublistView(ktx2).getUint32(
+        ktx2IndexOffset + Ktx2IndexField.dfdByteOffset,
+        Endian.little,
+      );
+      return ktx2[offset + 12];
+    }
+
+    test('writes Basis Universal UASTC with its chain, which the loader '
+        'reads back near the source', () async {
+      // A sweep from one colour to another, which is what one line through
+      // colour space holds; a block whose colours fill a plane would want
+      // the partitioned modes the encoder leaves out.
+      final sweep = img.Image(width: 16, height: 16);
+      for (var y = 0; y < 16; y++) {
+        for (var x = 0; x < 16; x++) {
+          sweep.setPixelRgba(x, y, (x + y) * 8, 60, 250 - (x + y) * 8, 255);
+        }
+      }
+      final png = Uint8List.fromList(img.encodePng(sweep));
+      final document = PlainModelDocument(images: [_image(png)]);
+      final messages = <String>[];
+      final result = await encodeDocumentTextures(
+        document,
+        TextureFamily.basis,
+        report: messages.add,
+      );
+
+      final bytes = result.images.single.bytes;
+      expect(result.images.single.mimeType, 'image/ktx2');
+      expect(colorModelOf(bytes), Ktx2ColorModel.uastc);
+      expect(messages.single, contains('UASTC'));
+      final texture = Ktx2Container.parse(bytes);
+      expect(texture.levels, hasLength(3));
+      final source = img.decodePng(png)!;
+      final read = Uint8List.sublistView(texture.levels.first);
+      var worst = 0;
+      for (var y = 0; y < 16; y++) {
+        for (var x = 0; x < 16; x++) {
+          final pixel = source.getPixel(x, y);
+          final at = (y * 16 + x) * 4;
+          for (final (c, value) in <(int, num)>[
+            (0, pixel.r),
+            (1, pixel.g),
+            (2, pixel.b),
+          ]) {
+            final d = (read[at + c] - value.toInt()).abs();
+            if (d > worst) worst = d;
+          }
+        }
+      }
+      expect(worst, lessThan(8));
+    });
+
+    test('keeps an image\'s alpha, where etc2 and astc refuse it', () async {
+      final document = PlainModelDocument(
+        images: [_image(_pngOf(alpha: true))],
+      );
+      final result = await encodeDocumentTextures(
+        document,
+        TextureFamily.basis,
+      );
+      final texture = Ktx2Container.parse(result.images.single.bytes);
+      final read = Uint8List.sublistView(texture.levels.first);
+      for (var i = 3; i < read.length; i += 4) {
+        expect(read[i], 128);
+      }
+    });
+
+    test('is a family a manifest, a define and the flag can name', () {
+      expect(TextureFamily.parse('basis'), same(TextureFamily.basis));
+      expect(TextureFamily.values, contains(TextureFamily.basis));
+    });
+  });
 }

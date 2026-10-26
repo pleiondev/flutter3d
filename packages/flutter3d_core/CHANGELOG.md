@@ -18,6 +18,20 @@
   the surface's depth, the point's, where the surface is and which way it
   faces. A move of the scene's origin drops the reading until the next;
   closing the last reading stops the pass.
+- **A Basis Universal encoder.** `encodeUastc` and `encodeUastcBlock`
+  write UASTC LDR 4×4 from RGBA8: mode 8 for a block of one colour, the
+  closer of modes 5 and 18 for an opaque one, mode 14 for one with alpha,
+  each texel at the level that decodes nearest it.
+  `writeKtx2(dataFormatDescriptor:)` writes a descriptor before the
+  key/value data and starts each level on sixteen bytes;
+  `uastcDataFormatDescriptor(alpha:)` is the one a UASTC file needs, so
+  the loader and other Basis readers know what they hold.
+- **A decoder hears what the project says to its plugin.**
+  `ModelLoadRequest.importSettings` carries the `<pluginId>.<option>`
+  keys of the asset manifest's rule for the file, empty unless a caller
+  passes them, and `ModelDecodeContext.settingsOf(pluginId)` answers a
+  decoder's own by option name without the id.
+  `ModelDecoders.withDecoders` keeps them on the request it sends.
 - **A stereo pair in one scene pass.** `RenderSettings.multiview` (off by
   default) draws a frame's views into the layers of one target in a single
   pass on a device with `DeviceFeature.multiview`: one render list culled

@@ -12,6 +12,16 @@
   `Light3D` take `areaShape`, so an area light is a tube `width` long and
   `height` across or a disc as well as a rectangle; null keeps the
   rectangle.
+- **GPU, memory and network panels for the inspector.** `ProfilePanels`
+  keeps the last frames a view hands it (`onFrame: panels.recordFrame`,
+  or `record(ProfileFrame)`) and the `NetworkSample`s a game's transport
+  records, and answers each panel over them: every pass's CPU and GPU
+  time (mean, 95th percentile, worst) with its draws, the renderer's
+  memory sampled every `memoryEvery` frames by category with its peak,
+  and bytes and messages each way per second with the round trip and the
+  transport's own counters. `registerProfileExtensions` puts them on the
+  VM service as `ext.flutter3d.render.gpuHistory`,
+  `render.memoryHistory` and `net.history`.
 - **A bare view holds a plugin's `requires` and `nativeApis` to its
   device.** `Flutter3dView` hands its loop the device it opened as a
   `PluginDevice`: the features by name, the limits by the keys

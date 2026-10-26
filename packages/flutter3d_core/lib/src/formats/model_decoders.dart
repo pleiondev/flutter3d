@@ -251,6 +251,7 @@ base class ModelDecoders extends DecoderRegistry {
       ...decoders,
     ]),
     lightingModels: request.lightingModels,
+    importSettings: request.importSettings,
   );
 
   /// The source for [path]: a registered scheme's, or [fallback]'s.
