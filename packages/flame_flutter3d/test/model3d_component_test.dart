@@ -51,6 +51,24 @@ void _frame(FlameGame game) {
   recorder.endRecording().dispose();
 }
 
+/// Flame frames until [component] has a picture, or five seconds pass.
+///
+/// The readback and the decode are asynchronous, and the next frame paints
+/// what they produced. A fixed 50 ms wait for them lost on a loaded machine
+/// (the full local CI, with builds beside it) and failed the test on a
+/// picture that was merely late.
+Future<void> _frameUntilPictured(
+  FlameGame game,
+  Model3dComponent component,
+) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 5));
+  _frame(game);
+  while (component.frameImage == null && DateTime.now().isBefore(deadline)) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    _frame(game);
+  }
+}
+
 Future<int> _alphaAt(ui.Image image, int x, int y) async {
   final bytes = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
   return bytes.getUint8((y * image.width + x) * 4 + 3);
@@ -65,11 +83,7 @@ void main() {
       await game.world.add(sphere);
       await game.ready();
 
-      _frame(game);
-      // The readback and the decode are asynchronous; the next frame paints
-      // what they produced.
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      _frame(game);
+      await _frameUntilPictured(game, sphere);
 
       final image = sphere.frameImage;
       expect(image, isNotNull);
@@ -90,8 +104,7 @@ void main() {
       final sphere = _Sphere(device: _device());
       await game.world.add(sphere);
       await game.ready();
-      _frame(game);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await _frameUntilPictured(game, sphere);
       expect(sphere.frameImage, isNotNull);
 
       sphere.removeFromParent();
