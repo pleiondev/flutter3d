@@ -8,6 +8,7 @@ import '../scene/occlusion/occlusion_test.dart';
 import '../scene/scene.dart';
 import '../scene/scene_node.dart';
 import '../scene/scene_spheres.dart';
+import 'feature_edge_draws.dart';
 import 'key_sort.dart';
 import 'material.dart';
 import 'packed_keys.dart';
@@ -152,6 +153,10 @@ final class RenderList {
   /// Reused between frames so sorting allocates nothing.
   final PackedKeys _keys = PackedKeys();
 
+  /// How many of the draws are `RenderSettings.edges`' lines over a mesh
+  /// rather than meshes of the scene: none unless [build] was handed edges.
+  int edgeDraws = 0;
+
   /// How many entries of the pool are in use this frame, a count.
   int get length => _used;
 
@@ -162,6 +167,7 @@ final class RenderList {
   /// zeroing the counters.
   void reset() {
     _used = 0;
+    edgeDraws = 0;
     considered = 0;
     occluded = 0;
     opaque.clear();
@@ -185,6 +191,10 @@ final class RenderList {
   /// down, so a hidden block is rejected without visiting what is in it —
   /// `C2`. A node that opts out of frustum culling opts out of this too, for
   /// the same reason: its bounds do not say where it is drawn.
+  ///
+  /// [edges], when given, adds after each opaque mesh it keeps the line set
+  /// drawing that mesh's feature edges, if it has one — the scene pass's
+  /// alone, so no other pass draws, picks or shades them.
   void build(
     Scene scene,
     CameraView view, {
@@ -192,6 +202,7 @@ final class RenderList {
     required Frustum frustum,
     OcclusionTest? occlusion,
     int viewIndex = 0,
+    FeatureEdgeDraws? edges,
   }) {
     reset();
 
@@ -279,6 +290,13 @@ final class RenderList {
         transparent.add(index);
       } else {
         opaque.add(index);
+        if (edges?.edgesOf(node) case final lines?) {
+          _claim()
+            ..node = lines
+            ..viewDepth = -eyeZ;
+          opaque.add(_used - 1);
+          edgeDraws++;
+        }
       }
     }
 

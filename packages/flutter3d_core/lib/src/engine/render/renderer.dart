@@ -74,6 +74,7 @@ import 'draw_range_encode.dart';
 import 'empty_frame.dart';
 import 'engine_light_units.dart';
 import 'engine_tables.dart';
+import 'feature_edge_draws.dart';
 import 'field_pass.dart';
 import 'field_upload.dart';
 import 'frame_capture.dart';
@@ -838,6 +839,10 @@ final class Renderer with RenderServices {
   /// How many [pipelineStalls] are kept.
   static const int stallLogLength = 64;
   final RenderList _renderList = RenderList();
+
+  /// `RenderSettings.edges`' line sets, built as meshes are first drawn with
+  /// them on and handed to the scene pass's render list.
+  late final FeatureEdgeDraws _featureEdges = FeatureEdgeDraws(device);
 
   /// Reused across frames, so a steady overlay allocates nothing.
   final DebugDraw debugDraw = DebugDraw();
@@ -2629,6 +2634,7 @@ final class Renderer with RenderServices {
     _predrawPipelines.clear();
     _clusterDraws?.dispose();
     _clusterDraws = null;
+    _featureEdges.dispose();
 
     // Whatever the last frames queued but no frame has retired yet: pooled
     // targets go back through the pool so the trim below frees them, owned
@@ -6138,6 +6144,7 @@ final class Renderer with RenderServices {
     _shadowCasters = 0;
     _batchedDraws = 0;
     _retireUnusedBatches();
+    _featureEdges.beginFrame(settings.edges);
     // One cascade until a pass says otherwise, so a shader reading these
     // between frames sees the arrangement it has always seen.
     _shadowCascades[2] = 1.0;

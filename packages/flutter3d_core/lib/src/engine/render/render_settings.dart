@@ -17,6 +17,7 @@ import 'frame_graph.dart' show PassSkip;
 import 'frame_plan.dart' show FramePassNames;
 import 'physical_camera.dart';
 import 'render_step.dart';
+import 'render_view.dart' show RenderLayers;
 import 'shadow_settings.dart';
 import 'sky_settings.dart';
 import 'tables/kdop_axes.dart';
@@ -1888,6 +1889,94 @@ final class HighContrastSettings {
   );
 }
 
+/// Lines along the meshes' feature edges — creases sharper than
+/// [creaseAngle] and the rims of open surfaces — drawn over the shaded
+/// scene, whatever look it has. Since 1.0.0-rc.3.
+///
+/// **Edges from the geometry, not from the picture.** The edges
+/// [HighContrastSettings] and `ViewportShadingSettings.outline` draw are
+/// found in the surface buffer, so they belong to those looks and come with
+/// their cost. These are found once per mesh by `findFeatureEdges` and drawn
+/// as a line set over it, a band [width] pixels across in [color]: a CAD
+/// part with its edges inked, a product shot with its silhouette lines, on a
+/// frame lit and graded however the application chose.
+///
+/// **Which meshes.** Every opaque mesh on one of [layerMask]'s layers whose
+/// geometry keeps its source data (`DeviceMesh.upload`'s default): its
+/// edges are found the first time it is drawn with these settings and kept
+/// while it goes on being drawn. Skinned, morphed and instanced meshes, line
+/// sets and the cards of billboards and impostors are left out — their
+/// drawn shape is not the source's.
+///
+/// **Off by default**, and nothing is built or drawn until it is switched
+/// on.
+final class EdgeSettings {
+  /// The edges off; the other defaults are what they start from when
+  /// [enabled] is switched on.
+  const EdgeSettings({
+    this.enabled = false,
+    this.creaseAngle = math.pi / 4,
+    this.boundaries = true,
+    this.color = LinearColor.black,
+    this.width = 1.0,
+    this.layerMask = RenderLayers.all,
+  }) : assert(width > 0, 'an edge is some pixels across');
+
+  /// A copy with the given fields replaced.
+  EdgeSettings copyWith({
+    bool? enabled,
+    double? creaseAngle,
+    bool? boundaries,
+    LinearColor? color,
+    double? width,
+    int? layerMask,
+  }) => EdgeSettings(
+    enabled: enabled ?? this.enabled,
+    creaseAngle: creaseAngle ?? this.creaseAngle,
+    boundaries: boundaries ?? this.boundaries,
+    color: color ?? this.color,
+    width: width ?? this.width,
+    layerMask: layerMask ?? this.layerMask,
+  );
+
+  /// Whether the edges are drawn. Off by default.
+  final bool enabled;
+
+  /// How far, in radians, the faces either side of an edge must turn for it
+  /// to be drawn: 45 degrees by default, which inks a box and leaves a
+  /// sphere of more than eight segments around smooth.
+  final double creaseAngle;
+
+  /// Whether the rim of an open surface — a sheet, a cut, a hole — is drawn
+  /// as well. On by default.
+  final bool boundaries;
+
+  /// The lines' colour, linear. Black by default.
+  final LinearColor color;
+
+  /// How many pixels across a line is, at any distance. One by default.
+  final double width;
+
+  /// Which meshes have their edges drawn: those whose `SceneNode.layerMask`
+  /// shares a bit with this. Every layer by default.
+  final int layerMask;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EdgeSettings &&
+          other.enabled == enabled &&
+          other.creaseAngle == creaseAngle &&
+          other.boundaries == boundaries &&
+          other.color == color &&
+          other.width == width &&
+          other.layerMask == layerMask;
+
+  @override
+  int get hashCode =>
+      Object.hash(enabled, creaseAngle, boundaries, color, width, layerMask);
+}
+
 /// Distance fog, and fog that lies on the ground.
 ///
 /// Exponential per metre, which is what the level format already stores. A
@@ -2238,6 +2327,7 @@ final class RenderSettings {
     this.decals = const DecalSettings(),
     this.viewportShading = const ViewportShadingSettings(),
     this.highContrast = const HighContrastSettings(),
+    this.edges = const EdgeSettings(),
     this.debugView = const DebugViewSettings(),
     this.transparency = TransparencyMode.sorted,
     this.reflectionProbes = true,
@@ -2520,6 +2610,10 @@ final class RenderSettings {
   /// `N9`'s high-contrast look: surfaces flattened, tone pushed apart, edges
   /// drawn, and the nodes a game marked ringed in their role colours.
   final HighContrastSettings highContrast;
+
+  /// Lines along the meshes' creases and open rims, drawn over whatever look
+  /// the frame has — see [EdgeSettings]. Off by default; since 1.0.0-rc.3.
+  final EdgeSettings edges;
 
   /// `P6`'s material channels in place of the light, over all or part of the
   /// frame.
@@ -2988,6 +3082,7 @@ final class RenderSettings {
     DecalSettings? decals,
     ViewportShadingSettings? viewportShading,
     HighContrastSettings? highContrast,
+    EdgeSettings? edges,
     DebugViewSettings? debugView,
     TransparencyMode? transparency,
     bool? reflectionProbes,
@@ -3051,6 +3146,7 @@ final class RenderSettings {
     decals: decals ?? this.decals,
     viewportShading: viewportShading ?? this.viewportShading,
     highContrast: highContrast ?? this.highContrast,
+    edges: edges ?? this.edges,
     debugView: debugView ?? this.debugView,
     transparency: transparency ?? this.transparency,
     reflectionProbes: reflectionProbes ?? this.reflectionProbes,
@@ -3373,6 +3469,7 @@ final class RenderSettings {
           other.extensions == extensions &&
           other.telemetry == telemetry &&
           other.clipping == clipping &&
+          other.edges == edges &&
           other.showShadowMap == showShadowMap &&
           other.showStaticShadowMap == showStaticShadowMap &&
           other.showVelocity == showVelocity &&
@@ -3437,6 +3534,7 @@ final class RenderSettings {
     extensions,
     telemetry,
     clipping,
+    edges,
     showShadowMap,
     showStaticShadowMap,
     showVelocity,
