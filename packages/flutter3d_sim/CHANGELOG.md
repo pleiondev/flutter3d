@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **The ground names its splat map.** `Heightfield(splatMap:)` is the path,
+  relative to the level, of the picture whose red, green and blue lay
+  ground layers one to three over the field, corner to corner; the section
+  writes `splatMap` only when it has one, `region` keeps it and
+  `LevelCells.join` puts it back. `HeightfieldGeometry.build(texcoords:
+  HeightfieldTexcoords.field)` lays texture coordinates from nought to one
+  across the field, the way that picture is read; `world`, the default,
+  keeps them in metres as before.
 - **A loop can hold its plugins to a device.** `EngineLoop(pluginDevice:)`
   hands a `PluginDevice` to its `PluginManager`, so a plugin whose
   `requires` or `nativeApis` the device does not meet is installed
