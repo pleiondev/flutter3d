@@ -63,6 +63,9 @@ final class FrameToPng {
   /// Called once per rendered frame. Writes and exits on the chosen frame.
   void offer(GraphicsDevice device, FrameResult frame) {
     if (_done) return;
+    // Drawn frames only: a held one is the last picture again, and counting it
+    // writes an earlier frame than the one asked for. See `GoldenRunner.offer`.
+    if (frame.held) return;
     if (++_seen < atFrame) return;
     _done = true;
     // The counters go to stdout next to the file name: a capture that looks

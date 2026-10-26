@@ -226,6 +226,16 @@ final class GoldenRunner {
       );
       _exit(1);
     }
+    // **A held frame is not a frame of the scene.** When the GPU is behind by
+    // every frame in flight the renderer draws nothing and hands back the last
+    // picture again (`FramePacing.holdWhenBehind`), and its `frameIndex` stays
+    // where it was. Everything a scene moves is keyed to that index, so
+    // counting the held answer as a frame made the capture the frame before
+    // the one the reference shows: the wheel a step behind, the jitter and
+    // the history a sample short. A browser under load holds a frame now and
+    // then and an idle one hardly ever does, which is why the temporal scenes
+    // missed in a full pass and passed when run alone.
+    if (frame.held) return;
     ++_seen;
     // A heartbeat for the harness, which reads a log that has stopped growing
     // as a stall. Lower case and without the scene's name, so that nothing

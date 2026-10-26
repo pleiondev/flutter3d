@@ -229,9 +229,6 @@ class _SpikePageState extends State<_SpikePage>
   /// Set only when `--dart-define=FLUTTER3D_GOLDEN=...` named a scene.
   final GoldenRunner? _golden = GoldenRunner.fromEnvironment();
 
-  /// Frames drawn since the scene was staged, for `GoldenScene.cameraAt`.
-  int _cameraFrame = 0;
-
   /// What the scene's `GoldenScene.stage` built, once it has — null for every
   /// scene that draws the model.
   GoldenStaged? _stagedContent;
@@ -1155,9 +1152,12 @@ class _SpikePageState extends State<_SpikePage>
     }
 
     // `G0`: a golden that moves its camera, by frame count rather than by the
-    // clock, for the reason the mover above counts frames.
+    // clock, for the reason the mover above counts frames. The renderer's
+    // index rather than a count of builds, as a staged scene's motion is: a
+    // build whose frame the renderer held drew nothing, and a count of builds
+    // would run ahead of the frames drawn.
     if (_golden?.scene.cameraAt case final at? when _staged) {
-      final orbit = at(_cameraFrame++);
+      final orbit = at(renderer.frameIndex);
       _orbit
         ..yaw = orbit.yaw
         ..pitch = orbit.pitch
