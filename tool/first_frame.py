@@ -369,6 +369,9 @@ def main():
     parser.add_argument("--commit", default="?")
     parser.add_argument("--flutter", default="?")
     args = parser.parse_args()
+    # Resolved before the server moves into the staging folder.
+    args.out = os.path.abspath(args.out)
+    args.builds = os.path.abspath(args.builds)
 
     scratch = tempfile.mkdtemp(prefix="first-frame-")
     staging = os.path.join(scratch, "pages")
