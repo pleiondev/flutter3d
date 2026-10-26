@@ -53,6 +53,26 @@ const List<String> wasmSources = <String>[
   'csrc/wasm/f3d_wasm_shim.c',
 ];
 
+/// Every function the module exports, by name: each `F3D_API` the public
+/// header and the module's sources declare (the shim's, and
+/// `f3d_worker_main` a threads worker calls), read under [root].
+///
+/// **By name rather than `--export-dynamic`.** That flag exports whatever
+/// the linker counts as dynamic, and linkers disagree: `wasm-ld` from LLVM
+/// exported the API alone, the `rust-lld` of Rust's toolchain (LLD 22) adds
+/// `__stack_pointer`, so the module's surface moved with whichever linker a
+/// machine happened to have. A list makes the exports the API on every one.
+/// Each is exported if defined, as `--export-dynamic` did, so a function
+/// one build leaves out does not fail the other's link;
+/// `test/wasm_test.dart` holds the module's exports to the header.
+List<String> wasmExports(String root) => <String>{
+  for (final source in <String>['csrc/include/f3d_physics.h', ...wasmSources])
+    for (final match in RegExp(
+      r'F3D_API [^;(]*?\b(f3d_\w+)\(',
+    ).allMatches(File('$root/$source').readAsStringSync()))
+      match.group(1)!,
+}.toList();
+
 /// The compiler flags the module is built with.
 const List<String> wasmFlags = <String>[
   '--target=wasm32',
@@ -145,7 +165,7 @@ void buildWasm({
     final linked = Process.runSync(linker.first, <String>[
       ...linker.skip(1),
       '--no-entry',
-      '--export-dynamic',
+      for (final name in wasmExports(root)) '--export-if-defined=$name',
       '--strip-debug',
       if (threads) ...wasmThreadLinkFlags,
       '-o',
