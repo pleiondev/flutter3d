@@ -393,13 +393,15 @@ extension _ScenePasses on Renderer {
         frustum: frustum,
         occlusion: occlusion,
         viewIndex: _frameViewIndex(view),
+        edges: settings.edges.enabled ? _featureEdges : null,
       );
       developer.Timeline.finishSync();
 
       developer.Timeline.startSync('RenderList.sort');
       _renderList.sort(view);
       developer.Timeline.finishSync();
-      culled += visibleBefore - _renderList.length;
+      culled +=
+          visibleBefore - (_renderList.length - _renderList.edgeDraws);
 
       // `A2.8`, `A2.9`: what the view's depth is drawn through — the near
       // plane moved out to the nearest thing the list holds, and the depth

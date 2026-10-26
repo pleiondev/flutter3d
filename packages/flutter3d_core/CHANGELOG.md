@@ -32,6 +32,28 @@
   passes them, and `ModelDecodeContext.settingsOf(pluginId)` answers a
   decoder's own by option name without the id.
   `ModelDecoders.withDecoders` keeps them on the request it sends.
+- **A part's edges inked over any look.** `RenderSettings.edges`, an
+  `EdgeSettings` (off by default), draws the feature edges of every opaque
+  mesh on its `layerMask`: creases where the faces turn by more than
+  `creaseAngle` (45 degrees), the rims of open surfaces while `boundaries`
+  is on, `width` pixels across in `color`. The edges are found from the
+  geometry once per mesh, not from the surface buffer, so they need no
+  look, no buffer and no pass of their own: the scene pass draws them as
+  line sets over the faces, kept while the mesh is drawn and given back
+  after. Skinned, morphed and instanced meshes, line sets and cards are left
+  out. `findFeatureEdges(mesh, creaseAngle:, boundaries:)` is the finder on
+  its own, segments in the layout a `LineSetNode` takes, with corners
+  welded by position so a flat-shaded mesh has edges at all.
+- **A scene saves its line sets.** `sceneToModelDocument(root)` turns the
+  nodes under a root into a `ModelDocument` for the writers: the hierarchy
+  with names and placements, each mesh with source data as a surface in a
+  material of its numbers, and each `LineSetNode` as `ModelDocument.lines`
+  with its colours, the primitives it draws now. `GltfWriter` writes those
+  as `LINES` and `POINTS`, so a CAD part built or edited at run time keeps
+  its edges in the file. What a document cannot carry (textures, skins,
+  instances, cards, geometry without its source) is named in its
+  `warnings`. `PlainModelDocument` takes `lines`.
+
 - **A stereo pair in one scene pass.** `RenderSettings.multiview` (off by
   default) draws a frame's views into the layers of one target in a single
   pass on a device with `DeviceFeature.multiview`: one render list culled

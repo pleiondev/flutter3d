@@ -53,6 +53,7 @@ void main() {
       renderTextures: false,
       irradianceUpdates: false,
       stepsOff: const <RenderStep>{RenderStep.bloom},
+      edges: const EdgeSettings(enabled: true, width: 3),
     );
 
     final copy = original.copyWith();
@@ -144,6 +145,9 @@ void main() {
       same(original.xray),
       reason: 'xray arrived after the six, and this is what keeps it',
     );
+    expect(copy.edges, same(original.edges));
+    expect(copy, original);
+    expect(original.copyWith(edges: const EdgeSettings()), isNot(original));
   });
 
   test('anisotropy is one tap unless asked for', () {
