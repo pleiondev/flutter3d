@@ -30,6 +30,26 @@
   of the four layers on and takes the others away so no texel weighs more
   than the whole, and it goes to a PNG beside the level and back
   (`pathBeside`). `withHeightfield` replaces a level's ground.
+- **Paint is undone like a sculpt.** `Editing.terrainLayers` holds the
+  ground's splat map beside the document, and the history keeps it with
+  every step, so undo and redo put the picture back with the level. A
+  `TerrainPaintStroke` lays a layer into a copy of it (`mask`, what to
+  draw while the pointer is down) and `finish` hands the copy in as one
+  step named for the layer; ground painted for the first time is given
+  `Heightfield.splatMap` in the same step, `TerrainLayerMask.nameBeside`
+  the level, and `TerrainLayerMask.pathFor` finds the picture the ground
+  names. A sculpt keeps the name.
+- **A plan can be cut above the floor.** `ViewportPane.cut` is where a
+  flat pane is cut along the axis it looks down, a height for the plan:
+  its `eye` stands on the cut with `nearPlane` nought, so a roof over the
+  cut is not drawn, and `flatRay` traces from the cut down, so it is not
+  picked either; `farPlane` still reaches past the centre. Off, as
+  before, while it is null.
+- **The split picture can be remembered.** `EditorViewports.toJson` and
+  `EditorViewports.fromJson` (and the same on `ViewportPane`) write the
+  layout, all four panes kept with their angle, centre, span and cut, and
+  the active pane; a layout, angle or value this version cannot read is
+  the default rather than an error.
 
 ## 1.0.0-rc.2
 
