@@ -46,9 +46,11 @@ tool render.scanNan
   hints readOnly
 
 server flutter3d.sim
-  schema 1.0.0
+  schema 1.1.0
   alias bisect -> run.bisect
   alias digest -> run.digest
+  alias entities -> state.entities
+  alias entity -> state.entity
   alias expect -> run.expect
   alias frame -> view.frame
   alias open -> level.open
@@ -119,6 +121,21 @@ tool run.write
   says Write everything stepped so far as a .f3drun — the level, its hash, the starting snapshot, every step's input, and the digest trace.
   hints writes
   arg path required {"type":"string"}
+
+tool state.entities
+  says The inspector: every entity the run would save right now, each with the names of its components, in order.
+  hints readOnly
+  arg component {"type":"string"}
+  arg entities {"properties":{"ecs":{"items":{"type":"string"},"type":"array"},"rows":{"type":"string"}},"type":"object"}
+  arg limit {"minimum":0,"type":"integer"}
+  arg offset {"minimum":0,"type":"integer"}
+
+tool state.entity
+  says One entity of the run as it stands: every component with its value as the save holds it, or the one component names.
+  hints readOnly
+  arg component {"type":"string"}
+  arg entities {"properties":{"ecs":{"items":{"type":"string"},"type":"array"},"rows":{"type":"string"}},"type":"object"}
+  arg entity required {"type":"string"}
 
 tool state.snapshot
   says Where things stand right now, as JSON: the step, and what the game reads out — for the player, position, facing and health; for every actor the level spawned, position, health, and whether it is still up.

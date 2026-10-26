@@ -773,6 +773,7 @@ final class MaskInfoBlock extends UniformBlock
 
 final class MaterialParamsBlock extends UniformBlock
   MaterialParamsBlock()
+  final Float32List dash
   final Float32List viewport
   late final Map<String, Float32List> members
 
@@ -823,6 +824,12 @@ final class ParticleInfoBlock extends UniformBlock
 final class ParticleMeshInfoBlock extends UniformBlock
   ParticleMeshInfoBlock()
   final Float32List viewProjection
+  late final Map<String, Float32List> members
+
+final class PickDepthInfoBlock extends UniformBlock
+  PickDepthInfoBlock()
+  final Float32List eye
+  final Float32List forward
   late final Map<String, Float32List> members
 
 final class PlanarReflectionInfoBlock extends UniformBlock
@@ -1039,6 +1046,7 @@ final class VolumeFogInfoBlock extends UniformBlock
   VolumeFogInfoBlock()
   final Float32List albedo
   final Float32List ambient
+  final Float32List ambientLight
   final Float32List bias
   final Float32List camera
   final Float32List cascades
@@ -1053,7 +1061,11 @@ final class VolumeFogInfoBlock extends UniformBlock
   final Float32List shadowMatrixFar
   final Float32List shadowMatrixFarthest
   final Float32List sun
+  final Float32List sunLight
   final Float32List sunRadiance
+  final Float32List volumeMedium
+  final Float32List volumeRows
+  final Float32List volumeShape
   late final Map<String, Float32List> members
 
 library package:flutter3d_shaders/kernel.dart

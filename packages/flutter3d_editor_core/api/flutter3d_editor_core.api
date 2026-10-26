@@ -138,6 +138,7 @@ final class Editing
   String? get generatedBy
   String? get selectedId
   String? idOf(Picked it)
+  TerrainLayerMask? terrainLayers
   Vector3? get where
   Vector3? whereOf(Picked it)
   bool applyOverrides({String? path})
@@ -362,11 +363,13 @@ final class EditorToolbarItem
 final class EditorViewports
   EditorViewports({ViewportLayout layout = ViewportLayout.single})
   List<ViewportPane> get shown
+  Map<String, Object?> toJson()
   PaneHit? local(Vector2 at, Vector2 size)
   PaneHit? press(Vector2 at, Vector2 size)
   ViewportLayout get layout
   ViewportLayout stepLayout()
   bool get showsPerspective
+  factory EditorViewports.fromJson(Object? json)
   final List<ViewportPane> panes
   int get active
   int? paneAt(double u, double v)
@@ -920,7 +923,20 @@ final class TerrainLayerMask
   final Uint8List rgba
   final int height
   final int width
+  static String nameBeside(String levelPath)
   static String pathBeside(String levelPath)
+  static String pathFor(String levelPath, Heightfield? ground)
+
+final class TerrainPaintStroke
+  String get says
+  bool dab(double x, double z, {double scale = 1.0})
+  bool finish()
+  final Editing editing
+  final TerrainBrush brush
+  final TerrainLayerMask mask
+  final int layer
+  int get dabs
+  static TerrainPaintStroke? begin(Editing editing, int layer, TerrainBrush brush)
 
 abstract final class TerrainPicking
   static Vector3? hit(Heightfield field, Vector3 from, Vector3 along)
@@ -1010,12 +1026,17 @@ final class ViewportLayout
   static const ViewportLayout stacked = ViewportLayout._('stacked', <PaneRect>[PaneRect(0.0, 0.0, 1.0, 0.5), PaneRect(0.0, 0.5, 1.0, 0.5)], <ViewAngle>[ViewAngle.perspective, ViewAngle.front])
 
 final class ViewportPane
+  Map<String, Object?> toJson()
   PaneRay flatRay(Vector2 at, Vector2 size)
   Vector3 get eye
   ViewAngle angle
-  ViewportPane({required this.angle, Vector3? center, this.span = 24.0})
+  ViewportPane({required this.angle, Vector3? center, this.span = 24.0, this.cut})
+  double get farPlane
+  double get nearPlane
   double metersPerPixel(double heightPixels)
   double span
+  double? cut
+  factory ViewportPane.fromJson(Object? json)
   final Vector3 center
   static const double far = standOff * 2.0
   static const double maxSpan = 4000.0

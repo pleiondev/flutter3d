@@ -56,8 +56,9 @@ final class EffectDocument extends FormatDocument
   factory EffectDocument.fromJson(Map<String, Object?> document, {String from = 'the effect document', EffectVocabulary vocabulary = EffectVocabulary.standard})
   factory EffectDocument.parse(String text, {String from = 'the effect document', EffectVocabulary vocabulary = EffectVocabulary.standard})
   final List<EffectDescription> effects
+  int get writtenVersion
   static const FormatSpec format = …
-  static const int formatVersion = 2
+  static const int formatVersion = 3
 
 final class EffectDrawing
   String toString()
@@ -169,6 +170,7 @@ base mixin class LightEmitter
   final ParticleGlow glow
 
 final class MeshParticleContributor extends PassContributor
+  ContributorHit? hitTest(ContributorHitContext context)
   MeshParticleContributor(this.particles, {required this.mesh, this.blend = BlendState.additive})
   bool get isActive
   final BlendState blend
@@ -223,6 +225,7 @@ final class ParticleColorOverLife extends ParticleAffector
   void apply(ParticleStep step)
 
 final class ParticleContributor extends PassContributor
+  ContributorHit? hitTest(ContributorHitContext context)
   ParticleContributor(this.particles, {this.texture, this.flipbook, this.sixWay, this.softness = 0.0})
   bool get isActive
   bool get readsSceneDepth
@@ -242,6 +245,14 @@ final class ParticleCurve
   ParticleCurve.linear(double from, double to)
   double sample(double t)
   final List<CurveKey> keys
+
+final class ParticleDepthCollision extends ParticleAffector
+  const ParticleDepthCollision({this.bounce = 0.0, this.friction = 0.0, this.thickness = defaultThickness})
+  final double bounce
+  final double friction
+  final double thickness
+  static const double defaultThickness = 0.5
+  void apply(ParticleStep step)
 
 final class ParticleDrag extends ParticleAffector
   const ParticleDrag(this.perSecond)
@@ -356,7 +367,8 @@ final class ParticleSpin extends ParticleAffector
 
 final class ParticleStep
   Particle particle
-  ParticleStep({required this.particle, required this.dt})
+  ParticleStep({required this.particle, required this.dt, this.sceneDepth})
+  SceneDepthReading? sceneDepth
   double dt
   static const double settleSeconds = 0.1
   void collide(Vector3 normal)
@@ -366,6 +378,7 @@ final class ParticleSystem
   Particle aliveAt(int i)
   ParticleSystem({this.capacity = 2048, math.Random? random, int? seed})
   Registration followOrigin(Scene scene)
+  SceneDepthReading? sceneDepth
   WorldPosition get origin
   WorldProperties get world
   double boundsInto(Vector3 center)

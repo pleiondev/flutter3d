@@ -138,8 +138,10 @@ final class SimSession
   Answer bisect(String pathA, String pathB, {EntityLayout? layout})
   Answer digest()
   Answer expect({required Map<String, Object?> predicate, required int limit, required String path, double moveX = 0.0, double moveY = 0.0, double lookX = 0.0, double lookY = 0.0, Map<String, bool> held = const <String, bool>{}})
+  Answer listEntities({EntityLayout? layout, String? component, int offset = 0, int limit = 200})
   Answer open(String path)
   Answer order({required String verb, Map<String, Object?> arguments = const <String, Object?>{}, int steps = 1})
+  Answer readEntity(String entity, {EntityLayout? layout, String? component})
   Answer snapshot()
   Answer step({required int steps, double moveX = 0.0, double moveY = 0.0, double lookX = 0.0, double lookY = 0.0, Map<String, bool> held = const <String, bool>{}})
   Answer verify(String path, {Map<String, Object?>? predicate})
@@ -165,7 +167,7 @@ const String renderMcpSchemaVersion = '1.0.0'
 
 const String renderMcpVersion = '1.0.0-rc.2'
 
-const String simMcpSchemaVersion = '1.0.0'
+const String simMcpSchemaVersion = '1.1.0'
 
 const String simMcpVersion = '1.0.0-rc.2'
 

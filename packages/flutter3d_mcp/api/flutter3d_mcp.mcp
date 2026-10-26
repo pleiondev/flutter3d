@@ -242,6 +242,12 @@ tool light.replaceAll
   arg why {"type":"string"}
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
+tool net.history
+  says What the running game's transport sent and heard over the samples it recorded: bytes and messages each way, in total and per second, the round trip (mean, 95th percentile, worst) and the transport's own counters, such as a rollback session's.
+  hints readOnly
+  arg vmService {"type":"string"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
 tool play.build
   says Build the game this level belongs to with flutter build, without running it: whether its code compiles for a target, and the error lines when it does not.
   hints readOnly openWorld
@@ -378,6 +384,12 @@ tool render.draws
   arg vmService {"type":"string"}
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
+tool render.gpuHistory
+  says What the running game's last few hundred frames cost: each pass's CPU time and, where the device measures it, GPU time (mean, 95th percentile, worst), its draws and triangles, costliest first, and the frame totals.
+  hints readOnly
+  arg vmService {"type":"string"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
 tool render.graph
   says The running game's last frame graph: every pass that ran, in order, with the version of each resource it read and wrote; every pass left out, with why (settings, starved, unsupported, failed...) and what it declared; the outputs.
   hints readOnly
@@ -386,6 +398,12 @@ tool render.graph
 
 tool render.memory
   says What the running game's renderer holds on the device, by category — textures, buffers, render targets, meshes, shaders and pipelines — each line with its count and bytes, largest first.
+  hints readOnly
+  arg vmService {"type":"string"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
+tool render.memoryHistory
+  says What the running game's renderer held, sampled every few frames: each sample's total and bytes by category (textures, buffers, targets, pipelines), the peak, and the last sample's lines.
   hints readOnly
   arg vmService {"type":"string"}
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
@@ -525,6 +543,42 @@ tool selection.turn
   arg by required {"type":"number"}
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
+tool terrain.ground
+  says Give the level flat ground to sculpt and paint: a heightfield of columns by rows samples cellSize metres apart, its first sample at origin — under the middle of the level when left out.
+  hints writes
+  arg cellSize {"type":"number"}
+  arg columns {"type":"integer"}
+  arg origin {"items":{"type":"number"},"maxItems":3,"minItems":3,"type":"array"}
+  arg rows {"type":"integer"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
+tool terrain.paint
+  says One stroke of paint over the ground: lay layer 1, 2 or 3 of the terrain-layers material over what is there, or layer 0 to take the others away.
+  hints writes
+  arg falloff {"type":"number"}
+  arg layer required {"type":"integer"}
+  arg points required {"items":{"items":{"type":"number"},"maxItems":2,"minItems":2,"type":"array"},"minItems":1,"type":"array"}
+  arg radius {"type":"number"}
+  arg strength {"type":"number"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
+tool terrain.sculpt
+  says One stroke over the ground: raise or lower it under a soft brush, smooth it (each sample toward its neighbours), or flatten it toward the height where the stroke begins.
+  hints writes
+  arg falloff {"type":"number"}
+  arg points required {"items":{"items":{"type":"number"},"maxItems":2,"minItems":2,"type":"array"},"minItems":1,"type":"array"}
+  arg radius {"type":"number"}
+  arg strength {"type":"number"}
+  arg tool required {"enum":["raise","lower","smooth","flatten"],"type":"string"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
+tool view.panes
+  says A picture of every pane view.viewports set, in one 320×200 frame drawn in software as view.screenshot draws: the perspective panes from the camera you name, the flat ones as their panes say, a cut plan without what is above its cut.
+  hints readOnly
+  arg at {"items":{"type":"number"},"maxItems":3,"minItems":3,"type":"array"}
+  arg from {"items":{"type":"number"},"maxItems":3,"minItems":3,"type":"array"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
 tool view.report
   says What the camera sees, one line per brush, light and entity in the order list prints them: how many pixels of a 320×200 frame it owns (or whether it is hidden, outside the view or behind the camera), the box on the screen those pixels fill, how far away it is, and what covers the part of the screen it would fill — the things that can be in front of it, each with its share of that part.
   hints readOnly
@@ -538,6 +592,13 @@ tool view.screenshot
   arg at {"items":{"type":"number"},"maxItems":3,"minItems":3,"type":"array"}
   arg debugView {"type":"string"}
   arg from {"items":{"type":"number"},"maxItems":3,"minItems":3,"type":"array"}
+  out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
+
+tool view.viewports
+  says Split the picture view.panes draws, as the level editor splits its own: layout single, sideBySide (the picture and the plan), stacked (the picture over the front) or quad, and for each pane in order its angle (perspective, top, front, side), the center and span in metres a flat pane shows, and its cut — the height above which a plan draws nothing, so an indoor level's rooms show through the roof (null takes it away).
+  hints readOnly
+  arg layout {"enum":["single","sideBySide","stacked","quad"],"type":"string"}
+  arg panes {"items":{"properties":{"angle":{"enum":["perspective","top","front","side"],"type":"string"},"center":{"items":{"type":"number"},"maxItems":3,"minItems":3,"type":"array"},"cut":{"type":"number"},"span":{"type":"number"}},"type":"object"},"type":"array"}
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
 server flutter3d.model

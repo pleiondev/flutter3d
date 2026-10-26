@@ -368,9 +368,10 @@ final class TextureFamily
   static TextureFamily parse(String text)
   static TextureFamily? byName(String name)
   static TextureFamily? tryParse(String text)
-  static const List<TextureFamily> values = <TextureFamily>[auto, bc, etc2, astc, universal, none]
+  static const List<TextureFamily> values = <TextureFamily>[auto, bc, etc2, astc, universal, basis, none]
   static const TextureFamily astc = TextureFamily._('astc')
   static const TextureFamily auto = TextureFamily._('auto')
+  static const TextureFamily basis = TextureFamily._('basis')
   static const TextureFamily bc = TextureFamily._('bc')
   static const TextureFamily etc2 = TextureFamily._('etc2')
   static const TextureFamily none = TextureFamily._('none')
@@ -419,7 +420,7 @@ final class AssetLayout
   Directory get reservedShaderDir
   Directory get sourcesDir
   List<AssetPlan> materialPlan()
-  List<AssetPlan> plan()
+  List<AssetPlan> plan({List<ModelDecoder> decoders = const <ModelDecoder>[]})
   final AssetBuildManifest manifest
   final Directory projectRoot
 
@@ -483,11 +484,12 @@ abstract base class BuildStep
   static const String shaders = 'shaders'
 
 final class BuildStepContext
-  BuildStepContext({required this.projectRoot, this.sink, this.textures = TextureFamily.auto, this.deviceClasses, this.fullShaders = false, this.shaderTarget = ShaderBuildTarget.any})
+  BuildStepContext({required this.projectRoot, this.sink, this.textures = TextureFamily.auto, this.deviceClasses, this.fullShaders = false, this.shaderTarget = ShaderBuildTarget.any, this.decoders = const <ModelDecoder>[]})
   IOSink get log
   final Directory projectRoot
   final IOSink? sink
   final List<DeviceClass>? deviceClasses
+  final List<ModelDecoder> decoders
   final ShaderBuildTarget shaderTarget
   final TextureFamily textures
   final bool fullShaders
@@ -784,9 +786,10 @@ final class TextureFamily
   static TextureFamily parse(String text)
   static TextureFamily? byName(String name)
   static TextureFamily? tryParse(String text)
-  static const List<TextureFamily> values = <TextureFamily>[auto, bc, etc2, astc, universal, none]
+  static const List<TextureFamily> values = <TextureFamily>[auto, bc, etc2, astc, universal, basis, none]
   static const TextureFamily astc = TextureFamily._('astc')
   static const TextureFamily auto = TextureFamily._('auto')
+  static const TextureFamily basis = TextureFamily._('basis')
   static const TextureFamily bc = TextureFamily._('bc')
   static const TextureFamily etc2 = TextureFamily._('etc2')
   static const TextureFamily none = TextureFamily._('none')
@@ -804,13 +807,13 @@ Future<ModelDocument> bakeImpostors(ModelDocument document, {int cell = 64, void
 
 Future<void> buildAssets(BuildInput input, BuildOutputBuilder output)
 
-Future<void> Function(BuildInput input, BuildOutputBuilder output) buildAssetsWith(Iterable<BuildStep> steps)
+Future<void> Function(BuildInput input, BuildOutputBuilder output) buildAssetsWith(Iterable<BuildStep> steps, {List<ModelDecoder> decoders = const <ModelDecoder>[]})
 
 List<String> buildStepOrder(Iterable<BuildStep> steps)
 
 Future<F3dConversion> convertDocument(ModelDocument document, {void Function(String line)? report, TextureFamily textures = TextureFamily.auto, bool mips = true, List<double> lods = const <double>[], bool impostor = false, int? chunks, int impostorCell = 64, int? maxTextureSide})
 
-Future<bool> convertOne(String inputPath, String outputPath, IOSink out, IOSink err, {TextureFamily textures = TextureFamily.auto, bool mips = true, List<double> lods = const <double>[], bool impostor = false, int? chunks, int impostorCell = 64, int? maxTextureSide, List<ModelDecoder> decoders = const <ModelDecoder>[]})
+Future<bool> convertOne(String inputPath, String outputPath, IOSink out, IOSink err, {TextureFamily textures = TextureFamily.auto, bool mips = true, List<double> lods = const <double>[], bool impostor = false, int? chunks, int impostorCell = 64, int? maxTextureSide, List<ModelDecoder> decoders = const <ModelDecoder>[], Map<String, Object?> importSettings = const <String, Object?>{}})
 
 Future<bool> convertSplat(String inputPath, String outputPath, IOSink out, IOSink err, {int leafCapacity = 512, int grid = 8})
 
@@ -818,7 +821,7 @@ UniformBlockLayouts declaredMaterialBlocks(MaterialProgram program)
 
 List<String> declaredShaderNeeds(Directory projectRoot, {PluginDiscovery? plugins})
 
-Future<ModelDocument> decodeModelFile(String path, {List<ModelDecoder> decoders = const <ModelDecoder>[], String? root})
+Future<ModelDocument> decodeModelFile(String path, {List<ModelDecoder> decoders = const <ModelDecoder>[], String? root, Map<String, Object?> importSettings = const <String, Object?>{}})
 
 const int defaultChunkThreshold = 65536
 
@@ -892,9 +895,9 @@ UniformBlockLayouts? reflectStageBlocks(String glsl, {required String name, requ
 
 String renderPluginsFile(List<DiscoveredPlugin> plugins)
 
-Future<AssetBuildReport> runAssetBuild(Directory projectRoot, {IOSink? log, TextureFamily textures = TextureFamily.auto, List<DeviceClass>? deviceClasses})
+Future<AssetBuildReport> runAssetBuild(Directory projectRoot, {IOSink? log, TextureFamily textures = TextureFamily.auto, List<DeviceClass>? deviceClasses, List<ModelDecoder> decoders = const <ModelDecoder>[]})
 
-Future<BuildStepsReport> runBuildSteps(Directory projectRoot, {Iterable<BuildStep> steps = const <BuildStep>[], IOSink? log, TextureFamily textures = TextureFamily.auto, List<DeviceClass>? deviceClasses, bool fullShaders = false, ShaderBuildTarget shaderTarget = ShaderBuildTarget.any})
+Future<BuildStepsReport> runBuildSteps(Directory projectRoot, {Iterable<BuildStep> steps = const <BuildStep>[], IOSink? log, TextureFamily textures = TextureFamily.auto, List<DeviceClass>? deviceClasses, bool fullShaders = false, ShaderBuildTarget shaderTarget = ShaderBuildTarget.any, List<ModelDecoder> decoders = const <ModelDecoder>[]})
 
 Future<int> runConvert(List<String> arguments, {IOSink? out, IOSink? err, List<ModelDecoder> decoders = const <ModelDecoder>[]})
 

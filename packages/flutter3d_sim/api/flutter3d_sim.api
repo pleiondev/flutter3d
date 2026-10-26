@@ -1448,7 +1448,7 @@ final class HeatmapTrail
 final class Heightfield
   Float32List copyOfSamples()
   Heightfield region(int column, int row, int columns, int rows)
-  Heightfield({required this.columns, required this.rows, required this.cellSize, required Float32List heights, WorldPosition? origin})
+  Heightfield({required this.columns, required this.rows, required this.cellSize, required Float32List heights, WorldPosition? origin, this.splatMap})
   Map<String, Object?> toJson()
   bool contains(double x, double z)
   double get depth
@@ -1457,6 +1457,7 @@ final class Heightfield
   double sample(int column, int row)
   double slopeAt(double x, double z)
   factory Heightfield.fromJson(Map<String, Object?> json)
+  final String? splatMap
   final WorldPosition origin
   final double cellSize
   final int columns
@@ -1464,8 +1465,16 @@ final class Heightfield
   void normalAt(double x, double z, Vector3 out)
 
 final class HeightfieldGeometry
-  BrushSurface build(Heightfield field, {required String material, double metersPerTexture = 8.0, ShadowCasting shadowCasting = ShadowCasting.on})
+  BrushSurface build(Heightfield field, {required String material, double metersPerTexture = 8.0, ShadowCasting shadowCasting = ShadowCasting.on, HeightfieldTexcoords texcoords = HeightfieldTexcoords.world})
   const HeightfieldGeometry()
+
+final class HeightfieldTexcoords
+  String toString()
+  final String name
+  static HeightfieldTexcoords? byName(String name)
+  static const HeightfieldTexcoords field = HeightfieldTexcoords._('field')
+  static const HeightfieldTexcoords world = HeightfieldTexcoords._('world')
+  static const List<HeightfieldTexcoords> values = <HeightfieldTexcoords>[world, field]
 
 final class HeightfieldTiles
   Aabb3 bounds(int tileX, int tileZ)

@@ -461,13 +461,14 @@ final class LevelRebuildRequest
 
 final class Light3D extends Spatial3D
   State<Light3D> createState()
-  const Light3D({super.key, this.type = LightType.directional, this.direction, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.innerConeAngle, this.outerConeAngle, this.shadow, this.width, this.height, super.position, super.children})
-  const Light3D.area({super.key, required super.position, this.direction, double this.width = 1.0, double this.height = 1.0, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.shadow})
+  const Light3D({super.key, this.type = LightType.directional, this.direction, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.innerConeAngle, this.outerConeAngle, this.shadow, this.width, this.height, this.areaShape, super.position, super.children})
+  const Light3D.area({super.key, required super.position, this.direction, double this.width = 1.0, double this.height = 1.0, this.areaShape, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.shadow})
   const Light3D.directional({super.key, required this.direction, this.color, this.intensity, this.castsShadow, this.shadow})
   const Light3D.lamp({super.key, required super.position, this.color = lampColor, this.intensity = lampIntensity, this.range = 0.0, this.castsShadow, this.shadow})
   const Light3D.point({super.key, required super.position, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.shadow})
   const Light3D.spot({super.key, required super.position, this.direction, this.color, this.intensity, this.range = 0.0, this.innerConeAngle, this.outerConeAngle, this.castsShadow, this.shadow})
   const Light3D.sun({super.key, this.direction, this.color = sunColor, this.intensity = sunIlluminance, this.castsShadow = true, this.shadow})
+  final AreaLightShape? areaShape
   final LightShadow? shadow
   final LightType type
   final LinearColor? color
@@ -804,6 +805,16 @@ final class NetworkAssetSource extends AssetSource
   int get hashCode
   static AssetSourceFactory sourceFactory({String scheme = 'https', Uri? base, Map<String, String> headers = const <String, String>{}, NetworkAssetCache? cache})
 
+final class NetworkSample
+  const NetworkSample({required this.seconds, this.bytesSent = 0, this.bytesReceived = 0, this.messagesSent = 0, this.messagesReceived = 0, this.roundTrip, this.counters = const <String, Object?>{}})
+  final Duration? roundTrip
+  final Map<String, Object?> counters
+  final double seconds
+  final int bytesReceived
+  final int bytesSent
+  final int messagesReceived
+  final int messagesSent
+
 final class Node3D extends Spatial3D
   State<Node3D> createState()
   const Node3D({super.key, super.position, super.rotation, super.scale, super.visible, super.children, super.semanticsLabel, this.name})
@@ -941,6 +952,24 @@ final class ProbeBuilder extends StatelessWidget
   final String probe
   final ValueListenable<PublishedState> published
   final Widget Function(BuildContext context, ProbeReading? reading) builder
+
+final class ProfileFrame
+  const ProfileFrame({required this.seconds, this.passes = const <FramePass>[], this.memory})
+  final List<FramePass> passes
+  final MemoryReport? memory
+  final double seconds
+
+final class ProfilePanels
+  Map<String, Object?> gpu()
+  Map<String, Object?> memory()
+  Map<String, Object?> network()
+  ProfilePanels({this.frames = 240, this.memoryEvery = 30})
+  final int frames
+  final int memoryEvery
+  void clear()
+  void record(ProfileFrame frame)
+  void recordFrame(EngineFrame frame)
+  void recordNetwork(NetworkSample sample)
 
 final class PropVisuals
   Map<String, SceneNode> get nodes
@@ -1241,9 +1270,10 @@ final class ViewResolution
   static const ViewResolution native = ViewResolution._(1.0, null)
 
 final class ViewSettings
-  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? camera, ViewResolution? resolution, List<CameraView>? views, FrameDemand? frames, double? frameRateCap, double? lowPowerFrameRateCap, Widget? placeholder, Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearLowPowerFrameRateCap = false, bool clearErrorBuilder = false, bool clearOnWarmUpProgress = false})
+  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? camera, ViewResolution? resolution, List<CameraView>? views, FrameDemand? frames, double? frameRateCap, double? lowPowerFrameRateCap, AdaptiveQuality? quality, Widget? placeholder, Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearLowPowerFrameRateCap = false, bool clearQuality = false, bool clearErrorBuilder = false, bool clearOnWarmUpProgress = false})
   bool operator ==(Object other)
-  const ViewSettings({this.settings = const RenderSettings(), this.camera = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.frames = FrameDemand.continuous, this.frameRateCap, this.lowPowerFrameRateCap, this.placeholder = const SizedBox.expand(), this.errorBuilder, this.warmUp = true, this.onWarmUpProgress})
+  const ViewSettings({this.settings = const RenderSettings(), this.camera = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.frames = FrameDemand.continuous, this.frameRateCap, this.lowPowerFrameRateCap, this.quality, this.placeholder = const SizedBox.expand(), this.errorBuilder, this.warmUp = true, this.onWarmUpProgress})
+  final AdaptiveQuality? quality
   final CameraViewSettings camera
   final FrameDemand frames
   final List<CameraView>? views
@@ -1702,6 +1732,8 @@ Future<ParityReport> probeParity(Renderer renderer, ParityFrame frame, {Graphics
 Future<ByteData?> readPluginStage(String stage)
 
 Map<String, Object?> refusal(String why)
+
+void registerProfileExtensions(ProfilePanels panels)
 
 void registerRenderExtensions(Renderer? Function() renderer, {Duration timeout = const Duration(seconds: 2), Scene? Function()? scene, ParityFrame? Function()? parityFrame})
 

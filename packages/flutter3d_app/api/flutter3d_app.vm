@@ -16,6 +16,9 @@ extension ext.flutter3d.material.set
   name string
   -> materials
 
+extension ext.flutter3d.net.history
+  -> counters received roundTripMicros samples seconds sent
+
 extension ext.flutter3d.render.capture
   floats bool
   fresh string
@@ -44,11 +47,17 @@ extension ext.flutter3d.render.draws
   pass string
   -> draws frame offset total undetailed
 
+extension ext.flutter3d.render.gpuHistory
+  -> cpuMicros frameMicros frames gpuMicros measured passes
+
 extension ext.flutter3d.render.graph
   -> graph mermaid
 
 extension ext.flutter3d.render.memory
   -> categories entries totalBytes
+
+extension ext.flutter3d.render.memoryHistory
+  -> latest peakBytes samples
 
 extension ext.flutter3d.render.parity
   capture bool

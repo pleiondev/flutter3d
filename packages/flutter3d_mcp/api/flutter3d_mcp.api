@@ -25,19 +25,23 @@ base class EditorMcpServer extends ToolTableServer<EditorSession, Answer>
   EditorMcpServer(super.channel, {required EditorSession session, super.projectTools, super.onProjectCall})
 
 final class EditorSession
+  Answer addGround({int columns = 65, int rows = 65, double cellSize = 1.0, Vector3? origin})
   Answer editExperiment(Map<String, Object?> json)
   Answer eventsSince({int since = 0, Set<String>? kinds})
   Answer generate(LevelRecipe recipe)
   Answer openExperiment(String path)
   Answer optimizeLights({List<LightView>? views, bool apply = true})
+  Answer paint(int layer, List<(double, double)> points, TerrainBrush brush)
   Answer redo()
   Answer removeBehavior(String name)
   Answer removeCutscene(String name)
   Answer run(DocumentCommand command)
   Answer saveExperiment(String? path)
+  Answer sculpt(TerrainTool tool, List<(double, double)> points, TerrainBrush brush)
   Answer select(Piece? kind, int? index, {bool also = false})
   Answer setBehavior(String name, Map<String, Object?> tree)
   Answer setCutscene(String name, Map<String, Object?> sequence, Vector3? at)
+  Answer setViewports({String? layout, List<Map<String, Object?>>? panes})
   Answer undo()
   Answer undoExperiment({bool redo = false})
   EditorEvents get events
@@ -45,18 +49,21 @@ final class EditorSession
   ExperimentEditing? experiment
   Future<Answer> generateLevel(LevelRules rules, {required int seed})
   Future<Answer> importFile(String path, {Vector3? at})
+  Future<Answer> panes(Vector3? from, Vector3? at)
   Future<Answer> report(Vector3? from, Vector3? at)
   Future<Answer> save(String? path)
   Future<Answer> screenshot(Vector3? from, Vector3? at, {String? debugView})
   Future<void> close()
   String experimentListing()
   String get selection
+  String get viewportsSaid
   String listing()
   String pluginListing()
   String validate()
   factory EditorSession.open(String path)
   final Editing editing
   final EditorPieces pieces
+  final EditorViewports viewports
   final ImportSettingsLookup? importSettings
   final PlaySession play
   final ProjectRoot root
@@ -84,6 +91,7 @@ final class LevelCamera
 
 final class LevelView
   Future<List<PieceReport>> report(LevelCamera camera)
+  Future<Uint8List> panes(EditorViewports viewports, LevelCamera camera)
   Future<Uint8List> picture(LevelCamera camera, {DebugView debugView = DebugView.off})
   factory LevelView.of(Level level)
   static LevelCamera? defaultCamera(Level level)
@@ -207,19 +215,23 @@ base class EditorMcpServer extends ToolTableServer<EditorSession, Answer>
   EditorMcpServer(super.channel, {required EditorSession session, super.projectTools, super.onProjectCall})
 
 final class EditorSession
+  Answer addGround({int columns = 65, int rows = 65, double cellSize = 1.0, Vector3? origin})
   Answer editExperiment(Map<String, Object?> json)
   Answer eventsSince({int since = 0, Set<String>? kinds})
   Answer generate(LevelRecipe recipe)
   Answer openExperiment(String path)
   Answer optimizeLights({List<LightView>? views, bool apply = true})
+  Answer paint(int layer, List<(double, double)> points, TerrainBrush brush)
   Answer redo()
   Answer removeBehavior(String name)
   Answer removeCutscene(String name)
   Answer run(DocumentCommand command)
   Answer saveExperiment(String? path)
+  Answer sculpt(TerrainTool tool, List<(double, double)> points, TerrainBrush brush)
   Answer select(Piece? kind, int? index, {bool also = false})
   Answer setBehavior(String name, Map<String, Object?> tree)
   Answer setCutscene(String name, Map<String, Object?> sequence, Vector3? at)
+  Answer setViewports({String? layout, List<Map<String, Object?>>? panes})
   Answer undo()
   Answer undoExperiment({bool redo = false})
   EditorEvents get events
@@ -227,18 +239,21 @@ final class EditorSession
   ExperimentEditing? experiment
   Future<Answer> generateLevel(LevelRules rules, {required int seed})
   Future<Answer> importFile(String path, {Vector3? at})
+  Future<Answer> panes(Vector3? from, Vector3? at)
   Future<Answer> report(Vector3? from, Vector3? at)
   Future<Answer> save(String? path)
   Future<Answer> screenshot(Vector3? from, Vector3? at, {String? debugView})
   Future<void> close()
   String experimentListing()
   String get selection
+  String get viewportsSaid
   String listing()
   String pluginListing()
   String validate()
   factory EditorSession.open(String path)
   final Editing editing
   final EditorPieces pieces
+  final EditorViewports viewports
   final ImportSettingsLookup? importSettings
   final PlaySession play
   final ProjectRoot root
@@ -266,6 +281,7 @@ final class LevelCamera
 
 final class LevelView
   Future<List<PieceReport>> report(LevelCamera camera)
+  Future<Uint8List> panes(EditorViewports viewports, LevelCamera camera)
   Future<Uint8List> picture(LevelCamera camera, {DebugView debugView = DebugView.off})
   factory LevelView.of(Level level)
   static LevelCamera? defaultCamera(Level level)

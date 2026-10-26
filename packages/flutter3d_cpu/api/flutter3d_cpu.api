@@ -276,6 +276,10 @@ final class NormalsShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const NormalsShader()
 
+final class ObjectIdDepthShader extends CpuFragmentShader
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
+  const ObjectIdDepthShader()
+
 final class ObjectIdShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const ObjectIdShader()
@@ -334,7 +338,9 @@ final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives
   const PbrShader()
   const PbrShader.hooked(PbrHooks this.hooks)
   const PbrShader.layered()
+  const PbrShader.layeredFull()
   final PbrHooks? hooks
+  final bool full
   final bool layered
   static Vector3 eonAlbedo(Vector3 rho, double r, double mu)
   static Vector3 eonLobe(Vector3 rho, double r, double muI, double muO, double lDotV)
@@ -596,7 +602,7 @@ final class XrayShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings bindings, FragmentContext c)
   const XrayShader()
 
-Vector3 accumulateLights(Surface s, ShaderBindings b, FragmentContext c, {required Vector3 Function(Surface s, LightSample light) shade, required bool shadowed, bool Function(double code, Vector4 params)? lightType})
+Vector3 accumulateLights(Surface s, ShaderBindings b, FragmentContext c, {required Vector3 Function(Surface s, LightSample light) shade, required bool shadowed, bool Function(double code, Vector4 params)? lightType, bool pointShadows = true})
 
 Vector3 accumulateLightsBothSides(Surface s, ShaderBindings b, FragmentContext c, {required BothSidesShade shade})
 
