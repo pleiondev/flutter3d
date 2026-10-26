@@ -1287,6 +1287,25 @@ class _Flutter3dViewState extends State<Flutter3dView>
     _tick(vsync - base);
   }
 
+  /// [settings] at the row [ViewSettings.quality] chose, or as they are
+  /// when the view names no controller.
+  RenderSettings _atQuality(RenderSettings settings) =>
+      widget.view.quality?.apply(settings) ?? settings;
+
+  /// Feeds a drawn frame to [ViewSettings.quality] with the device's heat.
+  /// A held frame drew nothing and took no time, so it says nothing about
+  /// the row, and the device is not read for a view without a controller.
+  void _recordQuality(FrameResult? result) {
+    final quality = widget.view.quality;
+    if (quality == null || result == null || result.held) return;
+    final passes = result.passes;
+    quality.recordFrame(
+      _frameMicros(result),
+      thermalPressure: DeviceReadings.instance.read().thermalPressure,
+      passes: passes.isEmpty ? null : passes,
+    );
+  }
+
   void _tick(Duration elapsed) {
     final engine = _engine;
     if (engine == null) return;
@@ -1576,13 +1595,15 @@ class _Flutter3dViewState extends State<Flutter3dView>
                 scene: engine.scene,
                 view: views?.first ?? engine.view,
                 moreViews: views?.skip(1).toList() ?? const <CameraView>[],
-                settings: () => (eyes.length > 1
-                        ? widget.view.settings.forStereo()
-                        : widget.view.settings)
-                    .withExtension(MaterialTime.slot, _materialTime),
+                settings: () => _atQuality(
+                  eyes.length > 1
+                      ? widget.view.settings.forStereo()
+                      : widget.view.settings,
+                ).withExtension(MaterialTime.slot, _materialTime),
                 onBeforeDraw: () {},
                 onFrameDrawn: (FrameInfo frame) {
                   _drawn = frame.result;
+                  _recordQuality(frame.result);
                   final xr = _xr;
                   if (xr != null) unawaited(xr.endFrame());
                 },
@@ -1697,6 +1718,17 @@ final class _Follower {
 /// [cap] as a cadence takes it: null for nought, less, or not finite.
 double? _usable(double? cap) =>
     cap != null && cap > 0.0 && cap.isFinite ? cap : null;
+
+/// What a frame of [result] took, for `AdaptiveQuality.recordFrame`: the
+/// passes' GPU time where the device measured every pass that ran, which is
+/// the cost the rows are tables of, and otherwise the renderer's own time on
+/// the thread.
+int _frameMicros(FrameResult result) {
+  final ran = result.passes.where((FramePass pass) => pass.active).toList();
+  return ran.isNotEmpty && ran.every((FramePass pass) => pass.gpuMicros != null)
+      ? ran.fold(0, (int sum, FramePass pass) => sum + pass.gpuMicros!)
+      : result.cpuMicros;
+}
 
 /// The clock a paused view counts its refreshes against: no time passes.
 final class _StandingStill extends TimeSource {

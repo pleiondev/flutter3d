@@ -278,6 +278,7 @@ final class ViewSettings {
     this.frames = FrameDemand.continuous,
     this.frameRateCap,
     this.lowPowerFrameRateCap,
+    this.quality,
     this.placeholder = const SizedBox.expand(),
     this.errorBuilder,
     this.warmUp = true,
@@ -334,6 +335,21 @@ final class ViewSettings {
   /// changes either.
   final double? lowPowerFrameRateCap;
 
+  /// The controller that picks the quality row of every frame this view
+  /// draws, or null, the default, to draw [settings] as they are — since
+  /// 1.0.0-rc.3.
+  ///
+  /// Given, each frame is drawn at `AdaptiveQuality.apply` of the frame's
+  /// settings, and each frame drawn is fed back to
+  /// `AdaptiveQuality.recordFrame`: its time (the passes' GPU time where
+  /// the device measured every one, else `FrameResult.cpuMicros`), its
+  /// passes, and the device's heat, `DeviceReading.thermalPressure` from
+  /// `DeviceReadings.instance`, read at most once a second. So a phone that
+  /// warms draws cheaper rows before the system throttles it. The
+  /// controller is the caller's and holds its state across rebuilds; equal
+  /// settings hold the same one.
+  final AdaptiveQuality? quality;
+
   /// What shows while the device opens.
   final Widget placeholder;
 
@@ -368,6 +384,7 @@ final class ViewSettings {
     FrameDemand? frames,
     double? frameRateCap,
     double? lowPowerFrameRateCap,
+    AdaptiveQuality? quality,
     Widget? placeholder,
     Widget Function(BuildContext context, Flutter3dViewFailure failure)?
     errorBuilder,
@@ -376,6 +393,7 @@ final class ViewSettings {
     bool clearViews = false,
     bool clearFrameRateCap = false,
     bool clearLowPowerFrameRateCap = false,
+    bool clearQuality = false,
     bool clearErrorBuilder = false,
     bool clearOnWarmUpProgress = false,
   }) => ViewSettings(
@@ -388,6 +406,7 @@ final class ViewSettings {
     lowPowerFrameRateCap: clearLowPowerFrameRateCap
         ? null
         : lowPowerFrameRateCap ?? this.lowPowerFrameRateCap,
+    quality: clearQuality ? null : quality ?? this.quality,
     placeholder: placeholder ?? this.placeholder,
     errorBuilder: clearErrorBuilder ? null : errorBuilder ?? this.errorBuilder,
     warmUp: warmUp ?? this.warmUp,
@@ -407,6 +426,7 @@ final class ViewSettings {
           other.frames == frames &&
           other.frameRateCap == frameRateCap &&
           other.lowPowerFrameRateCap == lowPowerFrameRateCap &&
+          identical(other.quality, quality) &&
           other.placeholder == placeholder &&
           other.warmUp == warmUp;
 
@@ -419,6 +439,7 @@ final class ViewSettings {
     frames,
     frameRateCap,
     lowPowerFrameRateCap,
+    quality == null ? null : identityHashCode(quality),
     placeholder,
     warmUp,
   );
