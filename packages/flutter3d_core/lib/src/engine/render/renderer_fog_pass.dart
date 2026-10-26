@@ -261,13 +261,18 @@ extension _FogPass on Renderer {
   /// the node's unit cube is the shader's cube from minus one to one, as
   /// three rows; its albedo and σ; its shape and edge. A volume whose matrix
   /// cannot be inverted (scaled to nothing) is skipped, as one with no
-  /// density is.
+  /// density is. Those that would have drawn past the first
+  /// [FogVolumeNode.maxDrawn] are reported as [ResourceOverflow.fogVolumes].
   int _writeFogVolumes(VolumeFogInfoBlock info, List<FogVolumeNode> volumes) {
     final toLocal = vm.Matrix4.zero();
     var written = 0;
+    var left = 0;
     for (final volume in volumes) {
-      if (written == FogVolumeNode.maxDrawn) break;
       if (!Renderer._drawsFogVolume(volume)) continue;
+      if (written == FogVolumeNode.maxDrawn) {
+        left++;
+        continue;
+      }
       // Scene to the node's local space, then doubled: its cube from minus
       // a half to a half becomes the shader's from minus one to one.
       if (toLocal.copyInverse(volume.sceneMatrix) == 0.0) continue;
@@ -292,6 +297,15 @@ extension _FogPass on Renderer {
         ..[written * 4 + 2] = 0.0
         ..[written * 4 + 3] = 0.0;
       written++;
+    }
+    if (left > 0) {
+      reportOverflow(
+        ResourceOverflow(
+          resource: ResourceOverflow.fogVolumes,
+          capacity: FogVolumeNode.maxDrawn,
+          dropped: left,
+        ),
+      );
     }
     return written;
   }

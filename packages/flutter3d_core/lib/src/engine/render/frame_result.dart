@@ -16,6 +16,66 @@ import 'frame_pacing.dart' show PipelineStall;
 import 'physical_camera.dart' show PhysicalCamera;
 import 'render_settings.dart' show RenderSettings;
 
+/// A bounded resource that turned something away in a frame: how much it
+/// holds, and how much did not fit — since 1.0.0-rc.3.
+///
+/// **Every cap in the engine says what it dropped, in one place.** The light
+/// list, the cube shadow rows, the fog volumes a frame marches, a particle
+/// pool, a shockwave's rings: each holds a fixed number, and past it
+/// something goes unshaded, unshadowed or undrawn without an error, because
+/// an error would be worse than the missing lamp. A frame lists each of them
+/// that overflowed in [FrameResult.overflows], so a profile, an overlay or a
+/// test reads one list rather than learning a counter per feature, and a
+/// plugin's own pool reports into the same list through
+/// `RenderServices.reportOverflow`.
+final class ResourceOverflow {
+  /// [resource], which holds [capacity], turned [dropped] away this frame.
+  const ResourceOverflow({
+    required this.resource,
+    required this.capacity,
+    required this.dropped,
+  });
+
+  /// What overflowed, named as the engine names it — [lights],
+  /// [pointShadowRows], [fogVolumes] — or, for a plugin's own, by its
+  /// namespace (`flutter3d_particles.particles`,
+  /// `flutter3d_post.shockwave.rings`).
+  final String resource;
+
+  /// How many the resource holds.
+  final int capacity;
+
+  /// How many it turned away: lights left unlit, volumes left undrawn,
+  /// particles never spawned since the frame before. Above nought, or the
+  /// resource is not listed.
+  final int dropped;
+
+  /// The lights a draw can be lit by — eight packed slots and the light
+  /// list's `LightBuffer.maxExtraLights` — where [FrameResult.lightsDropped]
+  /// is the same count.
+  static const String lights = 'lights';
+
+  /// The cube shadow atlas's rows, where [FrameResult.shadowsDenied] is the
+  /// same count.
+  static const String pointShadowRows = 'point shadow rows';
+
+  /// The fog volumes a frame marches, `FogVolumeNode.maxDrawn`.
+  static const String fogVolumes = 'fog volumes';
+
+  @override
+  bool operator ==(Object other) =>
+      other is ResourceOverflow &&
+      other.resource == resource &&
+      other.capacity == capacity &&
+      other.dropped == dropped;
+
+  @override
+  int get hashCode => Object.hash(resource, capacity, dropped);
+
+  @override
+  String toString() => 'ResourceOverflow($resource: $dropped past $capacity)';
+}
+
 /// What one node of the frame graph cost — `gfx-01n`'s own row.
 ///
 /// **A frame total says a frame got slower and not where.** Four passes draw
@@ -212,7 +272,28 @@ final class FrameResult {
     this.pipelineRefusals = const <PipelineRefusedException>[],
     this.nodeFailures = const <NodeFailure>[],
     this.held = false,
+    this.overflows = const <ResourceOverflow>[],
   });
+
+  /// Every bounded resource that turned something away this frame, each
+  /// once — since 1.0.0-rc.3. Empty on a frame where everything fitted,
+  /// which is nearly every frame.
+  ///
+  /// The engine's own caps ([ResourceOverflow.lights],
+  /// [ResourceOverflow.pointShadowRows], [ResourceOverflow.fogVolumes])
+  /// and what contributors, nodes and render programs reported through
+  /// `RenderServices.reportOverflow` while the frame drew. A resource
+  /// reported more than once in a frame — once for each view — is listed
+  /// once, with the most it dropped in any one report.
+  final List<ResourceOverflow> overflows;
+
+  /// The entry of [overflows] for [resource], or null when it fitted.
+  ResourceOverflow? overflowOf(String resource) {
+    for (final entry in overflows) {
+      if (entry.resource == resource) return entry;
+    }
+    return null;
+  }
 
   /// The nodes a plugin or the application placed that threw in this
   /// frame, each with whose it was — quarantined from the next frame on,
@@ -288,6 +369,7 @@ final class FrameResult {
     pipelineStalls: pipelineStalls,
     pipelineRefusals: pipelineRefusals,
     held: true,
+    overflows: overflows,
   );
 
   /// How many individual draws the automatic batcher replaced — `gfx-67n`.

@@ -365,6 +365,18 @@ abstract base mixin class RenderServices {
   /// backend's own shader map is not an entrance for a stage of an
   /// application's own.
   void drawFullscreen(FullscreenDraw draw);
+
+  /// Says that a bounded resource of the caller's turned something away in
+  /// the frame being drawn — since 1.0.0-rc.3. The renderer lists it in
+  /// that frame's `FrameResult.overflows`, beside its own caps.
+  ///
+  /// For a contributor's pool, a node's fixed slots, a program's ring: any
+  /// cap past which something is left out without an error. Report once a
+  /// frame, from [ContributorFrame.services] or `RenderFrame.services`,
+  /// with what was dropped since the previous frame; a report of nothing
+  /// dropped is not listed. Nothing by default, for services outside a
+  /// renderer, which have no frame to list it in.
+  void reportOverflow(ResourceOverflow overflow) {}
 }
 
 /// Everything something drawing **into someone else's pass** is given.

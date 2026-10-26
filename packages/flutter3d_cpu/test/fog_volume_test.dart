@@ -26,6 +26,7 @@ Float32List _frame(
     distance: 12.0,
     ambient: LinearColor(3.0, 3.0, 3.0),
   ),
+  void Function(FrameResult)? onResult,
 }) {
   final device = CpuDevice(
     width: _size,
@@ -59,6 +60,7 @@ Float32List _frame(
       volumetricFog: fog,
     ),
   );
+  onResult?.call(result);
   return device.readHdrPixels(result.frame);
 }
 
@@ -152,6 +154,32 @@ void main() {
     final hidden = _leftBox()..isVisible = false;
     expect(_frame(<FogVolumeNode>[hidden]), bare);
     expect(_frame(<FogVolumeNode>[_leftBox(density: 0.0)]), bare);
+  });
+
+  test('volumes past the eight a frame marches are reported, not hidden', () {
+    // Mutation: stop counting at the eighth, as the writer used to, and the
+    // frame says nothing about the two left out.
+    FrameResult? heard;
+    final eight = <FogVolumeNode>[
+      for (var i = 0; i < FogVolumeNode.maxDrawn; i++) _leftBox(),
+    ];
+    _frame(eight, onResult: (r) => heard = r);
+    expect(heard!.overflows, isEmpty);
+    // A hidden one past them does not draw, so it overflows nothing.
+    _frame(<FogVolumeNode>[
+      ...eight,
+      _leftBox(),
+      _leftBox(),
+      _leftBox()..isVisible = false,
+    ], onResult: (r) => heard = r);
+    expect(
+      heard!.overflowOf(ResourceOverflow.fogVolumes),
+      const ResourceOverflow(
+        resource: ResourceOverflow.fogVolumes,
+        capacity: FogVolumeNode.maxDrawn,
+        dropped: 2,
+      ),
+    );
   });
 
   test('the scene keeps its volumes as they are attached and removed', () {

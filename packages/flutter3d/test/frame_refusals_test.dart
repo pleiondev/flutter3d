@@ -21,6 +21,7 @@ import 'dart:typed_data';
 import 'package:flutter3d_core/geometry.dart';
 import 'package:flutter3d_core/src/engine/geometry/device_mesh.dart';
 import 'package:flutter3d_core/src/engine/render/material.dart';
+import 'package:flutter3d_core/src/engine/render/pass_contributor.dart';
 import 'package:flutter3d_core/src/engine/render/render_view.dart';
 import 'package:flutter3d_core/src/engine/render/renderer.dart';
 import 'package:flutter3d_core/src/engine/scene/camera_node.dart';
@@ -182,4 +183,108 @@ void main() {
       expect(result.shadowsDenied, 0);
     });
   });
+
+  group('overflows', () {
+    test(
+      'a frame where everything fits lists nothing, and allocates no list',
+      () {
+        final result = _render(_build(), settings: _plain(shadows: true));
+        expect(result.overflows, isEmpty);
+        expect(identical(result.overflows, const <ResourceOverflow>[]), isTrue);
+      },
+    );
+
+    test('the shadow rows report what shadowsDenied counts', () {
+      // Mutation: leave the engine's caps out of the list, and the entry is
+      // missing while `shadowsDenied` still says two.
+      const casters = 8;
+      final result = _render(
+        _build(pointCasters: casters),
+        settings: _plain(shadows: true),
+      );
+      expect(
+        result.overflowOf(ResourceOverflow.pointShadowRows),
+        ResourceOverflow(
+          resource: ResourceOverflow.pointShadowRows,
+          capacity: Renderer.shadowedLights,
+          dropped: casters - Renderer.shadowedLights,
+        ),
+      );
+    });
+
+    test('lights past the slots and the list are reported as lights', () {
+      // Thirty-two light a draw: eight slots and the list's twenty-four.
+      // Thirty-five lamps leave three unlit.
+      final frame = _build();
+      for (var i = 0; i < 35; i++) {
+        frame.scene.root.add(
+          LightNode(name: 'lamp $i', type: LightType.point)
+            ..intensity = LightNode.legacyUnit
+            ..range = 30.0
+            ..setPosition(i * 0.1 - 1.75, 1.0, 0.0),
+        );
+      }
+      final result = _render(frame, settings: _plain());
+      expect(result.lightsDropped, 3);
+      expect(
+        result.overflowOf(ResourceOverflow.lights),
+        const ResourceOverflow(
+          resource: ResourceOverflow.lights,
+          capacity: 32,
+          dropped: 3,
+        ),
+      );
+    });
+
+    test('a contributor reports through the services, once per resource', () {
+      final frame = _build();
+      final pool = _Pool();
+      frame.renderer.renderSteps.addContributor(pool);
+      pool.reports = <int>[2, 5, 0];
+      final result = _render(frame, settings: _plain());
+      // The most any one report said, not the sum: two reports of one cap
+      // from two views are the same overflow twice.
+      expect(
+        result.overflows.where((o) => o.resource == _Pool.name).toList(),
+        <ResourceOverflow>[
+          const ResourceOverflow(resource: _Pool.name, capacity: 4, dropped: 5),
+        ],
+      );
+      // A report of nothing is no entry, and the next frame starts empty:
+      // a list kept across frames would still hold the five.
+      pool.reports = <int>[0];
+      expect(_render(frame, settings: _plain()).overflows, isEmpty);
+    });
+
+    test('a held frame repeats the overflows of the frame it stands for', () {
+      final frame = _build();
+      final pool = _Pool()..reports = <int>[3];
+      frame.renderer.renderSteps.addContributor(pool);
+      frame.device.completesImmediately = false;
+      FrameResult? held;
+      for (var i = 0; i < 6 && held == null; i++) {
+        final result = _render(frame, settings: _plain());
+        if (result.held) held = result;
+      }
+      expect(held, isNotNull);
+      expect(held!.overflowOf(_Pool.name)?.dropped, 3);
+    });
+  });
+}
+
+/// A contributor with a pool of four that reports [reports], one after the
+/// other, each frame it is drawn.
+final class _Pool extends PassContributor {
+  static const String name = 'test.pool';
+
+  List<int> reports = const <int>[];
+
+  @override
+  void encode(ContributorFrame frame) {
+    for (final dropped in reports) {
+      frame.services.reportOverflow(
+        ResourceOverflow(resource: name, capacity: 4, dropped: dropped),
+      );
+    }
+  }
 }

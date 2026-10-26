@@ -1231,6 +1231,17 @@ final class _ProgramFrame extends RenderProgramFrame {
   @override
   void draw() => drew = true;
 
+  /// Into the frame's own list, `FrameResult.overflows`.
+  @override
+  void reportOverflow(RenderProgramOverflow overflow) =>
+      _frame.services.reportOverflow(
+        ResourceOverflow(
+          resource: overflow.resource,
+          capacity: overflow.capacity,
+          dropped: overflow.dropped,
+        ),
+      );
+
   @override
   int? lightCode(String name) => _node.lightTypes?.codeNamed(name);
 }
