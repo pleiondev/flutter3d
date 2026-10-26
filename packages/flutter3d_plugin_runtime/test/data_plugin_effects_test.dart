@@ -36,7 +36,7 @@ MemoryPluginSource _files(Map<String, String> files) =>
     });
 
 /// One effect, bursting 12 on the plugin's own `flare` and on the engine's
-/// `elements.exploded`, and asking for a collision this build lacks.
+/// `elements.exploded`, colliding against the depth the camera saw.
 const String _flare = '''
 {
   "f3dfx": 1,
@@ -88,7 +88,8 @@ void main() {
       plugins: <Flutter3dPlugin>[plugin],
     );
     expect(effects.names, <String>['sparks.flare']);
-    expect(plugin.notes.single, contains('depth'));
+    // A depth collision was noted as unsupported until rc.3 read it.
+    expect(plugin.notes, isEmpty);
 
     // A position in Q16.16, as a module or a script hands it over.
     loop.events.publish(
