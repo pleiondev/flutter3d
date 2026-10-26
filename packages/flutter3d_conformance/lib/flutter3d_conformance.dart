@@ -69,6 +69,7 @@ import 'src/geometry_overwrite_checks.dart';
 import 'src/loaded_bundle_checks.dart';
 import 'src/multisample_checks.dart';
 import 'src/multiview_checks.dart';
+import 'src/nan_guard_checks.dart';
 import 'src/output_checks.dart';
 import 'src/pass_coverage_checks.dart';
 import 'src/picking_checks.dart';
@@ -571,6 +572,16 @@ List<ConformanceCheck> get shaderChecks => <ConformanceCheck>[
   ConformanceCheck(
     name: 'a fog volume is marched where it stands and nowhere else',
     run: checkFogVolumeMarches,
+  ),
+  // Since 1.0.0-rc.3: a NaN or an infinity in the HDR frame stays in its
+  // pixel through the bloom's first step and the depth of field's gather.
+  ConformanceCheck(
+    name: 'the bloom leaves a NaN or an infinite pixel out',
+    run: checkBloomLeavesNonFiniteOut,
+  ),
+  ConformanceCheck(
+    name: 'the depth of field leaves a NaN or an infinite pixel out',
+    run: checkDepthOfFieldLeavesNonFiniteOut,
   ),
 ];
 

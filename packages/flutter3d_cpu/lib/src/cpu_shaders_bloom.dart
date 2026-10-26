@@ -62,6 +62,12 @@ final class BloomSource {
   String toString() => 'BloomSource(texel: $tx x $ty, params: $params)';
 }
 
+/// Whether [r], [g] and [b] are all neither NaN nor infinite, by the stages'
+/// own test (`Finite` in `bloom_threshold.frag`): each below `3.0e38` in
+/// size, which a NaN and an infinity both fail.
+bool _finiteColour(double r, double g, double b) =>
+    r.abs() < 3.0e38 && g.abs() < 3.0e38 && b.abs() < 3.0e38;
+
 /// `bloom_threshold.frag`: what is bright enough to glow.
 final class BloomThresholdShader extends CpuFragmentShader {
   /// Keeps no state, so one const instance serves every draw;
@@ -114,7 +120,11 @@ final class BloomThresholdShader extends CpuFragmentShader {
       ])
         () {
           final t = src.source.sample(u + src.tx * d[0], w + src.ty * d[1]);
-          return Vector3(t.x, t.y, t.z);
+          // `Finite` in `bloom_threshold.frag`: a NaN or an infinity is left
+          // out at the chain's one way in rather than spread down it.
+          return _finiteColour(t.x, t.y, t.z)
+              ? Vector3(t.x, t.y, t.z)
+              : Vector3.zero();
         }(),
     ];
 

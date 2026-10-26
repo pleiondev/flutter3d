@@ -546,10 +546,13 @@ final class DepthOfFieldShader extends CpuFragmentShader {
     );
     if (gather < 0.5) return center;
 
-    var totalX = center.x;
-    var totalY = center.y;
-    var totalZ = center.z;
-    var weight = 1.0;
+    // A non-finite centre weighs nothing and a non-finite tap is left out,
+    // as `depth_of_field.frag` says.
+    final centreBad = !_finiteColour(center.x, center.y, center.z);
+    var totalX = centreBad ? 0.0 : center.x;
+    var totalY = centreBad ? 0.0 : center.y;
+    var totalZ = centreBad ? 0.0 : center.z;
+    var weight = centreBad ? 0.0 : 1.0;
     var nearX = 0.0;
     var nearY = 0.0;
     var nearZ = 0.0;
@@ -587,6 +590,9 @@ final class DepthOfFieldShader extends CpuFragmentShader {
       final tap = sceneTexture.sample(atU, atV);
       final tapDepth = surfaceTexture.sample(atU, atV).w;
       final tapRadius = circleAt(tapDepth);
+      if (!_finiteColour(tap.x, tap.y, tap.z) || !(tapRadius.abs() < 3.0e38)) {
+        continue;
+      }
       final tapFar = tapDepth <= 0.0 ? 1e9 : tapDepth;
 
       // Would this sample's own disc have reached here? See the GLSL.
@@ -615,14 +621,22 @@ final class DepthOfFieldShader extends CpuFragmentShader {
     final nearScale = 1.0 / math.max(nearWeight, 1e-5);
     final cover = (nearCover / samples).clamp(0.0, 1.0);
     double mix(double far, double near) => far + (near - far) * cover;
+    // Divided, not scaled by a reciprocal, so a finite frame keeps its bits.
+    double far(double total) => weight > 0.0 ? total / weight : 0.0;
     return Vector4(
-      mix(totalX / weight, nearX * nearScale),
-      mix(totalY / weight, nearY * nearScale),
-      mix(totalZ / weight, nearZ * nearScale),
+      mix(far(totalX), nearX * nearScale),
+      mix(far(totalY), nearY * nearScale),
+      mix(far(totalZ), nearZ * nearScale),
       center.w,
     );
   }
 }
+
+/// Whether [r], [g] and [b] are all neither NaN nor infinite, by the stages'
+/// own test (`AllFinite` in `depth_of_field.frag`): each below `3.0e38` in
+/// size, which a NaN and an infinity both fail.
+bool _finiteColour(double r, double g, double b) =>
+    r.abs() < 3.0e38 && g.abs() < 3.0e38 && b.abs() < 3.0e38;
 
 /// `dof_tile_max.frag`: the largest circle of confusion along one row of a
 /// tile — `gfx-34n`. The columns and the neighbourhood after it are the
