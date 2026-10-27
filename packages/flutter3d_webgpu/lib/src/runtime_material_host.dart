@@ -20,7 +20,7 @@ import 'webgpu_bundle_section.dart';
 ///   backend: RuntimeBackends.webgpu,
 ///   loadShaders: device.loadShaders,
 ///   addMaterials: renderer.renderSteps.addMaterials,
-///   webGpuHost: webGpuMaterialHost(),
+///   webGpuHost: webGpuMaterialHostOf(device.engineStages),
 /// );
 /// ```
 ///

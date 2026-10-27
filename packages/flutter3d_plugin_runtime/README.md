@@ -161,9 +161,10 @@ Flutter3dView(
         addMaterials: renderer.renderSteps.addMaterials,
         // The one argument a backend needs beside these:
         prebuilt: readPluginStage, // Impeller (flutter3d_app)
-        // webGpuHost: webGpuMaterialHost(),  WebGPU, with
-        // webGpuFullscreenUvLocation: webGpuFullscreenUvLocation(),
-        // engineSources: headers,            WebGL2
+        // webGpuHost: webGpuMaterialHostOf(stages),  WebGPU, with
+        // webGpuFullscreenUvLocation: webGpuFullscreenUvLocationOf(stages),
+        // the stages being the device's `engineStages`;
+        // engineSources: headers,                    WebGL2
       ),
     ],
   ),
