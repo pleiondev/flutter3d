@@ -225,11 +225,12 @@ final class GpuRenderBackend extends GraphicsDevice
   @override
   bool get isLost => _loss.isLost;
 
-  /// flutter_gpu's answer, held to an allocation of each claim on Metal and
-  /// Vulkan the first time a format is asked about — see
-  /// `probeFormatSupport`. A compressed format keeps flutter_gpu's own
-  /// per-family answer, and the OpenGL ES path, which allocates at the first
-  /// write, keeps `glesHasNoFormatFor`'s.
+  /// flutter_gpu's answer, held to an allocation of each claim on Vulkan the
+  /// first time a format is asked about — see `probeFormatSupport` and
+  /// `probesByAllocation`. A compressed format keeps flutter_gpu's own
+  /// per-family answer, the OpenGL ES path, which allocates at the first
+  /// write, keeps `glesHasNoFormatFor`'s, and Metal, whose validation aborts
+  /// on a format it lacks, keeps `metalHasNoFormatFor`'s.
   @override
   TextureFormatSupport textureFormatSupport(TextureFormat format) =>
       _formatSupport[format] ??= _probedFormatSupport(format);
@@ -240,7 +241,11 @@ final class GpuRenderBackend extends GraphicsDevice
 
   TextureFormatSupport _probedFormatSupport(TextureFormat format) {
     final claimed = impellerFormatSupport(format, features);
-    if (format.isCompressed || !features.has(DeviceFeature.renderToMipLevel)) {
+    if (!probesByAllocation(
+      compressed: format.isCompressed,
+      renderToMip: features.has(DeviceFeature.renderToMipLevel),
+      metal: impellerOnMetal,
+    )) {
       return claimed;
     }
     return probeFormatSupport(claimed, ({

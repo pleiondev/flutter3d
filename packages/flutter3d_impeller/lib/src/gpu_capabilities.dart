@@ -279,9 +279,10 @@ DeviceLimits impellerLimits({
 /// failed". So each claim is tried once: an attachment the device will not
 /// make leaves the format sampled at most, a multisampled one it will not
 /// make takes the multisample and the resolve away, and a format it makes
-/// in no form answers none. Metal and Vulkan refuse at allocation; the
-/// OpenGL ES path allocates at the first write and is answered by
-/// [glesHasNoFormatFor] instead.
+/// in no form answers none. Vulkan refuses at allocation; the OpenGL ES path
+/// allocates at the first write and Metal's validation aborts rather than
+/// refusing, so those two are answered by [glesHasNoFormatFor] and
+/// [metalHasNoFormatFor] instead (see [probesByAllocation]).
 TextureFormatSupport probeFormatSupport(
   TextureFormatSupport claimed,
   bool Function({required bool renderTarget, required int samples}) allocates,
@@ -335,6 +336,39 @@ const Set<TextureFormat> glesHasNoFormatFor = <TextureFormat>{
   TextureFormat.d32FloatS8UInt,
 };
 
+/// Whether Impeller draws through Metal here: on macOS and iOS it has no
+/// other backend.
+bool get impellerOnMetal => Platform.isMacOS || Platform.isIOS;
+
+/// The formats flutter_gpu names that Impeller's Metal backend cannot be
+/// trusted to allocate.
+///
+/// `d24UnormS8Uint` is `MTLPixelFormatDepth24Unorm_Stencil8`, which iOS
+/// never has and a Mac has only on some Intel-era GPUs; Apple silicon does
+/// not. Where it is missing, Metal's validation layer, which a debug build
+/// runs, ends the process at the allocation ("MTLTextureDescriptor has
+/// invalid pixelFormat (255)") rather than failing it, so the format cannot
+/// be probed. flutter_gpu does not say which GPU it is on, so the format
+/// answers none on every Metal device; a Mac that has it keeps the float
+/// depth-stencil Impeller chooses there anyway.
+const Set<TextureFormat> metalHasNoFormatFor = <TextureFormat>{
+  TextureFormat.d24UnormS8Uint,
+};
+
+/// Whether a format's answer is held to an allocation by
+/// [probeFormatSupport].
+///
+/// Only on Vulkan: a compressed format keeps flutter_gpu's per-family
+/// answer, the OpenGL ES path (no [DeviceFeature.renderToMipLevel])
+/// allocates at the first write and is answered by [glesHasNoFormatFor],
+/// and Metal's validation layer aborts on a format it lacks instead of
+/// refusing it, so Metal is answered by [metalHasNoFormatFor].
+bool probesByAllocation({
+  required bool compressed,
+  required bool renderToMip,
+  required bool metal,
+}) => !compressed && renderToMip && !metal;
+
 /// What [format] can be used for, from flutter_gpu's own answers.
 ///
 /// `sampled` is `gpuContext.supportsTextureFormat` — flutter_gpu's own
@@ -363,6 +397,9 @@ TextureFormatSupport impellerFormatSupport(
   // The OpenGL ES path, inferred as `impellerLimits` infers it.
   if (!features.has(DeviceFeature.renderToMipLevel) &&
       glesHasNoFormatFor.contains(format)) {
+    return TextureFormatSupport.none;
+  }
+  if (impellerOnMetal && metalHasNoFormatFor.contains(format)) {
     return TextureFormatSupport.none;
   }
   final pixel = format.toGpu();

@@ -32,10 +32,13 @@
   `createTexture` / `createTextureFromPixels` refuse such a format with
   `DeviceResourceException` before allocating it; a video texture converts
   its frames on the host there.
-- **A format answers what the device will allocate.** On Metal and Vulkan,
-  the first question about a format allocates each use it claims once;
+- **A format answers what the device will allocate.** On Vulkan, the first
+  question about a format allocates each use it claims once;
   `d24UnormS8Uint` answers none where the driver has only
-  `D32_SFLOAT_S8_UINT`.
+  `D32_SFLOAT_S8_UINT`. Metal is not probed, because its validation ends a
+  debug build's process at a format the GPU lacks instead of refusing it;
+  there `d24UnormS8Uint`, which Apple silicon and iOS do not have, answers
+  none.
 - **Strips are not promised on OpenGL ES.** `primitiveStrips` is absent on
   the GLES path, where Impeller never enables primitive restart.
 - **Blending off leaves the factors of a plain write behind.**

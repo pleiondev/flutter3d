@@ -81,4 +81,33 @@ void main() {
     });
     expect(asked, 0);
   });
+
+  test('Metal is never probed by allocating', () {
+    // Mutation: probe on Metal as on Vulkan. On a Mac's debug build the
+    // capability query then allocates d24UnormS8Uint, which Apple silicon
+    // lacks, and Metal's validation ends the process.
+    expect(
+      probesByAllocation(compressed: false, renderToMip: true, metal: true),
+      isFalse,
+    );
+    expect(
+      probesByAllocation(compressed: false, renderToMip: true, metal: false),
+      isTrue,
+    );
+    expect(
+      probesByAllocation(compressed: false, renderToMip: false, metal: false),
+      isFalse,
+    );
+    expect(
+      probesByAllocation(compressed: true, renderToMip: true, metal: false),
+      isFalse,
+    );
+  });
+
+  test('Metal answers none for the depth-stencil Apple silicon lacks', () {
+    // Mutation: drop it. The renderer or a check then allocates it on an
+    // Apple-silicon Mac or an iPhone, and Metal's validation aborts.
+    expect(metalHasNoFormatFor, contains(TextureFormat.d24UnormS8Uint));
+    expect(metalHasNoFormatFor, isNot(contains(TextureFormat.d32FloatS8UInt)));
+  });
 }
