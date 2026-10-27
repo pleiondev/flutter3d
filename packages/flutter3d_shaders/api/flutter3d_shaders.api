@@ -394,6 +394,7 @@ final class EngineBundleStamp
   final int stages
   static EngineBundleStamp? decode(ByteData? bytes)
   static String projectMaterialAsset(String material)
+  static String projectSectionAsset(String section)
   static const String previousProjectAsset = 'flutter3d_generated/shaders/flutter3d.previous.f3dshaders'
   static const String projectAsset = 'flutter3d_generated/shaders/flutter3d.f3dshaders'
   static const String projectDirectory = 'flutter3d_generated/shaders/'

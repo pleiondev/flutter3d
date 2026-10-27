@@ -8,6 +8,11 @@ final WebGpuSectionStages webGpuEngineShaders
 
 library package:flutter3d_webgpu/flutter3d_webgpu.dart
 
+final class WebGpuEngineStages extends DeviceExtension
+  String get name
+  const WebGpuEngineStages(this.stages)
+  final WebGpuSectionStages stages
+
 final class WebGpuSectionCompiler extends MaterialCompiler
   BackendId get backend
   MaterialCompileResult compile(MaterialCompileRequest request)
@@ -27,7 +32,11 @@ WebGpuSectionStages decodeWebGpuSection(ByteData bytes)
 
 int webGpuFullscreenUvLocation({WebGpuSectionStages? stages})
 
+int webGpuFullscreenUvLocationOf(WebGpuSectionStages stages)
+
 PackedStage webGpuMaterialHost({WebGpuSectionStages? stages})
+
+PackedStage webGpuMaterialHostOf(WebGpuSectionStages stages)
 
 library package:flutter3d_webgpu/flutter3d_webgpu_web.dart
 
