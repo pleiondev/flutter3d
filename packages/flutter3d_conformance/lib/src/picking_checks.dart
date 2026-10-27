@@ -402,6 +402,13 @@ Future<void> checkObjectIdDepthEncodes(GraphicsDevice device) async {
       'has no ObjectIdDepth stage, so a pick on it answers without a depth',
     );
   }
+  if (device.limits.maxColorAttachments < 2) {
+    decline(
+      device,
+      'opens ${device.limits.maxColorAttachments} colour attachment, and the '
+      'depth is a second, so a pick on it answers without a depth',
+    );
+  }
   const id = 1 + 2 * 256 + 3 * 65536;
   const depth = 3.3;
 
