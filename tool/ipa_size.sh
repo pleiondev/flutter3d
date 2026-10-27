@@ -30,7 +30,10 @@
 # the signature an export adds is a few kilobytes. The unpacked `.app` is
 # printed beside it, the number App Store Connect calls the install size.
 #
-# Threshold (P5): 25 MB, read as MiB the way the APK's 20 MB was.
+# Threshold (P5): 25 MB, read as MiB the way the APK's limit is. That one
+# is 32 MiB since rc.3, raised from 20 because on mobile `flutter3d_app`
+# links `flutter3d_wgpu`'s wgpu-native beside Impeller and the selected
+# shader bundle grew to 7.3 MB; the IPA's 25 stands.
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
