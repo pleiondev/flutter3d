@@ -124,6 +124,14 @@ base class Flutter3dAppLocalizations {
       'io.flutter.embedding.android.EnableImpeller in the manifest, on the '
       'desktop run with --enable-impeller.';
 
+  /// What a `Flutter3dView` in a browser says over its picture when WebGPU
+  /// would not start and [backend] draws instead.
+  String drawingWithFallbackInBrowser(String backend) =>
+      'Drawing with $backend: this browser did not give the page WebGPU, so '
+      'this is slower than it should be. A recent Chrome, Edge or Safari has '
+      'it, and only on a page served over HTTPS or from localhost; in Chrome, '
+      'chrome://gpu says whether it is on.';
+
   /// The label of a button that closes what it is on.
   String get close => 'Close';
 
@@ -166,6 +174,12 @@ final class _Russian extends Flutter3dAppLocalizations {
       'FLTEnableImpeller = true в Info.plist, на Android — '
       'io.flutter.embedding.android.EnableImpeller в манифесте, на десктопе '
       'запустите с --enable-impeller.';
+  @override
+  String drawingWithFallbackInBrowser(String backend) =>
+      'Рисует $backend: браузер не дал странице WebGPU, поэтому всё '
+      'медленнее, чем должно быть. WebGPU есть в свежих Chrome, Edge и '
+      'Safari, и только на странице, открытой по HTTPS или с localhost; в '
+      'Chrome включён ли он, показывает chrome://gpu.';
   @override
   String get close => 'Закрыть';
   @override
