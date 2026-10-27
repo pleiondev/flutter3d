@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **In a browser the warm-up waits for the first frame to be seen.** It
+  started from the first laid-out frame's post-frame callback, which in a
+  browser runs before the frame is composited, so its first slice delayed
+  the first frame. On the web it now starts once the frame that drew the
+  scene has finished and the next has begun; natively it starts as before.
 - **A WebGL2-only build no longer carries WebGPU's shaders.** The view's
   run-time shaders reached WebGPU's material host under a test of the
   opened backend alone, which dart2js cannot fold, so a build made with

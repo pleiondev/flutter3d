@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **An app with a shader selection no longer ships the full bundle too.**
+  The full bundle is a package asset, so every app carried it, beside the
+  project's own bundle of the stages it needs that the loader reads first.
+  The asset now runs through a transformer in the app's build
+  (`flutter3d_impeller:shipped_bundle`): an app that bundles
+  `flutter3d_generated/shaders/` with an Impeller section gets it empty,
+  and the loader reads an empty file as absent; any other app gets it
+  whole. The example's release IPA goes from 16,710,410 to 12,591,822
+  bytes, and its arm64 APK from 35,356,016 to 31,226,352.
 - **The instanced grass stage reads the instance index on OpenGL ES.**
   `engineIndexUse` lists `GrassVertexInstanced` as reading both the vertex
   and the instance index, as the other instanced stages are, so the GLES
