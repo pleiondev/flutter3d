@@ -1048,6 +1048,16 @@ fails on a file that lacks one of those kinds of fact, since a fact the
 file never had cannot be lost. Adding lines is a minor. A base is recorded
 again at each tag; only a major may drop one of its lines.
 
+**Every stage is GLSL ES 1.00 on OpenGL ES.** Impeller's OpenGL ES path
+compiles every engine stage as GLSL ES 1.00, and `flutter3d_impeller`'s
+`gles_language_test` holds that through glslang: it compiles each stage
+with the bundle's own GLES flags and fails on any text the ES 100 check
+refuses. Integer arithmetic and local arrays go through
+`lib/int_ops.glsl` and `lib/polygon.glsl`, which expand to the original
+text on every other target. There the static-shadow copy carries no
+depth, so a dynamic caster behind a static one in the same redrawn shadow
+tile can overwrite its shadow.
+
 **The base is the tag's.** Tagging a release records the base from the
 tagged commit, as one step of the tag beside the API baseline
 (`dart run api_snapshot:abi_base v1.0.0-rc.1` in `tool/api`, committed after
