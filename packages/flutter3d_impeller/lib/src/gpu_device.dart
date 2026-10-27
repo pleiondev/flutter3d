@@ -207,12 +207,12 @@ final class GpuRenderBackend extends GraphicsDevice
 
   late final GpuReadback _readback = GpuReadback(
     onRejectedSubmission: noteRejectedSubmission,
-    route: _readbackRoute,
+    throughPicture: _readsThroughPicture,
   );
 
-  /// See [GpuReadbackRoute]: through a raster-thread picture on the OpenGL ES
-  /// path, straight from the image elsewhere.
-  late final GpuReadbackRoute _readbackRoute = GpuReadbackRoute.forContext(
+  /// See `readsThroughRasterPicture`: through a raster-thread picture on the
+  /// OpenGL ES path, straight from the image elsewhere.
+  late final bool _readsThroughPicture = readsThroughRasterPicture(
     renderToMip: features.has(DeviceFeature.renderToMipLevel),
   );
 
@@ -1125,7 +1125,10 @@ final class GpuRenderBackend extends GraphicsDevice
     // backend still owns the texture — but leaving it open made every readback
     // a `ui.Image` for the collector, and goldens read back a lot of them.
     // By the route this backend's threads allow, as the staging copy is read.
-    return readTextureBytes(texture.gpuTexture, _readbackRoute).then(
+    return readTextureBytes(
+      texture.gpuTexture,
+      throughPicture: _readsThroughPicture,
+    ).then(
       (ByteData? bytes) =>
           bytes ??
           (throw refuseResource(

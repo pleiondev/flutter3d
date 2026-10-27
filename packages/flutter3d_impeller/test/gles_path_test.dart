@@ -12,22 +12,16 @@ import 'package:flutter3d_impeller/src/gpu_readback.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('GpuReadbackRoute', () {
+  group('readsThroughRasterPicture', () {
     test('the OpenGL ES path reads through a raster-thread picture', () {
-      // Mutation: answer ioImage here. On the emulator's GLES every check
+      // Mutation: answer false here. On the emulator's GLES every check
       // that reads back a drawn picture then fails black, because the IO
       // context reads a texture the raster context wrote with no fence.
-      expect(
-        GpuReadbackRoute.forContext(renderToMip: false),
-        GpuReadbackRoute.rasterPicture,
-      );
+      expect(readsThroughRasterPicture(renderToMip: false), isTrue);
     });
 
     test('Metal and Vulkan read the image directly', () {
-      expect(
-        GpuReadbackRoute.forContext(renderToMip: true),
-        GpuReadbackRoute.ioImage,
-      );
+      expect(readsThroughRasterPicture(renderToMip: true), isFalse);
     });
   });
 
