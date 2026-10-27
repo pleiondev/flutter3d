@@ -132,9 +132,15 @@ DeviceFeatures impellerFeatures({required bool cubesWork}) {
     // `RenderPass.bindUniform` takes a buffer view of laid-out bytes.
     DeviceFeature.uniformBytes,
     // Since 1.0.0-rc.1, named for what every flutter_gpu path already
-    // drew: strips (Metal and Vulkan restart on all ones; OpenGL ES 3 has
-    // the fixed-index restart on), points, and `uint32` indices.
-    DeviceFeature.primitiveStrips,
+    // drew: strips, points, and `uint32` indices. Strips only where a strip
+    // restarts at an all-ones index, which the contract promises: Metal and
+    // Vulkan do; Impeller's OpenGL ES backend never enables
+    // `GL_PRIMITIVE_RESTART_FIXED_INDEX`, which OpenGL ES 3 leaves off, so
+    // two strips broken by 0xFFFF drew as one joined by two stray triangles
+    // on the Android emulator. The GLES path is told as `impellerLimits`
+    // tells it.
+    if (context.doesSupportFramebufferRenderMipmap)
+      DeviceFeature.primitiveStrips,
     DeviceFeature.pointPrimitives,
     DeviceFeature.indexUint32,
     // `setStencilConfig` takes a `targetFace`, and each face's config
