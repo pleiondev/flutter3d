@@ -201,6 +201,7 @@ final class FileStorage extends Storage
 
 base class Flutter3dAppLocalizations
   String drawingWithFallback(String backend)
+  String drawingWithFallbackInBrowser(String backend)
   String get close
   String get languageCode
   String get levelWouldNotLoad

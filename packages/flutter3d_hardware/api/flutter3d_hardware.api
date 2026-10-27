@@ -473,6 +473,7 @@ final class DepthTarget
   static const float32Renderable = DeviceFeature._('float32-renderable', FeatureStability.stable)
   static const floatReadback = DeviceFeature._('float-readback', FeatureStability.reserved)
   static const fractionalViewport = DeviceFeature._('fractional-viewport', FeatureStability.stable)
+  static const fragmentDepth = DeviceFeature._('fragment-depth', FeatureStability.stable)
   static const gpuTimestamps = DeviceFeature._('gpu-timestamps', FeatureStability.stable)
   static const immediateData = DeviceFeature._('immediate-data', FeatureStability.reserved)
   static const independentBlend = DeviceFeature._('independent-blend', FeatureStability.stable)
