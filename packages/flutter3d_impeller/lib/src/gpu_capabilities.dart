@@ -261,6 +261,27 @@ DeviceLimits impellerLimits({
   maxComputeWorkgroupsPerDimension: 0,
 );
 
+/// The formats flutter_gpu names that Impeller's OpenGL ES backend cannot
+/// hold as themselves (its `ToPixelFormatGLES`, Flutter 3.47).
+///
+/// - `r8g8UNormInt`, `d32FloatS8UInt` and `unknown` have no GL format there.
+///   The texture is made, because a GLES texture is allocated at its first
+///   write; the write is then a blit the backend cannot encode, and Impeller
+///   ends the process (`blit_pass_gles.cc`, "Must be able to encode GL
+///   commands without error"). A video frame's chroma plane went down that
+///   way on the Android emulator, on a device that had answered that it
+///   samples the format.
+/// - The two eight-bit sRGB formats are allocated as plain `GL_RGBA`, so a
+///   texel is sampled as it is stored and nothing is encoded on the way in:
+///   a format that says sRGB and behaves as linear.
+const Set<TextureFormat> glesHasNoFormatFor = <TextureFormat>{
+  TextureFormat.unknown,
+  TextureFormat.r8g8UNormInt,
+  TextureFormat.r8g8b8a8UNormIntSRGB,
+  TextureFormat.b8g8r8a8UNormIntSRGB,
+  TextureFormat.d32FloatS8UInt,
+};
+
 /// What [format] can be used for, from flutter_gpu's own answers.
 ///
 /// `sampled` is `gpuContext.supportsTextureFormat` — flutter_gpu's own
@@ -273,6 +294,12 @@ DeviceLimits impellerLimits({
 /// [features]: a 32-bit float format is filterable, renderable and blendable
 /// exactly where [features] lists the three float32 features, for the reason
 /// `impellerFeatures` gives.
+///
+/// **On the OpenGL ES path flutter_gpu's yes is not Impeller's.** Its answer
+/// for an uncompressed format is a constant, and Impeller's GLES backend has
+/// no GL format at all for some of them: see [glesHasNoFormatFor]. Those
+/// answer [TextureFormatSupport.none] there, which is what
+/// `GpuRenderBackend.createTexture` then refuses by.
 TextureFormatSupport impellerFormatSupport(
   TextureFormat format,
   DeviceFeatures features,
@@ -280,6 +307,11 @@ TextureFormatSupport impellerFormatSupport(
   // TODO(impeller): the nineteen `extendedTextureFormats` have no
   // flutter_gpu PixelFormat — unblocked when flutter_gpu gains them.
   if (!format.isMirrored) return TextureFormatSupport.none;
+  // The OpenGL ES path, inferred as `impellerLimits` infers it.
+  if (!features.has(DeviceFeature.renderToMipLevel) &&
+      glesHasNoFormatFor.contains(format)) {
+    return TextureFormatSupport.none;
+  }
   final pixel = format.toGpu();
   final sampled = gpu.gpuContext.supportsTextureFormat(pixel);
   if (!sampled) return TextureFormatSupport.none;

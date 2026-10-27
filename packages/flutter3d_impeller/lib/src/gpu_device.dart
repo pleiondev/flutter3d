@@ -621,6 +621,21 @@ final class GpuRenderBackend extends GraphicsDevice
     return texture;
   }
 
+  /// Refuses [format] for [operation] where the table answers none for it,
+  /// before anything is allocated: on the OpenGL ES path flutter_gpu makes
+  /// such a texture anyway, and the first write to it ends the process (see
+  /// `glesHasNoFormatFor`).
+  void _refuseUnheld(String operation, TextureFormat format) {
+    if (format.isMirrored &&
+        textureFormatSupport(format) == TextureFormatSupport.none) {
+      throw impellerRefusal(
+        operation,
+        'this device holds no ${format.name} texture; '
+        'textureFormatSupport answers none for it',
+      );
+    }
+  }
+
   TextureHandle _createTarget(RenderTargetDescriptor spec) => createGpuTexture(
     spec.storageMode,
     spec.width,
@@ -834,6 +849,7 @@ final class GpuRenderBackend extends GraphicsDevice
     // *before* the allocation rather than of the allocated texture, as it used
     // to be: a texture made only to be refused is a texture this backend has
     // no way to free except the collector.
+    _refuseUnheld('createTextureFromPixels', format);
     final expected = _baseLevelLengthInBytes(width, height, format);
     if (pixels.lengthInBytes != expected) {
       throw refuseResource(
@@ -1258,6 +1274,8 @@ final class GpuRenderBackend extends GraphicsDevice
   /// was; any other descriptor is the general form, `textureWrites`.
   @override
   TextureHandle createTexture(TextureDescriptor descriptor) {
+    final format = descriptor.format;
+    _refuseUnheld('createTexture', format);
     if (descriptor is RenderTargetDescriptor) return _createTarget(descriptor);
     features.require(DeviceFeature.textureWrites, backend: impellerBackendName);
     final shape = switch (descriptor.dimension) {
@@ -1294,7 +1312,6 @@ final class GpuRenderBackend extends GraphicsDevice
     }
     // Whatever else the descriptor's fields need, by the feature each names.
     descriptor.checkFeatures(features, backend: impellerBackendName);
-    final format = descriptor.format;
     if (!format.isMirrored) throw unmirroredFormat(format);
     final width = descriptor.width;
     final height = descriptor.height;
