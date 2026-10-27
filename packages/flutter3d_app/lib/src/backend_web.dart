@@ -213,5 +213,5 @@ String? nativeApiOf(GraphicsDevice device) => null;
 /// (`WebGpuDevice.engineStages`), for the view's run-time shaders to splice
 /// a material into; null for any other device, and folded to null in a
 /// build made with `FLUTTER3D_WEBGPU=false`.
-WebGpuSectionStages? webGpuStagesOf(GraphicsDevice device) =>
+WebGpuSectionStages? openedWebGpuStages(GraphicsDevice device) =>
     webGpuInThisBuild && device is WebGpuDevice ? device.engineStages : null;

@@ -49,7 +49,7 @@ import '../backend_native.dart'
         platformDevices,
         presentFrame,
         presentsInOneWidget,
-        webGpuStagesOf;
+        openedWebGpuStages;
 import '../declarative/scene_widgets.dart' show Tap3D;
 import '../device/device_readings.dart' show DeviceReadings;
 import '../l10n/app_localizations.dart';
@@ -798,7 +798,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
             read: plugins.readBundle ?? _bundled,
             warn: (String message, Object error) =>
                 log.warning(message, source: _source, error: error),
-            webGpuStages: webGpuStagesOf(device),
+            webGpuStages: openedWebGpuStages(device),
           );
       if (!mounted) {
         if (borrowedRenderer == null) renderer.dispose();

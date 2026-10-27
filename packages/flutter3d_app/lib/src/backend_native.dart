@@ -205,4 +205,4 @@ String? nativeApiOf(GraphicsDevice device) =>
 /// The WebGPU stages under [device]: none off the web, where no device
 /// draws with them. `backend_web.dart`'s twin reads them off a
 /// `WebGpuDevice`.
-WebGpuSectionStages? webGpuStagesOf(GraphicsDevice device) => null;
+WebGpuSectionStages? openedWebGpuStages(GraphicsDevice device) => null;
