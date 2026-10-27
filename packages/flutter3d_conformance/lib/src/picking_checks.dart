@@ -23,6 +23,55 @@ import '../flutter3d_conformance.dart';
 
 const int _size = 8;
 
+/// What the id stages declare and these checks do not ask about, bound the
+/// way the renderer's own id pass binds them for a mesh that neither morphs
+/// nor is cut: the morph inputs of [vertex] with no target active
+/// (`MorphInfo` and `morph_texture`, and `MorphInstanceInfo` and
+/// `morph_instance_weights` besides on the instanced stage), and a
+/// `ClipInfo` with no plane and no box on [fragment].
+///
+/// **Bound because they are declared, not because they are read.** A stage
+/// that statically names a block or a sampler nobody bound has a descriptor
+/// nobody wrote, which Vulkan leaves undefined; SwiftShader, the Android
+/// emulator's Vulkan, read the unbound `ClipInfo` through a null pointer
+/// inside its draw and took the whole emulator down with a segmentation
+/// fault, three checks in a row.
+void _bindUnasked(
+  PassEncoder pass,
+  ShaderHandle vertex,
+  ShaderHandle fragment,
+  TextureHandle texture, {
+  bool instanced = false,
+}) {
+  pass
+    ..bindUniformBlock(fragment, 'ClipInfo', <String, Float32List>{
+      'clip_params': Float32List(4),
+      'clip_planes': Float32List(24),
+      'clip_box': Float32List(16),
+    })
+    ..bindUniformBlock(vertex, 'MorphInfo', <String, Float32List>{
+      'morph_weights': Float32List(8),
+      'morph_params': Float32List(4),
+    })
+    ..bindTexture(
+      vertex,
+      'morph_texture',
+      texture,
+      sampler: SamplerDescriptor.nearestClamp,
+    );
+  if (!instanced) return;
+  pass
+    ..bindUniformBlock(vertex, 'MorphInstanceInfo', <String, Float32List>{
+      'instance_params': Float32List(4),
+    })
+    ..bindTexture(
+      vertex,
+      'morph_instance_weights',
+      texture,
+      sampler: SamplerDescriptor.nearestClamp,
+    );
+}
+
 /// One draw through `MeshVertex`/`ObjectId` carrying a known id decodes back to
 /// that id.
 ///
@@ -124,7 +173,9 @@ Future<void> checkObjectIdDrawsAndDecodes(GraphicsDevice device) async {
       // Negative cutoff: not a masked material, so nothing is discarded.
       'mask': Float32List.fromList(<double>[-1.0, 1.0, 0.0, 0.0]),
     })
-    ..bindTexture(fragment, 'base_color_texture', albedo)
+    ..bindTexture(fragment, 'base_color_texture', albedo);
+  _bindUnasked(pass, vertex, fragment, albedo);
+  pass
     ..bindVertexData(ByteData.sublistView(_fullFrameTriangle), 3)
     ..bindIndexData(
       ByteData.sublistView(Uint16List.fromList(<int>[0, 1, 2])),
@@ -268,7 +319,9 @@ Future<void> checkObjectIdNumbersInstances(GraphicsDevice device) async {
       // Not masked; the copies numbered.
       'mask': Float32List.fromList(<double>[-1.0, 1.0, 1.0, 0.0]),
     })
-    ..bindTexture(fragment, 'base_color_texture', albedo)
+    ..bindTexture(fragment, 'base_color_texture', albedo);
+  _bindUnasked(pass, vertex, fragment, albedo, instanced: true);
+  pass
     ..bindVertexData(ByteData.sublistView(_leftHalfQuad), 4)
     ..bindVertexData(ByteData.sublistView(records), 2, slot: 1)
     ..bindIndexData(
@@ -475,7 +528,9 @@ Future<void> checkObjectIdDepthEncodes(GraphicsDevice device) async {
       'eye': Float32List(4),
       'forward': Float32List.fromList(<double>[0.0, 0.0, -1.0, 0.0]),
     })
-    ..bindTexture(fragment, 'base_color_texture', albedo)
+    ..bindTexture(fragment, 'base_color_texture', albedo);
+  _bindUnasked(pass, vertex, fragment, albedo);
+  pass
     ..bindVertexData(ByteData.sublistView(_fullFrameTriangle), 3)
     ..bindIndexData(
       ByteData.sublistView(Uint16List.fromList(<int>[0, 1, 2])),
