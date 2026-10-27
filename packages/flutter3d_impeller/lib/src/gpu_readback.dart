@@ -46,15 +46,86 @@ import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'gpu_texture.dart';
 import 'staging_pool.dart';
 
+/// How a texture's bytes reach Dart, which depends on the backend under
+/// flutter_gpu.
+///
+/// **On OpenGL ES the obvious route reads another context's texture.**
+/// flutter_gpu runs every command of its GLES path on the raster thread, in
+/// that thread's context, and `asImage().toByteData()` converts the image on
+/// the IO thread, in the resource context, with no flush and no fence between
+/// the two: the image `asImage` makes is owned by the IO context. OpenGL ES
+/// makes one context's writes visible to another only after a fence or a
+/// finish, so the read may see the texture as it was before the copy, or half
+/// way through it. On the Android emulator's GLES (ANGLE over SwiftShader)
+/// it does, every time a staging texture is reused: a target cleared green
+/// read back black, or a few rows green, and the checks of every drawn
+/// picture failed with it while the passes had drawn correctly.
+///
+/// [rasterPicture] keeps the whole read on the raster thread: the texture is
+/// drawn, one texel a pixel with `BlendMode.src`, into a picture the raster
+/// thread renders (`toImageSync`), and an image the raster context owns is
+/// converted on the raster thread too. Raster tasks run in the order they
+/// were posted, so the read comes after the copy it reads. Metal and Vulkan
+/// have one queue for both threads and keep [ioImage], which costs no draw.
+enum GpuReadbackRoute {
+  /// `asImage().toByteData()` on the texture itself.
+  ioImage,
+
+  /// The texture drawn into a raster-thread picture, and that read.
+  rasterPicture;
+
+  /// The route for a context whose `doesSupportFramebufferRenderMipmap` is
+  /// [renderToMip]: flutter_gpu documents it false on its OpenGL ES path
+  /// alone, and names no backend otherwise — the same inference
+  /// `impellerLimits` makes, and said so.
+  static GpuReadbackRoute forContext({required bool renderToMip}) =>
+      renderToMip ? ioImage : rasterPicture;
+}
+
+/// [texture]'s pixels as premultiplied RGBA bytes, four a pixel, row-major
+/// from the top, by [route]; null where the engine converted nothing.
+Future<ByteData?> readTextureBytes(
+  gpu.Texture texture,
+  GpuReadbackRoute route,
+) async {
+  final image = texture.asImage();
+  try {
+    if (route == GpuReadbackRoute.ioImage) {
+      return await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    }
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder).drawImage(
+      image,
+      ui.Offset.zero,
+      ui.Paint()
+        ..blendMode = ui.BlendMode.src
+        ..filterQuality = ui.FilterQuality.none,
+    );
+    final picture = recorder.endRecording();
+    final drawn = picture.toImageSync(texture.width, texture.height);
+    picture.dispose();
+    try {
+      return await drawn.toByteData(format: ui.ImageByteFormat.rawRgba);
+    } finally {
+      drawn.dispose();
+    }
+  } finally {
+    image.dispose();
+  }
+}
+
 /// The staging pool and the copy. One per device.
 final class GpuReadback {
   /// A readback with an empty pool, calling [onRejectedSubmission] for each
-  /// copy the queue refuses.
-  GpuReadback({required this.onRejectedSubmission});
+  /// copy the queue refuses and reading each staging texture by [route].
+  GpuReadback({required this.onRejectedSubmission, required this.route});
 
   /// Told when the queue refuses the copy, so the device's own counter of
   /// refused buffers stays the one place that number lives.
   final void Function() onRejectedSubmission;
+
+  /// How the staging texture's bytes are taken — see [GpuReadbackRoute].
+  final GpuReadbackRoute route;
 
   /// How many idle staging textures the pool keeps, across every size.
   static const int idleCapacity = 8;
@@ -110,13 +181,10 @@ final class GpuReadback {
             );
             return;
           }
-          // The same route `readPixels` takes, off a texture nothing is
-          // drawing into. Closed once the bytes are out, for the reason given
-          // there: a handle left open is a `ui.Image` for the collector per
-          // readback.
-          final image = staging.gpuTexture.asImage();
-          image
-              .toByteData(format: ui.ImageByteFormat.rawRgba)
+          // Off a texture nothing is drawing into, by the route this
+          // backend's threads allow; the images it makes are closed once the
+          // bytes are out.
+          readTextureBytes(staging.gpuTexture, route)
               .then(
                 (ByteData? bytes) {
                   if (bytes == null) {
@@ -131,10 +199,7 @@ final class GpuReadback {
                 onError: (Object error, StackTrace stack) =>
                     completer.completeError(error, stack),
               )
-              .whenComplete(() {
-                image.dispose();
-                _give(staging);
-              });
+              .whenComplete(() => _give(staging));
         },
       );
     } catch (_) {
