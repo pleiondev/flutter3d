@@ -9,10 +9,12 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_app/src/view/simulation_placing.dart';
+import 'package:flutter3d_app/src/view/warm_up_start.dart';
 import 'package:flutter3d_hardware/testing.dart' show FakeBackend;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -274,6 +276,44 @@ void main() {
       await _refreshes(tester, 10);
       expect(progress, isNotEmpty);
       expect(progress.last, 1.0);
+    });
+
+    testWidgets('in a browser it starts once the first frame is on screen', (
+      tester,
+    ) async {
+      // Mutation: start it from the first laid-out frame's post-frame
+      // callback on the web too. In a browser that callback runs before the
+      // frame is composited, so the first slice delayed the first frame.
+      debugWarmUpWaitsForPresent = true;
+      addTearDown(() => debugWarmUpWaitsForPresent = null);
+      var frames = 0;
+      int? drawnIn;
+      int? warmedAfter;
+      SchedulerBinding.instance.addPersistentFrameCallback((_) => frames++);
+      await tester.pumpWidget(
+        _sized(
+          Flutter3dView(
+            device: DeviceSettings(
+              device: FakeBackend(),
+              presenter: _noPresenter,
+            ),
+            view: ViewSettings(onWarmUpProgress: (_) => warmedAfter ??= frames),
+            onFrame: (_) => drawnIn ??= frames,
+            onCreated: (engine) => engine.scene.add(
+              MeshNode(
+                DeviceMesh.upload(engine.device, CuboidShape().build()),
+                RenderMaterial(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await _refreshes(tester, 10);
+      expect(drawnIn, isNotNull);
+      expect(warmedAfter, isNotNull);
+      // The frame that drew it, then the one after it began: presented.
+      expect(warmedAfter, greaterThan(drawnIn! + 1));
     });
 
     testWidgets('a view told not to warms nothing up', (tester) async {
