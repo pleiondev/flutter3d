@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`DeviceFeature.fragmentDepth` is listed**: GLSL ES 3.00 writes
+  `gl_FragDepth` in core.
 - **The device opens over the project's `webgl` bundle alone.** It loads
   `flutter3d.webgl.f3dshaders` first and the bundle of every section only
   where that file is missing, so a page no longer fetches Impeller's and

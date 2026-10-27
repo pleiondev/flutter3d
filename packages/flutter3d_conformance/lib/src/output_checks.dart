@@ -81,6 +81,7 @@ const Map<String, String> outputChecks = <String, String>{
   'uniform-buffers': 'a uniform buffer reaches the block it is bound to',
   'separate-stencil-masks': 'each face writes the stencil bits its mask names',
   'exact-integer-clear': 'an integer clear keeps every bit past 2^24',
+  'fragment-depth': 'a fragment stage writes the depth it is stored at',
 };
 
 /// The 1.0 features no check here can compare yet, and why: each needs a

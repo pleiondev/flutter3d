@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A moving caster behind a static one no longer lifts its shadow on
+  OpenGL ES.** On a device without `DeviceFeature.fragmentDepth` the
+  directional shadow keeps no atlas of static casters to copy into each
+  redrawn tile, since the copy there carries colour without depth and a
+  dynamic caster behind a static one wrote its farther depth over the
+  static shadow. Every caster is drawn into the tile instead: exact, and
+  slower where many casters are marked `shadowIsStatic`. Every other
+  device keeps the copy.
 - **A pick on a device of one colour attachment answers without a
   depth.** `beginRenderPass` refused the two-attachment id pass on
   Impeller's OpenGL ES path, so every pick by pixel threw there; it now

@@ -651,6 +651,9 @@ final class WebGlDevice extends GraphicsDevice
       //
       // `clearBufferuiv` and `clearBufferiv` take 32-bit integers.
       DeviceFeature.exactIntegerClear,
+      // Since 1.0.0-rc.3: GLSL ES 3.00, which every stage here is, has
+      // `gl_FragDepth` in core.
+      DeviceFeature.fragmentDepth,
       // WebGL2 samples a hand-built chain correctly as a matter of
       // specification: `texStorage2D` allocates every level and
       // `TEXTURE_MAX_LEVEL` bounds it. The device this capability exists to

@@ -352,6 +352,8 @@ DeviceFeatures webgpuDeviceFeatures({
   DeviceFeature.fractionalViewport,
   // A `GPUColor` is doubles, converted to an integer target's own width.
   DeviceFeature.exactIntegerClear,
+  // Since 1.0.0-rc.3: WGSL's `@builtin(frag_depth)` is core.
+  DeviceFeature.fragmentDepth,
 ]);
 
 /// The `GPUTextureDimension` a texture of [dimension] is allocated as: the

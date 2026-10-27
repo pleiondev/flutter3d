@@ -5905,8 +5905,11 @@ final class Renderer with RenderServices {
       }
       final copy = shaders['ShadowCopy'];
       final fullscreen = shaders['FullscreenVertex'];
+      // Not without `fragmentDepth`: the static casters are drawn into every
+      // redrawn tile there, and nothing copies one in.
       if (copy != null &&
           fullscreen != null &&
+          device.features.has(DeviceFeature.fragmentDepth) &&
           scene.meshes.any((node) => node.shadowIsStatic)) {
         _shadowCopyPipeline ??= device.createPipelineFrom(
           PipelineDescriptor(vertex: fullscreen, fragment: copy),

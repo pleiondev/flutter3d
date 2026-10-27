@@ -704,6 +704,27 @@ final class DeviceFeature extends Capability {
     FeatureStability.stable,
   );
 
+  // 1.0.0-rc.3.
+
+  /// A fragment stage writes the depth stored for its fragment
+  /// (`gl_FragDepth`, `@builtin(frag_depth)`, a Dart stage's
+  /// `FragmentContext.fragDepth`) in place of the depth the rasteriser
+  /// interpolated. Metal, Vulkan, desktop GL, WebGL2, WebGPU and the
+  /// software rasteriser all can; GLSL ES 1.00 cannot, so Impeller's OpenGL
+  /// ES path, which compiles every stage as ES 1.00, does not list it.
+  ///
+  /// **A shader-language feature, as [shaderF16]: no call is gated by it.**
+  /// It tells the renderer which of two ways to draw a thing it can draw
+  /// either way. Without it the directional shadow's static casters are
+  /// not kept in an atlas of their own and copied into each redrawn tile,
+  /// since the copy would carry their depth in colour only and a dynamic
+  /// caster behind one of them would write over its shadow; every caster
+  /// is drawn into the tile instead, which is exact and slower.
+  static const fragmentDepth = DeviceFeature._(
+    'fragment-depth',
+    FeatureStability.stable,
+  );
+
   // --------------------------------------------------------------- reserved
   // Named, not built. No backend may report these and no call exists yet.
 
@@ -928,6 +949,7 @@ final class DeviceFeature extends Capability {
     samplerFeedback,
     floatReadback,
     depthReadback,
+    fragmentDepth,
   ];
 
   /// The feature called [name], or null for a name this version does not

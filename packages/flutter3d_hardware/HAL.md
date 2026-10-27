@@ -1261,6 +1261,7 @@ What each reports, at this commit. "if …" is decided when the device opens;
 | `float32Filterable` | yes | if `OES_texture_float_linear` | if adapter | Metal on macOS | no |
 | `float32Renderable` | yes | if `EXT_color_buffer_float` | yes | Metal on macOS | no |
 | `fractionalViewport` | yes | no | yes | no | no |
+| `fragmentDepth` | yes | yes | yes | Metal and Vulkan | no |
 | `gpuTimestamps` | no | if `EXT_disjoint_timer_query_webgl2` | if adapter | no | no |
 | `independentBlend` | yes | if `OES_draw_buffers_indexed` | yes | yes | no |
 | `indirectDispatch`, `indirectDraw` | yes | no | yes | no | no |
@@ -1479,6 +1480,7 @@ the backend's and the shape is unchanged: an Agility SDK build exports
 | `fractionalViewport` | always: a viewport in floats |
 | `uniformBuffers` | a root constant buffer view at a buffer's GPU address, 256-byte aligned |
 | `exactIntegerClear` | `ClearRenderTargetView` takes four floats, exact only to 2^24: listed by a backend that clears an integer target past it with a draw or a compute write, left out otherwise |
+| `fragmentDepth` | always: `SV_Depth` |
 | `separateStencilMasks` | `D3D12_DEPTH_STENCIL_DESC2`'s mask pair per face, where `OPTIONS14.IndependentFrontAndBackStencilRefMaskSupported`; refused otherwise |
 | `rayQuery` (reserved) | inline `RayQuery`, raytracing tier 1.1; the full DXR pipeline with shader tables has no name in the HAL yet |
 | `meshShaders` (reserved) | amplification and mesh shaders, `OPTIONS7.MeshShaderTier` |

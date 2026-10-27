@@ -536,6 +536,118 @@ Future<void> checkReversedDepthKeepsPrecision(GraphicsDevice device) async {
   );
 }
 
+/// A fragment stage's own depth is the depth tested and stored — since
+/// 1.0.0-rc.3.
+///
+/// Drawn through `ShadowCopy`, the one engine stage that writes
+/// `gl_FragDepth`: it copies the red channel of a texture into colour and
+/// depth alike. Three copies go over one full-screen triangle, so the
+/// rasteriser hands every one of them the same interpolated depth: 0.25
+/// with no test, then 0.75 compared `less`, which has to be rejected, then
+/// 0.1 compared `less`, which has to land. A device that stores the
+/// triangle's depth instead rejects both later copies, since neither is
+/// nearer than itself, and the target keeps the 0.25.
+///
+/// Mutation: drop `c.fragDepth = depth` from the software rasteriser's
+/// `ShadowCopyShader`. The target comes back with 0.25 in red.
+Future<void> checkFragmentDepthIsStored(GraphicsDevice device) async {
+  _needs(device, <DeviceFeature>[
+    DeviceFeature.fragmentDepth,
+  ], 'its fragment stages cannot write depth');
+  final vertex = device.shaders['FullscreenVertex'];
+  final copy = device.shaders['ShadowCopy'];
+  if (vertex == null || copy == null) {
+    decline(device, 'has no ShadowCopy stage, the one that writes its depth');
+  }
+
+  /// A texture whose every texel holds [red] in red, cleared by a pass.
+  TextureHandle source(double red) {
+    final texture = _target(device);
+    device
+        .beginRenderPass(
+          RenderPassDescriptor(
+            colors: <ColorTarget>[
+              ColorTarget(
+                texture: texture,
+                loadAction: LoadAction.clear,
+                clearValue: ClearColor(red, 0, 0, 1),
+              ),
+            ],
+          ),
+        )
+        .submit();
+    return texture;
+  }
+
+  final sources = <TextureHandle>[source(0.25), source(0.75), source(0.1)];
+  final target = _target(device);
+  final depth = _depth(device);
+  final triangle = Float32List.fromList(<double>[
+    -1, -1, 0, 1, //
+    3, -1, 2, 1, //
+    -1, 3, 0, -1, //
+  ]);
+  final pass =
+      device.beginRenderPass(
+          RenderPassDescriptor(
+            colors: <ColorTarget>[
+              ColorTarget(
+                texture: target,
+                loadAction: LoadAction.clear,
+                clearValue: ClearColor.transparentBlack,
+              ),
+            ],
+            depth: DepthTarget(texture: depth, clearValue: 1.0),
+          ),
+        )
+        ..setPrimitiveType(PrimitiveType.triangle)
+        ..setCullMode(CullMode.none)
+        ..bindPipeline(
+          device.createPipelineFrom(
+            PipelineDescriptor(vertex: vertex, fragment: copy),
+          ),
+        )
+        ..setDepthWrite(enabled: true);
+  for (final (i, compare) in <(int, CompareFunction)>[
+    (0, CompareFunction.always),
+    (1, CompareFunction.less),
+    (2, CompareFunction.less),
+  ]) {
+    pass
+      ..setDepthCompare(compare)
+      ..bindUniformBlock(copy, 'ShadowCopyInfo', <String, Float32List>{
+        'tile': Float32List.fromList(<double>[0, 0, 1, 1]),
+        'shift': Float32List(4),
+      })
+      ..bindTexture(
+        copy,
+        'static_shadow_texture',
+        sources[i],
+        sampler: SamplerDescriptor.nearestClamp,
+      )
+      ..bindVertexData(ByteData.sublistView(triangle), 3)
+      ..bindIndexData(
+        ByteData.sublistView(Uint16List.fromList(<int>[0, 1, 2])),
+        IndexType.int16,
+        3,
+      )
+      ..draw();
+  }
+  pass.submit();
+  final centre = await _pixel(device, target, 4, 4);
+  for (final texture in <TextureHandle>[...sources, target, depth]) {
+    texture.dispose();
+  }
+  require(
+    _is(centre, const <double>[0.1, 0, 0]),
+    'ShadowCopy wrote depth 0.25 with no test, then 0.75 and 0.1 compared '
+    '`less`, and the centre came back $centre where red 0.1 (26) belongs. '
+    'Red 0.25 (64) means the depth the stage wrote was not the depth '
+    'stored, and the later copies were tested at the triangle\'s own; red '
+    '0.75 (191) means a copy farther than the stored one landed.',
+  );
+}
+
 // ---------------------------------------------------------------- draws
 
 /// `drawNonIndexed` draws the vertices in order and ignores the bound index
@@ -1051,6 +1163,10 @@ List<ConformanceCheck> get drawOutputChecks => <ConformanceCheck>[
   ConformanceCheck(
     name: 'a reversed depth range keeps its precision near zero',
     run: checkReversedDepthKeepsPrecision,
+  ),
+  ConformanceCheck(
+    name: 'a fragment stage writes the depth it is stored at',
+    run: checkFragmentDepthIsStored,
   ),
   ConformanceCheck(
     name: 'a non-indexed draw ignores the bound indices',

@@ -216,6 +216,10 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
          // integer target exactly.
          DeviceFeature.separateStencilMasks,
          DeviceFeature.exactIntegerClear,
+         // Since 1.0.0-rc.3, as every drawing backend but Impeller's OpenGL
+         // ES path lists it. A test of that path takes it away through
+         // `MaskedDevice`.
+         DeviceFeature.fragmentDepth,
          // True, because a fake has nothing to be incapable with. The real
          // answer is a device property, and the backends disagree.
          DeviceFeature.manualMipmaps,

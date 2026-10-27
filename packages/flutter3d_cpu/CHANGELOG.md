@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`DeviceFeature.fragmentDepth` is listed**: `FragmentContext.fragDepth`
+  has always been the depth tested and stored.
 - **A NaN pixel stays in its pixel.** The software bloom threshold counts
   a NaN or infinite texel as black and `DepthOfFieldShader` leaves it out
   of the gather, as the GLSL stages now do; for finite pixels the
