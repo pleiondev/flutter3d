@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **Every stage reads as GLSL ES 1.00 on OpenGL ES.** The integer
+  operations go through `lib/int_ops.glsl` and the polygon corners through
+  `lib/polygon.glsl`, which under `IMPELLER_TARGET_OPENGLES` spell them in
+  float arithmetic and structs, and on every other target expand to the
+  original text token for token; the Metal, Vulkan and desktop GL output
+  is unchanged. `shadow_copy.frag` writes no `gl_FragDepth` on GLES.
 - **`EngineBundleStamp.projectSectionAsset`** names the bundle the hook
   writes for one browser section alone (`webgl`, `webgpu`), which that
   backend loads before `projectAsset`.

@@ -13,6 +13,34 @@
   `engineIndexUse` lists `GrassVertexInstanced` as reading both the vertex
   and the instance index, as the other instanced stages are, so the GLES
   backend feeds it the index its blades are placed by.
+- **Every stage compiles on OpenGL ES.** 56 of the 140 stages were not
+  GLSL ES 1.00 as the bundle compiles them for that backend (integer
+  `clamp`, `%` and bit operations, array constructors, `gl_FragDepth`), so
+  the driver refused them. They now are, and
+  `test/gles_language_test.dart` runs every stage through glslang's ES 100
+  check, so glslang is needed to run this package's tests. On that path the
+  static-shadow copy carries no depth: a dynamic caster behind a static one
+  in the same redrawn tile can overwrite the static one's shadow there.
+- **A picture read back on OpenGL ES is the picture drawn.** On
+  flutter_gpu's GLES path, readback and the float conversion read through a
+  picture the raster thread renders, not through
+  `asImage().toByteData()`, which converted on the IO context with no fence
+  after the raster context's writes, so offscreen targets came back black.
+- **OpenGL ES answers none for the formats it cannot hold.**
+  `r8g8UNormInt`, `d32FloatS8UInt`, `unknown` and the two eight-bit sRGB
+  formats answer `TextureFormatSupport.none` on the GLES path, and
+  `createTexture` / `createTextureFromPixels` refuse such a format with
+  `DeviceResourceException` before allocating it; a video texture converts
+  its frames on the host there.
+- **A format answers what the device will allocate.** On Metal and Vulkan,
+  the first question about a format allocates each use it claims once;
+  `d24UnormS8Uint` answers none where the driver has only
+  `D32_SFLOAT_S8_UINT`.
+- **Strips are not promised on OpenGL ES.** `primitiveStrips` is absent on
+  the GLES path, where Impeller never enables primitive restart.
+- **Blending off leaves the factors of a plain write behind.**
+  `setBlend(null)` also resets the equation to one/zero, which SwiftShader
+  needs to draw anything after a draw that kept the destination.
 
 ## 1.0.0-rc.2
 

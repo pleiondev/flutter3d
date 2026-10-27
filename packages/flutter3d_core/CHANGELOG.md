@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **A pick on a device of one colour attachment answers without a
+  depth.** `beginRenderPass` refused the two-attachment id pass on
+  Impeller's OpenGL ES path, so every pick by pixel threw there; it now
+  picks the id alone, and the depth and position come back null.
 - **Every cap says what it turned away, in one list.**
   `FrameResult.overflows` holds a `ResourceOverflow` (the resource, its
   capacity and how many it dropped) for each bounded resource that left

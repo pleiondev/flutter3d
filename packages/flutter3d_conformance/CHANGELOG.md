@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The id checks bind every block their stages declare** (`ClipInfo` and
+  the morph inputs), which Vulkan left unwritten and SwiftShader crashed
+  on, and the depth-stage check declines on a device of one colour
+  attachment.
 - **The bloom and the depth of field leave a NaN or an infinite pixel
   out.** Two checks draw a grey picture with one NaN and one infinite
   texel through `BloomThreshold` and through `DepthOfField` and require
