@@ -61,5 +61,14 @@ void main() {
                     : nothing;
   if (mode > 1.5) depth = 1.0 - depth;
   frag_color = vec4(depth, 0.0, 0.0, 1.0);
+  // GLSL ES 1.00 has no `gl_FragDepth`, and `impellerc` writes it into the
+  // `#version 100` text without the extension that would name it, so the
+  // driver refused the whole stage and a redrawn tile started from nothing.
+  // On Impeller's OpenGL ES path the copy carries the colour alone: the
+  // static casters' shadow is kept, and a dynamic caster drawn into the same
+  // tile behind one of them passes the depth test and writes its farther
+  // depth over theirs.
+#ifndef IMPELLER_TARGET_OPENGLES
   gl_FragDepth = depth;
+#endif
 }

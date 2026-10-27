@@ -44,6 +44,8 @@
 // sit behind a branch on a per-fragment depth, which a WGSL backend refuses an
 // implicit derivative under, and every texture is read at its own size.
 
+#include <lib/int_ops.glsl>
+
 in vec2 v_uv;
 
 out vec4 frag_color;
@@ -94,6 +96,25 @@ float DepthBend(float a, float centre, float b) {
   return abs(a + b - 2.0 * centre) / centre;
 }
 
+#ifdef IMPELLER_TARGET_OPENGLES
+/// Direction [d] of the ring's eight, in the order the other targets' array
+/// keeps. Written out on the one target with no array constructor —
+/// `ssao_blur.frag` says why.
+vec2 RingDirection(int d) {
+  if (d == 0) return vec2(1.0, 0.0);
+  if (d == 1) return vec2(-1.0, 0.0);
+  if (d == 2) return vec2(0.0, 1.0);
+  if (d == 3) return vec2(0.0, -1.0);
+  if (d == 4) return vec2(1.0, 1.0);
+  if (d == 5) return vec2(-1.0, 1.0);
+  if (d == 6) return vec2(1.0, -1.0);
+  return vec2(-1.0, -1.0);
+}
+#define F3D_RING_DIRECTION(d) RingDirection(d)
+#else
+#define F3D_RING_DIRECTION(d) directions[d]
+#endif
+
 void main() {
   vec4 scene = textureLod(scene_texture, v_uv, 0.0);
   vec3 colour = scene.rgb;
@@ -123,7 +144,7 @@ void main() {
         // A tap two steps out may sit twice as far from this depth along a
         // plane and still be the same surface, so the allowance grows with
         // the ring the tap is on.
-        float ring = float(max(abs(x), abs(y)));
+        float ring = float(F3D_MAX_INT(F3D_ABS_INT(x), F3D_ABS_INT(y)));
         bool same = tap.a > 0.0 &&
                     abs(tap.a - depth) <= bend * depth * max(ring, 1.0) &&
                     1.0 - dot(DecodeOctahedral(tap.rg), normal) < turn;
@@ -192,15 +213,18 @@ void main() {
       // The nearest marked pixel within the ring's width, in eight
       // directions, nearer rings first, so two marks close together each
       // keep their own colour up to the middle of the gap.
+#ifndef IMPELLER_TARGET_OPENGLES
       vec2 directions[8] = vec2[8](
           vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0),
           vec2(1.0, 1.0), vec2(-1.0, 1.0), vec2(1.0, -1.0), vec2(-1.0, -1.0));
+#endif
       vec4 found = vec4(0.0);
       for (int i = 1; i <= 4; i++) {
         if (float(i) <= ringWidth && found.a < 0.5) {
           for (int d = 0; d < 8; d++) {
-            vec4 tap = textureLod(mask_texture,
-                                  v_uv + directions[d] * texel * float(i), 0.0);
+            vec4 tap = textureLod(
+                mask_texture, v_uv + F3D_RING_DIRECTION(d) * texel * float(i),
+                0.0);
             if (found.a < 0.5 && tap.a > 0.5) found = tap;
           }
         }

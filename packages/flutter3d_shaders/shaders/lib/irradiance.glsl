@@ -27,6 +27,8 @@
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+#include <lib/int_ops.glsl>
+
 uniform sampler2D irradiance_texture;
 
 uniform IrradianceInfo {
@@ -104,8 +106,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));

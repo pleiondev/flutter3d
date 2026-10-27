@@ -23,6 +23,8 @@
 // in full in `smaa_edges.frag` beside this file.
 precision highp float;
 
+#include <lib/int_ops.glsl>
+
 in vec2 v_uv;
 
 out vec4 frag_color;
@@ -50,7 +52,7 @@ const int kSmaaSearchBound = 64;
 /// ultra preset and what this pass always walked, when it is nought.
 int MaxSearch() {
   float steps = smaa_info.search.x;
-  return steps < 0.5 ? 32 : clamp(int(steps + 0.5), 1, kSmaaSearchBound);
+  return steps < 0.5 ? 32 : F3D_CLAMP_TRUNC(steps + 0.5, 1, kSmaaSearchBound);
 }
 
 vec4 Edges(vec2 offset) {

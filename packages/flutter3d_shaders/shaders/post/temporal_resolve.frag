@@ -105,6 +105,52 @@ vec3 ClipToBox(vec3 lo, vec3 hi, vec3 q) {
   return most > 1.0 ? centre + v / most : q;
 }
 
+#ifdef IMPELLER_TARGET_OPENGLES
+/// The nine texels around the pixel, as nine values rather than an array.
+///
+/// GLSL ES 1.00 has no array constructor, and `impellerc` starts every local
+/// array from a zero written as one, so on that one target the
+/// neighbourhood is a structure, read and written through the two functions
+/// below by the same index the other targets' array takes.
+struct Neighbourhood {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+  vec3 c8;
+};
+
+/// Texel [n] of [around], counted along rows from the top left.
+vec3 NeighbourAt(Neighbourhood around, int n) {
+  if (n == 0) return around.c0;
+  if (n == 1) return around.c1;
+  if (n == 2) return around.c2;
+  if (n == 3) return around.c3;
+  if (n == 4) return around.c4;
+  if (n == 5) return around.c5;
+  if (n == 6) return around.c6;
+  if (n == 7) return around.c7;
+  return around.c8;
+}
+
+/// Writes [c] as texel [n] of [around].
+void KeepNeighbour(inout Neighbourhood around, int n, vec3 c) {
+  if (n == 0) around.c0 = c;
+  else if (n == 1) around.c1 = c;
+  else if (n == 2) around.c2 = c;
+  else if (n == 3) around.c3 = c;
+  else if (n == 4) around.c4 = c;
+  else if (n == 5) around.c5 = c;
+  else if (n == 6) around.c6 = c;
+  else if (n == 7) around.c7 = c;
+  else around.c8 = c;
+}
+#endif
+
 /// [history] moved along the line to [current] until it lies inside every
 /// slab the neighbourhood [around] spans along the first `clip.x` axes.
 ///
@@ -114,7 +160,11 @@ vec3 ClipToBox(vec3 lo, vec3 hi, vec3 q) {
 /// neither. Then it is widened to take in [current] itself, which is read
 /// between texels and can sit outside the nine: the line then always starts
 /// inside, and the answer is how far along it the first slab is left.
+#ifdef IMPELLER_TARGET_OPENGLES
+vec3 ClipToDop(vec3 current, vec3 history, Neighbourhood around) {
+#else
 vec3 ClipToDop(vec3 current, vec3 history, vec3 around[9]) {
+#endif
   vec3 toward = history - current;
   float reach = 1.0;
   for (int a = 0; a < 16; a++) {
@@ -126,7 +176,11 @@ vec3 ClipToDop(vec3 current, vec3 history, vec3 around[9]) {
       float sum = 0.0;
       float sumSquares = 0.0;
       for (int n = 0; n < 9; n++) {
+#ifdef IMPELLER_TARGET_OPENGLES
+        float p = dot(NeighbourAt(around, n), axis);
+#else
         float p = dot(around[n], axis);
+#endif
         lowest = min(lowest, p);
         highest = max(highest, p);
         sum += p;
@@ -220,12 +274,20 @@ void main() {
   vec3 highest = vec3(-1e30);
   float nearest = 1e30;
   vec2 nearestUv = centre;
+#ifdef IMPELLER_TARGET_OPENGLES
+  Neighbourhood around;
+#else
   vec3 around[9];
+#endif
   for (int dy = -1; dy <= 1; dy++) {
     for (int dx = -1; dx <= 1; dx++) {
       vec2 at = centre + vec2(float(dx), float(dy)) * texel;
       vec3 c = RgbToYCoCg(Weigh(textureLod(scene_texture, at, 0.0).rgb));
+#ifdef IMPELLER_TARGET_OPENGLES
+      KeepNeighbour(around, (dy + 1) * 3 + dx + 1, c);
+#else
       around[(dy + 1) * 3 + dx + 1] = c;
+#endif
       sum += c;
       sumSquares += c * c;
       lowest = min(lowest, c);

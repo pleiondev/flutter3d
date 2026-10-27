@@ -121,6 +121,75 @@ int F3dVertexIndex() { return gl_VertexID; }
 
 #endif  // VERTEX_INDEX_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
 
 /// Rows of the delta texture each target occupies. See the header.
 const int kMorphRows = 3;
@@ -166,7 +235,7 @@ int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+  return (float(F3D_MOD_INT(F3dVertexIndex(), MorphWidth())) + 0.5) *
          morph_info.morph_params.y;
 }
 
@@ -226,7 +295,7 @@ void ApplyMorph(inout vec3 position, inout vec3 normal, inout vec4 tangent) {
 
   for (int i = 0; i < kMorphMax; i++) {
     if (i >= count) break;
-    float weight = morph_info.morph_weights[i / 4][i % 4];
+    float weight = morph_info.morph_weights[i / 4][F3D_MOD_INT(i, 4)];
     if (weight == 0.0) continue;
     AddMorphTargetAt(i, weight, column, rowStep, position, normal, tangent);
   }
@@ -468,6 +537,75 @@ int F3dVertexIndex() { return gl_VertexID; }
 
 #endif  // VERTEX_INDEX_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
 
 /// Rows of the delta texture each target occupies. See the header.
 const int kMorphRows = 3;
@@ -513,7 +651,7 @@ int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+  return (float(F3D_MOD_INT(F3dVertexIndex(), MorphWidth())) + 0.5) *
          morph_info.morph_params.y;
 }
 
@@ -573,7 +711,7 @@ void ApplyMorph(inout vec3 position, inout vec3 normal, inout vec4 tangent) {
 
   for (int i = 0; i < kMorphMax; i++) {
     if (i >= count) break;
-    float weight = morph_info.morph_weights[i / 4][i % 4];
+    float weight = morph_info.morph_weights[i / 4][F3D_MOD_INT(i, 4)];
     if (weight == 0.0) continue;
     AddMorphTargetAt(i, weight, column, rowStep, position, normal, tangent);
   }
@@ -627,7 +765,7 @@ out vec4 v_instance;
 /// undefined, and a stray NaN there survives even a zero weight, so an index
 /// past the end reads the last (padding) slot instead.
 int JointIndex(float joint) {
-  return clamp(int(joint), 0, kMaxJoints - 1);
+  return F3D_CLAMP_TRUNC(joint, 0, kMaxJoints - 1);
 }
 
 /// The blended bone transform for this vertex.
@@ -837,6 +975,75 @@ int F3dVertexIndex() { return gl_VertexID; }
 
 #endif  // VERTEX_INDEX_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
 
 /// Rows of the delta texture each target occupies. See the header.
 const int kMorphRows = 3;
@@ -882,7 +1089,7 @@ int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+  return (float(F3D_MOD_INT(F3dVertexIndex(), MorphWidth())) + 0.5) *
          morph_info.morph_params.y;
 }
 
@@ -942,7 +1149,7 @@ void ApplyMorph(inout vec3 position, inout vec3 normal, inout vec4 tangent) {
 
   for (int i = 0; i < kMorphMax; i++) {
     if (i >= count) break;
-    float weight = morph_info.morph_weights[i / 4][i % 4];
+    float weight = morph_info.morph_weights[i / 4][F3D_MOD_INT(i, 4)];
     if (weight == 0.0) continue;
     AddMorphTargetAt(i, weight, column, rowStep, position, normal, tangent);
   }
@@ -994,7 +1201,7 @@ void ApplyMorphInstanced(int instance, inout vec3 position, inout vec3 normal,
     // about the other.
     float column =
         (float(i / 4) + 0.5) * morph_instance_info.instance_params.y;
-    float weight = texture(morph_instance_weights, vec2(column, row))[i % 4];
+    float weight = texture(morph_instance_weights, vec2(column, row))[F3D_MOD_INT(i, 4)];
     if (weight == 0.0) continue;
     AddMorphTargetAt(i, weight, deltaColumn, deltaRowStep, position, normal,
                      tangent);
@@ -1197,6 +1404,75 @@ int F3dVertexIndex() { return gl_VertexID; }
 
 #endif  // VERTEX_INDEX_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
 
 /// Rows of the delta texture each target occupies. See the header.
 const int kMorphRows = 3;
@@ -1242,7 +1518,7 @@ int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+  return (float(F3D_MOD_INT(F3dVertexIndex(), MorphWidth())) + 0.5) *
          morph_info.morph_params.y;
 }
 
@@ -1302,7 +1578,7 @@ void ApplyMorph(inout vec3 position, inout vec3 normal, inout vec4 tangent) {
 
   for (int i = 0; i < kMorphMax; i++) {
     if (i >= count) break;
-    float weight = morph_info.morph_weights[i / 4][i % 4];
+    float weight = morph_info.morph_weights[i / 4][F3D_MOD_INT(i, 4)];
     if (weight == 0.0) continue;
     AddMorphTargetAt(i, weight, column, rowStep, position, normal, tangent);
   }
@@ -1447,6 +1723,75 @@ int F3dVertexIndex() { return gl_VertexID; }
 
 #endif  // VERTEX_INDEX_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
 
 /// Rows of the delta texture each target occupies. See the header.
 const int kMorphRows = 3;
@@ -1492,7 +1837,7 @@ int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+  return (float(F3D_MOD_INT(F3dVertexIndex(), MorphWidth())) + 0.5) *
          morph_info.morph_params.y;
 }
 
@@ -1552,7 +1897,7 @@ void ApplyMorph(inout vec3 position, inout vec3 normal, inout vec4 tangent) {
 
   for (int i = 0; i < kMorphMax; i++) {
     if (i >= count) break;
-    float weight = morph_info.morph_weights[i / 4][i % 4];
+    float weight = morph_info.morph_weights[i / 4][F3D_MOD_INT(i, 4)];
     if (weight == 0.0) continue;
     AddMorphTargetAt(i, weight, column, rowStep, position, normal, tangent);
   }
@@ -1758,6 +2103,75 @@ int F3dVertexIndex() { return gl_VertexID; }
 
 #endif  // VERTEX_INDEX_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
 
 /// Rows of the delta texture each target occupies. See the header.
 const int kMorphRows = 3;
@@ -1803,7 +2217,7 @@ int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+  return (float(F3D_MOD_INT(F3dVertexIndex(), MorphWidth())) + 0.5) *
          morph_info.morph_params.y;
 }
 
@@ -1863,7 +2277,7 @@ void ApplyMorph(inout vec3 position, inout vec3 normal, inout vec4 tangent) {
 
   for (int i = 0; i < kMorphMax; i++) {
     if (i >= count) break;
-    float weight = morph_info.morph_weights[i / 4][i % 4];
+    float weight = morph_info.morph_weights[i / 4][F3D_MOD_INT(i, 4)];
     if (weight == 0.0) continue;
     AddMorphTargetAt(i, weight, column, rowStep, position, normal, tangent);
   }
@@ -1979,7 +2393,7 @@ mat4 PrevJoint(float joint) {
 
 /// [joint] kept inside the palette, as `mesh_skinned.vert` does it.
 int JointIndex(float joint) {
-  return clamp(int(joint), 0, kMaxJoints - 1);
+  return F3D_CLAMP_TRUNC(joint, 0, kMaxJoints - 1);
 }
 
 vec4 BlendWeights() {
@@ -2106,6 +2520,75 @@ int F3dVertexIndex() { return gl_VertexID; }
 
 #endif  // VERTEX_INDEX_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
 
 /// Rows of the delta texture each target occupies. See the header.
 const int kMorphRows = 3;
@@ -2151,7 +2634,7 @@ int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+  return (float(F3D_MOD_INT(F3dVertexIndex(), MorphWidth())) + 0.5) *
          morph_info.morph_params.y;
 }
 
@@ -2211,7 +2694,7 @@ void ApplyMorph(inout vec3 position, inout vec3 normal, inout vec4 tangent) {
 
   for (int i = 0; i < kMorphMax; i++) {
     if (i >= count) break;
-    float weight = morph_info.morph_weights[i / 4][i % 4];
+    float weight = morph_info.morph_weights[i / 4][F3D_MOD_INT(i, 4)];
     if (weight == 0.0) continue;
     AddMorphTargetAt(i, weight, column, rowStep, position, normal, tangent);
   }
@@ -3422,6 +3905,75 @@ int F3dVertexIndex() { return gl_VertexID; }
 
 #endif  // VERTEX_INDEX_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
 
 /// Rows of the delta texture each target occupies. See the header.
 const int kMorphRows = 3;
@@ -3467,7 +4019,7 @@ int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+  return (float(F3D_MOD_INT(F3dVertexIndex(), MorphWidth())) + 0.5) *
          morph_info.morph_params.y;
 }
 
@@ -3527,7 +4079,7 @@ void ApplyMorph(inout vec3 position, inout vec3 normal, inout vec4 tangent) {
 
   for (int i = 0; i < kMorphMax; i++) {
     if (i >= count) break;
-    float weight = morph_info.morph_weights[i / 4][i % 4];
+    float weight = morph_info.morph_weights[i / 4][F3D_MOD_INT(i, 4)];
     if (weight == 0.0) continue;
     AddMorphTargetAt(i, weight, column, rowStep, position, normal, tangent);
   }
@@ -3819,6 +4371,75 @@ int F3dVertexIndex() { return gl_VertexID; }
 
 #endif  // VERTEX_INDEX_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
 
 /// Rows of the delta texture each target occupies. See the header.
 const int kMorphRows = 3;
@@ -3864,7 +4485,7 @@ int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+  return (float(F3D_MOD_INT(F3dVertexIndex(), MorphWidth())) + 0.5) *
          morph_info.morph_params.y;
 }
 
@@ -3924,7 +4545,7 @@ void ApplyMorph(inout vec3 position, inout vec3 normal, inout vec4 tangent) {
 
   for (int i = 0; i < kMorphMax; i++) {
     if (i >= count) break;
-    float weight = morph_info.morph_weights[i / 4][i % 4];
+    float weight = morph_info.morph_weights[i / 4][F3D_MOD_INT(i, 4)];
     if (weight == 0.0) continue;
     AddMorphTargetAt(i, weight, column, rowStep, position, normal, tangent);
   }
@@ -3976,7 +4597,7 @@ void ApplyMorphInstanced(int instance, inout vec3 position, inout vec3 normal,
     // about the other.
     float column =
         (float(i / 4) + 0.5) * morph_instance_info.instance_params.y;
-    float weight = texture(morph_instance_weights, vec2(column, row))[i % 4];
+    float weight = texture(morph_instance_weights, vec2(column, row))[F3D_MOD_INT(i, 4)];
     if (weight == 0.0) continue;
     AddMorphTargetAt(i, weight, deltaColumn, deltaRowStep, position, normal,
                      tangent);
@@ -4665,6 +5286,167 @@ vec2 FragCoordFromTop(float rows) {
 }
 
 #endif  // FRAG_COORD_GLSL_
+
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
 
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
@@ -5361,7 +6143,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -5369,8 +6151,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -5452,13 +6234,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -5487,13 +6269,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -5604,6 +6386,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -5643,7 +6426,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -5661,16 +6444,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -5684,7 +6470,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -5698,14 +6484,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -5726,12 +6513,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -5843,11 +6630,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -5862,13 +6649,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -7131,6 +7919,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -7826,7 +8775,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -7834,8 +8783,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -7917,13 +8866,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -7952,13 +8901,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -8069,6 +9018,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -8108,7 +9058,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -8126,16 +9076,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -8149,7 +9102,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -8163,14 +9116,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -8191,12 +9145,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -8308,11 +9262,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -8327,13 +9281,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -9586,6 +10541,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -10281,7 +11397,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -10289,8 +11405,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -10372,13 +11488,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -10407,13 +11523,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -10524,6 +11640,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -10563,7 +11680,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -10581,16 +11698,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -10604,7 +11724,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -10618,14 +11738,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -10646,12 +11767,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -10763,11 +11884,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -10782,13 +11903,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -12055,6 +13177,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -12750,7 +14033,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -12758,8 +14041,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -12841,13 +14124,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -12876,13 +14159,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -12993,6 +14276,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -13032,7 +14316,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -13050,16 +14334,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -13073,7 +14360,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -13087,14 +14374,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -13115,12 +14403,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -13232,11 +14520,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -13251,13 +14539,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -15070,6 +16359,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -15765,7 +17215,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -15773,8 +17223,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -15856,13 +17306,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -15891,13 +17341,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -16008,6 +17458,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -16047,7 +17498,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -16065,16 +17516,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -16088,7 +17542,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -16102,14 +17556,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -16130,12 +17585,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -16247,11 +17702,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -16266,13 +17721,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -17030,6 +18486,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -17107,8 +18564,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -18540,6 +19997,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -19235,7 +20853,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -19243,8 +20861,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -19326,13 +20944,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -19361,13 +20979,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -19478,6 +21096,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -19517,7 +21136,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -19535,16 +21154,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -19558,7 +21180,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -19572,14 +21194,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -19600,12 +21223,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -19717,11 +21340,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -19736,13 +21359,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -21380,6 +23004,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -22075,7 +23860,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -22083,8 +23868,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -22166,13 +23951,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -22201,13 +23986,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -22318,6 +24103,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -22357,7 +24143,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -22375,16 +24161,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -22398,7 +24187,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -22412,14 +24201,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -22440,12 +24230,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -22557,11 +24347,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -22576,13 +24366,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -23340,6 +25131,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -23417,8 +25209,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -24750,6 +26542,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -25445,7 +27398,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -25453,8 +27406,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -25536,13 +27489,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -25571,13 +27524,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -25688,6 +27641,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -25727,7 +27681,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -25745,16 +27699,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -25768,7 +27725,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -25782,14 +27739,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -25810,12 +27768,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -25927,11 +27885,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -25946,13 +27904,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -26710,6 +28669,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -26787,8 +28747,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -29208,6 +31168,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -29903,7 +32024,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -29911,8 +32032,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -29994,13 +32115,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -30029,13 +32150,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -30146,6 +32267,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -30185,7 +32307,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -30203,16 +32325,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -30226,7 +32351,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -30240,14 +32365,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -30268,12 +32394,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -30385,11 +32511,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -30404,13 +32530,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -31168,6 +33295,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -31245,8 +33373,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -33676,6 +35804,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -34371,7 +36660,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -34379,8 +36668,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -34462,13 +36751,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -34497,13 +36786,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -34614,6 +36903,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -34653,7 +36943,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -34671,16 +36961,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -34694,7 +36987,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -34708,14 +37001,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -34736,12 +37030,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -34853,11 +37147,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -34872,13 +37166,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -35636,6 +37931,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -35713,8 +38009,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -38135,6 +40431,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -38830,7 +41287,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -38838,8 +41295,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -38921,13 +41378,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -38956,13 +41413,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -39073,6 +41530,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -39112,7 +41570,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -39130,16 +41588,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -39153,7 +41614,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -39167,14 +41628,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -39195,12 +41657,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -39312,11 +41774,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -39331,13 +41793,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -40095,6 +42558,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -40172,8 +42636,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -42565,6 +45029,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -43260,7 +45885,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -43268,8 +45893,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -43351,13 +45976,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -43386,13 +46011,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -43503,6 +46128,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -43542,7 +46168,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -43560,16 +46186,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -43583,7 +46212,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -43597,14 +46226,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -43625,12 +46255,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -43742,11 +46372,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -43761,13 +46391,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -44525,6 +47156,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -44602,8 +47234,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -45909,6 +48541,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -46604,7 +49397,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -46612,8 +49405,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -46695,13 +49488,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -46730,13 +49523,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -46847,6 +49640,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -46886,7 +49680,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -46904,16 +49698,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -46927,7 +49724,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -46941,14 +49738,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -46969,12 +49767,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -47086,11 +49884,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -47105,13 +49903,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -48385,6 +51184,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -49080,7 +52040,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -49088,8 +52048,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -49171,13 +52131,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -49206,13 +52166,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -49323,6 +52283,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -49362,7 +52323,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -49380,16 +52341,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -49403,7 +52367,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -49417,14 +52381,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -49445,12 +52410,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -49562,11 +52527,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -49581,13 +52546,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -50345,6 +53311,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -50422,8 +53389,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -51724,6 +54691,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -52419,7 +55547,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -52427,8 +55555,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -52510,13 +55638,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -52545,13 +55673,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -52662,6 +55790,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -52701,7 +55830,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -52719,16 +55848,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -52742,7 +55874,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -52756,14 +55888,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -52784,12 +55917,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -52901,11 +56034,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -52920,13 +56053,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -53684,6 +56818,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -53761,8 +56896,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -55108,6 +58243,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -55803,7 +59099,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -55811,8 +59107,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -55894,13 +59190,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -55929,13 +59225,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -56046,6 +59342,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -56085,7 +59382,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -56103,16 +59400,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -56126,7 +59426,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -56140,14 +59440,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -56168,12 +59469,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -56285,11 +59586,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -56304,13 +59605,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -57068,6 +60370,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -57145,8 +60448,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -59563,6 +62866,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -60258,7 +63722,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -60266,8 +63730,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -60349,13 +63813,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -60384,13 +63848,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -60501,6 +63965,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -60540,7 +64005,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -60558,16 +64023,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -60581,7 +64049,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -60595,14 +64063,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -60623,12 +64092,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -60740,11 +64209,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -60759,13 +64228,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -61523,6 +64993,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -61600,8 +65071,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -63993,6 +67464,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -64688,7 +68320,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -64696,8 +68328,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -64779,13 +68411,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -64814,13 +68446,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -64931,6 +68563,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -64970,7 +68603,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -64988,16 +68621,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -65011,7 +68647,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -65025,14 +68661,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -65053,12 +68690,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -65170,11 +68807,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -65189,13 +68826,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -65953,6 +69591,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -66030,8 +69669,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -67339,6 +70978,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -68034,7 +71834,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -68042,8 +71842,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -68125,13 +71925,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -68160,13 +71960,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -68277,6 +72077,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -68316,7 +72117,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -68334,16 +72135,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -68357,7 +72161,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -68371,14 +72175,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -68399,12 +72204,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -68516,11 +72321,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -68535,13 +72340,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -69813,6 +73619,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -70508,7 +74475,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -70516,8 +74483,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -70599,13 +74566,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -70634,13 +74601,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -70751,6 +74718,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -70790,7 +74758,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -70808,16 +74776,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -70831,7 +74802,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -70845,14 +74816,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -70873,12 +74845,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -70990,11 +74962,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -71009,13 +74981,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -71773,6 +75746,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -71850,8 +75824,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -73154,6 +77128,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -73849,7 +77984,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -73857,8 +77992,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -73940,13 +78075,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -73975,13 +78110,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -74092,6 +78227,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -74131,7 +78267,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -74149,16 +78285,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -74172,7 +78311,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -74186,14 +78325,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -74214,12 +78354,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -74331,11 +78471,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -74350,13 +78490,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -75114,6 +79255,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -75191,8 +79333,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -76526,6 +80668,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -77221,7 +81524,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -77229,8 +81532,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -77312,13 +81615,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -77347,13 +81650,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -77464,6 +81767,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -77503,7 +81807,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -77521,16 +81825,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -77544,7 +81851,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -77558,14 +81865,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -77586,12 +81894,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -77703,11 +82011,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -77722,13 +82030,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -78486,6 +82795,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -78563,8 +82873,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -80982,6 +85292,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -81677,7 +86148,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -81685,8 +86156,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -81768,13 +86239,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -81803,13 +86274,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -81920,6 +86391,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -81959,7 +86431,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -81977,16 +86449,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -82000,7 +86475,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -82014,14 +86489,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -82042,12 +86518,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -82159,11 +86635,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -82178,13 +86654,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -82942,6 +87419,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -83019,8 +87497,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -85414,6 +89892,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -86109,7 +90748,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -86117,8 +90756,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -86200,13 +90839,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -86235,13 +90874,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -86352,6 +90991,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -86391,7 +91031,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -86409,16 +91049,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -86432,7 +91075,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -86446,14 +91089,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -86474,12 +91118,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -86591,11 +91235,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -86610,13 +91254,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -87374,6 +92019,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -87451,8 +92097,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -88761,6 +93407,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -89456,7 +94263,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -89464,8 +94271,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -89547,13 +94354,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -89582,13 +94389,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -89699,6 +94506,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -89738,7 +94546,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -89756,16 +94564,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -89779,7 +94590,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -89793,14 +94604,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -89821,12 +94633,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -89938,11 +94750,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -89957,13 +94769,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -91237,6 +96050,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -91932,7 +96906,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -91940,8 +96914,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -92023,13 +96997,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -92058,13 +97032,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -92175,6 +97149,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -92214,7 +97189,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -92232,16 +97207,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -92255,7 +97233,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -92269,14 +97247,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -92297,12 +97276,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -92414,11 +97393,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -92433,13 +97412,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -93197,6 +98177,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -93274,8 +98255,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -94579,6 +99560,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -95274,7 +100416,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -95282,8 +100424,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -95365,13 +100507,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -95400,13 +100542,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -95517,6 +100659,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -95556,7 +100699,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -95574,16 +100717,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -95597,7 +100743,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -95611,14 +100757,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -95639,12 +100786,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -95756,11 +100903,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -95775,13 +100922,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -96539,6 +101687,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -96616,8 +101765,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -97952,6 +103101,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -98647,7 +103957,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -98655,8 +103965,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -98738,13 +104048,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -98773,13 +104083,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -98890,6 +104200,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -98929,7 +104240,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -98947,16 +104258,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -98970,7 +104284,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -98984,14 +104298,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -99012,12 +104327,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -99129,11 +104444,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -99148,13 +104463,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -99912,6 +105228,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -99989,8 +105306,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -102409,6 +107726,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -103104,7 +108582,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -103112,8 +108590,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -103195,13 +108673,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -103230,13 +108708,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -103347,6 +108825,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -103386,7 +108865,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -103404,16 +108883,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -103427,7 +108909,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -103441,14 +108923,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -103469,12 +108952,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -103586,11 +109069,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -103605,13 +109088,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -104369,6 +109853,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -104446,8 +109931,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -106842,6 +112327,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -107537,7 +113183,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -107545,8 +113191,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -107628,13 +113274,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -107663,13 +113309,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -107780,6 +113426,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -107819,7 +113466,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -107837,16 +113484,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -107860,7 +113510,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -107874,14 +113524,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -107902,12 +113553,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -108019,11 +113670,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -108038,13 +113689,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -108802,6 +114454,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -108879,8 +114532,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -112495,6 +118148,76 @@ precision highp samplerCube;
 // in full in `smaa_edges.frag` beside this file.
 precision highp float;
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+
 in vec2 v_uv;
 
 layout(location = 0) out vec4 frag_color;
@@ -112522,7 +118245,7 @@ const int kSmaaSearchBound = 64;
 /// ultra preset and what this pass always walked, when it is nought.
 int MaxSearch() {
   float steps = smaa_info.search.x;
-  return steps < 0.5 ? 32 : clamp(int(steps + 0.5), 1, kSmaaSearchBound);
+  return steps < 0.5 ? 32 : F3D_CLAMP_TRUNC(steps + 0.5, 1, kSmaaSearchBound);
 }
 
 vec4 Edges(vec2 offset) {
@@ -113800,6 +119523,75 @@ precision highp samplerCube;
 #ifndef CONTRIBUTOR_LIGHTS_GLSL_
 #define CONTRIBUTOR_LIGHTS_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
 // --- lib/light_list.glsl ---
 // The frame's light list, and how a fragment finds its tail in it — `gfx-74n`
 // and `L6`.
@@ -113996,9 +119788,9 @@ int ContributorLightCount(vec3 world) {
     FindCluster(world);
     tail = g_cluster_count;
   }
-  return clamp(int(contributor_light_info.slots.x + 0.5), 0,
-               kContributorSlots) +
-         clamp(int(tail + 0.5), 0, kContributorTail);
+  return F3D_CLAMP_TRUNC(contributor_light_info.slots.x + 0.5, 0,
+                         kContributorSlots) +
+         F3D_CLAMP_TRUNC(tail + 0.5, 0, kContributorTail);
 }
 
 /// Light [index] as [world] receives it: [toLight] the unit direction towards
@@ -114863,6 +120655,75 @@ precision highp samplerCube;
 #ifndef CONTRIBUTOR_LIGHTS_GLSL_
 #define CONTRIBUTOR_LIGHTS_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
 // --- lib/light_list.glsl ---
 // The frame's light list, and how a fragment finds its tail in it — `gfx-74n`
 // and `L6`.
@@ -115059,9 +120920,9 @@ int ContributorLightCount(vec3 world) {
     FindCluster(world);
     tail = g_cluster_count;
   }
-  return clamp(int(contributor_light_info.slots.x + 0.5), 0,
-               kContributorSlots) +
-         clamp(int(tail + 0.5), 0, kContributorTail);
+  return F3D_CLAMP_TRUNC(contributor_light_info.slots.x + 0.5, 0,
+                         kContributorSlots) +
+         F3D_CLAMP_TRUNC(tail + 0.5, 0, kContributorTail);
 }
 
 /// Light [index] as [world] receives it: [toLight] the unit direction towards
@@ -116617,6 +122478,75 @@ float PixelNoise(vec2 at) {
 
 #endif  // BLUE_NOISE_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
 
 vec3 DecodeOctahedral(vec2 e) {
   e = e * 2.0 - 1.0;
@@ -116788,7 +122718,7 @@ float PixelRadius(vec3 point, vec3 view, float radius) {
 float GtaoVisibility(vec2 uv, vec3 point, vec3 normal) {
   vec3 view = EyeWard(uv);
   float radius = max(ssao_info.params.x, 1e-4);
-  int steps = clamp(int(ssao_info.params.y + 0.5) / 4, 1, 4);
+  int steps = F3D_CLAMP_INT(int(ssao_info.params.y + 0.5) / 4, 1, 4);
   float pixelRadius = PixelRadius(point, view, radius);
 
   vec2 pixel = floor(uv / ssao_info.screen.xy);
@@ -116820,7 +122750,14 @@ float GtaoVisibility(vec2 uv, vec3 point, vec3 normal) {
     float n = sign(dot(projected, tangent)) *
               acos(clamp(dot(projected / projectedLength, view), 0.0, 1.0));
 
+    // Two floats rather than an array on the one target with no array
+    // constructor — `ssao_blur.frag` says why.
+#ifdef IMPELLER_TARGET_OPENGLES
+    float horizon0 = 0.0;
+    float horizon1 = 0.0;
+#else
     float horizons[2];
+#endif
     for (int side = 0; side < 2; side++) {
       float s = side == 0 ? -1.0 : 1.0;
       float best = -1.0;
@@ -116839,12 +122776,26 @@ float GtaoVisibility(vec2 uv, vec3 point, vec3 normal) {
                            1.0);
         best = max(best, mix(-1.0, cosine, fade));
       }
+#ifdef IMPELLER_TARGET_OPENGLES
+      if (side == 0) {
+        horizon0 = s * acos(clamp(best, -1.0, 1.0));
+      } else {
+        horizon1 = s * acos(clamp(best, -1.0, 1.0));
+      }
+#else
       horizons[side] = s * acos(clamp(best, -1.0, 1.0));
+#endif
     }
+#ifdef IMPELLER_TARGET_OPENGLES
+    float h1 = n + clamp(horizon0 - n, -1.5707963, 1.5707963);
+    float h2 = n + clamp(horizon1 - n, -1.5707963, 1.5707963);
+#endif
     // Both horizons within the quarter turns either side of the normal, bound
     // from above and below alike.
+#ifndef IMPELLER_TARGET_OPENGLES
     float h1 = n + clamp(horizons[0] - n, -1.5707963, 1.5707963);
     float h2 = n + clamp(horizons[1] - n, -1.5707963, 1.5707963);
+#endif
     visibility += projectedLength * 0.25 *
                   ((-cos(2.0 * h1 - n) + cos(n) + 2.0 * h1 * sin(n)) +
                    (-cos(2.0 * h2 - n) + cos(n) + 2.0 * h2 * sin(n)));
@@ -116914,7 +122865,7 @@ vec4 SsilLight(vec2 uv, vec3 point, vec3 normal) {
   vec3 view = EyeWard(uv);
   float radius = max(ssao_info.params.x, 1e-4);
   float thickness = max(ssao_info.screen.w, 1e-3);
-  int steps = clamp(int(ssao_info.params.y + 0.5) / 4, 1, 4);
+  int steps = F3D_CLAMP_INT(int(ssao_info.params.y + 0.5) / 4, 1, 4);
   float pixelRadius = PixelRadius(point, view, radius);
 
   vec2 pixel = floor(uv / ssao_info.screen.xy);
@@ -117028,7 +122979,7 @@ void main() {
   }
 
   float radius = max(ssao_info.params.x, 1e-4);
-  int samples = clamp(int(ssao_info.params.y + 0.5), 1, 12);
+  int samples = F3D_CLAMP_TRUNC(ssao_info.params.y + 0.5, 1, 12);
 
   // Lifted off the surface along its own normal, and this is where the bias
   // goes rather than into the depth comparison below. A bias in window depth is
@@ -117149,6 +123100,20 @@ layout(std140) uniform SsaoBlurInfo {
 }
 blur_info;
 
+#ifdef IMPELLER_TARGET_OPENGLES
+/// Tap [s] of the four [offset] texels out: right, left, down, up.
+///
+/// The array the other targets keep is written out here because GLSL ES 1.00
+/// has no array constructor, and the zero `impellerc` starts every local
+/// array from is written as one — `lib/polygon.glsl` says more.
+vec2 BlurStep(int s, float offset) {
+  if (s == 0) return vec2(blur_info.params.x * offset, 0.0);
+  if (s == 1) return vec2(-blur_info.params.x * offset, 0.0);
+  if (s == 2) return vec2(0.0, blur_info.params.y * offset);
+  return vec2(0.0, -blur_info.params.y * offset);
+}
+#endif
+
 void main() {
   float taps = blur_info.params.z;
   vec4 centre = texture(ao_texture, v_uv);
@@ -117168,14 +123133,20 @@ void main() {
   for (int i = 1; i <= 8; i++) {
     if (float(i) > taps) break;
     float offset = float(i);
+#ifndef IMPELLER_TARGET_OPENGLES
     vec2 steps[4];
     steps[0] = vec2(blur_info.params.x * offset, 0.0);
     steps[1] = vec2(-blur_info.params.x * offset, 0.0);
     steps[2] = vec2(0.0, blur_info.params.y * offset);
     steps[3] = vec2(0.0, -blur_info.params.y * offset);
+#endif
 
     for (int s = 0; s < 4; s++) {
+#ifdef IMPELLER_TARGET_OPENGLES
+      vec2 at = v_uv + BlurStep(s, offset);
+#else
       vec2 at = v_uv + steps[s];
+#endif
       float depth = texture(surface_texture, at).a;
       // A tap across a silhouette is a tap from another surface, and the
       // whole reason this is depth-aware is that it must not count. The
@@ -117360,6 +123331,75 @@ float PixelNoise(vec2 at) {
 
 #endif  // BLUE_NOISE_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
 
 in vec2 v_uv;
 
@@ -117454,7 +123494,7 @@ void main() {
   }
 
   float reach = max(contact_info.params.x, 1e-4);
-  int steps = clamp(int(contact_info.params.y + 0.5), 1, 16);
+  int steps = F3D_CLAMP_TRUNC(contact_info.params.y + 0.5, 1, 16);
   float thickness = max(contact_info.params.z, 1e-4);
 
   // Lifted along the normal, in metres, for `ssao.frag`'s reason: a bias in
@@ -118083,6 +124123,52 @@ vec3 ClipToBox(vec3 lo, vec3 hi, vec3 q) {
   return most > 1.0 ? centre + v / most : q;
 }
 
+#ifdef IMPELLER_TARGET_OPENGLES
+/// The nine texels around the pixel, as nine values rather than an array.
+///
+/// GLSL ES 1.00 has no array constructor, and `impellerc` starts every local
+/// array from a zero written as one, so on that one target the
+/// neighbourhood is a structure, read and written through the two functions
+/// below by the same index the other targets' array takes.
+struct Neighbourhood {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+  vec3 c8;
+};
+
+/// Texel [n] of [around], counted along rows from the top left.
+vec3 NeighbourAt(Neighbourhood around, int n) {
+  if (n == 0) return around.c0;
+  if (n == 1) return around.c1;
+  if (n == 2) return around.c2;
+  if (n == 3) return around.c3;
+  if (n == 4) return around.c4;
+  if (n == 5) return around.c5;
+  if (n == 6) return around.c6;
+  if (n == 7) return around.c7;
+  return around.c8;
+}
+
+/// Writes [c] as texel [n] of [around].
+void KeepNeighbour(inout Neighbourhood around, int n, vec3 c) {
+  if (n == 0) around.c0 = c;
+  else if (n == 1) around.c1 = c;
+  else if (n == 2) around.c2 = c;
+  else if (n == 3) around.c3 = c;
+  else if (n == 4) around.c4 = c;
+  else if (n == 5) around.c5 = c;
+  else if (n == 6) around.c6 = c;
+  else if (n == 7) around.c7 = c;
+  else around.c8 = c;
+}
+#endif
+
 /// [history] moved along the line to [current] until it lies inside every
 /// slab the neighbourhood [around] spans along the first `clip.x` axes.
 ///
@@ -118092,7 +124178,11 @@ vec3 ClipToBox(vec3 lo, vec3 hi, vec3 q) {
 /// neither. Then it is widened to take in [current] itself, which is read
 /// between texels and can sit outside the nine: the line then always starts
 /// inside, and the answer is how far along it the first slab is left.
+#ifdef IMPELLER_TARGET_OPENGLES
+vec3 ClipToDop(vec3 current, vec3 history, Neighbourhood around) {
+#else
 vec3 ClipToDop(vec3 current, vec3 history, vec3 around[9]) {
+#endif
   vec3 toward = history - current;
   float reach = 1.0;
   for (int a = 0; a < 16; a++) {
@@ -118104,7 +124194,11 @@ vec3 ClipToDop(vec3 current, vec3 history, vec3 around[9]) {
       float sum = 0.0;
       float sumSquares = 0.0;
       for (int n = 0; n < 9; n++) {
+#ifdef IMPELLER_TARGET_OPENGLES
+        float p = dot(NeighbourAt(around, n), axis);
+#else
         float p = dot(around[n], axis);
+#endif
         lowest = min(lowest, p);
         highest = max(highest, p);
         sum += p;
@@ -118198,12 +124292,20 @@ void main() {
   vec3 highest = vec3(-1e30);
   float nearest = 1e30;
   vec2 nearestUv = centre;
+#ifdef IMPELLER_TARGET_OPENGLES
+  Neighbourhood around;
+#else
   vec3 around[9];
+#endif
   for (int dy = -1; dy <= 1; dy++) {
     for (int dx = -1; dx <= 1; dx++) {
       vec2 at = centre + vec2(float(dx), float(dy)) * texel;
       vec3 c = RgbToYCoCg(Weigh(textureLod(scene_texture, at, 0.0).rgb));
+#ifdef IMPELLER_TARGET_OPENGLES
+      KeepNeighbour(around, (dy + 1) * 3 + dx + 1, c);
+#else
       around[(dy + 1) * 3 + dx + 1] = c;
+#endif
       sum += c;
       sumSquares += c * c;
       lowest = min(lowest, c);
@@ -120375,6 +126477,18 @@ vec3 DecodeOctahedral(vec2 e) {
   return normalize(n);
 }
 
+#ifdef IMPELLER_TARGET_OPENGLES
+/// Neighbour [i] of the four [texel] away: right, left, down, up. Written
+/// out on the one target with no array constructor — `ssao_blur.frag` says
+/// why.
+vec2 NeighbourOffset(int i, vec2 texel) {
+  if (i == 0) return vec2(texel.x, 0.0);
+  if (i == 1) return vec2(-texel.x, 0.0);
+  if (i == 2) return vec2(0.0, texel.y);
+  return vec2(0.0, -texel.y);
+}
+#endif
+
 void main() {
   // `textureLod` throughout this pass, for `shadow.glsl`'s own reason: modes 3
   // and 4 read the surface buffer again behind the early return below, which
@@ -120429,11 +126543,18 @@ void main() {
     // Four neighbours rather than eight: a Sobel would weight diagonals it
     // then has to normalise, and the answer here is a threshold rather than a
     // gradient direction.
+#ifndef IMPELLER_TARGET_OPENGLES
     vec2 offsets[4] = vec2[4](
         vec2(texel.x, 0.0), vec2(-texel.x, 0.0),
         vec2(0.0, texel.y), vec2(0.0, -texel.y));
+#endif
     for (int i = 0; i < 4; i++) {
+#ifdef IMPELLER_TARGET_OPENGLES
+      vec4 tap =
+          textureLod(surface_texture, v_uv + NeighbourOffset(i, texel), 0.0);
+#else
       vec4 tap = textureLod(surface_texture, v_uv + offsets[i], 0.0);
+#endif
       if (tap.a <= 0.0) {
         // Against the background: that is a silhouette, and the strongest
         // edge there is.
@@ -120634,6 +126755,76 @@ precision highp samplerCube;
 // sit behind a branch on a per-fragment depth, which a WGSL backend refuses an
 // implicit derivative under, and every texture is read at its own size.
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+
 in vec2 v_uv;
 
 layout(location = 0) out vec4 frag_color;
@@ -120684,6 +126875,25 @@ float DepthBend(float a, float centre, float b) {
   return abs(a + b - 2.0 * centre) / centre;
 }
 
+#ifdef IMPELLER_TARGET_OPENGLES
+/// Direction [d] of the ring's eight, in the order the other targets' array
+/// keeps. Written out on the one target with no array constructor —
+/// `ssao_blur.frag` says why.
+vec2 RingDirection(int d) {
+  if (d == 0) return vec2(1.0, 0.0);
+  if (d == 1) return vec2(-1.0, 0.0);
+  if (d == 2) return vec2(0.0, 1.0);
+  if (d == 3) return vec2(0.0, -1.0);
+  if (d == 4) return vec2(1.0, 1.0);
+  if (d == 5) return vec2(-1.0, 1.0);
+  if (d == 6) return vec2(1.0, -1.0);
+  return vec2(-1.0, -1.0);
+}
+#define F3D_RING_DIRECTION(d) RingDirection(d)
+#else
+#define F3D_RING_DIRECTION(d) directions[d]
+#endif
+
 void main() {
   vec4 scene = textureLod(scene_texture, v_uv, 0.0);
   vec3 colour = scene.rgb;
@@ -120713,7 +126923,7 @@ void main() {
         // A tap two steps out may sit twice as far from this depth along a
         // plane and still be the same surface, so the allowance grows with
         // the ring the tap is on.
-        float ring = float(max(abs(x), abs(y)));
+        float ring = float(F3D_MAX_INT(F3D_ABS_INT(x), F3D_ABS_INT(y)));
         bool same = tap.a > 0.0 &&
                     abs(tap.a - depth) <= bend * depth * max(ring, 1.0) &&
                     1.0 - dot(DecodeOctahedral(tap.rg), normal) < turn;
@@ -120782,15 +126992,18 @@ void main() {
       // The nearest marked pixel within the ring's width, in eight
       // directions, nearer rings first, so two marks close together each
       // keep their own colour up to the middle of the gap.
+#ifndef IMPELLER_TARGET_OPENGLES
       vec2 directions[8] = vec2[8](
           vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0),
           vec2(1.0, 1.0), vec2(-1.0, 1.0), vec2(1.0, -1.0), vec2(-1.0, -1.0));
+#endif
       vec4 found = vec4(0.0);
       for (int i = 1; i <= 4; i++) {
         if (float(i) <= ringWidth && found.a < 0.5) {
           for (int d = 0; d < 8; d++) {
-            vec4 tap = textureLod(mask_texture,
-                                  v_uv + directions[d] * texel * float(i), 0.0);
+            vec4 tap = textureLod(
+                mask_texture, v_uv + F3D_RING_DIRECTION(d) * texel * float(i),
+                0.0);
             if (found.a < 0.5 && tap.a > 0.5) found = tap;
           }
         }
@@ -121095,6 +127308,76 @@ precision highp samplerCube;
 // in that direction — see `probeFaceViewProjection` for what that took.
 precision highp float;
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+
 in vec2 v_uv;
 
 layout(location = 0) out vec4 frag_color;
@@ -121128,7 +127411,7 @@ void main() {
   int face = int(probe_info.params.x + 0.5);
   float roughness = probe_info.params.y;
   float lod = probe_info.params.z;
-  int samples = clamp(int(probe_info.params.w + 0.5), 1, 128);
+  int samples = F3D_CLAMP_TRUNC(probe_info.params.w + 0.5, 1, 128);
 
   vec3 axis = FaceDirection(face, v_uv);
 
@@ -123889,7 +130172,16 @@ void main() {
                     : nothing;
   if (mode > 1.5) depth = 1.0 - depth;
   frag_color = vec4(depth, 0.0, 0.0, 1.0);
+  // GLSL ES 1.00 has no `gl_FragDepth`, and `impellerc` writes it into the
+  // `#version 100` text without the extension that would name it, so the
+  // driver refused the whole stage and a redrawn tile started from nothing.
+  // On Impeller's OpenGL ES path the copy carries the colour alone: the
+  // static casters' shadow is kept, and a dynamic caster drawn into the same
+  // tile behind one of them passes the depth test and writes its farther
+  // depth over theirs.
+#ifndef IMPELLER_TARGET_OPENGLES
   gl_FragDepth = depth;
+#endif
 }
 
 ''',
@@ -126095,6 +132387,76 @@ precision highp samplerCube;
 // Mode 1 is a plain copy from `seed_texture`, which is how the atlas the
 // host baked becomes the one the GPU keeps updating.
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+
 in vec2 v_uv;
 
 layout(location = 0) out vec4 frag_color;
@@ -126126,8 +132488,8 @@ convolve_info;
 /// texel centres are symmetric under either — only that every texel is
 /// reached once.
 vec3 CubeTexel(int face, float a, float b) {
-  float side = (face & 1) == 0 ? 1.0 : -1.0;
-  int axis = face >> 1;
+  float side = F3D_ODD(face) == 0 ? 1.0 : -1.0;
+  int axis = F3D_SHIFT_DOWN(face, 1);
   if (axis == 0) return vec3(side, a, b);
   if (axis == 1) return vec3(a, side, b);
   return vec3(a, b, side);
@@ -126197,7 +132559,7 @@ void main() {
   vec2 texel = InteriorOf(local - tile * stride, interior);
   vec3 normal = DecodeProbeOctahedral((texel + 0.5) / interior);
 
-  int captureSide = max(int(convolve_info.atlas.z + 0.5), 1);
+  int captureSide = F3D_MAX_TRUNC(convolve_info.atlas.z + 0.5, 1);
   float span = 2.0 / float(captureSide);
   vec3 light = vec3(0.0);
   float mean = 0.0;
@@ -127036,6 +133398,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -127731,7 +134254,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -127739,8 +134262,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -127822,13 +134345,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -127857,13 +134380,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -127974,6 +134497,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -128013,7 +134537,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -128031,16 +134555,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -128054,7 +134581,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -128068,14 +134595,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -128096,12 +134624,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -128213,11 +134741,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -128232,13 +134760,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -130130,6 +136659,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -130825,7 +137515,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -130833,8 +137523,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -130916,13 +137606,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -130951,13 +137641,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -131068,6 +137758,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -131107,7 +137798,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -131125,16 +137816,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -131148,7 +137842,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -131162,14 +137856,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -131190,12 +137885,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -131307,11 +138002,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -131326,13 +138021,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -133069,6 +139765,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -133764,7 +140621,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -133772,8 +140629,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -133855,13 +140712,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -133890,13 +140747,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -134007,6 +140864,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -134046,7 +140904,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -134064,16 +140922,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -134087,7 +140948,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -134101,14 +140962,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -134129,12 +140991,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -134246,11 +141108,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -134265,13 +141127,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -135029,6 +141892,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -135106,8 +141970,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -136693,6 +143557,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -137388,7 +144413,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -137396,8 +144421,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -137479,13 +144504,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -137514,13 +144539,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -137631,6 +144656,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -137670,7 +144696,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -137688,16 +144714,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -137711,7 +144740,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -137725,14 +144754,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -137753,12 +144783,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -137870,11 +144900,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -137889,13 +144919,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -138653,6 +145684,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -138730,8 +145762,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -140309,6 +147341,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -141004,7 +148197,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -141012,8 +148205,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -141095,13 +148288,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -141130,13 +148323,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -141247,6 +148440,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -141286,7 +148480,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -141304,16 +148498,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -141327,7 +148524,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -141341,14 +148538,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -141369,12 +148567,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -141486,11 +148684,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -141505,13 +148703,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -142269,6 +149468,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -142346,8 +149546,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -143911,6 +151111,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -144606,7 +151967,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -144614,8 +151975,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -144697,13 +152058,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -144732,13 +152093,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -144849,6 +152210,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -144888,7 +152250,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -144906,16 +152268,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -144929,7 +152294,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -144943,14 +152308,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -144971,12 +152337,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -145088,11 +152454,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -145107,13 +152473,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -145871,6 +153238,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -145948,8 +153316,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -147515,6 +154883,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -148210,7 +155739,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -148218,8 +155747,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -148301,13 +155830,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -148336,13 +155865,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -148453,6 +155982,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -148492,7 +156022,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -148510,16 +156040,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -148533,7 +156066,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -148547,14 +156080,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -148575,12 +156109,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -148692,11 +156226,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -148711,13 +156245,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -149475,6 +157010,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -149552,8 +157088,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -151124,6 +158660,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -151819,7 +159516,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -151827,8 +159524,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -151910,13 +159607,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -151945,13 +159642,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -152062,6 +159759,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -152101,7 +159799,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -152119,16 +159817,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -152142,7 +159843,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -152156,14 +159857,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -152184,12 +159886,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -152301,11 +160003,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -152320,13 +160022,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -153084,6 +160787,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -153161,8 +160865,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -154738,6 +162442,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -155433,7 +163298,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -155441,8 +163306,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -155524,13 +163389,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -155559,13 +163424,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -155676,6 +163541,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -155715,7 +163581,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -155733,16 +163599,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -155756,7 +163625,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -155770,14 +163639,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -155798,12 +163668,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -155915,11 +163785,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -155934,13 +163804,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -156698,6 +164569,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -156775,8 +164647,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -158402,6 +166274,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -159097,7 +167130,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -159105,8 +167138,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -159188,13 +167221,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -159223,13 +167256,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -159340,6 +167373,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -159379,7 +167413,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -159397,16 +167431,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -159420,7 +167457,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -159434,14 +167471,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -159462,12 +167500,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -159579,11 +167617,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -159598,13 +167636,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -160362,6 +168401,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -160439,8 +168479,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -162055,6 +170095,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -162750,7 +170951,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -162758,8 +170959,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -162841,13 +171042,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -162876,13 +171077,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -162993,6 +171194,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -163032,7 +171234,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -163050,16 +171252,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -163073,7 +171278,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -163087,14 +171292,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -163115,12 +171321,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -163232,11 +171438,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -163251,13 +171457,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -164015,6 +172222,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -164092,8 +172300,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));
@@ -165674,6 +173882,167 @@ vec2 FragCoordFromTop(float rows) {
 
 #endif  // FRAG_COORD_GLSL_
 
+// --- lib/int_ops.glsl ---
+// Integer clamp, max, remainder and bit reads that GLSL ES 1.00 accepts.
+//
+// Impeller's OpenGL ES backend compiles the bundle as `#version 100`, and
+// GLSL ES 1.00 has no integer `clamp`, `min` or `max`, no `%` and no bit
+// operators: all of them are GLSL ES 3.00. `impellerc` writes them into the
+// `#version 100` text anyway, and the driver refuses the stage when the
+// pipeline is built, so a phone on the OpenGL ES path, or the emulator's
+// swangle, drew nothing with it.
+//
+// So on that one target each is spelt in float arithmetic, which is exact
+// for every integer below 2^24 and gives the integer answer bit for bit.
+// Every other target keeps the integer spelling, token for token: these are
+// macros rather than functions so the SPIR-V the other targets compile is
+// the one they compiled before, and no picture moves there.
+// `flutter3d_impeller`'s `gles_language_test.dart` compiles every stage in
+// the bundle for that target and hands the text to glslang as GLSL ES 1.00.
+
+#ifndef INT_OPS_GLSL_
+#define INT_OPS_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+/// `clamp(int(t), lo, hi)` for a float [t] and integer bounds. The same
+/// answer as truncating first: a bound is a whole number, so truncation
+/// toward zero never crosses one.
+#define F3D_CLAMP_TRUNC(t, lo, hi) int(clamp((t), float(lo), float(hi)))
+
+/// `max(int(t), lo)`, the same way.
+#define F3D_MAX_TRUNC(t, lo) int(max((t), float(lo)))
+
+/// `clamp(v, lo, hi)` for an integer [v].
+#define F3D_CLAMP_INT(v, lo, hi) int(clamp(float(v), float(lo), float(hi)))
+
+/// `max(a, b)` and `abs(v)` for integers.
+#define F3D_MAX_INT(a, b) int(max(float(a), float(b)))
+#define F3D_ABS_INT(v) int(abs(float(v)))
+
+/// `a % b` for `a >= 0` and `b > 0`. The half keeps a quotient that is a
+/// whole number from landing a rounding error below it: ES 1.00 lets a
+/// division be 2.5 ULP out.
+#define F3D_MOD_INT(a, b) ((a) - (b) * int(floor((float(a) + 0.5) / float(b))))
+
+/// `v & 1` for `v >= 0`.
+#define F3D_ODD(v) ((v) - 2 * ((v) / 2))
+
+/// `(v >> k) & 1` for `v >= 0` and a literal [k] from one to three.
+#define F3D_BIT(v, k) ((v) / F3D_POW2_(k) - 2 * ((v) / (2 * F3D_POW2_(k))))
+#define F3D_POW2_(k) ((k) == 1 ? 2 : (k) == 2 ? 4 : 8)
+
+/// `v >> k` for `v >= 0` and a literal [k] from one to three.
+#define F3D_SHIFT_DOWN(v, k) ((v) / F3D_POW2_(k))
+
+#else
+
+#define F3D_CLAMP_TRUNC(t, lo, hi) clamp(int(t), lo, hi)
+#define F3D_MAX_TRUNC(t, lo) max(int(t), lo)
+#define F3D_CLAMP_INT(v, lo, hi) clamp(v, lo, hi)
+#define F3D_MAX_INT(a, b) max(a, b)
+#define F3D_ABS_INT(v) abs(v)
+#define F3D_MOD_INT(a, b) ((a) % (b))
+#define F3D_ODD(v) ((v) & 1)
+#define F3D_BIT(v, k) (((v) >> (k)) & 1)
+#define F3D_SHIFT_DOWN(v, k) ((v) >> (k))
+
+#endif
+
+#endif  // INT_OPS_GLSL_
+
+// --- lib/polygon.glsl ---
+// The corners of an area light, four for a panel and eight for a disc, held
+// so that GLSL ES 1.00 accepts them.
+//
+// Every other target keeps them in `vec3` arrays. Impeller's OpenGL ES
+// backend compiles the bundle as `#version 100`, and `impellerc` starts every
+// array it does not take from a uniform — locals and the globals the coat
+// reads alike — from a zero written as an array constructor, which GLSL ES
+// 1.00 does not have; the driver refuses the stage. So on that one target the
+// corners are a structure, read and written by index through the functions
+// below, and the code that walks them names the type and the access through
+// these macros. Elsewhere the macros are the array spelling itself, so the
+// SPIR-V those targets compile is the one they compiled before.
+// `lib/int_ops.glsl` is the same arrangement for integer arithmetic.
+
+#ifndef POLYGON_GLSL_
+#define POLYGON_GLSL_
+
+#ifdef IMPELLER_TARGET_OPENGLES
+
+struct Corners4 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+};
+
+struct Corners8 {
+  vec3 c0;
+  vec3 c1;
+  vec3 c2;
+  vec3 c3;
+  vec3 c4;
+  vec3 c5;
+  vec3 c6;
+  vec3 c7;
+};
+
+/// Corner [i] of [c].
+vec3 CornerAt(Corners4 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  return c.c3;
+}
+
+vec3 CornerAt(Corners8 c, int i) {
+  if (i == 0) return c.c0;
+  if (i == 1) return c.c1;
+  if (i == 2) return c.c2;
+  if (i == 3) return c.c3;
+  if (i == 4) return c.c4;
+  if (i == 5) return c.c5;
+  if (i == 6) return c.c6;
+  return c.c7;
+}
+
+/// Writes [p] as corner [i] of [c].
+void SetCorner(inout Corners4 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else c.c3 = p;
+}
+
+void SetCorner(inout Corners8 c, int i, vec3 p) {
+  if (i == 0) c.c0 = p;
+  else if (i == 1) c.c1 = p;
+  else if (i == 2) c.c2 = p;
+  else if (i == 3) c.c3 = p;
+  else if (i == 4) c.c4 = p;
+  else if (i == 5) c.c5 = p;
+  else if (i == 6) c.c6 = p;
+  else c.c7 = p;
+}
+
+#define F3D_CORNERS4(name) Corners4 name
+#define F3D_CORNERS8(name) Corners8 name
+#define F3D_CORNER(c, i) CornerAt(c, i)
+#define F3D_SET_CORNER(c, i, p) SetCorner(c, i, p)
+
+#else
+
+#define F3D_CORNERS4(name) vec3 name[4]
+#define F3D_CORNERS8(name) vec3 name[8]
+#define F3D_CORNER(c, i) c[i]
+#define F3D_SET_CORNER(c, i, p) c[i] = p
+
+#endif
+
+#endif  // POLYGON_GLSL_
+
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -166369,7 +174738,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -166377,8 +174746,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -166460,13 +174829,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -166495,13 +174864,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -166612,6 +174981,7 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -166651,7 +175021,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -166669,16 +175039,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -166692,7 +175065,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -166706,14 +175079,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);
@@ -166734,12 +175108,12 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -166851,11 +175225,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -166870,13 +175244,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }
@@ -167634,6 +176009,7 @@ bool WriteDebugView(Surface s, vec3 lit) {
 #ifndef IRRADIANCE_GLSL_
 #define IRRADIANCE_GLSL_
 
+
 uniform sampler2D irradiance_texture;
 
 layout(std140) uniform IrradianceInfo {
@@ -167711,8 +176087,8 @@ vec3 SampleIrradiance(vec3 world, vec3 normal, vec3 view) {
   vec3 total = vec3(0.0);
   float weights = 0.0;
   for (int corner = 0; corner < 8; corner++) {
-    vec3 offset = vec3(float(corner & 1), float((corner >> 1) & 1),
-                       float((corner >> 2) & 1));
+    vec3 offset = vec3(float(F3D_ODD(corner)), float(F3D_BIT(corner, 1)),
+                       float(F3D_BIT(corner, 2)));
     vec3 cell = base + offset;
     float probe = (cell.z * counts.y + cell.y) * counts.x + cell.x;
     vec2 tile = vec2(mod(probe, columns), floor(probe / columns));

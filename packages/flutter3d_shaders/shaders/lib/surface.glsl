@@ -21,6 +21,8 @@
 
 #include <lib/color.glsl>
 #include <lib/frag_coord.glsl>
+#include <lib/int_ops.glsl>
+#include <lib/polygon.glsl>
 
 /// Lights per draw. Must match LightBuffer.maxLights on the Dart side.
 ///
@@ -494,7 +496,7 @@ Surface ReadSurface() {
 
 int LightCount() {
 #ifdef F3D_NO_LIGHT_LIST
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights);
 #else
   // `L6`: the tail is the cell's, when the draw reads one.
   float tail = light_list_info.list.x;
@@ -502,8 +504,8 @@ int LightCount() {
     FindCluster(v_world_position);
     tail = g_cluster_count;
   }
-  return clamp(int(frag_info.frame_params.y + 0.5), 0, kMaxLights) +
-      clamp(int(tail + 0.5), 0, kExtraLights);
+  return F3D_CLAMP_TRUNC(frag_info.frame_params.y + 0.5, 0, kMaxLights) +
+      F3D_CLAMP_TRUNC(tail + 0.5, 0, kExtraLights);
 #endif
 }
 
@@ -585,13 +587,13 @@ float LambertEdge(vec3 a, vec3 b, vec3 n) {
 /// against the reference integration it read nought where the answer was 0.349
 /// and 1.02 where the answer was nought — the two failures a flipped winding
 /// produces, and between them they name the sign with no room left to argue.
-float RectangleFormFactor(vec3 corners[4], vec3 n) {
+float RectangleFormFactor(F3D_CORNERS4(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 3 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 3 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     // Where the edge meets the horizon; used only when it crosses it, and then
@@ -620,13 +622,13 @@ float RectangleFormFactor(vec3 corners[4], vec3 n) {
 /// wound as the rectangle's four. Convex as the rectangle is, so the same
 /// cut holds: one edge leaving the hemisphere, one entering it, and one
 /// along the horizon closing it.
-float OctagonFormFactor(vec3 corners[8], vec3 n) {
+float OctagonFormFactor(F3D_CORNERS8(corners), vec3 n) {
   float total = 0.0;
   vec3 exit = vec3(0.0);
   vec3 entry = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    vec3 a = corners[i];
-    vec3 b = corners[i == 7 ? 0 : i + 1];
+    vec3 a = F3D_CORNER(corners, i);
+    vec3 b = F3D_CORNER(corners, i == 7 ? 0 : i + 1);
     float ha = dot(a, n);
     float hb = dot(b, n);
     float d = ha - hb;
@@ -731,12 +733,12 @@ vec3 DiscClosestPoint(vec3 centre, vec3 halfWidth, vec3 halfHeight,
 /// panel with its own normal and roughness, and those live in `pbr.glsl`,
 /// after this file; the loop shades each light straight after sampling it,
 /// so this is always the light being shaded.
-vec3 g_rect_corners[4];
+F3D_CORNERS4(g_rect_corners);
 
 /// Whether that light was a disc, whose corners are [g_disc_corners]
 /// instead — `F18`.
 bool g_disc = false;
-vec3 g_disc_corners[8];
+F3D_CORNERS8(g_disc_corners);
 #endif  // F3D_LAYERED
 #endif  // F3D_LTC
 
@@ -848,11 +850,11 @@ LightSample SampleLight(int index, Surface s) {
           acrossLength > 1e-9 ? across * (cone.x / acrossLength) : vec3(0.0);
     }
 
-    vec3 corners[4];
-    corners[0] = toCentre - halfWidth - halfHeight;
-    corners[1] = toCentre + halfWidth - halfHeight;
-    corners[2] = toCentre + halfWidth + halfHeight;
-    corners[3] = toCentre - halfWidth + halfHeight;
+    F3D_CORNERS4(corners);
+    F3D_SET_CORNER(corners, 0, toCentre - halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 1, toCentre + halfWidth - halfHeight);
+    F3D_SET_CORNER(corners, 2, toCentre + halfWidth + halfHeight);
+    F3D_SET_CORNER(corners, 3, toCentre - halfWidth + halfHeight);
 
     // **The panel emits from one face only**, and a point on the other side
     // gets nothing: the room above a ceiling panel, the outside of the wall a
@@ -867,13 +869,14 @@ LightSample SampleLight(int index, Surface s) {
     // putting the exact integral here makes the diffuse term exact rather than
     // sampled. See [RectangleFormFactor].
     float formFactor = behind ? 0.0 : RectangleFormFactor(corners, s.n);
-    vec3 octagon[8];
+    F3D_CORNERS8(octagon);
     if (disc) {
       for (int k = 0; k < 8; k++) {
         float angle = float(k) * 0.78539816;
-        octagon[k] = toCentre + (halfWidth * cos(angle) +
-                                 halfHeight * sin(angle)) *
-                                    kDiscOctagonScale;
+        F3D_SET_CORNER(octagon, k,
+                       toCentre + (halfWidth * cos(angle) +
+                                   halfHeight * sin(angle)) *
+                                      kDiscOctagonScale);
       }
       formFactor = behind ? 0.0 : OctagonFormFactor(octagon, s.n);
     }

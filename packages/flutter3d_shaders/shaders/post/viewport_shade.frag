@@ -63,6 +63,18 @@ vec3 DecodeOctahedral(vec2 e) {
   return normalize(n);
 }
 
+#ifdef IMPELLER_TARGET_OPENGLES
+/// Neighbour [i] of the four [texel] away: right, left, down, up. Written
+/// out on the one target with no array constructor — `ssao_blur.frag` says
+/// why.
+vec2 NeighbourOffset(int i, vec2 texel) {
+  if (i == 0) return vec2(texel.x, 0.0);
+  if (i == 1) return vec2(-texel.x, 0.0);
+  if (i == 2) return vec2(0.0, texel.y);
+  return vec2(0.0, -texel.y);
+}
+#endif
+
 void main() {
   // `textureLod` throughout this pass, for `shadow.glsl`'s own reason: modes 3
   // and 4 read the surface buffer again behind the early return below, which
@@ -117,11 +129,18 @@ void main() {
     // Four neighbours rather than eight: a Sobel would weight diagonals it
     // then has to normalise, and the answer here is a threshold rather than a
     // gradient direction.
+#ifndef IMPELLER_TARGET_OPENGLES
     vec2 offsets[4] = vec2[4](
         vec2(texel.x, 0.0), vec2(-texel.x, 0.0),
         vec2(0.0, texel.y), vec2(0.0, -texel.y));
+#endif
     for (int i = 0; i < 4; i++) {
+#ifdef IMPELLER_TARGET_OPENGLES
+      vec4 tap =
+          textureLod(surface_texture, v_uv + NeighbourOffset(i, texel), 0.0);
+#else
       vec4 tap = textureLod(surface_texture, v_uv + offsets[i], 0.0);
+#endif
       if (tap.a <= 0.0) {
         // Against the background: that is a silhouette, and the strongest
         // edge there is.

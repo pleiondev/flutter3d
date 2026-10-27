@@ -50,7 +50,7 @@ mat4 PrevJoint(float joint) {
 
 /// [joint] kept inside the palette, as `mesh_skinned.vert` does it.
 int JointIndex(float joint) {
-  return clamp(int(joint), 0, kMaxJoints - 1);
+  return F3D_CLAMP_TRUNC(joint, 0, kMaxJoints - 1);
 }
 
 vec4 BlendWeights() {

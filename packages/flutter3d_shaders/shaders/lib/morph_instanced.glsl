@@ -82,7 +82,7 @@ void ApplyMorphInstanced(int instance, inout vec3 position, inout vec3 normal,
     // about the other.
     float column =
         (float(i / 4) + 0.5) * morph_instance_info.instance_params.y;
-    float weight = texture(morph_instance_weights, vec2(column, row))[i % 4];
+    float weight = texture(morph_instance_weights, vec2(column, row))[F3D_MOD_INT(i, 4)];
     if (weight == 0.0) continue;
     AddMorphTargetAt(i, weight, deltaColumn, deltaRowStep, position, normal,
                      tangent);
