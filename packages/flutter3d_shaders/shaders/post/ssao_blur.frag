@@ -40,6 +40,20 @@ uniform SsaoBlurInfo {
 }
 blur_info;
 
+#ifdef IMPELLER_TARGET_OPENGLES
+/// Tap [s] of the four [offset] texels out: right, left, down, up.
+///
+/// The array the other targets keep is written out here because GLSL ES 1.00
+/// has no array constructor, and the zero `impellerc` starts every local
+/// array from is written as one — `lib/polygon.glsl` says more.
+vec2 BlurStep(int s, float offset) {
+  if (s == 0) return vec2(blur_info.params.x * offset, 0.0);
+  if (s == 1) return vec2(-blur_info.params.x * offset, 0.0);
+  if (s == 2) return vec2(0.0, blur_info.params.y * offset);
+  return vec2(0.0, -blur_info.params.y * offset);
+}
+#endif
+
 void main() {
   float taps = blur_info.params.z;
   vec4 centre = texture(ao_texture, v_uv);
@@ -59,14 +73,20 @@ void main() {
   for (int i = 1; i <= 8; i++) {
     if (float(i) > taps) break;
     float offset = float(i);
+#ifndef IMPELLER_TARGET_OPENGLES
     vec2 steps[4];
     steps[0] = vec2(blur_info.params.x * offset, 0.0);
     steps[1] = vec2(-blur_info.params.x * offset, 0.0);
     steps[2] = vec2(0.0, blur_info.params.y * offset);
     steps[3] = vec2(0.0, -blur_info.params.y * offset);
+#endif
 
     for (int s = 0; s < 4; s++) {
+#ifdef IMPELLER_TARGET_OPENGLES
+      vec2 at = v_uv + BlurStep(s, offset);
+#else
       vec2 at = v_uv + steps[s];
+#endif
       float depth = texture(surface_texture, at).a;
       // A tap across a silhouette is a tap from another surface, and the
       // whole reason this is depth-aware is that it must not count. The

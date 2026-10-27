@@ -31,6 +31,8 @@
 // Mode 1 is a plain copy from `seed_texture`, which is how the atlas the
 // host baked becomes the one the GPU keeps updating.
 
+#include <lib/int_ops.glsl>
+
 in vec2 v_uv;
 
 out vec4 frag_color;
@@ -62,8 +64,8 @@ convolve_info;
 /// texel centres are symmetric under either — only that every texel is
 /// reached once.
 vec3 CubeTexel(int face, float a, float b) {
-  float side = (face & 1) == 0 ? 1.0 : -1.0;
-  int axis = face >> 1;
+  float side = F3D_ODD(face) == 0 ? 1.0 : -1.0;
+  int axis = F3D_SHIFT_DOWN(face, 1);
   if (axis == 0) return vec3(side, a, b);
   if (axis == 1) return vec3(a, side, b);
   return vec3(a, b, side);
@@ -133,7 +135,7 @@ void main() {
   vec2 texel = InteriorOf(local - tile * stride, interior);
   vec3 normal = DecodeProbeOctahedral((texel + 0.5) / interior);
 
-  int captureSide = max(int(convolve_info.atlas.z + 0.5), 1);
+  int captureSide = F3D_MAX_TRUNC(convolve_info.atlas.z + 0.5, 1);
   float span = 2.0 / float(captureSide);
   vec3 light = vec3(0.0);
   float mean = 0.0;

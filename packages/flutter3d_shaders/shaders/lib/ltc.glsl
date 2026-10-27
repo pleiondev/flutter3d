@@ -11,6 +11,8 @@
 #ifndef LTC_GLSL_
 #define LTC_GLSL_
 
+#include <lib/polygon.glsl>
+
 /// Both tables, 64 × 128: the inverse matrices above, the norms, Fresnel
 /// terms and sphere form factors below.
 uniform sampler2D ltc_texture;
@@ -50,7 +52,7 @@ vec3 LtcEdge(vec3 a, vec3 b) {
 /// form factor points the same way in the world from either side, so this is
 /// as bright behind the panel as in front of it. `SampleLight` tests the side
 /// and leaves a point behind unlit before this is asked.
-vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
+vec3 LtcRectangle(vec3 n, vec3 v, float roughness, F3D_CORNERS4(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -68,16 +70,19 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
 
-  vec3 l[4];
+  F3D_CORNERS4(l);
   for (int i = 0; i < 4; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   // Negated, for `RectangleFormFactor`'s reason: the panel emits along
   // `cross(halfWidth, halfHeight)`, and seen from there these corners run
   // clockwise.
-  vec3 f = -(LtcEdge(l[0], l[1]) + LtcEdge(l[1], l[2]) +
-             LtcEdge(l[2], l[3]) + LtcEdge(l[3], l[0]));
+  vec3 f = -(LtcEdge(F3D_CORNER(l, 0), F3D_CORNER(l, 1)) +
+             LtcEdge(F3D_CORNER(l, 1), F3D_CORNER(l, 2)) +
+             LtcEdge(F3D_CORNER(l, 2), F3D_CORNER(l, 3)) +
+             LtcEdge(F3D_CORNER(l, 3), F3D_CORNER(l, 0)));
   float len = length(f);
   float z = len > 1e-9 ? f.z / len : 0.0;
   float sphere =
@@ -91,7 +96,7 @@ vec3 LtcRectangle(vec3 n, vec3 v, float roughness, vec3 corners[4]) {
 /// way — `F18`'s disc, an octagon of the disc's own area. The same frame,
 /// the same edges summed, the same sphere for the horizon; eight edges
 /// where the rectangle has four.
-vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
+vec3 LtcOctagon(vec3 n, vec3 v, float roughness, F3D_CORNERS8(corners)) {
   vec2 uv = vec2(clamp(roughness, 0.0, 1.0),
                  sqrt(clamp(1.0 - dot(n, v), 0.0, 1.0)));
   vec4 inverse = textureLod(ltc_texture, LtcUv(uv.x, uv.y, 0.0), 0.0);
@@ -105,14 +110,15 @@ vec3 LtcOctagon(vec3 n, vec3 v, float roughness, vec3 corners[8]) {
   vec3 t2 = cross(n, t1);
   mat3 minv = mat3(vec3(inverse.x, 0.0, inverse.y), vec3(0.0, 1.0, 0.0),
                    vec3(inverse.z, 0.0, inverse.w));
-  vec3 l[8];
+  F3D_CORNERS8(l);
   for (int i = 0; i < 8; i++) {
-    vec3 p = corners[i];
-    l[i] = normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n)));
+    vec3 p = F3D_CORNER(corners, i);
+    F3D_SET_CORNER(l, i,
+                   normalize(minv * vec3(dot(p, t1), dot(p, t2), dot(p, n))));
   }
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 8; i++) {
-    sum += LtcEdge(l[i], l[i == 7 ? 0 : i + 1]);
+    sum += LtcEdge(F3D_CORNER(l, i), F3D_CORNER(l, i == 7 ? 0 : i + 1));
   }
   vec3 f = -sum;
   float len = length(f);

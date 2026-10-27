@@ -65,7 +65,7 @@ out vec4 v_instance;
 /// undefined, and a stray NaN there survives even a zero weight, so an index
 /// past the end reads the last (padding) slot instead.
 int JointIndex(float joint) {
-  return clamp(int(joint), 0, kMaxJoints - 1);
+  return F3D_CLAMP_TRUNC(joint, 0, kMaxJoints - 1);
 }
 
 /// The blended bone transform for this vertex.

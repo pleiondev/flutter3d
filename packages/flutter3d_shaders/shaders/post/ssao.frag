@@ -70,6 +70,7 @@ uniform SsaoInfo {
 ssao_info;
 
 #include <lib/blue_noise.glsl>
+#include <lib/int_ops.glsl>
 
 vec3 DecodeOctahedral(vec2 e) {
   e = e * 2.0 - 1.0;
@@ -241,7 +242,7 @@ float PixelRadius(vec3 point, vec3 view, float radius) {
 float GtaoVisibility(vec2 uv, vec3 point, vec3 normal) {
   vec3 view = EyeWard(uv);
   float radius = max(ssao_info.params.x, 1e-4);
-  int steps = clamp(int(ssao_info.params.y + 0.5) / 4, 1, 4);
+  int steps = F3D_CLAMP_INT(int(ssao_info.params.y + 0.5) / 4, 1, 4);
   float pixelRadius = PixelRadius(point, view, radius);
 
   vec2 pixel = floor(uv / ssao_info.screen.xy);
@@ -273,7 +274,14 @@ float GtaoVisibility(vec2 uv, vec3 point, vec3 normal) {
     float n = sign(dot(projected, tangent)) *
               acos(clamp(dot(projected / projectedLength, view), 0.0, 1.0));
 
+    // Two floats rather than an array on the one target with no array
+    // constructor — `ssao_blur.frag` says why.
+#ifdef IMPELLER_TARGET_OPENGLES
+    float horizon0 = 0.0;
+    float horizon1 = 0.0;
+#else
     float horizons[2];
+#endif
     for (int side = 0; side < 2; side++) {
       float s = side == 0 ? -1.0 : 1.0;
       float best = -1.0;
@@ -292,12 +300,26 @@ float GtaoVisibility(vec2 uv, vec3 point, vec3 normal) {
                            1.0);
         best = max(best, mix(-1.0, cosine, fade));
       }
+#ifdef IMPELLER_TARGET_OPENGLES
+      if (side == 0) {
+        horizon0 = s * acos(clamp(best, -1.0, 1.0));
+      } else {
+        horizon1 = s * acos(clamp(best, -1.0, 1.0));
+      }
+#else
       horizons[side] = s * acos(clamp(best, -1.0, 1.0));
+#endif
     }
+#ifdef IMPELLER_TARGET_OPENGLES
+    float h1 = n + clamp(horizon0 - n, -1.5707963, 1.5707963);
+    float h2 = n + clamp(horizon1 - n, -1.5707963, 1.5707963);
+#endif
     // Both horizons within the quarter turns either side of the normal, bound
     // from above and below alike.
+#ifndef IMPELLER_TARGET_OPENGLES
     float h1 = n + clamp(horizons[0] - n, -1.5707963, 1.5707963);
     float h2 = n + clamp(horizons[1] - n, -1.5707963, 1.5707963);
+#endif
     visibility += projectedLength * 0.25 *
                   ((-cos(2.0 * h1 - n) + cos(n) + 2.0 * h1 * sin(n)) +
                    (-cos(2.0 * h2 - n) + cos(n) + 2.0 * h2 * sin(n)));
@@ -367,7 +389,7 @@ vec4 SsilLight(vec2 uv, vec3 point, vec3 normal) {
   vec3 view = EyeWard(uv);
   float radius = max(ssao_info.params.x, 1e-4);
   float thickness = max(ssao_info.screen.w, 1e-3);
-  int steps = clamp(int(ssao_info.params.y + 0.5) / 4, 1, 4);
+  int steps = F3D_CLAMP_INT(int(ssao_info.params.y + 0.5) / 4, 1, 4);
   float pixelRadius = PixelRadius(point, view, radius);
 
   vec2 pixel = floor(uv / ssao_info.screen.xy);
@@ -481,7 +503,7 @@ void main() {
   }
 
   float radius = max(ssao_info.params.x, 1e-4);
-  int samples = clamp(int(ssao_info.params.y + 0.5), 1, 12);
+  int samples = F3D_CLAMP_TRUNC(ssao_info.params.y + 0.5, 1, 12);
 
   // Lifted off the surface along its own normal, and this is where the bias
   // goes rather than into the depth comparison below. A bias in window depth is

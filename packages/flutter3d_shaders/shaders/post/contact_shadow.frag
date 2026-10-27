@@ -34,6 +34,7 @@
 // fragment's preamble and brings a surface this pass does not have.
 #include <lib/frag_coord_info.glsl>
 #include <lib/blue_noise.glsl>
+#include <lib/int_ops.glsl>
 
 in vec2 v_uv;
 
@@ -128,7 +129,7 @@ void main() {
   }
 
   float reach = max(contact_info.params.x, 1e-4);
-  int steps = clamp(int(contact_info.params.y + 0.5), 1, 16);
+  int steps = F3D_CLAMP_TRUNC(contact_info.params.y + 0.5, 1, 16);
   float thickness = max(contact_info.params.z, 1e-4);
 
   // Lifted along the normal, in metres, for `ssao.frag`'s reason: a bias in

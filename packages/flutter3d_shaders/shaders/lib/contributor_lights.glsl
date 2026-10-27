@@ -19,6 +19,7 @@
 #ifndef CONTRIBUTOR_LIGHTS_GLSL_
 #define CONTRIBUTOR_LIGHTS_GLSL_
 
+#include <lib/int_ops.glsl>
 #include <lib/light_list.glsl>
 
 /// The slots a draw is handed, and the tail it may read past them. The same
@@ -54,9 +55,9 @@ int ContributorLightCount(vec3 world) {
     FindCluster(world);
     tail = g_cluster_count;
   }
-  return clamp(int(contributor_light_info.slots.x + 0.5), 0,
-               kContributorSlots) +
-         clamp(int(tail + 0.5), 0, kContributorTail);
+  return F3D_CLAMP_TRUNC(contributor_light_info.slots.x + 0.5, 0,
+                         kContributorSlots) +
+         F3D_CLAMP_TRUNC(tail + 0.5, 0, kContributorTail);
 }
 
 /// Light [index] as [world] receives it: [toLight] the unit direction towards

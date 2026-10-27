@@ -29,6 +29,8 @@
 // in that direction — see `probeFaceViewProjection` for what that took.
 precision highp float;
 
+#include <lib/int_ops.glsl>
+
 in vec2 v_uv;
 
 out vec4 frag_color;
@@ -62,7 +64,7 @@ void main() {
   int face = int(probe_info.params.x + 0.5);
   float roughness = probe_info.params.y;
   float lod = probe_info.params.z;
-  int samples = clamp(int(probe_info.params.w + 0.5), 1, 128);
+  int samples = F3D_CLAMP_TRUNC(probe_info.params.w + 0.5, 1, 128);
 
   vec3 axis = FaceDirection(face, v_uv);
 

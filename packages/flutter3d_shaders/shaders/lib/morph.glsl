@@ -53,6 +53,7 @@
 #define MORPH_GLSL_
 
 #include <lib/vertex_index.glsl>
+#include <lib/int_ops.glsl>
 
 /// Rows of the delta texture each target occupies. See the header.
 const int kMorphRows = 3;
@@ -98,7 +99,7 @@ int MorphWidth() { return int(1.0 / morph_info.morph_params.y + 0.5); }
 /// `gl_VertexID` — and Impeller's OpenGL ES target has no such built-in at
 /// all, so there it is an attribute the backend feeds. The header says why.
 float MorphColumn() {
-  return (float(F3dVertexIndex() % MorphWidth()) + 0.5) *
+  return (float(F3D_MOD_INT(F3dVertexIndex(), MorphWidth())) + 0.5) *
          morph_info.morph_params.y;
 }
 
@@ -158,7 +159,7 @@ void ApplyMorph(inout vec3 position, inout vec3 normal, inout vec4 tangent) {
 
   for (int i = 0; i < kMorphMax; i++) {
     if (i >= count) break;
-    float weight = morph_info.morph_weights[i / 4][i % 4];
+    float weight = morph_info.morph_weights[i / 4][F3D_MOD_INT(i, 4)];
     if (weight == 0.0) continue;
     AddMorphTargetAt(i, weight, column, rowStep, position, normal, tangent);
   }
