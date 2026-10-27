@@ -3105,6 +3105,35 @@ List<int> untaggedClockThresholdsIn(String source) {
   ];
 }
 
+/// The lines of [script], a shell script, that start a test run lifting the
+/// `benchmark` skip (`--run-skipped`) without `--concurrency=1`.
+///
+/// A line ending in a backslash continues on the next, and the command is
+/// read whole and reported at its first line. Without the flag the runner
+/// loads a package's benchmark files side by side, and each one's clock
+/// measures its neighbour too.
+List<int> concurrentBenchmarkRunsIn(String script) {
+  final lines = script.split('\n');
+  final found = <int>[];
+  var i = 0;
+  while (i < lines.length) {
+    final start = i;
+    final command = StringBuffer(lines[i]);
+    while (lines[i].trimRight().endsWith(r'\') && i + 1 < lines.length) {
+      i++;
+      command.write(' ${lines[i]}');
+    }
+    i++;
+    final text = '$command';
+    if (text.trimLeft().startsWith('#')) continue;
+    if (text.contains('--run-skipped') &&
+        !RegExp(r'--concurrency[= ]1\b|-j ?1\b').hasMatch(text)) {
+      found.add(start + 1);
+    }
+  }
+  return found;
+}
+
 // --------------------------------------------------------------- self-checks
 
 /// Proves every detector above fires, and stays quiet on what only looks alike.
@@ -3168,6 +3197,26 @@ List<Finding> proveDetectorsWork() {
     ).isEmpty,
     'two timings of one run compared',
     'a comparison within a run is no bound on the machine',
+  );
+
+  // A benchmark run that lets its files share the machine.
+  fires(
+    'concurrent benchmark runs',
+    concurrentBenchmarkRunsIn(
+      '(cd "\$dir" && dart test --tags benchmark --run-skipped \\\n'
+      '  "\${files[@]}")',
+    ).isNotEmpty,
+    '--run-skipped over two lines, no --concurrency=1',
+  );
+  quiet(
+    'concurrent benchmark runs',
+    concurrentBenchmarkRunsIn(
+      'dart test --tags benchmark --run-skipped \\\n'
+      '  --concurrency=1 "\${files[@]}"\n'
+      '# this lifts the skip with --run-skipped',
+    ).isEmpty,
+    '--concurrency=1 on the continued line, and a comment',
+    'the run is one file at a time and a comment runs nothing',
   );
 
   // A recorded run's tape played without asking which simulation it was

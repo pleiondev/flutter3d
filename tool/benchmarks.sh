@@ -18,6 +18,13 @@
 # A benchmark that holds a timing threshold for one named machine says so in
 # its own body and skips itself where CI is set, since --run-skipped would
 # lift a `skip:` written on the test along with the tag's.
+#
+# **One file at a time.** The runner loads a package's test files side by
+# side unless told otherwise, so two benchmarks of one package shared the
+# machine they were each measuring: `flutter3d_mesh`'s 50 000-face unwrap,
+# held to two seconds and done in one on its own, took 2.4 s while the
+# million-vertex multires stack built beside it. Every run here passes
+# `--concurrency=1`, and a structure rule holds that.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -49,7 +56,7 @@ if [ "$what" != tagged ]; then
   log="$(mktemp)"
   if (cd "$allocations_package" &&
     flutter test --enable-vmservice --tags benchmark --run-skipped \
-      "$allocations_file") 2>&1 | tee "$log"; then
+      --concurrency=1 "$allocations_file") 2>&1 | tee "$log"; then
     if ! grep -q '^per frame: ' "$log"; then
       echo "the allocation benchmark counted nothing: was the VM service on?"
       failed+=("frame allocations")
@@ -98,7 +105,8 @@ if [ "$what" != allocations ]; then
       grep -rlE "@Tags\(.*'benchmark'|tags: 'benchmark'" "$dir/test" --include='*_test.dart' | sort
     )
     [ ${#files[@]} -ne 0 ] || continue
-    if ! (cd "$dir" && "${runner[@]}" --tags benchmark --run-skipped "${files[@]}"); then
+    if ! (cd "$dir" && "${runner[@]}" --tags benchmark --run-skipped --concurrency=1 \
+      "${files[@]}"); then
       failed+=("$(basename "$dir")")
     fi
   done

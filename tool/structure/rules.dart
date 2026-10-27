@@ -11557,7 +11557,10 @@ List<Finding> _applicationsCopyNoPackageType() {
 /// test carries the tag, its package's `dart_test.yaml` skips it, and
 /// `tool/benchmarks.sh` runs it on its own (see [untaggedClockThresholdsIn]
 /// for what counts). Every tracked test file is read, so a new one is
-/// covered the day it is committed.
+/// covered the day it is committed. On its own means one file at a time:
+/// the script's runs carry `--concurrency=1` ([concurrentBenchmarkRunsIn]),
+/// since the unwrap took 2.4 s beside the multires benchmark of its own
+/// package and one second without it.
 List<Finding> _clockThresholdsAreBenchmarks() {
   final root = repositoryRoot;
   final ProcessResult listed;
@@ -11574,6 +11577,7 @@ List<Finding> _clockThresholdsAreBenchmarks() {
   if (listed.exitCode != 0) {
     return <Finding>[Finding('git ls-files', '${listed.stderr}')];
   }
+  final benchmarks = File('${root.path}/tool/benchmarks.sh');
   return <Finding>[
     for (final path in LineSplitter.split('${listed.stdout}'))
       if (File('${root.path}/$path') case final file when file.existsSync())
@@ -11584,5 +11588,14 @@ List<Finding> _clockThresholdsAreBenchmarks() {
                 "`tags: 'benchmark'` and skip the tag in the package's "
                 'dart_test.yaml, so tool/benchmarks.sh runs it on its own',
           ),
+    if (benchmarks.existsSync())
+      for (final line in concurrentBenchmarkRunsIn(
+        benchmarks.readAsStringSync(),
+      ))
+        Finding(
+          'tool/benchmarks.sh:$line',
+          "runs benchmarks without --concurrency=1, so a package's "
+              'benchmark files share the machine each one is timing',
+        ),
   ];
 }
