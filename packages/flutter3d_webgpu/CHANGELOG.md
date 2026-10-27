@@ -12,8 +12,10 @@
   the table in `main.dart.js` although the device loads it deferred, and
   only for an application with no shader bundle. `webGpuMaterialHostOf`
   and `webGpuFullscreenUvLocationOf` take the stages a device was opened
-  over, which `WebGpuDevice.engineStages` now hands out, and never name
-  the table; the defaulting calls are those over the table, as before.
+  over, which it now offers as the extension `WebGpuEngineStages`
+  (`device.extension<WebGpuEngineStages>()?.stages`, through any
+  wrapper), and never name the table; the defaulting calls are those over
+  the table, as before.
 - **The polyline stages' `depth_bias` and the NaN guard in the bloom and
   the depth of field** are in the generated table.
 - **`VolumetricFog`'s fog volumes** are in the generated table.

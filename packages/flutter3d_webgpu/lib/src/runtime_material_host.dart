@@ -9,6 +9,7 @@ import 'package:flutter3d_shaders/translate.dart'
 
 import '../engine_shaders.dart';
 import 'webgpu_bundle_section.dart';
+import 'webgpu_engine_stages.dart';
 
 /// The stage a material loaded while the game runs is spliced into on this
 /// backend: the engine's compiled `Unlit` fragment stage, with its WGSL and
@@ -20,7 +21,9 @@ import 'webgpu_bundle_section.dart';
 ///   backend: RuntimeBackends.webgpu,
 ///   loadShaders: device.loadShaders,
 ///   addMaterials: renderer.renderSteps.addMaterials,
-///   webGpuHost: webGpuMaterialHostOf(device.engineStages),
+///   webGpuHost: webGpuMaterialHostOf(
+///     device.extension<WebGpuEngineStages>()!.stages,
+///   ),
 /// );
 /// ```
 ///
@@ -41,7 +44,7 @@ PackedStage webGpuMaterialHost({WebGpuSectionStages? stages}) =>
     webGpuMaterialHostOf(stages ?? webGpuEngineShaders);
 
 /// [webGpuMaterialHost] of [stages], the table the device was opened over
-/// (`WebGpuDevice.engineStages`) — since 1.0.0-rc.3.
+/// ([WebGpuEngineStages]) — since 1.0.0-rc.3.
 ///
 /// **The call a page makes**, because it never names the table
 /// `flutter3d_webgpu` was compiled with: that table is a deferred library

@@ -7,19 +7,15 @@ import 'dart:typed_data';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_core/data_plugins.dart' show RuntimeShaders;
 import 'package:flutter3d_webgpu/flutter3d_webgpu.dart'
-    show
-        WebGpuSectionStages,
-        webGpuFullscreenUvLocationOf,
-        webGpuMaterialHostOf;
+    show WebGpuEngineStages, webGpuFullscreenUvLocationOf, webGpuMaterialHostOf;
 
 import '../webgpu_define.dart';
 
 /// [RuntimeShaders] for [backend] with what this platform has for it: on
 /// WebGPU, the engine's compiled `Unlit` stage a material is spliced into
 /// and the location its full-screen stage hands the coordinates at, both
-/// read off [webGpuStages], the stages the device was opened over
-/// (`WebGpuDevice.engineStages`), and both made only when the device is
-/// WebGPU's.
+/// read off the stages [device] was opened over ([WebGpuEngineStages]),
+/// and both made only when the device is WebGPU's.
 ///
 /// **The define is tested before the backend**, so a build made with
 /// `FLUTTER3D_WEBGPU=false` folds both calls away and does not carry
@@ -32,18 +28,18 @@ import '../webgpu_define.dart';
 /// every WebGPU page, beside the project's bundle the device opens over:
 /// 1.27 MB of the example's 2.49 MB gzipped. The `…Of` calls never name
 /// it, so it stays the deferred library the device loads for an
-/// application with no bundle. Without [webGpuStages] a material on WebGPU
-/// is off, with `RuntimeShaders`' reason.
+/// application with no bundle. A device that offers no stages leaves a
+/// material on WebGPU off, with `RuntimeShaders`' reason.
 RuntimeShaders platformRuntimeShaders({
   required BackendId backend,
   required Future<LoadedShaderLibrary> Function(ByteData bundle) loadShaders,
   required Registration Function(ShaderLibrary library) addMaterials,
   required Future<ByteData?> Function(String stage) prebuilt,
   Map<String, String>? engineSources,
-  WebGpuSectionStages? webGpuStages,
+  GraphicsDevice? device,
 }) {
   final stages = webGpuInThisBuild && backend == BackendId.webgpu
-      ? webGpuStages
+      ? device?.extension<WebGpuEngineStages>()?.stages
       : null;
   return RuntimeShaders(
     backend: backend,

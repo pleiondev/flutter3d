@@ -113,7 +113,12 @@ Future<_Built> _built(
   Map<String, ByteData> assets = const <String, ByteData>{},
   WebGpuSectionStages? webGpuStages,
 }) async {
-  final device = FakeBackend();
+  // A device that offers the stages it was opened over, as WebGPU's does.
+  final device = FakeBackend(
+    extensions: <DeviceExtension>[
+      if (webGpuStages != null) WebGpuEngineStages(webGpuStages),
+    ],
+  );
   final renderer = Renderer.create(device: device);
   final loaded = <ShaderBundle>[];
   final asked = <String>[];
@@ -130,7 +135,7 @@ Future<_Built> _built(
       return assets[asset];
     },
     warn: (String message, Object error) => warnings.add(message),
-    webGpuStages: webGpuStages,
+    device: device,
     build: build,
   );
   EngineLoop(
@@ -280,8 +285,8 @@ void main() {
         'never the table the package was compiled with', () async {
       // Mutation: call webGpuMaterialHost() with no stages in
       // runtime_shaders_web.dart. The host is the compiled table's Unlit
-      // stage whatever the device opened over, nothing is refused here,
-      // and every WebGPU page ships that table in main.dart.js.
+      // stage whatever the device offers, nothing is refused here, and
+      // every WebGPU page ships that table in main.dart.js.
       const opened = WebGpuSectionStages(
         vertex: <Never, Never>{},
         fragment: <Never, Never>{},
@@ -301,8 +306,8 @@ void main() {
         ),
       );
 
-      // A device that is not WebGPU's hands no stages, and the step is off
-      // with RuntimeShaders' reason rather than spliced into the table.
+      // A device that offers no stages leaves the step off with
+      // RuntimeShaders' reason rather than spliced into the table.
       final none = await _built(
         BackendId.webgpu,
         build: web.platformRuntimeShaders,

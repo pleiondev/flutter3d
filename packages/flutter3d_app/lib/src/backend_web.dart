@@ -16,8 +16,6 @@ library;
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_webgl/flutter3d_webgl.dart';
-import 'package:flutter3d_webgpu/flutter3d_webgpu.dart'
-    show WebGpuSectionStages;
 import 'package:flutter3d_webgpu/flutter3d_webgpu_web.dart';
 
 import 'backend_report.dart';
@@ -208,10 +206,3 @@ Widget presentFrame(
 /// what its WebGL or WebGPU runs on. `backend_native.dart`'s twin says
 /// where it can.
 String? nativeApiOf(GraphicsDevice device) => null;
-
-/// The engine's stages [device] was opened over when it is WebGPU's
-/// (`WebGpuDevice.engineStages`), for the view's run-time shaders to splice
-/// a material into; null for any other device, and folded to null in a
-/// build made with `FLUTTER3D_WEBGPU=false`.
-WebGpuSectionStages? openedWebGpuStages(GraphicsDevice device) =>
-    webGpuInThisBuild && device is WebGpuDevice ? device.engineStages : null;

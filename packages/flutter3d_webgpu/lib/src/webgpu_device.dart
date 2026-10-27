@@ -55,6 +55,7 @@ import 'webgpu_bundle_section.dart';
 import 'webgpu_compute.dart';
 import 'webgpu_compute_stage.dart';
 import 'webgpu_encoder.dart';
+import 'webgpu_engine_stages.dart';
 import 'webgpu_error_ledger.dart';
 import 'webgpu_formats.dart';
 import 'webgpu_image_decode.dart';
@@ -397,18 +398,6 @@ final class WebGpuDevice extends GraphicsDevice
 
   final WebGpuSectionStages _stages;
 
-  /// The engine's stages this device was opened over: those [open] was
-  /// handed, else the `webgpu` section of the project's bundle, else the
-  /// table this package was compiled with — since 1.0.0-rc.3.
-  ///
-  /// What `webGpuMaterialHostOf` and `webGpuFullscreenUvLocationOf` take,
-  /// so a material loaded while the game runs is spliced into the stage
-  /// this device draws with. **Handing these over is also what keeps the
-  /// compiled table out of a page that never reads it**: the calls that
-  /// default to the table name it, and dart2js then ships all of it in
-  /// `main.dart.js` beside the project's bundle.
-  WebGpuSectionStages get engineStages => _stages;
-
   /// The engine's own stages, compiled on first use.
   ///
   /// **Lazy, where the first version of this file compiled all thirty-nine at
@@ -659,10 +648,12 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
   Stream<GpuFrameTimings> get gpuTimings => _timings.stream;
 
   /// What it offers beyond the HAL: [WebGpuXrCanvas], the canvas a WebXR
-  /// session copies its frames from.
+  /// session copies its frames from, and [WebGpuEngineStages], the stages
+  /// it was opened over.
   @override
   late final Iterable<DeviceExtension> extensions = <DeviceExtension>[
     webGpuXrCanvasOf(this),
+    WebGpuEngineStages(_stages),
   ];
 
   @override

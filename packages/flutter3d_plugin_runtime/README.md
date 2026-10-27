@@ -163,7 +163,7 @@ Flutter3dView(
         prebuilt: readPluginStage, // Impeller (flutter3d_app)
         // webGpuHost: webGpuMaterialHostOf(stages),  WebGPU, with
         // webGpuFullscreenUvLocation: webGpuFullscreenUvLocationOf(stages),
-        // the stages being the device's `engineStages`;
+        // stages: device.extension<WebGpuEngineStages>()!.stages;
         // engineSources: headers,                    WebGL2
       ),
     ],

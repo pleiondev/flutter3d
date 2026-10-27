@@ -5,9 +5,9 @@
   table `flutter3d_webgpu` was compiled with, so every WebGPU build shipped
   that table in `main.dart.js` beside the project's shader bundle the
   device actually opens over. They take the device's own stages now
-  (`WebGpuDevice.engineStages`), the table stays a deferred part the device
-  loads only without a bundle, and the example's `main.dart.js` goes from
-  2,491,954 to 1,262,823 bytes gzipped.
+  (`device.extension<WebGpuEngineStages>()`), the table stays a deferred
+  part the device loads only without a bundle, and the example's
+  `main.dart.js` goes from 2,491,954 to 1,262,889 bytes gzipped.
 - **A WebGL2-only build no longer carries WebGPU's shaders.** The view's
   run-time shaders reached WebGPU's material host under a test of the
   opened backend alone, which dart2js cannot fold, so a build made with
