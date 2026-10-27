@@ -238,7 +238,7 @@ fullscreen Edges {
 
 It reads the surface buffer as `sceneDepth` does, so the effect is one that `readsSurface`.
 
-A plugin's render step can be one of these: in a `.f3dplugin`, `"shaders": {"material": "fog.f3dmat"}` in place of a stage per backend. `RuntimeShaders` builds it for whatever backend the engine draws with, its uniforms at their defaults under `MaterialParams`. On WebGPU this needs `webGpuFullscreenUvLocation()` from `flutter3d_webgpu`.
+A plugin's render step can be one of these: in a `.f3dplugin`, `"shaders": {"material": "fog.f3dmat"}` in place of a stage per backend. `RuntimeShaders` builds it for whatever backend the engine draws with, its uniforms at their defaults under `MaterialParams`. On WebGPU this needs `webGpuFullscreenUvLocationOf(stages)` from `flutter3d_webgpu`, the stages being `device.extension<WebGpuEngineStages>()!.stages`.
 
 ## Computed textures
 
