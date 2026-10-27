@@ -121,6 +121,13 @@ On this path the GLES device lists no `primitiveStrips` (Impeller never
 enables primitive restart there), a pick has no depth or position (one
 colour attachment), and `r8g8` and eight-bit sRGB textures are refused.
 
+The same list with *a fragment stage writes the depth it is stored at*
+added, tree at `149e03dbd`, 2026-10-27: OpenGL ES 64 passed, 0 failed, 58
+declined, and Vulkan 70 passed, 0 failed, 52 declined. The new check passes
+on Vulkan and declines on OpenGL ES, whose GLSL ES 1.00 has no
+`gl_FragDepth`, so that device does not list `DeviceFeature.fragmentDepth`
+and the renderer draws every shadow caster into a redrawn tile there.
+
 ## Windows through ANGLE
 
 `tool/conformance.sh --windows` runs the same list through Impeller's OpenGL

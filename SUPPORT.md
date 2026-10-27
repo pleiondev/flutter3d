@@ -81,8 +81,8 @@ What sits behind each level:
   wireframe are missing, and the device says so through `features`.
   On an emulator's software GPUs both backends pass every conformance check
   they are asked (2026-10-27, `doc/parity/android-emulator.md`): OpenGL ES
-  through ANGLE on SwiftShader 64 passed, 0 failed, 57 declined, and Vulkan
-  on SwiftShader 69 passed, 0 failed, 52 declined. Impeller's OpenGL ES path
+  through ANGLE on SwiftShader 64 passed, 0 failed, 58 declined, and Vulkan
+  on SwiftShader 70 passed, 0 failed, 52 declined. Impeller's OpenGL ES path
   compiles every engine stage as GLSL ES 1.00 (held by
   `flutter3d_impeller`'s `gles_language_test` through glslang). That
   language has no `gl_FragDepth`, so the path does not list
