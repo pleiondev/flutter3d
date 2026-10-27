@@ -571,8 +571,10 @@ marked `shadowIsStatic` go further, the way the cube atlases already did: they
 are drawn into a static atlas of their own, and each tile of the frame's atlas
 that is redrawn starts from a copy of its static tile through the `ShadowCopy`
 stage. That stage writes the stored depth to colour and to `gl_FragDepth`, so
-the dynamic casters drawn over it test against the walls already there. As the
-camera walks, a cascade's texel-snapped matrix moves by whole texels across the
+the dynamic casters drawn over it test against the walls already there. A
+device without `DeviceFeature.fragmentDepth` (Impeller's OpenGL ES path) gets no
+static atlas, since the copy would hold the depth in colour only; every caster
+is drawn into each redrawn tile there. As the camera walks, a cascade's texel-snapped matrix moves by whole texels across the
 light, and the static tile is then scrolled: copied moved and offset in depth,
 with only the static casters that reach the newly exposed strips drawn. A
 texture cannot be read and written in one pass, so there are two static
@@ -3713,7 +3715,7 @@ storage.
 |---|---|
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
-| Unit tests | **17144 tests** across 65 packages and 18 applications |
+| Unit tests | **17150 tests** across 65 packages and 18 applications |
 | Structure rules | 174, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 

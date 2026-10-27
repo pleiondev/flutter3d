@@ -23,9 +23,9 @@
   `clamp`, `%` and bit operations, array constructors, `gl_FragDepth`), so
   the driver refused them. They now are, and
   `test/gles_language_test.dart` runs every stage through glslang's ES 100
-  check, so glslang is needed to run this package's tests. On that path the
-  static-shadow copy carries no depth: a dynamic caster behind a static one
-  in the same redrawn tile can overwrite the static one's shadow there.
+  check, so glslang is needed to run this package's tests. ES 1.00 has no
+  `gl_FragDepth`, so that path does not list `DeviceFeature.fragmentDepth`
+  (above).
 - **A picture read back on OpenGL ES is the picture drawn.** On
   flutter_gpu's GLES path, readback and the float conversion read through a
   picture the raster thread renders, not through

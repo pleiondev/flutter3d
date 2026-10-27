@@ -71,7 +71,11 @@ What sits behind each level:
   They run clean in the simulator; no physical device has run them. The
   release IPA of `flutter3d_app/example` is 12.1 MiB against a 25 MB
   target (`tool/ipa_size.sh`, 2026-10-27; the quickstart has the bytes).
-- **Android, Vulkan.** CI builds four demos as APKs. The platformer has been
+- **Android, Vulkan.** CI builds four demos as APKs. The release APK of
+  `flutter3d_app/example` for arm64 is 29.8 MiB against a 32 MiB target,
+  raised from 20 MiB because on mobile the app links wgpu-native beside
+  Impeller and its selected shaders are 7.3 MB (2026-10-27; the quickstart
+  has the bytes). The platformer has been
   played on a Galaxy A55, where Impeller chose Vulkan by itself. Impeller's
   OpenGL ES fallback has not run on a real device; on OpenGL ES 2 mipmaps and
   wireframe are missing, and the device says so through `features`.
@@ -80,9 +84,10 @@ What sits behind each level:
   through ANGLE on SwiftShader 64 passed, 0 failed, 57 declined, and Vulkan
   on SwiftShader 69 passed, 0 failed, 52 declined. Impeller's OpenGL ES path
   compiles every engine stage as GLSL ES 1.00 (held by
-  `flutter3d_impeller`'s `gles_language_test` through glslang); there the
-  static-shadow copy carries no depth, so a dynamic caster behind a static
-  one in the same redrawn shadow tile can overwrite its shadow. The same
+  `flutter3d_impeller`'s `gles_language_test` through glslang). That
+  language has no `gl_FragDepth`, so the path does not list
+  `DeviceFeature.fragmentDepth`, and the renderer draws every caster into
+  each redrawn shadow tile there instead of copying a static atlas. The same
   path has no primitive strips, picks without a depth, and refuses `r8g8`
   and eight-bit sRGB textures, which a video texture answers by converting
   on the host.

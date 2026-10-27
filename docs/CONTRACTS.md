@@ -1054,9 +1054,14 @@ compiles every engine stage as GLSL ES 1.00, and `flutter3d_impeller`'s
 with the bundle's own GLES flags and fails on any text the ES 100 check
 refuses. Integer arithmetic and local arrays go through
 `lib/int_ops.glsl` and `lib/polygon.glsl`, which expand to the original
-text on every other target. There the static-shadow copy carries no
-depth, so a dynamic caster behind a static one in the same redrawn shadow
-tile can overwrite its shadow.
+text on every other target. GLSL ES 1.00 has no `gl_FragDepth`, so there
+the static-shadow copy would carry colour without depth, and that path
+does not list `DeviceFeature.fragmentDepth`. On a device without it the
+renderer keeps no atlas of static casters: every caster is drawn into each
+redrawn directional shadow tile, which is exact and slower, and a dynamic
+caster behind a static one cannot overwrite its shadow. The conformance
+check *a fragment stage writes the depth it is stored at* holds the
+feature with pixels where it is listed and declines where it is not.
 
 **The base is the tag's.** Tagging a release records the base from the
 tagged commit, as one step of the tag beside the API baseline
