@@ -711,7 +711,8 @@ step "build web (wasm)" in_dir apps/flutter3d_demo_dungeon \
 # the view stopped naming the compiled WGSL table and the hook stopped
 # handing a browser every backend's shaders in one file; both were one line
 # away from coming back, and nothing else here weighs a page. Two release
-# builds, a few minutes; the table it prints is the quickstart's figure.
+# builds, five to ten minutes; the table it prints is the quickstart's
+# figure.
 step "web size" bash tool/web_size.sh
 
 # **The 0.8.5 corpus, migrated and analysed.** Every app, every package's
