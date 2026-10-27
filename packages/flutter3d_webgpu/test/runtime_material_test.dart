@@ -80,6 +80,33 @@ void main() {
     );
   });
 
+  test('the …Of calls read the stages they are handed, and the defaults '
+      'are those calls over the compiled table', () {
+    // Mutation: have webGpuMaterialHostOf or webGpuFullscreenUvLocationOf
+    // fall back to webGpuEngineShaders. The empty table hosts a stage, and
+    // a page calling them ships the table they name.
+    const empty = WebGpuSectionStages(
+      vertex: <String, Never>{},
+      fragment: <String, Never>{},
+    );
+    expect(
+      () => webGpuMaterialHostOf(empty),
+      throwsA(
+        isA<StateError>().having(
+          (StateError error) => error.message,
+          'message',
+          contains('no Unlit fragment stage'),
+        ),
+      ),
+    );
+    expect(() => webGpuFullscreenUvLocationOf(empty), throwsStateError);
+    expect(webGpuMaterialHostOf(webGpuEngineShaders).wgsl, host.wgsl);
+    expect(
+      webGpuFullscreenUvLocationOf(webGpuEngineShaders),
+      webGpuFullscreenUvLocation(),
+    );
+  });
+
   test('naga takes the spliced stage', () {
     // Mutation: write a GLSL-only spelling — `vec3(...)` with a float
     // spread WGSL has no overload for, `clamp(vec3, float, float)` — or

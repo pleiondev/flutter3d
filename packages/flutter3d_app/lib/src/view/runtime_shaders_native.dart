@@ -10,13 +10,15 @@ import 'package:flutter3d_core/data_plugins.dart' show RuntimeShaders;
 /// [RuntimeShaders] for [backend] with what this platform has for it: off
 /// the web, nothing beyond what it is handed. WebGPU's host is the web's
 /// (`runtime_shaders_web.dart`), and naming it here would carry the engine's
-/// WGSL into every native build.
+/// WGSL into every native build; [device] is taken for the shape both
+/// share and not read.
 RuntimeShaders platformRuntimeShaders({
   required BackendId backend,
   required Future<LoadedShaderLibrary> Function(ByteData bundle) loadShaders,
   required Registration Function(ShaderLibrary library) addMaterials,
   required Future<ByteData?> Function(String stage) prebuilt,
   Map<String, String>? engineSources,
+  GraphicsDevice? device,
 }) => RuntimeShaders(
   backend: backend,
   loadShaders: loadShaders,

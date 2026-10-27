@@ -43,6 +43,8 @@ export 'src/runtime_material_host.dart';
 export 'src/webgpu_bundle_section.dart'
     show WebGpuSectionStages, decodeWebGpuSection;
 
+export 'src/webgpu_engine_stages.dart';
+
 /// The compiler `RuntimeShaders` and a build find this backend by in a
 /// `MaterialCompilerRegistry`: it packs a material's WGSL into the section.
 export 'src/webgpu_section_compiler.dart';

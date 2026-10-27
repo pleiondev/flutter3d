@@ -1,5 +1,21 @@
 ## 1.0.0-rc.3
 
+- **The device opens over the project's `webgpu` bundle alone.** It loads
+  `flutter3d.webgpu.f3dshaders` first and the bundle of every section only
+  where that file is missing: the example's WebGPU page reads 391,834
+  bytes gzipped of shaders where it read 2,559,992. And it reads them once
+  the browser has handed out an adapter: `open` read them first, so a
+  browser without WebGPU fetched the WebGPU bundle on its way to WebGL2.
+- **A page that splices materials no longer ships the compiled WGSL
+  table.** `webGpuMaterialHost()` and `webGpuFullscreenUvLocation()` with
+  no `stages` read `webGpuEngineShaders`, and naming it kept all 6.6 MB of
+  the table in `main.dart.js` although the device loads it deferred, and
+  only for an application with no shader bundle. `webGpuMaterialHostOf`
+  and `webGpuFullscreenUvLocationOf` take the stages a device was opened
+  over, which it now offers as the extension `WebGpuEngineStages`
+  (`device.extension<WebGpuEngineStages>()?.stages`, through any
+  wrapper), and never name the table; the defaulting calls are those over
+  the table, as before.
 - **The polyline stages' `depth_bias` and the NaN guard in the bloom and
   the depth of field** are in the generated table.
 - **`VolumetricFog`'s fog volumes** are in the generated table.

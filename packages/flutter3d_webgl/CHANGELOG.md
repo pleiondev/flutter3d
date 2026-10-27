@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The device opens over the project's `webgl` bundle alone.** It loads
+  `flutter3d.webgl.f3dshaders` first and the bundle of every section only
+  where that file is missing, so a page no longer fetches Impeller's and
+  WebGPU's shaders to read its own.
 - **The polyline stages' `depth_bias` and the NaN guard in the bloom and
   the depth of field** are in the generated table.
 - **`VolumetricFog`'s fog volumes** are in the generated table.

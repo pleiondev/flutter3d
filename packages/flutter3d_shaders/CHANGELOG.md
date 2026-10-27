@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`EngineBundleStamp.projectSectionAsset`** names the bundle the hook
+  writes for one browser section alone (`webgl`, `webgpu`), which that
+  backend loads before `projectAsset`.
 - **A line can pull itself towards the eye in its own stage.**
   `PolylineVertex` and `PolylinePatterned` read a new `MaterialParams`
   member, `depth_bias` (x a constant in normalised depth, y a factor on the

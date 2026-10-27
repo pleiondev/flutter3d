@@ -793,6 +793,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
             read: plugins.readBundle ?? _bundled,
             warn: (String message, Object error) =>
                 log.warning(message, source: _source, error: error),
+            device: device,
           );
       if (!mounted) {
         if (borrowedRenderer == null) renderer.dispose();

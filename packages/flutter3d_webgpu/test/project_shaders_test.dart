@@ -91,6 +91,57 @@ void main() {
     );
   });
 
+  group('read through the application\'s assets', () {
+    final own = EngineBundleStamp.projectSectionAsset(
+      ShaderBundle.webgpuSection,
+    );
+
+    test('take the file of this section alone, and never fetch the bundle '
+        'of every section beside it', () async {
+      // Mutation: load EngineBundleStamp.projectAsset first. The page
+      // fetches Impeller's compiled stages and WebGL2's sources with its
+      // own, 2.56 MB of the example's page gzipped where this is 0.39 MB.
+      final asked = <String>[];
+      final stages = await loadProjectWebGpuStages((String key) async {
+        asked.add(key);
+        return key == own
+            ? _bundle(<String, ByteData>{
+                ShaderBundle.webgpuSection: _section(),
+              })
+            : null;
+      });
+      expect(asked, <String>[own]);
+      expect(stages!.fragment.keys, <String>['Unlit']);
+    });
+
+    test('fall back to the bundle of every section an older build wrote, '
+        'and name the file they refuse', () async {
+      final asked = <String>[];
+      final stages = await loadProjectWebGpuStages((String key) async {
+        asked.add(key);
+        return key == EngineBundleStamp.projectAsset
+            ? _bundle(<String, ByteData>{
+                ShaderBundle.webgpuSection: _section(),
+              })
+            : null;
+      });
+      expect(asked, <String>[own, EngineBundleStamp.projectAsset]);
+      expect(stages!.vertex.keys, <String>['MeshVertex']);
+      expect(await loadProjectWebGpuStages((String key) async => null), isNull);
+
+      await expectLater(
+        loadProjectWebGpuStages(
+          (String key) async => key == own
+              ? Uint8List.fromList(utf8.encode('torn')).buffer.asByteData()
+              : null,
+        ),
+        throwsA(
+          isA<ShaderBundleException>().having((e) => e.asset, 'asset', own),
+        ),
+      );
+    });
+  });
+
   test('a section newer than this reader is refused as stale', () {
     expect(
       () => projectWebGpuStages(

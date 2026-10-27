@@ -27,9 +27,13 @@ import 'webgpu_loaded_shaders.dart';
 /// [ShaderBundleException] naming the asset, rather than passed over for the
 /// compiled table; one whose section is a newer document than this reader
 /// knows is refused as stale, as a loaded bundle is.
-WebGpuSectionStages? projectWebGpuStages(ByteData? bytes) {
+///
+/// [asset] is the key the bytes were read by, which a refusal names.
+WebGpuSectionStages? projectWebGpuStages(
+  ByteData? bytes, {
+  String asset = EngineBundleStamp.projectAsset,
+}) {
   if (bytes == null) return null;
-  const asset = EngineBundleStamp.projectAsset;
   try {
     final bundle = ShaderBundle.decode(bytes);
     if (bundle.section(ShaderBundle.webgpuSection) == null) return null;
@@ -46,4 +50,24 @@ WebGpuSectionStages? projectWebGpuStages(ByteData? bytes) {
       stack,
     );
   }
+}
+
+/// The project's WebGPU stages, read through [load] by asset key: the
+/// bundle of this backend's section alone
+/// (`EngineBundleStamp.projectSectionAsset('webgpu')`) where the
+/// application has one, else the bundle of every section
+/// ([EngineBundleStamp.projectAsset]), as a build before 1.0.0-rc.3 wrote
+/// it; null where neither carries the section.
+///
+/// **This file first**, because a page fetches the whole of an asset, and
+/// the bundle of every section is Impeller's compiled stages and WebGL2's
+/// sources besides: 2.56 MB of the example's page gzipped where this
+/// section alone is 0.39 MB.
+Future<WebGpuSectionStages?> loadProjectWebGpuStages(
+  Future<ByteData?> Function(String key) load,
+) async {
+  final own = EngineBundleStamp.projectSectionAsset(ShaderBundle.webgpuSection);
+  final bytes = await load(own);
+  if (bytes != null) return projectWebGpuStages(bytes, asset: own);
+  return projectWebGpuStages(await load(EngineBundleStamp.projectAsset));
 }

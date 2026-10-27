@@ -42,6 +42,19 @@ final class EngineBundleStamp {
   static const String previousProjectAsset =
       'flutter3d_generated/shaders/flutter3d.previous.f3dshaders';
 
+  /// Where the hook writes the engine's bundle holding the browser
+  /// backend's [section] (`webgl`, `webgpu`) and no other, beside
+  /// [projectAsset] — since 1.0.0-rc.3. The same stages and stamp; the
+  /// backend that reads [section] loads this key first and [projectAsset]
+  /// where the application has no such file.
+  ///
+  /// **A page fetches a whole asset**, and one bundle holding every
+  /// section made the example's WebGPU page download Impeller's compiled
+  /// stages and WebGL2's sources it can never use: 2.56 MB gzipped, of
+  /// which its own section was 0.39 MB.
+  static String projectSectionAsset(String section) =>
+      '${projectDirectory}flutter3d.$section.f3dshaders';
+
   /// The directory both live in, and every plugin material the hook compiles
   /// (D19): the line a project's `flutter: assets:` lists, since Flutter
   /// bundles a directory's files and not its subdirectories.

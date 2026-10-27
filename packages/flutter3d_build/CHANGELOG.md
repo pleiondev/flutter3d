@@ -1,5 +1,16 @@
 ## 1.0.0-rc.3
 
+- **A browser fetches only its own backend's shaders.** The hook wrote one
+  project bundle with every section, and a page fetches the whole of an
+  asset, so the WebGPU page of `flutter3d_app`'s example downloaded
+  Impeller's compiled stages and WebGL2's sources beside its own section:
+  2,559,992 bytes gzipped to read 391,834. The WebGL2 and WebGPU sections
+  are written each into a bundle of its own now,
+  `flutter3d_generated/shaders/flutter3d.webgl.f3dshaders` and
+  `flutter3d.webgpu.f3dshaders`, with the same stages and stamp;
+  `flutter3d.f3dshaders` keeps Impeller's and the outside backends'. A
+  build that leaves a section out removes its file, so a native
+  application does not carry what only a browser reads.
 - **Breaking: the plugin author's server and `init` say the version they
   are.** `pluginAuthorMcpVersion` is `'1.0.0-rc.3'` and
   `flutter3dBuildVersionConstraint` is `'^1.0.0-rc.3'`, the pubspec's,

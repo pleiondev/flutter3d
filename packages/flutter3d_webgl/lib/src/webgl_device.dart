@@ -403,9 +403,7 @@ final class WebGlDevice extends GraphicsDevice
   static Future<ShaderSources> _engineSources(
     Future<ByteData?> Function(String key) load,
   ) async {
-    final project = projectWebGlSources(
-      await load(EngineBundleStamp.projectAsset),
-    );
+    final project = await loadProjectWebGlSources(load);
     if (project != null) {
       return ShaderSources(project.vertex, project.fragment);
     }

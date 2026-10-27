@@ -79,6 +79,18 @@ done
     ).readAsBytesSync().buffer.asByteData(),
   );
 
+  File sectionFile(String section) =>
+      File('${project.path}/${EngineBundleStamp.projectSectionAsset(section)}');
+
+  /// The bundle of the browser's [section] alone, or null where the build
+  /// wrote none.
+  ShaderBundle? sectionBundle(String section) {
+    final file = sectionFile(section);
+    return file.existsSync()
+        ? ShaderBundle.decode(file.readAsBytesSync().buffer.asByteData())
+        : null;
+  }
+
   ShaderBuildReport build({
     PluginDiscovery plugins = const PluginDiscovery(
       plugins: <DiscoveredPlugin>[],
@@ -144,7 +156,13 @@ done
       ),
       _impellerBytes,
     );
-    expect(written.section(ShaderBundle.webglSection), isNotNull);
+    expect(written.section(ShaderBundle.webglSection), isNull);
+    expect(
+      sectionBundle(
+        ShaderBundle.webglSection,
+      )!.section(ShaderBundle.webglSection),
+      isNotNull,
+    );
     final stamp = EngineBundleStamp.decode(
       written.section(EngineBundleStamp.section),
     )!;
@@ -160,15 +178,54 @@ done
       ShaderBundle.impellerSection,
       EngineBundleStamp.section,
     ]);
+    expect(sectionFile(ShaderBundle.webglSection).existsSync(), isFalse);
+  });
+
+  test('the browser\'s sections are files of their own, each with the stages '
+      'and the stamp, and a native build after one removes them', () {
+    // Mutation: write the web sections into flutter3d.f3dshaders as before.
+    // A WebGPU page fetches Impeller's compiled stages and WebGL2's sources
+    // with its own section: 2.56 MB of the example's page gzipped where
+    // its section is 0.39 MB.
+    final report = build(wgsl: _stubWgsl);
+    expect(bundle().sections.keys, <String>[
+      ShaderBundle.impellerSection,
+      EngineBundleStamp.section,
+    ]);
+    for (final section in const <String>[
+      ShaderBundle.webglSection,
+      ShaderBundle.webgpuSection,
+    ]) {
+      final own = sectionBundle(section)!;
+      expect(own.sections.keys, <String>[section, EngineBundleStamp.section]);
+      expect(own.name, 'flutter3d');
+      expect(own.sdk, '3.13.0');
+      expect(own.names.toList(), report.stages);
+      expect(
+        EngineBundleStamp.decode(
+          own.section(EngineBundleStamp.section),
+        )!.stages,
+        report.stages.length,
+      );
+    }
+
+    // One deleted by hand is written again, though nothing else changed.
+    sectionFile(ShaderBundle.webgpuSection).deleteSync();
+    expect(build(wgsl: _stubWgsl).written, isTrue);
+    expect(sectionBundle(ShaderBundle.webgpuSection), isNotNull);
+
+    // A native application does not carry what only a browser reads.
+    build(target: ShaderBuildTarget.native);
+    expect(sectionFile(ShaderBundle.webglSection).existsSync(), isFalse);
+    expect(sectionFile(ShaderBundle.webgpuSection).existsSync(), isFalse);
   });
 
   Map<String, Object?> webGpuDocument() =>
       jsonDecode(
             utf8.decode(
-              bundle()
-                  .section(ShaderBundle.webgpuSection)!
-                  .buffer
-                  .asUint8List(),
+              sectionBundle(
+                ShaderBundle.webgpuSection,
+              )!.section(ShaderBundle.webgpuSection)!.buffer.asUint8List(),
             ),
           )
           as Map<String, Object?>;
@@ -184,11 +241,9 @@ done
     // is not written; hand `_webgpu` every stage of the engine, and the
     // section holds the stages the project left out.
     final report = build(target: ShaderBuildTarget.web, wgsl: _stubWgsl);
-    expect(bundle().sections.keys, <String>[
-      ShaderBundle.webglSection,
-      ShaderBundle.webgpuSection,
-      EngineBundleStamp.section,
-    ]);
+    expect(bundle().sections.keys, <String>[EngineBundleStamp.section]);
+    expect(sectionBundle(ShaderBundle.webglSection), isNotNull);
+    expect(sectionBundle(ShaderBundle.webgpuSection), isNotNull);
     expect(webGpuStages(), report.stages.toSet());
     final fragment = webGpuDocument()['fragment']! as Map<String, Object?>;
     expect(
@@ -201,12 +256,12 @@ done
   test('without glslang and naga a web build writes no WebGPU section, says '
       'so, and writes one once they are there', () {
     build(target: ShaderBuildTarget.web);
-    expect(bundle().section(ShaderBundle.webgpuSection), isNull);
+    expect(sectionBundle(ShaderBundle.webgpuSection), isNull);
     expect(log.text, contains('no glslangValidator or naga'));
 
     final later = build(target: ShaderBuildTarget.web, wgsl: _stubWgsl);
     expect(later.written, isTrue, reason: 'the cache key names the section');
-    expect(bundle().section(ShaderBundle.webgpuSection), isNotNull);
+    expect(sectionBundle(ShaderBundle.webgpuSection), isNotNull);
   });
 
   test('a native build asks no WGSL compiler', () {
@@ -216,6 +271,7 @@ done
           fail('$name was compiled to WGSL for a native build'),
     );
     expect(bundle().section(ShaderBundle.webgpuSection), isNull);
+    expect(sectionBundle(ShaderBundle.webgpuSection), isNull);
   });
 
   test('each WebGPU stage is the stage of the table the device was compiled '

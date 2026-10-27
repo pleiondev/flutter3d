@@ -24,6 +24,7 @@ typedef RuntimeShadersBuild =
       required Registration Function(ShaderLibrary library) addMaterials,
       required Future<ByteData?> Function(String stage) prebuilt,
       Map<String, String>? engineSources,
+      GraphicsDevice? device,
     });
 
 /// The run-time shaders for a device of [backend], loading through
@@ -36,7 +37,8 @@ typedef RuntimeShadersBuild =
 ///   [runtimeShaderHeadersAsset]. Absent, a material is off with the reason;
 ///   unreadable, [warn] says so first.
 /// * **WebGPU**: the engine's compiled stage a material is spliced into,
-///   from `flutter3d_webgpu`, on the web ([build]).
+///   read off [device], the stages it was opened over, on the web
+///   ([build]).
 /// * **Impeller**: the stage the build hook compiled for each material and
 ///   step, by its name (`pluginMaterialAssetFor`); one it did not compile is
 ///   off with its `MissingShaderStageException`.
@@ -48,6 +50,7 @@ Future<RuntimeShaders> viewRuntimeShaders({
   required Registration Function(ShaderLibrary library) addMaterials,
   required Future<ByteData?> Function(String asset) read,
   required void Function(String message, Object error) warn,
+  GraphicsDevice? device,
   RuntimeShadersBuild build = platformRuntimeShaders,
 }) async {
   Future<ByteData?> readOrNull(String asset) async {
@@ -66,6 +69,7 @@ Future<RuntimeShaders> viewRuntimeShaders({
     loadShaders: loadShaders,
     addMaterials: addMaterials,
     engineSources: engineSources,
+    device: device,
     prebuilt: (String stage) => readOrNull(pluginMaterialAssetFor(stage)),
   );
 }

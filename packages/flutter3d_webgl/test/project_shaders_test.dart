@@ -92,4 +92,52 @@ void main() {
       ),
     );
   });
+
+  group('read through the application\'s assets', () {
+    final own = EngineBundleStamp.projectSectionAsset(
+      ShaderBundle.webglSection,
+    );
+    ByteData sources() => _bundle(<String, ByteData>{
+      ShaderBundle.webglSection: encodeWebGlSection(
+        vertex: const <String, String>{'MeshVertex': _vertex},
+        fragment: const <String, String>{'Unlit': _fragment},
+      ),
+    });
+
+    test('take the file of this section alone, and never fetch the bundle '
+        'of every section beside it', () async {
+      // Mutation: load EngineBundleStamp.projectAsset first. The page
+      // fetches Impeller's compiled stages and WebGPU's WGSL with its own.
+      final asked = <String>[];
+      final read = await loadProjectWebGlSources((String key) async {
+        asked.add(key);
+        return key == own ? sources() : null;
+      });
+      expect(asked, <String>[own]);
+      expect(read!.fragment['Unlit'], _fragment);
+    });
+
+    test('fall back to the bundle of every section an older build wrote, '
+        'and name the file they refuse', () async {
+      final asked = <String>[];
+      final read = await loadProjectWebGlSources((String key) async {
+        asked.add(key);
+        return key == EngineBundleStamp.projectAsset ? sources() : null;
+      });
+      expect(asked, <String>[own, EngineBundleStamp.projectAsset]);
+      expect(read!.vertex.keys, <String>['MeshVertex']);
+      expect(await loadProjectWebGlSources((String key) async => null), isNull);
+
+      await expectLater(
+        loadProjectWebGlSources(
+          (String key) async => key == own
+              ? Uint8List.fromList(utf8.encode('torn')).buffer.asByteData()
+              : null,
+        ),
+        throwsA(
+          isA<ShaderBundleException>().having((e) => e.asset, 'asset', own),
+        ),
+      );
+    });
+  });
 }
