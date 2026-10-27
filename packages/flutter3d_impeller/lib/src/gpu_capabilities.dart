@@ -267,6 +267,53 @@ DeviceLimits impellerLimits({
   maxComputeWorkgroupsPerDimension: 0,
 );
 
+/// [claimed] held to what the device allocates, by [allocates] — a texture
+/// of the format, four by four, as a render target or not and with the
+/// samples named — which answers whether flutter_gpu made it.
+///
+/// **flutter_gpu's yes is a constant for an uncompressed format**, and a
+/// Vulkan driver need not have every format it names: Vulkan requires one of
+/// `D24_UNORM_S8_UINT` and `D32_SFLOAT_S8_UINT`, not both, and SwiftShader
+/// (the Android emulator's Vulkan) has the second alone. `d24UnormS8Uint`
+/// answered depthStencil there and `createTexture` threw "Texture creation
+/// failed". So each claim is tried once: an attachment the device will not
+/// make leaves the format sampled at most, a multisampled one it will not
+/// make takes the multisample and the resolve away, and a format it makes
+/// in no form answers none. Metal and Vulkan refuse at allocation; the
+/// OpenGL ES path allocates at the first write and is answered by
+/// [glesHasNoFormatFor] instead.
+TextureFormatSupport probeFormatSupport(
+  TextureFormatSupport claimed,
+  bool Function({required bool renderTarget, required int samples}) allocates,
+) {
+  if (claimed == TextureFormatSupport.none) return claimed;
+  final attachable = claimed.renderable || claimed.depthStencil;
+  if (attachable && allocates(renderTarget: true, samples: 1)) {
+    final multisample =
+        claimed.multisample && allocates(renderTarget: true, samples: 4);
+    return TextureFormatSupport(
+      sampled: claimed.sampled,
+      filterable: claimed.filterable,
+      renderable: claimed.renderable,
+      blendable: claimed.blendable,
+      multisample: multisample,
+      resolve: claimed.resolve && multisample,
+      depthStencil: claimed.depthStencil,
+      storage: claimed.storage,
+      storageReadWrite: claimed.storageReadWrite,
+    );
+  }
+  if (!claimed.sampled || !allocates(renderTarget: false, samples: 1)) {
+    return TextureFormatSupport.none;
+  }
+  return TextureFormatSupport(
+    sampled: true,
+    filterable: claimed.filterable,
+    storage: claimed.storage,
+    storageReadWrite: claimed.storageReadWrite,
+  );
+}
+
 /// The formats flutter_gpu names that Impeller's OpenGL ES backend cannot
 /// hold as themselves (its `ToPixelFormatGLES`, Flutter 3.47).
 ///

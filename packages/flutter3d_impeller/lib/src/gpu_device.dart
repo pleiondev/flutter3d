@@ -225,9 +225,49 @@ final class GpuRenderBackend extends GraphicsDevice
   @override
   bool get isLost => _loss.isLost;
 
+  /// flutter_gpu's answer, held to an allocation of each claim on Metal and
+  /// Vulkan the first time a format is asked about — see
+  /// `probeFormatSupport`. A compressed format keeps flutter_gpu's own
+  /// per-family answer, and the OpenGL ES path, which allocates at the first
+  /// write, keeps `glesHasNoFormatFor`'s.
   @override
   TextureFormatSupport textureFormatSupport(TextureFormat format) =>
-      impellerFormatSupport(format, features);
+      _formatSupport[format] ??= _probedFormatSupport(format);
+
+  /// Each format's answer once asked: the cache of a probe that allocates.
+  final Map<TextureFormat, TextureFormatSupport> _formatSupport =
+      <TextureFormat, TextureFormatSupport>{};
+
+  TextureFormatSupport _probedFormatSupport(TextureFormat format) {
+    final claimed = impellerFormatSupport(format, features);
+    if (format.isCompressed || !features.has(DeviceFeature.renderToMipLevel)) {
+      return claimed;
+    }
+    return probeFormatSupport(claimed, ({
+      required bool renderTarget,
+      required int samples,
+    }) {
+      try {
+        gpu.gpuContext.createTexture(
+          gpu.StorageMode.devicePrivate,
+          4,
+          4,
+          format: format.toGpu(),
+          textureType: samples > 1
+              ? gpu.TextureType.texture2DMultisample
+              : gpu.TextureType.texture2D,
+          sampleCount: samples,
+          enableRenderTargetUsage: renderTarget,
+          // As a render target is made: readable, since `readback` reads
+          // through `asImage`, which insists on shader read.
+          enableShaderReadUsage: true,
+        );
+        return true;
+      } on Object {
+        return false;
+      }
+    });
+  }
 
   /// Each frame's labelled passes, timed from submission to the queue's
   /// completion callback — see `GpuFrame.timePass` for what that span is and
