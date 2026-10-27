@@ -57,6 +57,7 @@ import 'shown_devices.dart';
 import 'simulation_placing.dart';
 import 'view_runtime_shaders.dart';
 import 'view_settings.dart';
+import 'warm_up_start.dart';
 
 /// What a [Flutter3dView] made, handed to [Flutter3dView.onCreated] once the
 /// device is open: the scene to fill, the camera, the loop to add systems
@@ -654,6 +655,11 @@ class _Flutter3dViewState extends State<Flutter3dView>
   /// Whether the view has been laid out with a size, which starts the
   /// warm-up once.
   bool _laidOut = false;
+
+  /// The size the warm-up starts at, laid out and waiting for the first
+  /// frame of the scene to be presented, where it waits for that
+  /// ([warmUpWaitsForPresent]); null otherwise.
+  (int, int)? _warmUpWaiting;
 
   /// The warm-up's pending yield between two slices, while it runs: what
   /// [dispose] cancels so no slice runs on a renderer the view has let go.
@@ -1484,6 +1490,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
     _teardown();
     _warmUpStopped = false;
     _laidOut = false;
+    _warmUpWaiting = null;
     _drawn = null;
     _failure = null;
     _materialsAsked.clear();
@@ -1579,13 +1586,18 @@ class _Flutter3dViewState extends State<Flutter3dView>
               final height = canvas.height ?? (size.height * ratio).round();
               if (!_laidOut && width > 0 && height > 0) {
                 _laidOut = true;
-                // After this frame: the warm-up's first slice is not this
-                // frame's work.
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted && identical(_engine, engine)) {
-                    _warmUp(engine, width, height);
-                  }
-                });
+                if (warmUpWaitsForPresent) {
+                  // In a browser, once the first frame drawn is on screen.
+                  _warmUpWaiting = (width, height);
+                } else {
+                  // After this frame: the warm-up's first slice is not this
+                  // frame's work.
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted && identical(_engine, engine)) {
+                      _warmUp(engine, width, height);
+                    }
+                  });
+                }
               }
               // A session's eyes, once its first frame has placed them; the
               // view's own until then.
@@ -1604,6 +1616,14 @@ class _Flutter3dViewState extends State<Flutter3dView>
                 onBeforeDraw: () {},
                 onFrameDrawn: (FrameInfo frame) {
                   _drawn = frame.result;
+                  if (_warmUpWaiting case (final int w, final int h)) {
+                    _warmUpWaiting = null;
+                    afterPresented(() {
+                      if (mounted && identical(_engine, engine)) {
+                        _warmUp(engine, w, h);
+                      }
+                    });
+                  }
                   _recordQuality(frame.result);
                   final xr = _xr;
                   if (xr != null) unawaited(xr.endFrame());

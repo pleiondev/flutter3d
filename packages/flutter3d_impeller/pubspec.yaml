@@ -101,4 +101,11 @@ flutter:
     # gitignore excludes it and pub packages by the gitignore, which is how
     # 0.4.0 shipped without its own shaders — see .pubignore, whose absence of
     # this line is the fix.
-    - assets/shaders/flutter3d.shaderbundle
+    #
+    # The transformer runs in the application's build: an application whose
+    # hook writes its own bundle of the stages it needs gets this file
+    # empty, since the loader reads that one first and this one would ship
+    # unread; any other gets it whole (lib/src/shipped_bundle_selection.dart).
+    - path: assets/shaders/flutter3d.shaderbundle
+      transformers:
+        - package: flutter3d_impeller:shipped_bundle
