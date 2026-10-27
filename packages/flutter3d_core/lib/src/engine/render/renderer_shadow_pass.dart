@@ -1164,14 +1164,19 @@ extension _ShadowPasses on Renderer {
 
     // `S1`: static casters in an atlas of their own, drawn when they change,
     // and the frame's atlas starting each redrawn tile from a copy of it.
-    // Only when there is something static to keep and the bundle has the
-    // copy; otherwise every caster is drawn into the frame's atlas, which is
-    // the pass a scene with nothing marked static has always had.
+    // Only when there is something static to keep, the bundle has the copy
+    // and the device can write the depth it copies; otherwise every caster
+    // is drawn into the frame's atlas, which is the pass a scene with
+    // nothing marked static has always had. Without `fragmentDepth`
+    // (Impeller's OpenGL ES path) the copy carries colour alone, and a
+    // dynamic caster behind a static one would pass the depth test and
+    // write its farther depth over the static shadow.
     final copyShader = shaders['ShadowCopy'];
     final copyVertexShader = shaders['FullscreenVertex'];
     final resetShader = shaders['ShadowTileReset'];
     final resetVertexShader = shaders['ShadowTileResetVertex'];
     final split =
+        features.has(DeviceFeature.fragmentDepth) &&
         copyShader != null &&
         copyVertexShader != null &&
         resetShader != null &&

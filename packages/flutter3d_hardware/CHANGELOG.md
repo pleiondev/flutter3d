@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **`DeviceFeature.fragmentDepth` says whether a fragment stage writes its
+  own depth.** A shader-language feature, like `shaderF16`: no call is
+  gated by it, and it tells a caller which of two ways to draw. Every
+  backend lists it but Impeller's OpenGL ES path, whose GLSL ES 1.00 has no
+  `gl_FragDepth`. `FakeBackend` lists it; a test of the other path takes
+  it away through `MaskedDevice`.
 - **One recorded draw can land in every view.**
   `RenderPassDescriptor.viewTransforms` gives each view of a `viewMask` a
   clip-space matrix the device applies to the position a vertex stage

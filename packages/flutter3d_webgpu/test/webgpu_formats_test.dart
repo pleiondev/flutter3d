@@ -584,6 +584,8 @@ void main() {
         DeviceFeature.indexUint32,
         DeviceFeature.fractionalViewport,
         DeviceFeature.exactIntegerClear,
+        // `@builtin(frag_depth)` is core WGSL.
+        DeviceFeature.fragmentDepth,
         // A buffer's range bound as a block: the bind group names the buffer
         // and the offset rides as the block's dynamic offset.
         DeviceFeature.uniformBuffers,

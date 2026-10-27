@@ -164,6 +164,13 @@ DeviceFeatures impellerFeatures({required bool cubesWork}) {
     // the OpenGL ES path 24 fixed bits, where it would gain nothing.
     if (context.defaultDepthStencilFormat == gpu.PixelFormat.d32FloatS8UInt)
       DeviceFeature.reversedDepth,
+    // Since 1.0.0-rc.3: Metal and Vulkan write `gl_FragDepth`. The OpenGL ES
+    // path compiles every stage as GLSL ES 1.00, which has no
+    // `gl_FragDepth`, and `shadow_copy.frag` leaves it out there; the
+    // renderer then draws every caster into a redrawn shadow tile rather
+    // than copy the static ones in without their depth. The GLES path is
+    // told as `primitiveStrips` tells it.
+    if (context.doesSupportFramebufferRenderMipmap) DeviceFeature.fragmentDepth,
     // Not `viewportBeyondTarget`: flutter_gpu hands a viewport to Metal,
     // Vulkan and OpenGL ES as it is, and Metal's validation holds a viewport
     // inside the render target. A window of a larger frame is drawn here

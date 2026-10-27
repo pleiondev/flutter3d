@@ -2,11 +2,29 @@
 /// only itself over a copy of them — `S1`.
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_hardware/testing.dart' show MaskedDevice;
 import 'package:flutter_test/flutter_test.dart';
 
 const int _size = 64;
+
+/// [inner], with the depth it writes dropped: a copy that carries colour
+/// alone, as GLSL ES 1.00 has no `gl_FragDepth` to write.
+final class _ColourOnly extends CpuFragmentShader {
+  const _ColourOnly(this.inner);
+
+  final CpuFragmentShader inner;
+
+  @override
+  Vector4? run(Float32List v, ShaderBindings bindings, FragmentContext c) {
+    final colour = inner.run(v, bindings, c);
+    c.fragDepth = null;
+    return colour;
+  }
+}
 
 /// A floor that receives, a row of walls, and one block that moves, with the
 /// walls marked static when [static].
@@ -50,6 +68,51 @@ const int _size = 64;
   final camera = scene.add(CameraNode())
     ..setPosition(0.0, 4.0, 6.0)
     ..lookAt(Vector3(0.0, 0.0, -1.0));
+  return (scene: scene, mover: mover, camera: camera);
+}
+
+/// A tall wall between the light and a block that moves, the wall marked
+/// static when [static]: the block stands in the wall's shadow, farther
+/// from the light than the wall, and its top and the face towards the light
+/// are in view.
+({Scene scene, MeshNode mover, CameraNode camera}) _behindWall(
+  CpuDevice device, {
+  required bool static,
+}) {
+  final floor = DeviceMesh.upload(
+    device,
+    CuboidShape(size: Vector3(20, 0.1, 20)).build(),
+  );
+  final wall = DeviceMesh.upload(
+    device,
+    CuboidShape(size: Vector3(0.2, 5.0, 3.0)).build(),
+  );
+  final block = DeviceMesh.upload(device, CuboidShape().build());
+  final scene = Scene()
+    ..add(
+      MeshNode(
+          floor,
+          RenderMaterial(baseColor: LinearColor.fromSrgb(0.9, 0.9, 0.9, 1.0)),
+        )
+        ..setPosition(0.0, -0.55, 0.0)
+        ..shadowCasting = ShadowCastingMode.off,
+    )
+    ..add(
+      LightNode(intensity: 6.0 * LightNode.legacyUnit, castsShadow: true)
+        ..setPosition(5.0, 5.0, 0.01)
+        ..lookAt(Vector3.zero()),
+    )
+    ..add(
+      MeshNode(wall, RenderMaterial(name: 'wall'))
+        ..setPosition(2.0, 1.5, 0.0)
+        ..shadowIsStatic = static,
+    );
+  final mover = scene.add(
+    MeshNode(block, RenderMaterial(name: 'mover'), name: 'mover'),
+  );
+  final camera = scene.add(CameraNode())
+    ..setPosition(3.0, 2.0, 6.0)
+    ..lookAt(Vector3.zero());
   return (scene: scene, mover: mover, camera: camera);
 }
 
@@ -152,6 +215,64 @@ void main() {
       expect(a, b, reason: 'frame $step');
       split.mover.translate(0.0, 0.0, -0.8);
       whole.mover.translate(0.0, 0.0, -0.8);
+    }
+  });
+
+  test('without fragment depth every caster is drawn into the tile', () async {
+    // Impeller's OpenGL ES path, on the software rasteriser: a device that
+    // does not list `fragmentDepth`, and a `ShadowCopy` that writes colour
+    // alone, as `shadow_copy.frag` does under `IMPELLER_TARGET_OPENGLES`.
+    final cpu = CpuDevice(
+      width: _size,
+      height: _size,
+      shaders: CpuShaderLibrary(<String, CpuStage>{
+        ...builtinCpuShaders(),
+        'ShadowCopy': CpuStage.fragment(
+          _ColourOnly(builtinCpuShaders()['ShadowCopy']!.fragment!),
+        ),
+      }),
+    );
+    final gpu = MaskedDevice(
+      cpu,
+      disabledFeatures: const <DeviceFeature>{DeviceFeature.fragmentDepth},
+    );
+    Future<List<int>> pixels(FrameResult result) async {
+      final bytes = await gpu.readback(result.frame);
+      return <int>[
+        for (var i = 0; i < _size * _size * 4; i++) bytes.getUint8(i),
+      ];
+    }
+
+    FrameResult draw(Renderer renderer, Scene scene, CameraNode camera) =>
+        renderer.render(
+          width: _size,
+          height: _size,
+          scene: scene,
+          views: <CameraView>[CameraView(camera: camera)],
+          settings: _settings,
+        );
+
+    final split = _behindWall(cpu, static: true);
+    final whole = _behindWall(cpu, static: false);
+    final splitRenderer = Renderer.create(device: gpu);
+    final wholeRenderer = Renderer.create(device: gpu);
+    for (var step = 0; step < 4; step++) {
+      final drawn = draw(splitRenderer, split.scene, split.camera);
+      final reference = draw(wholeRenderer, whole.scene, whole.camera);
+      // Mutation: drop the `fragmentDepth` test from the split. The tile
+      // starts from a copy with no depth in it, the block behind the wall
+      // writes its farther depth over the wall's, and its own top and its
+      // face towards the light come out lit.
+      expect(
+        await pixels(drawn),
+        await pixels(reference),
+        reason: 'frame $step',
+      );
+      // The wall marked static is drawn as often as an unmarked one: no
+      // copy, and no static atlas to copy from.
+      expect(cascadeDraws(drawn), cascadeDraws(reference), reason: '$step');
+      split.mover.translate(-0.15, 0.0, 0.0);
+      whole.mover.translate(-0.15, 0.0, 0.0);
     }
   });
 

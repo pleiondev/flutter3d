@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **"a fragment stage writes the depth it is stored at"** holds
+  `DeviceFeature.fragmentDepth` with pixels: three `ShadowCopy` draws over
+  one triangle, where only the depth each writes decides which lands. It
+  declines on a device without the feature, and the honesty check names
+  the feature among those no call refuses.
 - **The id checks bind every block their stages declare** (`ClipInfo` and
   the morph inputs), which Vulkan left unwritten and SwiftShader crashed
   on, and the depth-stage check declines on a device of one colour

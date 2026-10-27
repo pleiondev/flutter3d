@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **`DeviceFeature.fragmentDepth` on Metal and Vulkan, not on OpenGL ES.**
+  The OpenGL ES path compiles every stage as GLSL ES 1.00, which cannot
+  write `gl_FragDepth`, so the renderer draws every shadow caster into a
+  redrawn tile there instead of copying the static ones in. The path is
+  told as `primitiveStrips` tells it, by render-to-mip being false.
 - **An app with a shader selection no longer ships the full bundle too.**
   The full bundle is a package asset, so every app carried it, beside the
   project's own bundle of the stages it needs that the loader reads first.

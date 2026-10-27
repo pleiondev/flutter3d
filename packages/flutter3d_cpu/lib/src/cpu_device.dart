@@ -249,6 +249,9 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
     // sixteen bits wide, which a float holds exactly, and the 32-bit ones
     // are refused at `createTexture` (see [textureFormatSupport]).
     DeviceFeature.exactIntegerClear,
+    // Since 1.0.0-rc.3: `FragmentContext.fragDepth`, when a stage sets it,
+    // is the depth tested and stored (`CpuEncoder`).
+    DeviceFeature.fragmentDepth,
   ];
 
   @override

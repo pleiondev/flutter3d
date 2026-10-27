@@ -91,6 +91,20 @@ void main() {
         FakeBackend(),
       );
     });
+
+    test('a stage writing its depth, on a device that cannot', () {
+      // Impeller's OpenGL ES path: `ShadowCopy` is in its bundle, compiled
+      // without the depth write. Mutation: drop the `_needs` from
+      // `checkFragmentDepthIsStored`, and the fake, which draws nothing,
+      // fails it with black where the copy's red belongs.
+      return _declines(
+        'a fragment stage writes the depth it is stored at',
+        MaskedDevice(
+          FakeBackend(),
+          disabledFeatures: const <DeviceFeature>[DeviceFeature.fragmentDepth],
+        ),
+      );
+    });
   });
 
   test('no check builds a decline by hand or returns before asking', () {

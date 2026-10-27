@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`DeviceFeature.fragmentDepth` is listed**: WGSL's
+  `@builtin(frag_depth)` is core.
 - **The device opens over the project's `webgpu` bundle alone.** It loads
   `flutter3d.webgpu.f3dshaders` first and the bundle of every section only
   where that file is missing: the example's WebGPU page reads 391,834

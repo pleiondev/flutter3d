@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`DeviceFeature.fragmentDepth` is listed**: WGSL's
+  `@builtin(frag_depth)` is core on every wgpu backend.
 - **A block both stages read links on the drawing device.** A stage pair
   that declares one uniform block in each stage's own group, as a dotted
   line's `MaterialParams` and the grass sway's `GrassInfo` are, links when

@@ -73,6 +73,12 @@ const Map<String, String> unprobedFeatures = <String, String>{
       'viewport, and the renderer draws a window of a larger frame through '
       'a crop there; held with pixels by photo_capture_test.dart in '
       'flutter3d_cpu',
+  'fragment-depth':
+      'a shader-language feature with no call of its own: where it is '
+      'missing the stage that writes depth is compiled without the write, '
+      'and the renderer draws every shadow caster into a redrawn tile '
+      'instead of copying the static ones in; held with pixels by '
+      '"a fragment stage writes the depth it is stored at"',
 };
 
 final ByteData _sixteen = ByteData.sublistView(

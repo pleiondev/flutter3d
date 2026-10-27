@@ -305,6 +305,8 @@ final class WgpuDevice extends WgpuDrawingDevice {
     DeviceFeature.indexUint32,
     DeviceFeature.fractionalViewport,
     DeviceFeature.exactIntegerClear,
+    // WGSL's `@builtin(frag_depth)` is core on every wgpu backend.
+    DeviceFeature.fragmentDepth,
     DeviceFeature.baseVertexBaseInstance,
     DeviceFeature.float32Renderable,
     DeviceFeature.uniformBytes,
