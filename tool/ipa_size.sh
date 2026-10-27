@@ -9,8 +9,10 @@
 # **With the shader selection on**, as P5 asks and as the APK was measured:
 # the copy runs `dart run flutter3d_build:init`, the quickstart's step, so
 # the build hook writes the project's own bundle of the stages it needs.
-# `flutter3d_impeller`'s full bundle still ships beside it as the fallback;
-# the list of the largest files printed at the end shows both.
+# `flutter3d_impeller`'s full bundle is then written empty by its asset
+# transformer, so only the selected stages ship; with `--no-selection` the
+# full bundle is the one that ships. The list of the largest files printed
+# at the end shows which.
 #
 # **A scratch copy, never the checkout.** The example has no platform
 # folders on purpose (its pubspec says why), so the copy is where
@@ -41,7 +43,7 @@ while [[ $# -gt 0 ]]; do
     --keep) KEEP=true ;;
     --no-selection) SELECTION=false ;;
     -h | --help)
-      sed -n '2,32p' "$0"
+      sed -n '2,33p' "$0"
       exit 0
       ;;
     *)
