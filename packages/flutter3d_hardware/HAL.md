@@ -1275,7 +1275,8 @@ What each reports, at this commit. "if …" is decided when the device opens;
 | `occlusionQuery` | yes | yes | yes | no | no |
 | `offscreenMultisample` | no | if MSAA proven | yes | if `flutter_gpu` says so | no |
 | `pipelineStatisticsQuery` | yes | no | no | no | no |
-| `pointPrimitives`, `primitiveStrips` | yes | yes | yes | yes | no |
+| `pointPrimitives` | yes | yes | yes | yes | no |
+| `primitiveStrips` | yes | yes | yes | Metal and Vulkan | no |
 | `readWriteStorageTextures` | yes | no | yes | no | no |
 | `renderBundles` | yes | yes | yes | no | no |
 | `renderStageStorage` | yes | no | no | no | no |
