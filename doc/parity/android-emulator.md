@@ -85,6 +85,42 @@ own. Two causes are already visible in the device log:
   device answered that it samples that format. That check is the one left
   out of the run above.
 
+## The second run
+
+Same machine, emulator and system image, tree at `dbc117862`, with
+nothing left out. 2026-10-27.
+
+| mode | passed | failed | declined | left out |
+|---|---|---|---|---|
+| `gles` | 64 | 0 | 57 | none |
+| `vulkan` | 69 | 0 | 52 | none |
+
+Both are green, and the device log of the GLES run has no shader compile
+or link error (the first run had three of each).
+
+- **The black targets were the readback, not the passes.** flutter_gpu
+  draws on the raster thread's GL context, and `asImage().toByteData()`
+  converted on the IO context, which read the raster context's texture
+  with no fence between them. On OpenGL ES the readback now draws the
+  texture into a picture on the raster thread and reads that.
+- **Every stage is GLSL ES 1.00 now.** 56 of the 140 stages were not, as
+  the bundle compiles them for GLES; `flutter3d_impeller`'s
+  `gles_language_test` holds all of them to glslang's ES 100 check.
+- **The video plane blit no longer aborts.** Impeller's GLES backend has
+  no format for `r8g8UNormInt`; the device answers none for it there, and
+  the check declines.
+- **Vulkan's stencil failure** was SwiftShader taking a disabled blend's
+  leftover zero/one factors for a draw that writes no colour;
+  `setBlend(null)` resets them. **The format failure** was
+  `d24UnormS8Uint`, which SwiftShader does not have; the answer is now
+  probed by allocating. **The three host crashes** were SwiftShader
+  reading the id checks' unbound `ClipInfo` block, which the checks now
+  bind.
+
+On this path the GLES device lists no `primitiveStrips` (Impeller never
+enables primitive restart there), a pick has no depth or position (one
+colour attachment), and `r8g8` and eight-bit sRGB textures are refused.
+
 ## Windows through ANGLE
 
 `tool/conformance.sh --windows` runs the same list through Impeller's OpenGL

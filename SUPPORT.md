@@ -62,19 +62,30 @@ What sits behind each level:
   33.3 ms turns the night red; README's nightly badge counts the green nights
   in a row against the tag waiting on them (three for rc.2, seven for rc.3)
   and says "stale" after 48 hours without a run. Last run by hand
-  on 2026-10-13 at `e94a04f79`, on an Apple-silicon Mac:
-  `flutter3d_impeller/tool/conformance.sh` 46 passed, 0 failed, 11
-  declined (the 57 checks; the declines are compute, multiview and array
-  layers, which flutter_gpu does not have), and the Impeller golden set
-  96 of 96 scenes with 0 differing pixels.
+  on 2026-10-27 at `d9884be27`, on an Apple-silicon Mac:
+  `flutter3d_impeller/tool/conformance.sh` 72 passed, 0 failed, 49
+  declined (the 121 checks; the declines are what flutter_gpu does not
+  have, such as compute, multiview and array layers), and the Impeller
+  golden set 124 of 124 scenes with 0 differing pixels.
 - **iOS, Metal.** CI builds four demos with `flutter build ios --no-codesign`.
   They run clean in the simulator; no physical device has run them. The
-  release IPA of `flutter3d_app/example` is 15.9 MiB against a 25 MB
-  target (`tool/ipa_size.sh`, 2026-10-26; the quickstart has the bytes).
+  release IPA of `flutter3d_app/example` is 12.1 MiB against a 25 MB
+  target (`tool/ipa_size.sh`, 2026-10-27; the quickstart has the bytes).
 - **Android, Vulkan.** CI builds four demos as APKs. The platformer has been
   played on a Galaxy A55, where Impeller chose Vulkan by itself. Impeller's
   OpenGL ES fallback has not run on a real device; on OpenGL ES 2 mipmaps and
   wireframe are missing, and the device says so through `features`.
+  On an emulator's software GPUs both backends pass every conformance check
+  they are asked (2026-10-27, `doc/parity/android-emulator.md`): OpenGL ES
+  through ANGLE on SwiftShader 64 passed, 0 failed, 57 declined, and Vulkan
+  on SwiftShader 69 passed, 0 failed, 52 declined. Impeller's OpenGL ES path
+  compiles every engine stage as GLSL ES 1.00 (held by
+  `flutter3d_impeller`'s `gles_language_test` through glslang); there the
+  static-shadow copy carries no depth, so a dynamic caster behind a static
+  one in the same redrawn shadow tile can overwrite its shadow. The same
+  path has no primitive strips, picks without a depth, and refuses `r8g8`
+  and eight-bit sRGB textures, which a video texture answers by converting
+  on the host.
 - **Windows.** CI builds the five games and the editor, and runs the native
   physics core's tests under MSVC. The racing and shooter tapes are played
   on that MSVC build on every push to main and held to the Mac's digests
