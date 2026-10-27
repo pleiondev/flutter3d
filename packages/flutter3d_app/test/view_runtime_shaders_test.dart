@@ -22,6 +22,8 @@ import 'package:flutter3d_core/data_plugins.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_hardware/testing.dart' show FakeBackend;
 import 'package:flutter3d_plugin_runtime/flutter3d_plugin_runtime.dart';
+import 'package:flutter3d_webgpu/engine_shaders.dart';
+import 'package:flutter3d_webgpu/flutter3d_webgpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const String _example = '../flutter3d_plugin_runtime/example/plugin';
@@ -109,6 +111,7 @@ Future<_Built> _built(
   BackendId backend, {
   required RuntimeShadersBuild build,
   Map<String, ByteData> assets = const <String, ByteData>{},
+  WebGpuSectionStages? webGpuStages,
 }) async {
   final device = FakeBackend();
   final renderer = Renderer.create(device: device);
@@ -127,6 +130,7 @@ Future<_Built> _built(
       return assets[asset];
     },
     warn: (String message, Object error) => warnings.add(message),
+    webGpuStages: webGpuStages,
     build: build,
   );
   EngineLoop(
@@ -260,6 +264,7 @@ void main() {
         final built = await _built(
           BackendId.webgpu,
           build: web.platformRuntimeShaders,
+          webGpuStages: webGpuEngineShaders,
         );
         expect(built.shaders.statuses, <String, String?>{_step: null});
         expect(
@@ -270,6 +275,41 @@ void main() {
         expect(built.asked, isEmpty);
       },
     );
+
+    test('on WebGPU splice into the stages the device was opened over, '
+        'never the table the package was compiled with', () async {
+      // Mutation: call webGpuMaterialHost() with no stages in
+      // runtime_shaders_web.dart. The host is the compiled table's Unlit
+      // stage whatever the device opened over, nothing is refused here,
+      // and every WebGPU page ships that table in main.dart.js.
+      const opened = WebGpuSectionStages(
+        vertex: <Never, Never>{},
+        fragment: <Never, Never>{},
+      );
+      await expectLater(
+        _built(
+          BackendId.webgpu,
+          build: web.platformRuntimeShaders,
+          webGpuStages: opened,
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (StateError error) => error.message,
+            'message',
+            contains('no Unlit fragment stage'),
+          ),
+        ),
+      );
+
+      // A device that is not WebGPU's hands no stages, and the step is off
+      // with RuntimeShaders' reason rather than spliced into the table.
+      final none = await _built(
+        BackendId.webgpu,
+        build: web.platformRuntimeShaders,
+      );
+      expect(none.shaders.statuses[_step], isNotNull);
+      expect(none.loaded, isEmpty);
+    });
 
     test('on Impeller look for the stage the build compiled, and decline '
         'with the bundle refusal where it compiled none', () async {

@@ -16,6 +16,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_impeller/flutter3d_impeller.dart';
+import 'package:flutter3d_webgpu/flutter3d_webgpu.dart'
+    show WebGpuSectionStages;
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart'
     show
         WgpuBackend,
@@ -199,3 +201,8 @@ String? nativeApiOf(GraphicsDevice device) =>
       WgpuBackend.gl => 'gles',
       _ => null,
     };
+
+/// The WebGPU stages under [device]: none off the web, where no device
+/// draws with them. `backend_web.dart`'s twin reads them off a
+/// `WebGpuDevice`.
+WebGpuSectionStages? webGpuStagesOf(GraphicsDevice device) => null;

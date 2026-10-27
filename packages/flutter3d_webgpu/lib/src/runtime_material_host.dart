@@ -33,9 +33,26 @@ import 'webgpu_bundle_section.dart';
 /// does the rewriting and says what it cannot rewrite.
 ///
 /// [stages] is the table the device was opened over, [webGpuEngineShaders] when
-/// nothing else was.
-PackedStage webGpuMaterialHost({WebGpuSectionStages? stages}) {
-  final unlit = (stages ?? webGpuEngineShaders).fragment['Unlit'];
+/// nothing else was. **Naming no [stages] ships that table**: dart2js keeps
+/// all of it in `main.dart.js` for this call, beside the project's bundle a
+/// device opens over. With a device, hand its stages to
+/// [webGpuMaterialHostOf] instead.
+PackedStage webGpuMaterialHost({WebGpuSectionStages? stages}) =>
+    webGpuMaterialHostOf(stages ?? webGpuEngineShaders);
+
+/// [webGpuMaterialHost] of [stages], the table the device was opened over
+/// (`WebGpuDevice.engineStages`) — since 1.0.0-rc.3.
+///
+/// **The call a page makes**, because it never names the table
+/// `flutter3d_webgpu` was compiled with: that table is a deferred library
+/// the device loads only for an application with no shader bundle, and
+/// [webGpuMaterialHost] with no stages pulled all of it into
+/// `main.dart.js`, 1.27 MB of the example's WebGPU page gzipped.
+///
+/// Throws a [StateError] when [stages] has no `Unlit` fragment stage, or
+/// one that samples by comparison.
+PackedStage webGpuMaterialHostOf(WebGpuSectionStages stages) {
+  final unlit = stages.fragment['Unlit'];
   if (unlit == null) {
     throw StateError(
       'the WebGPU stages have no Unlit fragment stage to host a material',
@@ -100,9 +117,20 @@ PackedStage webGpuMaterialHost({WebGpuSectionStages? stages}) {
 /// `FullscreenVertex` at the location the engine's own post stages do.
 ///
 /// Read off the engine's compiled `SceneColorCopy` stage in [stages],
-/// [webGpuEngineShaders] when nothing else was given.
-int webGpuFullscreenUvLocation({WebGpuSectionStages? stages}) {
-  final copy = (stages ?? webGpuEngineShaders).fragment['SceneColorCopy'];
+/// [webGpuEngineShaders] when nothing else was given, which ships that
+/// table as [webGpuMaterialHost] says; [webGpuFullscreenUvLocationOf]
+/// takes a device's stages instead.
+int webGpuFullscreenUvLocation({WebGpuSectionStages? stages}) =>
+    webGpuFullscreenUvLocationOf(stages ?? webGpuEngineShaders);
+
+/// [webGpuFullscreenUvLocation] read off [stages], the table the device was
+/// opened over, never the compiled one ([webGpuMaterialHostOf] says why) —
+/// since 1.0.0-rc.3.
+///
+/// Throws a [StateError] when [stages] has no full-screen stage reading
+/// `v_uv`.
+int webGpuFullscreenUvLocationOf(WebGpuSectionStages stages) {
+  final copy = stages.fragment['SceneColorCopy'];
   final location = copy == null
       ? null
       : RegExp(r'@location\((\d+)\) v_uv\b').firstMatch(copy.wgsl)?.group(1);

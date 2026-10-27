@@ -397,6 +397,18 @@ final class WebGpuDevice extends GraphicsDevice
 
   final WebGpuSectionStages _stages;
 
+  /// The engine's stages this device was opened over: those [open] was
+  /// handed, else the `webgpu` section of the project's bundle, else the
+  /// table this package was compiled with — since 1.0.0-rc.3.
+  ///
+  /// What `webGpuMaterialHostOf` and `webGpuFullscreenUvLocationOf` take,
+  /// so a material loaded while the game runs is spliced into the stage
+  /// this device draws with. **Handing these over is also what keeps the
+  /// compiled table out of a page that never reads it**: the calls that
+  /// default to the table name it, and dart2js then ships all of it in
+  /// `main.dart.js` beside the project's bundle.
+  WebGpuSectionStages get engineStages => _stages;
+
   /// The engine's own stages, compiled on first use.
   ///
   /// **Lazy, where the first version of this file compiled all thirty-nine at
