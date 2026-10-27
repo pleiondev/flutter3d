@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **The fallback banner names the backend and speaks to a browser.** It
+  named the drawing device by `runtimeType`, which a release web build
+  minifies, so a WebGL2 page read "Drawing with minified:mz", and it told
+  the browser's user to switch Impeller on in Info.plist. It now names the
+  device by `backendName` ("WebGL2"), and on the web says the browser did
+  not give the page WebGPU and where to get it, from the new
+  `Flutter3dAppLocalizations.drawingWithFallbackInBrowser`. The view's log
+  lines name the backend the same way.
 - **A WebGPU page no longer carries WebGPU's shaders twice.** The view's
   run-time shaders took the host stage a material is spliced into from the
   table `flutter3d_webgpu` was compiled with, so every WebGPU build shipped

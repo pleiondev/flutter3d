@@ -51,6 +51,7 @@ import '../l10n/app_localizations.dart';
 import '../surface/scene_surface.dart';
 import '../widget_surface/widget_texture.dart';
 import '../xr/xr_driver.dart';
+import 'fallback_notice.dart';
 import 'frame_info.dart';
 import 'scope.dart';
 import 'shown_devices.dart';
@@ -765,11 +766,11 @@ class _Flutter3dViewState extends State<Flutter3dView>
       _showing.claim(device, this);
       if (refusals.isNotEmpty) {
         log.warning(
-          'drawing with ${device.runtimeType}, not the preferred backend',
+          'drawing with ${device.backendName}, not the preferred backend',
           source: _source,
         );
       } else if (borrowed == null) {
-        log.info('opened ${device.runtimeType}', source: _source);
+        log.info('opened ${device.backendName}', source: _source);
       }
       final borrowedRenderer = options.renderer ?? scope?.renderer;
       final renderer = borrowedRenderer ?? Renderer.create(device: device);
@@ -1699,7 +1700,7 @@ final class _FallbackBanner extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  words.drawingWithFallback('${device.runtimeType}'),
+                  fallbackNotice(words, device),
                   style: const TextStyle(color: foreground, fontSize: 13),
                 ),
               ),
