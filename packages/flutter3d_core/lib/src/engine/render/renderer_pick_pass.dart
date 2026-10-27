@@ -461,8 +461,12 @@ extension _PickPass on Renderer {
     // target of the frame's size, read at the same pixel; a frame that only
     // asked for every pixel's id (`captureObjectIds`) draws the id alone, as
     // rc.2 did. A bundle without the depth stage draws the id alone too, and
-    // its picks answer with no depth.
-    final depthStage = picks.any((_PickRequest pick) => pick is _PixelPick)
+    // so does a device of one colour attachment (Impeller's OpenGL ES path),
+    // where a second target is a pass beginRenderPass refuses; their picks
+    // answer with no depth.
+    final depthStage =
+        device.limits.maxColorAttachments > 1 &&
+            picks.any((_PickRequest pick) => pick is _PixelPick)
         ? _objectIdDepthShader
         : null;
     final fragment = depthStage ?? _objectIdShader;

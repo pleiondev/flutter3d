@@ -225,6 +225,17 @@ final class GpuCommandEncoder extends PassEncoder with CommandEncoder {
   /// The two 1.0 refusals sit beside it for the same reason: a factor or an
   /// operation flutter_gpu has no value for is refused by the feature it
   /// needs, rather than reaching `toGpu` mid-draw.
+  /// The equation a disabled blend is left holding: the source replaces the
+  /// destination, which is what a disabled blend does.
+  static final gpu.ColorBlendEquation _replace = gpu.ColorBlendEquation(
+    colorBlendOperation: gpu.BlendOperation.add,
+    sourceColorBlendFactor: gpu.BlendFactor.one,
+    destinationColorBlendFactor: gpu.BlendFactor.zero,
+    alphaBlendOperation: gpu.BlendOperation.add,
+    sourceAlphaBlendFactor: gpu.BlendFactor.one,
+    destinationAlphaBlendFactor: gpu.BlendFactor.zero,
+  );
+
   @override
   void setBlend(BlendState? state, {int attachment = 0}) {
     if (state != null) {
@@ -263,7 +274,16 @@ final class GpuCommandEncoder extends PassEncoder with CommandEncoder {
       state.checkFeatures(_features, backend: impellerBackendName);
     }
     _pass.setColorBlendEnable(state != null, colorAttachmentIndex: attachment);
-    if (state == null) return;
+    if (state == null) {
+      // **Blending off carries the factors of a plain write**, not whatever
+      // the last state left. Vulkan ignores the factors of a disabled blend,
+      // and SwiftShader does not: a disabled blend still holding
+      // `keepDestination`'s zero and one was taken for a draw that writes no
+      // colour, and on the Android emulator every draw after the x-ray
+      // stage's stencil mark drew nothing.
+      _pass.setColorBlendEquation(_replace, colorAttachmentIndex: attachment);
+      return;
+    }
     _pass.setColorBlendEquation(
       gpu.ColorBlendEquation(
         colorBlendOperation: state.colorOperation.toGpu(),

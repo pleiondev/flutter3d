@@ -49,13 +49,18 @@ final class _Answer extends PassContributor {
 }
 
 final class _Stage {
-  _Stage({Projection? projection, bool depthStage = true}) {
+  _Stage({
+    Projection? projection,
+    bool depthStage = true,
+    int maxColorAttachments = 3,
+  }) {
     final shaders = builtinCpuShaders();
     if (!depthStage) shaders.remove('ObjectIdDepth');
     device = CpuDevice(
       width: _width,
       height: _height,
       shaders: CpuShaderLibrary(shaders),
+      maxColorAttachments: maxColorAttachments,
     );
     camera = CameraNode(
       projection:
@@ -156,6 +161,20 @@ void main() {
   test('a bundle without the depth stage picks without a depth', () async {
     // Mutation: require the stage — the pick fails.
     final it = _Stage(depthStage: false);
+    final middle = it.renderer.pick(const PickRequest(0.5, 0.5));
+    it.render();
+    final hit = (await middle)!;
+    expect(identical(hit.node, it.box), isTrue);
+    expect(hit.depth, isNull);
+    expect(hit.position, isNull);
+  });
+
+  test('a device of one colour attachment picks without a depth', () async {
+    // Impeller's OpenGL ES path opens one attachment, and the depth sits in
+    // a second. Mutation: take the depth stage whatever the limit — the id
+    // pass asks for two attachments, beginRenderPass refuses, and the pick
+    // fails instead of answering.
+    final it = _Stage(maxColorAttachments: 1);
     final middle = it.renderer.pick(const PickRequest(0.5, 0.5));
     it.render();
     final hit = (await middle)!;

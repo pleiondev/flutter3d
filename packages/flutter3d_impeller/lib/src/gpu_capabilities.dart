@@ -132,9 +132,15 @@ DeviceFeatures impellerFeatures({required bool cubesWork}) {
     // `RenderPass.bindUniform` takes a buffer view of laid-out bytes.
     DeviceFeature.uniformBytes,
     // Since 1.0.0-rc.1, named for what every flutter_gpu path already
-    // drew: strips (Metal and Vulkan restart on all ones; OpenGL ES 3 has
-    // the fixed-index restart on), points, and `uint32` indices.
-    DeviceFeature.primitiveStrips,
+    // drew: strips, points, and `uint32` indices. Strips only where a strip
+    // restarts at an all-ones index, which the contract promises: Metal and
+    // Vulkan do; Impeller's OpenGL ES backend never enables
+    // `GL_PRIMITIVE_RESTART_FIXED_INDEX`, which OpenGL ES 3 leaves off, so
+    // two strips broken by 0xFFFF drew as one joined by two stray triangles
+    // on the Android emulator. The GLES path is told as `impellerLimits`
+    // tells it.
+    if (context.doesSupportFramebufferRenderMipmap)
+      DeviceFeature.primitiveStrips,
     DeviceFeature.pointPrimitives,
     DeviceFeature.indexUint32,
     // `setStencilConfig` takes a `targetFace`, and each face's config
@@ -261,6 +267,74 @@ DeviceLimits impellerLimits({
   maxComputeWorkgroupsPerDimension: 0,
 );
 
+/// [claimed] held to what the device allocates, by [allocates] — a texture
+/// of the format, four by four, as a render target or not and with the
+/// samples named — which answers whether flutter_gpu made it.
+///
+/// **flutter_gpu's yes is a constant for an uncompressed format**, and a
+/// Vulkan driver need not have every format it names: Vulkan requires one of
+/// `D24_UNORM_S8_UINT` and `D32_SFLOAT_S8_UINT`, not both, and SwiftShader
+/// (the Android emulator's Vulkan) has the second alone. `d24UnormS8Uint`
+/// answered depthStencil there and `createTexture` threw "Texture creation
+/// failed". So each claim is tried once: an attachment the device will not
+/// make leaves the format sampled at most, a multisampled one it will not
+/// make takes the multisample and the resolve away, and a format it makes
+/// in no form answers none. Metal and Vulkan refuse at allocation; the
+/// OpenGL ES path allocates at the first write and is answered by
+/// [glesHasNoFormatFor] instead.
+TextureFormatSupport probeFormatSupport(
+  TextureFormatSupport claimed,
+  bool Function({required bool renderTarget, required int samples}) allocates,
+) {
+  if (claimed == TextureFormatSupport.none) return claimed;
+  final attachable = claimed.renderable || claimed.depthStencil;
+  if (attachable && allocates(renderTarget: true, samples: 1)) {
+    final multisample =
+        claimed.multisample && allocates(renderTarget: true, samples: 4);
+    return TextureFormatSupport(
+      sampled: claimed.sampled,
+      filterable: claimed.filterable,
+      renderable: claimed.renderable,
+      blendable: claimed.blendable,
+      multisample: multisample,
+      resolve: claimed.resolve && multisample,
+      depthStencil: claimed.depthStencil,
+      storage: claimed.storage,
+      storageReadWrite: claimed.storageReadWrite,
+    );
+  }
+  if (!claimed.sampled || !allocates(renderTarget: false, samples: 1)) {
+    return TextureFormatSupport.none;
+  }
+  return TextureFormatSupport(
+    sampled: true,
+    filterable: claimed.filterable,
+    storage: claimed.storage,
+    storageReadWrite: claimed.storageReadWrite,
+  );
+}
+
+/// The formats flutter_gpu names that Impeller's OpenGL ES backend cannot
+/// hold as themselves (its `ToPixelFormatGLES`, Flutter 3.47).
+///
+/// - `r8g8UNormInt`, `d32FloatS8UInt` and `unknown` have no GL format there.
+///   The texture is made, because a GLES texture is allocated at its first
+///   write; the write is then a blit the backend cannot encode, and Impeller
+///   ends the process (`blit_pass_gles.cc`, "Must be able to encode GL
+///   commands without error"). A video frame's chroma plane went down that
+///   way on the Android emulator, on a device that had answered that it
+///   samples the format.
+/// - The two eight-bit sRGB formats are allocated as plain `GL_RGBA`, so a
+///   texel is sampled as it is stored and nothing is encoded on the way in:
+///   a format that says sRGB and behaves as linear.
+const Set<TextureFormat> glesHasNoFormatFor = <TextureFormat>{
+  TextureFormat.unknown,
+  TextureFormat.r8g8UNormInt,
+  TextureFormat.r8g8b8a8UNormIntSRGB,
+  TextureFormat.b8g8r8a8UNormIntSRGB,
+  TextureFormat.d32FloatS8UInt,
+};
+
 /// What [format] can be used for, from flutter_gpu's own answers.
 ///
 /// `sampled` is `gpuContext.supportsTextureFormat` — flutter_gpu's own
@@ -273,6 +347,12 @@ DeviceLimits impellerLimits({
 /// [features]: a 32-bit float format is filterable, renderable and blendable
 /// exactly where [features] lists the three float32 features, for the reason
 /// `impellerFeatures` gives.
+///
+/// **On the OpenGL ES path flutter_gpu's yes is not Impeller's.** Its answer
+/// for an uncompressed format is a constant, and Impeller's GLES backend has
+/// no GL format at all for some of them: see [glesHasNoFormatFor]. Those
+/// answer [TextureFormatSupport.none] there, which is what
+/// `GpuRenderBackend.createTexture` then refuses by.
 TextureFormatSupport impellerFormatSupport(
   TextureFormat format,
   DeviceFeatures features,
@@ -280,6 +360,11 @@ TextureFormatSupport impellerFormatSupport(
   // TODO(impeller): the nineteen `extendedTextureFormats` have no
   // flutter_gpu PixelFormat — unblocked when flutter_gpu gains them.
   if (!format.isMirrored) return TextureFormatSupport.none;
+  // The OpenGL ES path, inferred as `impellerLimits` infers it.
+  if (!features.has(DeviceFeature.renderToMipLevel) &&
+      glesHasNoFormatFor.contains(format)) {
+    return TextureFormatSupport.none;
+  }
   final pixel = format.toGpu();
   final sampled = gpu.gpuContext.supportsTextureFormat(pixel);
   if (!sampled) return TextureFormatSupport.none;

@@ -207,6 +207,13 @@ final class GpuRenderBackend extends GraphicsDevice
 
   late final GpuReadback _readback = GpuReadback(
     onRejectedSubmission: noteRejectedSubmission,
+    throughPicture: _readsThroughPicture,
+  );
+
+  /// See `readsThroughRasterPicture`: through a raster-thread picture on the
+  /// OpenGL ES path, straight from the image elsewhere.
+  late final bool _readsThroughPicture = readsThroughRasterPicture(
+    renderToMip: features.has(DeviceFeature.renderToMipLevel),
   );
 
   /// [GraphicsDevice.lost]: this device's own [dispose], as
@@ -218,9 +225,49 @@ final class GpuRenderBackend extends GraphicsDevice
   @override
   bool get isLost => _loss.isLost;
 
+  /// flutter_gpu's answer, held to an allocation of each claim on Metal and
+  /// Vulkan the first time a format is asked about — see
+  /// `probeFormatSupport`. A compressed format keeps flutter_gpu's own
+  /// per-family answer, and the OpenGL ES path, which allocates at the first
+  /// write, keeps `glesHasNoFormatFor`'s.
   @override
   TextureFormatSupport textureFormatSupport(TextureFormat format) =>
-      impellerFormatSupport(format, features);
+      _formatSupport[format] ??= _probedFormatSupport(format);
+
+  /// Each format's answer once asked: the cache of a probe that allocates.
+  final Map<TextureFormat, TextureFormatSupport> _formatSupport =
+      <TextureFormat, TextureFormatSupport>{};
+
+  TextureFormatSupport _probedFormatSupport(TextureFormat format) {
+    final claimed = impellerFormatSupport(format, features);
+    if (format.isCompressed || !features.has(DeviceFeature.renderToMipLevel)) {
+      return claimed;
+    }
+    return probeFormatSupport(claimed, ({
+      required bool renderTarget,
+      required int samples,
+    }) {
+      try {
+        gpu.gpuContext.createTexture(
+          gpu.StorageMode.devicePrivate,
+          4,
+          4,
+          format: format.toGpu(),
+          textureType: samples > 1
+              ? gpu.TextureType.texture2DMultisample
+              : gpu.TextureType.texture2D,
+          sampleCount: samples,
+          enableRenderTargetUsage: renderTarget,
+          // As a render target is made: readable, since `readback` reads
+          // through `asImage`, which insists on shader read.
+          enableShaderReadUsage: true,
+        );
+        return true;
+      } on Object {
+        return false;
+      }
+    });
+  }
 
   /// Each frame's labelled passes, timed from submission to the queue's
   /// completion callback — see `GpuFrame.timePass` for what that span is and
@@ -614,6 +661,21 @@ final class GpuRenderBackend extends GraphicsDevice
     return texture;
   }
 
+  /// Refuses [format] for [operation] where the table answers none for it,
+  /// before anything is allocated: on the OpenGL ES path flutter_gpu makes
+  /// such a texture anyway, and the first write to it ends the process (see
+  /// `glesHasNoFormatFor`).
+  void _refuseUnheld(String operation, TextureFormat format) {
+    if (format.isMirrored &&
+        textureFormatSupport(format) == TextureFormatSupport.none) {
+      throw impellerRefusal(
+        operation,
+        'this device holds no ${format.name} texture; '
+        'textureFormatSupport answers none for it',
+      );
+    }
+  }
+
   TextureHandle _createTarget(RenderTargetDescriptor spec) => createGpuTexture(
     spec.storageMode,
     spec.width,
@@ -827,6 +889,7 @@ final class GpuRenderBackend extends GraphicsDevice
     // *before* the allocation rather than of the allocated texture, as it used
     // to be: a texture made only to be refused is a texture this backend has
     // no way to free except the collector.
+    _refuseUnheld('createTextureFromPixels', format);
     final expected = _baseLevelLengthInBytes(width, height, format);
     if (pixels.lengthInBytes != expected) {
       throw refuseResource(
@@ -1061,19 +1124,19 @@ final class GpuRenderBackend extends GraphicsDevice
     // The image is closed once the bytes are out. It is only a handle — the
     // backend still owns the texture — but leaving it open made every readback
     // a `ui.Image` for the collector, and goldens read back a lot of them.
-    final image = texture.gpuTexture.asImage();
-    return image
-        .toByteData(format: ui.ImageByteFormat.rawRgba)
-        .whenComplete(image.dispose)
-        .then(
-          (ByteData? bytes) =>
-              bytes ??
-              (throw refuseResource(
-                'readback',
-                'flutter_gpu could not convert a ${texture.format.name} '
-                    'texture to RGBA8',
-              )),
-        );
+    // By the route this backend's threads allow, as the staging copy is read.
+    return readTextureBytes(
+      texture.gpuTexture,
+      throughPicture: _readsThroughPicture,
+    ).then(
+      (ByteData? bytes) =>
+          bytes ??
+          (throw refuseResource(
+            'readback',
+            'flutter_gpu could not convert a ${texture.format.name} '
+                'texture to RGBA8',
+          )),
+    );
   }
 
   /// [texture] drawn into an eight-bit target by the engine's full-screen
@@ -1254,6 +1317,8 @@ final class GpuRenderBackend extends GraphicsDevice
   /// was; any other descriptor is the general form, `textureWrites`.
   @override
   TextureHandle createTexture(TextureDescriptor descriptor) {
+    final format = descriptor.format;
+    _refuseUnheld('createTexture', format);
     if (descriptor is RenderTargetDescriptor) return _createTarget(descriptor);
     features.require(DeviceFeature.textureWrites, backend: impellerBackendName);
     final shape = switch (descriptor.dimension) {
@@ -1290,7 +1355,6 @@ final class GpuRenderBackend extends GraphicsDevice
     }
     // Whatever else the descriptor's fields need, by the feature each names.
     descriptor.checkFeatures(features, backend: impellerBackendName);
-    final format = descriptor.format;
     if (!format.isMirrored) throw unmirroredFormat(format);
     final width = descriptor.width;
     final height = descriptor.height;

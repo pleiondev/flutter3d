@@ -206,7 +206,9 @@ final class PickResult {
   /// the depth of the very pixel the id came from, skinned, morphed, masked
   /// and cut as it was drawn, exact to float32 on every backend. Null where
   /// the device's shader bundle has no `ObjectIdDepth` stage (one built
-  /// before rc.3).
+  /// before rc.3), and where the device opens one colour attachment
+  /// (`DeviceLimits.maxColorAttachments`; Impeller's OpenGL ES path), since
+  /// the depth is a second.
   final double? depth;
 
   /// Where the surface under the point is, in scene space (float32,
