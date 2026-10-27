@@ -25,9 +25,13 @@ import 'package:flutter3d_shaders/translate.dart'
 /// [ShaderBundleException] naming the asset, rather than passed over for the
 /// compiled table: a broken project bundle is a broken build, and drawing
 /// with stages the build did not choose would hide it.
-WebGlSectionSources? projectWebGlSources(ByteData? bytes) {
+///
+/// [asset] is the key the bytes were read by, which a refusal names.
+WebGlSectionSources? projectWebGlSources(
+  ByteData? bytes, {
+  String asset = EngineBundleStamp.projectAsset,
+}) {
   if (bytes == null) return null;
-  const asset = EngineBundleStamp.projectAsset;
   final ShaderBundle bundle;
   try {
     bundle = ShaderBundle.decode(bytes);
@@ -59,4 +63,23 @@ WebGlSectionSources? projectWebGlSources(ByteData? bytes) {
       stack,
     );
   }
+}
+
+/// The project's WebGL2 sources, read through [load] by asset key: the
+/// bundle of this backend's section alone
+/// (`EngineBundleStamp.projectSectionAsset('webgl')`) where the application
+/// has one, else the bundle of every section
+/// ([EngineBundleStamp.projectAsset]), as a build before 1.0.0-rc.3 wrote
+/// it; null where neither carries the section.
+///
+/// **This file first**, because a page fetches the whole of an asset, and
+/// the bundle of every section is Impeller's compiled stages and WebGPU's
+/// WGSL besides.
+Future<WebGlSectionSources?> loadProjectWebGlSources(
+  Future<ByteData?> Function(String key) load,
+) async {
+  final own = EngineBundleStamp.projectSectionAsset(ShaderBundle.webglSection);
+  final bytes = await load(own);
+  if (bytes != null) return projectWebGlSources(bytes, asset: own);
+  return projectWebGlSources(await load(EngineBundleStamp.projectAsset));
 }

@@ -20,6 +20,14 @@
 /// [EngineBundleStamp.previousProjectAsset] for an application hot-reloading
 /// across the rebuild. Anything older is removed.
 ///
+/// **The browser's two sections each in a file of their own**
+/// ([EngineBundleStamp.projectSectionAsset]), with the same stages and
+/// stamp, since 1.0.0-rc.3: a page fetches a whole asset, and the WebGPU
+/// page of `flutter3d_app`'s example fetched 2.56 MB gzipped of one bundle
+/// holding Impeller's compiled stages and WebGL2's sources to read its own
+/// 0.39 MB. A build that leaves a section out removes its file, so a
+/// native application never carries them.
+///
 /// **Every registered backend's compiler too** (D26). A backend from
 /// outside the engine registers its `MaterialCompiler` in the
 /// [MaterialCompilerRegistry] a build is handed, and the build asks it for
@@ -225,13 +233,15 @@ final class ShaderBuildTarget {
   /// Whether the bundle carries `impellerc`'s section.
   final bool impeller;
 
-  /// Whether the bundle carries the WebGL2 section.
+  /// Whether the build writes the WebGL2 section, in a file of its own
+  /// (`EngineBundleStamp.projectSectionAsset('webgl')`).
   final bool webGl;
 
-  /// Whether the bundle carries the WebGPU section: the stages in WGSL with
-  /// their reflection, made by glslang and naga. A machine without either
-  /// writes the bundle without it, and the WebGPU device falls back to the
-  /// stages it was compiled with.
+  /// Whether the build writes the WebGPU section, in a file of its own
+  /// (`EngineBundleStamp.projectSectionAsset('webgpu')`): the stages in
+  /// WGSL with their reflection, made by glslang and naga. A machine
+  /// without either writes no such file, and the WebGPU device falls back
+  /// to the stages it was compiled with.
   final bool webGpu;
 
   @override
@@ -411,55 +421,85 @@ ShaderBuildReport runShaderBuild(
     ...stages,
   ].join(' ');
 
+  // **The browser's sections each in a file of their own** (since
+  // 1.0.0-rc.3), beside the bundle holding Impeller's and the outside
+  // backends': a page fetches a whole asset, and one bundle with every
+  // section made a WebGPU page download Impeller's compiled stages and
+  // WebGL2's sources it can never use.
+  File sectionFile(String section) => File(
+    '${directory.path}/'
+    '${EngineBundleStamp.projectSectionAsset(section).split('/').last}',
+  );
+  final webFiles = <String, File>{
+    if (webGl)
+      ShaderBundle.webglSection: sectionFile(ShaderBundle.webglSection),
+    if (wgsl != null)
+      ShaderBundle.webgpuSection: sectionFile(ShaderBundle.webgpuSection),
+  };
+
   var written = false;
-  if (cache['engine'] != stamp || !out.existsSync()) {
-    final bundle =
-        EngineBundleStamp(
-          dart: tools.sdk,
-          engine: revision,
-          needs: needs,
-          full: everything,
-          stages: stages.length,
-        ).bundle(
-          stages: <ShaderBundleStage>[
-            for (final name in stages)
-              ShaderBundleStage(name, fragment: shaders.stages[name]!.fragment),
-          ],
-          sections: <String, ByteData>{
-            if (impeller)
-              ShaderBundle.impellerSection: _impeller(
-                stages,
-                shaders,
-                tools,
-                Directory(
-                  '${projectRoot.path}/.dart_tool/flutter3d_build/shaders',
-                ),
-              ),
-            if (webGl) ShaderBundle.webglSection: _webgl(stages, shaders),
-            if (wgsl != null)
-              ShaderBundle.webgpuSection: _webgpu(stages, shaders, wgsl),
-            for (final compiler in outside)
-              compiler.bundleSection: _outside(compiler, stages, shaders),
-          },
-        );
-    final bytes = bundle.encode();
+  if (cache['engine'] != stamp ||
+      !out.existsSync() ||
+      webFiles.values.any((File file) => !file.existsSync())) {
+    final engineStamp = EngineBundleStamp(
+      dart: tools.sdk,
+      engine: revision,
+      needs: needs,
+      full: everything,
+      stages: stages.length,
+    );
+    final bundleStages = <ShaderBundleStage>[
+      for (final name in stages)
+        ShaderBundleStage(name, fragment: shaders.stages[name]!.fragment),
+    ];
+    void write(File file, Map<String, ByteData> sections) {
+      final bytes = engineStamp
+          .bundle(stages: bundleStages, sections: sections)
+          .encode();
+      file.writeAsBytesSync(
+        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+      );
+    }
+
+    final bundle = <String, ByteData>{
+      if (impeller)
+        ShaderBundle.impellerSection: _impeller(
+          stages,
+          shaders,
+          tools,
+          Directory('${projectRoot.path}/.dart_tool/flutter3d_build/shaders'),
+        ),
+      for (final compiler in outside)
+        compiler.bundleSection: _outside(compiler, stages, shaders),
+    };
+    final web = <String, ByteData>{
+      if (webGl) ShaderBundle.webglSection: _webgl(stages, shaders),
+      if (wgsl != null)
+        ShaderBundle.webgpuSection: _webgpu(stages, shaders, wgsl),
+    };
     // One previous bundle stays, for an application that reloads across the
-    // rebuild; anything older goes.
+    // rebuild; anything older goes. A browser reloads the page, so the web
+    // files keep no previous.
     if (out.existsSync()) {
       if (previous.existsSync()) previous.deleteSync();
       out.renameSync(previous.path);
     }
-    out.writeAsBytesSync(
-      bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
-    );
+    write(out, bundle);
+    for (final MapEntry(key: section, value: file) in webFiles.entries) {
+      write(file, <String, ByteData>{section: web[section]!});
+    }
     written = true;
   }
+  final kept = <String>{
+    out.path,
+    previous.path,
+    for (final file in webFiles.values) file.path,
+  };
   for (final stale in directory.listSync().whereType<File>()) {
     final name = stale.path.split('/').last;
     if (name.startsWith('flutter3d.') &&
         name.endsWith('.f3dshaders') &&
-        stale.path != out.path &&
-        stale.path != previous.path) {
+        !kept.contains(stale.path)) {
       stale.deleteSync();
     }
   }
@@ -760,7 +800,7 @@ _pluginMaterials(
         ),
         namespace: namespace,
       );
-      if (bundle.name == 'flutter3d' || bundle.name == 'flutter3d.previous') {
+      if (bundle.name == 'flutter3d' || bundle.name.startsWith('flutter3d.')) {
         throw MaterialBuildException(
           '"${bundle.name}" is the name of the engine\'s own bundle; a '
           'material needs another',

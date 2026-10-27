@@ -891,7 +891,6 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     Future<ByteData?> Function(String key)? loadAsset,
     DeviceRequest? request,
   }) async {
-    final engineStages = stages ?? await _engineStages(loadAsset ?? _loadAsset);
     const unavailable = DeviceUnavailableException(
       'WebGPU is not available in this browser. The engine needs '
       'navigator.gpu and an adapter it will hand out — a browser without '
@@ -910,6 +909,10 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
       ),
     }).toDart;
     if (adapter == null) throw unavailable;
+    // **The stages once there is an adapter, not before.** A browser without
+    // WebGPU falls back to WebGL2, and reading them first made that page
+    // fetch the WebGPU bundle it can never use beside WebGL2's own.
+    final engineStages = stages ?? await _engineStages(loadAsset ?? _loadAsset);
     final wanted = <String>[
       for (final feature in GpuFeature.requested)
         if (adapter.features.has(feature)) feature,
@@ -960,9 +963,7 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
   static Future<WebGpuSectionStages> _engineStages(
     Future<ByteData?> Function(String key) load,
   ) async {
-    final project = projectWebGpuStages(
-      await load(EngineBundleStamp.projectAsset),
-    );
+    final project = await loadProjectWebGpuStages(load);
     if (project != null) return project;
     await compiled.loadLibrary();
     return compiled.webGpuEngineShaders;
