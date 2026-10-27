@@ -704,6 +704,16 @@ done
 step "build web (wasm)" in_dir apps/flutter3d_demo_dungeon \
   flutter build web --wasm --release
 
+# **And what that page weighs, held to P5's 5 MB.** `flutter3d_app`'s example
+# built twice, as it ships and WebGL2-only, and each page — `main.dart.js`,
+# the shader bundle its device reads and the physics core's wasm, gzipped —
+# fails the step over 5,000,000 bytes. The WebGPU page was 5.23 MB before
+# the view stopped naming the compiled WGSL table and the hook stopped
+# handing a browser every backend's shaders in one file; both were one line
+# away from coming back, and nothing else here weighs a page. Two release
+# builds, a few minutes; the table it prints is the quickstart's figure.
+step "web size" bash tool/web_size.sh
+
 # **The 0.8.5 corpus, migrated and analysed.** Every app, every package's
 # example and the Dart of the site's guide pages at the tag `v0.8.5`, each
 # moved by `flutter3d migrate` onto this tree and analysed: an error the
