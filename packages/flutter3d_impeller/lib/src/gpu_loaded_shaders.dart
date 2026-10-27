@@ -100,7 +100,12 @@ Future<gpu.ShaderLibrary> loadEngineShaderLibrary(
   final revision = engine ?? runningEngine;
   final project = await read(EngineBundleStamp.projectAsset);
   final asset = project == null ? shippedAsset : EngineBundleStamp.projectAsset;
-  final bytes = project ?? await read(shippedAsset);
+  // An empty shipped asset is the one the build left out because the
+  // project's bundle replaces it (`shipped_bundle_selection.dart`): absent.
+  final bytes = switch (project ?? await read(shippedAsset)) {
+    final ByteData read when read.lengthInBytes > 0 => read,
+    _ => null,
+  };
   if (bytes == null) {
     throw ShaderBundleException(
       name: '',
