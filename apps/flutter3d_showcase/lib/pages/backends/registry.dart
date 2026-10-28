@@ -9,6 +9,7 @@ import 'package:flutter3d_showcase/pages/backends/backend_impeller.dart';
 import 'package:flutter3d_showcase/pages/backends/backend_matrix.dart';
 import 'package:flutter3d_showcase/pages/backends/backend_webgl.dart';
 import 'package:flutter3d_showcase/pages/backends/backend_webgpu.dart';
+import 'package:flutter3d_showcase/pages/backends/backend_wgpu.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
 /// The `backends` category's pages, by the page id in the route, each with the
@@ -19,4 +20,5 @@ final Map<String, DemoBuilder> backendsDemos = <String, DemoBuilder>{
   'backend-webgpu': BackendWebgpuDemo.new,
   'backend-cpu': BackendCpuDemo.new,
   'backend-matrix': BackendMatrixDemo.new,
+  'backend-wgpu': BackendWgpuDemo.new,
 };
