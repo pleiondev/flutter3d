@@ -1,7 +1,11 @@
 ## 1.0.0-rc.3
 
-**Nothing in this package changed since 1.0.0-rc.2.** This version
-goes up with the rest of the engine.
+- **An undotted backend id is the engine's.** A backend outside the
+  engine takes `<package>.<name>` (`my_vulkan.vulkan`), so a backend or
+  an alias a 1.x minor adds cannot capture its compilers and manifests;
+  `BackendId.normalize` never reads a dotted name as an alias, and
+  `BackendId.isEngineSpace` (new) says which space an id is in. `wgpu`
+  stays the id of both wgpu-native devices.
 
 ## 1.0.0-rc.2
 

@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **HAL.md's backend skeleton takes a dotted id**, `my_vulkan.vulkan`,
+  as an outside backend must: an undotted id is the engine's.
 - **`FakeBackend` answers none for `TextureFormat.unknown`**, as every
   backend does, so the conformance suite's question about it holds on the
   fake too.

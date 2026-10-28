@@ -15,9 +15,17 @@ library;
 /// `String` that implements it, so a `BackendId` passes wherever a `String`
 /// is taken, compares equal to the same string, and costs nothing at run
 /// time. The constants are the engine's own five; an outside backend makes
-/// its own with `const BackendId('vulkan')`, and that name is fixed for good
-/// once the backend ships, because every compiler and manifest written for
-/// it matches it.
+/// its own with `const BackendId('my_vulkan.vulkan')`, and that name is
+/// fixed for good once the backend ships, because every compiler and
+/// manifest written for it matches it.
+///
+/// **An undotted id is the engine's; an outside backend's has a dot**,
+/// `<package>.<name>`, since 1.0.0-rc.3. A 1.x minor may add a backend under
+/// a bare id, or a spelling [normalize] reads as one of its own, and a bare
+/// id an outside backend had taken would then be captured: its compilers,
+/// its manifests' `backends` and its `RuntimeShaders` lookups would match
+/// the engine's device. A dotted id is never an engine id and never an
+/// alias, so it stays the outside backend's for good ([isEngineSpace]).
 ///
 /// **One word set, written by people as well as code.** A manifest or a
 /// setting a person typed goes through [normalize] first, which reads the
@@ -37,7 +45,10 @@ extension type const BackendId(String name) implements String {
   /// WebGPU in a browser, `flutter3d_webgpu`.
   static const BackendId webgpu = BackendId('webgpu');
 
-  /// wgpu-native through the sidecar library, `flutter3d_wgpu`.
+  /// wgpu-native, `flutter3d_wgpu`: the drawing device and the compute
+  /// sidecar both answer it. `WgpuAdapterExtension.draws` tells the two
+  /// apart; a manifest's `backends: [wgpu]` admits both, which is what a
+  /// plugin written for wgpu-native's WGSL wants.
   static const BackendId wgpu = BackendId('wgpu');
 
   /// The engine's own backends, in the order above. An outside backend is
@@ -70,7 +81,16 @@ extension type const BackendId(String name) implements String {
   ///
   /// **Exact, not by prefix, for a backend from outside.** It is matched by
   /// its own id, the one its device answers: `webgpu-dawn` is not the
-  /// engine's WebGPU, and `Vulkan` stays `Vulkan`.
-  static BackendId normalize(String name) =>
-      _aliases[name.toLowerCase()] ?? BackendId(name);
+  /// engine's WebGPU, and `Vulkan` stays `Vulkan`. **A dotted name is never
+  /// read as an alias**, whatever a later minor adds to the table, so
+  /// `my_vulkan.vulkan` is always itself.
+  static BackendId normalize(String name) => name.contains('.')
+      ? BackendId(name)
+      : _aliases[name.toLowerCase()] ?? BackendId(name);
+
+  /// Whether [id] is in the engine's space: undotted, the spelling of the
+  /// engine's own ids and of any a minor adds. An outside backend's id is
+  /// dotted (`<package>.<name>`) and answers false. `doctor` and a
+  /// registry may warn on an outside backend that answers true.
+  static bool isEngineSpace(String id) => !id.contains('.');
 }

@@ -267,11 +267,17 @@ identity: a `MaterialCompiler`'s `backend`, a plugin manifest's `backends`,
 (`addBackend`, `backendIds`, `openById`) all use it. It is a `BackendId`,
 declared in `flutter3d_foundation` and re-exported here: short, lower case
 and fixed for good once a backend ships. The engine's own are
-`BackendId.values`: `cpu`, `impeller`, `webgl`, `webgpu`, and `wgpu` for the
-compute sidecar. What a person writes (a manifest file, a setting) goes
-through `BackendId.normalize`, which reads those five in any case and the
-names their devices give (`WebGL2`, `the software rasteriser`, `the wgpu
-sidecar`), and keeps any other name exactly as written. The default
+`BackendId.values`: `cpu`, `impeller`, `webgl`, `webgpu`, and `wgpu` for
+both wgpu-native devices, the drawing one and the compute sidecar
+(`WgpuAdapterExtension.draws` tells them apart). **An undotted id is the
+engine's**, now and in every minor; a backend outside the engine takes
+`<package>.<name>` (`my_vulkan.vulkan`), which no engine id and no alias
+can ever be, so a backend the engine adds later cannot capture its
+compilers and manifests (`BackendId.isEngineSpace`). What a person writes
+(a manifest file, a setting) goes through `BackendId.normalize`, which
+reads those five in any case and the names their devices give (`WebGL2`,
+`the software rasteriser`, `the wgpu sidecar`), never reads a dotted name
+as an alias, and keeps any other name exactly as written. The default
 `backendId` follows `backendName`, so a backend that rewords its name for
 people would silently change its id; override `backendId` with a constant,
 and add the backend under that same constant: `openById` refuses a device
@@ -1633,7 +1639,8 @@ final class VulkanDevice extends GraphicsDevice {
     required int height,
   }) async => VulkanDevice._();
 
-  static const BackendId id = BackendId('vulkan');
+  // `<package>.<name>`: an undotted id is the engine's.
+  static const BackendId id = BackendId('my_vulkan.vulkan');
 
   @override
   String get backendName => 'Vulkan';
