@@ -34,7 +34,7 @@ final class PlatformHubTransport extends HubTransport {
       Error.throwWithStackTrace(
         HubRefusedException(
           HubRefusal.offline,
-          detail: '${uri.host} did not answer ($error).',
+          detail: '${uri.authority} did not answer ($error).',
           cause: error,
         ),
         stackTrace,
@@ -62,7 +62,7 @@ final class PlatformHubTransport extends HubTransport {
       Error.throwWithStackTrace(
         HubRefusedException(
           HubRefusal.offline,
-          detail: 'the connection to ${uri.host} dropped ($error).',
+          detail: 'the connection to ${uri.authority} dropped ($error).',
           cause: error,
         ),
         stackTrace,
