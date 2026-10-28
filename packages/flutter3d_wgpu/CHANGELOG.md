@@ -1,5 +1,20 @@
 ## 1.0.0-rc.3
 
+- **The drawing device draws both eyes in one pass where its build can
+  say the views.** With the `multiview` user define the hook builds the
+  pinned wgpu-native from its source with one chained struct added, which
+  hands wgpu the views a pass and a pipeline draw; the device then lists
+  `DeviceFeature.multiview` with `maxMultiviewViews` from the adapter, a
+  view mask draws views 0 to n-1 into the first n layers of each
+  attachment, and `viewTransforms` compile each vertex stage wrapped
+  (`withWgslViewTransforms`) so one recorded draw lands in every view.
+  Without the define, or where the build cannot run, the release is
+  linked and nothing changes. The C surface is ABI 6
+  (`f3d_wgpu_multiview_views`, a view mask after a pass's and a pipeline's
+  words).
+- **`registerWgpuDrawingBackend(requireMultiview: true)` passes over a
+  device without multiview**, closing it and refusing with the reason, so
+  a registry for a headset tries the platform's own device next.
 - **`DeviceFeature.fragmentDepth` is listed**: WGSL's
   `@builtin(frag_depth)` is core on every wgpu backend.
 - **A block both stages read links on the drawing device.** A stage pair

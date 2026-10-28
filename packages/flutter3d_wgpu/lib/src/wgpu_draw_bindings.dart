@@ -64,6 +64,13 @@ external int f3d_wgpu_limits(
 @Native<Int32 Function(Pointer<F3dWgpu>, Uint32)>()
 external int f3d_wgpu_has_feature(Pointer<F3dWgpu> gpu, int feature);
 
+/// How many views one pass may draw (ABI 6): wgpu's
+/// `maxMultiviewViewCount` where the device has multiview and the library
+/// was built over the wgpu-native that can be told the views (the hook's
+/// `multiview` user define); nought everywhere else.
+@Native<Uint32 Function(Pointer<F3dWgpu>)>()
+external int f3d_wgpu_multiview_views(Pointer<F3dWgpu> gpu);
+
 /// An image of webgpu.h's [dimension], [format] and [usage]; `nullptr`,
 /// with the reason kept for `f3d_wgpu_take_error`, when wgpu refuses it.
 @Native<

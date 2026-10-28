@@ -39,6 +39,10 @@ export 'src/wgpu_adapter.dart';
 /// The wgpu drawing device as a type, for a presenter added for it.
 export 'src/wgpu_drawing_device.dart';
 
+/// How a multiview pass with view transforms places each view: the vertex
+/// stage wrapped, public for the test that holds every engine stage to it.
+export 'src/wgsl_multiview.dart';
+
 /// The drawing device's stages: WGSL beside its reflection, and the reader
 /// of a bundle's `webgpu` section.
 export 'src/wgsl_stages.dart';
@@ -133,17 +137,36 @@ abstract final class WgpuDrawing {
 ///
 /// [stages] is called the first time the backend is tried, so a registry
 /// that never reaches it never builds the table.
+///
+/// With [requireMultiview], a device without `DeviceFeature.multiview` —
+/// a build over the released wgpu-native, or an adapter that cannot draw
+/// two views at once — is closed again and refused, so the registry tries
+/// the next backend: how a headset's frame is drawn on wgpu where wgpu can
+/// draw both eyes in one pass, and on the platform's own device elsewhere.
 Registration registerWgpuDrawingBackend(
   DeviceRegistry registry, {
   required WgslStages Function() stages,
   WgpuBackend? backend,
   bool asFallback = false,
-}) => registry.addBackend(
-  BackendId.wgpu,
-  (DeviceRequest request) =>
-      WgpuDrawing.open(request: request, stages: stages(), backend: backend),
-  asFallback: asFallback,
-);
+  bool requireMultiview = false,
+}) => registry.addBackend(BackendId.wgpu, (DeviceRequest request) async {
+  final device = await WgpuDrawing.open(
+    request: request,
+    stages: stages(),
+    backend: backend,
+  );
+  if (requireMultiview && !device.features.has(DeviceFeature.multiview)) {
+    device.dispose();
+    throw const DeviceUnavailableException(
+      'the wgpu device has no multiview here: this build links the '
+      'released wgpu-native (the `multiview` user define of '
+      'flutter3d_wgpu builds one that can), or the adapter draws one view '
+      'a pass',
+      backend: 'wgpu',
+    );
+  }
+  return device;
+}, asFallback: asFallback);
 
 /// Adds the sidecar to [registry] as [ComputePlacement.sidecar]: a frame
 /// drawn on a device without compute places its compute steps there before

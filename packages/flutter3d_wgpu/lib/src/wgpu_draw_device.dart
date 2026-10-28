@@ -23,6 +23,14 @@
 /// Storage in render stages, multi-draw-indirect, queries and render
 /// bundles are refused by name, as the base class does for a device without
 /// them; each is a feature a later release can list.
+///
+/// **Multiview where the build can say the views.** Linked against
+/// wgpu-native built with the `multiview` user define
+/// (`tool/hook/wgpu_native_multiview.dart`), on an adapter that draws two
+/// views at once, the device lists `DeviceFeature.multiview`: a pass with a
+/// view mask draws views 0 to n-1 into the first n layers of its
+/// attachments, and with view transforms each vertex stage is compiled
+/// wrapped (`withWgslViewTransforms`) so one draw lands in every view.
 library;
 
 import 'dart:async';
@@ -46,6 +54,7 @@ import 'wgpu_drawing_device.dart';
 import 'wgpu_formats.dart';
 import 'wgpu_open.dart';
 import 'wgsl_material_blocks.dart';
+import 'wgsl_multiview.dart';
 import 'wgsl_stages.dart';
 
 part 'wgpu_draw_pass.dart';
@@ -66,6 +75,10 @@ final class _Image {
 
   /// One level of one layer as an attachment, by `level << 16 | layer`.
   final Map<int, Pointer<Void>> attachments = <int, Pointer<Void>>{};
+
+  /// One level of the first layers as the attachment of a multiview pass,
+  /// by `level << 16 | layers`.
+  final Map<int, Pointer<Void>> layered = <int, Pointer<Void>>{};
 
   bool get isDepth => descriptor.format.isDepthOrStencil;
 
@@ -103,6 +116,12 @@ final class _Stage {
 
   /// Why the module would not compile, once it was tried and failed.
   String? refusal;
+
+  /// The vertex stage placing each of a multiview pass's views through its
+  /// matrix (`withWgslViewTransforms`), by the number of views; and why one
+  /// would not compile.
+  final Map<int, Pointer<Void>> viewModules = <int, Pointer<Void>>{};
+  final Map<int, String> viewRefusals = <int, String>{};
 
   WgslBlock? blockNamed(String name) {
     for (final block in stage.blocks) {
@@ -329,7 +348,18 @@ final class WgpuDevice extends WgpuDrawingDevice {
     if (_has(WgpuFeature.textureCompressionASTC))
       DeviceFeature.textureCompressionASTC,
     if (_has(WgpuFeature.depthClipControl)) DeviceFeature.depthClamp,
+    // Only where the library was built over the wgpu-native that can be
+    // told the views (the hook's `multiview` user define) and the adapter
+    // draws two at least: Vulkan, Metal or Direct3D 12 that can.
+    if (_multiviewViews > 1) DeviceFeature.multiview,
   ]);
+
+  /// How many views one pass may draw, at most the 32 a view mask names:
+  /// nought without multiview.
+  late final int _multiviewViews = math.min(
+    d.f3d_wgpu_multiview_views(_live),
+    32,
+  );
 
   @override
   late final DeviceLimits limits = () {
@@ -368,6 +398,7 @@ final class WgpuDevice extends WgpuDrawingDevice {
         maxComputeWorkgroupSizeY: 0,
         maxComputeWorkgroupSizeZ: 0,
         maxComputeWorkgroupsPerDimension: 0,
+        maxMultiviewViews: _multiviewViews > 1 ? _multiviewViews : 0,
       );
     } finally {
       calloc.free(out);
@@ -663,10 +694,14 @@ final class WgpuDevice extends WgpuDrawingDevice {
     // A bind group naming one of its views is no good to anybody now.
     _dropBindGroups();
     if (image.sampled != nullptr) d.f3d_wgpu_view_release(image.sampled);
-    for (final view in image.attachments.values) {
+    for (final view in <Pointer<Void>>[
+      ...image.attachments.values,
+      ...image.layered.values,
+    ]) {
       d.f3d_wgpu_view_release(view);
     }
     image.attachments.clear();
+    image.layered.clear();
     d.f3d_wgpu_image_release(image.pointer);
     image.pointer = nullptr;
   }
@@ -706,6 +741,25 @@ final class WgpuDevice extends WgpuDrawingDevice {
     );
     if (view == nullptr) throw refuseResource('an attachment', _takeError());
     return image.attachments[key] = view;
+  }
+
+  /// Level [level] of the first [layers] layers of [image], drawn into by a
+  /// multiview pass: a 2D array view, a layer per view.
+  Pointer<Void> _layersView(_Image image, int level, int layers) {
+    final key = level << 16 | layers;
+    final kept = image.layered[key];
+    if (kept != null) return kept;
+    final view = d.f3d_wgpu_image_view(
+      image.pointer,
+      WgpuViewDimension.d2Array,
+      WgpuAspect.all,
+      level,
+      1,
+      0,
+      layers,
+    );
+    if (view == nullptr) throw refuseResource('an attachment', _takeError());
+    return image.layered[key] = view;
   }
 
   /// Resolves the multisampled [from] into [level] and [layer] of [to] with
@@ -1453,6 +1507,37 @@ final class WgpuDevice extends WgpuDrawingDevice {
     }
   }
 
+  /// [stage], a vertex stage, compiled to place each of [views] views
+  /// through its matrix (`withWgslViewTransforms`), or nullptr with the
+  /// reason recorded.
+  Pointer<Void> _viewModuleOf(_Stage stage, int views) {
+    final kept = stage.viewModules[views];
+    if (kept != null || stage.viewRefusals.containsKey(views)) {
+      return kept ?? nullptr;
+    }
+    final String wgsl;
+    try {
+      wgsl = withWgslViewTransforms(stage.stage.wgsl, views);
+    } on WgslViewsException catch (e) {
+      stage.viewRefusals[views] = 'its views cannot be placed: ${e.message}';
+      return nullptr;
+    }
+    final source = wgsl.toNativeUtf8().cast<Uint8>();
+    final error = calloc<Uint8>(1024);
+    try {
+      final module = d.f3d_wgpu_module_create(_live, source, error, 1024);
+      if (module == nullptr) {
+        stage.viewRefusals[views] = error.cast<Utf8>().toDartString();
+        return nullptr;
+      }
+      return stage.viewModules[views] = module;
+    } finally {
+      calloc
+        ..free(source)
+        ..free(error);
+    }
+  }
+
   @override
   PipelineHandle createPipeline(
     ShaderHandle vertex,
@@ -2013,6 +2098,8 @@ final class _WgpuLibrary with ShaderLibrary, LoadedShaderLibrary {
     for (final stage in _stages.values) {
       if (stage.module != nullptr) d.f3d_wgpu_module_release(stage.module);
       stage.module = nullptr;
+      stage.viewModules.values.forEach(d.f3d_wgpu_module_release);
+      stage.viewModules.clear();
     }
   }
 

@@ -29,8 +29,10 @@ extern "C" {
  * f3d_wgpu_adapter_is_fallback). 4: the request reaches the adapter and
  * a loss is told (f3d_wgpu_open_with, f3d_wgpu_lost, f3d_wgpu_lose).
  * 5: a kernel binds a uniform block (F3D_WGPU_UNIFORM), and drawing —
- * the second half of this file, after the compute half. */
-#define F3D_WGPU_ABI_VERSION 5
+ * the second half of this file, after the compute half. 6: multiview
+ * (f3d_wgpu_multiview_views, and a view mask after a pass's and a
+ * pipeline's words). */
+#define F3D_WGPU_ABI_VERSION 6
 
 typedef struct F3dWgpu F3dWgpu;
 typedef struct F3dWgpuBuffer F3dWgpuBuffer;
@@ -212,6 +214,12 @@ F3D_WGPU_EXPORT uint32_t f3d_wgpu_limits(F3dWgpu *gpu, uint64_t *out, uint32_t c
 
 /* 1 when the device has [feature], a WGPUFeatureName. */
 F3D_WGPU_EXPORT int f3d_wgpu_has_feature(F3dWgpu *gpu, uint32_t feature);
+
+/* How many views one pass may draw (ABI 6): wgpu's maxMultiviewViewCount
+ * where the device has multiview and this library was built over the
+ * wgpu-native that can be told the views (F3D_WGPU_MULTIVIEW, the hook's
+ * `multiview` user define); nought everywhere else. */
+F3D_WGPU_EXPORT uint32_t f3d_wgpu_multiview_views(F3dWgpu *gpu);
 
 /* An image: [dimension] a WGPUTextureDimension, [format] a
  * WGPUTextureFormat, [usage] WGPUTextureUsage bits. NULL, with the reason
