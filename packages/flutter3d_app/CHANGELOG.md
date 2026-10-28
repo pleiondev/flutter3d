@@ -355,6 +355,12 @@
   own WebGL2 context, shown in the browser's next frame: one frame late.
   Off the web the class compiles and refuses; `WebXrSession.isAvailable`
   says whether to offer the button.
+- **`ModelViewer3D` lights its model with a photograph.**
+  `ViewerEnvironment.source(EnvironmentSource, {intensity, rotation})`
+  takes an `.hdr`, a panorama or a model file's own light, built through
+  `Environment3D` at `ViewerEnvironment.sourceSize` (256) a face and kept
+  in floats where the device can. `ViewerEnvironment.none` is told apart by
+  its name (`isNone`), since a source has no `sky` either.
 
 ## 1.0.0-rc.2
 

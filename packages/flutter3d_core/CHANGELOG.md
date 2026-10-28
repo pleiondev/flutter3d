@@ -720,6 +720,22 @@
   turns a sample of `scene` or the surface buffer back, so the picture is
   read where it always was and every backend places the ring alike. A
   texture of the stage's own is sampled at `uv` as written.
+- **A GLB whose textures are only WebP opens.** `EXT_texture_webp` is
+  read the way `KHR_texture_basisu` is: a texture with no core image draws
+  from the extension's `source`, a core image beside it still wins, and
+  `GltfWriter` writes a WebP back under the extension and requires it.
+  WebP is decoded where the PNGs are, by the browser and by `dart:ui`; a
+  decoder that does not read it refuses that one texture at
+  `uploadEncodedImage` with a sentence naming WebP and the extension, and
+  the rest of the file loads.
+- **A glTF extension nothing reads is named.** `GltfLoader` adds one
+  warning for every name in `extensionsUsed` that neither it nor a
+  registered `GltfExtensionReader` reads, so a node of
+  `EXT_mesh_gpu_instancing` that loads as one copy says so; the blocks are
+  still kept as `extensionData` and written back.
+- **The frame graph snapshot is a declared format.**
+  `FrameGraphSnapshot.spec` is the `FormatSpec` of `f3d.frameGraph`, with a
+  fixture minted at version 1 that a test reads back byte for byte.
 
 ## 1.0.0-rc.2
 

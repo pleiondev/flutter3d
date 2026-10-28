@@ -130,6 +130,15 @@
   way or either way when one is double-sided — and each pair is a
   `coplanar:` warning in the report, with the area, the triangle pairs
   and where to look.
+- **`doctor` notes a bundle WebGPU and wgpu cannot read.** A project on
+  `flutter3d_webgpu` or `flutter3d_wgpu` whose engine bundle or plugin
+  material bundle has no `webgpu` section, as a build without glslang and
+  naga leaves it, is told which and how to get the tools.
+- **A backend made from the template has a dotted id.** The template, and
+  `examples/flutter3d_backend_null` it is made from, give the device
+  `<package>.<name>` as its `backendId` (`NullDevice.id`), register and
+  compile under it and name it in the pubspec's `flutter3d_backend:
+  backend:`; the short name stays the one a refusal carries.
 
 ## 1.0.0-rc.2
 

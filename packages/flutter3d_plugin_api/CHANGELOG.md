@@ -57,6 +57,11 @@
   inSet:)`, `SystemSetSettings` and `LoopRegistry.configureSet` (with a
   default) leave `addSystem`'s signature unchanged. `TestLoop` and
   `TestSystem` record them, and `TestSystemSet` is new.
+- **The author's guide is held to the code.** A test checks every
+  version API.md quotes beside its constant (`materialLanguageVersion`,
+  `kernelLanguageVersion`, `PluginApiVersion.current`) against the
+  constant, and refuses `PluginApiVersion.current` in every example,
+  plugin template and guide code block.
 
 ## 1.0.0-rc.2
 

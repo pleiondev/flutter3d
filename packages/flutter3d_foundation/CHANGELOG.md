@@ -9,6 +9,12 @@
   reader refuses a `requires` entry under `f3d.` it does not understand
   as a feature of a later flutter3d, saying to update, where a plugin's
   namespace still asks for the plugin.
+- **The expression language has a vocabulary.** `ExpressionBuiltin.since`
+  says the language version a builtin arrived in (one for all of 1.0) and
+  `expressionLanguageVersion` the newest this build reads;
+  `api/expression_language.vocabulary` lists every builtin and type with
+  its version. A word added in a 1.x minor comes with that number raised
+  and a version bump of every format that embeds the language.
 
 ## 1.0.0-rc.2
 
