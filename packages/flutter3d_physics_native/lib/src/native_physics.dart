@@ -27,27 +27,27 @@ const String askedPhysics = String.fromEnvironment(
 const PhysicsBackendEntry nativePhysicsEntry = PhysicsBackendEntry(
   name: 'native',
   aliases: <String>{'core'},
-  make: _makeNative,
+  create: _makeNative,
   load: _loadNative,
   isLoaded: _nativeLoaded,
 );
 
-PhysicsBackend _makeNative(PhysicsBackendStart start) {
+PhysicsBackend _makeNative(PhysicsBackendRequest start) {
   NativeWorld().dispose();
   return NativePhysics();
 }
 
-Future<void> _loadNative(PhysicsBackendStart start) =>
+Future<void> _loadNative(PhysicsBackendRequest start) =>
     loadPhysicsCore(threads: start.threads);
 
-bool _nativeLoaded(PhysicsBackendStart start) => physicsCoreLoaded;
+bool _nativeLoaded(PhysicsBackendRequest start) => physicsCoreLoaded;
 
 /// The run's table of physics backends: the reference and the core from
 /// the start; a game registers Rapier or a backend of its own here before
 /// [startPhysics], and [askedPhysics] and a recording's `Demo.physics` are
 /// looked up in it.
 final PhysicsBackends physicsBackends = PhysicsBackends()
-  ..register(nativePhysicsEntry);
+  ..add(nativePhysicsEntry);
 
 /// The physics core as a [PhysicsBackend]: every world's bodies, character
 /// moves and rays on it, through a [NativeDynamics] per world, every
@@ -249,14 +249,14 @@ String? get physicsFallbackReason => _chosen?.fallbackBecause;
 /// another entry than the one asked for, when it is.
 typedef _Asked = ({
   PhysicsBackendEntry entry,
-  PhysicsBackendStart start,
+  PhysicsBackendRequest start,
   String? unknown,
 });
 
 /// [asked] in [backends]; a name nobody registered is the core (the
 /// reference where the table has no core), with why.
 _Asked _resolve(PhysicsBackends backends, String asked, int threads) {
-  final start = PhysicsBackendStart(asked: asked, threads: threads);
+  final start = PhysicsBackendRequest(asked: asked, threads: threads);
   if (backends.lookup(asked) case final entry?) {
     return (entry: entry, start: start, unknown: null);
   }
@@ -306,7 +306,7 @@ PhysicsBackend usePhysics({
   if (_chosen case final PhysicsStart chosen) return chosen.backend;
   final a = _resolve(backends ?? physicsBackends, asked, 1);
   if (!a.entry.isLoaded(a.start)) return const DartPhysics();
-  return _choose(a, () => a.entry.make(a.start)).backend;
+  return _choose(a, () => a.entry.create(a.start)).backend;
 }
 
 /// Chooses the run's backend again, now: the one [asked] names in
@@ -330,7 +330,7 @@ PhysicsBackend choosePhysics(String asked, {PhysicsBackends? backends}) {
             : '${a.entry.name} is not loaded',
       );
     }
-    return a.entry.make(a.start);
+    return a.entry.create(a.start);
   }).backend;
 }
 
@@ -365,7 +365,7 @@ Future<PhysicsStart> startPhysics({
   }
   return _choose(a, () {
     probe?.call();
-    return a.entry.make(a.start);
+    return a.entry.create(a.start);
   });
 }
 

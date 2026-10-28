@@ -16,9 +16,9 @@ final class _Acme extends PhysicsBackend {
   String get name => 'acme.solver';
 }
 
-PhysicsBackend _makeAcme(PhysicsBackendStart start) => const _Acme();
+PhysicsBackend _makeAcme(PhysicsBackendRequest start) => const _Acme();
 
-PhysicsBackend _makeBroken(PhysicsBackendStart start) =>
+PhysicsBackend _makeBroken(PhysicsBackendRequest start) =>
     throw StateError('no licence for this machine');
 
 void main() {
@@ -113,9 +113,9 @@ void main() {
   });
 
   test('a registered backend is what its name starts', () async {
-    final backends = PhysicsBackends()..register(nativePhysicsEntry);
-    final registration = backends.register(
-      const PhysicsBackendEntry(name: 'acme.solver', make: _makeAcme),
+    final backends = PhysicsBackends()..add(nativePhysicsEntry);
+    final registration = backends.add(
+      const PhysicsBackendEntry(name: 'acme.solver', create: _makeAcme),
     );
     final start = await startPhysics(asked: 'acme.solver', backends: backends);
     expect(start.backend.name, 'acme.solver');
@@ -135,8 +135,8 @@ void main() {
   test('a registered backend that will not start is the reference, with '
       'the reason', () async {
     final backends = PhysicsBackends()
-      ..register(
-        const PhysicsBackendEntry(name: 'acme.broken', make: _makeBroken),
+      ..add(
+        const PhysicsBackendEntry(name: 'acme.broken', create: _makeBroken),
       );
     final start = await startPhysics(asked: 'acme.broken', backends: backends);
     expect(start.backend, isA<DartPhysics>());

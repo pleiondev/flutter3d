@@ -51,19 +51,19 @@ final class RapierPhysics extends PhysicsBackend with JointPhysics {
       loadRapierLibrary(bytes: bytes, url: url);
 
   /// Rapier's entry in a [PhysicsBackends] table, `rapier`: registered by a
-  /// game (`physicsBackends.register(RapierPhysics.entry)` in
+  /// game (`physicsBackends.add(RapierPhysics.entry)` in
   /// `flutter3d_physics_native`), it is what `FLUTTER3D_PHYSICS=rapier`
   /// and a recording made on Rapier start. Loads the module in the browser
   /// with [load]; where the library is not [isAvailable], making it throws
   /// why, and the run falls back.
   static const PhysicsBackendEntry entry = PhysicsBackendEntry(
     name: 'rapier',
-    make: _make,
+    create: _make,
     load: _load,
     isLoaded: _isLoaded,
   );
 
-  static PhysicsBackend _make(PhysicsBackendStart start) {
+  static PhysicsBackend _make(PhysicsBackendRequest start) {
     if (!isAvailable) {
       throw StateError(
         'the Rapier library is not built for this platform: '
@@ -73,9 +73,9 @@ final class RapierPhysics extends PhysicsBackend with JointPhysics {
     return const RapierPhysics();
   }
 
-  static Future<void> _load(PhysicsBackendStart start) => load();
+  static Future<void> _load(PhysicsBackendRequest start) => load();
 
-  static bool _isLoaded(PhysicsBackendStart start) => rapierLoaded;
+  static bool _isLoaded(PhysicsBackendRequest start) => rapierLoaded;
 
   @override
   String get name => 'rapier';

@@ -5,7 +5,7 @@
   reference `dart` from the start, the core and Rapier as their packages
   register them, and a package's own as `<package>.<name>` (a bare name
   from outside the engine is refused). An entry makes its backend from a
-  `PhysicsBackendStart` and says how to load it first; `lookup` answers
+  `PhysicsBackendRequest` and says how to load it first; `lookup` answers
   null for a name nobody registered, and `unknown` says why in a sentence.
 - **One `QueryFilter` drives every query.** A mask, an ignored collider,
   whether triggers count and an `allow` predicate, taken as `filter:` by

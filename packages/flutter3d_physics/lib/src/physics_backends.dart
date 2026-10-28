@@ -8,9 +8,9 @@ import 'physics_backend.dart';
 ///
 /// **One object, so a minor can hand an entry more** (a memory budget, a
 /// solver's iterations) without breaking an entry written against 1.0.
-final class PhysicsBackendStart {
+final class PhysicsBackendRequest {
   /// A start of the backend [asked] for, on [threads] threads.
-  const PhysicsBackendStart({required this.asked, this.threads = 1});
+  const PhysicsBackendRequest({required this.asked, this.threads = 1});
 
   /// The name the run asked for: the entry's own name or one of its
   /// [PhysicsBackendEntry.aliases].
@@ -29,18 +29,18 @@ final class PhysicsBackendStart {
 /// is `<package>.<name>`, so a 1.x engine backend never takes a name a game
 /// already uses.
 final class PhysicsBackendEntry {
-  /// The backend called [name] (and [aliases]), made by [make] once
+  /// The backend called [name] (and [aliases]), made by [create] once
   /// [load] has loaded what it needs.
   const PhysicsBackendEntry({
     required this.name,
-    required this.make,
+    required this.create,
     this.load,
     this.isLoaded = _loaded,
     this.aliases = const <String>{},
   });
 
   /// What a recording calls the backend: [PhysicsBackend.name] of what
-  /// [make] answers.
+  /// [create] answers.
   final String name;
 
   /// Other names a build may ask for it by. A recording always writes
@@ -50,17 +50,17 @@ final class PhysicsBackendEntry {
   /// Makes the backend and proves it runs here, synchronously: the first
   /// call that would find a missing library throws, with why, and the run
   /// falls back.
-  final PhysicsBackend Function(PhysicsBackendStart start) make;
+  final PhysicsBackend Function(PhysicsBackendRequest start) create;
 
-  /// Loads what the backend needs before [make] can answer (in the browser,
+  /// Loads what the backend needs before [create] can answer (in the browser,
   /// a WebAssembly module), or null when there is nothing to load.
-  final Future<void> Function(PhysicsBackendStart start)? load;
+  final Future<void> Function(PhysicsBackendRequest start)? load;
 
-  /// Whether [make] can answer now, without [load]: true natively, false in
+  /// Whether [create] can answer now, without [load]: true natively, false in
   /// the browser until the module is in.
-  final bool Function(PhysicsBackendStart start) isLoaded;
+  final bool Function(PhysicsBackendRequest start) isLoaded;
 
-  static bool _loaded(PhysicsBackendStart start) => true;
+  static bool _loaded(PhysicsBackendRequest start) => true;
 
   @override
   String toString() => 'PhysicsBackendEntry($name)';
@@ -71,7 +71,7 @@ final class PhysicsBackendEntry {
 ///
 /// Holds the reference ([dart]) from the start; `flutter3d_physics_native`
 /// adds the core, and a game adds Rapier (`RapierPhysics.entry`) or a
-/// backend of its own with [register]. A name nobody registered is not an
+/// backend of its own with [add]. A name nobody registered is not an
 /// error here: [lookup] answers null, and the caller falls back and says
 /// why.
 final class PhysicsBackends {
@@ -92,10 +92,10 @@ final class PhysicsBackends {
   /// The reference, `dart`: everything in Dart, on every platform.
   static const PhysicsBackendEntry dart = PhysicsBackendEntry(
     name: 'dart',
-    make: _makeDart,
+    create: _makeDart,
   );
 
-  static PhysicsBackend _makeDart(PhysicsBackendStart start) =>
+  static PhysicsBackend _makeDart(PhysicsBackendRequest start) =>
       const DartPhysics();
 
   static final RegExp _shape = RegExp(r'^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$');
@@ -109,7 +109,7 @@ final class PhysicsBackends {
   /// Throws an [ArgumentError] for a name that is not lower-case words
   /// joined by dots, for a bare name the engine does not keep
   /// ([engineNames]), or for a name another entry has already.
-  Registration register(PhysicsBackendEntry entry) {
+  Registration add(PhysicsBackendEntry entry) {
     final names = <String>{entry.name, ...entry.aliases};
     for (final name in names) {
       if (!_shape.hasMatch(name)) {

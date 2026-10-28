@@ -12,15 +12,15 @@ void main() {
     final backends = PhysicsBackends();
     expect(backends.lookup('rapier'), isNull);
     // An engine name, so the bare spelling is let in.
-    backends.register(RapierPhysics.entry);
+    backends.add(RapierPhysics.entry);
     final entry = backends.lookup('rapier')!;
-    const start = PhysicsBackendStart(asked: 'rapier');
+    const start = PhysicsBackendRequest(asked: 'rapier');
     expect(entry.isLoaded(start), RapierPhysics.isAvailable);
     if (!RapierPhysics.isAvailable) {
-      expect(() => entry.make(start), throwsStateError);
+      expect(() => entry.create(start), throwsStateError);
       return;
     }
-    final backend = entry.make(start);
+    final backend = entry.create(start);
     expect(backend, isA<RapierPhysics>());
     // A recording names the backend by the entry's name.
     expect(backend.name, entry.name);
