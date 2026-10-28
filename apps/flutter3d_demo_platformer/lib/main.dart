@@ -1517,6 +1517,9 @@ class _GameScreenState extends State<_GameScreen> {
           ? _photo.look(const LookSettings())
           : const LookSettings(),
     ),
+    // The high-contrast look, from the panel's switch or, until the player
+    // touches it, the system's own.
+    highContrast: highContrastOf(_config, _system),
   );
 
   /// [look] with the player's colour vision correction, when they asked

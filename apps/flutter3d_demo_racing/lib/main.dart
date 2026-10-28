@@ -293,6 +293,9 @@ class _RaceScreenState extends State<_RaceScreen> {
     ),
     // The player's colour vision, from the settings panel.
     look: _vision?.of(_config) ?? const LookSettings(),
+    // The high-contrast look, from the panel's switch or, until the player
+    // touches it, the system's own.
+    highContrast: highContrastOf(_config, _system),
   );
 
   /// The hour this circuit is raced at, and everything that follows from it.
