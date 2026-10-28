@@ -217,11 +217,26 @@ void main() {
       viewports.panes.first.angle = ViewAngle.top;
       expect(PaneViews.isSplit(viewports), isTrue);
 
-      // The screen hands the split views to the surface and places them every
-      // frame; read off its source, which no test mounts without a window.
+      // The screen hands the split views to the engine's view and places
+      // them every frame; read off its source, which no test mounts without
+      // a window. Mutation: draw through the low layer's surface again.
       final main = File('lib/main.dart').readAsStringSync();
-      expect(main, contains('view: _split ? _panes.views.first : _view'));
-      expect(main, contains('_panes.shown(_viewports).sublist(1)'));
+      expect(
+        main,
+        contains(
+          'views: _split ? _panes.shown(_viewports) : <CameraView>[_view]',
+        ),
+      );
+      expect(main, contains('child: Flutter3dView('));
+      expect(
+        main,
+        isNot(
+          contains(
+            'Scene'
+            'Surface(',
+          ),
+        ),
+      );
       expect(main, contains('_panes.place(_viewports, _camera)'));
       expect(main, contains('key == LogicalKeyboardKey.backslash'));
     },
