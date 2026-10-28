@@ -10,6 +10,7 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Portable;
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart' show RuleIndicator;
 
@@ -64,8 +65,8 @@ final class RidgeMarker {
     );
     for (var i = 0; i < _stakes; i++) {
       final double angle = i / _stakes * 2.0 * math.pi;
-      final double x = objective.x + math.cos(angle) * objective.radius;
-      final double z = objective.z + math.sin(angle) * objective.radius;
+      final double x = objective.x + Portable.cos(angle) * objective.radius;
+      final double z = objective.z + Portable.sin(angle) * objective.radius;
       final double y = simulation.ground.heightAt(x, z) + _height / 2.0 - 0.2;
       node.addInstance(Matrix4.translationValues(x, y, z));
     }
@@ -86,7 +87,8 @@ final class RidgeMarker {
   void show(RuleIndicator? indicator, {required double seconds}) {
     final List<double> color = indicator?.color ?? const <double>[0, 0, 0];
     final double flash = indicator?.flash ?? 0.0;
-    final double pulse = 0.55 + 0.45 * flash * math.sin(seconds * 5.0).abs();
+    final double pulse =
+        0.55 + 0.45 * flash * Portable.sin(seconds * 5.0).abs();
     _material.emissive = LinearColor(
       color[0] * pulse * 2.0,
       color[1] * pulse * 2.0,

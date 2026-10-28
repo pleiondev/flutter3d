@@ -19,6 +19,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_demo_content/map_world.dart' show MapWater;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Portable;
 import 'package:flutter3d_game_kit/world.dart'
     show GrassField, GrassGround, GrassSettings, grassBladeMesh;
 import 'package:flutter3d_sim/flutter3d_sim.dart' show Heightfield;
@@ -158,7 +159,7 @@ FogVolumeNode _stretch(Vector2 from, Vector2 to, Heightfield ground) {
     )
     ..setPosition(x, floor + 0.9, z)
     ..setRotationYawPitchRoll(
-      -math.atan2(to.y - from.y, to.x - from.x),
+      -Portable.atan2(to.y - from.y, to.x - from.x),
       0.0,
       0.0,
     )

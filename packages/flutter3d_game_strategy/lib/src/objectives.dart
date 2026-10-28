@@ -173,16 +173,6 @@ final class HoldObjectives {
     return null;
   }
 
-  /// How many of [side]'s units stand on objective [index] now.
-  int countOn(int index, int side) {
-    final HoldObjective objective = objectives[index];
-    var count = 0;
-    for (final StrategyUnit unit in simulation.units) {
-      if (unit.side == side && objective.holds(unit)) count++;
-    }
-    return count;
-  }
-
   void _hang() {
     _system = simulation.addSystem(
       systemName,
