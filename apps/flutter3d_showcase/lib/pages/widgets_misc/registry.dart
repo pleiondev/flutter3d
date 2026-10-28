@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter3d_showcase/pages/widgets_misc/configurator.dart';
 import 'package:flutter3d_showcase/pages/widgets_misc/hot_swap.dart';
+import 'package:flutter3d_showcase/pages/widgets_misc/many_viewers.dart';
 import 'package:flutter3d_showcase/pages/widgets_misc/model_viewer.dart';
 import 'package:flutter3d_showcase/pages/widgets_misc/parties.dart';
 import 'package:flutter3d_showcase/pages/widgets_misc/render_inspection.dart';
@@ -46,4 +47,5 @@ final Map<String, DemoBuilder> widgetsMiscDemos = <String, DemoBuilder>{
   'hot-swap': HotSwapDemo.new,
   'model-viewer': ModelViewerDemo.new,
   'configurator': ConfiguratorDemo.new,
+  'many-viewers': ManyViewersDemo.new,
 };

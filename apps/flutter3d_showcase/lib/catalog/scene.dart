@@ -453,4 +453,41 @@ const List<Feature> sceneFeatures = <Feature>[
       'packages/flutter3d_core/lib/src/formats/material_language/material_parser.dart',
     ],
   ),
+  Feature(
+    id: 'video-on-surface',
+    title: 'Video and camera on a surface',
+    category: Category.scene,
+    summary:
+        'A video\'s or a phone camera\'s frames shown on a surface through '
+        'one texture that every frame overwrites, YUV converted on the way.',
+    since: '1.0.0-rc.3',
+    evidence: 'A video or a camera on a surface.',
+    evidenceFile: 'packages/flutter3d_app/CHANGELOG.md',
+    keywords: <String>['videotexture', 'videoframe'],
+    packages: <String>['flutter3d_app', 'flutter3d_core'],
+    engineFiles: <String>[
+      'packages/flutter3d_app/lib/src/video/video_texture.dart',
+      'packages/flutter3d_app/lib/src/video/video_frame.dart',
+      'packages/flutter3d_core/lib/src/engine/assets/texture_color_space.dart',
+    ],
+  ),
+  Feature(
+    id: 'text-and-billboards',
+    title: 'Text and billboards',
+    category: Category.scene,
+    summary:
+        'Labels, sprites and tree cards that turn to the camera, a label '
+        'that keeps its size in pixels, and a sprite sheet that plays.',
+    since: '1.0.0-rc.3',
+    evidence: 'Cards turn to the eye, and text stands in the scene.',
+    evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
+    keywords: <String>['textnode', 'billboardnode', 'spritenode'],
+    packages: <String>['flutter3d_core', 'flutter3d_app'],
+    engineFiles: <String>[
+      'packages/flutter3d_core/lib/src/engine/scene/billboard_node.dart',
+      'packages/flutter3d_core/lib/src/engine/scene/text_node.dart',
+      'packages/flutter3d_core/lib/src/engine/scene/text_atlas.dart',
+      'packages/flutter3d_app/lib/src/text/flutter_text_rasterizer.dart',
+    ],
+  ),
 ];

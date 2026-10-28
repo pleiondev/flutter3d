@@ -14,6 +14,7 @@ import 'package:flutter3d_showcase/pages/post/colour_vision.dart';
 import 'package:flutter3d_showcase/pages/post/debug_views.dart';
 import 'package:flutter3d_showcase/pages/post/depth_of_field.dart';
 import 'package:flutter3d_showcase/pages/post/disabled_passes.dart';
+import 'package:flutter3d_showcase/pages/post/effect_history.dart';
 import 'package:flutter3d_showcase/pages/post/high_contrast.dart';
 import 'package:flutter3d_showcase/pages/post/horizon_occlusion.dart';
 import 'package:flutter3d_showcase/pages/post/lens_effects.dart';
@@ -24,6 +25,7 @@ import 'package:flutter3d_showcase/pages/post/motion_blur.dart';
 import 'package:flutter3d_showcase/pages/post/msaa.dart';
 import 'package:flutter3d_showcase/pages/post/render_post.dart';
 import 'package:flutter3d_showcase/pages/post/screen_space_reflections.dart';
+import 'package:flutter3d_showcase/pages/post/shockwave.dart';
 import 'package:flutter3d_showcase/pages/post/spatial_upscale.dart';
 import 'package:flutter3d_showcase/pages/post/surface_buffer.dart';
 import 'package:flutter3d_showcase/pages/post/temporal_anti_aliasing.dart';
@@ -61,4 +63,6 @@ final Map<String, DemoBuilder> postDemos = <String, DemoBuilder>{
   'lens-effects': LensEffectsDemo.new,
   'debug-views': DebugViewsDemo.new,
   'colour-vision': ColourVisionDemo.new,
+  'shockwave': ShockwaveDemo.new,
+  'effect-history': EffectHistoryDemo.new,
 };

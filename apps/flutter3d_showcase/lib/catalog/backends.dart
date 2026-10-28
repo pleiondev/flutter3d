@@ -82,4 +82,21 @@ const List<Feature> backendsFeatures = <Feature>[
       'packages/flutter3d_hardware/lib/src/graphics_device.dart',
     ],
   ),
+  Feature(
+    id: 'backend-wgpu',
+    title: 'wgpu',
+    category: Category.backends,
+    summary:
+        'The fifth backend: wgpu-native on Vulkan, Direct3D 12 or Metal, '
+        'which puts Linux and Windows desktops on the GPU.',
+    since: '1.0.0-rc.3',
+    evidence: 'wgpu-native draws.',
+    evidenceFile: 'packages/flutter3d_wgpu/CHANGELOG.md',
+    keywords: <String>['wgpudrawing', 'registerwgpudrawingbackend'],
+    packages: <String>['flutter3d_wgpu', 'flutter3d_app'],
+    engineFiles: <String>[
+      'packages/flutter3d_app/lib/src/backend_native.dart',
+      'packages/flutter3d_hardware/lib/src/backend_choice.dart',
+    ],
+  ),
 ];

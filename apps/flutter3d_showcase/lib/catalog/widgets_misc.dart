@@ -249,6 +249,22 @@ const List<Feature> widgetsMiscFeatures = <Feature>[
     keywords: <String>['modelassetcache', 'part3d'],
     engineFiles: <String>[
       'packages/flutter3d_app/lib/src/declarative/scene_widgets.dart',
+    ],
+  ),
+  Feature(
+    id: 'many-viewers',
+    title: 'Many viewers on one device',
+    category: Category.widgetsMisc,
+    summary:
+        'A grid of live 3D cards that share one device, one renderer and '
+        'one frame rate, so a page of products costs one GPU context.',
+    since: '1.0.0-rc.3',
+    evidence: 'A page of cards draws on one device.',
+    evidenceFile: 'packages/flutter3d_app/CHANGELOG.md',
+    keywords: <String>['flutter3dscope'],
+    packages: <String>['flutter3d_app'],
+    engineFiles: <String>[
+      'packages/flutter3d_app/lib/src/view/scope.dart',
       'packages/flutter3d_app/lib/src/view/asset_cache.dart',
     ],
   ),
