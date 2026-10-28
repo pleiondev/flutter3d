@@ -15,6 +15,7 @@ import 'package:flutter/widgets.dart'
     show Color, EdgeInsets, KeyEventResult, Paint;
 import 'package:flutter3d/flutter3d.dart' as engine show RenderMaterial;
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Portable;
 import 'package:flutter3d_game/flutter3d_game.dart'
     show ActionMap, Bindings, InputSource;
 import 'package:flutter3d_physics/flutter3d_physics.dart';

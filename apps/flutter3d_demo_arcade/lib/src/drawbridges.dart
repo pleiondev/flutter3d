@@ -52,7 +52,7 @@ final class Drawbridge {
   double get angle {
     final at = leaf.position;
     final out = (at.x - hinge.x) * reach.x + (at.z - hinge.z) * reach.z;
-    return math.atan2(at.y - hinge.y, out);
+    return Portable.atan2(at.y - hinge.y, out);
   }
 
   /// Whether the leaf stands high enough to stop what flies at it.
