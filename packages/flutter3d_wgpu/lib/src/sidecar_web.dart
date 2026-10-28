@@ -18,18 +18,6 @@ Future<GraphicsDevice> openSidecar({
   backend: 'the wgpu sidecar',
 );
 
-/// See `WgpuSidecar.metalTextureOf`.
-NativeHandle? sidecarMetalTexture(
-  GraphicsDevice device,
-  TextureHandle texture,
-) => null;
-
-/// See `WgpuSidecar.adapterName`.
-String? sidecarAdapterName(GraphicsDevice device) => null;
-
-/// See `WgpuSidecar.adapterInfo`.
-WgpuAdapterInfo? sidecarAdapterInfo(GraphicsDevice device) => null;
-
 /// See `WgpuDrawing.open`: refused, saying why.
 Future<GraphicsDevice> openDrawing({
   required DeviceRequest request,
@@ -41,6 +29,3 @@ Future<GraphicsDevice> openDrawing({
   'own WebGPU or WebGL2',
   backend: 'wgpu',
 );
-
-/// See `WgpuDrawing.adapterInfo`.
-WgpuAdapterInfo? drawingAdapterInfo(GraphicsDevice device) => null;

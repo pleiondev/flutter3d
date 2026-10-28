@@ -1,5 +1,16 @@
 ## 1.0.0-rc.3
 
+- **What a wgpu device offers beyond the HAL answers through a wrapper.**
+  `WgpuAdapterExtension` (new, exported to every platform) is listed by
+  the drawing device (`draws` true, `wgpu.device`) and by the sidecar
+  (`draws` false, `wgpu.sidecar`), with the adapter and the `MTLTexture`
+  under a texture. `WgpuSidecar.adapterInfo`, `adapterName` and
+  `metalTextureOf`, and `WgpuDrawing.adapterInfo`, read it, so each
+  answers for a `ValidatingDevice`, a `MaskedDevice` or a recorder around
+  the device where a cast to its class answered null; `WgpuDrawing.draws`
+  says whether a device is the drawing device. `WgpuDrawingDevice`, an
+  extensible base the drawing device was matched by, is gone: its class is
+  the package's own, and a presenter is keyed on the extension instead.
 - **`DeviceFeature.fragmentDepth` is listed**: WGSL's
   `@builtin(frag_depth)` is core on every wgpu backend.
 - **A block both stages read links on the drawing device.** A stage pair

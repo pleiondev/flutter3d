@@ -32,12 +32,13 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'src/sidecar_native.dart'
     if (dart.library.js_interop) 'src/sidecar_web.dart';
 import 'src/wgpu_adapter.dart';
+import 'src/wgpu_adapter_extension.dart';
 import 'src/wgsl_stages.dart';
 
 export 'src/wgpu_adapter.dart';
 
 /// The wgpu drawing device as a type, for a presenter added for it.
-export 'src/wgpu_drawing_device.dart';
+export 'src/wgpu_adapter_extension.dart';
 
 /// The drawing device's stages: WGSL beside its reflection, and the reader
 /// of a bundle's `webgpu` section.
@@ -83,18 +84,26 @@ abstract final class WgpuSidecar {
   static NativeHandle? metalTextureOf(
     GraphicsDevice device,
     TextureHandle texture,
-  ) => sidecarMetalTexture(device, texture);
+  ) => _sidecar(device)?.metalTextureOf(texture);
 
   /// The adapter wgpu-native chose for [device], or null for a device that
   /// is not the sidecar.
   static String? adapterName(GraphicsDevice device) =>
-      sidecarAdapterName(device);
+      _sidecar(device)?.adapter.name;
 
   /// The adapter the sidecar [device] opened, with the backend it runs on
   /// and whether it is a software one; null for a device that is not the
   /// sidecar.
   static WgpuAdapterInfo? adapterInfo(GraphicsDevice device) =>
-      sidecarAdapterInfo(device);
+      _sidecar(device)?.adapter;
+
+  /// [device]'s [WgpuAdapterExtension] when it is the sidecar, through any
+  /// wrapper (`MaskedDevice`, `ValidatingDevice`, a recorder).
+  static WgpuAdapterExtension? _sidecar(GraphicsDevice device) =>
+      switch (device.extension<WgpuAdapterExtension>()) {
+        final WgpuAdapterExtension found when !found.draws => found,
+        _ => null,
+      };
 }
 
 /// Opening the wgpu device that draws, and what only it can answer — since
@@ -122,9 +131,18 @@ abstract final class WgpuDrawing {
   );
 
   /// The adapter [device] opened on, or null for a device that is not the
-  /// wgpu drawing device.
+  /// wgpu drawing device; answered through any wrapper.
   static WgpuAdapterInfo? adapterInfo(GraphicsDevice device) =>
-      drawingAdapterInfo(device);
+      switch (device.extension<WgpuAdapterExtension>()) {
+        final WgpuAdapterExtension found when found.draws => found.adapter,
+        _ => null,
+      };
+
+  /// Whether [device] is the wgpu drawing device, or a wrapper of it: what
+  /// a presenter for its frames is added for
+  /// (`DeviceRegistry.addPresenterWhere`).
+  static bool draws(GraphicsDevice device) =>
+      device.extension<WgpuAdapterExtension>()?.draws ?? false;
 }
 
 /// Adds the wgpu drawing device to [registry] under [BackendId.wgpu],

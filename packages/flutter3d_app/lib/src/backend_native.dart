@@ -17,11 +17,7 @@ import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_impeller/flutter3d_impeller.dart';
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart'
-    show
-        WgpuBackend,
-        WgpuDrawing,
-        WgpuDrawingDevice,
-        registerWgpuDrawingBackend;
+    show WgpuBackend, WgpuDrawing, registerWgpuDrawingBackend;
 
 import 'backend_report.dart';
 import 'cpu_frame_presenter.dart';
@@ -72,7 +68,9 @@ DeviceRegistry<FramePresenter> platformDevices() {
   // Added first so Impeller, added after it, is tried before it.
   if (wgpuDrawsHere) {
     registerWgpuDrawingBackend(registry, stages: () => wgpuEngineStages);
-    registry.addPresenter<WgpuDrawingDevice>(
+    // Told by its extension: the device's class is the package's own.
+    registry.addPresenterWhere(
+      WgpuDrawing.draws,
       (
         GraphicsDevice device,
         TextureHandle frame, {

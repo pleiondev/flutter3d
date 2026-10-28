@@ -346,6 +346,15 @@ compute Floats {
         ], contains(info.backend));
       }
       expect(WgpuSidecar.adapterInfo(FakeBackend()), isNull);
+      // Mutation: answer from `device is WgpuComputeDevice` again, and a
+      // validator around the sidecar has no adapter.
+      final wrapped = ValidatingDevice(device);
+      expect(WgpuSidecar.adapterInfo(wrapped)?.name, info.name);
+      expect(WgpuSidecar.adapterName(wrapped), info.name);
+      // The sidecar is not the drawing device, though both answer `wgpu`.
+      expect(WgpuDrawing.adapterInfo(device), isNull);
+      expect(WgpuDrawing.draws(wrapped), isFalse);
+      expect(device.extension<WgpuAdapterExtension>()?.name, 'wgpu.sidecar');
     } finally {
       device.dispose();
     }

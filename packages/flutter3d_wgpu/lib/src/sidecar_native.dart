@@ -19,20 +19,6 @@ Future<GraphicsDevice> openSidecar({
   request: request,
 );
 
-/// See `WgpuSidecar.metalTextureOf`.
-NativeHandle? sidecarMetalTexture(
-  GraphicsDevice device,
-  TextureHandle texture,
-) => device is WgpuComputeDevice ? device.metalTextureOf(texture) : null;
-
-/// See `WgpuSidecar.adapterName`.
-String? sidecarAdapterName(GraphicsDevice device) =>
-    device is WgpuComputeDevice ? device.adapterName : null;
-
-/// See `WgpuSidecar.adapterInfo`.
-WgpuAdapterInfo? sidecarAdapterInfo(GraphicsDevice device) =>
-    device is WgpuComputeDevice ? device.adapterInfo : null;
-
 /// See `WgpuDrawing.open`.
 Future<GraphicsDevice> openDrawing({
   required DeviceRequest request,
@@ -45,7 +31,3 @@ Future<GraphicsDevice> openDrawing({
   backend: backend,
   fallbackAdapter: fallbackAdapter,
 );
-
-/// See `WgpuDrawing.adapterInfo`.
-WgpuAdapterInfo? drawingAdapterInfo(GraphicsDevice device) =>
-    device.extension<WgpuDeviceExtension>()?.adapter;

@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **A device under `ValidatingDevice` or a recorder is shown.** The
+  platform's presenters read `device.presented`, so `presentFrame` shows a
+  wrapped device as the backend it wraps, and the wgpu presenter is keyed
+  on the device's `WgpuAdapterExtension` rather than its class. The VM
+  service's frame capture reads float targets from a wrapped CPU device
+  too.
 - **The fallback banner names the backend and speaks to a browser.** It
   named the drawing device by `runtimeType`, which a release web build
   minifies, so a WebGL2 page read "Drawing with minified:mz", and it told

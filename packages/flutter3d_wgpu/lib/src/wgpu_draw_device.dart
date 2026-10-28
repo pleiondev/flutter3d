@@ -40,9 +40,9 @@ import 'package:flutter3d_shaders/backend.dart'
     show stageBindings, uniformBlocks;
 
 import 'wgpu_adapter.dart';
+import 'wgpu_adapter_extension.dart';
 import 'wgpu_bindings.dart' as w;
 import 'wgpu_draw_bindings.dart' as d;
-import 'wgpu_drawing_device.dart';
 import 'wgpu_formats.dart';
 import 'wgpu_open.dart';
 import 'wgsl_material_blocks.dart';
@@ -197,33 +197,8 @@ WgpuDevice openWgpuDevice({
   return WgpuDevice._(gpu, stages, request.width, request.height, passedOver);
 }
 
-/// What the drawing device offers beyond the HAL: the adapter it opened on,
-/// and the `MTLTexture` under a texture where the backend is Metal.
-final class WgpuDeviceExtension extends DeviceExtension {
-  const WgpuDeviceExtension._(this._device);
-
-  final WgpuDevice _device;
-
-  @override
-  String get name => 'wgpu.device';
-
-  /// The adapter: its name, its backend, whether it is a software one.
-  WgpuAdapterInfo get adapter => _device.adapterInfo;
-
-  /// [texture]'s `id<MTLTexture>` as a [NativeHandle] on Metal; null
-  /// elsewhere. Not an export: nothing imports it back yet.
-  NativeHandle? metalTextureOf(TextureHandle texture) {
-    final image = texture.backend;
-    if (image is! _Image) return null;
-    final address = d.f3d_wgpu_image_native_metal(image.pointer);
-    return address == nullptr
-        ? null
-        : NativeHandle(NativeHandleKind.metalTexture, address.address);
-  }
-}
-
 /// The wgpu device that draws; see the library comment.
-final class WgpuDevice extends WgpuDrawingDevice {
+final class WgpuDevice extends GraphicsDevice {
   WgpuDevice._(
     this._gpu,
     WgslStages stages,
@@ -238,11 +213,9 @@ final class WgpuDevice extends WgpuDrawingDevice {
 
   /// The size the device was opened at: the size a frame is drawn at when
   /// a caller asks for no other.
-  @override
   final int width;
 
   /// See [width].
-  @override
   final int height;
 
   final List<BackendPassedOver> _passedOver;
@@ -263,12 +236,22 @@ final class WgpuDevice extends WgpuDrawingDevice {
   BackendId get backendId => BackendId.wgpu;
 
   /// The adapter wgpu opened, as it names itself, with its backend.
-  @override
   WgpuAdapterInfo get adapterInfo => wgpuAdapterInfoOf(_live);
+
+  /// [texture]'s `id<MTLTexture>` as a [NativeHandle] on Metal; null
+  /// elsewhere. Not an export: nothing imports it back yet.
+  NativeHandle? _metalTextureOf(TextureHandle texture) {
+    final image = texture.backend;
+    if (image is! _Image) return null;
+    final address = d.f3d_wgpu_image_native_metal(image.pointer);
+    return address == nullptr
+        ? null
+        : NativeHandle(NativeHandleKind.metalTexture, address.address);
+  }
 
   @override
   late final Iterable<DeviceExtension> extensions = <DeviceExtension>[
-    WgpuDeviceExtension._(this),
+    WgpuAdapterExtension(() => adapterInfo, _metalTextureOf, draws: true),
     if (_passedOver.isNotEmpty) AdaptersPassedOver(_passedOver),
   ];
 

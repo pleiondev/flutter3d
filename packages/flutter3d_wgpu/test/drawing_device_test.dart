@@ -13,6 +13,7 @@ import 'package:flutter3d_conformance/flutter3d_conformance.dart'
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_hardware/testing.dart' show MaskedDevice;
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart';
+import 'package:flutter3d_wgpu/src/wgpu_draw_device.dart' show WgpuDevice;
 import 'package:test/test.dart';
 
 /// A full-screen triangle filled with the colour in `Tint`.
@@ -145,6 +146,8 @@ void main() {
         isNotNull,
         reason: 'the adapter answers through a wrapper, by its extension',
       );
+      expect(WgpuDrawing.draws(ValidatingDevice(device)), isTrue);
+      expect(WgpuSidecar.adapterInfo(device), isNull);
       expect(BackendChoice.of(device)?.passedOver, isEmpty);
       device.dispose();
     },
@@ -169,7 +172,7 @@ void main() {
         }
         continue;
       }
-      final drawing = device as WgpuDrawingDevice;
+      final drawing = device as WgpuDevice;
       expect((drawing.width, drawing.height), (64, 32));
       device.dispose();
     }

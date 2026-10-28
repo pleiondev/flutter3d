@@ -31,6 +31,7 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_shaders/kernel.dart';
 
 import 'wgpu_adapter.dart';
+import 'wgpu_adapter_extension.dart';
 import 'wgpu_bindings.dart' as w;
 import 'wgpu_open.dart';
 
@@ -94,10 +95,13 @@ final class WgpuComputeDevice extends GraphicsDevice
 
   final List<BackendPassedOver> _passedOver;
 
-  /// The backends of the platform's order that found no adapter before
-  /// this one, since 1.0.0-rc.3.
+  /// The adapter and the `MTLTexture` under a texture, as a
+  /// [WgpuAdapterExtension] that answers through any wrapper, and the
+  /// backends of the platform's order that found no adapter before this
+  /// one, since 1.0.0-rc.3.
   @override
   late final Iterable<DeviceExtension> extensions = <DeviceExtension>[
+    WgpuAdapterExtension(() => adapterInfo, metalTextureOf, draws: false),
     if (_passedOver.isNotEmpty) AdaptersPassedOver(_passedOver),
   ];
 
