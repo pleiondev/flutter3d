@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **`doctor` notes a bare manifest key the plugin API does not read.** A
+  plugin whose manifest carries an unknown key with no namespace is told
+  to name it `<package>.<key>`, since a later minor may read the bare
+  name.
 - **`migrate --data` and `doctor` know a viewer's bookmarks.**
   `f3d.viewBookmarks` joins `formatsByPackage`, and a test opens every
   enveloped engine format through its own reader and writer with a key a

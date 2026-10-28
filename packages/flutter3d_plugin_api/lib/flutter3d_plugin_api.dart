@@ -69,7 +69,7 @@ export 'src/formats.dart';
 export 'src/host.dart';
 export 'src/loop.dart';
 export 'src/manager.dart';
-export 'src/manifest.dart';
+export 'src/manifest.dart' hide readPluginManifestWith;
 export 'src/order.dart';
 export 'src/plugin_group.dart';
 export 'src/plugin_version.dart';

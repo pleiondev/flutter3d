@@ -2,6 +2,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show BackendId, PluginException;
 
 import 'host.dart';
+import 'manifest_keys.dart';
 import 'plugin_ids.dart';
 import 'plugin_version.dart';
 import 'version.dart';
@@ -351,19 +352,38 @@ final class PluginManifest {
 
   /// Reads a manifest, or throws a [PluginFormatException] saying why not. Keys
   /// it does not know go to [extra], except the [reservedKeys], which it
-  /// refuses.
-  factory PluginManifest.fromJson(Map<String, Object?> json) {
-    List<String> names(String key) => switch (json[key]) {
+  /// refuses; so does a key [manifestKeysSince] gives a later [apiVersion]
+  /// than the manifest's.
+  factory PluginManifest.fromJson(Map<String, Object?> json) =>
+      PluginManifest._read(json, manifestKeysSince);
+
+  /// [fromJson] with [since] in place of [manifestKeysSince].
+  factory PluginManifest._read(
+    Map<String, Object?> json,
+    Map<String, PluginApiVersion> since,
+  ) {
+    final declared = json['apiVersion'];
+    // A key a later minor gives meaning to is read only from a manifest
+    // written against that minor or later; an older one keeps it in
+    // `extra`, unread, with whatever it meant to its author.
+    final later = declared is String
+        ? laterManifestKeys(json, declared, since)
+        : const <String>{};
+    final read = <String, Object?>{
+      for (final entry in json.entries)
+        if (!later.contains(entry.key)) entry.key: entry.value,
+    };
+    List<String> names(String key) => switch (read[key]) {
       null => const <String>[],
       final List<Object?> list when list.every((e) => e is String) =>
         List<String>.unmodifiable(list.cast<String>()),
       _ => throw PluginFormatException('"$key" is not a list of names', json),
     };
-    final id = json['id'];
+    final id = read['id'];
     if (id is! String) {
       throw PluginFormatException('the manifest names no plugin id', json);
     }
-    final version = json['apiVersion'];
+    final version = read['apiVersion'];
     if (version is! String) {
       throw PluginFormatException(
         'the manifest of "$id" names no plugin API version',
@@ -371,7 +391,7 @@ final class PluginManifest {
       );
     }
     for (final key in reservedKeys) {
-      if (json.containsKey(key)) {
+      if (read.containsKey(key)) {
         throw PluginFormatException(
           'the manifest of "$id" carries "$key", a key a later version of '
           'the plugin API gives a meaning to; this one refuses it rather '
@@ -380,10 +400,10 @@ final class PluginManifest {
         );
       }
     }
-    final touches = json['touches'];
-    final description = json['description'];
-    final own = json['version'];
-    final simulation = json['simulationVersion'] ?? 1;
+    final touches = read['touches'];
+    final description = read['description'];
+    final own = read['version'];
+    final simulation = read['simulationVersion'] ?? 1;
     if (own != null && own is! String) {
       throw PluginFormatException(
         'the manifest of "$id" gives its version as $own, not as text',
@@ -397,7 +417,7 @@ final class PluginManifest {
       );
     }
     final permissions = names('permissions');
-    final reasons = switch (json['permissionReasons']) {
+    final reasons = switch (read['permissionReasons']) {
       null => const <String, String>{},
       final Map<Object?, Object?> map
           when map.entries.every((e) => e.key is String && e.value is String) =>
@@ -455,7 +475,8 @@ final class PluginManifest {
       description: description is String ? description : null,
       extra: Map<String, Object?>.unmodifiable(<String, Object?>{
         for (final entry in json.entries)
-          if (!_known.contains(entry.key)) entry.key: entry.value,
+          if (!_known.contains(entry.key) || later.contains(entry.key))
+            entry.key: entry.value,
       }),
       optionalDependsOn: List<String>.unmodifiable(<String>[
         for (final entry in names('optionalDependsOn'))
@@ -730,6 +751,22 @@ final class PluginManifest {
   /// reserved: [optionalDependsOn], [conflicts], [requires] and
   /// [permissionReasons].
   static const Set<String> reservedKeys = <String>{};
+
+  /// Each manifest key a minor after 1.0 gives a meaning to, with the plugin
+  /// API version that reads it: [fromJson] reads such a key only from a
+  /// manifest whose [apiVersion] is that version or later, and keeps it in
+  /// [extra], unread, in an older one.
+  ///
+  /// **The rule that lets the manifest grow in a minor.** A 1.0 manifest
+  /// that carried a key with a meaning of its own (an outside tool's note,
+  /// say) keeps that meaning when 1.N starts reading the same key, and a
+  /// manifest 1.0 accepted is never refused for it. A key outside tools add
+  /// is namespaced, `<package>.<key>`; `doctor` notes a bare one, which a
+  /// later minor may come to read.
+  ///
+  /// **Empty in 1.0**: every key [fromJson] reads is a 1.0 key.
+  static const Map<String, PluginApiVersion> manifestKeysSince =
+      <String, PluginApiVersion>{};
 
   static const Set<String> _known = <String>{
     'id',
@@ -1053,3 +1090,11 @@ abstract base class Flutter3dPlugin {
   @override
   String toString() => manifest.id;
 }
+
+/// [PluginManifest.fromJson] reading [json] with [since] in place of
+/// `PluginManifest.manifestKeysSince`: how the package's tests prove the
+/// gate before the engine's table has an entry. Not exported.
+PluginManifest readPluginManifestWith(
+  Map<String, Object?> json,
+  Map<String, PluginApiVersion> since,
+) => PluginManifest._read(json, since);

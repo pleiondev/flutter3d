@@ -209,5 +209,33 @@ flutter3d_plugins:
         expect(rival.status, DoctorStatus.ok);
       },
     );
+
+    // Mutation: leave the bare-key note out of `_pluginCheck`, and a key a
+    // later plugin API minor may read passes unremarked.
+    test('a bare key the plugin API does not read is a note; a namespaced '
+        'one is not', () {
+      final app = workspace(<String, Map<String, Object?>?>{
+        'acme_bare': _manifest('acme_bare', <String, Object?>{
+          'license': 'MIT',
+          'acme_bare.color': 'blue',
+        }),
+        'acme_spaced': _manifest('acme_spaced', <String, Object?>{
+          'acme_spaced.color': 'blue',
+        }),
+      });
+      final checks = projectPluginChecks(app);
+      final bare = checks.singleWhere(
+        (DoctorCheck c) => c.name == 'Plugin acme_bare',
+      );
+      expect(bare.status, DoctorStatus.note);
+      expect(bare.fix, allOf(contains('"license"'), contains('<package>')));
+      expect(bare.fix, isNot(contains('acme_bare.color')));
+      expect(
+        checks
+            .singleWhere((DoctorCheck c) => c.name == 'Plugin acme_spaced')
+            .status,
+        DoctorStatus.ok,
+      );
+    });
   });
 }

@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A manifest key a later minor reads is gated by `apiVersion`.**
+  `PluginManifest.manifestKeysSince` names each key a minor after 1.0
+  gives a meaning to and the version that reads it; `fromJson` reads such
+  a key only from a manifest at that version or later and keeps it in
+  `extra`, unread and never refused, in an older one. Empty in 1.0.
 - **The VM extensions' version moves on any addition: `vmSchemaVersion`
   is 1.1.0.** The rule is the MCP servers' now, a minor for a new
   extension, parameter or result key, and rc.3 added all three; a tool
