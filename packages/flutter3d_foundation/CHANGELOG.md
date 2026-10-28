@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **Undotted backend ids are the engine's.** The five of 1.0 are frozen,
+  a backend the engine adds later is `f3d.<name>` and an outside one
+  `<package>.<name>`; `BackendId.normalize` never aliases a dotted name,
+  and `BackendId.isEngine` says whether an id is the engine's to give.
 - **An engine feature a document requires is `f3d.<kind>.<feature>`.**
   `FormatSpec.requirement` makes the name from the format's id, and a
   reader refuses a `requires` entry under `f3d.` it does not understand

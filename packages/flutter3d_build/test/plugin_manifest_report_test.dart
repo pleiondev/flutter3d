@@ -237,5 +237,20 @@ flutter3d_plugins:
         DoctorStatus.ok,
       );
     });
+
+    // Mutation: leave the backend note out of `_pluginCheck`, and a plugin
+    // naming `vulkan` waits for a later engine constant to capture it.
+    test('an undotted backend that is not the engine\'s is a note', () {
+      final app = workspace(<String, Map<String, Object?>?>{
+        'acme_bare': _manifest('acme_bare', <String, Object?>{
+          'backends': <String>['vulkan', 'webgl', 'acme_vk.vulkan'],
+        }),
+      });
+      final check = projectPluginChecks(app).single;
+      expect(check.status, DoctorStatus.note);
+      expect(check.fix, allOf(contains('vulkan'), contains('<package>')));
+      expect(check.fix, isNot(contains('webgl')));
+      expect(check.fix, isNot(contains('acme_vk.vulkan')));
+    });
   });
 }

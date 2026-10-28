@@ -15,9 +15,17 @@ library;
 /// `String` that implements it, so a `BackendId` passes wherever a `String`
 /// is taken, compares equal to the same string, and costs nothing at run
 /// time. The constants are the engine's own five; an outside backend makes
-/// its own with `const BackendId('vulkan')`, and that name is fixed for good
-/// once the backend ships, because every compiler and manifest written for
-/// it matches it.
+/// its own with `const BackendId('acme_vulkan.vulkan')`, and that name is
+/// fixed for good once the backend ships, because every compiler and
+/// manifest written for it matches it.
+///
+/// **Undotted ids are the engine's.** The five of 1.0 ([values]) are frozen
+/// as they are, a backend the engine adds later is `f3d.<name>`, and an
+/// outside backend is `<package>.<name>`, so no later engine constant or
+/// [normalize] alias can take a name an outside compiler, manifest or
+/// shader section already matches by. [normalize] never aliases a dotted
+/// name. `doctor` notes a plugin manifest naming an undotted backend that
+/// is not one of the five.
 ///
 /// **One word set, written by people as well as code.** A manifest or a
 /// setting a person typed goes through [normalize] first, which reads the
@@ -71,6 +79,14 @@ extension type const BackendId(String name) implements String {
   /// **Exact, not by prefix, for a backend from outside.** It is matched by
   /// its own id, the one its device answers: `webgpu-dawn` is not the
   /// engine's WebGPU, and `Vulkan` stays `Vulkan`.
-  static BackendId normalize(String name) =>
-      _aliases[name.toLowerCase()] ?? BackendId(name);
+  static BackendId normalize(String name) => name.contains('.')
+      ? BackendId(name)
+      : _aliases[name.toLowerCase()] ?? BackendId(name);
+
+  /// Whether [id] is a name only the engine gives a backend: one of the
+  /// five undotted ids of 1.0, or `f3d.<name>`. An outside backend's
+  /// `<package>.<name>` is not, and neither is any other undotted name,
+  /// which an outside backend should not take.
+  static bool isEngine(String id) =>
+      values.contains(id) || id.startsWith('f3d.');
 }

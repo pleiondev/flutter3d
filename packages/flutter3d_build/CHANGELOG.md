@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **A project's build step is `<package>.<name>`.** The four bare
+  built-ins of 1.0 are frozen and a later engine step is `f3d.<name>`;
+  `BuildStep.nameNote` says when a project's step is bare or under `f3d.`,
+  and the build writes it to its log and to `BuildStepsReport.notes`
+  without refusing the step. `doctor` notes a plugin manifest naming an
+  undotted backend that is not the engine's.
 - **`doctor` notes a bare manifest key the plugin API does not read.** A
   plugin whose manifest carries an unknown key with no namespace is told
   to name it `<package>.<key>`, since a later minor may read the bare

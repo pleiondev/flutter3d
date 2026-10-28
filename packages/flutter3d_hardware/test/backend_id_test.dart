@@ -47,8 +47,31 @@ void main() {
   test('an outside backend names its own', () {
     // Mutation: make the constructor private and an outside backend has no
     // id to answer with.
-    const vulkan = BackendId('vulkan');
+    const vulkan = BackendId('acme_vulkan.vulkan');
     expect(BackendId.values, isNot(contains(vulkan)));
-    expect(vulkan, 'vulkan');
+    expect(vulkan, 'acme_vulkan.vulkan');
+    expect(BackendId.isEngine(vulkan), isFalse);
+  });
+
+  // Mutation: add an undotted constant to `values`, or alias a dotted
+  // spelling in `normalize`, and a name an outside backend already matches
+  // by is captured.
+  test('the undotted ids are the five of 1.0, and a dotted one is never '
+      'aliased', () {
+    expect(
+      <String>[
+        for (final id in BackendId.values)
+          if (!id.contains('.')) id,
+      ],
+      <String>['cpu', 'impeller', 'webgl', 'webgpu', 'wgpu'],
+    );
+    for (final id in BackendId.values) {
+      expect(BackendId.isEngine(id), isTrue, reason: id);
+    }
+    expect(BackendId.isEngine('f3d.metal'), isTrue);
+    expect(BackendId.isEngine('vulkan'), isFalse);
+    expect(BackendId.normalize('acme.WebGL2'), 'acme.WebGL2');
+    expect(BackendId.normalize('Acme.Wgpu'), 'Acme.Wgpu');
+    expect(BackendId.normalize('WebGL2'), BackendId.webgl);
   });
 }

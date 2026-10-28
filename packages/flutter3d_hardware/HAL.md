@@ -1610,7 +1610,8 @@ final class VulkanDevice extends GraphicsDevice {
     required int height,
   }) async => VulkanDevice._();
 
-  static const BackendId id = BackendId('vulkan');
+  // `<package>.<name>`: an undotted id is the engine's.
+  static const BackendId id = BackendId('acme_vulkan.vulkan');
 
   @override
   String get backendName => 'Vulkan';

@@ -1,4 +1,4 @@
-/// The steps a build runs: the engine's three, and any a project adds.
+/// The steps a build runs: the engine's four, and any a project adds.
 ///
 /// **The hook used to be a fixed sequence.** Models, then materials, then the
 /// plugin list, written out in [buildAssets]. A project with a format of its
@@ -41,11 +41,11 @@ import 'shader_build.dart';
 
 /// One thing a build does: an importer, a baker, a generated file.
 ///
-/// **Ordered by name**, against the engine's own three ([models],
-/// [materials], [plugins]) and against each other. Where [after] and
-/// [before] leave a choice, the engine's steps come first and a project's
-/// follow in the order it gave them — so a step that says nothing runs after
-/// the plugin list, last.
+/// **Ordered by name**, against the engine's own four ([models],
+/// [materials], [plugins], [shaders]) and against each other. Where [after]
+/// and [before] leave a choice, the engine's steps come first and a
+/// project's follow in the order it gave them — so a step that says nothing
+/// runs after the shaders, last.
 ///
 /// **What it reads is declared to the hook.** [inputs] is asked after [run],
 /// so a step may report what it actually read rather than guess it up
@@ -73,6 +73,11 @@ abstract base class BuildStep {
   static const String shaders = 'shaders';
 
   /// The engine's own steps, in the order they run.
+  ///
+  /// **The bare names of 1.0, frozen.** A step the engine adds in a later
+  /// minor is named `f3d.<name>`, so it never takes a name a project's step
+  /// already has; a project's or a package's step is `<package>.<name>`
+  /// ([nameNote]).
   static const List<String> builtIn = <String>[
     models,
     materials,
@@ -80,7 +85,26 @@ abstract base class BuildStep {
     shaders,
   ];
 
+  /// The prefix of every step the engine adds after 1.0.
+  static const String enginePrefix = 'f3d.';
+
+  /// What the build says about a project's step called [name], or null when
+  /// the name is fine: a bare name, which an outside step should not take,
+  /// or one under [enginePrefix], which is the engine's. Neither is
+  /// refused, since a 1.0 build ran them; the build writes the note to its
+  /// log and to [BuildStepsReport.notes].
+  static String? nameNote(String name) => name.startsWith(enginePrefix)
+      ? 'the build step "$name" is named under "$enginePrefix", the '
+            'engine\'s; a later release may add a step of that name. Name it '
+            '`<package>.<name>`'
+      : name.contains('.')
+      ? null
+      : 'the build step "$name" has no namespace; the engine\'s steps are '
+            'the bare ones (${builtIn.join(', ')}), and a project\'s is '
+            '`<package>.<name>`';
+
   /// Unique among the steps of one build. The engine's own are taken.
+  /// `<package>.<name>` for a step from outside the engine ([nameNote]).
   String get name;
 
   /// Steps this one runs after. A name no step has is ignored, as a loop
@@ -180,11 +204,12 @@ final class BuildStepException extends ResourceException {
 /// What [runBuildSteps] did.
 final class BuildStepsReport {
   /// The steps that [ran], with the [dependencies] and [outputs] they
-  /// declared.
+  /// declared, and the [notes] about their names; none by default.
   const BuildStepsReport({
     required this.ran,
     required this.dependencies,
     required this.outputs,
+    this.notes = const <String>[],
   });
 
   /// Every step's name, in the order it ran.
@@ -195,9 +220,13 @@ final class BuildStepsReport {
 
   /// Every step's [BuildStep.outputs], in run order.
   final List<String> outputs;
+
+  /// [BuildStep.nameNote] for each of the project's steps it has one for,
+  /// in run order: what the build wrote to its log before running them.
+  final List<String> notes;
 }
 
-/// [steps] in the order they will run beside the engine's own three.
+/// [steps] in the order they will run beside the engine's own four.
 ///
 /// Throws an [ArgumentError] for a step named as one of the engine's or as
 /// another step, and a [ConstraintCycleException] naming the steps of a cycle.
@@ -236,6 +265,13 @@ Future<BuildStepsReport> runBuildSteps(
     decoders: decoders,
   );
   final ordered = _ordered(_withBuiltIns(steps));
+  final notes = <String>[
+    for (final step in ordered)
+      if (step is! _BuiltInStep) ?BuildStep.nameNote(step.name),
+  ];
+  for (final note in notes) {
+    context.log.writeln('flutter3d_build: note: $note');
+  }
   final ran = <String>[];
   final dependencies = <String>[];
   final outputs = <String>[];
@@ -260,6 +296,7 @@ Future<BuildStepsReport> runBuildSteps(
     ran: List<String>.unmodifiable(ran),
     dependencies: List<String>.unmodifiable(dependencies),
     outputs: List<String>.unmodifiable(outputs),
+    notes: List<String>.unmodifiable(notes),
   );
 }
 
