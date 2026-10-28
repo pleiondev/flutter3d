@@ -88,6 +88,7 @@ final class StrategyRun extends RunSession<Staged> {
     required this.openDevice,
     required this.onLevelBuilt,
     this.side = viewerSide,
+    this.objectives = false,
   });
 
   /// The device the picture is uploaded through, waited for rather than
@@ -111,6 +112,10 @@ final class StrategyRun extends RunSession<Staged> {
   /// out of the document.
   final int side;
 
+  /// Whether each match is staged for the ridge too: a simulation of its own
+  /// number, kept in a save slot of its own by whoever made [saves].
+  final bool objectives;
+
   /// Reads a map and stages a match on it.
   ///
   /// **The document is read before the device is asked for**, which is the
@@ -121,7 +126,11 @@ final class StrategyRun extends RunSession<Staged> {
   @override
   Future<Staged> loadLevel(String asset) async {
     final StrategyMap map = await StrategyMap.load(asset: asset);
-    final Staged staged = await stage(device: await openDevice(), map: map);
+    final Staged staged = await stage(
+      device: await openDevice(),
+      map: map,
+      objectives: objectives,
+    );
     onLevelBuilt(asset, map.level.digestHex, staged);
     return staged;
   }

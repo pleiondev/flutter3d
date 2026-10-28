@@ -21,6 +21,8 @@ library;
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart';
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show SimulationVersion;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
     show
         BodyPose,
@@ -69,6 +71,7 @@ final class MatchRecording {
     required this.levelHash,
     required StrategySimulation simulation,
   }) : start = simulation.save(),
+       version = strategySimulationVersionOf(simulation),
        recorder = OrderTapeRecorder(seed: simulation.random.state) {
     simulation.orders.recorder = recorder;
   }
@@ -82,6 +85,11 @@ final class MatchRecording {
 
   /// The state the tape starts from.
   final Snapshot start;
+
+  /// The simulation the match is played on, taken when recording began: a
+  /// match staged for the ridge is not the one without it, and its file says
+  /// which.
+  final SimulationVersion version;
 
   /// Every order of every step, hung on the simulation's queue.
   final OrderTapeRecorder recorder;
@@ -202,7 +210,7 @@ final class MatchRecording {
     platform: platform,
     // So a build on other rules refuses the tape rather than replaying it
     // into a divergence — and shows these instead.
-    simulation: strategySimulationVersion,
+    simulation: version,
     poses: poses.recorded,
   );
 }

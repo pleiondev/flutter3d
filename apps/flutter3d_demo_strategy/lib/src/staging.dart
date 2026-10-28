@@ -70,13 +70,18 @@ final class Staged {
 ///
 /// [workers] overrides how many stand in each block; the map's own count is
 /// what the game plays, and a smaller crowd is for a test drawing its frames in
-/// software.
+/// software. [objectives] stages the match for the ridge too (`openMatch`).
 Future<Staged> stage({
   required GraphicsDevice device,
   required StrategyMap map,
   int? workers,
+  bool objectives = false,
 }) async {
-  final StrategyStart start = openMatch(map, workers: workers);
+  final StrategyStart start = openMatch(
+    map,
+    workers: workers,
+    objectives: objectives,
+  );
   // After the match is open, and only reading it: the woods and the painted
   // ground are laid out from where the halls and seams stand.
   final StrategyKit? kit = await StrategyKit.load(device, start.simulation);

@@ -52,7 +52,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_audio/flutter3d_audio.dart'
     show AudioDeviceException, AudioListener, Speakers, openSpeakers;
-import 'package:flutter3d_game/flutter3d_game.dart' show SaveFile;
+import 'package:flutter3d_game/flutter3d_game.dart' show SaveFile, SettingsFile;
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 import 'package:flutter3d_game_ui/access.dart' show Spoken, SpokenEvents;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
@@ -69,6 +69,8 @@ import 'src/level_document.dart';
 import 'src/map_world.dart';
 import 'src/match_demo_file.dart';
 import 'src/match_recording.dart';
+import 'src/objective.dart';
+import 'src/options.dart';
 import 'src/pointing.dart';
 import 'src/run.dart';
 import 'src/sound.dart';
@@ -115,8 +117,9 @@ Future<void> main() async {
 class StrategyDemo extends StatelessWidget {
   /// Builds it, drawing through [device] when one is handed in and through
   /// the platform's own otherwise, and keeping the match in [storage] (the
-  /// platform's own when null).
-  const StrategyDemo({super.key, this.device, this.storage});
+  /// platform's own when null). [options] are what the settings file in
+  /// [storage] says when null.
+  const StrategyDemo({super.key, this.device, this.storage, this.options});
 
   /// A device for the view to borrow instead of opening one: what a test
   /// with no GPU hands in.
@@ -124,6 +127,10 @@ class StrategyDemo extends StatelessWidget {
 
   /// Where the run is saved; null is the platform's own folder.
   final Storage? storage;
+
+  /// What the match is played for and drawn with, or null to read the
+  /// settings file.
+  final StrategyOptions? options;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -133,16 +140,21 @@ class StrategyDemo extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     home: Scaffold(
       backgroundColor: const Color(0xFF10131A),
-      body: _Map(device: device, storage: storage),
+      body: _Map(device: device, storage: storage, options: options),
     ),
   );
 }
 
 class _Map extends StatefulWidget {
-  const _Map({required this.device, required this.storage});
+  const _Map({
+    required this.device,
+    required this.storage,
+    required this.options,
+  });
 
   final GraphicsDevice? device;
   final Storage? storage;
+  final StrategyOptions? options;
 
   @override
   State<_Map> createState() => _MapState();
@@ -187,6 +199,16 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   Speakers? _speakers;
   StrategySound? _sound;
   final AudioListener _listener = AudioListener();
+
+  /// The ridge's rules in the loop, while the match up is played for it.
+  ObjectiveRules? _rules;
+
+  /// The stakes round the ridge, tinted by its rules; null for a match
+  /// played for the pile alone.
+  RidgeMarker? _marker;
+
+  /// Real seconds since the view opened, which only the stakes' pulse reads.
+  double _clock = 0.0;
 
   /// Whom the player has picked out, and the one door their orders go through.
   ///
@@ -411,6 +433,8 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
           ..setPositionFrom(staged.camera.eye)
           ..lookAt(staged.camera.target);
         _effects?.update(dt, eye: staged.camera.eye);
+        _clock += dt;
+        _marker?.show(_rules?.indicatorOf(0), seconds: _clock);
         _listener.aimAlong(
           staged.camera.eye,
           staged.camera.target - staged.camera.eye,
@@ -456,11 +480,15 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   /// saved from it. The device is the view's, open before this is called,
   /// because a session asks for one while it loads; the view frees it.
   Future<void> _open(Flutter3dEngine engine) async {
+    final StrategyOptions options = widget.options ?? await _readOptions();
+    if (!mounted) return;
     final run = StrategyRun(
       firstLevel: mapAsset,
+      objectives: options.objectives,
       saves: SaveFile(
         appName: 'flutter3d_demo_strategy',
         storage: widget.storage,
+        slot: options.saveSlot,
       ),
       openDevice: () async => engine.device,
       onLevelBuilt: (String asset, String levelHash, Staged staged) {
@@ -485,6 +513,17 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
     unawaited(_listen(speakers));
     setState(() {});
   }
+
+  /// The options the settings file holds, with this platform's looks for
+  /// `auto`; the defaults when there is no file.
+  Future<StrategyOptions> _readOptions() async => StrategyOptions.from(
+    await SettingsFile(
+      appName: 'flutter3d_demo_strategy',
+      storage: widget.storage,
+      onIssue: printIssue,
+    ).read(),
+    platform: defaultTargetPlatform,
+  );
 
   /// Draws the world of the match that is up, through [renderer], in place
   /// of whatever drew the last one.
@@ -558,10 +597,37 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
       unawaited(_draw(engine.renderer));
     }
     _command = CommandPost(simulation: staged.simulation, side: viewerSide);
+    _showObjectives(staged);
     // **The match the loop steps.** Without this the screen ran every phase
     // over a hillside where nobody moved: the plugin was installed and had
     // nothing to step, and only a test mounting the game could see it.
     _plugin.simulation = staged.match;
+  }
+
+  /// The ridge's rules and stakes for [staged], in place of the last match's,
+  /// when it is played for the ridge; neither when it is not.
+  ///
+  /// **The rules go into the loop, the stakes into the scene, and neither
+  /// into the match.** The book raises its rules in the loop's publish phase
+  /// from probes reading the match's counts, and writes only the loop's own
+  /// world; the stakes read its indicator once a frame.
+  void _showObjectives(Staged staged) {
+    _rules?.dispose();
+    _rules = null;
+    final InstancedMeshNode? old = _marker?.node;
+    if (old != null) _scene.remove(old);
+    _marker = null;
+    final HoldObjectives? objectives = HoldObjectives.of(staged.simulation);
+    final Flutter3dEngine? engine = _engine;
+    if (objectives == null || engine == null) return;
+    _rules = ObjectiveRules.install(_loop, objectives, viewer: viewerSide);
+    final marker = RidgeMarker.build(
+      engine.device,
+      staged.simulation,
+      objectives.objectives.first,
+    );
+    _scene.add(marker.node);
+    _marker = marker;
   }
 
   /// After every frame the view drew: the readout, the rectangle and the
@@ -780,6 +846,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    _rules?.dispose();
     _sound?.stop();
     unawaited(_speakers?.close());
     _effects?.dispose();
@@ -931,6 +998,8 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
             side: viewerSide,
             selected: command.count,
             under: _under,
+            objective: objectiveText(staged.simulation, side: viewerSide),
+            notice: _rules?.noticeOf(0),
           ),
         ),
       ],
