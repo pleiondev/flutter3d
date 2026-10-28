@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter3d_showcase/pages/widgets_misc/hot_swap.dart';
+import 'package:flutter3d_showcase/pages/widgets_misc/many_viewers.dart';
 import 'package:flutter3d_showcase/pages/widgets_misc/parties.dart';
 import 'package:flutter3d_showcase/pages/widgets_misc/render_inspection.dart';
 import 'package:flutter3d_showcase/pages/widgets_misc/saves.dart';
@@ -42,4 +43,5 @@ final Map<String, DemoBuilder> widgetsMiscDemos = <String, DemoBuilder>{
   'scene-widgets': SceneWidgetsDemo.new,
   'render-inspection': RenderInspectionDemo.new,
   'hot-swap': HotSwapDemo.new,
+  'many-viewers': ManyViewersDemo.new,
 };

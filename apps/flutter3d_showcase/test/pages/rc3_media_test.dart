@@ -15,10 +15,12 @@ import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart' show Flutter3dView;
 import 'package:flutter3d_app/software.dart' show materialLanguageCompiler;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_showcase/pages/backends/backend_wgpu.dart';
 import 'package:flutter3d_showcase/pages/post/effect_history.dart';
 import 'package:flutter3d_showcase/pages/post/shockwave.dart';
 import 'package:flutter3d_showcase/pages/scene/video_on_surface.dart';
 import 'package:flutter3d_showcase/pages/shading/specular_aa.dart';
+import 'package:flutter3d_showcase/pages/widgets_misc/many_viewers.dart';
 import 'package:flutter3d_showcase/src/catalog/catalog.dart';
 import 'package:flutter3d_showcase/src/catalog/feature.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
@@ -36,6 +38,8 @@ const List<String> _pages = <String>[
   'text-and-billboards',
   'effect-history',
   'shockwave',
+  'backend-wgpu',
+  'many-viewers',
 ];
 
 /// Frames of [demo] at 320 by 180 after [steps], one picture a step, as
@@ -281,6 +285,36 @@ void main() {
       expect(find.byType(Flutter3dView), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(demo.framesWithRings, greaterThan(0));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  });
+
+  group('many-viewers', () {
+    testWidgets('six cards draw on the one device the scope shares', (
+      tester,
+    ) async {
+      // Mutation: give each card's view a `DeviceSettings` of its own, or
+      // drop the scope. The cards then open devices of their own (or fail
+      // to start), and the set of devices is not the one the stage lent.
+      final ManyViewersDemo demo = ManyViewersDemo();
+      await _visit(tester, demo, frames: 6);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Flutter3dView), findsNWidgets(ManyViewersDemo.cards));
+      expect(demo.devicesSeen, hasLength(1));
+      expect(demo.framesDrawn.every((int n) => n > 0), isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  });
+
+  group('backend-wgpu', () {
+    testWidgets('the panel names the order this platform tries', (
+      tester,
+    ) async {
+      // Mutation: build the panel from a fixed sentence instead of the
+      // registry; the list of backends is then missing.
+      await _visit(tester, BackendWgpuDemo(), frames: 2);
+      final String order = BackendWgpuDemo.tried().join(' > ');
+      expect(find.textContaining(order), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     });
   });
