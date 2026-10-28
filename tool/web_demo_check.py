@@ -5,7 +5,16 @@
     python3 tool/web_demo_check.py --build <dir> --backend webgpu --seconds 60
     python3 tool/web_demo_check.py --build <dir> --shot $TMPDIR/frame.png
     python3 tool/web_demo_check.py --build site/dist --path demo/shooter/
+    python3 tool/web_demo_check.py --build site/dist \
+        --path 'showcase/#/p/model-viewer' \
+        --expect showcase/assets/packages/flutter3d_samples/assets/RobotExpressive.glb
     python3 tool/web_demo_check.py --selftest
+
+**`--expect` names a file the page has to fetch.** The showcase's
+`model-viewer` page reads its robot over HTTP from beside the page, a URL
+resolved from `Uri.base`, and only a browser has that base: `--expect` with
+the file's path under the served directory fails the check unless the page
+asked for it and was answered 200. It may be given more than once.
 
 **The check the demos' compiler never had.** `flutter test --platform chrome`
 compiles with dart2js, so every WebGL test passed against a compiler the site
@@ -38,11 +47,13 @@ headers the site's server sends (the sound's WebAssembly needs
 `SharedArrayBuffer`). `--shot` writes a screenshot taken at the end, for a
 person to look at; the verdict does not read it.
 
-Exit code 0 when nothing was thrown, 1 when something was, 2 when the page
-could not be run at all. `--selftest` runs the check on three pages of its
+Exit code 0 when nothing was thrown and every `--expect` file came, 1 when
+something was thrown or an expected file did not come, 2 when the page
+could not be run at all. `--selftest` runs the check on five pages of its
 own — one that throws what the demos threw, one that prints what Flutter
-prints for a frame that threw, one that only misses a file — and exits 0
-when it fails the first two and passes the third.
+prints for a frame that threw, one that only misses a file, and two held
+to `--expect model.bin`, one fetching it and one fetching another file —
+and exits 0 when it fails the first two and the last and passes the rest.
 """
 
 import argparse
@@ -57,6 +68,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 
 CHROME = (os.environ.get("CHROME_EXECUTABLE", ""),
           "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -222,19 +234,28 @@ setTimeout(() => {
 console.log('Another exception was thrown: Instance of JSException');
 </script>""",
     "misses": """<!doctype html><script>fetch('absent.bin');</script>""",
+    # Held to `--expect model.bin`: one page fetches it, one never does.
+    "fetches": """<!doctype html><script>fetch('model.bin');</script>""",
+    "ignores": """<!doctype html><script>fetch('other.bin');</script>""",
 }
 
 
 def _selftest():
-    """Runs the check on the three pages; 0 when its verdicts are right."""
-    expected = {"throws": 1, "prints": 1, "misses": 0}
+    """Runs the check on the five pages; 0 when its verdicts are right."""
+    expected = {"throws": 1, "prints": 1, "misses": 0, "fetches": 0,
+                "ignores": 1}
     wrong = []
     for name, page in _SELFTEST_PAGES.items():
         directory = tempfile.mkdtemp(prefix=f"web-demo-check-{name}-")
         try:
             with open(os.path.join(directory, "index.html"), "w") as out:
                 out.write(page)
-            got = main(["--build", directory, "--seconds", "2"])
+            for served in ("model.bin", "other.bin"):
+                with open(os.path.join(directory, served), "wb") as out:
+                    out.write(b"\0" * 16)
+            expect = (["--expect", "model.bin"]
+                      if name in ("fetches", "ignores") else [])
+            got = main(["--build", directory, "--seconds", "2", *expect])
         finally:
             shutil.rmtree(directory, ignore_errors=True)
         if got != expected[name]:
@@ -262,6 +283,9 @@ def main(argv):
     parser.add_argument("--path", default="",
                         help="the page's path under --build, e.g. demo/shooter/ or "
                              "showcase/#/p/<id>")
+    parser.add_argument("--expect", action="append", default=[],
+                        help="a file under --build the page has to fetch "
+                             "and get with status 200; may be repeated")
     args = parser.parse_args(argv)
 
     # A fragment (`showcase/#/p/<id>`) is the app's route, not a file.
@@ -299,7 +323,8 @@ def main(argv):
         session = pipe.send(
             "Target.attachToTarget",
             {"targetId": target["targetId"], "flatten": True})["sessionId"]
-        for domain in ("Runtime.enable", "Log.enable", "Page.enable"):
+        for domain in ("Runtime.enable", "Log.enable", "Page.enable",
+                       "Network.enable"):
             pipe.send(domain, session=session)
         pipe.send("Page.navigate", {"url": url}, session=session)
         time.sleep(args.seconds)
@@ -328,10 +353,26 @@ def main(argv):
         print(f"missing: {text}")
     for text in thrown:
         print(f"THROWN: {text}")
-    verdict = "fails" if thrown else "passes"
+    # What the server answered 200 for, as paths under the served directory.
+    fetched = {
+        urllib.parse.urlsplit(
+            event["params"]["response"]["url"]).path.lstrip("/")
+        for event in pipe.events
+        if event.get("method") == "Network.responseReceived"
+        and event["params"]["response"].get("status") == 200
+    }
+    unfetched = [path for path in args.expect if path.lstrip("/") not in fetched]
+    for path in unfetched:
+        print(f"NOT FETCHED: {path}")
+    for path in args.expect:
+        if path not in unfetched:
+            print(f"fetched: {path}")
+    failed = bool(thrown or unfetched)
+    verdict = "fails" if failed else "passes"
     print(f"{args.build} on {args.backend} for {args.seconds:.0f} s: {verdict}"
-          f" ({len(thrown)} thrown, {len(missing)} missing)")
-    return 1 if thrown else 0
+          f" ({len(thrown)} thrown, {len(missing)} missing,"
+          f" {len(unfetched)} not fetched)")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

@@ -47,5 +47,13 @@ stamp="$(date -u +%Y%m%d%H%M%S)"
 perl -pi -e "s{flutter_bootstrap\\.js(\\?v=[0-9]+)?}{flutter_bootstrap.js?v=$stamp}g" \
   "$target/index.html"
 
+# The model-viewer page reads its robot over HTTP from beside the page, a URL
+# resolved from `Uri.base`; only a browser on the served build has that base,
+# so the check opens the page where the site serves it and fails unless the
+# file was fetched.
+python3 "$repo/tool/web_demo_check.py" --build "$here/dist" \
+  --path 'showcase/#/p/model-viewer' --seconds 40 \
+  --expect showcase/assets/packages/flutter3d_samples/assets/RobotExpressive.glb
+
 echo "   → dist/showcase (bootstrap v=$stamp)"
 echo "preview: python3 -m http.server 8765 --directory dist   (then /showcase/)"
