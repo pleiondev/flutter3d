@@ -88,19 +88,8 @@ Future<Rgba8Image> paintGround({
   int size = 2048,
   double metresPerSwatch = 10.0,
 }) {
-  final heights = Float32List(ground.columns * ground.rows);
-  for (var row = 0; row < ground.rows; row++) {
-    for (var column = 0; column < ground.columns; column++) {
-      heights[row * ground.columns + column] = ground.sample(column, row);
-    }
-  }
-  final job = _Job(
-    heights: heights,
-    columns: ground.columns,
-    rows: ground.rows,
-    cellSize: ground.cellSize,
-    originX: ground.origin.x,
-    originZ: ground.origin.z,
+  final job = _Job.of(
+    ground,
     swatches: swatches,
     wear: wear,
     trails: trails,
@@ -119,6 +108,64 @@ Future<Rgba8Image> paintGround({
 /// [_Job.paint], as the top-level function `compute` sends.
 Rgba8Image _paint(_Job job) => job.paint();
 
+/// The same hillside as [paintGround], as a splat map for the
+/// terrain-layers material: a [size]-texel square at the same texture
+/// coordinates, whose red is how worn the ground is (earth), green how
+/// steep (rock) and blue how near the water (sand) — the three weights the
+/// painting blends its swatches by, in the order it blends them, with the
+/// grass under all three.
+///
+/// **The splat map only; the heights are the map's.** The ground's mesh is
+/// the one the match walks on, untouched, and what changes is how it is
+/// coloured: four tiles laid by these weights rather than one picture
+/// stretched over the whole map, so a slope seen close is rock at the
+/// rock's own scale.
+Future<Rgba8Image> paintSplat({
+  required Heightfield ground,
+  List<Wear> wear = const <Wear>[],
+  List<Trail> trails = const <Trail>[],
+  double? waterLevel,
+  int size = 512,
+}) => compute(
+  _splat,
+  _Job.of(
+    ground,
+    swatches: null,
+    wear: wear,
+    trails: trails,
+    waterLevel: waterLevel,
+    size: size,
+    metresPerSwatch: 10.0,
+  ),
+);
+
+/// [_Job.splat], as the top-level function `compute` sends.
+Rgba8Image _splat(_Job job) => job.splat();
+
+/// How much of [splat] — a map [paintSplat] painted for [ground] — is
+/// grass at world `(x, z)`, from nought (earth, rock or shore) to one: what
+/// a grass field grows by, so the blades stand where the ground is drawn
+/// green.
+double grassWeightAt(Rgba8Image splat, Heightfield ground, double x, double z) {
+  final double width = (ground.columns - 1) * ground.cellSize;
+  final double depth = (ground.rows - 1) * ground.cellSize;
+  final double u = _fraction(
+    (x - ground.origin.x) / width + _fraction(ground.origin.x / width),
+  );
+  final double v = _fraction(
+    (z - ground.origin.z) / depth + _fraction(ground.origin.z / depth),
+  );
+  final int i = (u * splat.width).floor().clamp(0, splat.width - 1);
+  final int j = (v * splat.height).floor().clamp(0, splat.height - 1);
+  final int at = (j * splat.width + i) * 4;
+  final Uint8List pixels = splat.pixels;
+  final int most = math.max(
+    pixels[at],
+    math.max(pixels[at + 1], pixels[at + 2]),
+  );
+  return 1.0 - most / 255.0;
+}
+
 /// Everything the painting needs, as plain data an isolate can be handed.
 final class _Job {
   _Job({
@@ -136,13 +183,48 @@ final class _Job {
     required this.metresPerSwatch,
   });
 
+  /// The job for [ground], its heights copied out so an isolate can be
+  /// handed them.
+  factory _Job.of(
+    Heightfield ground, {
+    required GroundSwatches? swatches,
+    required List<Wear> wear,
+    required List<Trail> trails,
+    required double? waterLevel,
+    required int size,
+    required double metresPerSwatch,
+  }) {
+    final heights = Float32List(ground.columns * ground.rows);
+    for (var row = 0; row < ground.rows; row++) {
+      for (var column = 0; column < ground.columns; column++) {
+        heights[row * ground.columns + column] = ground.sample(column, row);
+      }
+    }
+    return _Job(
+      heights: heights,
+      columns: ground.columns,
+      rows: ground.rows,
+      cellSize: ground.cellSize,
+      originX: ground.origin.x,
+      originZ: ground.origin.z,
+      swatches: swatches,
+      wear: wear,
+      trails: trails,
+      waterLevel: waterLevel,
+      size: size,
+      metresPerSwatch: metresPerSwatch,
+    );
+  }
+
   final Float32List heights;
   final int columns;
   final int rows;
   final double cellSize;
   final double originX;
   final double originZ;
-  final GroundSwatches swatches;
+
+  /// What [paint] blends; [splat] needs none.
+  final GroundSwatches? swatches;
   final List<Wear> wear;
   final List<Trail> trails;
   final double? waterLevel;
@@ -181,6 +263,7 @@ final class _Job {
     final double shiftZ = _fraction(originZ / _depth);
     final double step = metresPerTexel * 1.5;
 
+    final GroundSwatches swatches = this.swatches!;
     final _Tile grass = _Tile(swatches.grass, metresPerSwatch);
     final _Tile meadow = _Tile(swatches.meadow, metresPerSwatch * 1.3);
     final _Tile earth = _Tile(swatches.earth, metresPerSwatch * 0.8);
@@ -254,6 +337,40 @@ final class _Job {
         pixels[at] = _byte(color[0] * light);
         pixels[at + 1] = _byte(color[1] * light);
         pixels[at + 2] = _byte(color[2] * light);
+        pixels[at + 3] = 255;
+      }
+    }
+    return Rgba8Image(width: size, height: size, pixels: pixels);
+  }
+
+  /// The weights [paint] blends by, one texel apiece: red worn, green
+  /// steep, blue shore — see [paintSplat].
+  Rgba8Image splat() {
+    final pixels = Uint8List(size * size * 4);
+    final double shiftX = _fraction(originX / _width);
+    final double shiftZ = _fraction(originZ / _depth);
+    final double step = _width / size * 1.5;
+    for (var j = 0; j < size; j++) {
+      final double z = originZ + _fraction((j + 0.5) / size - shiftZ) * _depth;
+      for (var i = 0; i < size; i++) {
+        final double x =
+            originX + _fraction((i + 0.5) / size - shiftX) * _width;
+        final double h = _height(x, z);
+        final double gx =
+            (_height(x + step, z) - _height(x - step, z)) / (2.0 * step);
+        final double gz =
+            (_height(x, z + step) - _height(x, z - step)) / (2.0 * step);
+        final double slope = math.sqrt(gx * gx + gz * gz);
+        final double fine = valueNoise(x / 4.0 + 17.0, z / 4.0 - 9.0);
+        final double steep = _smooth(0.42, 0.72, slope + (fine - 0.5) * 0.18);
+        final double? level = waterLevel;
+        final double shore = level == null
+            ? 0.0
+            : 1.0 - _smooth(level + 0.15, level + 0.8 + fine * 0.5, h);
+        final int at = (j * size + i) * 4;
+        pixels[at] = _byte(_worn(x, z, fine));
+        pixels[at + 1] = _byte(steep);
+        pixels[at + 2] = _byte(shore);
         pixels[at + 3] = 255;
       }
     }

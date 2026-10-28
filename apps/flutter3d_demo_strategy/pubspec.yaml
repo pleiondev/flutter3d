@@ -40,6 +40,10 @@ dependencies:
   # The voices the fires, the stream and the splashes are played through.
   flutter3d_audio: '>=1.0.0-rc.3 <1.1.0'
 
+  # `GrassField`: blades over the ground the splat map leaves green, one of
+  # the looks a desktop draws and a phone is spared.
+  flutter3d_game_kit: '>=1.0.0-rc.3 <1.1.0'
+
   # Where `RunSession` lives. Named here rather than reached through the
   # `flutter3d_app` barrel above, because `src/run.dart` imports it by name and
   # a file's imports and its package's dependencies should say the same thing.

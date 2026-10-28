@@ -74,6 +74,18 @@ class StrategyHud extends StatelessWidget {
                     ),
                 if (readout.under case final String under)
                   HudTally(style: _tallyStyle, label: 'under', value: under),
+                if (readout.objective case final String held)
+                  HudTally(style: _tallyStyle, label: 'ridge', value: held),
+                // The ridge's rules in words, under the numbers: a caption
+                // for what the stakes' colour says.
+                if (readout.notice case final String notice)
+                  SizedBox(
+                    width: double.infinity,
+                    child: Text(
+                      notice,
+                      style: const TextStyle(color: _ink, fontSize: 14),
+                    ),
+                  ),
               ],
             ),
           ),

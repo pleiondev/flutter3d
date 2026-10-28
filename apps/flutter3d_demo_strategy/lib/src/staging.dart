@@ -20,6 +20,7 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 
 import 'kit.dart';
 import 'level_document.dart';
+import 'options.dart';
 
 /// The side the person holding the mouse plays.
 ///
@@ -37,6 +38,7 @@ final class Staged {
     required this.start,
     required this.visuals,
     required this.camera,
+    this.splat,
   });
 
   /// The match, and the side the mouse commands.
@@ -47,6 +49,10 @@ final class Staged {
 
   /// The view over the map.
   final MapCamera camera;
+
+  /// The splat map the layered ground is laid by and the grass grows by,
+  /// or null when neither look is on (or the kit did not load).
+  final Rgba8Image? splat;
 
   /// The sides, the ground under them, and the finishing line.
   StrategyMatch get match => start.match;
@@ -70,16 +76,27 @@ final class Staged {
 ///
 /// [workers] overrides how many stand in each block; the map's own count is
 /// what the game plays, and a smaller crowd is for a test drawing its frames in
-/// software.
+/// software. [objectives] stages the match for the ridge too (`openMatch`);
+/// [looks] are what the ground is drawn with, and touch nothing of the match.
 Future<Staged> stage({
   required GraphicsDevice device,
   required StrategyMap map,
   int? workers,
+  bool objectives = false,
+  StrategyLooks looks = const StrategyLooks(),
 }) async {
-  final StrategyStart start = openMatch(map, workers: workers);
+  final StrategyStart start = openMatch(
+    map,
+    workers: workers,
+    objectives: objectives,
+  );
   // After the match is open, and only reading it: the woods and the painted
   // ground are laid out from where the halls and seams stand.
-  final StrategyKit? kit = await StrategyKit.load(device, start.simulation);
+  final StrategyKit? kit = await StrategyKit.load(
+    device,
+    start.simulation,
+    looks: looks,
+  );
 
   // Drawn through side nought's eyes rather than the simulation's: the far
   // camp is dark until somebody of ours goes and looks at it, and what is drawn
@@ -109,7 +126,12 @@ Future<Staged> stage({
   final camera = MapCamera(ground: ground)
     ..pan(opening.x - ground.width / 2.0, opening.z - ground.depth / 2.0);
 
-  return Staged(start: start, visuals: visuals, camera: camera);
+  return Staged(
+    start: start,
+    visuals: visuals,
+    camera: camera,
+    splat: kit?.splat,
+  );
 }
 
 /// Where the view opens, in world space.

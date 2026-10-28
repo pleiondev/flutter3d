@@ -46,14 +46,15 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_audio/flutter3d_audio.dart'
     show AudioDeviceException, AudioListener, Speakers, openSpeakers;
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show Accommodations, SaveFile;
+    show Accommodations, SaveFile, SettingsFile;
+import 'package:flutter3d_game_kit/world.dart' show GrassField;
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 import 'package:flutter3d_game_ui/access.dart' show Spoken, SpokenEvents;
 import 'package:flutter3d_game_ui/settings.dart' show PlayerSettings;
@@ -68,9 +69,12 @@ import 'src/effects.dart';
 import 'src/hud.dart';
 import 'src/hud_readout.dart';
 import 'src/level_document.dart';
+import 'src/looks.dart';
 import 'src/map_world.dart';
 import 'src/match_demo_file.dart';
 import 'src/match_recording.dart';
+import 'src/objective.dart';
+import 'src/options.dart';
 import 'src/pointing.dart';
 import 'src/run.dart';
 import 'src/sound.dart';
@@ -117,8 +121,9 @@ Future<void> main() async {
 class StrategyDemo extends StatelessWidget {
   /// Builds it, drawing through [device] when one is handed in and through
   /// the platform's own otherwise, and keeping the match in [storage] (the
-  /// platform's own when null).
-  const StrategyDemo({super.key, this.device, this.storage});
+  /// platform's own when null). [options] are what the settings file in
+  /// [storage] says when null.
+  const StrategyDemo({super.key, this.device, this.storage, this.options});
 
   /// A device for the view to borrow instead of opening one: what a test
   /// with no GPU hands in.
@@ -126,6 +131,10 @@ class StrategyDemo extends StatelessWidget {
 
   /// Where the run is saved; null is the platform's own folder.
   final Storage? storage;
+
+  /// What the match is played for and drawn with, or null to read the
+  /// settings file.
+  final StrategyOptions? options;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -135,16 +144,21 @@ class StrategyDemo extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     home: Scaffold(
       backgroundColor: const Color(0xFF10131A),
-      body: _Map(device: device, storage: storage),
+      body: _Map(device: device, storage: storage, options: options),
     ),
   );
 }
 
 class _Map extends StatefulWidget {
-  const _Map({required this.device, required this.storage});
+  const _Map({
+    required this.device,
+    required this.storage,
+    required this.options,
+  });
 
   final GraphicsDevice? device;
   final Storage? storage;
+  final StrategyOptions? options;
 
   @override
   State<_Map> createState() => _MapState();
@@ -189,6 +203,26 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   Speakers? _speakers;
   StrategySound? _sound;
   final AudioListener _listener = AudioListener();
+
+  /// What this run is played for and drawn with, read before the first map
+  /// is staged and kept for the run.
+  StrategyOptions _options = const StrategyOptions();
+
+  /// The grass over the match up, when the looks draw it.
+  GrassField? _grass;
+
+  /// The mist in its valley, when the looks draw it.
+  List<FogVolumeNode> _mist = const <FogVolumeNode>[];
+
+  /// The ridge's rules in the loop, while the match up is played for it.
+  ObjectiveRules? _rules;
+
+  /// The stakes round the ridge, tinted by its rules; null for a match
+  /// played for the pile alone.
+  RidgeMarker? _marker;
+
+  /// Real seconds since the view opened, which only the stakes' pulse reads.
+  double _clock = 0.0;
 
   /// Whom the player has picked out, and the one door their orders go through.
   ///
@@ -428,6 +462,9 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
           ..setPositionFrom(staged.camera.eye)
           ..lookAt(staged.camera.target);
         _effects?.update(dt, eye: staged.camera.eye);
+        _clock += dt;
+        _grass?.update(staged.camera.target);
+        _marker?.show(_rules?.indicatorOf(0), seconds: _clock);
         _listener.aimAlong(
           staged.camera.eye,
           staged.camera.target - staged.camera.eye,
@@ -481,11 +518,22 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   /// saved from it. The device is the view's, open before this is called,
   /// because a session asks for one while it loads; the view frees it.
   Future<void> _open(Flutter3dEngine engine) async {
+    final StrategyOptions options = widget.options ?? await _readOptions();
+    if (!mounted) return;
+    _options = options;
+    if (options.looks.mist) {
+      _viewSettings.value = _viewSettings.value.copyWith(
+        volumetricFog: mistFog,
+      );
+    }
     final run = StrategyRun(
       firstLevel: mapAsset,
+      objectives: options.objectives,
+      looks: options.looks,
       saves: SaveFile(
         appName: 'flutter3d_demo_strategy',
         storage: widget.storage,
+        slot: options.saveSlot,
       ),
       openDevice: () async => engine.device,
       onLevelBuilt: (String asset, String levelHash, Staged staged) {
@@ -510,6 +558,17 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
     unawaited(_listen(speakers));
     setState(() {});
   }
+
+  /// The options the settings file holds, with this platform's looks for
+  /// `auto`; the defaults when there is no file.
+  Future<StrategyOptions> _readOptions() async => StrategyOptions.from(
+    await SettingsFile(
+      appName: 'flutter3d_demo_strategy',
+      storage: widget.storage,
+      onIssue: printIssue,
+    ).read(),
+    platform: defaultTargetPlatform,
+  );
 
   /// Draws the world of the match that is up, through [renderer], in place
   /// of whatever drew the last one.
@@ -584,15 +643,100 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
       unawaited(_draw(engine.renderer));
     }
     _command = CommandPost(simulation: staged.simulation, side: viewerSide);
+    _showObjectives(staged);
+    _showLooks(staged);
     // **The match the loop steps.** Without this the screen ran every phase
     // over a hillside where nobody moved: the plugin was installed and had
     // nothing to step, and only a test mounting the game could see it.
     _plugin.simulation = staged.match;
   }
 
+  /// The ridge's rules and stakes for [staged], in place of the last match's,
+  /// when it is played for the ridge; neither when it is not.
+  ///
+  /// **The rules go into the loop, the stakes into the scene, and neither
+  /// into the match.** The book raises its rules in the loop's publish phase
+  /// from probes reading the match's counts, and writes only the loop's own
+  /// world; the stakes read its indicator once a frame.
+  void _showObjectives(Staged staged) {
+    _rules?.dispose();
+    _rules = null;
+    final InstancedMeshNode? old = _marker?.node;
+    if (old != null) _scene.remove(old);
+    _marker = null;
+    final HoldObjectives? objectives = HoldObjectives.of(staged.simulation);
+    final Flutter3dEngine? engine = _engine;
+    if (objectives == null || engine == null) return;
+    _rules = ObjectiveRules.install(_loop, objectives, viewer: viewerSide);
+    final marker = RidgeMarker.build(
+      engine.device,
+      staged.simulation,
+      objectives.objectives.first,
+    );
+    _scene.add(marker.node);
+    _marker = marker;
+  }
+
+  /// The grass and the mist over [staged], in place of the last match's,
+  /// as far as the looks draw them. Neither reads anything but the map.
+  void _showLooks(Staged staged) {
+    final SceneNode? lawn = _grass?.node;
+    if (lawn != null) _scene.remove(lawn);
+    _grass = null;
+    for (final FogVolumeNode volume in _mist) {
+      _scene.remove(volume);
+    }
+    _mist = const <FogVolumeNode>[];
+    final StrategyLooks looks = _options.looks;
+    final Flutter3dEngine? engine = _engine;
+    final Rgba8Image? splat = staged.splat;
+    if (looks.grass && splat != null && engine != null) {
+      final GrassField grass = grassOver(
+        engine.device,
+        ground: staged.simulation.ground,
+        splat: splat,
+        waterLevel: staged.visuals.waterLevel,
+      );
+      _scene.add(grass.node);
+      _grass = grass;
+    }
+    if (looks.mist) {
+      _mist = valleyMist(mapAWater, staged.simulation.ground);
+      _mist.forEach(_scene.add);
+    }
+  }
+
   /// After every frame the view drew: the readout, the rectangle and the
   /// lit building are rebuilt on [_frames], over a view that is not.
-  void _afterFrame(EngineFrame _) => _frames.value++;
+  void _afterFrame(EngineFrame _) {
+    _frames.value++;
+    _outlineSelection();
+  }
+
+  /// What the view draws with: the map's settings, and the selection
+  /// outlined.
+  final ValueNotifier<RenderSettings> _viewSettings =
+      ValueNotifier<RenderSettings>(_settings);
+
+  /// Outlines the units the player has picked out, as the instances the
+  /// last sync drew them as (`RenderSettings.highlightedInstances`).
+  ///
+  /// **Asked again after every frame, and handed on only when it changed.**
+  /// A unit's slot in its batch moves whenever somebody ahead of it in the
+  /// crowd walks out of sight or falls, so the instances of a selection are a
+  /// fact about the last sync; the view is rebuilt only on the frames they
+  /// differ, which for a squad walking in the open is none of them.
+  void _outlineSelection() {
+    final Staged? staged = _staged;
+    final CommandPost? command = _command;
+    final List<InstanceRef> outlined = staged == null || command == null
+        ? const <InstanceRef>[]
+        : staged.visuals.instancesOf(command.selected);
+    if (listEquals(outlined, _viewSettings.value.highlightedInstances)) return;
+    _viewSettings.value = _viewSettings.value.copyWith(
+      highlightedInstances: outlined,
+    );
+  }
 
   /// Writes the run down every [_saveEvery] seconds, and lets it go when it
   /// ends.
@@ -757,14 +901,15 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
     if (renderer == null || _asking) return;
     _asking = true;
     renderer
-        .pickPixel(at.dx / _surface.width, at.dy / _surface.height)
+        .pick(PickRequest(at.dx / _surface.width, at.dy / _surface.height))
         .then(
-          (MeshNode? node) {
+          (PickResult? picked) {
             if (!mounted) return;
+            final MeshNode? node = picked?.node;
             setState(() {
               _asking = false;
               _light(node);
-              _under = node?.name;
+              _under = _nameOf(picked) ?? node?.name;
             });
           },
           // A pick belongs to a frame, and a frame can fail — see `pickPixel`.
@@ -779,6 +924,27 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
             });
           },
         );
+  }
+
+  /// What [picked] names when it is a unit: the instance the pass found,
+  /// turned into the unit the last sync drew there — a worker, a soldier, a
+  /// ram, theirs or ours — or null when it is not one.
+  ///
+  /// **The pass now says which copy of a batch was drawn under the pixel**
+  /// (`PickResult.instanceIndex`), so a unit the ray's radius test missed —
+  /// the soldier's raised spear, a ram's long body — is still named by its
+  /// silhouette. The other side's are only drawn where this side can see
+  /// them, so naming what was drawn names nothing the fog hides.
+  String? _nameOf(PickResult? picked) {
+    final Staged? staged = _staged;
+    final int? index = picked?.instanceIndex;
+    if (staged == null || picked == null || index == null) return null;
+    final StrategyUnit? unit = staged.visuals.unitAt(picked.node, index);
+    if (unit == null) return null;
+    final String kind = unit.type.name == UnitType.tank.name
+        ? 'ram'
+        : unit.type.name;
+    return unit.side == viewerSide ? kind : 'their $kind';
   }
 
   /// Lights [node] if it is a building, and puts out whatever was lit.
@@ -807,11 +973,13 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _player.dispose();
+    _rules?.dispose();
     _sound?.stop();
     unawaited(_speakers?.close());
     _effects?.dispose();
     _world?.dispose();
     _frames.dispose();
+    _viewSettings.dispose();
     // The device and the renderer are the view's, and go with it.
     super.dispose();
   }
@@ -863,27 +1031,10 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => Stack(
     children: <Widget>[
       Positioned.fill(
-        child: Flutter3dView(
-          scene: _scene,
-          camera: _camera,
-          device: DeviceSettings(
-            device: widget.device,
-            // A browser holds the frame to 960×540 for its fill rate; a
-            // desktop draws at whatever size the view was laid out at.
-            canvasSize: fixedResolution
-                ? const CanvasSize.fixed(kRenderWidth, kRenderHeight)
-                : const CanvasSize.layout(),
-          ),
-          // No origin shift: the map is a hundred and sixty metres across,
-          // and a recorded match moves no body the match did not.
-          loop: const LoopSettings(timing: strategyWorld, originShift: null),
-          plugins: _plugins,
-          view: ViewSettings(
-            settings: _player.drawn(_settings),
-            quality: _player.quality.adaptive,
-          ),
-          onCreated: _engineReady,
-          onFrame: _afterFrame,
+        child: ValueListenableBuilder<RenderSettings>(
+          valueListenable: _viewSettings,
+          builder: (BuildContext context, RenderSettings _, Widget? _) =>
+              _view(),
         ),
       ),
       // **Above the view, not around it.** A browser build draws into a
@@ -907,6 +1058,30 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
       // volumes of its own to set.
       ..._player.overlays(),
     ],
+  );
+
+  /// The view the map is drawn in, rebuilt when its settings change.
+  Widget _view() => Flutter3dView(
+    scene: _scene,
+    camera: _camera,
+    device: DeviceSettings(
+      device: widget.device,
+      // A browser holds the frame to 960×540 for its fill rate; a
+      // desktop draws at whatever size the view was laid out at.
+      canvasSize: fixedResolution
+          ? const CanvasSize.fixed(kRenderWidth, kRenderHeight)
+          : const CanvasSize.layout(),
+    ),
+    // No origin shift: the map is a hundred and sixty metres across,
+    // and a recorded match moves no body the match did not.
+    loop: const LoopSettings(timing: strategyWorld, originShift: null),
+    plugins: _plugins,
+    view: ViewSettings(
+      settings: _player.drawn(_viewSettings.value),
+      quality: _player.quality.adaptive,
+    ),
+    onCreated: _engineReady,
+    onFrame: _afterFrame,
   );
 
   /// The mouse over the map: the scroll that pulls the view back, the drags
@@ -965,6 +1140,8 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
             side: viewerSide,
             selected: command.count,
             under: _under,
+            objective: objectiveText(staged.simulation, side: viewerSide),
+            notice: _rules?.noticeOf(0),
           ),
         ),
       ],

@@ -26,6 +26,8 @@ final class StrategyReadout {
     required this.selected,
     required this.standing,
     this.under,
+    this.objective,
+    this.notice,
   });
 
   /// Whose screen this is. Everything below is said from that side's point of
@@ -57,6 +59,14 @@ final class StrategyReadout {
   /// What the cursor is over, in the player's words, or null for empty ground.
   final String? under;
 
+  /// Who holds the ridge and for how long, or null for a match played for
+  /// the pile alone: `objectiveText`.
+  final String? objective;
+
+  /// What the ridge's rules say now — the message of the worst one raised
+  /// from this side — or null while none is.
+  final String? notice;
+
   /// What this side has brought home.
   double get delivered => deliveredBySide[side];
 }
@@ -71,6 +81,8 @@ StrategyReadout readoutOf(
   required int side,
   int selected = 0,
   String? under,
+  String? objective,
+  String? notice,
 }) => StrategyReadout(
   side: side,
   stock: match.simulation.stock[side].amount,
@@ -79,6 +91,8 @@ StrategyReadout readoutOf(
   selected: selected,
   standing: match.standing,
   under: under,
+  objective: objective,
+  notice: notice,
 );
 
 /// A quantity of the stuff this game is played for, as a player reads it.

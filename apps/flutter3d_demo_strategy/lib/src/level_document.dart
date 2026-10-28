@@ -134,6 +134,29 @@ final class StrategyStart {
   StrategySimulation get simulation => match.simulation;
 }
 
+/// The shipped map's ridge: ten metres across the crown of the north-west
+/// hill, won by holding it for a minute.
+///
+/// **Read off the map, not authored into it.** The highest ground of
+/// `map_a` that is neither camp's is the hill north-west of the river's
+/// spring, about as far from one hall as from the other (78 metres from the
+/// near camp, 87 from the far one, whose crowd has the gentler walk).
+/// Written into the document it would have changed the map's digest, and
+/// with it every match recorded on the map; a match is told about the ridge
+/// when it is staged with objectives, and a match without them never hears
+/// of it.
+const HoldObjective theRidge = HoldObjective(
+  id: 'ridge',
+  x: 38.0,
+  z: 114.0,
+  radius: 10.0,
+  seconds: 60.0,
+  title: 'the ridge',
+);
+
+/// The objectives a match on the shipped map is played for, when it is.
+const List<HoldObjective> mapObjectives = <HoldObjective>[theRidge];
+
 /// Builds the start [map] describes.
 ///
 /// [workers] overrides how many stand in each block, for a caller that wants a
@@ -147,7 +170,17 @@ final class StrategyStart {
 /// not comparable and whose bug reports cannot be re-run. Nothing in the
 /// simulation rolls it yet; see [StrategySimulation.random] for why it is here
 /// before the first die.
-StrategyStart openMatch(StrategyMap map, {int? workers, int seed = 1}) {
+///
+/// [objectives] stages the match for [mapObjectives] as well — the ridge,
+/// held for a minute — which makes it a simulation of its own number
+/// (`strategyObjectivesSimulationVersion`); without it the match is the
+/// one every recording before objectives was made of.
+StrategyStart openMatch(
+  StrategyMap map, {
+  int? workers,
+  int seed = 1,
+  bool objectives = false,
+}) {
   final Level level = map.level;
   final simulation = StrategySimulation(
     ground: map.ground,
@@ -229,6 +262,10 @@ StrategyStart openMatch(StrategyMap map, {int? workers, int seed = 1}) {
     }
   }
 
+  if (objectives) HoldObjectives.attach(simulation, mapObjectives);
+  // (Attached after the crowd is staged and before anything steps, so the
+  // first step counts the first hold.)
+
   return StrategyStart(
     match: StrategyMatch(
       simulation: simulation,
@@ -239,7 +276,15 @@ StrategyStart openMatch(StrategyMap map, {int? workers, int seed = 1}) {
         for (final MapEntry<String, Building> it in halls.entries)
           if (it.value.side != 0) Bot(side: it.value.side, base: it.value),
       ],
-      goal: map.goal,
+      // A match played for the ridge puts the pile's line twice as far off.
+      // At the map's own line the far camp, whose crowd has the shorter
+      // walk to its seam, brings home its twelve hundred about the time a
+      // squad sent up the hill at the first step has held it for three
+      // quarters of its minute: the ridge could never be the ending, and a
+      // match played for it would be won by digging.
+      goal: objectives
+          ? MatchGoal(delivered: map.goal.delivered * 2.0)
+          : map.goal,
     ),
     mine: mine,
   );

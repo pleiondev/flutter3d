@@ -33,6 +33,8 @@ import 'package:flutter3d_game_strategy/bridge.dart';
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 
 import 'ground_paint.dart';
+import 'looks.dart';
+import 'options.dart';
 import 'woods.dart';
 
 /// How high the ponds stand, in metres.
@@ -54,6 +56,7 @@ final class StrategyKit {
     required this.seam,
     required this.woods,
     required this.ground,
+    required this.splat,
   });
 
   /// Workers, soldiers and rams, side by side.
@@ -74,17 +77,23 @@ final class StrategyKit {
   /// The trees, one batch per kind.
   final List<PropBatch> woods;
 
-  /// The painted hillside.
+  /// The hillside: painted, or laid in tiles by [splat] when the looks ask
+  /// for the layers.
   final RenderMaterial ground;
 
-  /// Loads and composes the whole kit for [simulation]'s map, or null if
-  /// any of it fails to load.
+  /// The splat map the layers and the grass are laid by (`paintSplat`), or
+  /// null when neither look is on.
+  final Rgba8Image? splat;
+
+  /// Loads and composes the whole kit for [simulation]'s map, drawn with
+  /// [looks], or null if any of it fails to load.
   static Future<StrategyKit?> load(
     GraphicsDevice device,
-    StrategySimulation simulation,
-  ) async {
+    StrategySimulation simulation, {
+    StrategyLooks looks = const StrategyLooks(),
+  }) async {
     try {
-      return await _Loader(device).load(simulation);
+      return await _Loader(device).load(simulation, looks);
     } catch (error, stack) {
       debugPrint('strategy: the kit did not load ($error)\n$stack');
       return null;
@@ -126,7 +135,10 @@ final class _Loader {
   final Map<String, Future<List<MeshData>>> _pieces =
       <String, Future<List<MeshData>>>{};
 
-  Future<StrategyKit> load(StrategySimulation simulation) async {
+  Future<StrategyKit> load(
+    StrategySimulation simulation,
+    StrategyLooks looks,
+  ) async {
     final Rgba8Image castlePalette = await _image('castle-colormap.png');
     final Rgba8Image arenaPalette = await _image('arena-colormap.png');
     final RenderMaterial castleBlue = _textured(castlePalette);
@@ -148,6 +160,10 @@ final class _Loader {
     // A head taller than life: from where the map camera hangs a 1.2 m
     // worker is a dot, and 1.5 m is still inside the 0.8 m a worker claims
     // across, so neighbours do not walk through each other on screen.
+    final (RenderMaterial ground, Rgba8Image? splat) = await _ground(
+      simulation,
+      looks,
+    );
     final DeviceMesh worker0 = _upload(
       await _standing(await _whole('blocky-p.glb'), height: _workerHeight),
     );
@@ -185,7 +201,8 @@ final class _Loader {
       hallSides: <RenderMaterial>[castleBlue, castleRed],
       seam: MeshLook(_upload(await _seam()), plain),
       woods: await _woods(simulation, plain),
-      ground: await _ground(simulation),
+      ground: ground,
+      splat: splat,
     );
   }
 
@@ -425,11 +442,68 @@ final class _Loader {
 
   // ------------------------------------------------------------------ ground
 
-  Future<RenderMaterial> _ground(StrategySimulation simulation) async {
-    Future<Rgba8Image> swatch(String file) async =>
-        shrinkSwatch(await _image(file), 128);
+  /// The ground's material, and the splat map when a look wants one.
+  ///
+  /// **Layered or painted, never both.** With the layers on, the four tiles
+  /// are laid by the splat map and the two-thousand-texel painting is never
+  /// made; with them off, the painting is drawn as it always was.
+  Future<(RenderMaterial, Rgba8Image?)> _ground(
+    StrategySimulation simulation,
+    StrategyLooks looks,
+  ) async {
     final List<Building> halls = simulation.buildings;
     final List<ResourceNode> seams = simulation.resources;
+    final List<Wear> wear = <Wear>[
+      for (final Building hall in halls)
+        (
+          x: hall.center.x,
+          z: hall.center.z,
+          halfWidth: hall.width / 2.0,
+          halfDepth: hall.depth / 2.0,
+          spread: 7.0,
+        ),
+      for (final ResourceNode seam in seams)
+        (
+          x: seam.at.x,
+          z: seam.at.z,
+          halfWidth: 1.5,
+          halfDepth: 1.5,
+          spread: 7.0,
+        ),
+    ];
+    // Each hall's crowd wears a path to the seam nearest it.
+    final List<Trail> trails = <Trail>[
+      for (final Building hall in halls)
+        if (nearestSeam(hall, seams) case final ResourceNode seam)
+          (
+            fromX: hall.center.x,
+            fromZ: hall.center.z,
+            toX: seam.at.x,
+            toZ: seam.at.z,
+            width: 5.0,
+          ),
+    ];
+    final Rgba8Image? splat = looks.terrainLayers || looks.grass
+        ? await paintSplat(
+            ground: simulation.ground,
+            wear: wear,
+            trails: trails,
+            waterLevel: pondLevel,
+          )
+        : null;
+    if (looks.terrainLayers && splat != null) {
+      Future<Rgba8Image> tile(String file) async =>
+          shrinkSwatch(await _image(file), 256);
+      final Rgba8Image atlas = layerAtlas(
+        grass: await tile('grass.jpg'),
+        earth: await tile('dirt.jpg'),
+        rock: await tile('rock.jpg'),
+        sand: await tile('sand.jpg'),
+      );
+      return (layeredGround(device, atlas: atlas, splat: splat), splat);
+    }
+    Future<Rgba8Image> swatch(String file) async =>
+        shrinkSwatch(await _image(file), 128);
     final Rgba8Image painted = await paintGround(
       ground: simulation.ground,
       swatches: GroundSwatches(
@@ -439,36 +513,8 @@ final class _Loader {
         rock: await swatch('rock.jpg'),
         sand: await swatch('sand.jpg'),
       ),
-      wear: <Wear>[
-        for (final Building hall in halls)
-          (
-            x: hall.center.x,
-            z: hall.center.z,
-            halfWidth: hall.width / 2.0,
-            halfDepth: hall.depth / 2.0,
-            spread: 7.0,
-          ),
-        for (final ResourceNode seam in seams)
-          (
-            x: seam.at.x,
-            z: seam.at.z,
-            halfWidth: 1.5,
-            halfDepth: 1.5,
-            spread: 7.0,
-          ),
-      ],
-      // Each hall's crowd wears a path to the seam nearest it.
-      trails: <Trail>[
-        for (final Building hall in halls)
-          if (nearestSeam(hall, seams) case final ResourceNode seam)
-            (
-              fromX: hall.center.x,
-              fromZ: hall.center.z,
-              toX: seam.at.x,
-              toZ: seam.at.z,
-              width: 5.0,
-            ),
-      ],
+      wear: wear,
+      trails: trails,
       waterLevel: pondLevel,
     );
     final texture = uploadRgba8(device, painted);
@@ -477,11 +523,14 @@ final class _Loader {
     // mosaic of eight-centimetre squares, and from up high the far slopes
     // shimmer as the camera pans. The kits' palettes keep the default on
     // purpose — their swatches are meant to have hard edges.
-    return RenderMaterial(
-      lighting: LightingModel.pbr,
-      albedo: texture,
-      albedoSampler: SamplerDescriptor.trilinearRepeat,
-      roughness: 0.95,
+    return (
+      RenderMaterial(
+        lighting: LightingModel.pbr,
+        albedo: texture,
+        albedoSampler: SamplerDescriptor.trilinearRepeat,
+        roughness: 0.95,
+      ),
+      splat,
     );
   }
 
