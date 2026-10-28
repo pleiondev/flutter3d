@@ -9,6 +9,12 @@
 - **A debug overlay says what draws the frames.** `BackendReadout` is a
   `HudLine` with the backend a person knows it by and, with a
   `GameQuality`, the level drawn at and the preset that chose it.
+- **A small game gets the player's settings in one object.**
+  `PlayerSettings` holds the settings file and the panel's controller,
+  the `GameQuality` the view draws with, the colour-vision and
+  high-contrast looks on every frame (`drawn`) and the captions log, and
+  `overlays` puts the captions and the gear with the accessibility rows
+  and the quality preset over the game.
 - **A spoken table keeps its captions' clock.** `SpokenEvents` with
   `captions:` steps the log to each frame's step, so a line goes when its
   hold is over without a call from the game.

@@ -1,0 +1,89 @@
+/// What a small game owes a player, in one place: the file, the panel, the
+/// quality preset, the looks and the captions.
+///
+///     flutter test test/settings/player_settings_test.dart
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_game/flutter3d_game.dart';
+import 'package:flutter3d_game_ui/flutter3d_game_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('what the player chose last time is read back and applied', () async {
+    // Mutation: drop `load` and a player's preset is forgotten every launch.
+    final storage = MemoryStorage();
+    final first = PlayerSettings(
+      appName: 'valley',
+      storage: storage,
+      phone: false,
+    );
+    first.panel.setValue(GameSettingKeys.qualityPreset, 'low');
+    await first.panel.saved;
+    first.dispose();
+
+    var changed = 0;
+    final second = PlayerSettings(
+      appName: 'valley',
+      storage: storage,
+      phone: false,
+      onChanged: () => changed++,
+    );
+    expect(second.quality.preset, QualityPreset.high);
+    await second.load();
+    expect(second.quality.preset, QualityPreset.low);
+    expect(changed, 1, reason: 'the game is told, so it builds again');
+    second.dispose();
+  });
+
+  test('a frame gets the high contrast the system asked for, before a '
+      'device and after', () {
+    final player = PlayerSettings(
+      appName: 'valley',
+      storage: MemoryStorage(),
+      phone: true,
+    )..useSystem(const Accommodations(highContrast: true));
+    expect(player.drawn(const RenderSettings()).highContrast.enabled, isTrue);
+
+    player
+      ..useDevice(
+        CpuDevice(
+          width: 8,
+          height: 8,
+          shaders: CpuShaderLibrary(builtinCpuShaders()),
+        ),
+      )
+      ..panel.setValue(GameSettingKeys.colorVision, 2);
+    final drawn = player.drawn(const RenderSettings());
+    expect(drawn.highContrast.enabled, isTrue);
+    expect(drawn.look.lut, isNotNull, reason: 'the deutan correction');
+    player.dispose();
+  });
+
+  testWidgets('the overlays are the gear, and the captions once they are on', (
+    WidgetTester tester,
+  ) async {
+    final player = PlayerSettings(
+      appName: 'valley',
+      storage: MemoryStorage(),
+      phone: true,
+    );
+    addTearDown(player.dispose);
+    Future<void> pump() => tester.pumpWidget(
+      MaterialApp(home: Stack(children: player.overlays())),
+    );
+    await pump();
+    expect(find.byType(SettingsOverlay), findsOneWidget);
+    expect(find.byType(GameplayCaptions), findsNothing);
+    final sections = tester
+        .widget<SettingsOverlay>(find.byType(SettingsOverlay))
+        .sections;
+    expect(sections.whereType<AccessibilitySection>(), isNotEmpty);
+    expect(sections.whereType<QualitySection>().single.phone, isTrue);
+
+    player.panel.setValue(GameSettingKeys.captions, true);
+    await pump();
+    expect(find.byType(GameplayCaptions), findsOneWidget);
+  });
+}

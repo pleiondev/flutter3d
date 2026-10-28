@@ -12,6 +12,9 @@
 ///   button, with what it asks for ([RebindRequest], [TuningChange]).
 /// * [PrivacySection], [askWhichRun] and [syncBeforeBegin]: what a game asks
 ///   before anything of the player's leaves the device.
+/// * [PlayerSettings]: the file, the panel, the quality preset, the looks
+///   and the captions together, for a small game that has no settings of
+///   its own.
 ///
 /// **The widgets, not the settings.** What a player chose (`GameSettings`),
 /// the controller that writes it (`GameSettingsController`), the file it is
@@ -21,6 +24,7 @@
 library;
 
 export 'src/settings/action_bindings_section.dart';
+export 'src/settings/player_settings.dart';
 export 'src/settings/privacy_section.dart';
 export 'src/settings/settings_overlay.dart';
 export 'src/settings/settings_panel.dart';
