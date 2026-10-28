@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The VM extensions' version moves on any addition: `vmSchemaVersion`
+  is 1.1.0.** The rule is the MCP servers' now, a minor for a new
+  extension, parameter or result key, and rc.3 added all three; a tool
+  that read 1.0.0 calls every extension as before.
 - **A render program reports what it turned away.**
   `RenderProgramFrame.reportOverflow` takes a `RenderProgramOverflow` (a
   resource of the program's own, its capacity, how many it dropped), which
