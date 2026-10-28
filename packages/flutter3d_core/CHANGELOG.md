@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **A plugin's material builds at run time on the wgpu drawing device.**
+  `RuntimeBackends.wgpu` (new) is handled as WebGPU is: the material is
+  spliced into the engine's compiled `Unlit` WGSL stage, or a full-screen
+  one written whole, and carried in a `webgpu` section, since wgpu-native
+  compiles the same WGSL; `RuntimeBackends.readsWgsl` names the two. On
+  Linux and Windows, where wgpu is the default GPU, such a material was
+  always off.
 - **A moving caster behind a static one no longer lifts its shadow on
   OpenGL ES.** On a device without `DeviceFeature.fragmentDepth` the
   directional shadow keeps no atlas of static casters to copy into each

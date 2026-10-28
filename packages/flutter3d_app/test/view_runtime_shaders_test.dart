@@ -316,6 +316,22 @@ void main() {
       expect(none.loaded, isEmpty);
     });
 
+    test('on the wgpu drawing device splice into the engine\'s WGSL, as on '
+        'WebGPU', () async {
+      // Mutation: leave wgpu out of `RuntimeBackends.readsWgsl`, or hand
+      // the native factory no host, and the material step is off on the
+      // default GPU of Linux and Windows.
+      final built = await _built(
+        BackendId.wgpu,
+        build: native.platformRuntimeShaders,
+      );
+      expect(built.shaders.statuses, <String, String?>{_step: null});
+      expect(
+        built.loaded.single.sections.keys,
+        contains(ShaderBundle.webgpuSection),
+      );
+    });
+
     test('on Impeller look for the stage the build compiled, and decline '
         'with the bundle refusal where it compiled none', () async {
       // Mutation: hand RuntimeShaders no prebuilt. The refusal says the

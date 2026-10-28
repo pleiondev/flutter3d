@@ -82,6 +82,16 @@ abstract final class RuntimeBackends {
   /// Impeller: runs what `impellerc` compiled ahead of time.
   static const BackendId impeller = BackendId.impeller;
 
+  /// The native wgpu drawing device, since 1.0.0-rc.3: it compiles the same
+  /// WGSL WebGPU does (wgpu-native is webgpu.h), so a material is spliced
+  /// into the same host stage and carried in the same `webgpu` section.
+  static const BackendId wgpu = BackendId.wgpu;
+
+  /// The backends whose material is written as WGSL into a `webgpu`
+  /// section: [webgpu] in a browser and [wgpu] natively.
+  static bool readsWgsl(BackendId? backend) =>
+      backend == webgpu || backend == wgpu;
+
   /// [backend] as a backend id, by [BackendId.normalize]: one of the
   /// engine's own by its id or its device's name in any case (`WebGL2`,
   /// `webgl2` and `webgl` are one backend), and any other name exactly as
@@ -131,6 +141,9 @@ const String runtimeShaderHeadersAsset =
 ///   build, do not ship with a game. A material with a `light` block, one
 ///   reading `instance`, or one sampling a map other than the base colour is
 ///   refused, with the reason, and is built from `assets_src/` instead.
+/// * **wgpu** (since 1.0.0-rc.3): as **webgpu**, against the same host —
+///   the native device compiles the same WGSL — so a material a plugin
+///   brings draws on Linux and Windows, where wgpu is the default GPU.
 /// * **impeller**: refused, for good: its shaders are compiled ahead of time.
 ///
 /// **A backend's own compiler first** (D26): when [compilers] has one for
@@ -310,7 +323,7 @@ ShaderBundle runtimeMaterialBundle(
             'webGpuFullscreenUvLocation': ?webGpuFullscreenUvLocation,
             // What `WebGpuSectionCompiler` packs: the stages written as WGSL,
             // which only the language's own tree can write.
-            if (kind == RuntimeBackends.webgpu)
+            if (RuntimeBackends.readsWgsl(kind))
               if (webGpuStage() case final stage?)
                 MaterialCompileRequest.webGpuStagesOption:
                     <String, PackedStage>{name: stage},
@@ -380,7 +393,8 @@ ShaderBundle runtimeMaterialBundle(
         ),
         ShaderBundle.materialSection: material,
       });
-    case RuntimeBackends.webgpu when fullscreen:
+    case final BackendId wgsl
+        when RuntimeBackends.readsWgsl(wgsl) && fullscreen:
       if (webGpuFullscreenUvLocation == null) {
         throw RuntimeShadersException(
           '$from: a full-screen stage is written as WGSL at run time to meet '
@@ -408,7 +422,7 @@ ShaderBundle runtimeMaterialBundle(
         ).buffer.asByteData(),
         ShaderBundle.materialSection: material,
       });
-    case RuntimeBackends.webgpu:
+    case final BackendId wgsl when RuntimeBackends.readsWgsl(wgsl):
       if (webGpuHost == null) {
         throw RuntimeShadersException(
           '$from: a material is built for WebGPU at run time inside the '
@@ -451,8 +465,8 @@ ShaderBundle runtimeMaterialBundle(
     default:
       throw RuntimeShadersException(
         '$from: "$backend" is not a backend this engine can compile a shader '
-        'for at run time; ${RuntimeBackends.webgl}, ${RuntimeBackends.webgpu} '
-        'and ${RuntimeBackends.cpu} can',
+        'for at run time; ${RuntimeBackends.webgl}, ${RuntimeBackends.webgpu}, '
+        '${RuntimeBackends.wgpu} and ${RuntimeBackends.cpu} can',
       );
   }
 }

@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **Run-time materials draw on the wgpu device.** Off the web,
+  `Flutter3dView` hands the run-time shaders of a wgpu device the
+  engine's WGSL host and full-screen location, read off the table the
+  device was opened over, so a data plugin's material draws there as it
+  does on WebGPU.
 - **The wgpu drawing device is opened over the browser's table.** Both
   WebGPU devices read `flutter3d_shaders`' one model of the section, so
   the engine's WGSL is handed to the native device as it is, where it was
