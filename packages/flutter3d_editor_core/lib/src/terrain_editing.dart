@@ -220,6 +220,7 @@ final class TerrainStroke {
         heights: _samples,
         origin: _ground.origin,
         splatMap: _ground.splatMap,
+        unknown: _ground.unknown,
       );
 
   /// A stroke of [tool] with [brush] over [editing]'s ground, or null when
@@ -448,6 +449,7 @@ final class TerrainPaintStroke {
           heights: _ground.copyOfSamples(),
           origin: _ground.origin,
           splatMap: TerrainLayerMask.nameBeside(editing.path),
+          unknown: _ground.unknown,
         ),
       );
     }

@@ -49,7 +49,8 @@ final class Heightfield {
   ///
   /// [origin] is where sample `(0, 0)` sits in the world; the field extends
   /// along +X and +Z from there. [splatMap] names the picture that says
-  /// which ground layer lies where.
+  /// which ground layer lies where. [unknown] is what a later version wrote
+  /// in the section, kept to be written back.
   Heightfield({
     required this.columns,
     required this.rows,
@@ -57,6 +58,7 @@ final class Heightfield {
     required Float32List heights,
     WorldPosition? origin,
     this.splatMap,
+    this.unknown = const <String, Object?>{},
   }) : assert(columns > 1 && rows > 1, 'a field of one sample has no surface'),
        assert(cellSize > 0.0, 'a cell of no width has no place to stand'),
        assert(
@@ -119,11 +121,22 @@ final class Heightfield {
           'the heightfield\'s "splatMap" is a path, not $other',
         ),
       },
+      unknown: FormatDocument.nestedUnknownIn(json, known: _known),
     );
   }
 
-  /// The section as a level document carries it.
-  Map<String, Object?> toJson() => <String, Object?>{
+  /// The keys of the section this version reads.
+  static const Set<String> _known = <String>{
+    'columns',
+    'rows',
+    'cellSize',
+    'origin',
+    'heights',
+    'splatMap',
+  };
+
+  /// The section as a level document carries it, with [unknown] after it.
+  Map<String, Object?> toJson() => FormatDocument.writeNested(<String, Object?>{
     'columns': columns,
     'rows': rows,
     'cellSize': cellSize,
@@ -131,7 +144,18 @@ final class Heightfield {
       'origin': <double>[origin.x, origin.y, origin.z],
     'heights': base64Encode(_heights.buffer.asUint8List()),
     'splatMap': ?splatMap,
-  };
+  }, unknown);
+
+  /// The keys of the section this version does not read, as it read them:
+  /// what a later minor added to the ground — since 1.0.0-rc.3.
+  ///
+  /// **Kept because the editor rewrites this section**: sculpting, painting
+  /// and the MCP tools that change the ground write the whole of it back,
+  /// and a field a later version wrote would otherwise be lost to an
+  /// editor that cannot read it. Carried by [region], and by every field
+  /// the engine makes from another. Empty for a field read from a section
+  /// with nothing unknown, or built in code.
+  final Map<String, Object?> unknown;
 
   /// Samples along +X.
   final int columns;
@@ -213,8 +237,10 @@ final class Heightfield {
       heights: heights,
       origin: origin.translated(column * cellSize, 0, row * cellSize),
       // The whole field's picture: a piece is laid back into the field it
-      // was cut from (`LevelCells.join`), and the picture with it.
+      // was cut from (`LevelCells.join`), and the picture with it — and
+      // what a later version said of the field.
       splatMap: splatMap,
+      unknown: unknown,
     );
   }
 

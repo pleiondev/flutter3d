@@ -217,6 +217,7 @@ final class LevelCells {
       heights: heights,
       origin: WorldPosition(minX, pieces.first.origin.y, minZ),
       splatMap: pieces.first.splatMap,
+      unknown: pieces.first.unknown,
     );
   }
 

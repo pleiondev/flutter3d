@@ -203,4 +203,6 @@ Heightfield _like(Heightfield field, Float32List heights) => Heightfield(
   cellSize: field.cellSize,
   heights: heights,
   origin: field.origin,
+  splatMap: field.splatMap,
+  unknown: field.unknown,
 );
