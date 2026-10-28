@@ -74,8 +74,25 @@ final class SceneWidgetsDemo extends ShowcaseDemo {
         ),
       ],
     ),
+    ..._strip(),
   ];
   // #endregion widgets
+
+  // #region strip
+  /// A strip light over the row of boxes, a tube three metres long, which
+  /// lights all round it: the boxes below and the floor behind them.
+  List<Widget> _strip() => <Widget>[
+    Light3D.area(
+      position: Vector3(-0.4, 1.6, -0.6),
+      direction: Vector3(0.0, -1.0, 0.0),
+      width: 3.0,
+      height: 0.08,
+      areaShape: AreaLightShape.tube,
+      color: LinearColor.fromSrgb(1.0, 0.85, 0.7, 1.0),
+      intensity: 6.0 * LightNode.legacyUnit,
+    ),
+  ];
+  // #endregion strip
 
   final RenderMaterial _floor = RenderMaterial(
     name: 'floor',
@@ -179,6 +196,14 @@ final class SceneWidgetsDemo extends ShowcaseDemo {
     _mount.update(_children());
     if (_named(scene, 'box $boxes') != null) {
       throw StateError('a box whose widget went is still in the scene');
+    }
+    // The strip light is an area light whose shape is a tube.
+    if (!scene.lights.any(
+      (LightNode light) =>
+          light.type == LightType.area &&
+          light.areaShape == AreaLightShape.tube,
+    )) {
+      throw StateError('the strip light is not a tube in the scene');
     }
     // #endregion check
     if (frame.drawCalls < 1) throw StateError('nothing reached the frame');

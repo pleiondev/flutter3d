@@ -42,13 +42,25 @@ and the switch only change a field, and the next rebuild shows it.
 
 {{code mount}}
 
-## Step 3: What the page checks
+## Step 3: A strip light as a widget
+
+Since 1.0.0-rc.3 `Light3D.area` is a widget, and `Light3D` takes
+`areaShape`: a rectangle when it is left null, as before, a disc for a round
+softbox, or a tube `width` long and `height` across for a strip light. Every
+light widget also takes `shadow:`, a `LightShadow` of its own. The list ends
+with a warm strip hung over the boxes, which lights all round it, so the
+floor behind the row brightens as well as the tops of the boxes.
+
+{{code strip}}
+
+## Step 4: What the page checks
 
 There have to be as many meshes as there are mesh widgets, and the boxes
 have to share one material. Then the page rebuilds with one more box and
 the other paint: `box 0` has to be the same node as before, still holding
 the same material, now in the new colour, and the new box has to be in the
-scene. A rebuild with that box gone has to take its node out again.
+scene. A rebuild with that box gone has to take its node out again. And the
+strip has to be in the scene as an area light shaped as a tube.
 
 {{code check}}
 
