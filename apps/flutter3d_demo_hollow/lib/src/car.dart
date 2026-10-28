@@ -16,6 +16,10 @@ const double _halfLength = 1.2, _halfHeight = 0.12, _halfWidth = 0.75;
 /// A roller's radius and half its width, m.
 const double _rollerRadius = 0.42, _rollerHalfWidth = 0.18;
 
+/// A roller's radius, m: how fast its rim moves for how fast it turns, which
+/// is what its roll sounds by.
+const double rollerRadius = _rollerRadius;
+
 /// How hard the feet push at most, N, and with what power at most, W —
 /// two people running hard; how far the front rollers turn, radians; and
 /// how hard the brake holds, N.

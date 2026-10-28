@@ -65,6 +65,11 @@ dev_dependencies:
   # The foundation's value types a test names.
   flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
 
+  # `writeLevelCells`, the build step the world's cells are held byte-equal
+  # to (`test/world_cells_test.dart`); a build package, so not the game's.
+  flutter3d_build:
+    path: ../../packages/flutter3d_build
+
 flutter:
   uses-material-design: true
 

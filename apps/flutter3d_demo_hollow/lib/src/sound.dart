@@ -3,12 +3,18 @@ library;
 
 import 'package:flutter3d_audio/flutter3d_audio.dart';
 import 'package:flutter3d_effects/flutter3d_effects.dart';
+import 'package:flutter3d_game_physics/contacts.dart'
+    show ContactSoundTable, ContactSounds;
 
 /// A looping voice held to every fire and every fall of water, as loud as
 /// the physics says, and a splash played once for each one heard.
 final class HollowSound {
-  /// Sound for the valley, played in [_scene] as [_hearing] hears the physics.
-  HollowSound(this._scene, this._hearing);
+  /// Sound for the valley, played in [_scene] as [_hearing] hears the
+  /// physics, and the car's rollers as [wheels] heard them, when given.
+  HollowSound(this._scene, this._hearing, {this.wheels});
+
+  /// The rollers' contacts, heard step by step; played here once a frame.
+  final ContactSounds? wheels;
 
   static const String _from = 'packages/flutter3d_effects/assets';
 
@@ -48,7 +54,13 @@ final class HollowSound {
   );
 
   /// Every sound the valley plays, the bank they are loaded from.
-  static final SoundBank bank = SoundBank(<SoundDef>[fire, falls, splash]);
+  /// The contact sounds are in it too, for the rollers.
+  static final SoundBank bank = SoundBank(<SoundDef>[
+    fire,
+    falls,
+    splash,
+    ...ContactSoundTable.standard.all,
+  ]);
 
   final AudioScene _scene;
   final PhysicsHearing _hearing;
@@ -67,6 +79,7 @@ final class HollowSound {
     // Played once: the valley steps at its own rate now, and a frame that
     // ran no step would otherwise hear the last step's splashes again.
     _hearing.splashes.clear();
+    wheels?.play(_scene);
     _scene.update(listener);
   }
 

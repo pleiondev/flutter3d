@@ -52,7 +52,8 @@ const List<(double, double, double)> _clear = <(double, double, double)>[
 final class ReefLife {
   /// The reef's growth and [rocks] scattered over the floor, drawn into
   /// [scene] in [floor]'s light, none of it inside [hull]; [light] is the
-  /// phone's lighter detail.
+  /// phone's lighter detail. With [softCoral] given, the fans, whips and
+  /// sponges are drawn apart in it: the showcase's light through them.
   ReefLife(
     GraphicsDevice device,
     Scene scene,
@@ -60,19 +61,30 @@ final class ReefLife {
     List<ReefModel> rocks,
     HullRoom hull, {
     bool light = false,
+    RenderMaterial? softCoral,
   }) {
     final random = math.Random(7);
     double rand(double a, double b) => a + (b - a) * random.nextDouble();
+    final soft = softCoral == null ? null : <MeshData>[];
     scene.add(
       MeshNode(
         DeviceMesh.upload(
           device,
-          MeshData.merge(growReef(hull, random, light: light)),
+          MeshData.merge(growReef(hull, random, light: light, soft: soft)),
         ),
         floor.under('coral', LinearColor.white, roughness: 0.8),
         name: 'coral',
       ),
     );
+    if (softCoral != null && soft != null && soft.isNotEmpty) {
+      scene.add(
+        MeshNode(
+          DeviceMesh.upload(device, MeshData.merge(soft)),
+          softCoral,
+          name: 'soft coral',
+        ),
+      );
+    }
 
     // Boulders: fallen from the wall and lying at its foot, a few out on
     // the flat. Each kind is merged into one mesh of its own picture.
@@ -157,10 +169,15 @@ bool _clearOf(HullRoom hull, List<MeshData> parts, {int reach = 1}) {
 /// clump of sponges a metre across may still lean in through her planking,
 /// and from the hold it would be seen standing there. What is dropped was
 /// made all the same, so the reef round her is what it was.
+///
+/// With [soft] given, the soft growth (fans, whips and sponges, thin
+/// enough for light to come through) goes into it instead of the list
+/// returned: the same colonies from the same draws, drawn apart.
 List<MeshData> growReef(
   HullRoom hull,
   math.Random random, {
   bool light = false,
+  List<MeshData>? soft,
 }) {
   final parts = <MeshData>[];
   double rand(double a, double b) => a + (b - a) * random.nextDouble();
@@ -169,11 +186,13 @@ List<MeshData> growReef(
         ..w = 1.0;
   Vector3 ground(double x, double z) =>
       Vector3(x, drawnFloorAt(x, z) - 0.05, z);
+  // Where a colony goes once kept: soft growth apart when asked for.
+  List<MeshData> keep(bool isSoft) => isSoft ? (soft ?? parts) : parts;
   // One colony grown at (x, z) by [grow], and kept if it is clear of her.
-  void colony(double x, double z, void Function(List<MeshData> grown) grow) {
+  void colony(double x, double z, bool Function(List<MeshData> grown) grow) {
     final grown = <MeshData>[];
-    grow(grown);
-    if (!_inShip(x, z) && _clearOf(hull, grown)) parts.addAll(grown);
+    final isSoft = grow(grown);
+    if (!_inShip(x, z) && _clearOf(hull, grown)) keep(isSoft).addAll(grown);
   }
 
   // On each coral head, a crowd: a brain coral or two, branching
@@ -194,7 +213,9 @@ List<MeshData> growReef(
             grown.add(_table(at, rand(0.4, 0.8), pick(_staghorn), random));
           default:
             _fan(grown, at, rand(0.6, 1.3), pick(_fans), random);
+            return true;
         }
+        return false;
       });
     }
   }
@@ -209,8 +230,10 @@ List<MeshData> growReef(
       switch (random.nextInt(6)) {
         case 0:
           grown.add(_brain(at, rand(0.3, 0.7), pick(_staghorn), random));
+          return false;
         case 1:
           _staghornColony(grown, at, rand(0.3, 0.7), pick(_staghorn), random);
+          return false;
         case 2 || 3:
           _fan(grown, at, rand(0.5, 1.2), pick(_fans), random);
         case 4:
@@ -218,6 +241,7 @@ List<MeshData> growReef(
         default:
           _whips(grown, at, rand(0.6, 1.4), pick(_fans), random);
       }
+      return true;
     });
   }
   // On the plain, far apart: sponges, whips, the odd fan.
@@ -235,6 +259,7 @@ List<MeshData> growReef(
         default:
           _fan(grown, at, rand(0.4, 0.9), pick(_fans), random);
       }
+      return true;
     });
   }
   // And on her sides, where hard ground stands off the sand: rooted on her
@@ -262,7 +287,7 @@ List<MeshData> growReef(
     } else {
       _sponge(grown, at, size, color, random);
     }
-    if (_clearOf(hull, grown, reach: 0)) parts.addAll(grown);
+    if (_clearOf(hull, grown, reach: 0)) keep(true).addAll(grown);
   }
   return parts;
 }

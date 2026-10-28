@@ -40,6 +40,16 @@ of the window (Shift+Enter, four times).
   still be played.
 - `lib/src/photo_mode.dart` is photo mode's keys and bar over the engine's
   `PhotoCamera`, `PhotoFilter` and `savePhoto`.
+- `lib/src/world_cells.dart` writes the world as a streamed one when F6
+  is pressed: a `Level` whose ground is a heightfield of each column's top
+  and whose entities are the edits and the body, cut along a sixteen-metre
+  `WorldCellGrid` with the ground streamed, into `sandbox.json`, a
+  `sandbox@<cell>.json` for each cell and the manifest `sandbox.cells.json`
+  beside the save. They are the files `flutter3d_build`'s `writeLevelCells`
+  writes, which `test/world_cells_test.dart` holds byte for byte, and
+  `SandboxCells` reads them back near a point, as a streamer would, or
+  whole, as the save they were cut from. It writes through the game's
+  `Storage`, so it is off the site with the rest of the game.
 - `lib/src/palette.dart` names the blocks and the surfaces each face shows:
   grass is turf on top, earth with a fringe of turf on the sides, and earth
   underneath.

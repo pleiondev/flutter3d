@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A render step built while the game runs can read its own last
+  frame.** `RuntimeRenderStep(history: true)` lets a stage in the material
+  language sample what the step drew the frame before through
+  `texture past = history_texture;`, as `FullscreenEffect(history: true)`
+  already could from Dart; an application registering its own full-screen
+  stage through the view's `RuntimeShaders` had no way to name the history,
+  and a stage that sampled it was refused as reading a texture nothing
+  binds. Off by default.
 - **A glTF extension of a vendor's own survives a pass through the
   engine.** Every object the document keeps holds its glTF `extensions`
   object as `extensionData`, every block as the file had it: `ModelNode`,

@@ -40,6 +40,7 @@ import 'package:flutter3d_game/flutter3d_game.dart'
 import 'package:flutter3d_game_ui/settings.dart' show PlayerSettings;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show NativeWorld, preparePhysics, usePhysics;
+import 'package:flutter3d_post/flutter3d_post.dart' show ShockwaveAddon;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
     show
         Divergence,
@@ -52,6 +53,7 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
         StateDigest;
 
 import 'src/looks.dart';
+import 'src/show.dart';
 import 'src/sound.dart';
 import 'src/staging.dart';
 
@@ -107,7 +109,16 @@ class HollowApp extends StatelessWidget {
   /// The valley, drawn through [device] when one is handed in and through
   /// the platform's own otherwise; [onEngine] is told the engine the view
   /// made, once.
-  const HollowApp({super.key, this.device, this.onEngine});
+  ///
+  /// [show] says what the valley shows and sounds beyond the run itself:
+  /// every part off a phone and none on one, unless told.
+  const HollowApp({
+    super.key,
+    this.device,
+    this.onEngine,
+    this.show,
+    this.onRun,
+  });
 
   /// A device for the view to borrow instead of opening one: what a test
   /// with no GPU hands in.
@@ -116,20 +127,46 @@ class HollowApp extends StatelessWidget {
   /// Told the engine once the view has made it, before the valley is built.
   final void Function(Flutter3dEngine engine)? onEngine;
 
+  /// Told the run and the loop it is installed in, once the valley is
+  /// built: what a test records a run from and plays one back into.
+  final void Function(HollowRun run, EngineLoop loop)? onRun;
+
+  /// The show's parts; null for the platform's default
+  /// ([HollowShowSettings.defaultFor]).
+  final HollowShowSettings? show;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Cobble Hollow',
     debugShowCheckedModeBanner: false,
-    home: _HollowScreen(device: device, onEngine: onEngine),
+    home: _HollowScreen(
+      device: device,
+      onEngine: onEngine,
+      onRun: onRun,
+      show:
+          show ??
+          HollowShowSettings.defaultFor(
+            phone:
+                defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS,
+          ),
+    ),
   );
 }
 
 /// Draws the valley through a [Flutter3dView] and runs it in the view's loop.
 class _HollowScreen extends StatefulWidget {
-  const _HollowScreen({required this.device, required this.onEngine});
+  const _HollowScreen({
+    required this.device,
+    required this.onEngine,
+    required this.show,
+    required this.onRun,
+  });
 
   final GraphicsDevice? device;
   final void Function(Flutter3dEngine engine)? onEngine;
+  final HollowShowSettings show;
+  final void Function(HollowRun run, EngineLoop loop)? onRun;
 
   @override
   State<_HollowScreen> createState() => _HollowScreenState();
@@ -154,6 +191,16 @@ class _HollowScreenState extends State<_HollowScreen> {
     ..add(_camera);
 
   final FocusNode _keyboard = FocusNode();
+
+  /// The rings across the picture, among the view's plugins, when the show
+  /// has them.
+  late final ShockwaveAddon? _shockwaves = widget.show.shockwaves
+      ? ShockwaveAddon()
+      : null;
+
+  /// The show over the run, once the run is built.
+  HollowShow? _show;
+  void Function()? _stopHearing;
 
   /// The valley, once it is built on the view's device.
   HollowRun? _run;
@@ -311,10 +358,23 @@ class _HollowScreenState extends State<_HollowScreen> {
       }
       final loop = engine.loop..snapshots.add(_runPartOf(run));
       run.install(loop);
+      // The show reads the run as each step ends and each frame is drawn,
+      // and writes nothing back.
+      final show = HollowShow(
+        settings: widget.show,
+        device: device,
+        scene: _scene,
+        shockwaves: _shockwaves,
+      );
+      _show = show;
+      _stopHearing = loop.onStepEnd((summary) {
+        if (!summary.resimulated) show.stepped(run, loop.stepSeconds);
+      }).cancel;
       loop.resetClock();
       _loop = loop;
       _record(run, loop);
       setState(() => _run = run);
+      widget.onRun?.call(run, loop);
       // A machine with no audio device plays the same valley, silent.
       final Speakers speakers;
       try {
@@ -327,7 +387,7 @@ class _HollowScreenState extends State<_HollowScreen> {
         return;
       }
       _speakers = speakers;
-      _sound = HollowSound(speakers.scene, run.hearing);
+      _sound = HollowSound(speakers.scene, run.hearing, wheels: show.wheels);
     } catch (error) {
       if (mounted) setState(() => _error = error);
     }
@@ -335,9 +395,25 @@ class _HollowScreenState extends State<_HollowScreen> {
 
   /// After the loop has stepped and before the frame is drawn: the eye
   /// follows the car, and the panel is told a frame went by.
-  void _onFrame(EngineFrame _) {
+  void _onFrame(EngineFrame frame) {
     _placeCamera();
+    _showFrame(frame.seconds);
     _frames.value++;
+  }
+
+  /// The show's frame: rings and ribbons from where the camera now is.
+  void _showFrame(double seconds) {
+    final run = _run;
+    final show = _show;
+    if (run == null || show == null) return;
+    final size = MediaQuery.sizeOf(context);
+    show.frame(
+      run,
+      camera: _camera,
+      aspect: size.height <= 0 ? 1.0 : size.width / size.height,
+      eye: run.eye,
+      dt: math.min(seconds, 0.1),
+    );
   }
 
   void _placeCamera() {
@@ -492,6 +568,8 @@ class _HollowScreenState extends State<_HollowScreen> {
   @override
   void dispose() {
     _stopRecording();
+    _stopHearing?.call();
+    _show?.silence();
     _keyboard.dispose();
     _frames.dispose();
     _sound?.stop();
@@ -515,6 +593,9 @@ class _HollowScreenState extends State<_HollowScreen> {
           // No origin shift: the valley is a few hundred metres across, and
           // a recorded run moves no body the run did not.
           loop: LoopSettings(input: _input, originShift: null),
+          plugins: PluginSettings(
+            plugins: <Flutter3dPlugin>[?_shockwaves],
+          ),
           view: ViewSettings(
             settings: _player.drawn(_settings),
             quality: _player.quality.adaptive,

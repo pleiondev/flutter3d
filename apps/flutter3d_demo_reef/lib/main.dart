@@ -58,6 +58,7 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
 
 import 'src/gauge.dart';
 import 'src/looks.dart';
+import 'src/showcase.dart';
 import 'src/sound.dart';
 import 'src/staging.dart';
 
@@ -102,27 +103,64 @@ Future<void> main() async {
 
 /// The application: one screen.
 class ReefApp extends StatelessWidget {
-  /// The dive, drawn with [device] when one is given.
-  const ReefApp({super.key, this.device});
+  /// The dive, drawn with [device] when one is given, with [showcase]'s
+  /// looks — every one off a phone and none on one, unless told.
+  const ReefApp({
+    super.key,
+    this.device,
+    this.showcase,
+    this.onEngine,
+    this.onRun,
+  });
 
   /// A device the view borrows instead of opening the platform's own: the
   /// software one, in a test.
   final GraphicsDevice? device;
 
+  /// Which lighting looks the dive is drawn with; null for the platform's
+  /// default ([ReefShowcase.defaultFor]).
+  final ReefShowcase? showcase;
+
+  /// Told the engine once the view has made it, before the reef is laid.
+  final void Function(Flutter3dEngine engine)? onEngine;
+
+  /// Told the dive and the loop it is installed in, once the reef is laid:
+  /// what a test records a run from and plays one back into.
+  final void Function(ReefRun run, EngineLoop loop)? onRun;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Wreck Reef',
     debugShowCheckedModeBanner: false,
-    home: _ReefScreen(device: device),
+    home: _ReefScreen(
+      device: device,
+      showcase:
+          showcase ??
+          ReefShowcase.defaultFor(
+            phone:
+                defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS,
+          ),
+      onEngine: onEngine,
+      onRun: onRun,
+    ),
   );
 }
 
 /// The dive in a `Flutter3dView`, which opens the device and steps the
 /// loop; the reef is laid into its engine once its looks are read.
 class _ReefScreen extends StatefulWidget {
-  const _ReefScreen({this.device});
+  const _ReefScreen({
+    required this.device,
+    required this.showcase,
+    required this.onEngine,
+    required this.onRun,
+  });
 
   final GraphicsDevice? device;
+  final ReefShowcase showcase;
+  final void Function(Flutter3dEngine engine)? onEngine;
+  final void Function(ReefRun run, EngineLoop loop)? onRun;
 
   @override
   State<_ReefScreen> createState() => _ReefScreenState();
@@ -220,12 +258,16 @@ class _ReefScreenState extends State<_ReefScreen> {
   /// Whether the eye is under the surface now.
   bool _under = false;
 
+  /// The caustics' step in the renderer, while it is there.
+  Registration? _caustics;
+
   /// The device is open: the reef is laid into the engine's scene and the
   /// dive's steps into its loop.
   void _created(Flutter3dEngine engine) {
     _engine = engine;
     _player.useDevice(engine.device);
     engine.view.clearColor = LinearColor.fromSrgb(0.55, 0.75, 0.92, 1.0);
+    widget.onEngine?.call(engine);
     unawaited(_lay(engine));
   }
 
@@ -295,6 +337,7 @@ class _ReefScreenState extends State<_ReefScreen> {
               color: _sunLight.toLinearColor(),
               illuminance: LightNode.legacyUnit,
             );
+      final showcase = widget.showcase;
       final run = ReefRun(
         device: device,
         scene: scene,
@@ -303,16 +346,26 @@ class _ReefScreenState extends State<_ReefScreen> {
         floor: floor,
         looks: await ReefLooks.load(device),
         input: _input,
+        softCoral: showcase.softCoral ? softCoralMaterial() : null,
       );
       if (!mounted) {
         run.dispose();
         return;
+      }
+      // The showcase's looks: drawn from the dive, never stepped by it.
+      if (showcase.murk) murkVolumes().forEach(scene.add);
+      if (showcase.caustics) {
+        _caustics = engine.runtimeShaders.addRenderStep(
+          causticsStep(under: () => _under),
+          engine.renderer.renderSteps,
+        );
       }
       final loop = engine.loop;
       _install(run, loop);
       loop.snapshots.add(_runPartOf(run));
       _record(run, loop);
       setState(() => _playing = run);
+      widget.onRun?.call(run, loop);
       // A machine with no audio device plays the same dive, silent.
       final Speakers speakers;
       try {
@@ -510,6 +563,7 @@ class _ReefScreenState extends State<_ReefScreen> {
   @override
   void dispose() {
     _stopRecording();
+    _caustics?.cancel();
     _keyboard.dispose();
     _sound?.stop();
     unawaited(_speakers?.close());
@@ -557,6 +611,10 @@ class _ReefScreenState extends State<_ReefScreen> {
       strength: 0.02,
       color: LinearColor(0.45, 0.85, 0.95),
     ),
+    // The showcase's murk, marched while the eye is under.
+    volumetricFog: widget.showcase.murk && _under
+        ? murkFog
+        : const VolumetricFogSettings(),
   );
 
   @override
