@@ -41,3 +41,18 @@ suits closed solids. **Front** records the side facing the lamp. **Both** record
 each and also catches a one-sided wall that the other two see straight through.
 
 {{code settings}}
+
+## Step 4: One lamp, its own shadow
+
+The settings above are the frame's, shared by every lamp. Since 1.0.0-rc.3 a light
+can carry its own: `LightNode.shadow` takes a `LightShadow`, and each field it leaves
+null is still the frame's. On a lamp, `softness` is the size of the bulb in metres.
+A bigger bulb widens the penumbra away from where a shadow touches its caster, the
+way a frosted bulb softens a shadow that a bare filament keeps sharp.
+
+{{code bulb}}
+
+Raise **Lamp bulb** and the lamp's shadow of the ball spreads on the wall while the
+spot's stays as it was. A lamp's own `resolution` and `distance` work the same way:
+its row of the atlas is drawn at that size, up to the atlas tile, and ends at that
+distance.

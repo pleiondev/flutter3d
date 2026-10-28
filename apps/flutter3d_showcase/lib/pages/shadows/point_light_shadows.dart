@@ -22,6 +22,12 @@ final class PointLightShadowsDemo extends ShowcaseDemo {
   /// Which faces of a caster draw into the cube: 0 front, 1 back, 2 both.
   int facesChoice = 1;
 
+  /// The lamp's bulb radius in metres, 0 to 0.3: its own shadow's softness,
+  /// which the spot does not share.
+  double bulb = 0.1;
+
+  late final LightNode _lamp;
+
   static const List<int> _sizes = <int>[128, 256, 512];
   static const List<ShadowCasterFaces> _faces = <ShadowCasterFaces>[
     ShadowCasterFaces.front,
@@ -93,15 +99,14 @@ final class PointLightShadowsDemo extends ShowcaseDemo {
       );
 
     // #region lamp
-    scene.add(
-      LightNode(
-        name: 'lamp',
-        type: LightType.point,
-        intensity: 50.0 * LightNode.legacyUnit,
-        range: 16.0,
-        castsShadow: true,
-      )..setPosition(1.5, 3.2, 1.0),
-    );
+    _lamp = LightNode(
+      name: 'lamp',
+      type: LightType.point,
+      intensity: 50.0 * LightNode.legacyUnit,
+      range: 16.0,
+      castsShadow: true,
+    )..setPosition(1.5, 3.2, 1.0);
+    scene.add(_lamp);
     // #endregion lamp
 
     // #region spot
@@ -120,6 +125,13 @@ final class PointLightShadowsDemo extends ShowcaseDemo {
     );
     // #endregion spot
     return scene;
+  }
+
+  @override
+  void update(DemoContext context, double dt) {
+    // #region bulb
+    _lamp.shadow = LightShadow(softness: bulb);
+    // #endregion bulb
   }
 
   @override
@@ -164,6 +176,14 @@ final class PointLightShadowsDemo extends ShowcaseDemo {
       index: () => facesChoice,
       onChanged: (int i) => facesChoice = i,
     ),
+    SliderControl(
+      'Lamp bulb',
+      min: 0,
+      max: 0.3,
+      value: () => bulb,
+      onChanged: (double v) => bulb = v,
+      format: (double v) => '${v.toStringAsFixed(2)} m',
+    ),
   ];
 
   @override
@@ -175,6 +195,9 @@ final class PointLightShadowsDemo extends ShowcaseDemo {
       throw StateError(
         '${frame.shadowsDenied} light(s) asked for a shadow and were refused',
       );
+    }
+    if (_lamp.shadow?.softness != bulb) {
+      throw StateError('the lamp does not carry its own shadow');
     }
   }
 }

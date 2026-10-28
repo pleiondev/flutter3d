@@ -47,3 +47,20 @@ same pixels cover less ground and the shadows near you get sharper.
 
 > **Tip.** Change one slider at a time. Bias and map size trade against each other: a
 > bigger map usually lets you use a smaller bias.
+
+## Step 5: Give the sun a shadow of its own
+
+Since 1.0.0-rc.3 a light can carry its own shadow. `LightNode.shadow` takes a
+`LightShadow` with a bias, a normal offset, a resolution, a distance and a softness,
+and every field you leave null falls back to the frame's `ShadowSettings`. On the
+sun it replaces the frame's numbers for its cascades. On a lamp it sets that lamp's
+row of the shadow atlas, so one hero light can be sharper than the rest.
+
+Here the sun asks for a 2048 map whatever **Map size** says, and for a softness:
+the sun's apparent radius in radians. A softness above nought draws the soft filter,
+so the shadow stays sharp where the column meets the ground and widens away from it.
+
+{{code own}}
+
+Turn **The sun's own shadow** off and the frame's settings are back in charge:
+**Map size** works again and the edges are hard.
