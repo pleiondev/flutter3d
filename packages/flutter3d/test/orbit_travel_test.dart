@@ -104,4 +104,35 @@ void main() {
       expect(orbit.yaw, closeTo(3.0 + (2 * 3.141592653589793 - 6.0), 1e-9));
     });
   });
+  group('a pose', () {
+    test('is where the orbit stands, as a value of its own', () {
+      // Mutation: hand out the orbit's own target vector, and a turn after
+      // the read moves the pose the caller kept.
+      final orbit = OrbitController(
+        SceneNode(),
+        target: Vector3(1.0, 2.0, 3.0),
+        distance: 4.0,
+        yaw: 0.5,
+        pitch: 0.25,
+      );
+      final pose = orbit.pose;
+      expect(
+        pose,
+        OrbitPose(
+          target: Vector3(1.0, 2.0, 3.0),
+          distance: 4.0,
+          yaw: 0.5,
+          pitch: 0.25,
+        ),
+      );
+      orbit.target.x = 9.0;
+      orbit.animateTo(yaw: 1.0, seconds: 0.0);
+      expect(pose.target.x, 1.0);
+      expect(pose.yaw, 0.5);
+      pose.target.y = 7.0;
+      expect(pose.target.y, 2.0, reason: 'each read is a copy');
+      expect(pose.copyWith(distance: 6.0).distance, 6.0);
+      expect(pose.copyWith(distance: 6.0).target, Vector3(1.0, 2.0, 3.0));
+    });
+  });
 }

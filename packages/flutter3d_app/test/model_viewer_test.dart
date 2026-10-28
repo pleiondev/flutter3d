@@ -20,6 +20,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_viewer_kit/flutter3d_viewer_kit.dart'
+    show NavCubeRegion, ViewBookmark;
 import 'package:flutter_test/flutter_test.dart';
 
 /// A triangle from (0, 0, 0) to (1, 1, 0) in a `.gltf` whose buffer is a
@@ -361,6 +363,43 @@ void main() {
     await _settle(tester, () => controller.progress.isDone);
     expect(asked, <String>['//cdn.example/tri.gltf']);
     expect(controller.progress.isDone, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a saved view and a navigation cube turn the viewer\'s camera '
+      'through its orbit\'s pose', (tester) async {
+    // Mutation: drop `flyToPose` from the orbit's controller, and a viewer
+    // has no way to put a bookmark back short of reaching under it.
+    final controller = ModelViewer3DController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        _viewer(
+          'mem:tri.gltf',
+          controller: controller,
+          decoders: <ModelDecoders>[_withMemory()],
+        ),
+      ),
+    );
+    await _settle(tester, () => controller.progress.isDone);
+    await tester.pump(const Duration(milliseconds: 16));
+    final framed = ViewBookmark.capture(
+      name: 'framed',
+      pose: controller.orbit.pose,
+    );
+
+    final top = NavCubeRegion(0, 1, 0).view(currentYaw: controller.orbit.yaw);
+    controller.orbit.flyToPose(
+      top.poseFrom(controller.orbit.pose),
+      duration: Duration.zero,
+    );
+    await tester.pump();
+    expect(controller.orbit.pitch, greaterThan(framed.pitch));
+    expect(controller.orbit.pose.target, framed.target, reason: 'same point');
+
+    controller.orbit.flyToPose(framed.pose, duration: Duration.zero);
+    await tester.pump();
+    expect(controller.orbit.pose, framed.pose);
     await tester.pumpWidget(const SizedBox());
   });
 

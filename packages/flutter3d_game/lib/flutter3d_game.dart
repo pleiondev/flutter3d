@@ -613,6 +613,7 @@ export 'package:flutter3d/flutter3d.dart'
         OpenPath,
         OpticalProperties,
         OrbitController,
+        OrbitPose,
         OriginShifted,
         OrthographicFit,
         OrthographicProjection,

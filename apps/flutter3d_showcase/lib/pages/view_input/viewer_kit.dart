@@ -119,7 +119,9 @@ final class ViewerKitDemo extends ShowcaseDemo {
 
     // #region bookmarks
     _shelf
-      ..save(ViewBookmark.capture(name: 'Front', orbit: _orbit, tree: _tree))
+      ..save(
+        ViewBookmark.capture(name: 'Front', pose: _orbit.pose, tree: _tree),
+      )
       ..save(
         ViewBookmark(
           name: 'Gears from above',

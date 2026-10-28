@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **A saved view and a navigation cube drive the orbit widget and the
+  product viewer.** `OrbitCamera3DController.pose` reads where the orbit
+  stands as an `OrbitPose` and `flyToPose` flies there on one ease, kept
+  drawn under a view that draws on request until it lands. The viewer kit's
+  `ViewBookmark.capture(pose: controller.pose)`, `controller.flyToPose(
+  bookmark.pose)` and `NavCubeView.poseFrom(controller.pose)` work on an
+  `OrbitCamera3D` and on `ModelViewer3DController.orbit` alike.
 - **The fallback banner names the backend and speaks to a browser.** It
   named the drawing device by `runtimeType`, which a release web build
   minifies, so a WebGL2 page read "Drawing with minified:mz", and it told

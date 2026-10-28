@@ -27,3 +27,10 @@ each of them wrote its own.
 - **A navigation cube.** `NavCube` paints and hit-tests the cube for the
   camera's yaw and pitch, and each of its 26 regions swings an orbit to look
   from it.
+- **Both reach an orbit nobody hands out.** A bookmark is captured from an
+  `OrbitPose` (`ViewBookmark.capture(pose:)`) and gives one back
+  (`ViewBookmark.pose`), and a cube's view turns one the short way round
+  (`NavCubeView.poseFrom`), so the same calls drive an `OrbitController`,
+  an `OrbitCamera3D` and a `ModelViewer3D` through
+  `OrbitCamera3DController.pose` and `flyToPose`, and the kit names no
+  Flutter type.

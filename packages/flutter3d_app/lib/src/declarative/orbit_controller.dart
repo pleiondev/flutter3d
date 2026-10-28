@@ -108,6 +108,28 @@ final class OrbitCamera3DController extends ChangeNotifier {
   /// Whether a move asked of this controller is still playing.
   bool get isMoving => _orbit?._orbit.isTurning ?? false;
 
+  /// Where the orbit stands now, as a value: its target in the scene's
+  /// space, its distance and its two angles — since 1.0.0-rc.3.
+  ///
+  /// **What a saved view or a navigation cube reads**, without the
+  /// controller underneath handed out: `ViewBookmark.capture(pose:
+  /// controller.pose)` saves this view, `NavCubeView.poseFrom(controller
+  /// .pose)` turns it to a face, and [flyToPose] flies back. The target is
+  /// scene-relative, as `OrbitController.target` is; [target] answers the
+  /// same point as a place in the world.
+  OrbitPose get pose => _attached('read the pose')._orbit.pose;
+
+  /// Flies the camera to [pose] — its target, distance and angles on one
+  /// ease, as [flyTo] does — within the orbit's limits; since 1.0.0-rc.3.
+  ///
+  /// [pose] is in the scene's space, as [pose] answers it and as a
+  /// bookmark keeps it: `controller.flyToPose(bookmark.pose)` puts a saved
+  /// view back on an [OrbitCamera3D] or a product viewer's camera. A move
+  /// eased over [duration] keeps a view that draws on request drawing until
+  /// it lands; [Duration.zero] jumps.
+  void flyToPose(OrbitPose pose, {Duration duration = defaultDuration}) =>
+      _attached('fly to a pose').flyToPose(pose, duration);
+
   /// Turns and moves the camera so [bounds] fills the view, keeping the
   /// direction it looks from, within the orbit's limits.
   ///

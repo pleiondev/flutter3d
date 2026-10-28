@@ -305,6 +305,12 @@ final class OrbitController {
   /// Whether a turn asked for by [animateTo] is still playing.
   bool get isTurning => _turnLength > 0.0;
 
+  /// Where the orbit stands now, as a value: [target], [distance], [yaw]
+  /// and [pitch] — since 1.0.0-rc.3. What a saved view keeps and what
+  /// [animateTo] or an application's orbit flies back to.
+  OrbitPose get pose =>
+      OrbitPose(target: target, distance: distance, yaw: yaw, pitch: pitch);
+
   /// Swings the view round to [yaw] and [pitch] over [seconds], and carries
   /// the orbit to [target] at [distance] on the same ease.
   ///
@@ -457,4 +463,70 @@ final class ClipDistances {
 
   @override
   String toString() => 'ClipDistances($near, $far)';
+}
+
+/// Where an orbit stands: the point it turns round, how far off, and the two
+/// angles — what [OrbitController.pose] answers, since 1.0.0-rc.3.
+///
+/// **The one value a saved view, a navigation cube and an orbit widget
+/// pass between them.** A bookmark keeps one, a cube's face answers one
+/// from the pose it starts at, and an orbit flies to one, whichever layer
+/// holds the orbit; none of them has to hand out its controller. [target]
+/// is in the scene's space, as [OrbitController.target] is.
+///
+/// A value: compared with `==`, and its [target] is its own copy.
+final class OrbitPose {
+  /// An orbit round [target] from [distance] metres, at [yaw] and [pitch]
+  /// radians.
+  OrbitPose({
+    required Vector3 target,
+    required this.distance,
+    required this.yaw,
+    required this.pitch,
+  }) : _target = Vector3.copy(target);
+
+  final Vector3 _target;
+
+  /// The point orbited, in the scene's space; a copy each read.
+  Vector3 get target => _target.clone();
+
+  /// From [target] to the camera, in metres.
+  final double distance;
+
+  /// The turn about the world's vertical axis, in radians, as
+  /// [OrbitController.yaw] measures it.
+  final double yaw;
+
+  /// The elevation, in radians, as [OrbitController.pitch] measures it.
+  final double pitch;
+
+  /// This pose with whatever is given in place of its own.
+  OrbitPose copyWith({
+    Vector3? target,
+    double? distance,
+    double? yaw,
+    double? pitch,
+  }) => OrbitPose(
+    target: target ?? _target,
+    distance: distance ?? this.distance,
+    yaw: yaw ?? this.yaw,
+    pitch: pitch ?? this.pitch,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is OrbitPose &&
+      other._target == _target &&
+      other.distance == distance &&
+      other.yaw == yaw &&
+      other.pitch == pitch;
+
+  @override
+  int get hashCode =>
+      Object.hash(_target.x, _target.y, _target.z, distance, yaw, pitch);
+
+  @override
+  String toString() =>
+      'OrbitPose(target: $_target, distance: $distance, yaw: $yaw, '
+      'pitch: $pitch)';
 }

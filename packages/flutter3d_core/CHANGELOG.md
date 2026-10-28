@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **Where an orbit stands is a value.** `OrbitController.pose` answers an
+  `OrbitPose` (the target in the scene's space, the distance, the yaw and
+  the pitch, a value with `copyWith`), the one thing a saved view, a
+  navigation cube and an orbit widget pass between them without handing
+  out a controller.
 - **A hit says `point` for a scene point and `position` for a place in
   the world.** `PickResult.point` and `ContributorHit.point` are the
   scene-relative `Vector3`, as

@@ -15,6 +15,8 @@ import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d/flutter3d.dart' as engine show RenderMaterial;
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_viewer_kit/flutter3d_viewer_kit.dart'
+    show NavCubeRegion, ViewBookmark;
 import 'package:flutter_test/flutter_test.dart';
 
 const double _width = 160;
@@ -256,6 +258,45 @@ void main() {
       expect(_eye(scene).x, closeTo(0.0, 1e-5));
       expect(_eye(scene).y, closeTo(0.0, 1e-5));
       expect(_eye(scene).z, closeTo(4.0, 1e-5));
+    });
+
+    testWidgets('a saved view and a navigation cube drive the orbit through '
+        'its pose, eased under a view that draws on request', (tester) async {
+      // Mutation: leave `_followMotion` out of `_travel`, and the eased fly
+      // to the bookmark is never stepped; read the pose's target as the
+      // eye, and the bookmark comes back looking at another point.
+      final orbit = OrbitCamera3DController();
+      addTearDown(orbit.dispose);
+      final scene = await _pump(tester, _device(), <Widget>[
+        OrbitCamera3D(distance: 4.0, pitch: 0.0, controller: orbit),
+      ]);
+      orbit.flyTo(
+        target: const WorldPosition(1.0, 0.5, 0.0),
+        distance: 3.0,
+        yaw: 0.4,
+        pitch: 0.2,
+        duration: Duration.zero,
+      );
+      await tester.pump();
+      final saved = ViewBookmark.capture(name: 'side', pose: orbit.pose);
+      expect(saved.target, Vector3(1.0, 0.5, 0.0));
+      expect(saved.distance, closeTo(3.0, 1e-9));
+
+      orbit.reset(duration: Duration.zero);
+      await tester.pump();
+      orbit.flyToPose(saved.pose, duration: const Duration(milliseconds: 200));
+      await _refreshes(tester, 20);
+      expect(orbit.isMoving, isFalse);
+      expect(orbit.pose, saved.pose);
+      expect(_eye(scene).distanceTo(saved.eye), lessThan(1e-5));
+
+      // The cube's right face: the same point and distance, seen from +X.
+      final right = NavCubeRegion(1, 0, 0).view();
+      orbit.flyToPose(right.poseFrom(orbit.pose), duration: Duration.zero);
+      await tester.pump();
+      expect(orbit.yaw, closeTo(math.pi / 2, 1e-9));
+      expect(orbit.pitch, closeTo(0.0, 1e-9));
+      expect(_eye(scene).x, closeTo(4.0, 1e-5), reason: 'target 1 + 3 m');
     });
 
     testWidgets('auto-rotate turns a view that draws on request, and a drag '
