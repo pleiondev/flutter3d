@@ -2523,7 +2523,7 @@ final class RenderSettings {
   final List<SceneNode> highlighted;
 
   /// Instances to outline, one copy of a batch each — what a pick that
-  /// answered `PickResult.instance` selected, where [highlighted] would
+  /// answered `PickResult.instanceIndex` selected, where [highlighted] would
   /// outline the whole batch. Each is drawn as [highlighted] draws a node,
   /// a box round it in the selection colour; one past its batch's drawn
   /// instances is skipped. Empty by default.

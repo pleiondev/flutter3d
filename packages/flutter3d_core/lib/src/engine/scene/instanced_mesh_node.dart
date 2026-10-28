@@ -53,7 +53,7 @@ import 'mesh_node.dart';
 ///   order within the batch.
 ///
 /// A ray and a tap find the copy they hit: `HitResult.instanceIndex` and
-/// `PickResult.instance` name it by its index here.
+/// `PickResult.instanceIndex` name it by its index here.
 final class InstancedMeshNode extends MeshNode {
   /// A batch of [capacity] instances of [mesh] drawn with [material], each
   /// slot starting at the node's own transform with a white tint.
@@ -591,7 +591,7 @@ final class InstanceHandle {
 }
 
 /// One instance of an [InstancedMeshNode], named by its index — what a
-/// selection holds after a tap answered `PickResult.instance`, and what
+/// selection holds after a tap answered `PickResult.instanceIndex`, and what
 /// `RenderSettings.highlightedInstances` outlines.
 ///
 /// A value: two refs to the same slot of the same batch are equal. It

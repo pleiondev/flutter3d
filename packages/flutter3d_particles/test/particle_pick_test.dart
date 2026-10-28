@@ -61,7 +61,7 @@ void main() {
       expect(hit.element, 2);
       expect(identical(hit.part, particles.aliveAt(2)), isTrue);
       expect(hit.distance, closeTo(5.0, 1e-9));
-      expect(hit.position!.z, closeTo(-5.0, 1e-9));
+      expect(hit.point!.z, closeTo(-5.0, 1e-9));
       expect(hit.clippable, isFalse, reason: 'particles are drawn whole');
       expect(hit.occludable, isTrue, reason: 'and depth-tested');
     });

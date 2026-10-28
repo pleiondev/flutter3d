@@ -1,3 +1,5 @@
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show WorldPosition;
 import 'package:vector_math/vector_math.dart' show Vector3;
 
 import '../scene/mesh_node.dart';
@@ -107,18 +109,18 @@ final class ContributorHits {
 /// [clippable] is false) and a hit a mesh in front of it hides (the mesh's
 /// `PickResult.depth` nearer than [distance], unless [occludable] is false),
 /// so a point behind a wall or in the cut-away half of a model is not
-/// answered. A hit with neither [distance] nor [position] cannot be placed
+/// answered. A hit with neither [distance] nor [point] cannot be placed
 /// and is kept.
 final class ContributorHit {
   /// What [contributor] drew under the point: [element] of [node] (or of
-  /// [part]), at [distance] along the ray and [position] in the scene, each
+  /// [part]), at [distance] along the ray and [point] in the scene, each
   /// where the contributor can say.
   const ContributorHit(
     this.contributor, {
     this.node,
     this.element,
     this.distance,
-    this.position,
+    this.point,
     this.part,
     this.clippable = true,
     this.occludable = true,
@@ -143,8 +145,9 @@ final class ContributorHit {
   final double? distance;
 
   /// Where the hit is, in scene space (float32, relative to
-  /// `Scene.origin`); null when the contributor cannot say.
-  final Vector3? position;
+  /// `Scene.origin`); null when the contributor cannot say. A point, as
+  /// `HitResult.point` is: `position` is the word for a [WorldPosition].
+  final Vector3? point;
 
   /// Which of [contributor]'s own things [element] counts in, where it has
   /// more than one, or null — since 1.0.0-rc.3: the `Particle` a particle
@@ -176,13 +179,19 @@ final class ContributorHit {
 /// A pick that finds nothing answers null rather than a result with no
 /// node, so every result names what was hit.
 final class PickResult {
-  /// The answer that [node] is drawn at the point — copy [instance] of it,
-  /// when it is an instanced batch — [depth] along the pick's ray, at
-  /// [position] in the scene.
-  const PickResult(this.node, {this.instance, this.depth, this.position});
+  /// The answer that [node] is drawn at the point — copy [instanceIndex]
+  /// of it, when it is an instanced batch — [depth] along the pick's ray,
+  /// at [point] in the scene and [position] in the world.
+  const PickResult(
+    this.node, {
+    this.instanceIndex,
+    this.depth,
+    this.point,
+    this.position,
+  });
 
   /// The mesh whose pixel is under the point. An instanced batch answers as
-  /// the batch, and [instance] says which of its copies.
+  /// the batch, and [instanceIndex] says which of its copies.
   final MeshNode node;
 
   /// Which instance of [node] is under the point, when [node] is an
@@ -194,7 +203,10 @@ final class PickResult {
   /// instances together need more than the id target's 16,777,215 numbers,
   /// a batch that does not fit is drawn as one id, as rc.2 drew every batch,
   /// and answers as the batch alone.
-  final int? instance;
+  ///
+  /// Spelled as `HitResult.instanceIndex` spells it for a ray cast on the
+  /// host, so one tap read either way names the copy by one word.
+  final int? instanceIndex;
 
   /// How far along the pick's ray the surface under the point is, in the
   /// scene's metres from the ray's origin at the camera's near plane — the
@@ -213,6 +225,11 @@ final class PickResult {
 
   /// Where the surface under the point is, in scene space (float32,
   /// relative to `Scene.origin`): the pick's ray at [depth]. Null where
-  /// [depth] is — since 1.0.0-rc.3.
-  final Vector3? position;
+  /// [depth] is — since 1.0.0-rc.3. A point, as `HitResult.point` is.
+  final Vector3? point;
+
+  /// Where [point] is in the world, in doubles: the scene's origin when the
+  /// frame was drawn plus [point], as `HitResult.position` answers for a
+  /// ray cast on the host. Null where [point] is — since 1.0.0-rc.3.
+  final WorldPosition? position;
 }

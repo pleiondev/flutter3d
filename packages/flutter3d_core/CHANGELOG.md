@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A hit says `point` for a scene point and `position` for a place in
+  the world.** `PickResult.point` and `ContributorHit.point` are the
+  scene-relative `Vector3`, as
+  `HitResult.point` has always been; `PickResult.position` is the
+  `WorldPosition` (the scene's origin when the frame was drawn plus the
+  point), as `HitResult.position` is for a ray cast on the host. The copy
+  of a batch or the point of a cloud is `instanceIndex` on all three of
+  `PickResult`, `HitResult` and `PointHit`.
 - **A moving caster behind a static one no longer lifts its shadow on
   OpenGL ES.** On a device without `DeviceFeature.fragmentDepth` the
   directional shadow keeps no atlas of static casters to copy into each
@@ -114,7 +122,7 @@
   `PassContributor.hitTest(ContributorHitContext)` along the ray through
   the point; each answers a `ContributorHit` (the contributor, the node it
   draws for, the element's index, the distance along the ray and the
-  position in the scene, each optional), held nearest first in the
+  `point` in the scene, each optional), held nearest first in the
   `ContributorHits` before the pick's future completes. `PickResult` still
   names a mesh and only a mesh. `SplatContributor` answers the splat the
   ray passes within one deviation of, `PointCloudContributor` the point
@@ -125,7 +133,7 @@
 - **A pick says how far away it landed, and a contributor's hit is held
   to the picture.** `PickResult.depth` (along the pick's ray from the near
   plane, the measure `ContributorHit.distance` uses) and
-  `PickResult.position` (in scene space) are read off the frame that
+  `PickResult.point` (in scene space) are read off the frame that
   answered the pick: a pick of a point draws the id pass through the new
   `ObjectIdDepth` stage, which writes each surface's depth on the view
   axis beside its id into a second RGBA8 target, read at the same pixel, so
@@ -200,7 +208,7 @@
   when none is left. `stepsShed` names them, `apply` draws without them,
   and they come back, last first, once there is room. Without `passes`
   the controller behaves as before.
-- **A tap names the copy it hit.** `PickResult.instance` says which
+- **A tap names the copy it hit.** `PickResult.instanceIndex` says which
   instance of an `InstancedMeshNode` is under the point, and
   `ObjectIdFrame.instances` and `instanceAt(x, y)` say it for every pixel
   of `captureObjectIds`, so one atom of fifty thousand drawn as one batch
@@ -217,7 +225,7 @@
 - **A ray finds the point it passed.** `Raycaster.intersectPoints(cloud,
   radius:)` answers a `PointHit` naming the point of a `PointCloudNode`
   nearest the eye among those within `radius` metres of the ray, by its
-  index in `positions`, a cloud's instance; a file's cloud walks its
+  index in `positions` (`instanceIndex`), a cloud's instance; a file's cloud walks its
   octree, a live one its points.
 - **A selected copy is outlined, not its batch.**
   `RenderSettings.highlightedInstances` takes `InstanceRef`s (a batch and

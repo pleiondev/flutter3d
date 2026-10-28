@@ -62,7 +62,7 @@ void main() {
     expect(identical(hit.part, overlay.handles), isTrue);
     expect(hit.element, anyOf(0, 3), reason: 'one of the first quad\'s two');
     expect(hit.distance, closeTo(5.0, 1e-6));
-    expect(hit.position!.z, closeTo(-5.0, 1e-6));
+    expect(hit.point!.z, closeTo(-5.0, 1e-6));
     expect(hit.clippable, isFalse, reason: 'the overlay is drawn whole');
     expect(hit.occludable, isTrue, reason: 'and depth-tested');
   });
