@@ -28,13 +28,16 @@ import 'package:flutter3d_game_ui/flutter3d_game_ui.dart';
 import 'package:flutter3d_particles/flutter3d_particles.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show usePhysics;
+import 'package:flutter3d_post/distortion.dart' show ShockwaveAddon;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'src/backend.dart';
 import 'src/credits.dart';
+import 'src/crypt_dressing.dart';
 import 'src/crypt_elements.dart';
 import 'src/crypt_fog.dart';
+import 'src/crypt_signs.dart';
 import 'src/depths.dart';
 import 'src/element_sounds.dart';
 import 'src/ending.dart';
@@ -43,6 +46,7 @@ import 'src/frame_effects.dart';
 import 'src/high_contrast_rings.dart';
 import 'src/hud.dart';
 import 'src/layers.dart';
+import 'src/monster_bars.dart';
 import 'src/parity.dart';
 import 'src/photo_mode.dart';
 import 'src/reactions.dart';
@@ -295,6 +299,24 @@ class _GameScreenState extends State<_GameScreen> {
 
   final ParticleSystem _particles = ParticleSystem(capacity: 3000);
 
+  /// The rings a blast sends across the picture, installed with the view's
+  /// plugins and spawned by [_dressing].
+  final ShockwaveAddon _shockwaves = ShockwaveAddon();
+
+  /// What the crypt wears on top of its looks — see [CryptDressing]. Null
+  /// until there is a device to draw it on.
+  CryptDressing? _dressing;
+
+  /// The footsteps the player cannot see, said in words; held by step, so a
+  /// replay says them at the same steps.
+  final CaptionLog _captions = CaptionLog(holdSteps: 120, maxLines: 2);
+
+  /// Whether [_captions] are shown and written: the player's setting.
+  bool _captionsOn = true;
+
+  /// The language the crypt's own words are said in.
+  Locale _locale = const Locale('en');
+
   /// The weapon in the player's hands, drawn over the world.
   ///
   /// Assigned in `initState`, once there is a device to upload its models to.
@@ -362,6 +384,7 @@ class _GameScreenState extends State<_GameScreen> {
   // Scratch vectors, reused every step. Allocating these per frame is the
   // easiest way to hand the collector work it does not need.
   final Vector3 _aim = Vector3.zero();
+  final Vector3 _right = Vector3.zero();
 
   /// Toggled by F, and also on its own every two seconds while
   /// [_fogAlternates] is set.
@@ -621,6 +644,7 @@ class _GameScreenState extends State<_GameScreen> {
       _reactions.plugin,
       _soundtrack.plugin(scene: () => _shown ? _audio : _unheard),
       SpokenEvents(cryptSpoken),
+      _shockwaves,
     ],
     registries: <PluginRegistry>[EntityKinds()],
   );
@@ -707,6 +731,14 @@ class _GameScreenState extends State<_GameScreen> {
     _renderer
       ?..renderSteps.addContributor(ParticleContributor(_particles))
       ..renderSteps.addNode(_weaponView.plugin);
+    if (_renderer != null) {
+      _dressing = CryptDressing(
+        device: device,
+        particles: _particles,
+        shockwaves: _shockwaves,
+      )..speak(_locale);
+      _applyConfig(_config);
+    }
 
     _openRun(device);
     unawaited(_openAudio());
@@ -853,7 +885,28 @@ class _GameScreenState extends State<_GameScreen> {
     // The crates' fires, the culvert and the splashes: the effects
     // package's recordings, loaded beside the game's own.
     unawaited(_audio.preload(cryptElementCues.all));
+    // And what bodies sound like meeting the floor, for the dressing.
+    unawaited(_audio.preload(CryptDressing.cryptContacts.all));
   }
+
+  /// Whether a wall of the level up stands between [eye] and [at]: what
+  /// hides a monster's health bar, as it hides the monster.
+  bool _wallBetween(Vector3 eye, Vector3 at) {
+    final world = _loaded?.collision;
+    if (world == null) return false;
+    final toward = at - eye;
+    final distance = toward.length;
+    if (distance < 1e-6) return false;
+    return world.rayCast(
+      eye,
+      toward..scale(1.0 / distance),
+      distance - 0.3,
+      _wallHit,
+      mask: CollisionLayers.world,
+    );
+  }
+
+  final RayHit _wallHit = RayHit();
 
   /// How much of a sound survives the trip from [from] to [to].
   double _occlusionBetween(Vector3 from, Vector3 to) =>
@@ -1240,6 +1293,16 @@ class _GameScreenState extends State<_GameScreen> {
     // And the old level's crates and water gone with it, the new level's
     // stood in.
     _enterElements(level);
+    // Its rooms found, its lamps shaped and its mist laid, if the dressing
+    // is on; its captions from the last level gone.
+    _dressing?.enter(
+      level.loaded.level,
+      level.loaded,
+      levelFloor:
+          level.staged.player.body.position.y -
+          level.staged.player.body.halfExtents.y,
+    );
+    _captions.clear();
     // **On entering a level, and on quitting, and at no other time.** This game
     // has no checkpoints — the platformer saves when its respawn point moves,
     // and there is nothing here that moves. A door is not a checkpoint: a
@@ -1261,6 +1324,7 @@ class _GameScreenState extends State<_GameScreen> {
     // there is nothing to keep.
     _runOrNull?.save();
     _autosave?.dispose();
+    _dressing?.dispose();
     // Closed like [_settings], and the cubit unhooks itself from the session
     // first — see `RunCubit.close` for why the order matters.
     unawaited(_runOrNull?.close());
@@ -1314,6 +1378,13 @@ class _GameScreenState extends State<_GameScreen> {
     _player
       ?..lookSensitivity = _lookSensitivity * scale
       ..invertLook = inverted;
+    // The dressing, off on a handset unless the player says; the sparks
+    // land only while it is on, since the depth they land on is its.
+    final dressed = CryptDressingSettings.isOn(config, phone: _playing.touch);
+    _dressing?.turn(on: dressed, renderer: _renderer);
+    _reactions.landing = _dressing?.isOn ?? false;
+    _captionsOn = config.valueOf(CryptDressingSettings.captions);
+    if (!_captionsOn) _captions.clear();
   }
 
   /// The player's own sensitivity is set when a level is staged, and a level
@@ -1339,6 +1410,8 @@ class _GameScreenState extends State<_GameScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _system = Accommodations.of(context);
+    _locale = Localizations.maybeLocaleOf(context) ?? _locale;
+    _dressing?.speak(_locale);
   }
 
   /// Before the view steps the loop: the pad read, the pause decided and a
@@ -1505,6 +1578,16 @@ class _GameScreenState extends State<_GameScreen> {
         // corpses falling.
         _actorVisuals?.animate(frame.realDt);
         _fixtureVisuals?.sync(_frames.elapsedSeconds);
+        // The streaks after the rockets, the mist round the eye, and the
+        // knocks heard since the last frame — frozen with the run.
+        if (!_loop.isPaused) {
+          _dressing?.frame(
+            _sim?.projectiles,
+            frame.realDt,
+            eye: _eye,
+            audio: _audio,
+          );
+        }
       })
       ..addSystem('dungeon.photo', LoopPhase.camera, (LoopContext frame) {
         if (!_photo.isActive) return;
@@ -1636,9 +1719,26 @@ class _GameScreenState extends State<_GameScreen> {
     // A monster's foot down, as its animation graph marks it in the step: a
     // footstep where it is, so one coming down a corridor is heard before
     // it is seen.
+    // And captioned, for a player who cannot hear it: which way the step
+    // is from where they face.
+    if (_captionsOn) _captions.stepTo(_loop.step);
     for (final passed in events.whereType<AnimationMarkerPassed>()) {
       final at = passed.actor.position;
-      if (passed.marker == 'step' && at != null) _audio.play(Sounds.step, at);
+      if (passed.marker != 'step' || at == null) continue;
+      _audio.play(Sounds.step, at);
+      if (_captionsOn) {
+        player
+          ..eye(_eye)
+          ..aim(_aim)
+          ..right(_right);
+        _captions.add(
+          cryptStrings.resolve(
+            footstepCaptionKey(_eye, _aim, _right, at),
+            _locale,
+          ),
+          step: _loop.step,
+        );
+      }
     }
     for (final MechanismUsed used in events.whereType<MechanismUsed>()) {
       final said = used.outcome.message;
@@ -1698,6 +1798,18 @@ class _GameScreenState extends State<_GameScreen> {
     // projectiles' own list, read here by the step that detonated them.
     _reactions.player = player;
     _effects.show(_reactions.blasts(sim), _particles, _system.screenFlash);
+    // The dressing's half of the same step: a ring out from each blast,
+    // unless the player asked for less motion, and the bodies that met
+    // heard.
+    final window = _windowPixels();
+    _dressing?.step(
+      sim.projectiles,
+      events.whereType<ContactEvent>(),
+      camera: _camera,
+      aspect: window.isEmpty ? 16.0 / 9.0 : window.width / window.height,
+      dt: dt,
+      reduceMotion: _system.reduceMotion,
+    );
 
     // The two that are not reactions to an event. A recoil is the weapon view's
     // own animation, and the crawl is what the HUD shows and what the screen at
@@ -1925,6 +2037,9 @@ class _GameScreenState extends State<_GameScreen> {
     // engine's default rates — a slow climb into the dark, a
     // quick fall back into the light.
     autoExposure: const AutoExposureSettings(enabled: true),
+    // The air the dressing's mist is marched through, with no fog of its
+    // own; off, and costing nothing, while the dressing is.
+    volumetricFog: _dressing?.volumetricFog ?? const VolumetricFogSettings(),
     // The sensor: while the power-up lasts, whatever walks
     // behind a wall is drawn through it as a silhouette. The
     // actors are on their own layer for exactly this, and a
@@ -2113,6 +2228,24 @@ class _GameScreenState extends State<_GameScreen> {
           opening: _openSettings,
         ),
         if (_photo.isActive) PhotoBar(mode: _photo),
+        // Over the monsters the player has hurt, under the HUD's own
+        // crosshair and counts.
+        if (!_photo.isActive && (_dressing?.isOn ?? false))
+          MonsterBars(
+            bars: monsterBarsIn(
+              _actors?.actors ?? const <Actor>[],
+              _camera,
+              MediaQuery.sizeOf(context),
+              blocked: _wallBetween,
+            ),
+          ),
+        if (!_photo.isActive && _captionsOn)
+          IgnorePointer(
+            child: GameplayCaptions(
+              log: _captions,
+              alignment: const Alignment(0.0, 0.62),
+            ),
+          ),
         if (!_photo.isActive)
           Hud(
             // Nothing to capture in a browser, so nothing to prompt for.
