@@ -83,17 +83,21 @@ final class MapEffects {
     required Staged staged,
     required Vector3 sunAlong,
     required Vector3 sunLight,
+    bool? fullElements,
   }) async {
-    final phone =
+    // The player's quality preset when the screen hands it in; otherwise a
+    // phone's light version on a phone.
+    final handheld =
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS;
+    final light = fullElements == null ? handheld : !fullElements;
     final elements = await Elements.adopt(
       world.world,
       device: device,
       renderer: renderer,
       scene: scene,
       load: rootBundle.load,
-      quality: ElementsQuality.of(phone: phone),
+      quality: ElementsQuality.of(phone: light),
       // Heard from where the camera hangs, forty metres and more up: a
       // crown alight is the quietest fire worth hearing, a burning hall
       // the loudest.

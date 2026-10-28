@@ -52,9 +52,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_audio/flutter3d_audio.dart'
     show AudioDeviceException, AudioListener, Speakers, openSpeakers;
-import 'package:flutter3d_game/flutter3d_game.dart' show SaveFile;
+import 'package:flutter3d_game/flutter3d_game.dart'
+    show
+        Accommodations,
+        CaptionLog,
+        ColorVisionLook,
+        GameQuality,
+        GameSettingKeys,
+        GameSettings,
+        GameSettingsController,
+        SaveFile,
+        SettingsFile;
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
-import 'package:flutter3d_game_ui/access.dart' show Spoken, SpokenEvents;
+import 'package:flutter3d_game_ui/access.dart'
+    show GameplayCaptions, Spoken, SpokenEvents;
+import 'package:flutter3d_game_ui/settings.dart'
+    show AccessibilitySection, QualitySection, SettingsOverlay, SettingsSection;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show preparePhysics;
 import 'package:flutter3d_sim/flutter3d_sim.dart' show EngineLoop, EntityKinds;
@@ -342,7 +355,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   /// How a match ends, said to a screen reader: a view plugin on the bus's
   /// frame channel, so a match played with it and without it is the same
   /// match step for step.
-  final SpokenEvents _spoken = SpokenEvents(<Spoken<BusEvent>>[
+  late final SpokenEvents _spoken = SpokenEvents(<Spoken<BusEvent>>[
     Spoken<MatchDecided>(
       (MatchDecided decided) => switch (decided.winner) {
         null => 'The match is drawn.',
@@ -350,7 +363,64 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
         _ => 'You lost the match.',
       },
     ),
-  ]);
+  ], captions: _captions);
+
+  /// What [_spoken] says, shown as captions while the player has them on;
+  /// the plugin takes each line down once its hold is over.
+  final CaptionLog _captions = CaptionLog();
+
+  /// Whether this build runs on a phone, which draws less by default.
+  static bool get _phone =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// What the player chose: the quality preset and the looks a player needs
+  /// — their colour vision, high contrast, captions. Read from the settings
+  /// file once the screen is up, and replaced on every change by
+  /// [_applyConfig].
+  GameSettings _config = const GameSettings();
+
+  /// Where [_config] is kept, beside the saved match.
+  late final SettingsFile _settingsFile = SettingsFile(
+    appName: 'flutter3d_demo_strategy',
+    storage: widget.storage,
+    onIssue: printIssue,
+  );
+
+  /// The panel's controller: each change written to [_settingsFile] and put
+  /// onto the map by [_applyConfig].
+  late final GameSettingsController _panel = GameSettingsController(
+    settings: _config,
+    file: _settingsFile,
+    apply: _applyConfig,
+  );
+
+  /// What the player has already told the operating system.
+  Accommodations _system = const Accommodations();
+
+  /// The colour table for the player's colour vision, once the device is
+  /// open.
+  ColorVisionLook? _vision;
+
+  /// How much the map draws: the player's quality preset, the view's rows
+  /// on auto, and the effects that come and go with them.
+  late final GameQuality _quality = GameQuality.of(
+    _config,
+    _system,
+    phone: _phone,
+  );
+
+  /// Puts what the player chose onto the map: the next build draws with it.
+  void _applyConfig(GameSettings config) {
+    _config = config;
+    _quality.update(config, _system, phone: _phone);
+    if (mounted) setState(() {});
+  }
+
+  /// [_settings] as this player sees it: their colour vision and the
+  /// high-contrast look, with the system's answer as the fallback.
+  RenderSettings _drawn() =>
+      _vision?.applyTo(_settings, _config, _system) ?? _settings;
 
   /// Adds this screen's own systems to [_loop], around the plugin's step.
   void _systems() {
@@ -438,12 +508,25 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
       appName: 'flutter3d_demo_strategy',
       onIssue: printIssue,
     );
+    unawaited(
+      _settingsFile.read().then((GameSettings read) {
+        if (mounted) _panel.update((_) => read);
+      }),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _system = Accommodations.of(context);
+    _quality.update(_config, _system, phone: _phone);
   }
 
   /// The device is open and the view has made its engine: this screen's
   /// systems go into its loop, and the run is opened in its scene.
   void _engineReady(Flutter3dEngine engine) {
     _engine = engine;
+    _vision = ColorVisionLook(engine.device);
     _systems();
     unawaited(_open(engine));
   }
@@ -504,6 +587,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
       staged: staged,
       sunAlong: _sunAlong,
       sunLight: vm.Vector3(1.0, 0.96, 0.88)..scale(3.2),
+      fullElements: _quality.row.fullElements,
     );
     if (!mounted || !identical(world, _world)) {
       effects.dispose();
@@ -780,6 +864,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    _panel.dispose();
     _sound?.stop();
     unawaited(_speakers?.close());
     _effects?.dispose();
@@ -851,7 +936,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
           // and a recorded match moves no body the match did not.
           loop: const LoopSettings(timing: strategyWorld, originShift: null),
           plugins: _plugins,
-          view: const ViewSettings(settings: _settings),
+          view: ViewSettings(settings: _drawn(), quality: _quality.adaptive),
           onCreated: _engineReady,
           onFrame: _afterFrame,
         ),
@@ -871,6 +956,19 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
             );
           },
         ),
+      ),
+      if (_config.valueOf(GameSettingKeys.captions))
+        GameplayCaptions(log: _captions),
+      // The looks a player needs and the quality preset: what this game
+      // reads of the shared panel. It has no keys to rebind, no pad and no
+      // volumes of its own to set.
+      SettingsOverlay(
+        settings: _panel,
+        sections: <SettingsSection>[
+          const AccessibilitySection(),
+          QualitySection(phone: _phone),
+        ],
+        opening: () {},
       ),
     ],
   );
