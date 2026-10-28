@@ -261,6 +261,13 @@ Future<TextureHandle> _uploadEncoded(
     }
   }
 
+  // A WebP (a glTF's `EXT_texture_webp`) is the one format a file may hand
+  // over that a decoder is allowed not to read: the browser and `dart:ui`
+  // do, a pure-Dart decoder may not. Its refusal says so in a sentence.
+  final isWebp = sniffImageMimeType(encoded) == 'image/webp';
+  const webpRefusal =
+      'the image is WebP (a glTF names it with EXT_texture_webp) and the '
+      'image decoder on this platform does not read WebP';
   final Rgba8Image? decoded;
   try {
     decoded = decodeImage is SizedImageDecoder
@@ -272,13 +279,20 @@ Future<TextureHandle> _uploadEncoded(
     // The decoder's own refusal, in whatever type it threw, as the one this
     // function promises.
     Error.throwWithStackTrace(
-      ImageFormatException('the image could not be decoded: $error'),
+      ImageFormatException(
+        isWebp
+            ? '$webpRefusal: $error'
+            : 'the image could not be decoded: '
+                  '$error',
+      ),
       stack,
     );
   }
   if (decoded == null) {
-    throw const ImageFormatException(
-      'the image could not be decoded: the decoder read no image',
+    throw ImageFormatException(
+      isWebp
+          ? webpRefusal
+          : 'the image could not be decoded: the decoder read no image',
     );
   }
   // A decoder that ignored the cap is held to it here.
