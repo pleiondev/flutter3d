@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **The parity probe asks its reference with a request.**
+  `probeParity(reference:)` takes a `GraphicsDevice Function(
+  ParityReferenceRequest request)`, the frame's `width` and `height` as
+  fields, where it took two bare ints, so the probe can ask for a format
+  or a colour space later without another signature.
 - **A backend is a `BackendId` wherever this release names one.**
   `HotSwap.registerMaterialSource(backend:)`,
   `MaterialSourceCompileRequest.backend` and `ParityReport.backend` take

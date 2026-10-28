@@ -168,9 +168,30 @@ final class ParityReport {
       '${cpuRefused == null ? '' : ', software refused: $cpuRefused'})';
 }
 
+/// What [probeParity] asks its `reference` for: a device to draw the
+/// software frame on, [width] by [height] pixels.
+///
+/// **One object, so the probe can ask more later** — a format, a colour
+/// space, a sample count, the features the game's device has — without a
+/// second signature; a factory written against 1.0 reads the fields it
+/// knows. The probe makes it, so its constructor is the engine's.
+final class ParityReferenceRequest {
+  const ParityReferenceRequest._({required this.width, required this.height});
+
+  /// Width of the frame the reference draws, in pixels.
+  final int width;
+
+  /// Height of the frame the reference draws, in pixels.
+  final int height;
+
+  @override
+  String toString() => 'ParityReferenceRequest(${width}x$height)';
+}
+
 /// [frame] drawn by [renderer] and by a fresh software renderer on a
-/// device [reference] makes (a [CpuDevice] with the built-in stages unless
-/// given), compared at [channel] steps.
+/// device [reference] makes for the [ParityReferenceRequest] it is handed
+/// (a [CpuDevice] with the built-in stages unless given), compared at
+/// [channel] steps.
 ///
 /// **The game renderer draws one extra frame** for the probe, outside its
 /// own loop, so a temporal step's history moves on by one; the probe is a
@@ -183,7 +204,7 @@ final class ParityReport {
 Future<ParityReport> probeParity(
   Renderer renderer,
   ParityFrame frame, {
-  GraphicsDevice Function(int width, int height)? reference,
+  GraphicsDevice Function(ParityReferenceRequest request)? reference,
   bool capture = false,
   int channel = 8,
 }) async {
@@ -200,7 +221,9 @@ Future<ParityReport> probeParity(
   final recorded = await captured;
 
   final cpuDevice =
-      reference?.call(frame.width, frame.height) ??
+      reference?.call(
+        ParityReferenceRequest._(width: frame.width, height: frame.height),
+      ) ??
       CpuDevice(
         width: frame.width,
         height: frame.height,
