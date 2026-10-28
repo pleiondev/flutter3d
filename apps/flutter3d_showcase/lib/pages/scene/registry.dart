@@ -21,6 +21,7 @@ import 'package:flutter3d_showcase/pages/scene/mesh_builder.dart';
 import 'package:flutter3d_showcase/pages/scene/mesh_overlay.dart';
 import 'package:flutter3d_showcase/pages/scene/multi_view.dart';
 import 'package:flutter3d_showcase/pages/scene/occlusion_culling.dart';
+import 'package:flutter3d_showcase/pages/scene/point_clouds_and_lines.dart';
 import 'package:flutter3d_showcase/pages/scene/polylines.dart';
 import 'package:flutter3d_showcase/pages/scene/procedural_shapes.dart';
 import 'package:flutter3d_showcase/pages/scene/procedural_textures.dart';
@@ -61,4 +62,5 @@ final Map<String, DemoBuilder> sceneDemos = <String, DemoBuilder>{
   'view-model': ViewModelDemo.new,
   'draw-control': DrawControlDemo.new,
   'cad-edges-and-clip': CadEdgesAndClipDemo.new,
+  'point-clouds-and-lines': PointCloudsAndLinesDemo.new,
 };
