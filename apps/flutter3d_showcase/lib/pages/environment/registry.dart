@@ -14,6 +14,8 @@ import 'package:flutter3d_showcase/pages/environment/physical_sky.dart';
 import 'package:flutter3d_showcase/pages/environment/planar_reflections.dart';
 import 'package:flutter3d_showcase/pages/environment/procedural_sky.dart';
 import 'package:flutter3d_showcase/pages/environment/reflection_probes.dart';
+import 'package:flutter3d_showcase/pages/environment/room_lighting.dart';
+import 'package:flutter3d_showcase/pages/environment/studio_lighting.dart';
 import 'package:flutter3d_showcase/pages/environment/volumetric_fog.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
@@ -31,4 +33,6 @@ final Map<String, DemoBuilder> environmentDemos = <String, DemoBuilder>{
   'irradiance-field': IrradianceFieldDemo.new,
   'irradiance-updates': IrradianceUpdatesDemo.new,
   'lightmaps': LightmapsDemo.new,
+  'studio-lighting': StudioLightingDemo.new,
+  'room-lighting': RoomLightingDemo.new,
 };
