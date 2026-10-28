@@ -335,6 +335,17 @@ class _RaceScreenState extends State<_RaceScreen> {
       defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS;
 
+  /// How much the race draws: the player's quality preset, the view's rows
+  /// on auto, and the effects that come and go with them. Made when first
+  /// asked, from the settings read by then.
+  GameQuality? _quality;
+  GameQuality get _qualityNow =>
+      _quality ??= GameQuality.of(_config, _system, phone: _handheld);
+
+  /// What [_spoken] says, shown as captions while the player has them on;
+  /// the plugin takes each line down once its hold is over.
+  final CaptionLog _captions = CaptionLog();
+
   /// Which circuit is being raced, how far into the season that is, and
   /// whether the screen is loading, racing, between one circuit and the next,
   /// or looking at a circuit — or a device — that would not open.
@@ -705,7 +716,7 @@ class _RaceScreenState extends State<_RaceScreen> {
 
   /// The race said to a screen reader: the count, the player's laps, a best
   /// lap and the flag.
-  final SpokenEvents _spoken = SpokenEvents(<Spoken<BusEvent>>[
+  late final SpokenEvents _spoken = SpokenEvents(<Spoken<BusEvent>>[
     Spoken<CountdownTicked>(
       (CountdownTicked event) =>
           event.remaining > 0 ? '${event.remaining}' : 'Go.',
@@ -720,7 +731,7 @@ class _RaceScreenState extends State<_RaceScreen> {
     Spoken<RacerFinished>(
       (RacerFinished event) => event.isPlayer ? 'Finished.' : null,
     ),
-  ]);
+  ], captions: _captions);
 
   /// The genre, installed in [_loop]: it steps whichever race [_simulation]
   /// holds, and puts the race's events on the loop's bus.
@@ -892,6 +903,8 @@ class _RaceScreenState extends State<_RaceScreen> {
   void _applyConfig(GameSettings config) {
     _config = config;
     applySavedVolumes(config, _audio.mixer);
+    // The rumble strength among the pad's numbers.
+    _pad.applySettings(config);
     _applyAccessibility();
   }
 
@@ -905,6 +918,9 @@ class _RaceScreenState extends State<_RaceScreen> {
     _chase?.motion =
         _config.chosenValueOf(GameSettingKeys.cameraMotion) ??
         _system.cameraMotion;
+    // The preset the panel just set, and the same camera motion for the
+    // effects that move the picture: read by the next frame's build.
+    _quality?.update(_config, _system, phone: _handheld);
   }
 
   /// The device is open and the engine made: the game's systems go into its
@@ -1164,7 +1180,8 @@ class _RaceScreenState extends State<_RaceScreen> {
           cars: staged.cars,
           sky: document.sky,
           load: rootBundle.load,
-          light: _handheld,
+          // The player's preset: light on a phone unless they picked high.
+          light: !_qualityNow.row.fullElements,
         );
       }
       _ghostCar = carGhost(device, scene, model: asset);
@@ -1556,6 +1573,23 @@ class _RaceScreenState extends State<_RaceScreen> {
     for (final heard in reaction.heard) {
       _audio.play(heard.sound, heard.at);
     }
+    // The player's own car felt in the pad: a wall hard, the grass lightly.
+    // Not for a step a rollback runs again, which was felt the first time.
+    if (!step.isResimulated) unawaited(_pad.rumble(_feltIn(race)));
+  }
+
+  /// What the player's car did this step, in a pad's motors: a blow to a
+  /// wall or a pillar is heavy, a wheel in the grass light, and the road
+  /// nothing.
+  PadMotors _feltIn(RaceState race) {
+    final car = _cars[0];
+    if (car.impactThisStep > _reactions.scrapeAbove) return PadMotors.heavy;
+    final offRoad =
+        race.progress.isNotEmpty &&
+        race.progress[0].offRoad &&
+        car.isGrounded &&
+        car.speed >= _reactions.movingAbove;
+    return offRoad ? PadMotors.light : PadMotors.stop;
   }
 
   /// The step's end, after the step channel has handed out what the race
@@ -1884,6 +1918,7 @@ class _RaceScreenState extends State<_RaceScreen> {
             look: ViewSettings(
               views: rig.views,
               settings: _raceSettings().forStereo(),
+              quality: _qualityNow.adaptive,
               frames: frames,
               placeholder: waiting,
               errorBuilder: failed,
@@ -1896,6 +1931,7 @@ class _RaceScreenState extends State<_RaceScreen> {
       camera: _camera,
       look: ViewSettings(
         settings: _shownSettings(),
+        quality: _qualityNow.adaptive,
         frames: frames,
         placeholder: waiting,
         errorBuilder: failed,
@@ -2077,6 +2113,8 @@ class _RaceScreenState extends State<_RaceScreen> {
                   ),
                 ),
               ),
+            if (_config.valueOf(GameSettingKeys.captions))
+              GameplayCaptions(log: _captions),
             SettingsOverlay(
               settings: _settings,
               sections: SettingsSection.standard(
@@ -2098,7 +2136,7 @@ class _RaceScreenState extends State<_RaceScreen> {
                 // A season kept on this device, and sending races: both
                 // asked, both off until answered.
                 privacy: _cloud.consents,
-              ),
+              )..add(QualitySection(phone: _handheld)),
               opening: _input.clear,
               // Not over the title card, which carries the same credits and is
               // the one screen a stray gear has nothing to add to.

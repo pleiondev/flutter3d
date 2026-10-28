@@ -31,19 +31,13 @@ void main() {
       ),
     );
     expect(find.text('GPU'), findsOneWidget);
-    expect(
-      find.text('${device.backendName} · Low (Low)'),
-      findsOneWidget,
-    );
+    expect(find.text('${device.backendName} · Low (Low)'), findsOneWidget);
   });
 
   test('without a quality it is the backend, and a dash before a device', () {
     const words = Flutter3dGameLocalizations.english;
     final device = _device();
-    expect(
-      BackendReadout.wordsFor(words, device, null),
-      device.backendName,
-    );
+    expect(BackendReadout.wordsFor(words, device, null), device.backendName);
     expect(BackendReadout.wordsFor(words, null, null), '—');
     expect(
       BackendReadout.wordsFor(words, device, GameQuality()),

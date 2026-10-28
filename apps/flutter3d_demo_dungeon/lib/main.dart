@@ -9,12 +9,7 @@ import 'package:flutter3d_audio/flutter3d_audio.dart';
 import 'package:flutter3d_demo_content/crypt.dart';
 import 'package:flutter3d_demo_content/shooter_sample.dart';
 import 'package:flutter3d_effects/flutter3d_effects.dart'
-    show
-        Audible,
-        Elements,
-        HearingScale,
-        LiquidLook,
-        PhysicsHearing;
+    show Audible, Elements, HearingScale, LiquidLook, PhysicsHearing;
 import 'package:flutter3d_game/flutter3d_game.dart';
 import 'package:flutter3d_game_physics/elements.dart'
     show ElementSounds, elementsQualityOf;
