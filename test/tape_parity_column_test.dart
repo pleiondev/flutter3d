@@ -19,7 +19,11 @@ List<String> _reference() => <String>[
       'parity ${row[1]} ${row[2]!.replaceAll(' ', '')} ${row[3]}',
 ];
 
-Future<ProcessResult> _column(List<String> lines, {String eol = '\n'}) async {
+Future<ProcessResult> _column(
+  List<String> lines, {
+  String eol = '\n',
+  String? table,
+}) async {
   final dir = Directory.systemTemp.createTempSync('tape_parity_column');
   addTearDown(() => dir.deleteSync(recursive: true));
   final digests = File('${dir.path}/vm.txt')
@@ -28,6 +32,8 @@ Future<ProcessResult> _column(List<String> lines, {String eol = '\n'}) async {
     'tool/tape_parity_column.sh',
     digests.path,
     'clang/x64 Linux',
+    if (table != null)
+      (File('${dir.path}/table.md')..writeAsStringSync(table)).path,
   ]);
 }
 
@@ -75,5 +81,33 @@ void main() {
     final run = await _column([..._reference(), 'parity racing 1100 00000000']);
     expect(run.exitCode, 1);
     expect(run.stderr, contains('racing 1100 and the table does not'));
+  });
+
+  test('a table named after the column is the reference instead, whatever '
+      'tapes its rows name', () async {
+    // Mutation: read c-core.md whatever is named, or only the racing and
+    // shooter rows, and the versioned tapes have nothing to be held to.
+    const table =
+        '| Tape, step | macOS clang/ARM64 | MSVC/x64 |\n'
+        '|---|---|---|\n'
+        '| hold_the_ridge, start | `0badf00d` | to measure |\n'
+        '| hold_the_ridge, 4 750 | `1234abcd` | to measure |\n';
+    final green = await _column(<String>[
+      'parity hold_the_ridge start 0badf00d',
+      'parity hold_the_ridge 4750 1234abcd',
+    ], table: table);
+    expect(green.exitCode, 0, reason: '${green.stderr}');
+    expect(
+      green.stdout,
+      contains('| hold_the_ridge, 4 750 | `1234abcd` | = |'),
+    );
+    expect(green.stderr, contains('all 2 digests equal'));
+
+    final red = await _column(<String>[
+      'parity hold_the_ridge start 0badf00d',
+      'parity hold_the_ridge 4750 deadbeef',
+    ], table: table);
+    expect(red.exitCode, 1);
+    expect(red.stdout, contains('| `deadbeef` |'));
   });
 }
