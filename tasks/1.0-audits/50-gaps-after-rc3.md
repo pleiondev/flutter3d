@@ -146,3 +146,22 @@ Additive and not owed for 1.0: api-core-10, -11, -12; hal-10; PLG-9, -10, -11, -
 | 1.x | 21 |
 
 Merged: REM-10 into hal-1, REM-8 into FS-2, FMT-8 into OL-3. Dropped by verification: api-core-2 (the `flutter3d.` namespace is the engine's by `engineNamespaces`), hal-8 (already in ROADMAP 1.1).
+
+## Closed in step 4.9
+
+Merged into R3 on 2026-10-28; integration's follow-ups are `748091040`, `c4ea42ce3`, `e3f8c61ef` (snapshots, migration table, structure rules), `8d1daf247` (CONTRACTS, ROADMAP, SUPPORT, site, counts), `e113657a7` (the models server resolves the kit), `cf97d6cfd` (the WebGPU section's move owed to the pub.dev comparison) and `490bfe0dc` (a whole wgpu golden pass skips the two refused scenes, held by the golden-set rule).
+
+| Id | Closed by | Note |
+|---|---|---|
+| REM-1 | `2d620c8f4` (97bda0383, c2af0bcf3, e4426d05e, cb936f026) | Server, mirror exporter, publish tool and 15 tests against the real client. **The deploy, DNS and the R2 mirror are still Dmitrii's**; `defaultMirrors` must not ship until mirror.models.pleion.dev answers with a valid certificate. |
+| REM-5 | `a679769a5` (17aa87068, 41121638d, 35e769953), `8d1daf247` | Native multiview on wgpu behind the `multiview` user define; docs fixed. The patched wgpu-native was never compiled or run on a GPU here. |
+| REM-6 | `f25a5481d` (949ae2548, 606099e69), `e3f8c61ef`, `8d1daf247` | Fifth golden set (122 of 124; the two grass scenes refused by name), structure rule, five devices in CONTRACTS and ROADMAP. |
+| hal-4 | `1e32f8feb` (fe757266a), `f25a5481d` (118c6df65) | Both rows did it; the merge keeps hal-web's host and wgpu-gold's tests. Doctor note on a target without a webgpu section: open. |
+| FMT-1, FMT-2, FMT-3, FMT-4, FMT-7, PLG-1, PLG-2, PLG-6, hal-7 | `acfd61fe3` (31d26e68b…0f060dffe) | FMT-2, FMT-4 and api-core-4 were done twice (contracts, plugins-rest, app-api); the contracts versions are kept, the extra tests too. hal-7: the plugin template still generates an undotted id (open); wgpu sidecar and drawing device both keep `wgpu`. |
+| api-core-1 (part), -3, -4, -5, -6, -7, -8, -9, -13, REM-7 (editor half) | `dc49faab5` (f14caa7a2…b427336ff), `e3f8c61ef` | The snapshot tool still elides const lists (api-core-1's second half, open). River still has no `DemoRecording` (REM-7's first half, open). |
+| hal-1 (+REM-10), hal-2, hal-3, hal-5, hal-6, hal-9, hal-10, FS-2 (+REM-8), FS-3 | `1e32f8feb` (a7033493c…9e93ceabc), `8d1daf247` | `BackendId.isEngineSpace` dropped at merge in favour of contracts' `isEngine` (f3d. ids are the engine's). |
+| PLG-5, OL-3 (+FMT-8) | `ca8c7d975` (e532d44ff, 2238065c3, 37b80cdfc) | Plan 1.x row added for what the glTF writer still cannot do. |
+| PLG-3, PLG-4, PLG-7 (code and API.md), PLG-8, REM-9 | `22288487c` (20eae6f0d…f294fbe24) | PLG-7's two rule ideas (examples under the `current` rule, API.md versions checked against constants): open. |
+| REM-4 | `8d1daf247` | ROADMAP 1.1 rows. |
+
+Still open: REM-3 (R0 on hardware; Decision 2 moves the phones and the Chromebook to rc.4), REM-2 (`rapierPrebuilt` empty), REM-7 (river), FMT-5, FMT-6, OL-1, OL-2, OL-4, api-core-1 (snapshot tool), and every X finding not named above.
