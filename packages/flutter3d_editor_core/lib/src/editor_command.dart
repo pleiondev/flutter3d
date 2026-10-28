@@ -77,10 +77,41 @@ abstract final class DocumentCommand extends EditorCommandValue {
 /// plugin's namespace, so the command writes `boats.sink` under `command`,
 /// and that is what reads it back.
 ///
+/// **The editor runs it through [applyIn]**, handing an
+/// [EditorCommandContext]: the hook a plugin's command is called at, which
+/// can gain members — a transaction, the plugin's scope, a veto — without a
+/// second method. [applyIn] answers [apply] on the context's session by
+/// default, so a command written against 1.0.0-rc.2 runs as it did.
+///
 /// `base`, so a member added here in a 1.x release arrives with a body.
 abstract base class PluginCommand extends DocumentCommand {
   /// A command; the subclass gives its name, arguments and what it does.
   const PluginCommand();
+
+  /// Does it, in [context] — what the editor calls (`EditorHistory.run`) —
+  /// since 1.0.0-rc.3. False, having changed nothing, when it cannot.
+  ///
+  /// [apply] on [EditorCommandContext.editing] by default. A command that
+  /// wants what only the context carries overrides this one, and keeps an
+  /// [apply] that does the same for a caller holding just the session.
+  bool applyIn(EditorCommandContext context) => apply(context.editing);
+}
+
+/// What the editor hands a [PluginCommand] it runs
+/// ([PluginCommand.applyIn]) — since 1.0.0-rc.3.
+///
+/// **One object rather than the session as a parameter**, so what a command
+/// is told can grow in a minor — the step of undo it runs in, the plugin's
+/// scope, a way to refuse — as members here, where a parameter added to the
+/// hook would break every plugin that overrides it. Made by the editor; a
+/// plugin's own test makes one round the session it built.
+final class EditorCommandContext {
+  /// The context of a command run on [editing].
+  const EditorCommandContext({required this.editing});
+
+  /// The editing session the command changes: its document, its selection,
+  /// the edits it offers. The history keeps the document as it was before.
+  final Editing editing;
 }
 
 /// One of the editor's own commands — the ones [editorCommandNames] lists.

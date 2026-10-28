@@ -93,9 +93,18 @@ final class EditorHistory {
   /// that puts back what is already there is an undo that appears not to work.
   ///
   /// Either family: the editor's own [EditorCommand]s and a plugin's
-  /// [PluginCommand]s are undone the same way, by the document this kept.
-  bool run(DocumentCommand command) =>
-      transaction(command.says, () => command.apply(editing));
+  /// [PluginCommand]s are undone the same way, by the document this kept. A
+  /// plugin's runs through [PluginCommand.applyIn], handed an
+  /// [EditorCommandContext].
+  bool run(DocumentCommand command) => transaction(
+    command.says,
+    () => switch (command) {
+      final PluginCommand plugin => plugin.applyIn(
+        EditorCommandContext(editing: editing),
+      ),
+      _ => command.apply(editing),
+    },
+  );
 
   /// Runs [body] and leaves at most one step behind, whatever it changed.
   ///
