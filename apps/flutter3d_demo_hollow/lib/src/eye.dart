@@ -8,9 +8,8 @@
 /// reads no more of it than the distance the ripples fade with.
 library;
 
-import 'dart:math' as math;
-
 import 'package:flutter3d/flutter3d.dart' show Vector3;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Portable;
 
 import 'terrain.dart';
 
@@ -57,9 +56,9 @@ Vector3 orbitEye(
   final eye =
       target +
       Vector3(
-            math.sin(yaw) * math.cos(pitch),
-            math.sin(pitch),
-            math.cos(yaw) * math.cos(pitch),
+            Portable.sin(yaw) * Portable.cos(pitch),
+            Portable.sin(pitch),
+            Portable.cos(yaw) * Portable.cos(pitch),
           ) *
           distance;
   final ground = groundAt(
