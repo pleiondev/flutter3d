@@ -18,6 +18,8 @@ import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_cpu/testing.dart';
 import 'package:flutter3d_demo_dungeon/main.dart';
 import 'package:flutter3d_demo_dungeon/src/hud.dart';
+import 'package:flutter3d_game_ui/settings.dart'
+    show QualitySection, SettingsOverlay;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -79,6 +81,23 @@ void main() {
       steps += tester.widget<Hud>(hud).steps;
     }
     expect(steps, greaterThan(0), reason: 'the crypt stood still');
+
+    // What rc.3 gave every game: the view drawn at the player's quality
+    // preset, the preset in the panel, and the backend on the debug line.
+    // Mutation: leave any of the three out of `main.dart`.
+    final view = tester.widget<Flutter3dView>(find.byType(Flutter3dView));
+    expect(view.view.quality, isNotNull);
+    expect(
+      tester
+          .widget<SettingsOverlay>(find.byType(SettingsOverlay))
+          .sections
+          .whereType<QualitySection>(),
+      isNotEmpty,
+    );
+    expect(
+      tester.widget<Hud>(hud).drawnWith,
+      startsWith('the software rasteriser'),
+    );
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
