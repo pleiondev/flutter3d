@@ -6,6 +6,7 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:flutter3d_conformance/flutter3d_conformance.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show UnsupportedCapabilityException;
@@ -194,6 +195,19 @@ void main() {
       ).checkFeatures(device.features, backend: device.backendName),
       throwsArgumentError,
       reason: 'no mask, one view, placed by its stage',
+    );
+  });
+
+  test('the conformance check of one draw in every view passes here, and '
+      'declines without multiview', () async {
+    final check = drawnOutputChecks.singleWhere(
+      (ConformanceCheck c) =>
+          c.name == outputChecks[DeviceFeature.multiview.name],
+    );
+    await check.run(_device());
+    await expectLater(
+      check.run(_device(multiview: false)),
+      throwsA(isA<ConformanceDeclinedException>()),
     );
   });
 }

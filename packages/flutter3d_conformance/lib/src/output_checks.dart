@@ -67,7 +67,8 @@ const Map<String, String> outputChecks = <String, String>{
   'reversed-depth': 'a reversed depth range keeps its precision near zero',
   'viewport-beyond-target':
       'a viewport past the target draws its window of the frame',
-  'multiview': 'two views drawn in one multiview pass land in both layers',
+  'multiview':
+      'one draw in a multiview pass lands in each view through its matrix',
   'shared-textures': 'a zero-copy texture share carries the pixels',
   'shared-buffers': 'a zero-copy buffer share carries the bytes',
   'shared-fences': 'a zero-copy texture share carries the pixels',

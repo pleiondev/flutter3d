@@ -1220,4 +1220,90 @@ List<ConformanceCheck> get drawOutputChecks => <ConformanceCheck>[
     name: 'a pipeline statistics query counts one triangle',
     run: checkPipelineStatisticsCount,
   ),
+  ConformanceCheck(
+    name: 'one draw in a multiview pass lands in each view through its matrix',
+    run: checkOneDrawPlacedInEveryView,
+  ),
 ];
+
+/// Pixel ([x], [y]) of layer [layer] of [image], copied out and read back.
+Future<List<int>> _layerPixel(
+  GraphicsDevice device,
+  TextureHandle image,
+  int layer,
+  int x,
+  int y,
+) async {
+  final flat = _target(device);
+  try {
+    device.beginTransferPass(label: 'layer $layer out')
+      ..copyTextureToTexture(
+        TextureCopyLocation(image, z: layer),
+        TextureCopyLocation(flat),
+        width: _size,
+        height: _size,
+      )
+      ..submit();
+    return await _pixel(device, flat, x, y);
+  } finally {
+    device.releaseTexture(flat);
+  }
+}
+
+/// `DeviceFeature.multiview` with `RenderPassDescriptor.viewTransforms`:
+/// one draw of the left-half triangle, recorded once in a pass of two
+/// views, lands where each view's matrix puts it — as drawn in view 0, and
+/// mirrored into the right half in view 1. A device that drew the stage
+/// once into one layer, or ignored the transforms, leaves a layer wrong.
+/// Since 1.0.0-rc.3.
+Future<void> checkOneDrawPlacedInEveryView(GraphicsDevice device) async {
+  if (!device.features.has(DeviceFeature.multiview)) {
+    decline(device, 'has no multiview; its views are drawn a pass each');
+  }
+  if (device.limits.maxMultiviewViews < 2) {
+    decline(device, 'draws fewer than two views in one pass');
+  }
+  final image = device.createTexture(
+    const TextureDescriptor(
+      width: _size,
+      height: _size,
+      format: TextureFormat.r8g8b8a8UNormInt,
+      dimension: TextureDimension.d2Array,
+      depthOrArrayLayers: 2,
+      usage: TextureUsage.standard,
+    ),
+  );
+  try {
+    final pass = _pass(
+      device,
+      image,
+      reshape: (RenderPassDescriptor plain) => RenderPassDescriptor(
+        colors: plain.colors,
+        label: 'two views, one draw',
+        viewMask: 0x3,
+        viewTransforms: <Float32List>[
+          Float32List.fromList(Matrix4.identity().storage),
+          Float32List.fromList(Matrix4.diagonal3Values(-1, 1, 1).storage),
+        ],
+      ),
+    );
+    _draw(device, pass, _left, _red);
+    pass.submit();
+    for (final (layer, red, clear) in <(int, int, int)>[(0, 1, 6), (1, 6, 1)]) {
+      final drawn = await _layerPixel(device, image, layer, red, 4);
+      require(
+        _is(drawn, _red),
+        'view $layer: pixel ($red, 4) is $drawn, not the red its matrix puts '
+        'there',
+      );
+      final empty = await _layerPixel(device, image, layer, clear, 4);
+      require(
+        _is(empty, _clear),
+        'view $layer: pixel ($clear, 4) is $empty, where its matrix puts '
+        'nothing',
+      );
+    }
+  } finally {
+    device.releaseTexture(image);
+  }
+}
