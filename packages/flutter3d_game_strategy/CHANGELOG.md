@@ -1,7 +1,21 @@
 ## 1.0.0-rc.3
 
-**Nothing in this package changed since 1.0.0-rc.2.** This version
-goes up with the rest of the engine.
+**A match can be won by holding ground.** `HoldObjectives.attach` hangs
+circles of ground on a simulation ("hold the ridge for 60 s"): the side
+with the most units on one holds it, the count runs in the step and rides
+in the snapshot, and `StrategyMatch` judges a side that held one for its
+seconds the winner. A simulation with objectives is
+`strategyObjectivesSimulationVersion` (`strategySimulationVersionOf`), so a
+tape of either kind is refused by the other; one without them steps, saves
+and replays as before, and every recorded match plays the same.
+
+- **`ObjectiveRules` shows the objectives through the engine's rules.** It
+  puts a probe per side into a loop's world and runs a `RuleBook` over them
+  (yours, theirs, nearly lost), with the worst as a `RuleIndicator` on the
+  objective's marker. It reads the match and writes nothing of it.
+- **The bot guards objectives.** In a match with them it keeps one more of
+  its empty-handed diggers on each than it sees of anybody else, at least
+  three; in a match without them it gives the orders it always gave.
 
 ## 1.0.0-rc.2
 

@@ -34,6 +34,7 @@ import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'bot.dart';
 import 'economy.dart';
 import 'events.dart';
+import 'objectives.dart';
 import 'simulation.dart';
 import 'unit.dart';
 
@@ -168,6 +169,15 @@ final class StrategyMatch {
       (double total) => total >= goal.delivered,
     );
     if (crossed) return _leader();
+
+    // Ground held long enough, on a match that has objectives
+    // (`HoldObjectives`): after the economy, for the reason the economy is
+    // first, and before the field, since a side that has just held the ridge
+    // for its minute has won it whoever falls in the same step. A match
+    // without objectives finds none and goes on as it always has.
+    if (HoldObjectives.of(simulation)?.winner case final int side) {
+      return Standing.wonBy(side);
+    }
 
     if (_fought() case final Standing over) return over;
 

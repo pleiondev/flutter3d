@@ -44,9 +44,11 @@
 library;
 
 import 'package:flutter3d_sim/flutter3d_sim.dart';
+import 'package:vector_math/vector_math.dart';
 
 import 'building.dart';
 import 'economy.dart';
+import 'objectives.dart';
 import 'simulation.dart';
 import 'unit.dart';
 
@@ -114,15 +116,90 @@ final class Bot {
     if (_sinceThought++ < thinkEvery) return;
     _sinceThought = 0;
 
-    _dig(simulation);
+    final HoldObjectives? objectives = HoldObjectives.of(simulation);
+    _dig(simulation, objectives);
     _make(simulation);
     _hunt(simulation);
+    if (objectives != null) _contest(simulation, objectives);
   }
 
-  /// Puts every idle digger back on a seam, or sends it to find one.
-  void _dig(StrategySimulation simulation) {
+  /// The fewest of its own a bot keeps on each objective of a match that
+  /// has them, and the most it sends to outnumber what it sees there.
+  static const int _fewestGuards = 3;
+  static const int _mostGuards = 12;
+
+  /// Keeps enough of this side on every objective to hold it: one more than
+  /// the other sides it can see there, at least [_fewestGuards] and at most
+  /// [_mostGuards], counting those already on their way.
+  ///
+  /// **Only in a match with objectives**, which is a simulation of its own
+  /// number (`strategyObjectivesSimulationVersion`): a match without them
+  /// asks nothing of this and gives the orders it always gave, so every
+  /// match recorded before objectives plays the same.
+  ///
+  /// The guards are the diggers with empty hands nearest the objective,
+  /// taken in the crowd's order where two are as near, so the same match
+  /// sends the same ones.
+  void _contest(StrategySimulation simulation, HoldObjectives objectives) {
+    for (var i = 0; i < objectives.objectives.length; i++) {
+      final HoldObjective objective = objectives.objectives[i];
+      var seen = 0;
+      var mine = 0;
+      final spare = <StrategyUnit>[];
+      for (final StrategyUnit unit in simulation.units) {
+        if (unit.side != side) {
+          if (objective.holds(unit) &&
+              simulation.fog.sees(side, unit.position.x, unit.position.z)) {
+            seen++;
+          }
+          continue;
+        }
+        if (_guards(unit, objective)) {
+          mine++;
+        } else if (!unit.type.isArmed && (unit.job?.carried ?? 0.0) == 0.0) {
+          spare.add(unit);
+        }
+      }
+      final int wanted = (seen + 1).clamp(_fewestGuards, _mostGuards);
+      if (mine >= wanted || spare.isEmpty) continue;
+      double away(StrategyUnit unit) {
+        final double dx = unit.position.x - objective.x;
+        final double dz = unit.position.z - objective.z;
+        return dx * dx + dz * dz;
+      }
+
+      final List<int> order = List<int>.generate(spare.length, (int at) => at)
+        ..sort((int a, int b) {
+          final int nearer = away(spare[a]).compareTo(away(spare[b]));
+          return nearer != 0 ? nearer : a.compareTo(b);
+        });
+      simulation.orders.moveTo(<StrategyUnit>[
+        for (final int at in order.take(wanted - mine)) spare[at],
+      ], Vector3(objective.x, 0.0, objective.z));
+    }
+  }
+
+  /// Whether [unit] stands on [objective] or is on its way there.
+  static bool _guards(StrategyUnit unit, HoldObjective objective) {
+    if (objective.holds(unit)) return true;
+    final Vector3? goal = unit.order.goal;
+    if (goal == null) return false;
+    final double dx = goal.x - objective.x;
+    final double dz = goal.z - objective.z;
+    return dx * dx + dz * dz <= objective.radius * objective.radius;
+  }
+
+  /// Puts every idle digger back on a seam, or sends it to find one — every
+  /// one but a guard on an objective, which [_contest] put there.
+  void _dig(StrategySimulation simulation, HoldObjectives? objectives) {
     for (final StrategyUnit unit in simulation.units) {
       if (unit.side != side || unit.type.isArmed) continue;
+      if (objectives != null &&
+          objectives.objectives.any(
+            (HoldObjective objective) => _guards(unit, objective),
+          )) {
+        continue;
+      }
       final HarvestJob? job = unit.job;
       // Idle, or standing at a seam that has run out: both mean "needs
       // somewhere to dig". A worker already carrying a load is left alone —

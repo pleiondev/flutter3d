@@ -88,6 +88,7 @@ export 'src/headless.dart';
 export 'src/level_reader.dart';
 export 'src/map_camera.dart';
 export 'src/match.dart';
+export 'src/objectives.dart';
 export 'src/order_tape.dart';
 export 'src/orders.dart';
 export 'src/plugin.dart';
