@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter3d_showcase/pages/environment/clustered_lights.dart';
 import 'package:flutter3d_showcase/pages/environment/distance_fog.dart';
+import 'package:flutter3d_showcase/pages/environment/grass_and_terrain.dart';
 import 'package:flutter3d_showcase/pages/environment/image_based_lighting.dart';
 import 'package:flutter3d_showcase/pages/environment/irradiance_field.dart';
 import 'package:flutter3d_showcase/pages/environment/irradiance_updates.dart';
@@ -31,4 +32,5 @@ final Map<String, DemoBuilder> environmentDemos = <String, DemoBuilder>{
   'irradiance-field': IrradianceFieldDemo.new,
   'irradiance-updates': IrradianceUpdatesDemo.new,
   'lightmaps': LightmapsDemo.new,
+  'grass-and-terrain': GrassAndTerrainDemo.new,
 };

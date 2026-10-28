@@ -209,4 +209,20 @@ const List<Feature> environmentFeatures = <Feature>[
       'packages/flutter3d_shaders/shaders/mesh_lightmapped.vert',
     ],
   ),
+  Feature(
+    id: 'grass-and-terrain',
+    title: 'Terrain and grass',
+    category: Category.environment,
+    summary:
+        'Ground painted grass, rock and snow by its height and slope, and a field of blades grown on the green part, streamed round the eye and bent by the wind.',
+    since: '1.0.0-rc.3',
+    evidence: 'lays rock on what is steep, snow on what is high',
+    evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
+    packages: <String>['flutter3d', 'flutter3d_game_kit'],
+    keywords: <String>['terrainlayersinfo', 'grassinfo'],
+    engineFiles: <String>[
+      'packages/flutter3d_core/lib/src/formats/lighting_model.dart',
+      'packages/flutter3d_game_kit/lib/src/world/grass_field.dart',
+    ],
+  ),
 ];
