@@ -1,13 +1,17 @@
-/// The first page: what this is, and every capability by category.
+/// The first page: what this is, what the newest release brought, and every
+/// capability by category.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter3d_showcase/src/catalog/catalog.dart';
 import 'package:flutter3d_showcase/src/catalog/feature.dart';
+import 'package:flutter3d_showcase/src/catalog/release.dart';
 import 'package:flutter3d_showcase/src/catalog/routes.dart';
+import 'package:flutter3d_showcase/src/shell/chips.dart';
 
-/// The home page: what the showcase is, and each category's pages as buttons.
-class HomeView extends StatelessWidget {
+/// The home page: what the showcase is, a chip that narrows it to what the
+/// newest release brought or changed, and each category's pages as buttons.
+class HomeView extends StatefulWidget {
   /// A home view that hands the page a button opens to [onOpen].
   const HomeView({super.key, required this.onOpen});
 
@@ -15,8 +19,20 @@ class HomeView extends StatelessWidget {
   final void Function(ShowcaseAddress address) onOpen;
 
   @override
+  State<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<HomeView> {
+  /// Whether only the pages [currentRelease] brought or changed are listed.
+  bool _onlyNew = false;
+
+  @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
+    final List<Feature> touched = touchedIn(currentRelease, kCatalog);
+    final Set<String> shown = <String>{
+      for (final Feature f in _onlyNew ? touched : kCatalog) f.id,
+    };
     return ListView(
       padding: const EdgeInsets.all(24),
       children: <Widget>[
@@ -32,9 +48,26 @@ class HomeView extends StatelessWidget {
           'file that is running.',
           style: text.bodyLarge,
         ),
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilterChip(
+            avatar: const Icon(Icons.new_releases_outlined, size: 18),
+            label: Text(
+              'New in ${shortRelease(currentRelease)}  ·  '
+              '${touched.length} pages',
+            ),
+            tooltip:
+                'The pages $currentRelease brought, and the ones it changed',
+            selected: _onlyNew,
+            onSelected: (bool on) => setState(() => _onlyNew = on),
+          ),
+        ),
         const SizedBox(height: 24),
         for (final Category category in Category.values)
-          if (featuresOf(category).isNotEmpty) ...<Widget>[
+          if (featuresOf(
+            category,
+          ).any((Feature f) => shown.contains(f.id))) ...<Widget>[
             Text(category.title, style: text.titleLarge),
             const SizedBox(height: 8),
             Wrap(
@@ -42,10 +75,20 @@ class HomeView extends StatelessWidget {
               runSpacing: 8,
               children: <Widget>[
                 for (final Feature feature in featuresOf(category))
-                  ActionChip(
-                    label: Text('${feature.title}  ·  ${feature.since}'),
-                    onPressed: () => onOpen(PageAddress(feature.id)),
-                  ),
+                  if (shown.contains(feature.id))
+                    ActionChip(
+                      label: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text('${feature.title}  ·  ${feature.since}'),
+                          if (touched.contains(feature)) ...<Widget>[
+                            const SizedBox(width: 6),
+                            ReleaseBadge(feature, release: currentRelease),
+                          ],
+                        ],
+                      ),
+                      onPressed: () => widget.onOpen(PageAddress(feature.id)),
+                    ),
               ],
             ),
             const SizedBox(height: 20),

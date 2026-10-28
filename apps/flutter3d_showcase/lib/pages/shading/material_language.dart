@@ -14,6 +14,7 @@ import 'package:flutter3d_core/flutter3d_core.dart'
         MaterialVariant,
         emitMaterialFragment,
         evaluateMaterial,
+        materialLanguageVersion,
         parseMaterial,
         specializeMaterial;
 import 'package:flutter3d_showcase/src/demo/demo.dart';
@@ -26,6 +27,7 @@ final class MaterialLanguageDemo extends ShowcaseDemo {
   late final MaterialProgram _specialised;
   late final String _glsl;
   late final List<double> _shaded;
+  late final List<double> _faded;
 
   static const double _albedo0 = 0.2;
   static const double _albedo1 = 0.2;
@@ -80,6 +82,36 @@ material RimLight {
     );
     // #endregion evaluate
 
+    // #region version5
+    const String fading = '''
+f3dmat 5
+material RimFade {
+  param float falloff = 3.0;
+
+  fragment {
+    let facing = clamp(nDotV, 0.0, 1.0);
+    let glow = exp(-falloff * facing);
+    return vec4(albedo + vec3(glow), alpha);
+  }
+}
+''';
+    _faded = evaluateMaterial(
+      specializeMaterial(
+        parseMaterial(fading),
+        const MaterialVariant('RimFade_default'),
+      ),
+      MaterialSurfaceValues(
+        inputs: <String, List<double>>{
+          'albedo': <double>[_albedo0, _albedo1, _albedo2],
+          'alpha': <double>[_alpha],
+          'nDotV': <double>[_nDotV],
+        },
+        sample: (MaterialTextureSlot slot, double u, double v) =>
+            throw StateError('this material declares no texture'),
+      ),
+    );
+    // #endregion version5
+
     return Scene()
       ..add(
         MeshNode(
@@ -104,6 +136,7 @@ material RimLight {
   String _report() =>
       'inputs this body reads: ${_specialised.inputsUsed.toList()..sort()}\n\n'
       'evaluated at nDotV=$_nDotV: $_shaded\n\n'
+      'f3dmat $materialLanguageVersion, exp() at nDotV=$_nDotV: $_faded\n\n'
       '$_glsl';
   // #endregion report
 
@@ -147,6 +180,10 @@ material RimLight {
       if ((_shaded[i] - expected[i]).abs() > 1e-9) {
         throw StateError('evaluateMaterial disagrees with the hand-worked sum');
       }
+    }
+    final double glow = math.exp(-3.0 * facing);
+    if ((_faded[0] - (_albedo0 + glow)).abs() > 1e-9) {
+      throw StateError('the version 5 exp() disagrees with dart:math');
     }
     if (!_glsl.contains('void main()')) {
       throw StateError('the emitted fragment has no entry point');

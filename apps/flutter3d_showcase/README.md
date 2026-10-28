@@ -116,6 +116,17 @@ give the earliest place the record mentions it and write "no explicit origin" in
 `needs` lists what the page asks of the device (`Need.wireframe`, …). A device
 that lacks one still opens the page, with a note that part of it will not show.
 
+A later release that changes what a page shows adds a `Change(version:, note:,
+evidence:)` to its `changes`, checked against that release's CHANGELOG the same
+way. The newest version any page names, by `since` or by a change, is the
+release the home page's "New in …" chip narrows to; a page it changed wears an
+"updated" badge in its header (`lib/src/catalog/release.dart`).
+
+The header also carries the backend the pages draw with, with a menu of the
+others where the platform registers more than one, and a Low, Medium and High
+preset. The host passes every page's settings through the preset
+(`lib/src/demo/quality.dart`), so a page writes nothing for it.
+
 ## Tests
 
 - Page tests are generated. The loop in `test/pages_test.dart` already builds

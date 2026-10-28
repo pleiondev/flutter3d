@@ -27,17 +27,30 @@ final class _PointerHeadTracker extends HeadTracker {
     RigidPose.identity(),
   );
   double _yaw = 0.0;
+  double _lean = 0.0;
 
   @override
   ValueListenable<RigidPose> get pose => _pose;
 
   void dragBy(double dx) {
     _yaw -= dx * 0.01;
-    _pose.value = RigidPose(
-      orientation: Quaternion.axisAngle(Vector3(0.0, 1.0, 0.0), _yaw),
-      position: Vector3.zero(),
-    );
+    _emit();
   }
+
+  void _emit() => _pose.value = RigidPose(
+    orientation: Quaternion.axisAngle(Vector3(0.0, 1.0, 0.0), _yaw),
+    position: Vector3(0.0, 0.0, _lean),
+  );
+  // #endregion tracker
+
+  // #region lean
+  /// A vertical drag leans the head forward or back, up to 40 cm: the
+  /// position a headset tracks and a phone's rotation sensor cannot.
+  void leanBy(double dy) {
+    _lean = (_lean + dy * 0.004).clamp(-0.4, 0.4);
+    _emit();
+  }
+  // #endregion lean
 
   @override
   Future<void> start() async {}
@@ -45,7 +58,6 @@ final class _PointerHeadTracker extends HeadTracker {
   @override
   Future<void> stop() async {}
 }
-// #endregion tracker
 
 /// The `head-tracking` page: a ball seen through a stereo rig whose head the
 /// pointer turns. Its check is that dragging turns the head and the head
@@ -104,8 +116,10 @@ final class HeadTrackingDemo extends ShowcaseDemo {
   Widget? customBody(BuildContext buildContext, DemoContext context) {
     _applyHead();
     return GestureDetector(
-      onHorizontalDragUpdate: (DragUpdateDetails details) {
-        _tracker.dragBy(details.delta.dx);
+      onPanUpdate: (DragUpdateDetails details) {
+        _tracker
+          ..dragBy(details.delta.dx)
+          ..leanBy(details.delta.dy);
         _applyHead();
       },
       child: StereoSurface(
@@ -131,6 +145,12 @@ final class HeadTrackingDemo extends ShowcaseDemo {
         'dragging should turn the head, and turning the head '
         'should turn where the rig looks',
       );
+    }
+    final double z = _rig.head.readPosition().z;
+    _tracker.leanBy(50.0);
+    _applyHead();
+    if ((_rig.head.readPosition().z - z).abs() < 0.1) {
+      throw StateError('leaning should move the head, not only turn it');
     }
   }
 }

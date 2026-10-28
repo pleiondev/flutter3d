@@ -29,6 +29,12 @@ const List<Feature> shadowsFeatures = <Feature>[
         note: 'A double-sided material casts its shadow from every face.',
         evidence: 'A double-sided material casts its shadow from both sides.',
       ),
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'A light carries its own shadow through LightShadow; the page gives the sun a 2048 map and a softness of its own.',
+        evidence: 'A light can carry its own shadow.',
+      ),
     ],
   ),
   Feature(
@@ -85,6 +91,14 @@ const List<Feature> shadowsFeatures = <Feature>[
     engineFiles: <String>[
       'packages/flutter3d_core/lib/src/engine/render/shadow_settings.dart',
       'packages/flutter3d_core/lib/src/engine/render/renderer_shadow_pass.dart',
+    ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'A lamp\'s own LightShadow sets its atlas row\'s resolution, reach and bulb size; the page gives the lamp a bulb the spot does not share.',
+        evidence: 'A lamp\'s is its atlas row\'s',
+      ),
     ],
   ),
   Feature(

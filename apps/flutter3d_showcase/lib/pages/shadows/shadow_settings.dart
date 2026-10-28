@@ -22,7 +22,16 @@ final class ShadowSettingsDemo extends ShowcaseDemo {
   /// How far from the eye the map is fitted for, in metres, 3 to 40.
   double viewDistance = 40.0;
 
+  /// Whether the sun carries a shadow of its own instead of the frame's.
+  bool ownShadow = true;
+
+  /// The sun's apparent radius in radians, 0 to 0.05: how wide its penumbra
+  /// grows away from a contact.
+  double softness = 0.02;
+
   static const List<int> _resolutions = <int>[256, 512, 1024, 2048];
+
+  late final LightNode _sun;
 
   @override
   void configureView(DemoContext context) {
@@ -84,15 +93,23 @@ final class ShadowSettingsDemo extends ShowcaseDemo {
     // #endregion casters
 
     // #region sun
-    scene.add(
-      LightNode(
-        name: 'sun',
-        intensity: 3.0 * LightNode.legacyUnit,
-        castsShadow: true,
-      )..setLocalForward(Vector3(-0.5, -0.9, -0.4)),
-    );
+    _sun = LightNode(
+      name: 'sun',
+      intensity: 3.0 * LightNode.legacyUnit,
+      castsShadow: true,
+    )..setLocalForward(Vector3(-0.5, -0.9, -0.4));
+    scene.add(_sun);
     // #endregion sun
     return scene;
+  }
+
+  @override
+  void update(DemoContext context, double dt) {
+    // #region own
+    _sun.shadow = ownShadow
+        ? LightShadow(softness: softness, resolution: 2048)
+        : null;
+    // #endregion own
   }
 
   @override
@@ -139,6 +156,19 @@ final class ShadowSettingsDemo extends ShowcaseDemo {
       onChanged: (double v) => viewDistance = v,
       format: (double v) => '${v.round()} m',
     ),
+    ToggleControl(
+      'The sun\'s own shadow',
+      value: () => ownShadow,
+      onChanged: (bool v) => ownShadow = v,
+    ),
+    SliderControl(
+      'Softness',
+      min: 0,
+      max: 0.05,
+      value: () => softness,
+      onChanged: (double v) => softness = v,
+      format: (double v) => '${v.toStringAsFixed(3)} rad',
+    ),
   ];
 
   @override
@@ -151,6 +181,10 @@ final class ShadowSettingsDemo extends ShowcaseDemo {
         'expected the column and the ball in the map, '
         'got ${frame.shadowCasters}',
       );
+    }
+    final LightShadow? own = _sun.shadow;
+    if (ownShadow && (own == null || own.softness != softness)) {
+      throw StateError('the sun does not carry the shadow the panel set');
     }
   }
 }

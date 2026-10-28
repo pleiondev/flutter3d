@@ -1,6 +1,8 @@
 /// A frame recorded pass by pass, with the pixels each pass wrote.
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
@@ -55,7 +57,22 @@ final class FrameCaptureDemo extends ShowcaseDemo {
     );
     _capture = await pending;
     // #endregion capture
+
+    // #region trace
+    // Every image the capture kept, checked for NaN, infinity and values out
+    // of range where its floats came back, and listed as unchecked, with
+    // why, where they did not.
+    final ValueTracer tracer = ValueTracer(readFloats: (_) => null);
+    _trace = tracer.traceCapture(_capture);
+
+    // What a finding says, on a 2 by 2 picture with one NaN in it.
+    final Float32List broken = Float32List(2 * 2 * 4)..[3 * 4 + 1] = double.nan;
+    _finding = ValueTracer.scan(broken, width: 2, height: 2);
+    // #endregion trace
   }
+
+  late final ValueTrace _trace;
+  late final ValueFinding? _finding;
 
   @override
   Scene build(DemoContext context) {
@@ -98,6 +115,20 @@ final class FrameCaptureDemo extends ShowcaseDemo {
         color.isBlack ||
         frame.drawCalls < 1) {
       throw StateError('the captured frame did not record a lit scene pass');
+    }
+    final int images = <CapturedImage>[
+      for (final CapturedPass pass in _capture.passes) ...pass.images,
+    ].length;
+    if (_trace.checked + _trace.unchecked.length != images) {
+      throw StateError('the trace did not account for every captured image');
+    }
+    final ValueFinding? finding = _finding;
+    if (finding == null ||
+        finding.fault != ValueFault.nan ||
+        finding.x != 1 ||
+        finding.y != 1 ||
+        finding.channel != 1) {
+      throw StateError('the scan did not name the NaN at (1, 1), green');
     }
     // #endregion check
   }

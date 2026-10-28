@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_core/formats.dart'
     show
+        Ktx2Container,
         Rgba8Image,
         VkFormat,
         buildMipChain,
@@ -17,6 +18,8 @@ import 'package:flutter3d_core/formats.dart'
         encodeBc1,
         encodeBc3,
         encodeEtc2Rgb8,
+        encodeUastc,
+        uastcDataFormatDescriptor,
         writeKtx2;
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
@@ -30,6 +33,9 @@ final class TextureCompressionDemo extends ShowcaseDemo {
   late final Uint8List _etc2;
   late final Uint8List _astc;
   late final Uint8List _ktx2;
+  late final Uint8List _uastc;
+  late final Uint8List _uastcFile;
+  late final Ktx2Container _readBack;
 
   @override
   Scene build(DemoContext context) {
@@ -72,6 +78,21 @@ final class TextureCompressionDemo extends ShowcaseDemo {
     );
     // #endregion mips
 
+    // #region basis
+    // UASTC: one Basis Universal block, sixteen bytes for sixteen pixels, that
+    // a loader transcodes to whatever the device samples. KTX2 says so with
+    // an undefined vkFormat and the descriptor that names UASTC.
+    _uastc = encodeUastc(_source);
+    _uastcFile = writeKtx2(
+      vkFormat: VkFormat.undefined,
+      pixelWidth: _source.width,
+      pixelHeight: _source.height,
+      levels: <Uint8List>[_uastc],
+      dataFormatDescriptor: uastcDataFormatDescriptor(alpha: false),
+    );
+    _readBack = Ktx2Container.parse(_uastcFile);
+    // #endregion basis
+
     return Scene()
       ..add(
         MeshNode(
@@ -96,7 +117,10 @@ final class TextureCompressionDemo extends ShowcaseDemo {
       'ETC2: ${_etc2.length} bytes (${(_rawBytes / _etc2.length).toStringAsFixed(1)}x)\n'
       'ASTC 4x4: ${_astc.length} bytes '
       '(${(_rawBytes / _astc.length).toStringAsFixed(1)}x)\n'
-      'KTX2 with a mip chain: ${_ktx2.length} bytes';
+      'KTX2 with a mip chain: ${_ktx2.length} bytes\n'
+      'UASTC: ${_uastc.length} bytes '
+      '(${(_rawBytes / _uastc.length).toStringAsFixed(1)}x), '
+      'in KTX2: ${_uastcFile.length} bytes';
   // #endregion report
 
   @override
@@ -128,6 +152,17 @@ final class TextureCompressionDemo extends ShowcaseDemo {
     }
     if (_ktx2.length < 12) {
       throw StateError('writeKtx2 did not produce a file');
+    }
+    // UASTC is sixteen bytes a block, and the file it went into reads back
+    // as plain RGBA8 close to the checker's first, lit square.
+    if (_uastc.length != (16 ~/ 4) * (16 ~/ 4) * 16) {
+      throw StateError('UASTC wrote ${_uastc.length} bytes for 16 blocks');
+    }
+    final int first = _readBack.levels.first.getUint32(0, Endian.little);
+    if (_readBack.vkFormat != VkFormat.r8g8b8a8UNorm ||
+        ((first & 0xff) - 220).abs() > 8 ||
+        (((first >> 16) & 0xff) - 60).abs() > 8) {
+      throw StateError('the UASTC file did not read back as the checker');
     }
     if (frame.drawCalls < 1) {
       throw StateError('the block was not drawn');

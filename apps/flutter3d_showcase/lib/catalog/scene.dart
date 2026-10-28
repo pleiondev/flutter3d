@@ -136,6 +136,14 @@ const List<Feature> sceneFeatures = <Feature>[
       'packages/flutter3d_core/lib/src/engine/scene/instanced_mesh_node.dart',
       'packages/flutter3d_core/lib/src/engine/render/renderer_scene_pass.dart',
     ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'One copy of a batch can be outlined as selected through highlightedInstances; the page outlines the copy its slider picks.',
+        evidence: 'A selected copy is outlined, not its batch.',
+      ),
+    ],
   ),
   Feature(
     id: 'level-of-detail',
@@ -197,6 +205,14 @@ const List<Feature> sceneFeatures = <Feature>[
     engineFiles: <String>[
       'packages/flutter3d_core/lib/src/geometry/polyline_shape.dart',
       'packages/flutter3d_core/lib/src/engine/render/material.dart',
+    ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'A polyline can be dashed in metres along it and the dashes can flow towards its end; the page dashes its last route.',
+        evidence: 'A patterned line.',
+      ),
     ],
   ),
   Feature(
@@ -360,6 +376,14 @@ const List<Feature> sceneFeatures = <Feature>[
     engineFiles: <String>[
       'packages/flutter3d_core/lib/src/engine/render/frame_capture.dart',
       'packages/flutter3d_core/lib/src/engine/render/renderer.dart',
+    ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'A ValueTracer names the first pass that left a NaN, an infinity or a value out of range, and traces a capture too; the page traces its own.',
+        evidence: 'The pass that wrote the NaN is named.',
+      ),
     ],
   ),
   Feature(

@@ -184,6 +184,15 @@ const List<Feature> widgetsMiscFeatures = <Feature>[
       'packages/flutter3d_app/lib/src/declarative/scene_widgets.dart',
       'packages/flutter3d_app/lib/src/declarative/scene_widgets_mount.dart',
     ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'Light3D.area is a widget and takes a disc or a tube as its shape, and every light widget takes its own shadow; the page hangs a strip light over the boxes.',
+        evidence: 'A strip light and a round softbox are widgets.',
+        evidenceFile: 'packages/flutter3d_app/CHANGELOG.md',
+      ),
+    ],
   ),
   Feature(
     id: 'render-inspection',

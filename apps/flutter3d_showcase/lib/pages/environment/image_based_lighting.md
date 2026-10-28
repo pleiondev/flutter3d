@@ -44,6 +44,23 @@ off and the scene falls back to the flat ambient, which is nearly black here.
 
 {{code use}}
 
-> **Note.** The cube is eight bits per channel, so a sun far brighter than the
-> sky around it is clamped to white before it is stored. It reflects less than
-> a real sun would.
+> **Note.** These cubes are eight bits per channel, so a sun far brighter than
+> the sky around it is clamped to white before it is stored. It reflects less
+> than a real sun would. Since 1.0.0-rc.3 `EnvironmentMap.fromHdr` builds a
+> cube from a high dynamic range photograph in half floats, which keeps the
+> sun, on a device that can render into a mip level.
+
+## Step 4: Turn the surroundings
+
+Since 1.0.0-rc.3 the environment can be turned without building it again.
+`Scene.environmentRotation` turns it about the vertical axis, in radians, and
+the reflections and the diffuse light turn together. A product viewer uses it
+to put the bright window of a studio where the highlight looks best.
+`Scene.environmentIntensity` beside it scales the environment's share on top
+of `ambientIntensity`; both default to no change.
+
+{{code turn}}
+
+Pick **Studio panorama** and drag **Turn**: the window slides round the
+polished sphere on the left, and the warm floor and the cool sky stay below
+and above, because the turn is only about the vertical.

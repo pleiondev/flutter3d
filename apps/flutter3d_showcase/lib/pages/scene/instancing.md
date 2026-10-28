@@ -35,9 +35,24 @@ therefore changes one node transform instead of rewriting all 64 records.
 
 {{code motion}}
 
-## Step 5: Read the frame count
+## Step 5: Outline one copy
+
+A selection in an editor or a strategy game is usually one copy, not the
+whole batch. Since 1.0.0-rc.3 `RenderSettings.highlightedInstances` takes
+`InstanceRef`s, a batch and an index, and draws a box round each copy the way
+`highlighted` draws one round a node. A tap that comes back with
+`PickResult.instanceIndex` gives you exactly the index to put here.
+
+{{code select}}
+
+Move **Selected copy** and the box jumps from capsule to capsule while the
+field keeps turning: the ref names a slot of the batch, and its box is read
+from that slot's transform inside the node's every frame.
+
+## Step 6: Read the frame count
 
 `FrameResult.instances` counts each copy even though they share a draw. The
-page checks that all 64 records are present and reached the rendered frame.
+page checks that all 64 records are present and reached the rendered frame,
+and that the outline round the selected copy was drawn as lines.
 
 {{code check}}

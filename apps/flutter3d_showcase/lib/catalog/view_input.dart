@@ -103,6 +103,14 @@ const List<Feature> viewInputFeatures = <Feature>[
     engineFiles: <String>[
       'packages/flutter3d_core/lib/src/engine/scene/raycaster.dart',
     ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'A ray tests an instanced batch a copy at a time and names the copy it hit, so a ray between two copies misses; the page drops rays on a row of crates.',
+        evidence: 'A ray finds the copy it hit.',
+      ),
+    ],
   ),
   Feature(
     id: 'pixel-picking',
@@ -116,6 +124,14 @@ const List<Feature> viewInputFeatures = <Feature>[
     keywords: <String>['pickpixel'],
     engineFiles: <String>[
       'packages/flutter3d_core/lib/src/engine/render/renderer_pick_pass.dart',
+    ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'A pick answers how far away the drawn pixel is and where it lands in the scene, and which copy of a batch it hit; the page asks for the whole PickResult.',
+        evidence: 'A pick says how far away it landed',
+      ),
     ],
   ),
   Feature(
@@ -142,6 +158,14 @@ const List<Feature> viewInputFeatures = <Feature>[
     evidence: 'A photo of any size.',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
     packages: <String>['flutter3d', 'flutter3d_sim'],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'A photo can keep the frame\'s coverage, a cut-out with its background transparent, or keep its glow over it; the page takes a small cut-out.',
+        evidence: 'An open `PhotoAlpha`, `opaque` by default;',
+      ),
+    ],
   ),
   Feature(
     id: 'viewer-kit',

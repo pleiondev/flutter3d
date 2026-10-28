@@ -19,6 +19,8 @@ import 'package:flutter3d_showcase/src/demo/demo.dart';
 /// red.
 final class Ktx2Demo extends ShowcaseDemo {
   late final Ktx2Container _texture;
+  late final TextureColorSpace _space;
+  late final TextureHandle _albedo;
 
   // #region bitstream
   // An 8x8 image, four flat-coloured quadrants, encoded by a real build of
@@ -54,6 +56,14 @@ final class Ktx2Demo extends ShowcaseDemo {
     );
     // #endregion upload
 
+    // #region space
+    // The file's descriptor says whether its colours are sRGB or linear;
+    // the engine's reader answers it, and the texture is told.
+    _space = Ktx2Texture.parse(bytes).colorSpace;
+    TextureColorSpace.assign(albedo, _space);
+    _albedo = albedo;
+    // #endregion space
+
     return Scene()
       ..add(
         MeshNode(
@@ -83,6 +93,11 @@ final class Ktx2Demo extends ShowcaseDemo {
     final green = (topLeft >> 8) & 0xff;
     if (red < 240 || green > 15) {
       throw StateError('the top-left quadrant should transcode close to red');
+    }
+    // `basisu` writes colour as sRGB, and the texture now says so.
+    if (_space != TextureColorSpace.srgb ||
+        TextureColorSpace.of(_albedo) != TextureColorSpace.srgb) {
+      throw StateError('the texture does not carry the file\'s sRGB');
     }
     if (frame.drawCalls < 1) {
       throw StateError('the block was not drawn');

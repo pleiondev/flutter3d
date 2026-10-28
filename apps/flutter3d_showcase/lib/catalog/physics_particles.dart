@@ -307,6 +307,15 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
       'packages/flutter3d_physics_native/lib/src/native_physics.dart',
       'packages/flutter3d_physics_native/lib/src/native_dynamics.dart',
     ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'The backends are a table by name, the core found as native or core and a name nobody registered answered with a sentence; the page lists the table.',
+        evidence: 'Physics backends are a table by name.',
+        evidenceFile: 'packages/flutter3d_physics/CHANGELOG.md',
+      ),
+    ],
   ),
   Feature(
     id: 'heightfield-collision',
@@ -451,6 +460,15 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
     packages: <String>['flutter3d_physics_native'],
     engineFiles: <String>[
       'packages/flutter3d_physics_native/lib/src/native_world.dart',
+    ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'A joint takes its motor through the backend, JointRequest(motor:) and setMotor, so the same lines drive a hinge on any backend that has motors; the page spins a paddle that way.',
+        evidence: 'A joint takes a motor through the backend.',
+        evidenceFile: 'packages/flutter3d_physics/CHANGELOG.md',
+      ),
     ],
   ),
   Feature(

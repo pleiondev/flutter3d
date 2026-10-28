@@ -43,3 +43,22 @@ every frame, so a control here only has to change a field.
 > six times into its cube and then filters the whole chain. A kept probe
 > after that draws nothing again until `invalidate()` is called or the
 > scene changes what it can see.
+
+## Step 4: Tell the probe how big the room is
+
+A plain probe is read by direction alone, as if the room were infinitely far
+away. That is fine for a ball at the probe's own position and wrong for
+anything off to the side: a floor near the door reflects the wall behind the
+probe, not the wall behind itself. Since 1.0.0-rc.3 a probe can be given its
+room as a `ProbeBox`, with a `size`, a `center` measured from the probe, and
+a `blendDistance` over which its weight fades inside the walls.
+
+{{code box}}
+
+The metal-rough shading then follows each reflected ray to the box's wall and
+reads the cube towards that point, so the red wall sits where it really is in
+the reflection. A mesh whose centre is inside a box takes that box's probe.
+Two rooms whose boxes overlap by their blend bands are mixed by weight in the
+band, so walking through a doorway crosses from one room's reflection to the
+next instead of jumping. Turn **Box the room** off to compare: the wall in
+the ball slides back to where a direction-only probe puts it.

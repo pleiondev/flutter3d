@@ -17,6 +17,9 @@ final class InstancingDemo extends ShowcaseDemo {
   double rotationSpeed = 0.25;
   double _angle = 0.0;
 
+  /// The copy outlined as selected, 0 to 63.
+  int selected = 27;
+
   late final InstancedMeshNode _field;
 
   @override
@@ -94,7 +97,23 @@ final class InstancingDemo extends ShowcaseDemo {
   }
 
   @override
+  RenderSettings settings(DemoContext context) => RenderSettings(
+    // #region select
+    highlightedInstances: <InstanceRef>[InstanceRef(_field, selected)],
+    // #endregion select
+  );
+
+  @override
   List<DemoControl> controls(DemoContext context) => <DemoControl>[
+    SliderControl(
+      'Selected copy',
+      min: 0,
+      max: instanceCount - 1.0,
+      divisions: instanceCount - 1,
+      value: () => selected.toDouble(),
+      onChanged: (double value) => selected = value.round(),
+      format: (double value) => '${value.round()}',
+    ),
     SliderControl(
       'Field rotation',
       min: 0.0,
@@ -113,6 +132,10 @@ final class InstancingDemo extends ShowcaseDemo {
         frame.instances < instanceCount ||
         frame.drawCalls < 1) {
       throw StateError('the instanced field was not drawn');
+    }
+    if (InstanceRef(_field, selected).sceneBounds == null ||
+        frame.debugLines < 12) {
+      throw StateError('the selected copy was not outlined');
     }
     // #endregion check
   }

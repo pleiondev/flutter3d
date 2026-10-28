@@ -130,6 +130,14 @@ const List<Feature> environmentFeatures = <Feature>[
     engineFiles: <String>[
       'packages/flutter3d_core/lib/src/engine/render/environment_map.dart',
     ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'The environment turns about the vertical and dims on its own, and fromHdr keeps a photograph\'s sun; the page has a turn slider.',
+        evidence: 'The environment turns and dims.',
+      ),
+    ],
   ),
   Feature(
     id: 'reflection-probes',
@@ -146,6 +154,14 @@ const List<Feature> environmentFeatures = <Feature>[
     engineFiles: <String>[
       'packages/flutter3d_core/lib/src/engine/scene/reflection_probe_node.dart',
       'packages/flutter3d_core/lib/src/engine/render/renderer_probe_pass.dart',
+    ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'A probe given its room as a ProbeBox reflects the walls where they stand, and two boxes blend across a doorway; the page boxes the room.',
+        evidence: 'A probe in a room reflects its walls in place.',
+      ),
     ],
   ),
   Feature(

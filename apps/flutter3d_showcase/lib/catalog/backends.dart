@@ -81,6 +81,15 @@ const List<Feature> backendsFeatures = <Feature>[
     engineFiles: <String>[
       'packages/flutter3d_hardware/lib/src/graphics_device.dart',
     ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'wgpu-native is a fifth backend that draws, and a device says why it is the one open; the page lists the five, marks the open one and prints its BackendChoice.',
+        evidence: 'wgpu-native draws.',
+        evidenceFile: 'packages/flutter3d_wgpu/CHANGELOG.md',
+      ),
+    ],
   ),
   Feature(
     id: 'backend-wgpu',

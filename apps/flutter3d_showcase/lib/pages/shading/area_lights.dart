@@ -24,6 +24,18 @@ final class AreaLightsDemo extends ShowcaseDemo {
   /// The floor's roughness, 0.05 to 1: low shows the window's shape in it.
   double floorRoughness = 0.25;
 
+  /// Which of [_shapes] the light is: the rectangle it always was, the disc
+  /// of a round softbox, or the tube of a strip light.
+  int shape = 0;
+
+  // #region shape
+  static const List<AreaLightShape> _shapes = <AreaLightShape>[
+    AreaLightShape.rectangle,
+    AreaLightShape.disc,
+    AreaLightShape.tube,
+  ];
+  // #endregion shape
+
   late final LightNode _window;
   late final MeshNode _pane;
   late final RenderMaterial _glass;
@@ -128,7 +140,8 @@ final class AreaLightsDemo extends ShowcaseDemo {
     // #region live
     _window
       ..width = width
-      ..height = height;
+      ..height = height
+      ..areaShape = _shapes[shape];
     _pane.setScale(width, 1.0, height);
     // The light's radiance is its intensity over its area, so a wider
     // window is dimmer per square metre. The pane dims by the same ratio,
@@ -162,6 +175,12 @@ final class AreaLightsDemo extends ShowcaseDemo {
       value: () => floorRoughness,
       onChanged: (double v) => floorRoughness = v,
     ),
+    ChoiceControl(
+      'Shape',
+      options: const <String>['Rectangle', 'Disc', 'Tube'],
+      index: () => shape,
+      onChanged: (int i) => shape = i,
+    ),
   ];
 
   @override
@@ -172,6 +191,9 @@ final class AreaLightsDemo extends ShowcaseDemo {
     }
     if (_window.width != width || _window.height != height) {
       throw StateError('the panel size did not track the sliders');
+    }
+    if (_window.areaShape != _shapes[shape]) {
+      throw StateError('the light is not the shape the choice names');
     }
     final Vector3 halfWidth = _window.readHalfWidth();
     final Vector3 halfHeight = _window.readHalfHeight();

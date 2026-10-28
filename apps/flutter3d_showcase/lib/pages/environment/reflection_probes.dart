@@ -21,6 +21,10 @@ final class ReflectionProbesDemo extends ShowcaseDemo {
   /// level of the probe's roughness chain it reads.
   double roughness = 0.06;
 
+  /// Whether the probe knows the room's box, so a reflection lands on the
+  /// wall it came from rather than on a sphere around the probe.
+  bool boxed = true;
+
   late final ReflectionProbeNode _probe;
   late final RenderMaterial _ball;
 
@@ -110,8 +114,20 @@ final class ReflectionProbesDemo extends ShowcaseDemo {
   void update(DemoContext context, double dt) {
     _probe.intensity = intensity;
     _ball.roughness = roughness;
+    _probe.box = boxed ? _room : null;
   }
   // #endregion live
+
+  // #region box
+  // The room runs from the red wall at x = -2 to x = 2, from the floor to
+  // four metres up, and eight metres deep. The probe hangs at 0.9 m, so the
+  // box's centre sits 1.1 m above it.
+  final ProbeBox _room = ProbeBox(
+    size: Vector3(4.0, 4.0, 8.0),
+    center: Vector3(0.0, 1.1, 0.0),
+    blendDistance: 0.5,
+  );
+  // #endregion box
 
   @override
   List<DemoControl> controls(DemoContext context) => <DemoControl>[
@@ -129,6 +145,11 @@ final class ReflectionProbesDemo extends ShowcaseDemo {
       value: () => roughness,
       onChanged: (double v) => roughness = v,
     ),
+    ToggleControl(
+      'Box the room',
+      value: () => boxed,
+      onChanged: (bool v) => boxed = v,
+    ),
   ];
 
   @override
@@ -142,6 +163,9 @@ final class ReflectionProbesDemo extends ShowcaseDemo {
     );
     if (capture.drawCalls == 0) {
       throw StateError('the probe pass ran and drew nothing into its cube');
+    }
+    if (boxed && _probe.boxWeightAt(Vector3(0.0, 0.9, 0.0)) != 1.0) {
+      throw StateError('the ball is not deep inside the probe\'s box');
     }
   }
 }

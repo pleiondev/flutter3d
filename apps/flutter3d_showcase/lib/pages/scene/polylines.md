@@ -26,13 +26,35 @@ entry for every route point.
 
 ## Step 3: Use the matching material
 
-Polyline geometry needs `Material.polyline`. Its vertex stage widens the band
-against the render target, while its unlit fragment stage preserves the
-per-point colours. One mesh node draws each complete route.
+Polyline geometry needs `RenderMaterial.polyline`. Its vertex stage widens the
+band against the render target, while its unlit fragment stage preserves the
+per-point colours. The first two routes are solid.
 
 {{code material}}
 
-## Step 4: Update the viewport after a resize
+## Step 4: Dash the last route and make it flow
+
+Since 1.0.0-rc.3 the same factory takes a pattern: `segment` and `gap` cut
+the line into dashes measured in metres along it, the distance
+`buildPolyline` already counts, and `flowSpeed` runs them towards the line's
+end in metres a second. A dashed line that moves shows which way a route
+goes. The pattern draws with its own lighting model,
+`LightingModel.polylinePatterned`, and follows the frame's material time, so
+a replay draws the dashes where they were. A line given no segment is the
+solid one it always was.
+
+{{code pattern}}
+
+The bottom route's dashes crawl from left to right. `polylinePattern` holds
+the numbers, and a write into it takes effect on the next frame.
+
+## Step 5: One node for each route
+
+One mesh node draws each complete route, solid or dashed.
+
+{{code nodes}}
+
+## Step 6: Update the viewport after a resize
 
 The material stores the render target width and height. If that target changes,
 update `polylineViewport`; the mesh itself does not need to be rebuilt. The
@@ -40,10 +62,10 @@ showcase renders at 1280 by 720 pixels, so those values are used initially.
 
 {{code resize}}
 
-## Step 5: Check the result
+## Step 7: Check the result
 
 The page checks the two-vertices-per-point index layout, the specialised
-lighting model, and the viewport values. It also requires all three routes to
-reach the frame as separate draw calls.
+lighting models, the dash pattern of the last route, and the viewport values.
+It also requires all three routes to reach the frame as separate draw calls.
 
 {{code check}}

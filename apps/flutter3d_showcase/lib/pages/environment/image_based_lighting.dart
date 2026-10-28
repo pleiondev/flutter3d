@@ -4,6 +4,7 @@
 /// Quoted by `image_based_lighting.md` and shown whole in the Source tab.
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
@@ -28,6 +29,10 @@ final class ImageBasedLightingDemo extends ShowcaseDemo {
   /// How metallic every sphere is, 0 to 1; a metal shows the environment in
   /// its reflection, a dielectric mostly in its diffuse colour.
   double metallic = 1.0;
+
+  /// How far the environment is turned about the vertical, in radians, 0 to
+  /// two pi.
+  double turn = 0.8;
 
   EnvironmentCube? _fromSky;
   EnvironmentCube? _fromPanorama;
@@ -101,6 +106,9 @@ final class ImageBasedLightingDemo extends ShowcaseDemo {
       ..environmentLevels = chosen?.levels ?? 0
       ..ambientIntensity = strength * LightNode.legacyUnit;
     // #endregion use
+    // #region turn
+    _scene.environmentRotation = turn;
+    // #endregion turn
     for (final RenderMaterial ball in _balls) {
       ball.metallic = metallic;
     }
@@ -133,6 +141,14 @@ final class ImageBasedLightingDemo extends ShowcaseDemo {
       value: () => metallic,
       onChanged: (double v) => metallic = v,
     ),
+    SliderControl(
+      'Turn',
+      min: 0,
+      max: 2 * math.pi,
+      value: () => turn,
+      onChanged: (double v) => turn = v,
+      format: (double v) => '${(v * 180 / math.pi).round()}°',
+    ),
   ];
 
   @override
@@ -142,6 +158,9 @@ final class ImageBasedLightingDemo extends ShowcaseDemo {
     }
     if (scene.environment == null || scene.environmentLevels < 1) {
       throw StateError('the environment cube was not built or not bound');
+    }
+    if (scene.environmentRotation != turn) {
+      throw StateError('the environment is not turned as the slider says');
     }
   }
 }

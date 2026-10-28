@@ -83,6 +83,17 @@ final class PhysicsCoreDemo extends ShowcaseDemo {
   }
   // #endregion backends
 
+  // #region table
+  /// The backends this build can name, by the names `FLUTTER3D_PHYSICS` and a
+  /// recording use: the reference and the core here, Rapier once a game
+  /// registers it, a package's own as `<package>.<name>`.
+  static List<String> get registered => physicsBackends.names;
+
+  /// What the table says about a name nobody registered: a sentence, where
+  /// a game used to fall back without one.
+  static String get unregistered => physicsBackends.unknown('acme.vortex');
+  // #endregion table
+
   // #region drop
   /// A floor and six crates over it, nearly in a column, on [backend]. Both
   /// piles are built by this, with the same numbers, so any difference
@@ -217,6 +228,16 @@ final class PhysicsCoreDemo extends ShowcaseDemo {
         _restart();
       },
     ),
+    ChoiceControl(
+      'Backends this build can name',
+      options: registered,
+      index: () =>
+          registered.indexOf(onCore && fallback == null ? 'native' : 'dart'),
+      onChanged: (int i) {
+        onCore = registered[i] != 'dart';
+        _restart();
+      },
+    ),
     ToggleControl(
       'Drop again',
       value: () => false,
@@ -250,6 +271,15 @@ final class PhysicsCoreDemo extends ShowcaseDemo {
     // On a machine where the core starts, the right pile has to be on it.
     if (fallback == null && _right.dynamics is! NativeDynamics) {
       throw StateError('the right pile is not on the core');
+    }
+    // The table names both backends this page steps, finds the core by its
+    // other name too, and has a sentence for a name it does not know.
+    if (!registered.contains('dart') ||
+        !registered.contains('native') ||
+        physicsBackends.lookup('core') == null ||
+        physicsBackends.lookup('acme.vortex') != null ||
+        unregistered.isEmpty) {
+      throw StateError('the backend table is not what this build registers');
     }
     final double gap = settledGap();
     for (final _Pile pile in <_Pile>[_left, _right]) {

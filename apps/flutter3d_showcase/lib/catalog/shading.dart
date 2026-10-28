@@ -15,13 +15,22 @@ const List<Feature> shadingFeatures = <Feature>[
     title: 'The six lighting models',
     category: Category.shading,
     summary:
-        'Unlit, Lambert, Blinn-Phong, PBR, Toon and Normals: one material '
-        'field picks how a surface answers light.',
+        'Unlit, Lambert, Blinn-Phong, PBR, Toon and Normals, and skin, cloth '
+        'and hair beside them: one material field picks how a surface '
+        'answers light.',
     since: '0.1.0',
     evidence: 'Six lighting models, each a pre-built shader',
     keywords: <String>['lighting model'],
     engineFiles: <String>[
       'packages/flutter3d_core/lib/src/formats/lighting_model.dart',
+    ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'Skin, cloth and hair are lighting models named beside the six; the page draws them in a third row.',
+        evidence: 'Skin, fabric and hair.',
+      ),
     ],
   ),
   Feature(
@@ -217,6 +226,12 @@ const List<Feature> shadingFeatures = <Feature>[
             'The highlight is integrated over the whole panel, so a polished floor reflects the window\'s shape; the page now has a floor roughness slider to show it.',
         evidence: 'A rectangle light\'s highlight covers the whole panel.',
       ),
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'An area light can be a disc, a round softbox with a round highlight, or a tube that lights all round; the page has a shape choice.',
+        evidence: 'A round softbox throws a round highlight.',
+      ),
     ],
   ),
   Feature(
@@ -317,6 +332,14 @@ const List<Feature> shadingFeatures = <Feature>[
       'packages/flutter3d_core/lib/src/formats/material_language/material_parser.dart',
       'packages/flutter3d_core/lib/src/formats/material_language/material_eval.dart',
       'packages/flutter3d_core/lib/src/formats/material_language/material_glsl.dart',
+    ],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'The language is at f3dmat 5: exp, atan2, reflect, refract and cross, the frame\'s time and pixel, shared globals, colour maps and arrays; the page evaluates a version 5 source.',
+        evidence: 'the material language reads version 5.',
+      ),
     ],
   ),
   Feature(

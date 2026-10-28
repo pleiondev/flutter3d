@@ -57,4 +57,21 @@ proportions, and near 1 it spreads into a blob. The highlight is
 integrated over the whole rectangle, not read at one point of it, which is why a long
 window gives a long reflection.
 
+## Step 6: A disc or a tube
+
+Since 1.0.0-rc.3 an area light has a shape, `LightNode.areaShape`. The
+rectangle is still the default. `AreaLightShape.disc` is a round softbox,
+`width` across and `height` tall (an ellipse when they differ), and its
+highlight in the floor is round. `AreaLightShape.tube` is a strip light
+`width` long and `height` thick that lights all round, so it reaches the
+wall behind it as well as the floor in front.
+
+{{code shape}}
+
+Pick **Disc** with the floor polished and the rectangle in the reflection
+turns into an oval. Pick **Tube** and narrow the height: the reflection
+becomes a thin bright line, and the back wall lights up too. The glowing
+pane stays a rectangle, because it is only a stand-in the light knows
+nothing about.
+
 {{code check}}

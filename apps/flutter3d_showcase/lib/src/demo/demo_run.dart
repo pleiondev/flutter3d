@@ -10,6 +10,7 @@ library;
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_showcase/src/demo/capability_report.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
+import 'package:flutter3d_showcase/src/demo/quality.dart';
 
 /// One visit to a page, started: the demo, the context it was given and the
 /// scene it built, ready to be stepped and drawn.
@@ -67,8 +68,13 @@ final class DemoRun {
   /// Steps the page by [dt] seconds, before the next [render].
   void update(double dt) => demo.update(context, dt);
 
-  /// One frame at [width] by [height] pixels.
-  FrameResult render(int width, int height) {
+  /// One frame at [width] by [height] pixels, with the page's settings
+  /// passed through [quality].
+  FrameResult render(
+    int width,
+    int height, {
+    QualityPreset quality = QualityPreset.high,
+  }) {
     demo.resize(context, width, height);
     context.orbit.syncProjectionDepth(context.camera);
     return context.renderer.render(
@@ -76,9 +82,14 @@ final class DemoRun {
       height: height,
       scene: scene,
       views: demo.views(context),
-      settings: demo.settings(context),
+      settings: settingsAt(quality),
     );
   }
+
+  /// What the page asks for this frame, as [quality] lets it through: what
+  /// [render] hands the renderer.
+  RenderSettings settingsAt(QualityPreset quality) =>
+      quality.apply(demo.settings(context));
 
   /// Gives back what the renderer holds. The device stays open.
   void dispose() {
