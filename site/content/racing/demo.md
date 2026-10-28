@@ -34,7 +34,7 @@ Shrinking the frame never touched it, because the atlas is not sized from the fr
 
 ### And the compiler
 
-For a while the demos were built with `--wasm`, which compiles the simulation to WebAssembly instead of JavaScript: a car's tire model, three AI drivers, a spline a kilometre long. The games are the one thing on this site that spends its frame budget in Dart and not in a driver. The dart2wasm build of the WebGL backend then turned out to throw on its first frame in the shooter and the platformer, so all the demos are built with dart2js until that is found; `site/tool/demos.sh` has the details.
+For a while the demos were built with `--wasm`, which compiles the simulation to WebAssembly instead of JavaScript: a car's tire model, three AI drivers, a spline a kilometre long. The games are the one thing on this site that spends its frame budget in Dart and not in a driver. The dart2wasm build of the WebGL backend then turned out to throw on its first frame in the shooter and the platformer, so for a while all the demos were built with dart2js. On the tree of 2026-10-28 none of the games throws any more, and the demos are built with `--wasm` again, the JavaScript beside it for a browser without WasmGC; `tool/web_demo_check.py` now opens each build in a browser before it goes out.
 
 ## What it runs at now
 

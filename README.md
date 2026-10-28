@@ -274,10 +274,12 @@ costs.
 ```bash
 (cd apps/flutter3d_demo_dungeon && flutter run -d chrome)
 
-# What the demos are published as (site/tool/demos.sh): JavaScript, without
-# --wasm, because the dart2wasm build of the WebGL backend throws on its first
-# frame and draws nothing. The tests compile with dart2js, so they cannot see it.
-(cd apps/flutter3d_demo_dungeon && flutter build web --release)
+# What the demos are published as (site/tool/demos.sh): WebAssembly with the
+# JavaScript beside it, which the bootstrap picks where WasmGC is missing.
+# The tests compile with dart2js, so tool/web_demo_check.py opens the shipped
+# build in a browser and fails on what its first frames throw.
+(cd apps/flutter3d_demo_dungeon && flutter build web --wasm --release)
+python3 tool/web_demo_check.py --build apps/flutter3d_demo_dungeon/build/web
 ```
 
 Flutter GPU and Impeller are enabled per application through `Info.plist`,

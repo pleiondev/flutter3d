@@ -1260,6 +1260,15 @@ version above the base's newest. So a minor that adds an input or an
 import under a version 1.0 read is caught before a 1.0 build refuses the
 source using it by an unknown name instead of by its version.
 
+**The expression language has a version too**, `expressionLanguageVersion`
+(1 in 1.0), and every builtin says the version it arrived in
+(`ExpressionBuiltin.since`). A word is added with a new version, never
+under one, and with a version bump of every format that embeds the language
+(`f3d.rule`, physical laws, data plugins, experiments), so a 1.0 reader
+refuses a newer document by its version rather than by an unknown name.
+`packages/flutter3d_foundation/api/expression_language.vocabulary` lists
+the words, and its base is recorded at the tag with the others.
+
 **A version a release read does not grow.** The published 1.0.0-rc.1
 (2026-10-14) reads `f3dmat 3`, so the injection points a material sets in
 the engine's PBR model, which landed after it, are `f3dmat 4`:
@@ -1451,7 +1460,9 @@ the ones it writes today; every other undotted name is kept for it too.
 A material compiler from outside names its section `<package>.<name>`
 (`flutter3d_backend_null.null`, `acme_vk.vulkan`), and
 `MaterialCompilerRegistry.add` and the build's `flutter3d_backend:`
-discovery refuse an undotted one.
+discovery refuse an undotted one. A backend made from `flutter3d create
+--kind backend` gets the dotted id `<package>.<name>` from the start
+(`NullDevice.id` is `flutter3d_backend_null.null`).
 
 **The build finds a compiler from outside by itself.** A backend package
 declares it under `flutter3d_backend:` in its pubspec (`backend`, its
@@ -1637,7 +1648,10 @@ what it shows, and what two of them may share.
   run's state through `EngineLoop.capture`/`restore`.
 - **A `Model3D` handed an `asset` never disposes it**, and an
   `Anchored3D`'s position is a `WorldPosition`, narrowed to the scene's
-  float32 space only when drawn. Hover never reaches `onTap`: a pointer
+  float32 space only when drawn. `Anchored3D`, and `ActorHud` and
+  `ActorHealthBar` built on it, draw only under a `Scene3D`; a game on a
+  bare `Flutter3dView` projects its own markers (`projectPoint`), as the
+  dungeon's health bars do. Hover never reaches `onTap`: a pointer
   hovering a `Mesh3D` or `Model3D` is told enter, move and exit per widget
   through `onHover`, and a long press goes to `onLongPress`.
 - **A `Flutter3dView` with no `RuntimeShaders` among its registries builds

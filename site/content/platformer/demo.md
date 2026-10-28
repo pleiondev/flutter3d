@@ -29,7 +29,8 @@ The title card is the first thing you meet, and it names the terms: two hundred 
   <div><dt>Click or Q</dt><dd>Dash. The click is the dash wherever the pointer is captured, which now includes a desktop browser. Q is there for everywhere else</dd></div>
   <div><dt>Ctrl or C</dt><dd>One key, four verbs, decided by what the runner is doing: a ground pound in the air, a drop through a one-way platform standing on one, a slide at speed, a crouch otherwise</dd></div>
   <div><dt>Shift</dt><dd>Sprint</dd></div>
-  <div><dt>Escape</dt><dd>Settings, including rebinding. On desktop it also gives the mouse back</dd></div>
+  <div><dt>Escape</dt><dd>Settings, including rebinding, the quality preset and the Graphics switch for the grass, trails, signs, bursts and the runner's scarf. On desktop it also gives the mouse back</dd></div>
+  <div><dt>P, then B</dt><dd>Photo mode stops the world and hands over a camera; B cycles the shot between the level, the runner alone in a studio over a shadow catcher and a backdrop, and a cut-out saved with a transparent background</dd></div>
   <div><dt>R</dt><dd>Start again, once a run is over</dd></div>
   <div><dt>A gamepad</dt><dd>Works throughout, and any button takes the title card down. South face jumps, east dashes, the left shoulder is the crouch key, the left stick clicks to sprint, Start opens the settings and restarts a finished run</dd></div>
 </dl>

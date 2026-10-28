@@ -16,8 +16,7 @@
 # dist/. The order is in tool/deploy.sh.
 #
 # The flags are the demos' flags, and for the same reasons, which demos.sh
-# spells out: dart2js and not `--wasm` (the WebGL backend throws on its first
-# frame under dart2wasm), the generated GLSL regenerated first, WebGPU compiled
+# spells out: dart2wasm with the JS fallback (`--wasm`), the generated GLSL regenerated first, WebGPU compiled
 # in so a browser that has it uses it, and the bootstrap stamped so the cache in
 # front of the site cannot keep a stale one.
 set -euo pipefail
@@ -39,7 +38,7 @@ fi
 
 # --no-web-resources-cdn: CanvasKit comes from this host and not from gstatic,
 # as the modeller's build does, so the page works with that host blocked.
-(cd "$app" && flutter build web --release --base-href="/showcase/" \
+(cd "$app" && flutter build web --wasm --release --base-href="/showcase/" \
   --no-web-resources-cdn --dart-define=FLUTTER3D_WEBGPU=true)
 
 rsync -a --delete --exclude '/learn/' --exclude '/source/' "$app/build/web/" "$target/"

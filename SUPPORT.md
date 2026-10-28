@@ -130,9 +130,9 @@ What sits behind each level:
   by copy into a Flutter image, with no runner code. `flutter3d_app` offers
   it on Linux and Windows after Impeller and before the CPU. The whole
   conformance suite passes on it on Metal here, with four samples and
-  indirect draws, and its golden set (122 of the 124 scenes, recorded on
-  Metal; the two grass scenes are refused for want of dynamic uniform
-  slots) holds against Impeller's. The Linux tier on Mesa's lavapipe (`wgpu-lavapipe` in
+  indirect draws, and its golden set (all 124 scenes, recorded on Metal;
+  the grass stages' blocks past the device's dynamic-offset limit are bound
+  statically) holds against Impeller's. The Linux tier on Mesa's lavapipe (`wgpu-lavapipe` in
   .refchain/ci.yml) and the Windows tier on WARP (`windows-native`) are
   configured and have not yet run green, so Linux stays at "GPU, presented
   by copy: to verify" until they are green and a GPU has run it. Compute
@@ -163,9 +163,11 @@ prebuilt release where the checksum matches and by `cargo` where Rust is
 installed; with neither it builds nothing and `RapierPhysics.isAvailable` is
 false. In the browser it runs as WebAssembly under dart2js and dart2wasm,
 bit for bit the native library's steps, once `await RapierPhysics.load()`
-has fetched the module. Until the prebuilt release exists, native builds
-come from `cargo`, and a machine that runs its suites needs Rust and the
-host target.
+has fetched the module. The prebuilt table names macOS (arm64 and x86_64)
+and iOS (device, and the arm64 simulator); every other target builds with
+`cargo` until the release workflow fills the table, and a build that finds
+no prebuilt file says which target, which release and why before it falls
+back.
 
 **XR (since 1.0.0-rc.3).** WebXR: immersive VR and AR and inline on WebGL2
 and WebGPU through `WebXrSession`; a session begins from a user gesture,

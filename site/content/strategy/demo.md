@@ -59,10 +59,10 @@ The shadow numbers are branched for the same reason the racer's are, and the rea
 # each one for the web and puts them in the site's own dist/demo/.
 (cd site && tool/demos.sh)
 
-# Or this one by hand. Without --wasm: the dart2wasm build of the WebGL
-# backend throws on its first frame, which site/tool/demos.sh explains.
+# Or this one by hand: WebAssembly with the JavaScript beside it, as
+# site/tool/demos.sh builds every game.
 (cd packages/flutter3d_webgl && dart run tool/generate_shaders.dart)
-(cd apps/flutter3d_demo_strategy && flutter build web --release --base-href=/demo/strategy/)
+(cd apps/flutter3d_demo_strategy && flutter build web --wasm --release --base-href=/demo/strategy/)
 ```
 
 The desktop build draws at whatever size the window is, with no fixed internal target:

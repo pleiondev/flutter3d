@@ -704,6 +704,14 @@ done
 step "build web (wasm)" in_dir apps/flutter3d_demo_dungeon \
   flutter build web --wasm --release
 
+# **And opened in a browser, held to what it throws.** The dart2wasm build
+# of the WebGL backend once threw on its first frame while every test, run
+# under dart2js, passed. The check drives headless Chrome over its DevTools
+# pipe and fails on an uncaught exception or a console error; its selftest
+# holds it to catching the original throw.
+step "web check (selftest)" python3 tool/web_demo_check.py --selftest
+step "web first frame (dungeon, wasm, WebGL2)" python3 tool/web_demo_check.py --build apps/flutter3d_demo_dungeon/build/web --seconds 40
+
 # **And what that page weighs, held to P5's 5 MB.** `flutter3d_app`'s example
 # built twice, as it ships and WebGL2-only, and each page — `main.dart.js`,
 # the shader bundle its device reads and the physics core's wasm, gzipped —

@@ -1,11 +1,12 @@
 ---
-description: All four games in one page, each running live in the browser through the same WebGL2 backend, with a sample recorded run to download from each.
+description: Six games in one page, each running live in the browser through the same web backend as its own demo, with a sample recorded run to download from each.
 ---
 
 # Gallery
 
-The four games below are one engine playing four genres. Each frame is the
-live game, running on the same WebGL2 backend as its own demo page.
+The games below are one engine playing four genres, a dive and a valley.
+Each frame is the live game, running on the same web backend as its own demo
+page: WebGPU where the browser has it, WebGL2 where it does not.
 
 <div class="demo">
   <iframe class="demo-frame" src="/demo/shooter/" title="Shooter, live demo" allow="autoplay; pointer-lock"></iframe>
@@ -34,8 +35,24 @@ live game, running on the same WebGL2 backend as its own demo page.
 <div class="demo">
   <iframe class="demo-frame" src="/demo/strategy/" title="Strategy, live demo" allow="autoplay; pointer-lock"></iframe>
   <p class="demo-bar">
-    <span>Strategy</span>
-    <span>No sample run: orders aren't on the tape yet</span>
+    <span>Strategy · <a href="/strategy/demo/">full page ↗</a></span>
+    <span><a href="/assets/samples/strategy.match.f3drun" download>Download a match (.match.f3drun)</a></span>
+  </p>
+</div>
+
+<div class="demo">
+  <iframe class="demo-frame" src="/demo/reef/" title="Wreck Reef, live demo" allow="autoplay"></iframe>
+  <p class="demo-bar">
+    <span>Wreck Reef · <a href="/reef/demo/">full page ↗</a></span>
+    <span><a href="/assets/samples/reef.f3drun" download>Download a dive (.f3drun)</a></span>
+  </p>
+</div>
+
+<div class="demo">
+  <iframe class="demo-frame" src="/demo/hollow/" title="Cobble Hollow, live demo" allow="autoplay"></iframe>
+  <p class="demo-bar">
+    <span>Cobble Hollow · <a href="/hollow/demo/">full page ↗</a></span>
+    <span><a href="/assets/samples/hollow.f3drun" download>Download a run (.f3drun)</a></span>
   </p>
 </div>
 
@@ -57,22 +74,9 @@ checkpoints it carries.
 
 ## Recording your own
 
-The shooter's sample above came from a real, headless run of the simulation:
-a second process, driven over a socket, stepped sixty times a second and
-written out as a `.f3drun`. Nobody edited the file by hand. The platformer's
-and racing's samples are the same idea in a smaller shape. Each genre's
-`test/demo_test.dart` already proves that a shipped level replays byte for
-byte, and each has a `tool/record_sample.dart` that runs the same route and
-writes the result to `site/assets/samples/` as well as asserting against it.
+The shooter's sample above came from a real, headless run of the simulation: a second process, driven over a socket, stepped sixty times a second and written out as a `.f3drun`. Nobody edited the file by hand. The platformer's, racing's and strategy's samples are the same idea in a smaller shape: each genre has a `tool/record_sample.dart` that plays a route on the shipped level and writes the result to `site/assets/samples/` and to the game's own tests, which replay it byte for byte. The reef's and the hollow's are recorded the same way, through the loop each app runs, and replayed with every look on.
 
-Strategy has no sample, and a recorder is not what it lacks. The tape in a
-`.f3drun` is a `GameAction`'s continuous press, release and analogue state,
-sampled every fixed step, which is the shape a shooter's aim or a car's
-throttle already has. A strategy match is played through discrete orders
-(`CommandPost.restock`, a `TrainOrder`), and `main.dart` never turns those into
-an `InputState`; there is no `InputState` anywhere in that file. Recording a
-match would mean teaching the tape format a second kind of frame, which is
-more than writing a third `tool/record_sample.dart`.
+A strategy match is played through orders rather than presses, so its file carries an order tape instead of an input tape (`.match.f3drun`, read by `MatchDemo`). Every order either side gave is on it, the bot's included, with a checkpoint every 25 steps and where the crowd stood each second. The sample is a match played for the ridge: thirty diggers go up the north-west hill at the first step, outnumber the far side's guards, and hold the ridge for its minute. The file names the simulation it was played on, so a build or a match without objectives refuses to replay it and still opens it.
 
 ## Smaller than a game
 

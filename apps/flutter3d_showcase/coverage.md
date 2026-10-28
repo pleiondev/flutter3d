@@ -55,6 +55,8 @@ audit has been written out. There is no test that reads this file itself.
 | texture-transforms | A texture transform per map | `Material.textureTransforms` | `flutter3d_core` CL 0.8.0 "A texture transform per map." |
 | rough-surfaces | Rough metals and rough clay | `RenderSettings.energyCompensation`, `RenderSettings.diffuseModel` | `flutter3d_core` CL 0.8.0 "Energy compensation for rough metals." |
 | user-materials | A material of your own | `.f3dmat`, `BundledMaterials`, `renderer.renderSteps.addMaterials`, `InstancedMeshNode.setInstanceData` | core 1.0.0 |
+| fabric-skin-hair | Skin, fabric and hair | `LightingModel.subsurface`/`.cloth`/`.hair`, `pbrLayeredFull` | `flutter3d_core` CL 1.0.0-rc.3 |
+| specular-aa | Polished ridges that hold still | `RenderSettings.specularAntiAliasing` | `flutter3d_core` CL 1.0.0-rc.3 "fine metal ridges stop shimmering, by default." |
 
 ## Set B: environment and shadows (`lib/pages/environment/`, `lib/pages/shadows/`)
 
@@ -80,6 +82,9 @@ audit has been written out. There is no test that reads this file itself.
 | static-cascades | Cascades that keep what stands still | `MeshNode.shadowIsStatic` on a directional light's cascades | `flutter3d_core` CL 0.8.0 "Cascades are redrawn only where something changed." |
 | physical-sky | Physical sky | `SkySettings.physical`, `PhysicalSky`, `PhysicalSky.sunlight`, `FogSettings.heightFalloff` | `flutter3d_core` CL 1.0.0 "A physical sky, with stars, and fog that lies on the ground." |
 | planar-reflections | Planar reflections | `PlanarReflectorNode`, `RenderSettings.planarReflections` | `flutter3d_core` CL 1.0.0 "Planar reflections" |
+| studio-lighting | Studio lighting | `EnvironmentMap.fromHdr`, `LightingModel.shadowCatcher`, `SkySettings.backdrop`/`backdropFit`, `Scene.environmentRotation`/`environmentIntensity` | `flutter3d_core` CL 1.0.0-rc.3 "A studio photograph keeps its sun." |
+| room-lighting | Room lighting | `AreaLightShape.disc`/`tube`, `LightShadow`, area-light shadows, `FogVolumeNode`, `ProbeBox` blend | `flutter3d_core` CL 1.0.0-rc.3 "A round softbox throws a round highlight." |
+| grass-and-terrain | Terrain and grass | `LightingModel.terrainLayers`/`.grass`, `GrassField` | `flutter3d_core` CL 1.0.0-rc.3 |
 
 ## Set C: post-processing (`lib/pages/post/`)
 
@@ -112,6 +117,8 @@ audit has been written out. There is no test that reads this file itself.
 | lens-effects | Lens flare, distortion and .cube tables | `BloomSettings.lensFlare`, `LookSettings.distortion`, `CubeLut.parse/upload` | `flutter3d_core` CL 1.0.0 "The lens: distortion, flare, and tables from a grading tool." |
 | debug-views | Debug views and render stats | `RenderSettings.debugView` (`DebugViewSettings`, `DebugView`), `FrameResult.targetBytes`, `textureBytes` | `flutter3d_core` CL 1.0.0 "A material channel in place of the light" |
 | colour-vision | Colour vision | `ColorVision.simulate/correct/upload/confusions`, `ColorRoles`, `LookSettings.lut` | `flutter3d_core` CL 1.0.0 "Colour vision, as a colour table." |
+| shockwave | A shockwave | `ShockwaveAddon`, `Shockwave` | `flutter3d_post` CL 1.0.0-rc.3 "New: a shockwave." |
+| effect-history | An effect with a memory | `FullscreenEffect.present(history: true)`, `resetHistory`, `historyFrames` | `flutter3d_core` CL 1.0.0-rc.3 "A caller's effect can read its own last frame." |
 
 ## Set D: scene and geometry (`lib/pages/scene/`)
 
@@ -144,6 +151,10 @@ Avoid a file name that contains `camera` (structure rule); say `view` or `orbit`
 | decals | Decals | `DecalNode`, `RenderSettings.decals` (`DecalSettings`) | `flutter3d_core` CL 1.0.0 "Projected box decals." |
 | render-textures | A camera into a texture | `RenderTexture.create`, `Scene.addRenderTexture`, `RenderTexture.invalidate` | `flutter3d_core` CL 1.0.0 "A public camera into a texture" |
 | draw-control | Draw order, alpha to coverage and index windows | `MeshNode.drawOrder`, `Material.alphaToCoverage`, `FrameResult.alphaToCoverageDeclined`, `PassEncoder.draw(firstIndex:, indexCount:)`, `indexWindow` | `flutter3d_core` CL 1.0.0 "`MeshNode.drawOrder`" |
+| cad-edges-and-clip | CAD edges and a section | `EdgeSettings`, `findFeatureEdges`, `ClippingSettings`, `ClipPlane`, `Raycaster.clipping`, `MeshNode.clippable` | `flutter3d_core` CL 1.0.0-rc.3 |
+| point-clouds-and-lines | Point clouds and lines | `PointCloudNode`, `PointCloudContributor`, `Raycaster.intersectPoints`, `LineSetNode`, `DrawRange`, `colormap`, `RenderMaterial.polyline(segment:, gap:, flowSpeed:)` | `flutter3d_core` CL 1.0.0-rc.3 |
+| video-on-surface | A video and a camera on a surface | `VideoTexture`, `VideoFrame.rgba`/NV12, `TextureColorSpace` | `flutter3d_app` CL 1.0.0-rc.3 "A video or a camera on a surface." |
+| text-and-billboards | Text, cards and sprites | `TextNode`, `TextAtlas`, `FlutterTextRasterizer`, `SpriteNode` | `flutter3d_core` CL 1.0.0-rc.3 "Cards turn to the eye, and text stands in the scene." |
 
 ## Set E: animation (`lib/pages/animation/`)
 
@@ -183,6 +194,10 @@ Avoid a file name that contains `camera` (structure rule); say `view` or `orbit`
 | backend-cpu | The software rasteriser | `flutter3d_cpu` | 0.2.0 |
 | backend-matrix | What differs between them | every `GraphicsDevice.supports*`, live for the running device | n/a |
 | photo-mode | Photo mode | `shouldPause(photoMode:)`, `PhotoCamera`, `PhotoFilter`, `capturePhoto`, `photoSettings`, `CropProjection` | `flutter3d_core` CL 1.0.0 "A photo of any size." |
+| hotspots | Labels on parts, and flying to them | `Anchored3D`, `AnchorLeader3D`, `OrbitCamera3DController.flyTo`/`frame` | `flutter3d_app` CL 1.0.0-rc.3 "A label follows a node." |
+| transparent-stills | Cut-out stills and turntables | `capturePhoto(alpha: PhotoAlpha.keep)`, `capturePhotoImage`, `flutter3d render --turntable` | `flutter3d_app` CL 1.0.0-rc.3 "A still can be a cut-out." |
+| instance-picking | Picking one copy of a batch | `PickResult.instanceIndex`/`depth`/`point`, `HitResult.instanceIndex`, `RenderSettings.highlightedInstances`, `InstanceRef` | `flutter3d_core` CL 1.0.0-rc.3 "A tap names the copy it hit." |
+| backend-wgpu | The wgpu backend | `platformDevices().backendIds`, `BackendChoice.describe` | `flutter3d_wgpu` CL 1.0.0-rc.3 "wgpu-native draws." |
 
 **Removed pages:** `gamepad`, `pointer-lock`, `input-bindings` and `touch-controls` needed a
 physical gamepad, a locked pointer or a touchscreen to show anything, and
@@ -307,6 +322,11 @@ physical gamepad, a locked pointer or a touchscreen to show anything, and
 | render-inspection | Inspecting a running frame | `captureNextFrame(draws: true)`, `renderPasses`, `renderDraw`, `renderReadPixel`, `renderPicked`, `renderStats` | app 1.0.0 |
 | hot-swap | Changing a running game's assets | `HotSwap.registerTexture`/`registerModel`/`setMaterial`/`swap`, `Tunables` | app 1.0.0 |
 | lesson-assessment | Rules and checked questions | `RuleDocument`, `RuleBook.install`/`acknowledgement`, `RuleIndicator`, `CheckSession.forLesson`, `CheckQuestion`, `CheckAttempt` | `flutter3d_education` CL 1.0.0-rc.3 "A lesson asks its questions and remembers the answers." |
+| model-viewer | A product viewer in one widget | `ModelViewer3D`, `ViewerEnvironment`, placeholder, progress, auto-rotate | `flutter3d_app` CL 1.0.0-rc.3 "A product page is one widget." |
+| configurator | A configurator | `Model3D(asset:, variant:, parts:, morphs:)`, `Part3D`, `ModelAssetCache` | `flutter3d_app` CL 1.0.0-rc.3 "A product viewer is written as widgets." |
+| ar-handoff | AR on the phone's own viewer | `ViewerAr`, `ViewerArLaunch`, `ViewerArRoute` | `flutter3d_app` CL 1.0.0-rc.3 |
+| webxr | WebXR and hit testing | `WebXrSession`, `XrHitTestRequest`, `XrHit`, `placeAnchor` | `flutter3d_app` CL 1.0.0-rc.3 "A page enters XR through the browser." |
+| many-viewers | Many viewers on one device | `Flutter3dScope`, `frameRateCap` | `flutter3d_app` CL 1.0.0-rc.3 "A page of cards draws on one device." |
 
 `flutter3d_net_webrtc` has no page (a native plugin and a signalling relay); it is named
 on the netcode page.

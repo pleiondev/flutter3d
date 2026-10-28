@@ -246,6 +246,26 @@ const NAV = [
     ],
   },
   {
+    // A dive on the physics core, kept for its light: murk in fog volumes,
+    // soft coral lit through, caustics that read their last frame.
+    section: 'Wreck Reef',
+    slug: 'reef',
+    badge: 'demo',
+    pages: [
+      { file: 'reef/demo.md', url: '/reef/demo/', title: 'Playable demo', kind: 'demo' },
+    ],
+  },
+  {
+    // A valley on the physics core, kept for its show: shockwave eruptions,
+    // lava ribbons and stone wheels heard through the contact sounds.
+    section: 'Cobble Hollow',
+    slug: 'hollow',
+    badge: 'demo',
+    pages: [
+      { file: 'hollow/demo.md', url: '/hollow/demo/', title: 'Playable demo', kind: 'demo' },
+    ],
+  },
+  {
     // Teaching: labs that can be checked, the LTI bridge, and a chemistry
     // bench to start from. Not a genre, so it does not count as one.
     section: 'Education',

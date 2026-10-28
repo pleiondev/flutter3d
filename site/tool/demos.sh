@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds the five games for the web into the site's own dist/demo/.
+# Builds the games for the web into the site's own dist/demo/.
 #
-#   tool/demos.sh                  all four
+#   tool/demos.sh                  all of them
 #   tool/demos.sh shooter          just one
 #
 # **They go inside dist/ now**, which is the whole point of this script
@@ -36,6 +36,10 @@ games=(
   "strategy:apps/flutter3d_demo_strategy"
   "arcade:apps/flutter3d_demo_arcade"
   "river:apps/flutter3d_demo_river"
+  # The reef's dive and the hollow's valley, the lighting and the show
+  # pieces among the games.
+  "reef:apps/flutter3d_demo_reef"
+  "hollow:apps/flutter3d_demo_hollow"
   "chemlab:packages/flutter3d_education/example"
   # Not a game either: a level or prefab document in an editor, drawn as it
   # is typed. content/playground.md embeds it.
@@ -57,21 +61,14 @@ for entry in "${games[@]}"; do
   # default `<base href="/">` makes the app ask for /main.dart.js, which is a
   # 404 and a blank page with nothing in the console but the missing file.
   #
-  # **`--wasm` is off, and it is a workaround rather than a preference.** The
-  # dart2wasm build of the WebGL backend throws on the first frame —
-  # `framebufferTexture2D: parameter 4 is not of type 'WebGLTexture'` — and
-  # draws nothing at all; the shooter and the platformer went out like that and
-  # the racer, which reaches that path differently, did not. The same commit
-  # built with dart2js renders correctly in the same browser.
-  #
-  # It is invisible to the tests because `flutter test --platform chrome`
-  # compiles with dart2js: all one hundred and forty-eight WebGL checks pass
-  # against a compiler the shipped build does not use. That gap is the real
-  # defect here, and it outlives this line.
-  #
-  # Put `--wasm` back when the interop bug is found — and add a browser check
-  # that runs against the compiler the demos actually ship with, or this
-  # returns.
+  # **`--wasm`, with the JS fallback beside it.** `flutter build web --wasm`
+  # writes `main.dart.wasm` and `main.dart.js` both, and the bootstrap loads
+  # the first where the browser has WasmGC and the second where it has not.
+  # The dart2wasm build of the WebGL backend once threw on its first frame
+  # (`framebufferTexture2D: parameter 4 is not of type 'WebGLTexture'`); on
+  # 2026-10-28's tree none of the six games does, on the Mac's GPU or on
+  # SwiftShader, and `tool/web_demo_check.py` opens each shipped build in a
+  # browser after it is built, so a throw cannot go out unseen again.
   #
   # **WebGPU is on for the site, and off everywhere else.** The define is what
   # decides whether the WebGPU backend is *in* the bundle at all; whether it is
@@ -85,12 +82,13 @@ for entry in "${games[@]}"; do
   #
   # A visitor whose browser has WebGPU therefore sees the WebGPU picture, and
   # the console line from the fall back says which one arrived.
-  (cd "$repo/$dir" && flutter build web --release --base-href="/demo/$name/" \
+  (cd "$repo/$dir" && flutter build web --wasm --release --base-href="/demo/$name/" \
     --dart-define=FLUTTER3D_WEBGPU=true)
 
   target="$here/dist/demo/$name"
   mkdir -p "$target"
   rsync -a --delete "$repo/$dir/build/web/" "$target/"
+  python3 "$repo/tool/web_demo_check.py" --build "$repo/$dir/build/web" --seconds 30
 
   # **The bootstrap is asked for by a URL of its own, so a fresh page does not
   # make it fresh.** Everything a Flutter build emits is named without a hash,
