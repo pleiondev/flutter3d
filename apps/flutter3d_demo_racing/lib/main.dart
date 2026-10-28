@@ -48,6 +48,7 @@ import 'src/net_race_screen.dart';
 import 'src/parity.dart';
 import 'src/photo_mode.dart';
 import 'src/race_cubit.dart';
+import 'src/race_options.dart';
 import 'src/race_readout.dart';
 import 'src/reactions.dart';
 import 'src/roadside.dart';
@@ -606,13 +607,16 @@ class _RaceScreenState extends State<_RaceScreen> {
     _endRecording();
     _circuitHash = circuitHash;
     final start = sim.save();
+    // The backend the circuit was staged on, which the settings chose: the
+    // run's physics under the genre's own number, or Rapier under its own.
+    final backend = sim.collision.backend;
     _demo = DemoRecording(
-      physics: usePhysics(),
+      physics: backend is DartPhysics ? usePhysics() : backend,
       level: circuit,
       levelHash: circuitHash,
       start: start,
       seed: start.data.integer('random'),
-      simulation: racingSimulationVersion,
+      simulation: simulationVersionOn(backend),
       // Beside the tape, where each car was every few steps: what a build on
       // another simulation still shows of the race.
       bodies: () => <BodyPose>[
@@ -1013,10 +1017,19 @@ class _RaceScreenState extends State<_RaceScreen> {
       final trackJson = jsonDecode(text) as Map<String, Object?>;
       final document = TrackDocument.fromJson(trackJson);
       reading = _circuit.level;
+      // The physics the settings ask for, taken up here and kept to the
+      // flag: a circuit is staged and recorded on one backend. Rapier is
+      // loaded the first time it is asked for, and a platform without it
+      // races on the run's physics and says so.
+      final chosen = await backendFor(
+        physicsOf(_config),
+        fallback: usePhysics(),
+      );
+      if (chosen.reason case final String why) _issue = why;
       final loaded = await const LevelLoader().load(
         _circuit.level,
         device: device,
-        physics: usePhysics(),
+        physics: chosen.backend,
         // This circuit places no entities — the scenery is brushes — so the
         // registry is empty rather than absent: the loader validates against
         // it, and an empty one is the statement that nothing is expected.
@@ -2079,26 +2092,31 @@ class _RaceScreenState extends State<_RaceScreen> {
               ),
             SettingsOverlay(
               settings: _settings,
-              sections: SettingsSection.standard(
-                // Only the sliders this game's own sounds can be heard
-                // through. `busesIn` reads the bank, so a soundtrack arriving
-                // one day brings its slider with it.
-                buses: busesIn(Sounds.all),
-                // Asked, not assumed: a driver with a controller plugged in
-                // read "Gamepad (none connected)" over the sliders that set
-                // its dead zone while this said `false`.
-                padConnected: _pad.isConnected,
-                // The map's section, and its reset puts the pad back as
-                // well: `driveKeys` alone left a controller unbound.
-                defaultActions: driveActionMap,
-                // What the game ships that somebody else made, here as well
-                // as on the title card: an attribution licence asks for it
-                // wherever the work appears.
-                credits: CreditsSection(credits: credits.models),
-                // A season kept on this device, and sending races: both
-                // asked, both off until answered.
-                privacy: _cloud.consents,
-              ),
+              sections: <SettingsSection>[
+                ...SettingsSection.standard(
+                  // Only the sliders this game's own sounds can be heard
+                  // through. `busesIn` reads the bank, so a soundtrack arriving
+                  // one day brings its slider with it.
+                  buses: busesIn(Sounds.all),
+                  // Asked, not assumed: a driver with a controller plugged in
+                  // read "Gamepad (none connected)" over the sliders that set
+                  // its dead zone while this said `false`.
+                  padConnected: _pad.isConnected,
+                  // The map's section, and its reset puts the pad back as
+                  // well: `driveKeys` alone left a controller unbound.
+                  defaultActions: driveActionMap,
+                  // What the game ships that somebody else made, here as well
+                  // as on the title card: an attribution licence asks for it
+                  // wherever the work appears.
+                  credits: CreditsSection(credits: credits.models),
+                  // A season kept on this device, and sending races: both
+                  // asked, both off until answered.
+                  privacy: _cloud.consents,
+                ),
+                // The physics the next circuit is staged on, and the track
+                // effects: this game's own two rows.
+                RaceOptionsSection(handheld: _handheld),
+              ],
               opening: _input.clear,
               // Not over the title card, which carries the same credits and is
               // the one screen a stray gear has nothing to add to.
