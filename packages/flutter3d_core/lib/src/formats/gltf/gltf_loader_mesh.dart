@@ -152,6 +152,7 @@ extension _GltfMesh on GltfLoader {
     final primitives = _mapList(mesh['primitives']);
     final result = <_DecodedPrimitive>[];
     final meshName = mesh['name'];
+    final meshExtensionData = _extensionDataOf(mesh);
 
     // What a target is called, when the exporter said. glTF puts these in
     // `mesh.extras.targetNames`, which is a convention every tool follows and
@@ -269,6 +270,8 @@ extension _GltfMesh on GltfLoader {
               materialIndex: decoded.materialIndex,
               authoredAttributes: decoded.authoredAttributes,
               meshName: meshName is String ? meshName : null,
+              extensionData: _extensionDataOf(primitive),
+              meshExtensionData: meshExtensionData,
               variantMaterials: _variantMappings(
                 primitive,
                 label,
@@ -890,12 +893,18 @@ final class _DecodedPrimitive {
     required this.authoredAttributes,
     this.meshName,
     this.variantMaterials,
+    this.extensionData = const <String, Object?>{},
+    this.meshExtensionData = const <String, Object?>{},
   });
 
   final MeshData mesh;
   final int? materialIndex;
   final Set<String> authoredAttributes;
   final String? meshName;
+
+  /// See [ModelSurface.extensionData] and [ModelSurface.meshExtensionData].
+  final Map<String, Object?> extensionData;
+  final Map<String, Object?> meshExtensionData;
 
   /// See [ModelSurface.variantMaterials]; null for a primitive with none.
   final Map<int, int>? variantMaterials;

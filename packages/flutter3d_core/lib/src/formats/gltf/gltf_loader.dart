@@ -20,6 +20,7 @@ import '../splat/splat_cloud.dart';
 import 'glb_container.dart';
 import 'gltf_accessor.dart';
 import 'gltf_asset.dart';
+import 'gltf_extension_reader.dart';
 import 'gltf_primitive_mode.dart';
 import 'gltf_xmp.dart';
 import 'spec_gloss_texels.dart';
@@ -74,7 +75,14 @@ final class GltfLoader extends ModelDecoder {
     this.layout = VertexLayout.standard,
     this.skinnedLayout = VertexLayout.skinned,
     this.generateFlatNormalsWhenMissing = true,
+    this.extensionReaders = const <GltfExtensionReader>[],
   });
+
+  /// The plugins' readers of extensions this loader does not read itself:
+  /// a file requiring one of theirs loads, and each is called for every
+  /// block of its extension — see [GltfExtensionReader]. [decode] adds the
+  /// request's own (`ModelLoadRequest.gltfExtensions`) after these.
+  final List<GltfExtensionReader> extensionReaders;
 
   /// Target vertex layout. Attributes the layout does not declare are skipped
   /// during decode instead of being read and thrown away.
@@ -117,7 +125,14 @@ final class GltfLoader extends ModelDecoder {
   Future<ModelDocument> decode(ModelDecodeContext context) {
     final bytes = context.bytes;
     final resolveUri = context.resolveUri;
-    return load(bytes, resolveUri: resolveUri);
+    final named = <String>{
+      for (final reader in extensionReaders) reader.extension,
+    };
+    return _load(bytes, resolveUri, <GltfExtensionReader>[
+      ...extensionReaders,
+      for (final reader in context.request.gltfExtensions)
+        if (named.add(reader.extension)) reader,
+    ]);
   }
 
   /// Decodes [bytes], a `.glb` or `.gltf`, into a [GltfAsset], fetching
@@ -126,14 +141,18 @@ final class GltfLoader extends ModelDecoder {
   /// Throws a [GltfFormatException] for a container that does not parse or
   /// a required extension this loader does not support; a gap it can load
   /// past goes into [GltfAsset.warnings] instead.
-  Future<GltfAsset> load(
-    Uint8List bytes, {
+  Future<GltfAsset> load(Uint8List bytes, {AssetUriResolver? resolveUri}) =>
+      _load(bytes, resolveUri, extensionReaders);
+
+  Future<GltfAsset> _load(
+    Uint8List bytes,
     AssetUriResolver? resolveUri,
-  }) async {
+    List<GltfExtensionReader> readers,
+  ) async {
     final container = GlbContainer.parse(bytes);
     final json = container.json;
 
-    _checkRequiredExtensions(json);
+    _checkRequiredExtensions(json, readers);
 
     final buffers = await container.resolveBuffers(resolveUri: resolveUri);
     final reader = GltfAccessorReader(json: json, buffers: buffers);
@@ -187,7 +206,7 @@ final class GltfLoader extends ModelDecoder {
         documentExtras != null ||
         xmp != null;
 
-    return GltfAsset(
+    final asset = GltfAsset(
       surfaces: graph.surfaces,
       materials: materials,
       images: images,
@@ -203,6 +222,7 @@ final class GltfLoader extends ModelDecoder {
           Map<String, Object?>.unmodifiable(extensions),
         _ => const <String, Object?>{},
       },
+      sceneExtensionData: graph.sceneExtensionData,
       animations: animations,
       skins: skins,
       lights: lights,
@@ -219,6 +239,16 @@ final class GltfLoader extends ModelDecoder {
             )
           : null,
     );
+    if (readers.isNotEmpty) {
+      readGltfExtensions(
+        json: json,
+        asset: asset,
+        accessors: reader,
+        warnings: warnings,
+        readers: readers,
+      );
+    }
+    return asset;
   }
 
   /// The root's `KHR_materials_variants.variants`, by name. A variant with
@@ -240,9 +270,15 @@ final class GltfLoader extends ModelDecoder {
     ];
   }
 
-  void _checkRequiredExtensions(Map<String, Object?> json) {
+  /// Refuses a file that requires an extension neither this loader nor one
+  /// of [readers] reads.
+  void _checkRequiredExtensions(
+    Map<String, Object?> json,
+    List<GltfExtensionReader> readers,
+  ) {
     final required = json['extensionsRequired'];
     if (required is! List) return;
+    final read = <String>{for (final reader in readers) reader.extension};
 
     // Only what something downstream actually reads.
     const supported = <String>{
@@ -318,7 +354,7 @@ final class GltfLoader extends ModelDecoder {
       'KHR_texture_transform',
     };
     final unsupported = required.whereType<String>().where(
-      (e) => !supported.contains(e),
+      (e) => !supported.contains(e) && !read.contains(e),
     );
     if (unsupported.isNotEmpty) {
       throw GltfFormatException(
@@ -345,6 +381,16 @@ Map<String, Object?>? _extrasOf(Map<String, Object?> json) {
   final extras = json['extras'];
   return extras is Map ? extras.cast<String, Object?>() : null;
 }
+
+/// [json]'s own `extensions` object, every block as the file had it, as the
+/// `extensionData` every decoded object keeps; empty where it has none.
+/// Unmodifiable, so two surfaces of one primitive can share it.
+Map<String, Object?> _extensionDataOf(Map<String, Object?> json) =>
+    switch (json['extensions']) {
+      final Map<Object?, Object?> extensions when extensions.isNotEmpty =>
+        Map<String, Object?>.unmodifiable(extensions.cast<String, Object?>()),
+      _ => const <String, Object?>{},
+    };
 
 List<Map<String, Object?>> _mapList(Object? value) {
   if (value is! List) return const <Map<String, Object?>>[];

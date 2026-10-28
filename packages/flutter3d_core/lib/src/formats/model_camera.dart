@@ -83,7 +83,11 @@ final class ModelOrthographicCamera extends ModelCameraProjection {
 final class ModelCamera {
   /// A camera projecting by [projection], named [name] when the file named
   /// it.
-  const ModelCamera({required this.projection, this.name});
+  const ModelCamera({
+    required this.projection,
+    this.name,
+    this.extensionData = const <String, Object?>{},
+  });
 
   /// How the camera projects: a [ModelPerspectiveCamera] or a
   /// [ModelOrthographicCamera].
@@ -91,6 +95,11 @@ final class ModelCamera {
 
   /// The camera's `name` in the file; null when it has none.
   final String? name;
+
+  /// glTF's own `extensions` object on this camera, by extension name;
+  /// empty where it had none. Written back on the camera by a writer — see
+  /// `ModelNode.extensionData`.
+  final Map<String, Object?> extensionData;
 
   @override
   String toString() => 'ModelCamera(${name ?? 'unnamed'}, $projection)';

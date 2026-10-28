@@ -71,6 +71,8 @@ extension _GltfWriterMaterials on GltfWriter {
         extensionsUsed.add('KHR_texture_basisu');
         extensionsRequired.add('KHR_texture_basisu');
       }
+      // The texture's own blocks, from the first binding that names it.
+      _keepExtensions(textures.last, binding.extensionData);
 
       final index = textures.length - 1;
       textureIndexByValue[key] = index;

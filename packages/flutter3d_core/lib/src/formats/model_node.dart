@@ -20,6 +20,8 @@ final class ModelSurface {
     List<double>? morphWeights,
     Set<String>? authoredAttributes,
     Map<int, int>? variantMaterials,
+    this.extensionData = const <String, Object?>{},
+    this.meshExtensionData = const <String, Object?>{},
   }) : transform = transform ?? Matrix4.identity(),
        morphWeights = morphWeights ?? const <double>[],
        variantMaterials = variantMaterials ?? const <int, int>{},
@@ -103,6 +105,18 @@ final class ModelSurface {
   /// also what a `.f3d` written before this field existed means when it is
   /// read back.
   final Set<String> authoredAttributes;
+
+  /// The glTF primitive's own `extensions` object, every block as the file
+  /// had it, by extension name; empty where it had none. A writer puts the
+  /// blocks of extensions it does not write itself back on the primitive,
+  /// so a vendor's extension survives a round trip unread. See
+  /// [ModelNode.extensionData].
+  final Map<String, Object?> extensionData;
+
+  /// The `extensions` object of the glTF mesh this surface's primitive
+  /// belongs to, as [extensionData] is the primitive's: shared by every
+  /// surface drawn from that mesh, and written back on it.
+  final Map<String, Object?> meshExtensionData;
 }
 
 /// One level of detail a node offers in place of its own full surface list
@@ -280,6 +294,7 @@ final class ModelNode {
     this.lightIndex,
     this.cameraIndex,
     List<ModelLod>? lods,
+    this.extensionData = const <String, Object?>{},
   }) : translation = translation ?? Vector3.zero(),
        rotation = rotation ?? Quaternion.identity(),
        scale = scale ?? Vector3(1.0, 1.0, 1.0),
@@ -333,6 +348,21 @@ final class ModelNode {
   /// that file.
   final List<ModelLod> lods;
 
+  /// glTF's own `extensions` object on this node, every block as the file
+  /// had it, by extension name — `KHR_lights_punctual` and a vendor's alike;
+  /// empty where it had none.
+  ///
+  /// **Raw, and kept whole.** What the engine reads out of a block it reads
+  /// into its own fields ([lightIndex], [lods]), and a writer writes those
+  /// blocks from the fields; every other block (an extension no reader
+  /// here knows, or one a `GltfExtensionReader` read) is written back
+  /// verbatim, so a file passed through the engine keeps it. Every glTF
+  /// object the document keeps has one: [ModelSurface] (primitive and
+  /// mesh), `SurfaceMaterial`, `TextureBinding`, `EncodedImage`,
+  /// `AnimationClip`, [ModelSkin], `ModelCamera`, and
+  /// `ModelDocument.sceneExtensionData` and `rootExtensions`.
+  final Map<String, Object?> extensionData;
+
   /// Returns a new matrix composing [translation], [rotation] and [scale],
   /// scale applied first.
   Matrix4 toMatrix() => Matrix4.compose(translation, rotation, scale);
@@ -358,6 +388,7 @@ final class ModelSkin {
     this.skeletonRoot,
     this.name,
     this.extras,
+    this.extensionData = const <String, Object?>{},
   }) : joints = List.unmodifiable(joints) {
     if (inverseBindMatrices.length != joints.length) {
       throw ArgumentError(
@@ -387,6 +418,10 @@ final class ModelSkin {
   /// glTF's own `extras` on this skin, carried opaquely — see
   /// [ModelNode.extras] for what that means and why.
   final Map<String, Object?>? extras;
+
+  /// glTF's own `extensions` object on this skin, by extension name —
+  /// see [ModelNode.extensionData].
+  final Map<String, Object?> extensionData;
 
   /// Count of joints, and of inverse bind matrices.
   int get jointCount => joints.length;

@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The glTF extension readers are exported**, as `flutter3d` exports
+  them: `GltfExtensionReader`, `GltfExtensionReaders`,
+  `GltfExtensionReadContext`, `GltfExtensionTarget` and
+  `builtInGltfExtensions`.
 - **`ResourceOverflow` and `RenderProgramOverflow` are exported**, with
   the frame's overflow list they belong to.
 - **`DrawRange`, `LineSetNode` and `ModelLines` are exported**, as the

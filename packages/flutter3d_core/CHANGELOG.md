@@ -1,5 +1,25 @@
 ## 1.0.0-rc.3
 
+- **A glTF extension of a vendor's own survives a pass through the
+  engine.** Every object the document keeps holds its glTF `extensions`
+  object as `extensionData`, every block as the file had it: `ModelNode`,
+  `ModelSurface` (the primitive's, and the mesh's as `meshExtensionData`),
+  `SurfaceMaterial`, `TextureBinding` (the texture's), `EncodedImage`,
+  `AnimationClip`, `ModelSkin`, `ModelCamera`, and
+  `ModelDocument.sceneExtensionData` beside `rootExtensions`. `GltfWriter`
+  writes every block back and lists it in `extensionsUsed`, except the
+  extensions the loader reads into fields (`builtInGltfExtensions`), which
+  it writes from the fields as before, so a light taken off a node stays
+  off. The loader dropped every block but the root's.
+- **A plugin reads a glTF extension of its own.** A `GltfExtensionReader`
+  registered with `GltfExtensionReaders` (`host.registry<GltfExtensionReaders>()`,
+  a companion of `ModelDecoders`, carried on `ModelLoadRequest.gltfExtensions`)
+  makes a file that requires its extension load, and is handed a
+  `GltfExtensionReadContext` for every block once the file is decoded: the
+  block, the object, its `GltfExtensionTarget` and index, the decoded
+  asset, the file's accessors, and a way to warn. A reader's throw is a
+  warning, not a refusal. `GltfLoader(extensionReaders:)` takes them
+  directly.
 - **A moving caster behind a static one no longer lifts its shadow on
   OpenGL ES.** On a device without `DeviceFeature.fragmentDepth` the
   directional shadow keeps no atlas of static casters to copy into each

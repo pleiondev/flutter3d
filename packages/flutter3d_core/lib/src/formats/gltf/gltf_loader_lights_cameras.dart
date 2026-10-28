@@ -187,7 +187,13 @@ extension _GltfLightsAndCameras on GltfLoader {
     final entries = _mapList(json['cameras']);
     return <ModelCamera>[
       for (var i = 0; i < entries.length; i++)
-        _cameraFrom(entries[i], i, warnings),
+        switch (_cameraFrom(entries[i], i, warnings)) {
+          final camera => ModelCamera(
+            projection: camera.projection,
+            name: camera.name,
+            extensionData: _extensionDataOf(entries[i]),
+          ),
+        },
     ];
   }
 

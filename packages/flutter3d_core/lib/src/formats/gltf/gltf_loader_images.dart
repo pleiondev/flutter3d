@@ -69,6 +69,7 @@ extension _GltfImages on GltfLoader {
           // Not a `data:` URI — those have no path a writer could reuse, only
           // bytes this image already carries.
           sourceUri: uri is String && !uri.startsWith('data:') ? uri : null,
+          extensionData: _extensionDataOf(image),
         ),
       );
     }

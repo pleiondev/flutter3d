@@ -228,7 +228,15 @@ final class ModelLoadRequest {
     this.decoders = const <ModelDecoder>[],
     this.lightingModels,
     this.importSettings = const <String, Object?>{},
+    this.gltfExtensions = const <GltfExtensionReader>[],
   });
+
+  /// The readers of glTF extensions the built-in loader does not read
+  /// itself, which a glTF read is handed (`GltfLoader.decode`): a file
+  /// requiring one loads, and each reads its blocks. **Sent with the
+  /// request**, for the reason [decoders] gives; `ModelDecoders.withDecoders`
+  /// adds the registered ones.
+  final List<GltfExtensionReader> gltfExtensions;
 
   /// What a project's asset manifest says about this file to plugins:
   /// `<pluginId>.<option>` keys with their values (text, numbers, booleans,

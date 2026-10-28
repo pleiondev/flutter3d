@@ -73,6 +73,11 @@ extension _GltfWriterScene on GltfWriter {
         if (targetNames.any((name) => name != null))
           'extras': <String, Object?>{'targetNames': targetNames},
       });
+      // The mesh's own blocks, which every surface drawn from it shares.
+      _keepExtensions(
+        meshes.last,
+        document.surfaces[surfaces.first].meshExtensionData,
+      );
       final index = meshes.length - 1;
       meshIndexByShape[key] = index;
       return index;
@@ -131,6 +136,9 @@ extension _GltfWriterScene on GltfWriter {
               : document.surfaces[node.surfaces.first].skinIndex),
         },
     ];
+    for (final (i, node) in document.nodes.indexed) {
+      _keepExtensions(nodes[i], node.extensionData);
+    }
 
     // `MSFT_lod`'s own shape names *sibling nodes*, not surface lists on one
     // node — see `ModelLod`'s own doc comment on why that is a real,

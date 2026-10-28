@@ -94,6 +94,7 @@ extension _GltfMaterials on GltfLoader {
                 scale: _vec2(transformMap['scale']),
                 rotation: _asDouble(transformMap['rotation']) ?? 0.0,
               ),
+        extensionData: _extensionDataOf(texture),
       );
     }
 
@@ -185,6 +186,7 @@ extension _GltfMaterials on GltfLoader {
               where: 'materials[$index]',
             ),
             extras: _extrasOf(material),
+            extensionData: _extensionDataOf(material),
           );
         }(),
     ];

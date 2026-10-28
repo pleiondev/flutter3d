@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The glTF extension readers are exported**: `GltfExtensionReader`,
+  `GltfExtensionReaders`, `GltfExtensionReadContext`,
+  `GltfExtensionTarget` and `builtInGltfExtensions`, which
+  `ModelDecoders` and `ModelLoadRequest` now name.
 - **`ResourceOverflow` and `RenderProgramOverflow` are exported**, so code
   that reads `FrameResult.overflows` or reports from a render program
   names them through this package.
