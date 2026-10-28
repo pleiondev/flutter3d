@@ -88,7 +88,8 @@ for entry in "${games[@]}"; do
   target="$here/dist/demo/$name"
   mkdir -p "$target"
   rsync -a --delete "$repo/$dir/build/web/" "$target/"
-  python3 "$repo/tool/web_demo_check.py" --build "$repo/$dir/build/web" --seconds 30
+  # Opened where the site serves it, since its base href is the demo's path.
+  python3 "$repo/tool/web_demo_check.py" --build "$here/dist" --path "demo/$name/" --seconds 30
 
   # **The bootstrap is asked for by a URL of its own, so a fresh page does not
   # make it fresh.** Everything a Flutter build emits is named without a hash,

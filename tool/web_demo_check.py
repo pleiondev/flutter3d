@@ -4,6 +4,7 @@
     python3 tool/web_demo_check.py --build apps/flutter3d_demo_dungeon/build/web
     python3 tool/web_demo_check.py --build <dir> --backend webgpu --seconds 60
     python3 tool/web_demo_check.py --build <dir> --shot $TMPDIR/frame.png
+    python3 tool/web_demo_check.py --build site/dist --path demo/shooter/
     python3 tool/web_demo_check.py --selftest
 
 **The check the demos' compiler never had.** `flutter test --platform chrome`
@@ -255,15 +256,20 @@ def main(argv):
     parser.add_argument("--seconds", type=float, default=40.0,
                         help="how long the page runs before the verdict")
     parser.add_argument("--shot", help="where to write a closing screenshot")
+    # A build made with `--base-href=/demo/<name>/` asks for its files under
+    # that path, so it is opened where the site serves it: the directory the
+    # site is built into, and the page's path inside it.
+    parser.add_argument("--path", default="",
+                        help="the page's path under --build, e.g. demo/shooter/")
     args = parser.parse_args(argv)
 
-    if not os.path.exists(os.path.join(args.build, "index.html")):
-        print(f"tool/web_demo_check.py: {args.build} has no index.html",
-              file=sys.stderr)
+    page = os.path.join(args.build, args.path, "index.html")
+    if not os.path.exists(page):
+        print(f"tool/web_demo_check.py: {page} is not there", file=sys.stderr)
         return 2
 
     server = _serve(os.path.abspath(args.build))
-    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    url = f"http://127.0.0.1:{server.server_address[1]}/{args.path}"
     profile = tempfile.mkdtemp(prefix="web-demo-check-")
     to_chrome_r, to_chrome_w = os.pipe()
     from_chrome_r, from_chrome_w = os.pipe()
