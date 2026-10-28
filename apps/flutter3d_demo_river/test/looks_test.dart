@@ -1,0 +1,143 @@
+/// The river's heavier looks: the contrails behind the jet, the ring a hit
+/// sends across the picture and the mist streamed round the jet, each on
+/// only when asked for, and none of them changing how the run flies.
+library;
+
+import 'package:flame_test/flame_test.dart';
+import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_app/software.dart' show materialLanguageCompiler;
+import 'package:flutter3d_cpu/flutter3d_cpu.dart'
+    show CpuDevice, CpuShaderLibrary, builtinCpuShaders;
+import 'package:flutter3d_demo_river/src/river_game.dart';
+import 'package:flutter3d_post/distortion.dart' show shockwaveStepName;
+import 'package:flutter_test/flutter_test.dart';
+
+/// A game with [looks], open on the software rasteriser: one that compiles
+/// the material language, as an application's does, so a stage written in
+/// it (the shockwave's) is built.
+Future<(RiverGame, GraphicsDevice)> _newGame(RiverLooks looks) async {
+  final game = await initializeGame(() => RiverGame(looks: looks));
+  final device = CpuDevice(
+    width: 32,
+    height: 24,
+    shaders: CpuShaderLibrary(builtinCpuShaders()),
+    materialCompiler: materialLanguageCompiler,
+  );
+  game.open3d(device);
+  await game.ready();
+  return (game, device);
+}
+
+Future<void> _run(RiverGame game, int steps) async {
+  for (var i = 0; i < steps; i++) {
+    game.update(1 / 60);
+    await game.ready();
+  }
+}
+
+Future<void> _takeOff(RiverGame game) async {
+  game.input.press(RiverGame.fire);
+  await _run(game, 2);
+  game.input.release(RiverGame.fire);
+}
+
+/// The mist nodes in the scene.
+List<FogVolumeNode> _mistIn(Scene scene) {
+  final found = <FogVolumeNode>[];
+  scene.root.traverse((SceneNode node) {
+    if (node is FogVolumeNode) found.add(node);
+  });
+  return found;
+}
+
+void main() {
+  test('none of them unless asked for', () async {
+    final (game, _) = await _newGame(RiverLooks.none);
+    expect(RiverGame().looks, RiverLooks.none);
+    expect(game.trails, isEmpty);
+    expect(game.shockwaves, isNull);
+    expect(game.mist.length, 0);
+    expect(_mistIn(game.scene), isEmpty);
+    expect(game.renderSettings().volumetricFog.enabled, isFalse);
+  });
+
+  test('the contrails follow the wingtips while the jet flies, and a new '
+      'jet starts without them', () async {
+    final (game, _) = await _newGame(const RiverLooks(trails: true));
+    expect(game.trails, hasLength(2));
+    // On the water nothing trails.
+    await _run(game, 30);
+    expect(game.trails.every((node) => node.trail.count == 0), isTrue);
+
+    // Mutation: drop the `moveTo` in `_showLooks`, and nothing is laid.
+    await _takeOff(game);
+    await _run(game, 30);
+    final at = game.jet.scenePosition;
+    final head = Vector3.zero();
+    for (final (i, node) in game.trails.indexed) {
+      expect(node.trail.count, greaterThanOrEqualTo(2));
+      node.trail.pointAt(node.trail.count - 1, head);
+      final side = i == 0 ? -1.0 : 1.0;
+      expect(head.x - at.x, closeTo(side * RiverGameLooks.trailSpan, 0.01));
+      expect(node.parent, isNotNull);
+    }
+
+    game.crash(Crash.collision);
+    await _run(game, (RiverGame.crashPause * 60).ceil() + 2);
+    expect(game.trails.every((node) => node.trail.count == 0), isTrue);
+  });
+
+  test('the mist is streamed round where the jet is going, no more of it '
+      'than a frame draws', () async {
+    final (game, _) = await _newGame(const RiverLooks(mist: true));
+    expect(game.renderSettings().volumetricFog.enabled, isTrue);
+    expect(game.renderSettings().volumetricFog.density, 0.0);
+    await _run(game, 4);
+    final first = _mistIn(game.scene);
+    expect(game.mist.length, greaterThan(0));
+    expect(first, isNotEmpty);
+    expect(first.length, lessThanOrEqualTo(FogVolumeNode.maxDrawn));
+
+    // A long way up the river: the banks left behind are let go.
+    // Mutation: drop the `removeFromParent` in `_dropMist`.
+    await _takeOff(game);
+    game.jet.position.y -= 300.0;
+    await _run(game, 12);
+    final later = _mistIn(game.scene);
+    expect(later.length, lessThanOrEqualTo(FogVolumeNode.maxDrawn));
+    for (final node in first) {
+      expect(later, isNot(contains(node)));
+    }
+  });
+
+  test(
+    'a hit sends a ring across the picture, from where it is drawn',
+    () async {
+      final (game, device) = await _newGame(const RiverLooks(shockwaves: true));
+      final renderer = Renderer.create(device: device);
+      addTearDown(renderer.dispose);
+      game.attachRenderer(renderer);
+      final rings = game.shockwaves!;
+      await rings.shaders!.settled;
+      // Mutation: install with no run-time shaders, and the step is not
+      // placed and says why.
+      expect(rings.status, isNull);
+      expect(
+        renderer.renderSteps.nodesAt(RenderAnchor.beforePresent),
+        contains(shockwaveStepName),
+      );
+
+      await _takeOff(game);
+      await _run(game, 2);
+      final ahead = game.targets.firstWhere(
+        (target) =>
+            !target.down &&
+            game.projector.toScreen(target.scenePosition) != null,
+      );
+      expect(rings.addon.alive, 0);
+      // Mutation: drop the `_shockwaveAt` in `hitTarget`.
+      game.hitTarget(ahead);
+      expect(rings.addon.alive, 1);
+    },
+  );
+}

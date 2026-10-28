@@ -71,10 +71,19 @@ class RiverScreen extends StatefulWidget {
 class _RiverScreenState extends State<RiverScreen> {
   /// Starts on the level `--dart-define=RIVER_LEVEL=n` names, counting from
   /// one, so a later level can be looked at without flying up to it.
-  final RiverGame _game = RiverGame(models: true, billboards: true)
-    ..startOnLevel(
-      const int.fromEnvironment('RIVER_LEVEL', defaultValue: 1) - 1,
-    );
+  ///
+  /// The heavier looks (contrails, shockwaves, canyon mist) on a desktop
+  /// and in a browser, and off on a phone, where each costs a pass a frame.
+  final RiverGame _game =
+      RiverGame(
+        models: true,
+        billboards: true,
+        looks: hasTouchControls(defaultTargetPlatform)
+            ? RiverLooks.none
+            : RiverLooks.full,
+      )..startOnLevel(
+        const int.fromEnvironment('RIVER_LEVEL', defaultValue: 1) - 1,
+      );
 
   /// The river's own water, drawn over the game's plane once there is a
   /// renderer: running down the valley, parting round the hulls, and
