@@ -46,11 +46,14 @@ class _DemoStageState extends State<DemoStage>
   DemoRun? _run;
   Object? _error;
 
+  late final DeviceHolder _holder;
+
   @override
   void initState() {
     super.initState();
     // ignore: avoid-inherited-widget-in-initstate, of() only reads
-    _start(DeviceScope.of(context));
+    _holder = DeviceScope.of(context);
+    _start(_holder);
   }
 
   Future<void> _start(DeviceHolder holder) async {
@@ -178,7 +181,11 @@ class _DemoStageState extends State<DemoStage>
           final int height = fixedResolution
               ? 720
               : (box.maxHeight * ratio).round().clamp(1, 8192);
-          final FrameResult frame = run.render(width, height);
+          final FrameResult frame = run.render(
+            width,
+            height,
+            quality: _holder.quality.value,
+          );
           _report(frame);
           return presentFrame(run.context.device, frame.frame);
         },

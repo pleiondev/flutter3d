@@ -8,6 +8,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter3d_showcase/src/catalog/feature.dart';
+import 'package:flutter3d_showcase/src/catalog/release.dart';
 import 'package:flutter3d_showcase/src/catalog/routes.dart';
 import 'package:flutter3d_showcase/src/demo/capability_report.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
@@ -51,11 +52,22 @@ class _PageScreenState extends State<PageScreen>
   Future<Guide>? _guide;
   String? _deviceNotice;
 
+  late final DeviceHolder _holder;
+
   @override
   void initState() {
     super.initState();
     // ignore: avoid-inherited-widget-in-initstate, of() only reads
-    _findDeviceNotice(DeviceScope.of(context));
+    _holder = DeviceScope.of(context);
+    _findDeviceNotice(_holder);
+    _holder.addListener(_onSwitch);
+  }
+
+  /// Another backend was picked: the demo starts again on it, keyed by the
+  /// holder's generation, and the notice is asked of the new device.
+  void _onSwitch() {
+    setState(() => _deviceNotice = null);
+    _findDeviceNotice(_holder);
   }
 
   Future<void> _findDeviceNotice(DeviceHolder holder) async {
@@ -82,6 +94,7 @@ class _PageScreenState extends State<PageScreen>
 
   @override
   void dispose() {
+    _holder.removeListener(_onSwitch);
     _tabs.dispose();
     _declined.dispose();
     super.dispose();
@@ -103,11 +116,14 @@ class _PageScreenState extends State<PageScreen>
             children: <Widget>[
               Text(feature.title, style: text.headlineSmall),
               VersionChip(feature),
+              ReleaseBadge(feature, release: currentRelease),
               TextButton.icon(
                 icon: const Icon(Icons.menu_book, size: 16),
                 label: const Text('Guide on the docs site'),
                 onPressed: () => launchUrl(guideOf(feature)),
               ),
+              BackendChip(holder: _holder),
+              QualityChip(holder: _holder),
             ],
           ),
         ),
@@ -152,7 +168,13 @@ class _PageScreenState extends State<PageScreen>
     if (build == null) {
       return Center(child: Text('${feature.title} has no demo yet.'));
     }
-    return DemoStage(build: build, declined: _declined);
+    // Keyed by the device's generation: a switch of backend starts the demo
+    // again on the new device instead of drawing on the one let go.
+    return DemoStage(
+      key: ValueKey<int>(_holder.generation),
+      build: build,
+      declined: _declined,
+    );
   }
 
   Future<Guide> _load() =>
