@@ -7,9 +7,9 @@
 /// pipeline looked up at the draw, a uniform block lands in a frame arena
 /// and rides on its bind group as a dynamic offset, a `sampler2D` is two
 /// bindings, and the stages are the same WGSL with the same reflection
-/// (`wgsl_stages.dart`). What differs is underneath: the calls cross
-/// `dart:ffi` into `csrc/f3d_wgpu_draw.c`, and the frame is shown by copy
-/// (`readback`) rather than by a canvas.
+/// (`WebGpuSectionStages`, one model for both). What differs is
+/// underneath: the calls cross `dart:ffi` into `csrc/f3d_wgpu_draw.c`, and
+/// the frame is shown by copy (`readback`) rather than by a canvas.
 ///
 /// **Where it is for.** A desktop with no Impeller — Linux, where Flutter
 /// GPU is off — draws through it on Vulkan instead of the software
@@ -38,6 +38,7 @@ import 'package:flutter3d_hardware/backend.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_shaders/backend.dart'
     show stageBindings, uniformBlocks;
+import 'package:flutter3d_shaders/translate.dart';
 
 import 'wgpu_adapter.dart';
 import 'wgpu_adapter_extension.dart';
@@ -46,7 +47,6 @@ import 'wgpu_draw_bindings.dart' as d;
 import 'wgpu_formats.dart';
 import 'wgpu_open.dart';
 import 'wgsl_material_blocks.dart';
-import 'wgsl_stages.dart';
 
 part 'wgpu_draw_pass.dart';
 
@@ -93,25 +93,25 @@ final class _Stage {
   final String name;
 
   /// The stage as the section has it.
-  final WgslStage source;
+  final WebGpuStage source;
 
   /// What is compiled and bound: [source] with a material's own blocks in
   /// one binding (`packWgslMaterialBlocks`).
-  final WgslStage stage;
+  final WebGpuStage stage;
   final bool isVertex;
   Pointer<Void> module = nullptr;
 
   /// Why the module would not compile, once it was tried and failed.
   String? refusal;
 
-  WgslBlock? blockNamed(String name) {
+  WebGpuBlock? blockNamed(String name) {
     for (final block in stage.blocks) {
       if (block.name == name) return block;
     }
     return null;
   }
 
-  WgslSampler? samplerNamed(String name) {
+  WebGpuSampler? samplerNamed(String name) {
     for (final sampler in stage.samplers) {
       if (sampler.name == name) return sampler;
     }
@@ -127,8 +127,8 @@ final class _Bound {
   const _Bound.sampler(this.sampler, this.visibility, {required this.bindable})
     : block = null;
 
-  final WgslBlock? block;
-  final WgslSampler? sampler;
+  final WebGpuBlock? block;
+  final WebGpuSampler? sampler;
   final int visibility;
   final bool bindable;
 }
@@ -163,8 +163,8 @@ final class _Pipeline {
   final _Stage vertex;
   final _Stage fragment;
   final List<_VertexBuffer> buffers;
-  final Map<String, WgslBlock> blocks;
-  final Map<String, WgslSampler> samplers;
+  final Map<String, WebGpuBlock> blocks;
+  final Map<String, WebGpuSampler> samplers;
 
   /// Each group's bindings, blocks then samplers, each in binding order.
   final List<List<_Bound>> groups;
@@ -183,7 +183,7 @@ final class _Pipeline {
 /// [DeviceUnavailableException] saying why. Its size is [request]'s.
 WgpuDevice openWgpuDevice({
   required DeviceRequest request,
-  WgslStages stages = const WgslStages(),
+  WebGpuSectionStages stages = const WebGpuSectionStages(),
   WgpuBackend? backend,
   bool fallbackAdapter = false,
 }) {
@@ -201,7 +201,7 @@ WgpuDevice openWgpuDevice({
 final class WgpuDevice extends GraphicsDevice {
   WgpuDevice._(
     this._gpu,
-    WgslStages stages,
+    WebGpuSectionStages stages,
     this.width,
     this.height,
     List<BackendPassedOver> passedOver,
@@ -1414,7 +1414,7 @@ final class WgpuDevice extends GraphicsDevice {
   @override
   Future<LoadedShaderLibrary> loadShaders(ByteData bytes) async {
     final bundle = ShaderBundle.decode(bytes);
-    return _WgpuLibrary(this, wgslStagesOf(bundle), engine: false)
+    return _WgpuLibrary(this, webGpuStagesOf(bundle), engine: false)
       .._name = bundle.name;
   }
 
@@ -1452,11 +1452,11 @@ final class WgpuDevice extends GraphicsDevice {
         vertex: v,
         fragment: f,
         buffers: _resolvedBuffers(vertex.name, v.stage, spec),
-        blocks: _merged<WgslBlock>(
+        blocks: _merged<WebGpuBlock>(
           v.stage.blocks,
           f.stage.blocks,
-          (WgslBlock b) => b.name,
-          (WgslBlock a, WgslBlock b) =>
+          (WebGpuBlock b) => b.name,
+          (WebGpuBlock a, WebGpuBlock b) =>
               a.sizeInBytes == b.sizeInBytes &&
               (a.group == b.group
                   ? a.binding == b.binding &&
@@ -1465,11 +1465,11 @@ final class WgpuDevice extends GraphicsDevice {
           'uniform block',
           name,
         ),
-        samplers: _merged<WgslSampler>(
+        samplers: _merged<WebGpuSampler>(
           v.stage.samplers,
           f.stage.samplers,
-          (WgslSampler s) => s.name,
-          (WgslSampler a, WgslSampler b) =>
+          (WebGpuSampler s) => s.name,
+          (WebGpuSampler a, WebGpuSampler b) =>
               a.group == b.group &&
               a.textureBinding == b.textureBinding &&
               a.samplerBinding == b.samplerBinding &&
@@ -1520,15 +1520,15 @@ final class WgpuDevice extends GraphicsDevice {
     return stage;
   }
 
-  static VertexLayoutDescriptor _derivedLayout(WgslStage stage) {
+  static VertexLayoutDescriptor _derivedLayout(WebGpuStage stage) {
     // A stage that reads no attribute (a full-screen triangle made from the
     // vertex index) reads no buffer: a slot in the layout would be one a
     // draw had to fill.
     if (stage.attributes.isEmpty) {
       return const VertexLayoutDescriptor(<BufferLayout>[]);
     }
-    final ordered = <WgslAttribute>[...stage.attributes]
-      ..sort((WgslAttribute a, WgslAttribute b) => a.location - b.location);
+    final ordered = <WebGpuAttribute>[...stage.attributes]
+      ..sort((WebGpuAttribute a, WebGpuAttribute b) => a.location - b.location);
     var at = 0;
     final attributes = <InputAttribute>[];
     for (final attribute in ordered) {
@@ -1548,10 +1548,10 @@ final class WgpuDevice extends GraphicsDevice {
 
   static List<_VertexBuffer> _resolvedBuffers(
     String stageName,
-    WgslStage stage,
+    WebGpuStage stage,
     VertexLayoutDescriptor layout,
   ) {
-    final byName = <String, WgslAttribute>{
+    final byName = <String, WebGpuAttribute>{
       for (final a in stage.attributes) a.name: a,
     };
     final fed = <String>{
@@ -1573,7 +1573,7 @@ final class WgpuDevice extends GraphicsDevice {
       for (final b in layout.buffers)
         _VertexBuffer(b.strideInBytes, b.stepMode, <(VertexFormat, int, int)>[
           for (final a in b.attributes)
-            if (byName[a.name] case final WgslAttribute found)
+            if (byName[a.name] case final WebGpuAttribute found)
               (a.format, a.offsetInBytes, found.location),
         ]),
     ];
@@ -1585,7 +1585,7 @@ final class WgpuDevice extends GraphicsDevice {
   /// the grass sway's `GrassInfo`) declares the block once per stage; each
   /// copy is filled through the stage it is bound to, so the two are one
   /// block when laid out alike, and two different blocks otherwise.
-  static bool _laidOutAlike(WgslBlock a, WgslBlock b) {
+  static bool _laidOutAlike(WebGpuBlock a, WebGpuBlock b) {
     if (a.members.length != b.members.length) return false;
     for (final (index, member) in a.members.indexed) {
       final other = b.members[index];
@@ -1626,14 +1626,14 @@ final class WgpuDevice extends GraphicsDevice {
     StageBindings? vertexKept,
     StageBindings? fragmentKept,
   }) {
-    final blocks = <int, Map<int, WgslBlock>>{};
-    final samplers = <int, Map<int, WgslSampler>>{};
+    final blocks = <int, Map<int, WebGpuBlock>>{};
+    final samplers = <int, Map<int, WebGpuSampler>>{};
     var highest = -1;
     for (final stage in <_Stage>[vertex, fragment]) {
       for (final b in stage.stage.blocks) {
         // A pack of a material's blocks is one binding: the widest of its
         // blocks stands for it, with the size of the whole.
-        final slot = blocks[b.group] ??= <int, WgslBlock>{};
+        final slot = blocks[b.group] ??= <int, WebGpuBlock>{};
         final kept = slot[b.binding];
         if (kept == null || kept.bindingSizeInBytes < b.bindingSizeInBytes) {
           slot[b.binding] = b;
@@ -1641,23 +1641,23 @@ final class WgpuDevice extends GraphicsDevice {
         highest = math.max(highest, b.group);
       }
       for (final s in stage.stage.samplers) {
-        (samplers[s.group] ??= <int, WgslSampler>{})[s.textureBinding] = s;
+        (samplers[s.group] ??= <int, WebGpuSampler>{})[s.textureBinding] = s;
         highest = math.max(highest, s.group);
       }
     }
-    bool hasBlock(_Stage s, WgslBlock b) => s.stage.blocks.any(
-      (WgslBlock o) => o.group == b.group && o.binding == b.binding,
+    bool hasBlock(_Stage s, WebGpuBlock b) => s.stage.blocks.any(
+      (WebGpuBlock o) => o.group == b.group && o.binding == b.binding,
     );
     // Any block of a pack the stage keeps makes the binding one to fill.
-    bool keepsBlock(_Stage s, WgslBlock b, StageBindings? kept) =>
+    bool keepsBlock(_Stage s, WebGpuBlock b, StageBindings? kept) =>
         s.stage.blocks.any(
-          (WgslBlock o) =>
+          (WebGpuBlock o) =>
               o.group == b.group &&
               o.binding == b.binding &&
               (kept?.blocks.contains(o.name) ?? true),
         );
-    bool hasSampler(_Stage s, WgslSampler x) => s.stage.samplers.any(
-      (WgslSampler o) =>
+    bool hasSampler(_Stage s, WebGpuSampler x) => s.stage.samplers.any(
+      (WebGpuSampler o) =>
           o.group == x.group && o.textureBinding == x.textureBinding,
     );
     int visibility(bool v, bool f) =>
@@ -1666,8 +1666,8 @@ final class WgpuDevice extends GraphicsDevice {
       for (var group = 0; group <= highest; group++)
         <_Bound>[
           for (final b
-              in (blocks[group]?.values.toList() ?? <WgslBlock>[])
-                ..sort((WgslBlock a, WgslBlock c) => a.binding - c.binding))
+              in (blocks[group]?.values.toList() ?? <WebGpuBlock>[])
+                ..sort((WebGpuBlock a, WebGpuBlock c) => a.binding - c.binding))
             _Bound.block(
               b,
               visibility(hasBlock(vertex, b), hasBlock(fragment, b)),
@@ -1676,8 +1676,8 @@ final class WgpuDevice extends GraphicsDevice {
                   keepsBlock(fragment, b, fragmentKept),
             ),
           for (final s
-              in (samplers[group]?.values.toList() ?? <WgslSampler>[])..sort(
-                (WgslSampler a, WgslSampler c) =>
+              in (samplers[group]?.values.toList() ?? <WebGpuSampler>[])..sort(
+                (WebGpuSampler a, WebGpuSampler c) =>
                     a.textureBinding - c.textureBinding,
               ))
             _Bound.sampler(
@@ -1772,20 +1772,20 @@ final class WgpuDevice extends GraphicsDevice {
   }
 
   /// A white texel, or a zero depth, in the shape an unbound slot wants.
-  final Map<(WgslTextureDimension, bool), TextureHandle> _blanks =
-      <(WgslTextureDimension, bool), TextureHandle>{};
+  final Map<(WebGpuTextureDimension, bool), TextureHandle> _blanks =
+      <(WebGpuTextureDimension, bool), TextureHandle>{};
 
   Pointer<Void> _blankView(
-    WgslTextureDimension dimension, {
+    WebGpuTextureDimension dimension, {
     bool depth = false,
   }) {
     final blank = _blanks[(dimension, depth)] ??= () {
       final shape = switch (dimension) {
-        WgslTextureDimension.cube => TextureDimension.cube,
-        WgslTextureDimension.cubeArray => TextureDimension.cube,
-        WgslTextureDimension.d2Array => TextureDimension.d2Array,
-        WgslTextureDimension.d3 => TextureDimension.d3,
-        WgslTextureDimension.d1 => TextureDimension.d1,
+        WebGpuTextureDimension.cube => TextureDimension.cube,
+        WebGpuTextureDimension.cubeArray => TextureDimension.cube,
+        WebGpuTextureDimension.twoDimensionalArray => TextureDimension.d2Array,
+        WebGpuTextureDimension.threeDimensional => TextureDimension.d3,
+        WebGpuTextureDimension.oneDimensional => TextureDimension.d1,
         _ => TextureDimension.d2,
       };
       final layers = shape == TextureDimension.cube ? 6 : 1;
@@ -1920,7 +1920,11 @@ final class _Arena {
 
 /// A library of the device's: the engine's stages, or a loaded bundle's.
 final class _WgpuLibrary with ShaderLibrary, LoadedShaderLibrary {
-  _WgpuLibrary(this._device, WgslStages stages, {required this._engine}) {
+  _WgpuLibrary(
+    this._device,
+    WebGpuSectionStages stages, {
+    required this._engine,
+  }) {
     _take(stages);
   }
 
@@ -1930,7 +1934,7 @@ final class _WgpuLibrary with ShaderLibrary, LoadedShaderLibrary {
   final Map<String, _Stage> _stages = <String, _Stage>{};
   final Map<String, ShaderHandle> _handles = <String, ShaderHandle>{};
 
-  void _take(WgslStages stages) {
+  void _take(WebGpuSectionStages stages) {
     for (final MapEntry(:key, :value) in stages.vertex.entries) {
       _stages[key] = _Stage(key, value, isVertex: true);
     }
@@ -1961,7 +1965,7 @@ final class _WgpuLibrary with ShaderLibrary, LoadedShaderLibrary {
   @override
   void refresh(ByteData bytes) {
     final bundle = ShaderBundle.decode(bytes);
-    final stages = wgslStagesOf(bundle);
+    final stages = webGpuStagesOf(bundle);
     final dropped = _handles.keys.where((n) => !stages.names.contains(n));
     if (dropped.isNotEmpty) {
       throw ShaderBundleException(
@@ -1971,7 +1975,7 @@ final class _WgpuLibrary with ShaderLibrary, LoadedShaderLibrary {
             'in use',
       );
     }
-    for (final MapEntry(:key, :value) in <String, WgslStage>{
+    for (final MapEntry(:key, :value) in <String, WebGpuStage>{
       ...stages.vertex,
       ...stages.fragment,
     }.entries) {

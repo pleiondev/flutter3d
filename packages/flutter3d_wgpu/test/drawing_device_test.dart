@@ -109,7 +109,7 @@ Future<GraphicsDevice?> _open({int width = 8, int height = 8}) async {
   try {
     return await WgpuDrawing.open(
       request: DeviceRequest(width: width, height: height),
-      stages: const WgslStages(),
+      stages: const WebGpuSectionStages(),
     );
   } on DeviceUnavailableException catch (refused) {
     markTestSkipped('no wgpu adapter here: ${refused.message}');
@@ -124,7 +124,10 @@ void main() {
       // Mutation: register it under another id, or open it at a fixed size,
       // and a tool asking for `wgpu` at 32 by 16 gets something else.
       final registry = DeviceRegistry();
-      registerWgpuDrawingBackend(registry, stages: () => const WgslStages());
+      registerWgpuDrawingBackend(
+        registry,
+        stages: () => const WebGpuSectionStages(),
+      );
       final GraphicsDevice device;
       try {
         device = await registry.openById(
@@ -162,7 +165,7 @@ void main() {
       try {
         device = await WgpuDrawing.open(
           request: const DeviceRequest(width: 64, height: 32),
-          stages: const WgslStages(),
+          stages: const WebGpuSectionStages(),
           fallbackAdapter: fallbackAdapter,
         );
       } on DeviceUnavailableException catch (refused) {

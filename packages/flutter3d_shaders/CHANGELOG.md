@@ -1,5 +1,18 @@
 ## 1.0.0-rc.3
 
+- **The `webgpu` section has one reader, beside its writer.**
+  `decodeWebGpuSection`, `webGpuStagesOf` and the reflection model
+  (`WebGpuSectionStages`, `WebGpuStage`, `WebGpuBlock`,
+  `WebGpuBlockMember`, `WebGpuSampler`, `WebGpuAttribute`, and
+  `WebGpuTextureDimension`, an open set with `byName` and `byGpuName`)
+  are in `translate.dart` now, beside `wgslSectionDocument`. The browser's
+  WebGPU device and the native wgpu device read the same model, where
+  each package kept a reader of its own and `flutter3d_app` copied one
+  into the other field by field. A document naming a version newer than
+  `webGpuSectionVersion` is refused by name, and one with none is read as
+  version 1.
+- **`webGpuSectionVersion` is the section's one version constant.** The
+  bare `sectionVersion` is a deprecated alias of it.
 - **Every stage reads as GLSL ES 1.00 on OpenGL ES.** The integer
   operations go through `lib/int_ops.glsl` and the polygon corners through
   `lib/polygon.glsl`, which under `IMPELLER_TARGET_OPENGLES` spell them in

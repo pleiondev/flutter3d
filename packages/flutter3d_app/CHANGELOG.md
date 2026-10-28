@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The wgpu drawing device is opened over the browser's table.** Both
+  WebGPU devices read `flutter3d_shaders`' one model of the section, so
+  the engine's WGSL is handed to the native device as it is, where it was
+  copied field by field into a second model.
 - **A device under `ValidatingDevice` or a recorder is shown.** The
   platform's presenters read `device.presented`, so `presentFrame` shows a
   wrapped device as the backend it wraps, and the wgpu presenter is keyed

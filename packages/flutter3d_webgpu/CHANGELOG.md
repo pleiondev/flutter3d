@@ -1,5 +1,15 @@
 ## 1.0.0-rc.3
 
+- **The section's reflection classes are exported, and are
+  `flutter3d_shaders`' model.** `WebGpuSectionStages.vertex` handed out a
+  `WebGpuStage` nobody outside could name; `WebGpuStage`, `WebGpuBlock`,
+  `WebGpuBlockMember`, `WebGpuSampler`, `WebGpuAttribute` and
+  `WebGpuTextureDimension` are exported now, re-exported from the one
+  model the native wgpu device reads too. `WebGpuTextureDimension` is an
+  open set rather than an enum, with the same constant names; a `switch`
+  over it keeps a default. `WebGpuSectionStages`' maps default to empty,
+  and `decodeWebGpuSection` refuses a document from a newer section
+  version by name.
 - **`DeviceFeature.fragmentDepth` is listed**: WGSL's
   `@builtin(frag_depth)` is core.
 - **The device opens over the project's `webgpu` bundle alone.** It loads

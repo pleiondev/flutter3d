@@ -2,11 +2,11 @@
 library;
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
+import 'package:flutter3d_shaders/translate.dart';
 
 import 'wgpu_adapter.dart';
 import 'wgpu_device.dart';
 import 'wgpu_draw_device.dart';
-import 'wgsl_stages.dart';
 
 /// See `WgpuSidecar.open`.
 Future<GraphicsDevice> openSidecar({
@@ -22,7 +22,7 @@ Future<GraphicsDevice> openSidecar({
 /// See `WgpuDrawing.open`.
 Future<GraphicsDevice> openDrawing({
   required DeviceRequest request,
-  required WgslStages stages,
+  required WebGpuSectionStages stages,
   WgpuBackend? backend,
   bool fallbackAdapter = false,
 }) async => openWgpuDevice(

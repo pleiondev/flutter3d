@@ -30,7 +30,6 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_shaders/translate.dart';
-import 'package:flutter3d_webgpu/src/webgpu_bundle_section.dart';
 import 'package:flutter3d_webgpu/src/webgpu_loaded_shaders.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -137,7 +136,7 @@ void main() {
     // `package:flutter`. So they are held equal here instead — the day the
     // shape changes, whichever half is bumped first fails this rather than
     // shipping a bundle the other half misreads.
-    expect(sectionVersion, WebGpuLoadedShaderLibrary.sectionVersion);
+    expect(webGpuSectionVersion, WebGpuLoadedShaderLibrary.sectionVersion);
     expect(
       (jsonDecode(document()) as Map<String, dynamic>)['version'],
       WebGpuLoadedShaderLibrary.sectionVersion,

@@ -201,7 +201,7 @@ void main(List<String> args) {
   out.writeAsStringSync(document);
   stdout.writeln(
     'wrote ${options.out}: ${vertex.length} vertex, ${fragment.length} '
-    'fragment, section version $sectionVersion, ${document.length} bytes',
+    'fragment, section version $webGpuSectionVersion, ${document.length} bytes',
   );
 }
 

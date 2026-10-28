@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **The drawing device reads the browser's section model.** The `Wgsl*`
+  reflection types, `wgslStagesOf`, `decodeWgslStages` and
+  `wgslSectionVersion` are gone; the device is opened over
+  `WebGpuSectionStages`, which this package re-exports from
+  `flutter3d_shaders` with `webGpuStagesOf` and `decodeWebGpuSection`, the
+  one model the browser's WebGPU device reads too. A field the section
+  gains reaches both devices at once.
 - **What a wgpu device offers beyond the HAL answers through a wrapper.**
   `WgpuAdapterExtension` (new, exported to every platform) is listed by
   the drawing device (`draws` true, `wgpu.device`) and by the sidecar
@@ -61,8 +68,8 @@
   call the sidecar scopes itself still throws from the call.
 - **wgpu-native draws.** `WgpuDrawing.open` is a whole `GraphicsDevice`
   on Direct3D 12, Vulkan or Metal over the engine's stages in WGSL
-  (`WgslStages`, the document a bundle's `webgpu` section already is,
-  read by `wgslStagesOf` and `decodeWgslStages`). It keeps the browser
+  (`WebGpuSectionStages`, the document a bundle's `webgpu` section
+  already is, read by `webGpuStagesOf`). It keeps the browser
   backend's shape: state accumulated and a pipeline looked up at the
   draw, uniform blocks in a frame arena bound with dynamic offsets, a
   `sampler2D` as two bindings. It passes the contract suite on Metal with

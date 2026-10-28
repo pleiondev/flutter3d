@@ -435,7 +435,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
       if (member == null) {
         throw StateError(
           'uniform block "${block.name}" has no member "$key". It has: '
-          '${block.members.map((WgslBlockMember m) => m.name).join(', ')}. '
+          '${block.members.map((WebGpuBlockMember m) => m.name).join(', ')}. '
           'The engine and the shader disagree about this block',
         );
       }
@@ -476,7 +476,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     return true;
   }
 
-  void _land(WgslBlock block, ByteData data) {
+  void _land(WebGpuBlock block, ByteData data) {
     (_blocks[block.group] ??= <int, (_Buffer, int)>{})[block.binding] = _device
         ._uniforms
         .write(block.isPacked ? _packed(block, data) : data);
@@ -486,7 +486,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
   /// others (`packWgslMaterialBlocks`): [data] laid in at the block's place,
   /// beside what the others were last filled with, so binding the blocks
   /// one at a time by name fills the one buffer the stage reads.
-  ByteData _packed(WgslBlock block, ByteData data) {
+  ByteData _packed(WebGpuBlock block, ByteData data) {
     final key = block.group << 16 | block.binding;
     final whole = switch (_packs[key]) {
       final Uint8List kept when kept.length == block.bindingSizeInBytes => kept,
@@ -846,7 +846,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
       );
       return null;
     }
-    final entry = wgslEntryPoint.toNativeUtf8().cast<Uint8>();
+    final entry = webGpuEntryPoint.toNativeUtf8().cast<Uint8>();
     final error = calloc<Uint8>(1024);
     try {
       final made = words.native(
@@ -887,7 +887,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     for (final group in pipeline.groups) {
       final entries = <List<int>>[
         for (final bound in group)
-          if (bound.block case final WgslBlock block)
+          if (bound.block case final WebGpuBlock block)
             <int>[
               block.binding,
               bound.visibility,
@@ -895,7 +895,8 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
               1,
               block.bindingSizeInBytes,
             ]
-          else if (bound.sampler case final WgslSampler sampler) ...<List<int>>[
+          else if (bound.sampler
+              case final WebGpuSampler sampler) ...<List<int>>[
             <int>[
               sampler.textureBinding,
               bound.visibility,
@@ -1027,7 +1028,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     final sizes = <int>[];
     final dynamic = <int>[];
     for (final bound in pipeline.groups[group]) {
-      if (bound.block case final WgslBlock block) {
+      if (bound.block case final WebGpuBlock block) {
         final filled = _blocks[group]?[block.binding];
         final buffer = filled?.$1 ?? _device._zeros;
         bindings.add(block.binding);
@@ -1035,7 +1036,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
         offsets.add(0);
         sizes.add(block.bindingSizeInBytes);
         dynamic.add(filled?.$2 ?? 0);
-      } else if (bound.sampler case final WgslSampler sampler) {
+      } else if (bound.sampler case final WebGpuSampler sampler) {
         final view =
             _views[group]?[sampler.textureBinding] ??
             _device._blankView(sampler.dimension, depth: sampler.comparison);

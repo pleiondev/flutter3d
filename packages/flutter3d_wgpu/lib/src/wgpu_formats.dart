@@ -15,7 +15,7 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show UnsupportedCapabilityException;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
-import 'wgsl_stages.dart';
+import 'package:flutter3d_shaders/translate.dart';
 
 /// `WGPUTextureFormat` values.
 abstract final class WgpuFormat {
@@ -559,14 +559,15 @@ int wgpuViewDimension(TextureDimension dimension) => switch (dimension) {
 };
 
 /// The view dimension a binding of [dimension] declares.
-int wgpuBindingDimension(WgslTextureDimension dimension) => switch (dimension) {
-  WgslTextureDimension.cube => WgpuViewDimension.cube,
-  WgslTextureDimension.d1 => WgpuViewDimension.d1,
-  WgslTextureDimension.d2Array => WgpuViewDimension.d2Array,
-  WgslTextureDimension.d3 => WgpuViewDimension.d3,
-  WgslTextureDimension.cubeArray => WgpuViewDimension.cubeArray,
-  _ => WgpuViewDimension.d2,
-};
+int wgpuBindingDimension(WebGpuTextureDimension dimension) =>
+    switch (dimension) {
+      WebGpuTextureDimension.cube => WgpuViewDimension.cube,
+      WebGpuTextureDimension.oneDimensional => WgpuViewDimension.d1,
+      WebGpuTextureDimension.twoDimensionalArray => WgpuViewDimension.d2Array,
+      WebGpuTextureDimension.threeDimensional => WgpuViewDimension.d3,
+      WebGpuTextureDimension.cubeArray => WgpuViewDimension.cubeArray,
+      _ => WgpuViewDimension.d2,
+    };
 
 /// `WGPUBlendFactor`, or null for the two WebGPU cannot form.
 int? wgpuBlendFactor(BlendFactor factor) => switch (factor) {

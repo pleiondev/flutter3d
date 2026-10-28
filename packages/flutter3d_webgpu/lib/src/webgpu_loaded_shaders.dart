@@ -56,7 +56,10 @@ final class WebGpuLoadedShaderLibrary with ShaderLibrary, LoadedShaderLibrary {
   /// `"version"` at all is read as one rather than refused: the codec was
   /// written before there was a second shape to distinguish it from, and every
   /// bundle packed since says exactly what it would have said.
-  static const int sectionVersion = 1;
+  ///
+  /// Since 1.0.0-rc.3 it is `webGpuSectionVersion`, the one constant the
+  /// writer and both devices' reader share.
+  static const int sectionVersion = webGpuSectionVersion;
 
   /// Builds the library, or refuses the bundle by name.
   ///

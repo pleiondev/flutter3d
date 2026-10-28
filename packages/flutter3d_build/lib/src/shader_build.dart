@@ -415,7 +415,7 @@ ShaderBuildReport runShaderBuild(
     if (impeller) 'impeller',
     if (webGl) 'webgl',
     // The WGSL document's own version, which `compile.dart` names.
-    if (wgsl != null) 'webgpu$sectionVersion',
+    if (wgsl != null) 'webgpu$webGpuSectionVersion',
     for (final compiler in outside)
       '${compiler.backend}:${compiler.bundleSection}',
     ...stages,

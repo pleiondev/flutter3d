@@ -273,7 +273,7 @@ material Bumpy {
                 ),
               )
               as Map<String, Object?>;
-      expect(document['version'], sectionVersion);
+      expect(document['version'], webGpuSectionVersion);
       final glow = (document['fragment']! as Map<String, Object?>)['Glow']!;
       expect(
         (glow as Map<String, Object?>)['wgsl'],

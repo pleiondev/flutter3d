@@ -19,7 +19,7 @@
 ///
 /// **And a device that draws, since 1.0.0-rc.3.** [WgpuDrawing.open] opens
 /// wgpu-native as a whole drawing device — Direct3D 12, Vulkan or Metal —
-/// over the engine's stages in WGSL ([WgslStages], the document a bundle's
+/// over the engine's stages in WGSL ([WebGpuSectionStages], the document a bundle's
 /// `webgpu` section is), passing the contract suite as the other backends
 /// do. Its frame is shown by copy; [registerWgpuDrawingBackend] adds it to
 /// a registry, which is how a Linux build draws on its GPU.
@@ -28,21 +28,35 @@ library;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Registration;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
+import 'package:flutter3d_shaders/translate.dart' show WebGpuSectionStages;
 
 import 'src/sidecar_native.dart'
     if (dart.library.js_interop) 'src/sidecar_web.dart';
 import 'src/wgpu_adapter.dart';
 import 'src/wgpu_adapter_extension.dart';
-import 'src/wgsl_stages.dart';
+
+/// The drawing device's stages: WGSL beside its reflection, and the reader
+/// of a bundle's `webgpu` section. `flutter3d_shaders`' one model of that
+/// section since 1.0.0-rc.3, the one the browser's WebGPU device reads
+/// too, handed on here so a caller of this package can name it.
+export 'package:flutter3d_shaders/translate.dart'
+    show
+        WebGpuAttribute,
+        WebGpuBlock,
+        WebGpuBlockMember,
+        WebGpuSampler,
+        WebGpuSectionStages,
+        WebGpuStage,
+        WebGpuTextureDimension,
+        decodeWebGpuSection,
+        webGpuEntryPoint,
+        webGpuSectionVersion,
+        webGpuStagesOf;
 
 export 'src/wgpu_adapter.dart';
 
-/// The wgpu drawing device as a type, for a presenter added for it.
+/// What a wgpu device offers beyond the HAL, through any wrapper.
 export 'src/wgpu_adapter_extension.dart';
-
-/// The drawing device's stages: WGSL beside its reflection, and the reader
-/// of a bundle's `webgpu` section.
-export 'src/wgsl_stages.dart';
 
 /// Opening the sidecar, and what only it can answer.
 abstract final class WgpuSidecar {
@@ -120,7 +134,7 @@ abstract final class WgpuDrawing {
   /// the browser, a build without wgpu-native, no adapter.
   static Future<GraphicsDevice> open({
     required DeviceRequest request,
-    required WgslStages stages,
+    required WebGpuSectionStages stages,
     WgpuBackend? backend,
     bool fallbackAdapter = false,
   }) => openDrawing(
@@ -153,7 +167,7 @@ abstract final class WgpuDrawing {
 /// that never reaches it never builds the table.
 Registration registerWgpuDrawingBackend(
   DeviceRegistry registry, {
-  required WgslStages Function() stages,
+  required WebGpuSectionStages Function() stages,
   WgpuBackend? backend,
   bool asFallback = false,
 }) => registry.addBackend(

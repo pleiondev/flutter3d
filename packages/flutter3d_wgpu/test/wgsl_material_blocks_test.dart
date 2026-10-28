@@ -2,17 +2,17 @@
 /// engine's blocks keep theirs.
 library;
 
+import 'package:flutter3d_shaders/translate.dart';
 import 'package:flutter3d_wgpu/src/wgsl_material_blocks.dart';
-import 'package:flutter3d_wgpu/src/wgsl_stages.dart';
 import 'package:test/test.dart';
 
-WgslBlock _block(String name, int binding, int size) => WgslBlock(
+WebGpuBlock _block(String name, int binding, int size) => WebGpuBlock(
   name: name,
   group: 2,
   binding: binding,
   sizeInBytes: size,
-  members: <WgslBlockMember>[
-    WgslBlockMember(name: 'value', offsetInBytes: 0, sizeInBytes: size),
+  members: <WebGpuBlockMember>[
+    WebGpuBlockMember(name: 'value', offsetInBytes: 0, sizeInBytes: size),
   ],
 );
 
@@ -33,9 +33,9 @@ void main() {
     // Mutation: leave the blocks at their own bindings, and a lit model
     // with a block beside MaterialParams asks a layout for nine dynamic
     // uniform buffers where eight are guaranteed.
-    final stage = WgslStage(
+    final stage = WebGpuStage(
       wgsl: _wgsl,
-      blocks: <WgslBlock>[
+      blocks: <WebGpuBlock>[
         _block('FrameInfo', 0, 16),
         _block('MaterialParams', 1, 16),
         _block('Strands', 2, 32),
@@ -65,9 +65,9 @@ void main() {
   });
 
   test('one block of a material\'s own is left as it is', () {
-    final stage = WgslStage(
+    final stage = WebGpuStage(
       wgsl: _wgsl,
-      blocks: <WgslBlock>[
+      blocks: <WebGpuBlock>[
         _block('FrameInfo', 0, 16),
         _block('MaterialParams', 1, 16),
       ],
@@ -78,12 +78,12 @@ void main() {
   test('a declaration in a shape it does not read leaves the stage', () {
     // Mutation: pack what it found and drop the rest, and a block whose
     // declaration spans lines is read from a binding that is gone.
-    final stage = WgslStage(
+    final stage = WebGpuStage(
       wgsl: _wgsl.replaceFirst(
         'var<uniform> strands: Strands;',
         'var<uniform>\n  strands : array<Strands, 1>;',
       ),
-      blocks: <WgslBlock>[
+      blocks: <WebGpuBlock>[
         _block('MaterialParams', 1, 16),
         _block('Strands', 2, 32),
       ],

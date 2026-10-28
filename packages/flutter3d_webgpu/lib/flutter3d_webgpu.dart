@@ -35,13 +35,22 @@ export 'src/runtime_material_host.dart';
 /// Exported because a device is opened over them — `WebGpuDevice.open` takes
 /// the stages — and a page with a bundle of its own decodes them.
 ///
-/// **The reflection classes are not** (`WebGpuStage`, `WebGpuBlock`,
-/// `WebGpuBlockMember`, `WebGpuSampler`, `WebGpuAttribute`, and the encoder,
-/// `encodeWebGpuSection`), since 1.0: they mirror what WGSL reflection
-/// cannot say and change with it. The packing tools are this package's own and
-/// import them from `src/`.
+/// **The reflection classes are exported with them since 1.0.0-rc.3**
+/// (`WebGpuStage`, `WebGpuBlock`, `WebGpuBlockMember`, `WebGpuSampler`,
+/// `WebGpuAttribute`, `WebGpuTextureDimension`): `WebGpuSectionStages`
+/// hands them out, and a type a public field returns had to be nameable.
+/// They are `flutter3d_shaders`' one model of the section, which the native
+/// wgpu device reads too, and grow by optional fields.
 export 'src/webgpu_bundle_section.dart'
-    show WebGpuSectionStages, decodeWebGpuSection;
+    show
+        WebGpuAttribute,
+        WebGpuBlock,
+        WebGpuBlockMember,
+        WebGpuSampler,
+        WebGpuSectionStages,
+        WebGpuStage,
+        WebGpuTextureDimension,
+        decodeWebGpuSection;
 
 export 'src/webgpu_engine_stages.dart';
 

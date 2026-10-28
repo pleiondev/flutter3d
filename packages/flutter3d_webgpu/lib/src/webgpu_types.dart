@@ -98,9 +98,8 @@ final class WebGpuTexture {
       WebGpuTextureDimension.threeDimensional => -1,
       WebGpuTextureDimension.cubeArray => layer * 6 + face,
       WebGpuTextureDimension.twoDimensionalArray => layer,
-      WebGpuTextureDimension.oneDimensional ||
-      WebGpuTextureDimension.twoDimensional ||
-      WebGpuTextureDimension.cube => face,
+      // 1D, 2D, a cube, and any shape a later section names.
+      _ => face,
     };
     return _attachmentViews.putIfAbsent(
       _ViewKey(base, level),

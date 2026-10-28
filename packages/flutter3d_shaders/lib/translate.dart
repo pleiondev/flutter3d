@@ -27,4 +27,5 @@ export 'src/stage_interface.dart'
         pairedFragmentStage,
         requireBundleAgreement;
 export 'src/webgl_bundle_section.dart';
+export 'src/webgpu_section_stages.dart';
 export 'src/wgsl_section.dart';

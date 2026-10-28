@@ -3,9 +3,9 @@
 library;
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
+import 'package:flutter3d_shaders/translate.dart';
 
 import 'wgpu_adapter.dart';
-import 'wgsl_stages.dart';
 
 /// See `WgpuSidecar.open`: refused, saying why.
 Future<GraphicsDevice> openSidecar({
@@ -21,7 +21,7 @@ Future<GraphicsDevice> openSidecar({
 /// See `WgpuDrawing.open`: refused, saying why.
 Future<GraphicsDevice> openDrawing({
   required DeviceRequest request,
-  required WgslStages stages,
+  required WebGpuSectionStages stages,
   WgpuBackend? backend,
   bool fallbackAdapter = false,
 }) async => throw const DeviceUnavailableException(
