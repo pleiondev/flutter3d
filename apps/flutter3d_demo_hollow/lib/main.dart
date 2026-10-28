@@ -596,9 +596,7 @@ class _HollowScreenState extends State<_HollowScreen> {
           // No origin shift: the valley is a few hundred metres across, and
           // a recorded run moves no body the run did not.
           loop: LoopSettings(input: _input, originShift: null),
-          plugins: PluginSettings(
-            plugins: <Flutter3dPlugin>[?_shockwaves],
-          ),
+          plugins: PluginSettings(plugins: <Flutter3dPlugin>[?_shockwaves]),
           view: ViewSettings(
             settings: _player.drawn(_settings),
             quality: _player.quality.adaptive,

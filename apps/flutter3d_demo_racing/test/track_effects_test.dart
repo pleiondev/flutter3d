@@ -232,7 +232,10 @@ void main() {
       final holding = effects.scrapes.holding;
       expect(holding, hasLength(1));
       expect(holding.single.kind, ContactCueKind.scrape);
-      expect(holding.single.key, ContactSounds.contactKey(0, TrackEffects.barrierBody, 0));
+      expect(
+        holding.single.key,
+        ContactSounds.contactKey(0, TrackEffects.barrierBody, 0),
+      );
       expect(holding.single.gain, greaterThan(0.0));
     });
 
@@ -257,37 +260,40 @@ void main() {
     });
   });
 
-  test('a race read by the effects saves to the bytes of one stepped alone', () {
-    Map<String, Object?> json() =>
-        jsonDecode(File('assets/tracks/ring.json').readAsStringSync())
-            as Map<String, Object?>;
-    Staged staged() {
-      final document = TrackDocument.fromJson(json());
-      final world = CollisionWorld();
-      document.level?.addTo(world);
-      return stage(document, world, cars: 2, laps: 1);
-    }
-
-    String drive({TrackEffects? effects}) {
-      final race = staged();
-      for (var step = 0; step < 600; step++) {
-        race.sim.inputs[0]
-          ..throttle = step % 40 < 30 ? 1.0 : 0.0
-          ..steer = step % 80 < 40 ? 0.6 : -0.6
-          ..handbrake = step % 120 > 100;
-        race.sim.inputs[1]
-          ..throttle = 1.0
-          ..steer = 0.3;
-        race.sim.step(dt);
-        effects?.stepped(race.race, race.cars, dt);
-        effects?.update(dt);
+  test(
+    'a race read by the effects saves to the bytes of one stepped alone',
+    () {
+      Map<String, Object?> json() =>
+          jsonDecode(File('assets/tracks/ring.json').readAsStringSync())
+              as Map<String, Object?>;
+      Staged staged() {
+        final document = TrackDocument.fromJson(json());
+        final world = CollisionWorld();
+        document.level?.addTo(world);
+        return stage(document, world, cars: 2, laps: 1);
       }
-      return jsonEncode(race.sim.save().toJson());
-    }
 
-    final effects = TrackEffects(cars: 2);
-    expect(drive(effects: effects), drive());
-    // And the drive was one the effects had something to say about.
-    expect(effects.all.any((t) => t.count > 0), isTrue);
-  });
+      String drive({TrackEffects? effects}) {
+        final race = staged();
+        for (var step = 0; step < 600; step++) {
+          race.sim.inputs[0]
+            ..throttle = step % 40 < 30 ? 1.0 : 0.0
+            ..steer = step % 80 < 40 ? 0.6 : -0.6
+            ..handbrake = step % 120 > 100;
+          race.sim.inputs[1]
+            ..throttle = 1.0
+            ..steer = 0.3;
+          race.sim.step(dt);
+          effects?.stepped(race.race, race.cars, dt);
+          effects?.update(dt);
+        }
+        return jsonEncode(race.sim.save().toJson());
+      }
+
+      final effects = TrackEffects(cars: 2);
+      expect(drive(effects: effects), drive());
+      // And the drive was one the effects had something to say about.
+      expect(effects.all.any((t) => t.count > 0), isTrue);
+    },
+  );
 }

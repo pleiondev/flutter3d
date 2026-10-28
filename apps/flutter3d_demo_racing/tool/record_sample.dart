@@ -47,9 +47,7 @@ Map<String, Object?> _shippedJson([String circuit = 'ring']) =>
 TrackDocument _shipped([String circuit = 'ring']) =>
     TrackDocument.fromJson(_shippedJson(circuit));
 
-({RacingSimulation sim, InputState input}) _stage({
-  PhysicsBackend? backend,
-}) {
+({RacingSimulation sim, InputState input}) _stage({PhysicsBackend? backend}) {
   final document = _shipped();
   final world = backend == null
       ? CollisionWorld()
@@ -126,17 +124,13 @@ void main() {
     _write(_record(), '../../site/assets/samples/racing.f3drun');
   });
 
-  test(
-    'records test/tapes/racing_rapier.f3drun on rapier',
-    () {
-      _write(
-        _record(
-          backend: const RapierPhysics(),
-          simulation: racingOnRapierSimulationVersion,
-        ),
-        'test/tapes/racing_rapier.f3drun',
-      );
-    },
-    skip: RapierPhysics.isAvailable ? false : 'Rapier is not built here',
-  );
+  test('records test/tapes/racing_rapier.f3drun on rapier', () {
+    _write(
+      _record(
+        backend: const RapierPhysics(),
+        simulation: racingOnRapierSimulationVersion,
+      ),
+      'test/tapes/racing_rapier.f3drun',
+    );
+  }, skip: RapierPhysics.isAvailable ? false : 'Rapier is not built here');
 }

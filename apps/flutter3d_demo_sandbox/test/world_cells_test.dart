@@ -82,31 +82,34 @@ void main() {
     run.dispose();
   });
 
-  test('a cell read near the body carries its ground and its edits alone', () async {
-    // Mutation: stream the ground in the shared part — the near cells have
-    // no tile, and the tile's heights cannot show the pit.
-    final run = _built();
-    final storage = MemoryStorage();
-    await writeSandboxCells(run.snapshot(), storage);
-    final cells = (await SandboxCells.open(storage))!;
-    final near = await cells.near(const WorldPosition(3.5, 0.0, 3.5), 4.0);
-    expect(near.keys, <CellKey>[const CellKey(0, 0)]);
-    final corner = near[const CellKey(0, 0)]!;
-    expect(
-      corner.entities.where((e) => e.type == editType).map((e) => e.id),
-      unorderedEquals(<String>[
-        'edit 3_${_top(run.blocks, 3, 3)}_3',
-        'edit 3_${_top(run.blocks, 3, 3) + 1}_3',
-      ]),
-    );
-    final ground = corner.heightfield!;
-    expect(ground.sample(3, 3), _top(run.blocks, 3, 3).toDouble());
-    expect(ground.columns, 17, reason: 'a cell and the edge it shares');
-    final far = await cells.near(const WorldPosition(60.5, 0.0, 60.5), 2.0);
-    final tower = far.values.single.entities.where((e) => e.type == editType);
-    expect(tower, hasLength(2));
-    run.dispose();
-  });
+  test(
+    'a cell read near the body carries its ground and its edits alone',
+    () async {
+      // Mutation: stream the ground in the shared part — the near cells have
+      // no tile, and the tile's heights cannot show the pit.
+      final run = _built();
+      final storage = MemoryStorage();
+      await writeSandboxCells(run.snapshot(), storage);
+      final cells = (await SandboxCells.open(storage))!;
+      final near = await cells.near(const WorldPosition(3.5, 0.0, 3.5), 4.0);
+      expect(near.keys, <CellKey>[const CellKey(0, 0)]);
+      final corner = near[const CellKey(0, 0)]!;
+      expect(
+        corner.entities.where((e) => e.type == editType).map((e) => e.id),
+        unorderedEquals(<String>[
+          'edit 3_${_top(run.blocks, 3, 3)}_3',
+          'edit 3_${_top(run.blocks, 3, 3) + 1}_3',
+        ]),
+      );
+      final ground = corner.heightfield!;
+      expect(ground.sample(3, 3), _top(run.blocks, 3, 3).toDouble());
+      expect(ground.columns, 17, reason: 'a cell and the edge it shares');
+      final far = await cells.near(const WorldPosition(60.5, 0.0, 60.5), 2.0);
+      final tower = far.values.single.entities.where((e) => e.type == editType);
+      expect(tower, hasLength(2));
+      run.dispose();
+    },
+  );
 
   test('cells a later write no longer has are forgotten', () async {
     final run = _built();
@@ -128,7 +131,10 @@ void main() {
       ).toJson(),
     );
     await writeSandboxCells(run.snapshot(), storage);
-    expect(storage.documents.keys, isNot(contains('$sandboxCellsLevel@9_9.json')));
+    expect(
+      storage.documents.keys,
+      isNot(contains('$sandboxCellsLevel@9_9.json')),
+    );
     run.dispose();
   });
 }

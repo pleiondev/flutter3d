@@ -62,11 +62,7 @@ void main() {
       run.update(1 / 60);
       expect(run.settingsAt(PageQuality.high).renderScale, 1.0);
       expect(run.settingsAt(PageQuality.low).renderScale, closeTo(0.6, 1e-9));
-      final FrameResult frame = run.render(
-        320,
-        180,
-        quality: PageQuality.low,
-      );
+      final FrameResult frame = run.render(320, 180, quality: PageQuality.low);
       run.demo.verify(run.scene, frame);
     } finally {
       run.dispose();

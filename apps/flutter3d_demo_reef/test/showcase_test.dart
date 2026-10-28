@@ -34,7 +34,10 @@ int _vertices(List<MeshData> parts) =>
     parts.fold(0, (n, p) => n + p.vertices.length ~/ p.layout.floatsPerVertex);
 
 /// The dive opened with [showcase] and played for a few frames: its engine.
-Future<Flutter3dEngine> _dive(WidgetTester tester, ReefShowcase showcase) async {
+Future<Flutter3dEngine> _dive(
+  WidgetTester tester,
+  ReefShowcase showcase,
+) async {
   tester.view.physicalSize = const Size(96, 54);
   tester.view.devicePixelRatio = 0.12;
   addTearDown(tester.view.reset);
@@ -127,7 +130,10 @@ void main() {
     // Mutation: register the stage without `history` — it samples a
     // texture nothing binds and is refused.
     await engine.runtimeShaders.settled;
-    expect(engine.runtimeShaders.statuses, containsPair(causticsStepName, null));
+    expect(
+      engine.runtimeShaders.statuses,
+      containsPair(causticsStepName, null),
+    );
     await tester.pumpWidget(const SizedBox());
   });
 }
