@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **Grass draws on wgpu.** A pair of stages with more uniform blocks than
+  the device allows dynamic offsets for (eight on Metal) binds the first
+  few at a fixed offset instead, as the browser's WebGPU device does, so
+  the grass stages' ten blocks no longer get the pipeline refused.
 - **The drawing device reads the browser's section model.** The `Wgsl*`
   reflection types, `wgslStagesOf`, `decodeWgslStages` and
   `wgslSectionVersion` are gone; the device is opened over

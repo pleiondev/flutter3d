@@ -9,7 +9,10 @@
 /// bindings, and the stages are the same WGSL with the same reflection
 /// (`WebGpuSectionStages`, one model for both). What differs is
 /// underneath: the calls cross `dart:ffi` into `csrc/f3d_wgpu_draw.c`, and
-/// the frame is shown by copy (`readback`) rather than by a canvas.
+/// the frame is shown by copy (`readback`) rather than by a canvas. A pair
+/// of stages with more blocks than the device allows dynamic offsets for
+/// binds the first few at a fixed offset instead (`wgpuStaticBindings`), as
+/// the browser's device does.
 ///
 /// **Where it is for.** A desktop with no Impeller — Linux, where Flutter
 /// GPU is off — draws through it on Vulkan instead of the software
@@ -54,6 +57,7 @@ import 'wgpu_bindings.dart' as w;
 import 'wgpu_draw_bindings.dart' as d;
 import 'wgpu_formats.dart';
 import 'wgpu_open.dart';
+import 'wgpu_static_bindings.dart';
 import 'wgsl_material_blocks.dart';
 import 'wgsl_multiview.dart';
 
@@ -387,6 +391,21 @@ final class WgpuDevice extends GraphicsDevice {
         maxComputeWorkgroupsPerDimension: 0,
         maxMultiviewViews: _multiviewViews > 1 ? _multiviewViews : 0,
       );
+    } finally {
+      calloc.free(out);
+    }
+  }();
+
+  /// How many uniform blocks one pipeline layout may bind with a dynamic
+  /// offset (`maxDynamicUniformBuffersPerPipelineLayout`, the 28th word
+  /// `f3d_wgpu_limits` writes): eight on Metal, webgpu.h's own floor. A
+  /// pipeline over it binds the rest at a fixed offset
+  /// ([wgpuStaticBindings]).
+  late final int _maxDynamicUniforms = () {
+    final out = calloc<Uint64>(32);
+    try {
+      final n = d.f3d_wgpu_limits(_live, out, 32);
+      return n > 27 && out[27] > 0 ? out[27] : 8;
     } finally {
       calloc.free(out);
     }
