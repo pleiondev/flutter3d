@@ -39,6 +39,14 @@ dependencies:
 
   vector_math: ^2.2.0
 
+  # The show off a phone (`lib/src/show.dart`): the rings across the
+  # picture as the volcano wakes, the ribbons behind its bombs, and the
+  # rollers heard through the standard contact sounds.
+  flutter3d_post: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_particles: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_game_physics: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_physics: '>=1.0.0-rc.3 <1.1.0'
+
   # The game parts other games use too (`tasks/1.0-addons.md`).
   flutter3d_game_ui:
     path: ../../packages/flutter3d_game_ui
