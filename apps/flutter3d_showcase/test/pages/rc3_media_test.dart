@@ -258,9 +258,7 @@ void main() {
         return (_grain(last), light / (last.length / 4));
       }
 
-      final (double grainOff, double lightOff) = await grainAndLight(
-        on: false,
-      );
+      final (double grainOff, double lightOff) = await grainAndLight(on: false);
       final (double grainOn, double lightOn) = await grainAndLight(on: true);
       expect(grainOn, lessThan(grainOff * 0.7), reason: '$grainOff, $grainOn');
       expect((lightOn - lightOff).abs(), lessThan(lightOff * 0.15));
