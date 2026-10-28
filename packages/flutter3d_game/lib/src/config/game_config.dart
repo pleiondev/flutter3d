@@ -128,6 +128,29 @@ abstract final class GameSettingKeys {
     fallback: 0,
   );
 
+  /// How strongly a pad's motors run, a fraction from nought to one — since
+  /// 1.0.0-rc.3. See `PadInput.rumble`.
+  static const SettingKey<double> padRumble = SettingKey<double>(
+    'flutter3d.pad.rumble',
+    fallback: 1.0,
+  );
+
+  /// Whether what the game says aloud is also shown as captions — since
+  /// 1.0.0-rc.3. Off until the player turns it on, so a game that has never
+  /// shown a caption looks the same. See `GameplayCaptions`.
+  static const SettingKey<bool> captions = SettingKey<bool>(
+    'flutter3d.a11y.captions',
+    fallback: false,
+  );
+
+  /// The quality preset the player chose: `low`, `medium`, `high` or `auto`,
+  /// by `QualityPreset.name` — since 1.0.0-rc.3. Empty for the game's own
+  /// default, which `GameQuality.presetOf` decides by the device.
+  static const SettingKey<String> qualityPreset = SettingKey<String>(
+    'flutter3d.quality.preset',
+    fallback: '',
+  );
+
   /// The key a colour role's choice is kept under: an index into
   /// `ColorRoles.choices`, nought for the role's own colour.
   static SettingKey<int> colorRole(String name) =>

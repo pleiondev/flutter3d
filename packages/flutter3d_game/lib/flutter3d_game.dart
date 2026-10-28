@@ -1632,6 +1632,7 @@ export 'src/config/accommodations.dart';
 export 'src/config/color_roles.dart';
 export 'src/config/color_vision_setting.dart';
 export 'src/config/game_config.dart';
+export 'src/config/game_quality.dart';
 export 'src/config/high_contrast_setting.dart';
 export 'src/game_formats.dart';
 export 'src/input/action_input.dart';

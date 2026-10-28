@@ -450,12 +450,31 @@ final class PadInput {
   /// three times slightly differently.
   void applySettings(GameSettings settings) {
     lookRate = settings.valueOf(GameSettingKeys.padLook);
+    rumbleStrength = settings.valueOf(GameSettingKeys.padRumble);
     pad.setDeadZones(
       PadDeadZones(
         stick: settings.valueOf(GameSettingKeys.stickDeadZone),
         trigger: settings.valueOf(GameSettingKeys.triggerDeadZone),
       ),
     );
+  }
+
+  /// How much of a rumble the player wants, nought to one — since
+  /// 1.0.0-rc.3. Set from [GameSettingKeys.padRumble] by [applySettings].
+  double rumbleStrength = 1.0;
+
+  /// Runs the pad's motors as [motors] says, at [rumbleStrength], answering
+  /// whether a pad took it — since 1.0.0-rc.3.
+  ///
+  /// **The view's, never the simulation's.** A game rumbles from what a frame
+  /// shows — a reaction's jolt, a crash it draws — so a replay, a rollback
+  /// and a pad that is not there all step the same. Nothing is asked of a
+  /// pad the last [update] did not find, or for a rumble the player turned
+  /// all the way down.
+  Future<bool> rumble(PadMotors motors) {
+    final felt = motors.scaled(rumbleStrength);
+    if (!isConnected || felt.isStop) return Future<bool>.value(false);
+    return pad.rumble(felt);
   }
 
   /// A control that has a magnitude as well as a bit.
