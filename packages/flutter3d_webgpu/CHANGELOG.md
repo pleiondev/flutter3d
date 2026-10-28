@@ -1,8 +1,11 @@
 ## 1.0.0-rc.3
 
 - **Breaking: `WebGpuSectionStages` and `decodeWebGpuSection` are
-  declared in `flutter3d_shaders`.** This library re-exports both under
-  the same names, so code importing `flutter3d_webgpu.dart` compiles and
+  declared in `flutter3d_shaders`**, with the reflection classes they hand
+  out (`WebGpuStage`, `WebGpuAttribute`, `WebGpuBlock`, `WebGpuBlockMember`,
+  `WebGpuSampler`, `WebGpuTextureDimension`), and `webGpuMaterialHost` and
+  `webGpuFullscreenUvLocation` take that model's `WebGpuSectionStages`.
+  This library re-exports all of them under the same names, so code importing `flutter3d_webgpu.dart` compiles and
   runs unchanged; what moved is the declaring library, which an import of
   this package's `src/` or a tool reading declarations sees. They moved so
   the native wgpu device reads the same model (see below).

@@ -480,3 +480,109 @@ entries:
       the reason (and PhysicsStart.fallbackBecause) now names it where it
       was null; code that read a non-null reason as "on the Dart reference"
       checks the backend instead.
+
+  - id: webgpu-WebGpuSectionStages-moved
+    package: flutter3d_webgpu
+    symbol: WebGpuSectionStages
+    kind: none
+    reason: >-
+      Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu
+      device reads the same model, and re-exported by flutter3d_webgpu under
+      the same name: an import of flutter3d_webgpu.dart compiles and runs
+      unchanged. Only a tool that reads where a name is declared sees the
+      move.
+
+  - id: webgpu-decodeWebGpuSection-moved
+    package: flutter3d_webgpu
+    symbol: decodeWebGpuSection
+    kind: none
+    reason: >-
+      Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu
+      device reads the same model, and re-exported by flutter3d_webgpu under
+      the same name: an import of flutter3d_webgpu.dart compiles and runs
+      unchanged. Only a tool that reads where a name is declared sees the
+      move.
+
+  - id: webgpu-WebGpuStage-moved
+    package: flutter3d_webgpu
+    symbol: WebGpuStage
+    kind: none
+    reason: >-
+      Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu
+      device reads the same model, and re-exported by flutter3d_webgpu under
+      the same name: an import of flutter3d_webgpu.dart compiles and runs
+      unchanged. Only a tool that reads where a name is declared sees the
+      move.
+
+  - id: webgpu-WebGpuAttribute-moved
+    package: flutter3d_webgpu
+    symbol: WebGpuAttribute
+    kind: none
+    reason: >-
+      Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu
+      device reads the same model, and re-exported by flutter3d_webgpu under
+      the same name: an import of flutter3d_webgpu.dart compiles and runs
+      unchanged. Only a tool that reads where a name is declared sees the
+      move.
+
+  - id: webgpu-WebGpuBlock-moved
+    package: flutter3d_webgpu
+    symbol: WebGpuBlock
+    kind: none
+    reason: >-
+      Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu
+      device reads the same model, and re-exported by flutter3d_webgpu under
+      the same name: an import of flutter3d_webgpu.dart compiles and runs
+      unchanged. Only a tool that reads where a name is declared sees the
+      move.
+
+  - id: webgpu-WebGpuBlockMember-moved
+    package: flutter3d_webgpu
+    symbol: WebGpuBlockMember
+    kind: none
+    reason: >-
+      Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu
+      device reads the same model, and re-exported by flutter3d_webgpu under
+      the same name: an import of flutter3d_webgpu.dart compiles and runs
+      unchanged. Only a tool that reads where a name is declared sees the
+      move.
+
+  - id: webgpu-WebGpuSampler-moved
+    package: flutter3d_webgpu
+    symbol: WebGpuSampler
+    kind: none
+    reason: >-
+      Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu
+      device reads the same model, and re-exported by flutter3d_webgpu under
+      the same name: an import of flutter3d_webgpu.dart compiles and runs
+      unchanged. Only a tool that reads where a name is declared sees the
+      move.
+
+  - id: webgpu-WebGpuTextureDimension-moved
+    package: flutter3d_webgpu
+    symbol: WebGpuTextureDimension
+    kind: none
+    reason: >-
+      Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu
+      device reads the same model, and re-exported by flutter3d_webgpu under
+      the same name: an import of flutter3d_webgpu.dart compiles and runs
+      unchanged. Only a tool that reads where a name is declared sees the
+      move.
+
+  - id: webgpu-webGpuMaterialHost-stages
+    package: flutter3d_webgpu
+    symbol: webGpuMaterialHost
+    kind: none
+    reason: >-
+      Its optional `stages` is flutter3d_shaders' WebGpuSectionStages, the
+      same class flutter3d_webgpu re-exports and decodeWebGpuSection
+      answers, so every call written against rc.2 compiles unchanged.
+
+  - id: webgpu-webGpuFullscreenUvLocation-stages
+    package: flutter3d_webgpu
+    symbol: webGpuFullscreenUvLocation
+    kind: none
+    reason: >-
+      Its optional `stages` is flutter3d_shaders' WebGpuSectionStages, the
+      same class flutter3d_webgpu re-exports and decodeWebGpuSection
+      answers, so every call written against rc.2 compiles unchanged.

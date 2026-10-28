@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.3, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3266 places,
+only in a major version. To get there, and on to this release, the API changed in 3276 places,
 387 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -236,7 +236,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 35 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 1 by hand: 34 nothing to do, 1 by hand.*
+*Generated from `flutter3d_build/lib/migrations/` — 45 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 1 by hand: 44 nothing to do, 1 by hand.*
 
 ### `flutter3d`
 
@@ -314,6 +314,19 @@ carried out:
 - <a id="simMcp-renderMcpVersion-rc.3"></a>**`renderMcpVersion`** (nothing to do). The version the diagnostic server announces follows the package's.
 - <a id="sim_mcp-simMcpSchemaVersion-1.1"></a>**`simMcpSchemaVersion`** (nothing to do). The simulation server's tools are schema 1.1.0, a minor past rc.2's 1.0.0, for the `state.entities` and `state.entity` tools; a host that reads 1.0.0 calls every tool as before. Code that compared the constant with `'1.0.0'` reads the newer number; a host compares it as a version.
 - <a id="simMcp-simMcpVersion-rc.3"></a>**`simMcpVersion`** (nothing to do). The version the playing server announces follows the package's.
+
+### `flutter3d_webgpu`
+
+- <a id="webgpu-WebGpuAttribute-moved"></a>**`WebGpuAttribute`** (nothing to do). Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu device reads the same model, and re-exported by flutter3d_webgpu under the same name: an import of flutter3d_webgpu.dart compiles and runs unchanged. Only a tool that reads where a name is declared sees the move.
+- <a id="webgpu-WebGpuBlock-moved"></a>**`WebGpuBlock`** (nothing to do). Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu device reads the same model, and re-exported by flutter3d_webgpu under the same name: an import of flutter3d_webgpu.dart compiles and runs unchanged. Only a tool that reads where a name is declared sees the move.
+- <a id="webgpu-WebGpuBlockMember-moved"></a>**`WebGpuBlockMember`** (nothing to do). Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu device reads the same model, and re-exported by flutter3d_webgpu under the same name: an import of flutter3d_webgpu.dart compiles and runs unchanged. Only a tool that reads where a name is declared sees the move.
+- <a id="webgpu-WebGpuSampler-moved"></a>**`WebGpuSampler`** (nothing to do). Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu device reads the same model, and re-exported by flutter3d_webgpu under the same name: an import of flutter3d_webgpu.dart compiles and runs unchanged. Only a tool that reads where a name is declared sees the move.
+- <a id="webgpu-WebGpuSectionStages-moved"></a>**`WebGpuSectionStages`** (nothing to do). Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu device reads the same model, and re-exported by flutter3d_webgpu under the same name: an import of flutter3d_webgpu.dart compiles and runs unchanged. Only a tool that reads where a name is declared sees the move.
+- <a id="webgpu-WebGpuStage-moved"></a>**`WebGpuStage`** (nothing to do). Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu device reads the same model, and re-exported by flutter3d_webgpu under the same name: an import of flutter3d_webgpu.dart compiles and runs unchanged. Only a tool that reads where a name is declared sees the move.
+- <a id="webgpu-WebGpuTextureDimension-moved"></a>**`WebGpuTextureDimension`** (nothing to do). Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu device reads the same model, and re-exported by flutter3d_webgpu under the same name: an import of flutter3d_webgpu.dart compiles and runs unchanged. Only a tool that reads where a name is declared sees the move.
+- <a id="webgpu-decodeWebGpuSection-moved"></a>**`decodeWebGpuSection`** (nothing to do). Declared in flutter3d_shaders since 1.0.0-rc.3, so the native wgpu device reads the same model, and re-exported by flutter3d_webgpu under the same name: an import of flutter3d_webgpu.dart compiles and runs unchanged. Only a tool that reads where a name is declared sees the move.
+- <a id="webgpu-webGpuFullscreenUvLocation-stages"></a>**`webGpuFullscreenUvLocation`** (nothing to do). Its optional `stages` is flutter3d_shaders' WebGpuSectionStages, the same class flutter3d_webgpu re-exports and decodeWebGpuSection answers, so every call written against rc.2 compiles unchanged.
+- <a id="webgpu-webGpuMaterialHost-stages"></a>**`webGpuMaterialHost`** (nothing to do). Its optional `stages` is flutter3d_shaders' WebGpuSectionStages, the same class flutter3d_webgpu re-exports and decodeWebGpuSection answers, so every call written against rc.2 compiles unchanged.
 
 *Generated from `flutter3d_build/lib/migrations/` — 1136 entries from 1.0.0-rc.1 to 1.0.0-rc.2, 78 by hand: 491 `dart fix`, 306 `migrate`, 78 by hand, 241 nothing to do, 13 gone internal, 7 `migrate`, with a TODO where it was cleared.*
 
