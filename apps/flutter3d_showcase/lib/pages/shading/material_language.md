@@ -7,9 +7,11 @@ came from. What a material may not do is declare a uniform block, sample a
 texture the engine does not bind, or loop. Those are refusals with a
 sentence attached, not omissions.
 
-A file may start with `f3dmat 1`, the language version it is written in.
+A file may start with `f3dmat 5`, the language version it is written in.
 Without that line it is read as version 1. A build reads every version up
-to its own and refuses a newer one with the version to update to.
+to its own and refuses a newer one with the version to update to. Since
+1.0.0-rc.3 the language is at version 5, and a version 4 source reads
+exactly as it did before.
 
 ## Step 1: A material, as source
 
@@ -35,16 +37,33 @@ This is what backends with no shading language read instead of GLSL.
 
 {{code evaluate}}
 
-## Step 4: The report
+## Step 4: Write it at version 5
+
+The first line asks for version 5, which brings five more builtins: `exp`,
+`atan2`, `reflect`, `refract` and `cross`. Here `exp` makes a glow that
+falls off smoothly as the surface turns towards the eye. Version 5 can also
+read the frame a material is drawn in (`time`, `frame`, `fragCoord`), share
+`globals` every material reads alike, look up a colour table with
+`colormap`, and hold arrays of its own numbers. A source that leaves the
+line out, or says an older version, cannot use any of those names, so a
+material written before keeps meaning what it meant.
+
+{{code version5}}
+
+The software evaluator runs the new builtins as well, so the page checks
+the result against `dart:math` without a GPU.
+
+## Step 5: The report
 
 Which surface inputs the body actually reads, what it evaluates to at one
 sample point, and the GLSL that came out of the same source.
 
 {{code report}}
 
-## Step 5: What this page checks
+## Step 6: What this page checks
 
 The evaluated colour has to match the rim-lighting formula worked out by
-hand, and the emitted GLSL has to actually have an entry point.
+hand, the version 5 glow has to match `exp` from `dart:math`, and the
+emitted GLSL has to actually have an entry point.
 
 {{code check}}
