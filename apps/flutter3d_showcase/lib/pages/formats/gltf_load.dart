@@ -11,6 +11,7 @@ import 'package:flutter3d_showcase/src/demo/demo.dart';
 /// are drawn.
 final class GltfLoadDemo extends ShowcaseDemo {
   late final GltfAsset _asset;
+  final LabelReader _labels = LabelReader();
 
   @override
   void configureView(DemoContext context) {
@@ -46,7 +47,14 @@ final class GltfLoadDemo extends ShowcaseDemo {
       ],
       nodes: <ModelNode>[
         ModelNode(surfaces: <int>[0]),
-        ModelNode(surfaces: <int>[1], translation: Vector3(1.6, 0.0, 0.0)),
+        ModelNode(
+          surfaces: <int>[1],
+          translation: Vector3(1.6, 0.0, 0.0),
+          // A vendor's own extension block, kept as the file has it.
+          extensionData: const <String, Object?>{
+            'ACME_label': <String, Object?>{'text': 'the blue ball'},
+          },
+        ),
       ],
     );
     final bytes = GltfWriter(source).writeGlb();
@@ -55,7 +63,9 @@ final class GltfLoadDemo extends ShowcaseDemo {
     // #region load
     // `GltfLoader.load` reads the container, walks its accessors and
     // materials, and hands back a `GltfAsset`, whatever wrote the file.
-    _asset = await GltfLoader().load(bytes);
+    _asset = await GltfLoader(
+      extensionReaders: <GltfExtensionReader>[_labels],
+    ).load(bytes);
     // #endregion load
   }
 
@@ -111,6 +121,34 @@ final class GltfLoadDemo extends ShowcaseDemo {
     if (frame.drawCalls < 2) {
       throw StateError('both surfaces were not drawn');
     }
+    // The vendor's block survived the round trip, and its reader saw it.
+    if (_asset.nodes[1].extensionData['ACME_label'] == null ||
+        _labels.labels[1] != 'the blue ball') {
+      throw StateError('the ACME_label block did not come back');
+    }
     // #endregion check
   }
 }
+
+// #region reader
+/// Reads `ACME_label`, a vendor's own glTF extension, off every node that
+/// carries one. A plugin registers the same reader with
+/// `GltfExtensionReaders`, and a file that requires the extension loads.
+final class LabelReader extends GltfExtensionReader {
+  /// The label of each node that had one, by the node's index in the file.
+  final Map<int, String> labels = <int, String>{};
+
+  @override
+  String get extension => 'ACME_label';
+
+  @override
+  void read(GltfExtensionReadContext context) {
+    final Object? block = context.block;
+    if (context.target == GltfExtensionTarget.node &&
+        block is Map<String, Object?> &&
+        block['text'] is String) {
+      labels[context.index] = block['text']! as String;
+    }
+  }
+}
+// #endregion reader

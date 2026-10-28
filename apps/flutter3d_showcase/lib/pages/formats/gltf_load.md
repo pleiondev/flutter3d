@@ -39,10 +39,31 @@ A real application usually skips this step and calls `ModelAsset.fromDocument`
 instead, which also uploads textures and keeps meshes and images from being
 uploaded twice. The `model-asset` page shows that path.
 
-## Step 4: Check that both surfaces actually loaded
+## Step 4: A vendor's own extension, kept and read
+
+A glTF file can carry blocks a tool invented for itself, under
+`extensions`. The ball's node above carries one, `ACME_label`. Since
+1.0.0-rc.3 every object the loader keeps holds its blocks as
+`extensionData`, exactly as the file had them, and `GltfWriter` writes them
+back, so a file that passes through the engine keeps what it did not
+understand. Before, only the root's blocks survived.
+
+To act on a block, write a `GltfExtensionReader` for it. It names the
+extension and is handed a `GltfExtensionReadContext` for each block once the
+file is decoded: the block, the object it sits on, what kind of object and
+its index, the decoded asset and its accessors, and a way to warn. A reader
+that throws makes a warning, not a refused file. Hand it to
+`GltfLoader(extensionReaders:)`, as the load step above does, or register
+it with `GltfExtensionReaders` from a plugin, which also lets a file that
+requires the extension load.
+
+{{code reader}}
+
+## Step 5: Check that both surfaces actually loaded
 
 A loader that silently drops a surface is worse than one that throws,
 because nothing downstream notices until the screen is missing an object.
-This page's own claim is that both surfaces came back and both were drawn.
+This page's own claim is that both surfaces came back and both were drawn,
+and that the vendor's block came back on its node and its reader saw it.
 
 {{code check}}

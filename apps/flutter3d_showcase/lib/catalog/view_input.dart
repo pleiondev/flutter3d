@@ -158,6 +158,14 @@ const List<Feature> viewInputFeatures = <Feature>[
     evidence: 'A photo of any size.',
     evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
     packages: <String>['flutter3d', 'flutter3d_sim'],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'A photo can keep the frame\'s coverage, a cut-out with its background transparent, or keep its glow over it; the page takes a small cut-out.',
+        evidence: 'An open `PhotoAlpha`, `opaque` by default;',
+      ),
+    ],
   ),
   Feature(
     id: 'viewer-kit',

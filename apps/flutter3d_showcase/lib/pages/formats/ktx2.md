@@ -36,9 +36,22 @@ decoded image arrives in, so it uploads the same way.
 
 {{code upload}}
 
-## Step 4: Check the claim
+## Step 4: Say whether the colours are sRGB
 
-This fixture is always 8x8, always transcodes to RGBA8, and its
-top-left quadrant is a near-pure red.
+Eight-bit colour is almost always stored sRGB-encoded, and a normal map or
+a roughness map almost never is. Decoding the wrong one makes a colour
+washed out or too dark. Since 1.0.0-rc.3 a texture carries a
+`TextureColorSpace`, and the engine's own `Ktx2Texture` reads it from the
+file's data format descriptor, the transfer function `basisu` wrote.
+`TextureColorSpace.assign` tells the uploaded texture, and a linear texture
+in a colour slot is decoded once, not twice. `uploadRgba8` and
+`uploadEncodedImage` take the same choice for pictures that are not KTX2.
+
+{{code space}}
+
+## Step 5: Check the claim
+
+This fixture is always 8x8, always transcodes to RGBA8, its top-left
+quadrant is a near-pure red, and both the file and the texture say sRGB.
 
 {{code check}}

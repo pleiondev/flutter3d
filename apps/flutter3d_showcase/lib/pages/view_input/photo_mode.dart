@@ -86,6 +86,15 @@ final class PhotoReport {
   /// The largest difference in any channel between the tiled picture and the
   /// single render, 0 to 255.
   int worst = 0;
+
+  /// What the cut-out's rows said they did with the frame's alpha.
+  PhotoAlpha? cutoutAlpha;
+
+  /// Pixels of the cut-out with no coverage at all: the empty sky.
+  int cutoutClear = 0;
+
+  /// Pixels of the cut-out fully covered: the room.
+  int cutoutSolid = 0;
 }
 
 /// The `photo-mode` page: a photo camera flown inside a room and a picture
@@ -128,6 +137,31 @@ final class PhotoModeDemo extends ShowcaseDemo {
     _scene = _build(context);
     _wander();
     await _capture(context.renderer);
+    await _cutOut(context.renderer);
+  }
+
+  /// A small still with the frame's coverage kept, over a clear colour with
+  /// no alpha, for a page or a product card to lay over its own background.
+  Future<void> _cutOut(Renderer renderer) async {
+    // #region cutout
+    await capturePhoto(
+      renderer: renderer,
+      scene: _scene,
+      camera: _lens,
+      width: 160,
+      height: 90,
+      settings: _noBloom,
+      clearColor: const LinearColor(0.0, 0.0, 0.0, 0.0),
+      alpha: PhotoAlpha.keep,
+      onRows: (PhotoRows rows) {
+        report.cutoutAlpha = rows.alpha;
+        for (var i = 3; i < rows.bytes.length; i += 4) {
+          if (rows.bytes[i] == 0) report.cutoutClear++;
+          if (rows.bytes[i] == 255) report.cutoutSolid++;
+        }
+      },
+    );
+    // #endregion cutout
   }
 
   Scene _build(DemoContext context) {
@@ -368,6 +402,14 @@ final class PhotoModeDemo extends ShowcaseDemo {
     // seam between tiles; away from the seams the picture is the frame.
     if (report.pixels != 640 * 360 || report.awayFromSeams != 0) {
       return '${report.awayFromSeams} pixels away from the seams differ';
+    }
+    // The cut-out kept its coverage: the sky above the low walls is clear
+    // and the room is solid.
+    if (report.cutoutAlpha != PhotoAlpha.keep ||
+        report.cutoutClear == 0 ||
+        report.cutoutSolid == 0) {
+      return 'the cut-out kept ${report.cutoutAlpha} with '
+          '${report.cutoutClear} clear and ${report.cutoutSolid} solid pixels';
     }
     // #endregion check
     return null;

@@ -83,6 +83,24 @@ it is within one step everywhere.
 
 {{code whole}}
 
+## Step 6: A still with its background cut out
+
+A photo is opaque by default: every pixel's alpha is 255, whatever the frame
+drew. Since 1.0.0-rc.3 `capturePhoto` takes `alpha:`. `PhotoAlpha.keep` hands
+on the frame's coverage, with the colour premultiplied by it, and marks the
+rows it hands out with `PhotoRows.alpha`, so a writer knows what it has. Drawn
+over a clear colour with no alpha, the empty background comes out transparent
+and the room solid: a cut-out a product page or a card can lay over its own
+background. `PhotoAlpha.glow` is the same, except that light bloom or a flare
+adds over the empty background raises the alpha too, so a halo survives a
+straight-alpha PNG.
+
+{{code cutout}}
+
+This still is small, 160 by 90 in one tile. The check counts its pixels: the
+sky above the low walls has no coverage at all, and the room is fully
+covered.
+
 {{code check}}
 
 > **Note.** Bloom's widest levels reach further than any margin, so a
