@@ -21,7 +21,8 @@ export 'expressions/expression_ast.dart'
         ExpressionSwizzle,
         ExpressionType,
         ExpressionVariable,
-        ExpressionVisitor;
+        ExpressionVisitor,
+        expressionLanguageVersion;
 export 'expressions/expression_codec.dart' show ExpressionCodec;
 export 'expressions/expression_compile.dart' show CompiledExpression;
 export 'expressions/expression_parser.dart'

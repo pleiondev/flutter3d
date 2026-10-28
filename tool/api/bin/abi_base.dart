@@ -46,6 +46,8 @@ const Map<String, String> abiBaseFiles = <String, String>{
       'kernel_language.vocabulary',
   'packages/flutter3d_plugin_runtime/api/wasm_abi.vocabulary':
       'wasm_abi.vocabulary',
+  'packages/flutter3d_foundation/api/expression_language.vocabulary':
+      'expression_language.vocabulary',
 };
 
 const String _usage = '''

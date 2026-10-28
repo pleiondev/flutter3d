@@ -1,0 +1,38 @@
+# Recorded from v1.0.0-rc.2 (b7ae75fe8149), which has no vocabulary file:
+# written from the tag's lib/src/expressions/expression_ast.dart (`ExpressionBuiltin.values`, `ExpressionType.values`; unchanged since) in a checkout of it.
+# A language's vocabulary, one fact a line, each ending in the version
+# it arrived in; "<language> version <N>" is the newest this build
+# reads. Generated; a line new since the base recorded at the tag
+# carries a version above the base's newest (the rule `a language's
+# vocabulary grows only with its version`).
+expression builtin abs 1 1
+expression builtin acos 1 1
+expression builtin asin 1 1
+expression builtin atan 1 1
+expression builtin atan2 2 1
+expression builtin clamp 3 1
+expression builtin cos 1 1
+expression builtin dot 2 1
+expression builtin exp 1 1
+expression builtin floor 1 1
+expression builtin fract 1 1
+expression builtin length 1 1
+expression builtin log 1 1
+expression builtin max 2 1
+expression builtin min 2 1
+expression builtin mix 3 1
+expression builtin normalize 1 1
+expression builtin pow 2 1
+expression builtin sign 1 1
+expression builtin sin 1 1
+expression builtin smoothstep 3 1
+expression builtin sqrt 1 1
+expression builtin step 2 1
+expression builtin tan 1 1
+expression type bool 1
+expression type float 1
+expression type texture 1
+expression type vec2 1
+expression type vec3 1
+expression type vec4 1
+expression version 1
