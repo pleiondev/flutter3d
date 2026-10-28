@@ -477,7 +477,9 @@ abstract base class BuildStep
   abstract FutureOr<void> run(BuildStepContext context)
   abstract String get name
   const BuildStep()
+  static String? nameNote(String name)
   static const List<String> builtIn = <String>[models, materials, plugins, shaders]
+  static const String enginePrefix = 'f3d.'
   static const String materials = 'materials'
   static const String models = 'models'
   static const String plugins = 'plugins'
@@ -504,8 +506,9 @@ final class BuildStepException extends ResourceException
   final String step
 
 final class BuildStepsReport
-  const BuildStepsReport({required this.ran, required this.dependencies, required this.outputs})
+  const BuildStepsReport({required this.ran, required this.dependencies, required this.outputs, this.notes = const <String>[]})
   final List<String> dependencies
+  final List<String> notes
   final List<String> outputs
   final List<String> ran
 

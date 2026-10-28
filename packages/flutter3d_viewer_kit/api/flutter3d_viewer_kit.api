@@ -29,13 +29,15 @@ final class BookmarkApplied
   final Set<String> missing
   final ViewSections sections
 
-final class BookmarkShelf
-  BookmarkShelf({Iterable<ViewBookmark> bookmarks = const <ViewBookmark>[]})
+final class BookmarkShelf extends FormatDocument
+  BookmarkShelf({Iterable<ViewBookmark> bookmarks = const <ViewBookmark>[], super.unknown})
+  FormatSpec get spec
   List<ViewBookmark> get bookmarks
   Map<String, Object?> toJson()
   ViewBookmark? named(String name)
   bool remove(String name)
   factory BookmarkShelf.fromJson(Map<String, Object?> json)
+  static const FormatSpec format = FormatSpec(id: 'f3d.viewBookmarks', version: formatVersion, suffixes: <String>['.bookmarks.json'], fixture: 'test/fixtures/v<N>/first.bookmarks.json')
   static const int formatVersion = 1
   void save(ViewBookmark bookmark)
 
@@ -53,6 +55,7 @@ final class ElementTree
   ElementTree(this.root)
   List<ViewerElement> get elements
   List<ViewerElement> get top
+  Registration listen(void Function() listener)
   Set<SceneNode> get isolated
   Set<String> applyHidden(Iterable<String> paths)
   Set<String> get hiddenPaths
@@ -61,11 +64,9 @@ final class ElementTree
   ViewerElement? find(String path)
   bool get isIsolating
   final SceneNode root
-  void addListener(void Function() listener)
   void hide(SceneNode node)
   void isolate(Iterable<SceneNode> nodes)
   void refresh()
-  void removeListener(void Function() listener)
   void show(SceneNode node)
   void showAll()
   void toggle(SceneNode node)
@@ -157,6 +158,7 @@ final class NavCubeRegion
   static final List<NavCubeRegion> all
 
 final class NavCubeView
+  OrbitPose poseFrom(OrbitPose from)
   String toString()
   const NavCubeView({required this.yaw, required this.pitch})
   final double pitch
@@ -302,13 +304,16 @@ final class TransformGizmoSpace
 final class ViewBookmark
   BookmarkApplied applyTo({OrbitController? orbit, ElementTree? tree, ExplodedView? exploded, double seconds = 0.0})
   Map<String, Object?> toJson()
+  OrbitPose get pose
   String toString()
   Vector3 get eye
   ViewBookmark renamed(String name)
-  ViewBookmark({required this.name, required Vector3 target, required this.distance, required this.yaw, required this.pitch, Set<String> hidden = const <String>{}, ViewSections? sections, this.explode = 0.0})
+  ViewBookmark({required this.name, required Vector3 target, required this.distance, required this.yaw, required this.pitch, Set<String> hidden = const <String>{}, ViewSections? sections, this.explode = 0.0, Map<String, Object?> unknown = const <String, Object?>{}, Map<String, Object?> orbitUnknown = const <String, Object?>{}})
   bool operator ==(Object other)
-  factory ViewBookmark.capture({required String name, required OrbitController orbit, ElementTree? tree, ViewSections? sections, ExplodedView? exploded})
+  factory ViewBookmark.capture({required String name, required OrbitPose pose, ElementTree? tree, ViewSections? sections, ExplodedView? exploded})
   factory ViewBookmark.fromJson(Map<String, Object?> json)
+  final Map<String, Object?> orbitUnknown
+  final Map<String, Object?> unknown
   final Set<String> hidden
   final String name
   final Vector3 target
@@ -318,6 +323,8 @@ final class ViewBookmark
   final double pitch
   final double yaw
   int get hashCode
+  static const Set<String> keys = <String>{'name', 'orbit', 'hidden', 'sections', 'explode'}
+  static const Set<String> orbitKeys = <String>{'target', 'distance', 'yaw', 'pitch'}
 
 final class ViewScale
   const ViewScale({required this.eye, required this.pixel, this.perspective = true})

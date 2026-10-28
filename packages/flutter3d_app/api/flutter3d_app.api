@@ -154,14 +154,21 @@ final class EngineFrame
 
 final class Environment3D extends StatefulWidget
   State<Environment3D> createState()
-  const Environment3D({super.key, required this.source, this.rotation = 0.0, this.intensity = 1.0, this.size = 128, this.levels = 5, this.onCubeLoaded, this.onError})
+  const Environment3D({super.key, required this.source, this.rotation = 0.0, this.intensity = 1.0, this.size = 128, this.levels = 5, this.onLoaded, this.onError})
   final EnvironmentSource source
   final double intensity
   final double rotation
   final int levels
   final int size
-  final void Function(EnvironmentCube cube)? onCubeLoaded
-  final void Function(Object error, StackTrace stackTrace)? onError
+  final void Function(Environment3DFailure failure)? onError
+  final void Function(EnvironmentCube cube)? onLoaded
+
+final class Environment3DFailure
+  String toString()
+  const Environment3DFailure({required this.error, required this.stackTrace, required this.source})
+  final EnvironmentSource source
+  final Object error
+  final StackTrace stackTrace
 
 typedef EnvironmentBuild = Future<BuiltEnvironment?> Function(Uint8List bytes);
 
@@ -259,6 +266,7 @@ final class Flutter3dScope extends StatefulWidget
   static bool isUnder(BuildContext context)
 
 final class Flutter3dScopeData
+  BackendChoice? get backendChoice
   final DeviceRegistry devices
   final GraphicsDevice device
   final List<String> backendRefusals
@@ -356,7 +364,7 @@ final class HotSwap
   Future<SwappableTexture> loadTexture(String path, {required GraphicsDevice device, TextureSampling sampling = const TextureSampling(), TextureCodecs? codecs})
   HotSwap({this.enabled = kDebugMode})
   HotSwapReport? get lastReport
-  Registration registerMaterialSource(String path, LoadedShaderLibrary library, {required String? backend, required MaterialSourceRead readSource, MaterialSourceCompile? compile, String? loadedFrom, void Function(ByteData bytes)? onRefreshed})
+  Registration registerMaterialSource(String path, LoadedShaderLibrary library, {required BackendId? backend, required MaterialSourceRead readSource, MaterialSourceCompile? compile, String? loadedFrom, void Function(ByteData bytes)? onRefreshed})
   Registration watch(Stream<Object?> changes, {Duration settle = const Duration(milliseconds: 100), void Function(HotSwapReport report)? onSwapped})
   SwappableEnvironment registerEnvironment(String path, BuiltEnvironment environment, {required TextureBytesSource read, required EnvironmentBuild build, Uint8List? loadedFrom})
   SwappableLevel registerLevel(String path, {required LevelBytesSource read, required LevelRebuild rebuild, EngineLoop? loop, Uint8List? loadedFrom})
@@ -394,12 +402,12 @@ final class HotSwap
   static const HotSwapReport none = HotSwapReport(renderers: 0, refreshed: <String>[], refused: <String>[])
 
 @immutable final class Hotspot3D
-  const Hotspot3D({required this.position, required this.child, this.normal, this.id, this.alignment = Alignment.center, this.offset = Offset.zero, this.occlude = true, this.leader})
+  const Hotspot3D({required this.point, required this.child, this.normal, this.id, this.alignment = Alignment.center, this.offset = Offset.zero, this.occlude = true, this.leader})
   final Alignment alignment
   final AnchorLeader3D? leader
   final Object? id
   final Offset offset
-  final Vector3 position
+  final Vector3 point
   final Vector3? normal
   final Widget child
   final bool occlude
@@ -566,9 +574,9 @@ typedef MaterialSourceCompile = ShaderBundle Function(MaterialSourceCompileReque
 
 final class MaterialSourceCompileRequest
   const MaterialSourceCompileRequest({required this.source, required this.from, this.backend})
+  final BackendId? backend
   final String from
   final String source
-  final String? backend
 
 typedef MaterialSourceRead = Future<String?> Function();
 
@@ -695,17 +703,17 @@ typedef ModelBytesSource = Future<Uint8List?> Function();
 
 final class ModelViewer3D extends StatefulWidget
   State<ModelViewer3D> createState()
-  const ModelViewer3D({super.key, required this.src, this.alt, this.controller, this.headers = const <String, String>{}, this.cache, this.poster, this.progressBuilder, this.errorBuilder, this.onProgress, this.onLoaded, this.onError, this.onTap, this.autoRotate = false, this.minPitch = -0.2, this.maxPitch, this.minYaw, this.maxYaw, this.minDistance, this.maxDistance, this.yaw = 0.6, this.pitch = 0.3, this.wheelZoom, this.pans = false, this.variant, this.parts = const <String, Part3D>{}, this.hotspots = const <Hotspot3D>[], this.environment = ViewerEnvironment.neutral, this.background = const LinearColor(0.0, 0.0, 0.0, 0.0), this.showsEnvironment = false, this.ar, this.arButtonBuilder, this.device = const DeviceSettings(), this.view = const ViewSettings(frames: FrameDemand.onRequest), this.plugins = const PluginSettings()})
+  const ModelViewer3D({super.key, required this.source, this.semanticsLabel, this.controller, this.headers = const <String, String>{}, this.cache, this.placeholder, this.progressBuilder, this.errorBuilder, this.onProgress, this.onLoaded, this.onError, this.onTap, this.autoRotate = false, this.minPitch = -0.2, this.maxPitch, this.minYaw, this.maxYaw, this.minDistance, this.maxDistance, this.yaw = 0.6, this.pitch = 0.3, this.wheelZoom, this.pans = false, this.variant, this.parts = const <String, Part3D>{}, this.hotspots = const <Hotspot3D>[], this.environment = ViewerEnvironment.neutral, this.clearColor = const LinearColor(0.0, 0.0, 0.0, 0.0), this.showsEnvironment = false, this.ar, this.arButtonBuilder, this.device = const DeviceSettings(), this.view = const ViewSettings(frames: FrameDemand.onRequest), this.plugins = const PluginSettings()})
   final DeviceSettings device
-  final LinearColor background
+  final LinearColor clearColor
   final List<Hotspot3D> hotspots
   final Map<String, Part3D> parts
   final Map<String, String> headers
   final ModelViewer3DController? controller
   final NetworkAssetCache? cache
   final PluginSettings plugins
-  final String src
-  final String? alt
+  final String source
+  final String? semanticsLabel
   final String? variant
   final ViewSettings view
   final ViewerAr? ar
@@ -713,7 +721,7 @@ final class ModelViewer3D extends StatefulWidget
   final Widget Function(BuildContext context, Model3DFailure failure)? errorBuilder
   final Widget Function(BuildContext context, ModelViewerProgress progress)? progressBuilder
   final Widget Function(BuildContext context, ViewerArButton button)? arButtonBuilder
-  final Widget? poster
+  final Widget? placeholder
   final bool autoRotate
   final bool pans
   final bool showsEnvironment
@@ -760,7 +768,7 @@ final class ModelViewerTap
   Hotspot3D hotspot(Widget child, {Object? id})
   MeshNode? get part
   Vector3 get normal
-  Vector3 get position
+  Vector3 get point
   final Tap3D tap
 
 final class ModelVisuals
@@ -844,6 +852,7 @@ final class OrbitCamera3D extends Spatial3D
 
 final class OrbitCamera3DController extends ChangeNotifier
   OrbitCamera3DController({bool this._autoRotate = false, double this._autoRotateSpeed = defaultAutoRotateSpeed, bool this._enabled = true})
+  OrbitPose get pose
   WorldPosition get target
   bool get isAttached
   bool get isAutoRotating
@@ -859,6 +868,7 @@ final class OrbitCamera3DController extends ChangeNotifier
   static const Duration defaultDuration = Duration(milliseconds: 400)
   static const double defaultAutoRotateSpeed = 0.4
   void flyTo({WorldPosition? target, double? distance, double? yaw, double? pitch, Duration duration = defaultDuration})
+  void flyToPose(OrbitPose pose, {Duration duration = defaultDuration})
   void frame(Aabb3 bounds, {double margin = 1.25, Duration duration = defaultDuration})
   void pan(Offset delta)
   void reset({Duration duration = defaultDuration})
@@ -871,15 +881,21 @@ final class ParityFrame
   final int height
   final int width
 
+final class ParityReferenceRequest
+  String toString()
+  final int height
+  final int width
+
 final class ParityReport
   Map<String, Object?> summary()
   Map<String, Object?> toJson({String? notes})
   String toString()
-  const ParityReport({required this.width, required this.height, required this.backend, required this.gpu, required this.cpu, required this.difference, required this.differing, required this.worstChannel, this.notMirrored = const <String>[], this.cpuRefused, this.capture})
+  const ParityReport({required this.width, required this.height, required this.backend, required this.backendName, required this.gpu, required this.cpu, required this.difference, required this.differing, required this.worstChannel, this.notMirrored = const <String>[], this.cpuRefused, this.capture})
   double get percent
+  final BackendId backend
   final FrameCapture? capture
   final List<String> notMirrored
-  final String backend
+  final String backendName
   final String? cpuRefused
   final Uint8List cpu
   final Uint8List difference
@@ -1728,7 +1744,7 @@ Widget presentFrame(GraphicsDevice device, TextureHandle frame, {BoxFit fit = Bo
 
 void printIssue(Issue issue)
 
-Future<ParityReport> probeParity(Renderer renderer, ParityFrame frame, {GraphicsDevice Function(int width, int height)? reference, bool capture = false, int channel = 8})
+Future<ParityReport> probeParity(Renderer renderer, ParityFrame frame, {GraphicsDevice Function(ParityReferenceRequest request)? reference, bool capture = false, int channel = 8})
 
 Future<ByteData?> readPluginStage(String stage)
 
@@ -1793,6 +1809,8 @@ const Map<String, List<String>> sceneWritable = …
 List<SemanticObject> semanticObjectsFor(List<SceneAnnouncement> announcements, {required CameraNode camera, required Size size})
 
 void unmountWidgetTree(BuildOwner build, RenderObjectToWidgetElement<RenderBox> element, RenderObjectWithChildMixin<RenderBox> container)
+
+DeviceRegistry<FramePresenter> xrDevices()
 
 export package:flutter3d_level_scene/flutter3d_level_scene.dart show LevelBatching
   LevelBatching

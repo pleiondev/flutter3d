@@ -196,6 +196,10 @@ abstract final class EditorCommand extends DocumentCommand
   const EditorCommand()
   static EditorCommand? fromJson(Map<String, Object?> json)
 
+final class EditorCommandContext
+  const EditorCommandContext({required this.editing})
+  final Editing editing
+
 final class EditorComponent
   FieldHint? hintFor(String key)
   Set<String> get fields
@@ -720,6 +724,7 @@ final class Placeable
   final int count
 
 abstract base class PluginCommand extends DocumentCommand
+  bool applyIn(EditorCommandContext context)
   const PluginCommand()
 
 final class PluginCommandInfo

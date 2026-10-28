@@ -305,6 +305,70 @@ final class WebGlSectionSources
   final Map<String, String> vertex
   int get hashCode
 
+final class WebGpuAttribute
+  const WebGpuAttribute({required this.name, required this.location, required this.format})
+  final String name
+  final VertexFormat format
+  final int location
+
+final class WebGpuBlock
+  WebGpuBlockMember? member(String name)
+  bool get isPacked
+  const WebGpuBlock({required this.name, required this.group, required this.binding, required this.sizeInBytes, required this.members, this.offsetInBinding = 0, int? bindingSizeInBytes})
+  final List<WebGpuBlockMember> members
+  final String name
+  final int binding
+  final int bindingSizeInBytes
+  final int group
+  final int offsetInBinding
+  final int sizeInBytes
+
+final class WebGpuBlockMember
+  const WebGpuBlockMember({required this.name, required this.offsetInBytes, required this.sizeInBytes})
+  final String name
+  final int offsetInBytes
+  final int sizeInBytes
+
+final class WebGpuSampler
+  const WebGpuSampler({required this.name, required this.group, required this.textureBinding, required this.samplerBinding, required this.dimension, this.comparison = false})
+  final String name
+  final WebGpuTextureDimension dimension
+  final bool comparison
+  final int group
+  final int samplerBinding
+  final int textureBinding
+
+final class WebGpuSectionStages
+  Iterable<String> get names
+  String toString()
+  bool operator ==(Object other)
+  const WebGpuSectionStages({this.vertex = const <String, WebGpuStage>{}, this.fragment = const <String, WebGpuStage>{}})
+  final Map<String, WebGpuStage> fragment
+  final Map<String, WebGpuStage> vertex
+  int get hashCode
+
+final class WebGpuStage
+  StageBindings get declared
+  const WebGpuStage({required this.wgsl, this.attributes = const <WebGpuAttribute>[], this.blocks = const <WebGpuBlock>[], this.samplers = const <WebGpuSampler>[]})
+  final List<WebGpuAttribute> attributes
+  final List<WebGpuBlock> blocks
+  final List<WebGpuSampler> samplers
+  final String wgsl
+
+final class WebGpuTextureDimension
+  String toString()
+  final String gpuName
+  final String name
+  static WebGpuTextureDimension? byGpuName(String gpuName)
+  static WebGpuTextureDimension? byName(String name)
+  static const List<WebGpuTextureDimension> values = <WebGpuTextureDimension>[twoDimensional, cube, oneDimensional, twoDimensionalArray, threeDimensional, cubeArray]
+  static const WebGpuTextureDimension cube = WebGpuTextureDimension._('cube', 'cube')
+  static const WebGpuTextureDimension cubeArray = WebGpuTextureDimension._('cubeArray', 'cube-array')
+  static const WebGpuTextureDimension oneDimensional = WebGpuTextureDimension._('oneDimensional', '1d')
+  static const WebGpuTextureDimension threeDimensional = WebGpuTextureDimension._('threeDimensional', '3d')
+  static const WebGpuTextureDimension twoDimensional = WebGpuTextureDimension._('twoDimensional', '2d')
+  static const WebGpuTextureDimension twoDimensionalArray = WebGpuTextureDimension._('twoDimensionalArray', '2d-array')
+
 final class WgslCompileException extends Flutter3dFormatException
   String toString()
   const WgslCompileException(this.message)
@@ -340,9 +404,13 @@ Object? decodeSectionJson(ByteData bytes)
 
 WebGlSectionSources decodeWebGlSection(ByteData bytes)
 
+WebGpuSectionStages decodeWebGpuSection(ByteData bytes)
+
 String encodeMaterialCompileRequest(MaterialCompileRequest request)
 
 ByteData encodeWebGlSection({required Map<String, String> vertex, required Map<String, String> fragment})
+
+ByteData encodeWebGpuSection({required Map<String, WebGpuStage> vertex, required Map<String, WebGpuStage> fragment})
 
 String engineRevisionAt(String sdkRoot)
 
@@ -377,6 +445,10 @@ String translateGlsl(String source, GlslSources sources, {required String from, 
 const String twoDimensional = 'twoDimensional'
 
 const int vertexGroup = 0
+
+const String webGpuEntryPoint = 'main'
+
+WebGpuSectionStages webGpuStagesOf(ShaderBundle bundle)
 
 String wgslSectionDocument({required Map<String, PackedStage> vertex, required Map<String, PackedStage> fragment})
 
@@ -1326,6 +1398,70 @@ final class WebGlSectionSources
   final Map<String, String> vertex
   int get hashCode
 
+final class WebGpuAttribute
+  const WebGpuAttribute({required this.name, required this.location, required this.format})
+  final String name
+  final VertexFormat format
+  final int location
+
+final class WebGpuBlock
+  WebGpuBlockMember? member(String name)
+  bool get isPacked
+  const WebGpuBlock({required this.name, required this.group, required this.binding, required this.sizeInBytes, required this.members, this.offsetInBinding = 0, int? bindingSizeInBytes})
+  final List<WebGpuBlockMember> members
+  final String name
+  final int binding
+  final int bindingSizeInBytes
+  final int group
+  final int offsetInBinding
+  final int sizeInBytes
+
+final class WebGpuBlockMember
+  const WebGpuBlockMember({required this.name, required this.offsetInBytes, required this.sizeInBytes})
+  final String name
+  final int offsetInBytes
+  final int sizeInBytes
+
+final class WebGpuSampler
+  const WebGpuSampler({required this.name, required this.group, required this.textureBinding, required this.samplerBinding, required this.dimension, this.comparison = false})
+  final String name
+  final WebGpuTextureDimension dimension
+  final bool comparison
+  final int group
+  final int samplerBinding
+  final int textureBinding
+
+final class WebGpuSectionStages
+  Iterable<String> get names
+  String toString()
+  bool operator ==(Object other)
+  const WebGpuSectionStages({this.vertex = const <String, WebGpuStage>{}, this.fragment = const <String, WebGpuStage>{}})
+  final Map<String, WebGpuStage> fragment
+  final Map<String, WebGpuStage> vertex
+  int get hashCode
+
+final class WebGpuStage
+  StageBindings get declared
+  const WebGpuStage({required this.wgsl, this.attributes = const <WebGpuAttribute>[], this.blocks = const <WebGpuBlock>[], this.samplers = const <WebGpuSampler>[]})
+  final List<WebGpuAttribute> attributes
+  final List<WebGpuBlock> blocks
+  final List<WebGpuSampler> samplers
+  final String wgsl
+
+final class WebGpuTextureDimension
+  String toString()
+  final String gpuName
+  final String name
+  static WebGpuTextureDimension? byGpuName(String gpuName)
+  static WebGpuTextureDimension? byName(String name)
+  static const List<WebGpuTextureDimension> values = <WebGpuTextureDimension>[twoDimensional, cube, oneDimensional, twoDimensionalArray, threeDimensional, cubeArray]
+  static const WebGpuTextureDimension cube = WebGpuTextureDimension._('cube', 'cube')
+  static const WebGpuTextureDimension cubeArray = WebGpuTextureDimension._('cubeArray', 'cube-array')
+  static const WebGpuTextureDimension oneDimensional = WebGpuTextureDimension._('oneDimensional', '1d')
+  static const WebGpuTextureDimension threeDimensional = WebGpuTextureDimension._('threeDimensional', '3d')
+  static const WebGpuTextureDimension twoDimensional = WebGpuTextureDimension._('twoDimensional', '2d')
+  static const WebGpuTextureDimension twoDimensionalArray = WebGpuTextureDimension._('twoDimensionalArray', '2d-array')
+
 final class WgslPrepareException extends Flutter3dFormatException
   String toString()
   const WgslPrepareException(this.message)
@@ -1350,7 +1486,11 @@ Object? decodeSectionJson(ByteData bytes)
 
 WebGlSectionSources decodeWebGlSection(ByteData bytes)
 
+WebGpuSectionStages decodeWebGpuSection(ByteData bytes)
+
 ByteData encodeWebGlSection({required Map<String, String> vertex, required Map<String, String> fragment})
+
+ByteData encodeWebGpuSection({required Map<String, WebGpuStage> vertex, required Map<String, WebGpuStage> fragment})
 
 const int fragmentGroup = 1
 
@@ -1373,5 +1513,9 @@ String translateGlsl(String source, GlslSources sources, {required String from, 
 const String twoDimensional = 'twoDimensional'
 
 const int vertexGroup = 0
+
+const String webGpuEntryPoint = 'main'
+
+WebGpuSectionStages webGpuStagesOf(ShaderBundle bundle)
 
 String wgslSectionDocument({required Map<String, PackedStage> vertex, required Map<String, PackedStage> fragment})

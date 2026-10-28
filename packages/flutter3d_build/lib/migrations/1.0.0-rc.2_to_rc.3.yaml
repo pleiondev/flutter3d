@@ -224,10 +224,12 @@ entries:
     kind: none
     reason: >-
       The editor server's tools are schema 1.4.0, a minor past rc.2's 1.3.0,
-      for `editor.events` and the `scene.tree`, `scene.node` and `scene.set`
-      tools; a host that reads 1.3.0 calls every tool as
-      before. Code that compared the constant with `'1.3.0'` reads the newer
-      number; a host compares it as a version.
+      for the thirteen tools rc.3 added: `editor.events`, `level.ground`,
+      `level.paint`, `level.sculpt`, `net.history`, `render.gpuHistory`,
+      `render.memoryHistory`, `render.parity`, `scene.node`, `scene.set`,
+      `scene.tree`, `view.panes` and `view.viewports`; a host that reads 1.3.0
+      calls every tool as before. Code that compared the constant with
+      `'1.3.0'` reads the newer number; a host compares it as a version.
 
   - id: core-RenderSettings-specularAntiAliasing
     package: flutter3d_core
@@ -434,3 +436,47 @@ entries:
     kind: none
     reason: >-
       The version the diagnostic server announces follows the package's.
+
+  - id: plugin_api-vmSchemaVersion-1.1
+    package: flutter3d_plugin_api
+    symbol: vmSchemaVersion
+    kind: none
+    reason: >-
+      The VM service extensions are schema 1.1.0, a minor past rc.2's 1.0.0:
+      the version moves on any addition now, as an MCP server's does, and
+      rc.3 added `ext.flutter3d.assets.swap`'s `last` parameter and
+      `compiled`, `levels` and `pipelines` keys, and the scene, render
+      history, parity, reflection, stall, trace-value and network-history
+      extensions. A tool that read 1.0.0 calls every extension as before.
+      Code that compared the constant with `'1.0.0'` reads the newer number;
+      a tool compares it as a version.
+
+  - id: flutter3d-ModelInstance-new
+    package: flutter3d
+    symbol: ModelInstance.ModelInstance
+    kind: manual
+    guidance: >-
+      ModelInstance's constructor is the engine's now. An application gets
+      its instances from ModelAsset.instantiate, as before; a test of code
+      that takes an instance makes a bare one with
+      ModelInstance.forTesting(root:, nodes:, meshes:, skeletons:, player:).
+
+  - id: app-XrCapability-values
+    package: flutter3d_app
+    symbol: XrCapability.values
+    kind: none
+    reason: >-
+      XrCapability.hitTest joins the end of the list, after cylinderLayers,
+      and every capability before keeps its name and its place. A switch over
+      XrCapability already has a default, since it is an open set; one that
+      lists every value by hand adds hitTest.
+
+  - id: physicsNative-physicsFallbackReason-rc.3
+    package: flutter3d_physics_native
+    symbol: physicsFallbackReason
+    kind: none
+    reason: >-
+      A FLUTTER3D_PHYSICS name nobody registered still runs on the core, but
+      the reason (and PhysicsStart.fallbackBecause) now names it where it
+      was null; code that read a non-null reason as "on the Dart reference"
+      checks the backend instead.

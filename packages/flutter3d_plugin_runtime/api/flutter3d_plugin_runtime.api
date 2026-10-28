@@ -78,8 +78,10 @@ final class DataSections extends DataSectionRegistry
   List<String> get names
   Registration add(DataSection section)
   static const Map<String, int> runtimeKeysSince = <String, int>{'f3dplugin': 1, 'manifest': 1, 'phases': 1, 'events': 1, 'wasm': 1, 'expressions': 3, 'wasmRender': 4, 'integrity': 4}
+  static const Set<String> engineSectionNames = …
   static const Set<String> reservedKeys = <String>{'vertexLayouts'}
   static const Set<String> runtimeKeys = <String>{'f3dplugin', 'manifest', 'phases', 'events', 'wasm', 'wasmRender', 'expressions', 'integrity'}
+  static const String enginePrefix = 'f3d.'
 
 final class ExpressionSystemSpec
   Map<String, Object?> toJson()

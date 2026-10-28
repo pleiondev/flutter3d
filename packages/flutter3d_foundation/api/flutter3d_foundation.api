@@ -14,6 +14,7 @@ final class AssetNotFoundException extends ResourceException
 
 extension type const BackendId(String name) implements String
   static BackendId normalize(String name)
+  static bool isEngine(String id)
   static const BackendId cpu = BackendId('cpu')
   static const BackendId impeller = BackendId('impeller')
   static const BackendId webgl = BackendId('webgl')
@@ -280,6 +281,7 @@ final class FormatSpec
   Map<String, Object?> envelope({int? version, List<String> requires = const <String>[], String generator = defaultGenerator})
   Map<String, Object?> lift(Map<String, Object?> document, {required int from})
   Map<String, Object?> read(Map<String, Object?> document, {required FormatRefusal refuse})
+  String requirement(String feature)
   String toString()
   bool claims(Map<String, Object?> document)
   const FormatSpec({required this.id, required this.version, this.suffixes = const <String>[], this.fixture, this.since = 1, this.migrations = const <FormatMigration>[], this.aliases = const <String>[], this.legacyVersionKey, this.understands = const <String>{}, this.enveloped = true, this.magic})
@@ -297,6 +299,7 @@ final class FormatSpec
   int versionOf(Map<String, Object?> document)
   static const Set<String> envelopeKeys = <String>{'format', 'version', 'requires', 'generator'}
   static const String defaultGenerator = 'flutter3d'
+  static const String engineRequirementPrefix = 'f3d.'
   static int? wholeNumber(Object? value)
 
 final class FormatSpecs

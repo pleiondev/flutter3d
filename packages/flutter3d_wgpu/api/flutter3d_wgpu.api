@@ -4,6 +4,13 @@
 
 library package:flutter3d_wgpu/flutter3d_wgpu.dart
 
+final class WgpuAdapterExtension extends DeviceExtension
+  @internal const WgpuAdapterExtension(WgpuAdapterInfo Function() this._adapter, NativeHandle? Function(TextureHandle texture) this._metalTextureOf, {required this.draws})
+  NativeHandle? metalTextureOf(TextureHandle texture)
+  String get name
+  WgpuAdapterInfo get adapter
+  final bool draws
+
 final class WgpuAdapterInfo
   String toString()
   bool operator ==(Object other)
@@ -25,14 +32,9 @@ final class WgpuBackend
   static const WgpuBackend vulkan = WgpuBackend._('vulkan')
 
 abstract final class WgpuDrawing
-  static Future<GraphicsDevice> open({required DeviceRequest request, required WgslStages stages, WgpuBackend? backend, bool fallbackAdapter = false})
+  static Future<GraphicsDevice> open({required DeviceRequest request, required WebGpuSectionStages stages, WgpuBackend? backend, bool fallbackAdapter = false})
   static WgpuAdapterInfo? adapterInfo(GraphicsDevice device)
-
-abstract base class WgpuDrawingDevice extends GraphicsDevice
-  WgpuDrawingDevice()
-  abstract WgpuAdapterInfo get adapterInfo
-  abstract int get height
-  abstract int get width
+  static bool draws(GraphicsDevice device)
 
 abstract final class WgpuSidecar
   static Future<GraphicsDevice> open({WgpuBackend? backend, bool fallbackAdapter = false, DeviceRequest? request})
@@ -40,78 +42,17 @@ abstract final class WgpuSidecar
   static String? adapterName(GraphicsDevice device)
   static WgpuAdapterInfo? adapterInfo(GraphicsDevice device)
 
-final class WgslAttribute
-  const WgslAttribute({required this.name, required this.location, required this.format})
-  final String name
-  final VertexFormat format
-  final int location
-
-final class WgslBlock
-  WgslBlockMember? member(String name)
-  bool get isPacked
-  const WgslBlock({required this.name, required this.group, required this.binding, required this.sizeInBytes, required this.members, this.offsetInBinding = 0, int? bindingSizeInBytes})
-  final List<WgslBlockMember> members
-  final String name
-  final int binding
-  final int bindingSizeInBytes
-  final int group
-  final int offsetInBinding
-  final int sizeInBytes
-
-final class WgslBlockMember
-  const WgslBlockMember({required this.name, required this.offsetInBytes, required this.sizeInBytes})
-  final String name
-  final int offsetInBytes
-  final int sizeInBytes
-
-final class WgslSampler
-  const WgslSampler({required this.name, required this.group, required this.textureBinding, required this.samplerBinding, required this.dimension, this.comparison = false})
-  final String name
-  final WgslTextureDimension dimension
-  final bool comparison
-  final int group
-  final int samplerBinding
-  final int textureBinding
-
-final class WgslStage
-  StageBindings get declared
-  const WgslStage({required this.wgsl, this.attributes = const <WgslAttribute>[], this.blocks = const <WgslBlock>[], this.samplers = const <WgslSampler>[]})
-  final List<WgslAttribute> attributes
-  final List<WgslBlock> blocks
-  final List<WgslSampler> samplers
-  final String wgsl
-
-final class WgslStages
-  Iterable<String> get names
-  const WgslStages({this.vertex = const <String, WgslStage>{}, this.fragment = const <String, WgslStage>{}})
-  final Map<String, WgslStage> fragment
-  final Map<String, WgslStage> vertex
-
-final class WgslStagesException extends Flutter3dFormatException
+final class WgslViewsException extends Flutter3dFormatException
   String toString()
-  const WgslStagesException(this.message)
+  const WgslViewsException(this.message)
   final String message
 
-final class WgslTextureDimension
-  String toString()
-  final String name
-  static WgslTextureDimension? byName(String name)
-  static const List<WgslTextureDimension> values = <WgslTextureDimension>[d2, cube, d1, d2Array, d3, cubeArray]
-  static const WgslTextureDimension cube = WgslTextureDimension._('cube')
-  static const WgslTextureDimension cubeArray = WgslTextureDimension._('cube-array')
-  static const WgslTextureDimension d1 = WgslTextureDimension._('1d')
-  static const WgslTextureDimension d2 = WgslTextureDimension._('2d')
-  static const WgslTextureDimension d2Array = WgslTextureDimension._('2d-array')
-  static const WgslTextureDimension d3 = WgslTextureDimension._('3d')
-
-WgslStages decodeWgslStages(ByteData bytes)
-
-Registration registerWgpuDrawingBackend(DeviceRegistry registry, {required WgslStages Function() stages, WgpuBackend? backend, bool asFallback = false})
+Registration registerWgpuDrawingBackend(DeviceRegistry registry, {required WebGpuSectionStages Function() stages, WgpuBackend? backend, bool asFallback = false, bool requireMultiview = false})
 
 Registration registerWgpuSidecar(DeviceRegistry registry)
 
-const String wgslEntryPoint = 'main'
+const int wgslViewTransformsGroup = 3
 
-const int wgslSectionVersion = 1
+const String wgslViewTransformsName = 'f3d_view_transforms'
 
-WgslStages wgslStagesOf(ShaderBundle bundle)
+String withWgslViewTransforms(String wgsl, int views)

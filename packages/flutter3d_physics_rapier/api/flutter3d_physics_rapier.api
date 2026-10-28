@@ -33,6 +33,7 @@ final class RapierPhysics extends PhysicsBackend with JointPhysics
   const RapierPhysics()
   static Future<void> load({Uint8List? bytes, String? url})
   static bool get isAvailable
+  static const PhysicsBackendEntry entry = PhysicsBackendEntry(name: 'rapier', create: _make, load: _load, isLoaded: _isLoaded)
   void attach(CollisionWorld world)
   void release(CollisionWorld world)
   void setMotor(JointMotorChange request)

@@ -553,7 +553,8 @@ final class PluginFaultKind
   String toString()
   final String name
   static PluginFaultKind? byName(String name)
-  static const List<PluginFaultKind> values = <PluginFaultKind>[node, system, listener]
+  static const List<PluginFaultKind> values = <PluginFaultKind>[node, system, listener, contributor]
+  static const PluginFaultKind contributor = PluginFaultKind._('contributor')
   static const PluginFaultKind listener = PluginFaultKind._('listener')
   static const PluginFaultKind node = PluginFaultKind._('node')
   static const PluginFaultKind system = PluginFaultKind._('system')
@@ -660,6 +661,7 @@ final class PluginManifest
   final String id
   final String? description
   final int simulationVersion
+  static const Map<String, PluginApiVersion> manifestKeysSince = <String, PluginApiVersion>{}
   static const Set<String> engineNamespaces = …
   static const Set<String> reservedAreas = …
   static const Set<String> reservedKeys = <String>{}
@@ -1126,7 +1128,7 @@ final class WorldPositionCodec extends ComponentCodec<WorldPosition>
 
 List<T> orderByConstraints<T>(List<T> items, {required String Function(T item) nameOf, Iterable<String> Function(T item)? after, Iterable<String> Function(T item)? before, required String what, void Function(T item, String missing)? onUnknown})
 
-const String vmSchemaVersion = '1.0.0'
+const String vmSchemaVersion = '1.1.0'
 
 const String vmVersionExtension = 'ext.flutter3d.version'
 

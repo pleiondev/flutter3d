@@ -1250,7 +1250,7 @@ final class ShapeSampleDirection
 
 const String askedPhysics = String.fromEnvironment('FLUTTER3D_PHYSICS', defaultValue: 'native')
 
-PhysicsBackend choosePhysics(String asked)
+PhysicsBackend choosePhysics(String asked, {PhysicsBackends? backends})
 
 const String clothKernels = …
 
@@ -1298,6 +1298,8 @@ const int nativeFireFloats = c.fireFloats
 
 const int nativeLipFloats = c.lipFloats
 
+const PhysicsBackendEntry nativePhysicsEntry = PhysicsBackendEntry(name: 'native', aliases: <String>{'core'}, create: _makeNative, load: _loadNative, isLoaded: _nativeLoaded)
+
 const int nativeSprayDrops = c.sprayDrops
 
 const int nativeSprayFloats = c.sprayFloats
@@ -1310,6 +1312,8 @@ const int particleParamFloats = 16
 
 const int particleSlotFloats = 8
 
+final PhysicsBackends physicsBackends
+
 bool get physicsCoreLoaded
 
 int get physicsCoreThreads
@@ -1320,11 +1324,11 @@ Future<PhysicsStart> preparePhysics()
 
 final String shallowWaterKernels
 
-Future<PhysicsStart> startPhysics({String asked = askedPhysics, int threads = 1, void Function()? probe})
+Future<PhysicsStart> startPhysics({String asked = askedPhysics, int threads = 1, void Function()? probe, PhysicsBackends? backends})
 
 Vector3 turnBy(Quaternion q, Vector3 v)
 
-PhysicsBackend usePhysics({String asked = askedPhysics})
+PhysicsBackend usePhysics({String asked = askedPhysics, PhysicsBackends? backends})
 
 export package:flutter3d_physics/flutter3d_physics.dart show JointMotor
   JointMotor

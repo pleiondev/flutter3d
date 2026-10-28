@@ -20,16 +20,6 @@ final class WebGpuSectionCompiler extends MaterialCompiler
   bool get compilesAtRunTime
   const WebGpuSectionCompiler()
 
-final class WebGpuSectionStages
-  String toString()
-  bool operator ==(Object other)
-  const WebGpuSectionStages({required this.vertex, required this.fragment})
-  final Map<String, WebGpuStage> fragment
-  final Map<String, WebGpuStage> vertex
-  int get hashCode
-
-WebGpuSectionStages decodeWebGpuSection(ByteData bytes)
-
 int webGpuFullscreenUvLocation({WebGpuSectionStages? stages})
 
 int webGpuFullscreenUvLocationOf(WebGpuSectionStages stages)
@@ -37,6 +27,16 @@ int webGpuFullscreenUvLocationOf(WebGpuSectionStages stages)
 PackedStage webGpuMaterialHost({WebGpuSectionStages? stages})
 
 PackedStage webGpuMaterialHostOf(WebGpuSectionStages stages)
+
+export package:flutter3d_shaders/translate.dart show WebGpuAttribute, WebGpuBlock, WebGpuBlockMember, WebGpuSampler, WebGpuSectionStages, WebGpuStage, WebGpuTextureDimension, decodeWebGpuSection, encodeWebGpuSection, webGpuEntryPoint, webGpuStagesOf
+  WebGpuAttribute
+  WebGpuBlock
+  WebGpuBlockMember
+  WebGpuSampler
+  WebGpuSectionStages
+  WebGpuStage
+  WebGpuTextureDimension
+  decodeWebGpuSection
 
 library package:flutter3d_webgpu/flutter3d_webgpu_web.dart
 
@@ -46,7 +46,7 @@ final class GpuDeviceException extends ResourceException
   final String message
   final String what
 
-final class WebGpuDevice extends GraphicsDevice with WgslModuleCompiler, EncodedImageUpload, PlatformTextures<web.HTMLVideoElement>
+final class WebGpuDevice extends GraphicsDevice with WgslModuleCompiler, EncodedImageUpload, PlatformTextures<JSObject>
   BackendId get backendId
   CommandEncoder beginRenderPass(RenderPassDescriptor descriptor)
   ComputeEncoder beginComputePass({String? label, PassTimestampWrites? timestampWrites})
@@ -70,6 +70,7 @@ final class WebGpuDevice extends GraphicsDevice with WgslModuleCompiler, Encoded
   PipelineHandle createPipeline(ShaderHandle vertex, ShaderHandle fragment, {VertexLayoutDescriptor? layout})
   QuerySet createQuerySet(QueryType type, int count)
   RenderBundleEncoder createRenderBundleEncoder(RenderBundleDescriptor descriptor)
+  Set<PlatformImageKind> get platformImageKinds
   ShaderLibrary get shaders
   StorageBuffer createBuffer(BufferDescriptor descriptor, {ByteData? contents})
   Stream<DeviceError> get errors
@@ -85,10 +86,11 @@ final class WebGpuDevice extends GraphicsDevice with WgslModuleCompiler, Encoded
   TextureHandle createCubeTextureFromPixels({required int size, required TextureFormat format, required List<ByteData> faces, List<List<ByteData>>? mipLevels})
   TextureHandle createTexture(TextureDescriptor descriptor)
   TextureHandle createTextureFromPixels({required int width, required int height, required TextureFormat format, required ByteData pixels, List<ByteData>? mipLevels})
-  TextureHandle textureFromPlatformImage(web.HTMLVideoElement image, {String? label})
+  TextureHandle textureFromPlatformImage(JSObject image, {String? label})
   TransferEncoder beginTransferPass({String? label})
   bool get defersPipelineBuilds
   bool get isLost
+  bool takesPlatformImage(JSObject image)
   bool? deferPipelineBuilds
   int get debugBindGroupCount
   int get debugDeferredBuilds
@@ -110,7 +112,7 @@ final class WebGpuDevice extends GraphicsDevice with WgslModuleCompiler, Encoded
   void dispose()
   void endFrame()
   void onFrameComplete(void Function() whenDone)
-  void overwriteFromPlatformImage(TextureHandle target, web.HTMLVideoElement image)
+  void overwriteFromPlatformImage(TextureHandle target, JSObject image, {PlatformImageCopy copy = const PlatformImageCopy()})
   void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
   void pushErrorScope(DeviceErrorFilter filter)
   void releaseGeometry(GeometryBuffer geometry)

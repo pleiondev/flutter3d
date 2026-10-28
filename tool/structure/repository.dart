@@ -304,6 +304,11 @@ const Map<String, String> devDependencyPublishedLater = <String, String>{
       '`render_conformance_test.dart` holds the post addons\' render steps to '
       'the plugin render checks; the checks run a plugin through the app '
       'layer, which the post package may not depend on',
+  'flutter3d_app -> flutter3d_viewer_kit':
+      '`scene_widgets_viewer_test.dart` and `model_viewer_test.dart` drive the '
+      'orbit widget with a saved bookmark and a cube face; the kit is plain '
+      'Dart above the engine and the app layer may not depend on it, so the '
+      'bookmark for the test comes from the package above',
   'flutter3d_app -> flutter3d_build':
       '`level_loader_test.dart` loads levels with lightmaps baked for the '
       'test; the baker is a build step and the loader may not depend on a '
@@ -3248,7 +3253,6 @@ const Map<String, String> hookValueParameters = <String, String>{
   'MeshWork': 'flutter3d_mesh: $_askedAboutKey',
   'Model3D.load': 'flutter3d_app: $_onTheDevice',
   'Model3D.onLoaded': 'flutter3d_app: $_whatWasMade',
-  'ModelInstance.materialFor': 'flutter3d: $_whatWasMade',
   'PadDevice.setDeadZones': 'flutter3d_game: $_ownStateKey',
   'PhysicsBackend.attach': 'flutter3d_physics: $_installsInto',
   'PhysicsBackend.cloth': 'flutter3d_physics: $_askedAboutKey',
@@ -3459,6 +3463,7 @@ const Map<String, String> hookContextTypes = <String, String>{
   'Mind': _askedAbout,
   'ModeRinging': _madeForCall,
   'Model3DFailure': _madeEvent,
+  'Environment3DFailure': _madeEvent,
   'ModelDressed': _madeEvent,
   'ModelWrite': _madeForCall,
   'NoiseTextureNode': _visited,
@@ -4067,6 +4072,8 @@ const List<String> _offlineEncoders = <String>[
 ];
 
 const List<String> _coreFormatInternals = <String>[
+  // The `requires` entry `PipelineDocument` writes for itself.
+  'pipelineConditionsRequirement',
   'F3dAttributeFlags',
   'F3dExtrasOwner',
   'F3dMorphFlags',
@@ -5174,8 +5181,13 @@ const Map<String, String> callbackShapeAllowed = <String, String>{
       'operation, a share from nought to one for a photo\'s tiles or a '
       'warm-up; each is one value',
   'onError':
-      'hands what failed: a model widget\'s one `Model3DFailure`, and a '
-      'wardrobe that loads many models the key that failed beside the error',
+      'hands what failed: a model widget\'s one `Model3DFailure`, an '
+      'environment\'s `Environment3DFailure`, and a wardrobe that loads many '
+      'models the key that failed beside the error',
+  'onLoaded':
+      'hands what a widget loaded once it is ready to draw: a model widget '
+      'its `ModelInstance`, an environment its `EnvironmentCube`; one '
+      'meaning, the asset the widget was given is in',
 };
 
 /// Listener-typed and function-typed fields and setters the event-style

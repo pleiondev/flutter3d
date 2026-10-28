@@ -1448,7 +1448,8 @@ final class HeatmapTrail
 final class Heightfield
   Float32List copyOfSamples()
   Heightfield region(int column, int row, int columns, int rows)
-  Heightfield({required this.columns, required this.rows, required this.cellSize, required Float32List heights, WorldPosition? origin, this.splatMap})
+  Heightfield withHeights(Float32List heights, {String? splatMap})
+  Heightfield({required this.columns, required this.rows, required this.cellSize, required Float32List heights, WorldPosition? origin, this.splatMap, Map<String, Object?> unknown = const <String, Object?>{}})
   Map<String, Object?> toJson()
   bool contains(double x, double z)
   double get depth
@@ -1457,11 +1458,13 @@ final class Heightfield
   double sample(int column, int row)
   double slopeAt(double x, double z)
   factory Heightfield.fromJson(Map<String, Object?> json)
+  final Map<String, Object?> unknown
   final String? splatMap
   final WorldPosition origin
   final double cellSize
   final int columns
   final int rows
+  static const Set<String> keys = <String>{'columns', 'rows', 'cellSize', 'origin', 'heights', 'splatMap'}
   void normalAt(double x, double z, Vector3 out)
 
 final class HeightfieldGeometry
@@ -1574,6 +1577,7 @@ final class InputTape extends FormatDocument
   int get writtenVersion
   static Map<int, List<ExternalStateInput>> readExternalInputs(Object? json, {required int steps})
   static const FormatSpec format = …
+  static const String externalInputsEngineRequirement = 'f3d.inputTape.externalInputs'
   static const String externalInputsRequirement = 'externalInputs'
   static const int formatVersion = 2
 
@@ -1729,6 +1733,7 @@ final class Level extends FormatDocument
   final double fogDensity
   static const FormatSpec format = …
   static const LinearColor defaultFogColor = LinearColor(0.05, 0.04, 0.06)
+  static const String heightfieldRequirement = 'f3d.level.heightfield'
   static const int formatVersion = 5
   void requireMaterials(MaterialCatalog materials)
 

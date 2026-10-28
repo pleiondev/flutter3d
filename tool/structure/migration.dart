@@ -84,6 +84,11 @@ const int manualCeiling = 308;
 /// `manual` entries past [manualCeiling], each with why no kind carries it
 /// out. Entry id to reason. Empty: the ceiling holds the whole count.
 const Map<String, String> manualAllowlist = <String, String>{
+  'flutter3d-ModelInstance-new':
+      'a public constructor becomes the engine\'s: an application\'s '
+      'instances already come from `ModelAsset.instantiate`, and only a test '
+      'built one by hand, which moves to `ModelInstance.forTesting` with '
+      'arguments a rewrite cannot derive from the old call',
   'shaders-SceneColourCopy':
       'names in the shader ABI, written in a plugin\'s GLSL or `.f3dmat` or '
       'baked into a prebuilt stage: the tools rewrite Dart, and a prebuilt '

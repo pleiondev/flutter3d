@@ -975,6 +975,30 @@ abstract base class PhysicsBackend
   void attach(CollisionWorld world)
   void release(CollisionWorld world)
 
+final class PhysicsBackendEntry
+  String toString()
+  const PhysicsBackendEntry({required this.name, required this.create, this.load, this.isLoaded = _loaded, this.aliases = const <String>{}})
+  final Future<void> Function(PhysicsBackendRequest start)? load
+  final PhysicsBackend Function(PhysicsBackendRequest start) create
+  final Set<String> aliases
+  final String name
+  final bool Function(PhysicsBackendRequest start) isLoaded
+
+final class PhysicsBackendRequest
+  const PhysicsBackendRequest({required this.asked, this.threads = 1})
+  final String asked
+  final int threads
+
+final class PhysicsBackends
+  List<String> get names
+  PhysicsBackendEntry? lookup(String name)
+  PhysicsBackends()
+  Registration add(PhysicsBackendEntry entry)
+  String unknown(String name)
+  bool same(String a, String b)
+  static const PhysicsBackendEntry dart = PhysicsBackendEntry(name: 'dart', create: _makeDart)
+  static const Set<String> engineNames = <String>{'dart', 'native', 'core', 'rapier'}
+
 abstract base class PhysicsConstraint
   abstract String get name
   abstract void forceOn(ConstraintForce context)

@@ -36,10 +36,12 @@ final class DataRenderStep
 
 abstract final class RuntimeBackends
   static BackendId? normalize(String? backend)
+  static bool readsWgsl(BackendId? backend)
   static const BackendId cpu = BackendId.cpu
   static const BackendId impeller = BackendId.impeller
   static const BackendId webgl = BackendId.webgl
   static const BackendId webgpu = BackendId.webgpu
+  static const BackendId wgpu = BackendId.wgpu
 
 final class RuntimeRenderStep
   const RuntimeRenderStep({required this.name, required this.anchor, required this.shaders, this.present = false, this.needs = const <String>[], this.after = const <String>[], this.before = const <String>[], this.program, this.lightTypes})
@@ -199,10 +201,11 @@ final class AnimationBlendSpace
   final String? across
 
 final class AnimationClip
-  AnimationClip({required this.tracks, this.name, this.extras, this.referenceSeconds})
+  AnimationClip({required this.tracks, this.name, this.extras, this.referenceSeconds, this.extensionData = const <String, Object?>{}})
   String toString()
   bool get isEmpty
   final List<AnimationTrack> tracks
+  final Map<String, Object?> extensionData
   final Map<String, Object?>? extras
   final String? name
   final double durationSeconds
@@ -1183,6 +1186,16 @@ final class ContributorBoundsContext
   final CameraView view
   final int viewIndex
 
+final class ContributorFailure
+  String toString()
+  const ContributorFailure({required this.contributor, required this.member, required this.owner, required this.error, required this.stackTrace, this.plugin})
+  final Object error
+  final StackTrace stackTrace
+  final String contributor
+  final String member
+  final String owner
+  final String? plugin
+
 final class ContributorFrame extends FrameContext
   ContributorFrame({required this.encoder, required super.device, required super.services, required super.settings, required super.width, required super.height, super.view, this.viewProjection, super.frameIndex, super.timeSeconds, super.origin, super.views, super.viewIndex, this.temporal = false, this.lights, this.sceneDepth, this.reversedDepth = false})
   RenderBundleEncoder createRenderBundleEncoder(RenderBundleDescriptor descriptor)
@@ -1195,11 +1208,11 @@ final class ContributorFrame extends FrameContext
 
 final class ContributorHit
   String toString()
-  const ContributorHit(this.contributor, {this.node, this.element, this.distance, this.position, this.part, this.clippable = true, this.occludable = true})
+  const ContributorHit(this.contributor, {this.node, this.element, this.distance, this.point, this.part, this.clippable = true, this.occludable = true})
   final Object? part
   final PassContributor contributor
   final SceneNode? node
-  final Vector3? position
+  final Vector3? point
   final bool clippable
   final bool occludable
   final double? distance
@@ -1774,7 +1787,8 @@ final class EffectiveAntiAliasing
 
 final class EncodedImage
   bool get isEmpty
-  const EncodedImage({required this.bytes, this.name, this.mimeType, this.sourceUri})
+  const EncodedImage({required this.bytes, this.name, this.mimeType, this.sourceUri, this.extensionData = const <String, Object?>{}})
+  final Map<String, Object?> extensionData
   final String? mimeType
   final String? name
   final String? sourceUri
@@ -2424,9 +2438,10 @@ final class FrameResult
   FrameResult toHeld()
   PassSkip? skipReasonOf(String name)
   ResourceOverflow? overflowOf(String resource)
-  const FrameResult({required this.frame, required this.cpuMicros, required this.submitMicros, required this.drawCalls, required this.triangles, required this.instances, required this.culled, required this.pipelineSwitches, required this.debugLines, required this.lights, required this.lightsDropped, required this.pipelines, required this.shadowCasters, required this.skinnedDraws, this.shadowsDenied = 0, this.batchedDraws = 0, this.multiviewViews = 0, this.multiviewDeclined, this.wireframeDeclined = false, this.alphaToCoverageDeclined = false, this.targetBytes = 0, this.exposure = RenderSettings.defaultExposure, this.passes = const <FramePass>[], this.resources = const <FrameResourceUse>[], this.skipped = const <SkippedPass>[], this.antiAliasing = const EffectiveAntiAliasing(msaaSamples: 1, fxaa: false, msaaDeclined: null), this.pipelineStalls = const <PipelineStall>[], this.pipelineRefusals = const <PipelineRefusedException>[], this.nodeFailures = const <NodeFailure>[], this.held = false, this.overflows = const <ResourceOverflow>[]})
+  const FrameResult({required this.frame, required this.cpuMicros, required this.submitMicros, required this.drawCalls, required this.triangles, required this.instances, required this.culled, required this.pipelineSwitches, required this.debugLines, required this.lights, required this.lightsDropped, required this.pipelines, required this.shadowCasters, required this.skinnedDraws, this.shadowsDenied = 0, this.batchedDraws = 0, this.multiviewViews = 0, this.multiviewDeclined, this.wireframeDeclined = false, this.alphaToCoverageDeclined = false, this.targetBytes = 0, this.exposure = RenderSettings.defaultExposure, this.passes = const <FramePass>[], this.resources = const <FrameResourceUse>[], this.skipped = const <SkippedPass>[], this.antiAliasing = const EffectiveAntiAliasing(msaaSamples: 1, fxaa: false, msaaDeclined: null), this.pipelineStalls = const <PipelineStall>[], this.pipelineRefusals = const <PipelineRefusedException>[], this.nodeFailures = const <NodeFailure>[], this.held = false, this.overflows = const <ResourceOverflow>[], this.contributorFailures = const <ContributorFailure>[]})
   double get ev100
   final EffectiveAntiAliasing antiAliasing
+  final List<ContributorFailure> contributorFailures
   final List<FramePass> passes
   final List<FrameResourceUse> resources
   final List<NodeFailure> nodeFailures
@@ -2601,7 +2616,7 @@ enum GltfAccessorType
 
 final class GltfAsset extends ModelDocument
   String toString()
-  const GltfAsset({required this.surfaces, required this.materials, required this.images, required this.warnings, required this.nodes, required this.roots, this.animations = const <AnimationClip>[], this.skins = const <ModelSkin>[], this.lights = const <ModelLight>[], this.cameras = const <ModelCamera>[], this.splats = const <ModelSplat>[], this.lines = const <ModelLines>[], this.imageLights = const <ModelImageLight>[], this.sceneImageLight, this.rootExtensions = const <String, Object?>{}, this.asset, this.variants = const <String>[]})
+  const GltfAsset({required this.surfaces, required this.materials, required this.images, required this.warnings, required this.nodes, required this.roots, this.animations = const <AnimationClip>[], this.skins = const <ModelSkin>[], this.lights = const <ModelLight>[], this.cameras = const <ModelCamera>[], this.splats = const <ModelSplat>[], this.lines = const <ModelLines>[], this.imageLights = const <ModelImageLight>[], this.sceneImageLight, this.rootExtensions = const <String, Object?>{}, this.sceneExtensionData = const <String, Object?>{}, this.asset, this.variants = const <String>[]})
   final DocumentAsset? asset
   final List<AnimationClip> animations
   final List<EncodedImage> images
@@ -2618,6 +2633,7 @@ final class GltfAsset extends ModelDocument
   final List<SurfaceMaterial> materials
   final List<int> roots
   final Map<String, Object?> rootExtensions
+  final Map<String, Object?> sceneExtensionData
   final int? sceneImageLight
 
 enum GltfComponentType
@@ -2629,6 +2645,48 @@ enum GltfComponentType
   final int sizeInBytes
   int readInt(ByteData data, int offset)
   static GltfComponentType fromCode(int code)
+
+final class GltfExtensionReadContext
+  Float32List readFloats(int accessor)
+  final GltfAsset asset
+  final GltfExtensionTarget target
+  final IssueSink onIssue
+  final Map<String, Object?> object
+  final Object? block
+  final String extension
+  final int index
+  final int? meshIndex
+  void warn(String message)
+
+abstract base class GltfExtensionReader
+  String toString()
+  abstract String get extension
+  const GltfExtensionReader()
+  void read(GltfExtensionReadContext context)
+
+final class GltfExtensionReaders extends PluginRegistry
+  GltfExtensionReaders forPlugin(PluginScope scope)
+  GltfExtensionReaders()
+  List<GltfExtensionReader> get readers
+  Registration add(GltfExtensionReader reader)
+
+final class GltfExtensionTarget
+  String toString()
+  final String name
+  int get index
+  static GltfExtensionTarget? byName(String name)
+  static const GltfExtensionTarget animation = GltfExtensionTarget._('animations')
+  static const GltfExtensionTarget camera = GltfExtensionTarget._('cameras')
+  static const GltfExtensionTarget image = GltfExtensionTarget._('images')
+  static const GltfExtensionTarget material = GltfExtensionTarget._('materials')
+  static const GltfExtensionTarget mesh = GltfExtensionTarget._('meshes')
+  static const GltfExtensionTarget node = GltfExtensionTarget._('nodes')
+  static const GltfExtensionTarget primitive = GltfExtensionTarget._('primitives')
+  static const GltfExtensionTarget root = GltfExtensionTarget._('root')
+  static const GltfExtensionTarget scene = GltfExtensionTarget._('scenes')
+  static const GltfExtensionTarget skin = GltfExtensionTarget._('skins')
+  static const GltfExtensionTarget texture = GltfExtensionTarget._('textures')
+  static const List<GltfExtensionTarget> values = <GltfExtensionTarget>[root, scene, node, mesh, primitive, material, texture, image, animation, skin, camera]
 
 final class GltfFilters
   String toString()
@@ -2646,8 +2704,9 @@ final class GltfFormatException extends Flutter3dFormatException
 final class GltfLoader extends ModelDecoder
   Future<GltfAsset> load(Uint8List bytes, {AssetUriResolver? resolveUri})
   Future<ModelDocument> decode(ModelDecodeContext context)
-  GltfLoader({this.layout = VertexLayout.standard, this.skinnedLayout = VertexLayout.skinned, this.generateFlatNormalsWhenMissing = true})
+  GltfLoader({this.layout = VertexLayout.standard, this.skinnedLayout = VertexLayout.skinned, this.generateFlatNormalsWhenMissing = true, this.extensionReaders = const <GltfExtensionReader>[]})
   bool handles(ModelProbe probe)
+  final List<GltfExtensionReader> extensionReaders
   final VertexLayout layout
   final VertexLayout skinnedLayout
   final bool generateFlatNormalsWhenMissing
@@ -3906,7 +3965,8 @@ final class MeterRect
 
 final class ModelCamera
   String toString()
-  const ModelCamera({required this.projection, this.name})
+  const ModelCamera({required this.projection, this.name, this.extensionData = const <String, Object?>{}})
+  final Map<String, Object?> extensionData
   final ModelCameraProjection projection
   final String? name
 
@@ -3932,6 +3992,7 @@ abstract base class ModelDecoder
 base class ModelDecoders extends DecoderRegistry
   AssetSource sourceFor(String path, {required AssetSourceFactory fallback})
   AssetSources get sources
+  GltfExtensionReaders get gltfExtensions
   Iterable<PluginRegistry> get companions
   List<ModelDecoder> get decoders
   ModelDecoders forPlugin(PluginScope scope)
@@ -3960,6 +4021,7 @@ abstract base class ModelDocument
   List<String> get variants
   List<int> get roots
   Map<String, Object?> get rootExtensions
+  Map<String, Object?> get sceneExtensionData
   abstract List<EncodedImage> get images
   abstract List<ModelSurface> get surfaces
   abstract List<String> get warnings
@@ -4025,9 +4087,10 @@ final class ModelLines
   int get count
 
 final class ModelLoadRequest
-  const ModelLoadRequest({required this.source, this.format = ModelFormat.auto, this.layout = VertexLayout.standard, this.objNormals = ObjNormals.smooth, this.stlNormals = StlNormals.fromFile, this.decoders = const <ModelDecoder>[], this.lightingModels, this.importSettings = const <String, Object?>{}})
+  const ModelLoadRequest({required this.source, this.format = ModelFormat.auto, this.layout = VertexLayout.standard, this.objNormals = ObjNormals.smooth, this.stlNormals = StlNormals.fromFile, this.decoders = const <ModelDecoder>[], this.lightingModels, this.importSettings = const <String, Object?>{}, this.gltfExtensions = const <GltfExtensionReader>[]})
   final AssetSource source
   final LightingModels? lightingModels
+  final List<GltfExtensionReader> gltfExtensions
   final List<ModelDecoder> decoders
   final Map<String, Object?> importSettings
   final ModelFormat format
@@ -4046,11 +4109,12 @@ final class ModelLod
 
 final class ModelNode
   Matrix4 toMatrix()
-  ModelNode({this.name, Vector3? translation, Quaternion? rotation, Vector3? scale, List<int>? children, List<int>? surfaces, this.extras, this.lightIndex, this.cameraIndex, List<ModelLod>? lods})
+  ModelNode({this.name, Vector3? translation, Quaternion? rotation, Vector3? scale, List<int>? children, List<int>? surfaces, this.extras, this.lightIndex, this.cameraIndex, List<ModelLod>? lods, this.extensionData = const <String, Object?>{}})
   String toString()
   final List<ModelLod> lods
   final List<int> children
   final List<int> surfaces
+  final Map<String, Object?> extensionData
   final Map<String, Object?>? extras
   final Quaternion rotation
   final String? name
@@ -4094,10 +4158,11 @@ final class ModelProbe
   final Uint8List bytes
 
 final class ModelSkin
-  ModelSkin({required List<int> joints, required this.inverseBindMatrices, this.skeletonRoot, this.name, this.extras})
+  ModelSkin({required List<int> joints, required this.inverseBindMatrices, this.skeletonRoot, this.name, this.extras, this.extensionData = const <String, Object?>{}})
   String toString()
   final List<Matrix4> inverseBindMatrices
   final List<int> joints
+  final Map<String, Object?> extensionData
   final Map<String, Object?>? extras
   final String? name
   final int? skeletonRoot
@@ -4113,8 +4178,10 @@ final class ModelSplat
   final int? meshIndex
 
 final class ModelSurface
-  ModelSurface({required this.mesh, Matrix4? transform, this.materialIndex, this.skinIndex, this.flipWinding = false, this.name, this.meshName, List<double>? morphWeights, Set<String>? authoredAttributes, Map<int, int>? variantMaterials})
+  ModelSurface({required this.mesh, Matrix4? transform, this.materialIndex, this.skinIndex, this.flipWinding = false, this.name, this.meshName, List<double>? morphWeights, Set<String>? authoredAttributes, Map<int, int>? variantMaterials, this.extensionData = const <String, Object?>{}, this.meshExtensionData = const <String, Object?>{}})
   final List<double> morphWeights
+  final Map<String, Object?> extensionData
+  final Map<String, Object?> meshExtensionData
   final Map<int, int> variantMaterials
   final Matrix4 transform
   final MeshData mesh
@@ -4387,6 +4454,7 @@ final class OpenPath
 final class OrbitController
   ClipDistances suggestedDepthRange()
   OrbitController(this.node, {Vector3? target, this.distance = 3.0, this.yaw = 0.0, this.pitch = 0.35, this.minDistance = 0.05, this.maxDistance = 1e5, this.minPitch = -_kMaxPitch, this.maxPitch = _kMaxPitch, this.minYaw, this.maxYaw, this.framingFieldOfView = math.pi / 4})
+  OrbitPose get pose
   SceneNode node
   bool get isMoving
   bool get isTurning
@@ -4412,6 +4480,17 @@ final class OrbitController
   void syncProjectionDepth(CameraNode camera)
   void update(double seconds)
   void zoom(double factor)
+
+final class OrbitPose
+  OrbitPose copyWith({Vector3? target, double? distance, double? yaw, double? pitch})
+  OrbitPose({required Vector3 target, required this.distance, required this.yaw, required this.pitch})
+  String toString()
+  Vector3 get target
+  bool operator ==(Object other)
+  final double distance
+  final double pitch
+  final double yaw
+  int get hashCode
 
 final class OrthographicFit
   String toString()
@@ -4539,6 +4618,7 @@ final class PassContribution
 abstract base class PassContributor
   Aabb3? boundsFor(ContributorBoundsContext context)
   ContributorHit? hitTest(ContributorHitContext context)
+  String get contributorName
   abstract void encode(ContributorFrame frame)
   bool get isActive
   bool get isOverlay
@@ -4726,11 +4806,12 @@ final class PickRequest
   final double v
 
 final class PickResult
-  const PickResult(this.node, {this.instance, this.depth, this.position})
+  const PickResult(this.node, {this.instanceIndex, this.depth, this.point, this.position})
   final MeshNode node
-  final Vector3? position
+  final Vector3? point
+  final WorldPosition? position
   final double? depth
-  final int? instance
+  final int? instanceIndex
 
 final class PipelineAnchor
   Map<String, Object?> toJson()
@@ -4755,6 +4836,7 @@ final class PipelineCondition
 final class PipelineDocument extends FormatDocument
   FormatSpec get spec
   Iterable<PipelineNode> get added
+  List<String> get requires
   List<String> stepsOffFor(PipelineFacts facts)
   Map<String, Object?> toJson()
   PipelineDocument resolvedFor(PipelineFacts facts)
@@ -4975,7 +5057,7 @@ final class PointHit
   final PointCloudNode cloud
   final Vector3 point
   final double distance
-  final int index
+  final int instanceIndex
 
 final class PointOctree
   factory PointOctree.build(Float32List positions, {int leafCapacity = 4096, int maxDepth = 16})
@@ -6577,10 +6659,11 @@ final class SurfaceAlphaMode
 
 final class SurfaceMaterial
   String toString()
-  SurfaceMaterial({this.name, this.baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.baseColorTexture, this.metallicRoughnessTexture, this.normalTexture, this.normalScale = 1.0, this.occlusionTexture, this.occlusionStrength = 1.0, this.occlusionAffects = OcclusionAffects.both, this.emissiveTexture, this.emissive = LinearColor.black, this.emissiveStrength = 1.0, this.alphaMode = SurfaceAlphaMode.opaque, this.alphaCutoff = 0.5, this.doubleSided = false, this.unlit = false, this.lightingModel, this.extensions, this.extras, this.physicalMaterial, this.materialVersion})
+  SurfaceMaterial({this.name, this.baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.baseColorTexture, this.metallicRoughnessTexture, this.normalTexture, this.normalScale = 1.0, this.occlusionTexture, this.occlusionStrength = 1.0, this.occlusionAffects = OcclusionAffects.both, this.emissiveTexture, this.emissive = LinearColor.black, this.emissiveStrength = 1.0, this.alphaMode = SurfaceAlphaMode.opaque, this.alphaCutoff = 0.5, this.doubleSided = false, this.unlit = false, this.lightingModel, this.extensions, this.extras, this.physicalMaterial, this.materialVersion, this.extensionData = const <String, Object?>{}})
   final LightingModel? lightingModel
   final LinearColor baseColor
   final LinearColor emissive
+  final Map<String, Object?> extensionData
   final Map<String, Object?>? extras
   final MaterialExtensions? extensions
   final OcclusionAffects occlusionAffects
@@ -6749,7 +6832,8 @@ final class Texture3DField extends FieldStorage
   final TextureHandle texture
 
 final class TextureBinding
-  const TextureBinding({required this.imageIndex, this.texCoordSet = 0, this.sampling = const TextureSampling(), this.transform})
+  const TextureBinding({required this.imageIndex, this.texCoordSet = 0, this.sampling = const TextureSampling(), this.transform, this.extensionData = const <String, Object?>{}})
+  final Map<String, Object?> extensionData
   final TextureSampling sampling
   final TextureTransform? transform
   final int imageIndex
@@ -7216,6 +7300,8 @@ SplatOctree buildSplatOctree(SplatCloud cloud, {int leafCapacity = 512, int grid
 
 bool buildsMipChain(GraphicsDevice device, TextureSampling sampling, int width, int height)
 
+const Set<String> builtInGltfExtensions = …
+
 final Map<String, MaterialHint> builtInMaterialHints
 
 ModelDecoder builtInModelDecoder(ModelFormat format, ModelLoadRequest request)
@@ -7610,6 +7696,8 @@ const int payloadMask = (1 << payloadBits) - 1
 
 PhotoPlan photoSettings(RenderSettings settings, PhotoFilter filter, double exposure)
 
+const String pipelineConditionsRequirement = 'f3d.pipeline.when'
+
 const FormatSpec pipelineFormat = …
 
 const int pipelineVersion = 2
@@ -7779,10 +7867,11 @@ Uint8List? zlibInflate(Uint8List zlib)
 library package:flutter3d_core/formats.dart
 
 final class AnimationClip
-  AnimationClip({required this.tracks, this.name, this.extras, this.referenceSeconds})
+  AnimationClip({required this.tracks, this.name, this.extras, this.referenceSeconds, this.extensionData = const <String, Object?>{}})
   String toString()
   bool get isEmpty
   final List<AnimationTrack> tracks
+  final Map<String, Object?> extensionData
   final Map<String, Object?>? extras
   final String? name
   final double durationSeconds
@@ -8082,7 +8171,8 @@ final class DracoMesh
 
 final class EncodedImage
   bool get isEmpty
-  const EncodedImage({required this.bytes, this.name, this.mimeType, this.sourceUri})
+  const EncodedImage({required this.bytes, this.name, this.mimeType, this.sourceUri, this.extensionData = const <String, Object?>{}})
+  final Map<String, Object?> extensionData
   final String? mimeType
   final String? name
   final String? sourceUri
@@ -8343,7 +8433,7 @@ enum GltfAccessorType
 
 final class GltfAsset extends ModelDocument
   String toString()
-  const GltfAsset({required this.surfaces, required this.materials, required this.images, required this.warnings, required this.nodes, required this.roots, this.animations = const <AnimationClip>[], this.skins = const <ModelSkin>[], this.lights = const <ModelLight>[], this.cameras = const <ModelCamera>[], this.splats = const <ModelSplat>[], this.lines = const <ModelLines>[], this.imageLights = const <ModelImageLight>[], this.sceneImageLight, this.rootExtensions = const <String, Object?>{}, this.asset, this.variants = const <String>[]})
+  const GltfAsset({required this.surfaces, required this.materials, required this.images, required this.warnings, required this.nodes, required this.roots, this.animations = const <AnimationClip>[], this.skins = const <ModelSkin>[], this.lights = const <ModelLight>[], this.cameras = const <ModelCamera>[], this.splats = const <ModelSplat>[], this.lines = const <ModelLines>[], this.imageLights = const <ModelImageLight>[], this.sceneImageLight, this.rootExtensions = const <String, Object?>{}, this.sceneExtensionData = const <String, Object?>{}, this.asset, this.variants = const <String>[]})
   final DocumentAsset? asset
   final List<AnimationClip> animations
   final List<EncodedImage> images
@@ -8360,6 +8450,7 @@ final class GltfAsset extends ModelDocument
   final List<SurfaceMaterial> materials
   final List<int> roots
   final Map<String, Object?> rootExtensions
+  final Map<String, Object?> sceneExtensionData
   final int? sceneImageLight
 
 enum GltfComponentType
@@ -8371,6 +8462,48 @@ enum GltfComponentType
   final int sizeInBytes
   int readInt(ByteData data, int offset)
   static GltfComponentType fromCode(int code)
+
+final class GltfExtensionReadContext
+  Float32List readFloats(int accessor)
+  final GltfAsset asset
+  final GltfExtensionTarget target
+  final IssueSink onIssue
+  final Map<String, Object?> object
+  final Object? block
+  final String extension
+  final int index
+  final int? meshIndex
+  void warn(String message)
+
+abstract base class GltfExtensionReader
+  String toString()
+  abstract String get extension
+  const GltfExtensionReader()
+  void read(GltfExtensionReadContext context)
+
+final class GltfExtensionReaders extends PluginRegistry
+  GltfExtensionReaders forPlugin(PluginScope scope)
+  GltfExtensionReaders()
+  List<GltfExtensionReader> get readers
+  Registration add(GltfExtensionReader reader)
+
+final class GltfExtensionTarget
+  String toString()
+  final String name
+  int get index
+  static GltfExtensionTarget? byName(String name)
+  static const GltfExtensionTarget animation = GltfExtensionTarget._('animations')
+  static const GltfExtensionTarget camera = GltfExtensionTarget._('cameras')
+  static const GltfExtensionTarget image = GltfExtensionTarget._('images')
+  static const GltfExtensionTarget material = GltfExtensionTarget._('materials')
+  static const GltfExtensionTarget mesh = GltfExtensionTarget._('meshes')
+  static const GltfExtensionTarget node = GltfExtensionTarget._('nodes')
+  static const GltfExtensionTarget primitive = GltfExtensionTarget._('primitives')
+  static const GltfExtensionTarget root = GltfExtensionTarget._('root')
+  static const GltfExtensionTarget scene = GltfExtensionTarget._('scenes')
+  static const GltfExtensionTarget skin = GltfExtensionTarget._('skins')
+  static const GltfExtensionTarget texture = GltfExtensionTarget._('textures')
+  static const List<GltfExtensionTarget> values = <GltfExtensionTarget>[root, scene, node, mesh, primitive, material, texture, image, animation, skin, camera]
 
 final class GltfFilters
   String toString()
@@ -8388,8 +8521,9 @@ final class GltfFormatException extends Flutter3dFormatException
 final class GltfLoader extends ModelDecoder
   Future<GltfAsset> load(Uint8List bytes, {AssetUriResolver? resolveUri})
   Future<ModelDocument> decode(ModelDecodeContext context)
-  GltfLoader({this.layout = VertexLayout.standard, this.skinnedLayout = VertexLayout.skinned, this.generateFlatNormalsWhenMissing = true})
+  GltfLoader({this.layout = VertexLayout.standard, this.skinnedLayout = VertexLayout.skinned, this.generateFlatNormalsWhenMissing = true, this.extensionReaders = const <GltfExtensionReader>[]})
   bool handles(ModelProbe probe)
+  final List<GltfExtensionReader> extensionReaders
   final VertexLayout layout
   final VertexLayout skinnedLayout
   final bool generateFlatNormalsWhenMissing
@@ -8932,7 +9066,8 @@ final class MeshoptFormatException extends Flutter3dFormatException
 
 final class ModelCamera
   String toString()
-  const ModelCamera({required this.projection, this.name})
+  const ModelCamera({required this.projection, this.name, this.extensionData = const <String, Object?>{}})
+  final Map<String, Object?> extensionData
   final ModelCameraProjection projection
   final String? name
 
@@ -8958,6 +9093,7 @@ abstract base class ModelDecoder
 base class ModelDecoders extends DecoderRegistry
   AssetSource sourceFor(String path, {required AssetSourceFactory fallback})
   AssetSources get sources
+  GltfExtensionReaders get gltfExtensions
   Iterable<PluginRegistry> get companions
   List<ModelDecoder> get decoders
   ModelDecoders forPlugin(PluginScope scope)
@@ -8986,6 +9122,7 @@ abstract base class ModelDocument
   List<String> get variants
   List<int> get roots
   Map<String, Object?> get rootExtensions
+  Map<String, Object?> get sceneExtensionData
   abstract List<EncodedImage> get images
   abstract List<ModelSurface> get surfaces
   abstract List<String> get warnings
@@ -9051,9 +9188,10 @@ final class ModelLines
   int get count
 
 final class ModelLoadRequest
-  const ModelLoadRequest({required this.source, this.format = ModelFormat.auto, this.layout = VertexLayout.standard, this.objNormals = ObjNormals.smooth, this.stlNormals = StlNormals.fromFile, this.decoders = const <ModelDecoder>[], this.lightingModels, this.importSettings = const <String, Object?>{}})
+  const ModelLoadRequest({required this.source, this.format = ModelFormat.auto, this.layout = VertexLayout.standard, this.objNormals = ObjNormals.smooth, this.stlNormals = StlNormals.fromFile, this.decoders = const <ModelDecoder>[], this.lightingModels, this.importSettings = const <String, Object?>{}, this.gltfExtensions = const <GltfExtensionReader>[]})
   final AssetSource source
   final LightingModels? lightingModels
+  final List<GltfExtensionReader> gltfExtensions
   final List<ModelDecoder> decoders
   final Map<String, Object?> importSettings
   final ModelFormat format
@@ -9072,11 +9210,12 @@ final class ModelLod
 
 final class ModelNode
   Matrix4 toMatrix()
-  ModelNode({this.name, Vector3? translation, Quaternion? rotation, Vector3? scale, List<int>? children, List<int>? surfaces, this.extras, this.lightIndex, this.cameraIndex, List<ModelLod>? lods})
+  ModelNode({this.name, Vector3? translation, Quaternion? rotation, Vector3? scale, List<int>? children, List<int>? surfaces, this.extras, this.lightIndex, this.cameraIndex, List<ModelLod>? lods, this.extensionData = const <String, Object?>{}})
   String toString()
   final List<ModelLod> lods
   final List<int> children
   final List<int> surfaces
+  final Map<String, Object?> extensionData
   final Map<String, Object?>? extras
   final Quaternion rotation
   final String? name
@@ -9105,10 +9244,11 @@ final class ModelProbe
   final Uint8List bytes
 
 final class ModelSkin
-  ModelSkin({required List<int> joints, required this.inverseBindMatrices, this.skeletonRoot, this.name, this.extras})
+  ModelSkin({required List<int> joints, required this.inverseBindMatrices, this.skeletonRoot, this.name, this.extras, this.extensionData = const <String, Object?>{}})
   String toString()
   final List<Matrix4> inverseBindMatrices
   final List<int> joints
+  final Map<String, Object?> extensionData
   final Map<String, Object?>? extras
   final String? name
   final int? skeletonRoot
@@ -9124,8 +9264,10 @@ final class ModelSplat
   final int? meshIndex
 
 final class ModelSurface
-  ModelSurface({required this.mesh, Matrix4? transform, this.materialIndex, this.skinIndex, this.flipWinding = false, this.name, this.meshName, List<double>? morphWeights, Set<String>? authoredAttributes, Map<int, int>? variantMaterials})
+  ModelSurface({required this.mesh, Matrix4? transform, this.materialIndex, this.skinIndex, this.flipWinding = false, this.name, this.meshName, List<double>? morphWeights, Set<String>? authoredAttributes, Map<int, int>? variantMaterials, this.extensionData = const <String, Object?>{}, this.meshExtensionData = const <String, Object?>{}})
   final List<double> morphWeights
+  final Map<String, Object?> extensionData
+  final Map<String, Object?> meshExtensionData
   final Map<int, int> variantMaterials
   final Matrix4 transform
   final MeshData mesh
@@ -9262,6 +9404,7 @@ final class PipelineCondition
 final class PipelineDocument extends FormatDocument
   FormatSpec get spec
   Iterable<PipelineNode> get added
+  List<String> get requires
   List<String> stepsOffFor(PipelineFacts facts)
   Map<String, Object?> toJson()
   PipelineDocument resolvedFor(PipelineFacts facts)
@@ -9501,10 +9644,11 @@ final class SurfaceAlphaMode
 
 final class SurfaceMaterial
   String toString()
-  SurfaceMaterial({this.name, this.baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.baseColorTexture, this.metallicRoughnessTexture, this.normalTexture, this.normalScale = 1.0, this.occlusionTexture, this.occlusionStrength = 1.0, this.occlusionAffects = OcclusionAffects.both, this.emissiveTexture, this.emissive = LinearColor.black, this.emissiveStrength = 1.0, this.alphaMode = SurfaceAlphaMode.opaque, this.alphaCutoff = 0.5, this.doubleSided = false, this.unlit = false, this.lightingModel, this.extensions, this.extras, this.physicalMaterial, this.materialVersion})
+  SurfaceMaterial({this.name, this.baseColor = LinearColor.white, this.metallic = 0.0, this.roughness = 0.5, this.baseColorTexture, this.metallicRoughnessTexture, this.normalTexture, this.normalScale = 1.0, this.occlusionTexture, this.occlusionStrength = 1.0, this.occlusionAffects = OcclusionAffects.both, this.emissiveTexture, this.emissive = LinearColor.black, this.emissiveStrength = 1.0, this.alphaMode = SurfaceAlphaMode.opaque, this.alphaCutoff = 0.5, this.doubleSided = false, this.unlit = false, this.lightingModel, this.extensions, this.extras, this.physicalMaterial, this.materialVersion, this.extensionData = const <String, Object?>{}})
   final LightingModel? lightingModel
   final LinearColor baseColor
   final LinearColor emissive
+  final Map<String, Object?> extensionData
   final Map<String, Object?>? extras
   final MaterialExtensions? extensions
   final OcclusionAffects occlusionAffects
@@ -9535,7 +9679,8 @@ final class SymmetricEigen
   int get hashCode
 
 final class TextureBinding
-  const TextureBinding({required this.imageIndex, this.texCoordSet = 0, this.sampling = const TextureSampling(), this.transform})
+  const TextureBinding({required this.imageIndex, this.texCoordSet = 0, this.sampling = const TextureSampling(), this.transform, this.extensionData = const <String, Object?>{}})
+  final Map<String, Object?> extensionData
   final TextureSampling sampling
   final TextureTransform? transform
   final int imageIndex
@@ -9672,6 +9817,8 @@ List<List<double>> broadcastArguments(List<List<double>> arguments, ExpressionBu
 List<Rgba8Image> buildMipChain(Rgba8Image base, {bool srgb = false, bool isNormalMap = false, double? alphaTestThreshold})
 
 SplatOctree buildSplatOctree(SplatCloud cloud, {int leafCapacity = 512, int grid = 8})
+
+const Set<String> builtInGltfExtensions = …
 
 final Map<String, MaterialHint> builtInMaterialHints
 
@@ -9960,6 +10107,8 @@ SplatOctree parseSplatOctreeIndex(Uint8List bytes)
 SplatCloud parseSplatPly(Uint8List bytes, {bool keepHigherBands = false, SplatColorSpace colorSpace = SplatColorSpace.srgb})
 
 SplatCloud parseSplatSpz(Uint8List bytes, {SplatAxes axes = SplatAxes.rightUpBack, bool keepHigherBands = true, SplatColorSpace colorSpace = SplatColorSpace.srgb})
+
+const String pipelineConditionsRequirement = 'f3d.pipeline.when'
 
 const FormatSpec pipelineFormat = …
 

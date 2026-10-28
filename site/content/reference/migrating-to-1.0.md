@@ -5,8 +5,8 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.3, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3262 places,
-386 of them left to you; 392 are backend internals no application called.
+only in a major version. To get there, and on to this release, the API changed in 3266 places,
+387 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
 `flutter3d_build/lib/migrations/`, so they agree about what
@@ -179,7 +179,7 @@ the game reads every version of them as before.
 
 <!-- data-formats:start -->
 
-*Generated from the `FormatSpec`s `migrate --data` loads — 26 formats, and 10 it leaves to the package that reads them.*
+*Generated from the `FormatSpec`s `migrate --data` loads — 27 formats, and 10 it leaves to the package that reads them.*
 
 | Format | Files | Package | This build reads | `migrate --data` |
 |---|---|---|---|---|
@@ -207,6 +207,7 @@ the game reads every version of them as before.
 | `f3d.physicalMaterial` | `.material.json` | `flutter3d_matter` | v1–v2 | lifted to v2 through its chain |
 | `f3d.voxelWorld` | `.voxels.json` | `flutter3d_voxel` | v1 | nothing to lift |
 | `f3d.experiment` | `.f3d.experiment` | `flutter3d_education` | v1 | nothing to lift |
+| `f3d.viewBookmarks` | `.bookmarks.json` | `flutter3d_viewer_kit` | v1 | nothing to lift |
 | `f3d.assets` | `flutter3d_assets.yaml` | `flutter3d_build` | v1–v2 | read as it is: a version-1 manifest is a version-2 one with no plugin settings |
 | `f3d.convertReport` | `.report.json` | `flutter3d_build` | v1 | nothing to lift |
 | `f3d.settings` | `.settings.json` | `flutter3d_game` | v1–v2 | left as it is below v2: its package needs Flutter, and the game lifts it on every read |
@@ -235,7 +236,15 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 31 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 0 by hand: 31 nothing to do.*
+*Generated from `flutter3d_build/lib/migrations/` — 35 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 1 by hand: 34 nothing to do, 1 by hand.*
+
+### `flutter3d`
+
+- <a id="flutter3d-ModelInstance-new"></a>**`ModelInstance.ModelInstance`** (by hand). ModelInstance's constructor is the engine's now. An application gets its instances from ModelAsset.instantiate, as before; a test of code that takes an instance makes a bare one with ModelInstance.forTesting(root:, nodes:, meshes:, skeletons:, player:).
+
+### `flutter3d_app`
+
+- <a id="app-XrCapability-values"></a>**`XrCapability.values`** (nothing to do). XrCapability.hitTest joins the end of the list, after cylinderLayers, and every capability before keeps its name and its place. A switch over XrCapability already has a default, since it is an open set; one that lists every value by hand adds hitTest.
 
 ### `flutter3d_build`
 
@@ -263,7 +272,7 @@ carried out:
 
 ### `flutter3d_mcp`
 
-- <a id="mcp-editorMcpSchemaVersion-1.4"></a>**`editorMcpSchemaVersion`** (nothing to do). The editor server's tools are schema 1.4.0, a minor past rc.2's 1.3.0, for `editor.events` and the `scene.tree`, `scene.node` and `scene.set` tools; a host that reads 1.3.0 calls every tool as before. Code that compared the constant with `'1.3.0'` reads the newer number; a host compares it as a version.
+- <a id="mcp-editorMcpSchemaVersion-1.4"></a>**`editorMcpSchemaVersion`** (nothing to do). The editor server's tools are schema 1.4.0, a minor past rc.2's 1.3.0, for the thirteen tools rc.3 added: `editor.events`, `level.ground`, `level.paint`, `level.sculpt`, `net.history`, `render.gpuHistory`, `render.memoryHistory`, `render.parity`, `scene.node`, `scene.set`, `scene.tree`, `view.panes` and `view.viewports`; a host that reads 1.3.0 calls every tool as before. Code that compared the constant with `'1.3.0'` reads the newer number; a host compares it as a version.
 - <a id="mcp-editorMcpVersion-rc.3"></a>**`editorMcpVersion`** (nothing to do). The version the editor server announces follows the package's.
 - <a id="mcp-modelMcpVersion-rc.3"></a>**`modelMcpVersion`** (nothing to do). The version the modelling server announces follows the package's.
 - <a id="mcp-projectMcpVersion-rc.3"></a>**`projectMcpVersion`** (nothing to do). The version the project server announces follows the package's.
@@ -279,11 +288,13 @@ carried out:
 ### `flutter3d_physics_native`
 
 - <a id="physics_native-JointMotor"></a>**`JointMotor`** (nothing to do). JointMotor is declared by flutter3d_physics now, so a motor reaches any backend, and flutter3d_physics_native still exports it under the same name. Nothing to change.
+- <a id="physicsNative-physicsFallbackReason-rc.3"></a>**`physicsFallbackReason`** (nothing to do). A FLUTTER3D_PHYSICS name nobody registered still runs on the core, but the reason (and PhysicsStart.fallbackBecause) now names it where it was null; code that read a non-null reason as "on the Dart reference" checks the backend instead.
 
 ### `flutter3d_plugin_api`
 
 - <a id="plugin_api-PluginManifest-engineNamespaces"></a>**`PluginManifest.engineNamespaces`** (nothing to do). The engine's namespaces gain flutter3d_openxr, flutter3d_physics_rapier and flutter3d_viewer_kit, the packages rc.3 publishes; every name before stays. A plugin from outside never held one of those names, since the engine's packages hold them on pub.dev.
 - <a id="plugin_api-PluginManifest-reservedKeys"></a>**`PluginManifest.reservedKeys`** (nothing to do). The four keys it held (optionalDependsOn, conflicts, requires, permissionReasons) are read now, so the set is empty. Code that checked a key against it reads the key from the manifest instead.
+- <a id="plugin_api-vmSchemaVersion-1.1"></a>**`vmSchemaVersion`** (nothing to do). The VM service extensions are schema 1.1.0, a minor past rc.2's 1.0.0: the version moves on any addition now, as an MCP server's does, and rc.3 added `ext.flutter3d.assets.swap`'s `last` parameter and `compiled`, `levels` and `pipelines` keys, and the scene, render history, parity, reflection, stall, trace-value and network-history extensions. A tool that read 1.0.0 calls every extension as before. Code that compared the constant with `'1.0.0'` reads the newer number; a tool compares it as a version.
 
 ### `flutter3d_shaders`
 

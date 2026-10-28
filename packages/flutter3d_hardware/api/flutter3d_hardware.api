@@ -370,6 +370,11 @@ final class CullMode
   static const CullMode none = CullMode._('none')
   static const List<CullMode> values = <CullMode>[none, frontFace, backFace]
 
+final class DeclaredUseChecks extends DeviceExtension
+  String get name
+  void popDeclared()
+  void pushDeclared(String user, {Iterable<Object> reads = const <Object>[], Iterable<Object> writes = const <Object>[], Iterable<Object>? governs})
+
 @immutable final class DepthBias
   String toString()
   bool operator ==(Object other)
@@ -621,6 +626,7 @@ final class DeviceRegistry<P extends Object>
   Registration addBackend(BackendId id, BackendOpener open, {bool asFallback = false})
   Registration addComputeDevice(ComputePlacement placement, String name, ComputeOpener open)
   Registration addPresenter<T extends GraphicsDevice>(P presenter)
+  Registration addPresenterWhere(bool Function(GraphicsDevice device) accepts, P presenter)
   void adopt(GraphicsDevice device, {IssueSink? onIssue})
 
 @immutable final class DeviceRequest
@@ -736,6 +742,7 @@ abstract base class GraphicsDevice with TextureAllocator
   Future<PipelineHandle> createPipelineFromAsync(PipelineDescriptor descriptor)
   GpuFence createFence()
   GpuFence importFence(NativeHandle handle)
+  GraphicsDevice get presented
   GraphicsDevice()
   Iterable<DeviceExtension> get extensions
   List<TextureFormat> get hdrOutputFormats
@@ -1147,9 +1154,32 @@ final class PlacedWork<T>
   final List<PassedOver> passedOver
   final T loaded
 
+@immutable final class PlatformImageCopy
+  PlatformImageCopy copyWith({int? mipLevel, int? x, int? y, bool? premultipliedAlpha})
+  String toString()
+  bool operator ==(Object other)
+  const PlatformImageCopy({this.mipLevel = 0, this.x = 0, this.y = 0, this.premultipliedAlpha = false})
+  final bool premultipliedAlpha
+  final int mipLevel
+  final int x
+  final int y
+  int get hashCode
+
+@immutable final class PlatformImageKind
+  String toString()
+  bool operator ==(Object other)
+  const PlatformImageKind(this.name)
+  final String name
+  int get hashCode
+  static PlatformImageKind? byName(String name)
+  static const List<PlatformImageKind> values = <PlatformImageKind>[htmlVideoElement]
+  static const PlatformImageKind htmlVideoElement = PlatformImageKind('HTMLVideoElement')
+
 base mixin PlatformTextures<I extends Object> on GraphicsDevice
+  Set<PlatformImageKind> get platformImageKinds
   TextureHandle textureFromPlatformImage(I image, {String? label})
-  void overwriteFromPlatformImage(TextureHandle target, I image)
+  bool takesPlatformImage(I image)
+  void overwriteFromPlatformImage(TextureHandle target, I image, {PlatformImageCopy copy = const PlatformImageCopy()})
 
 final class PolygonMode
   String toString()
@@ -1756,6 +1786,7 @@ final class ValidatingDevice extends GraphicsDevice
   GeometryBuffer uploadGeometry(ByteData bytes, GeometryUsage usage)
   GpuFence createFence()
   GpuFence importFence(NativeHandle handle)
+  GraphicsDevice get presented
   Iterable<DeviceExtension> get extensions
   List<HalContractViolation> get violations
   List<TextureFormat> get hdrOutputFormats
@@ -2258,6 +2289,7 @@ final class MaskedDevice extends GraphicsDevice
   GeometryBuffer uploadGeometry(ByteData bytes, GeometryUsage usage)
   GpuFence createFence()
   GpuFence importFence(NativeHandle handle)
+  GraphicsDevice get presented
   Iterable<DeviceExtension> get extensions
   List<TextureFormat> get hdrOutputFormats
   NativeHandle exportBuffer(StorageBuffer buffer, {NativeHandleKind? kind})
@@ -2452,6 +2484,7 @@ final class RecordingDevice extends GraphicsDevice with SynchronousBufferReadbac
   GeometryBuffer uploadGeometry(ByteData bytes, GeometryUsage usage)
   GpuFence createFence()
   GpuFence importFence(NativeHandle handle)
+  GraphicsDevice get presented
   Iterable<DeviceExtension> get extensions
   List<TextureFormat> get hdrOutputFormats
   NativeHandle exportBuffer(StorageBuffer buffer, {NativeHandleKind? kind})

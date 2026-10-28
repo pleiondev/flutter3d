@@ -14,7 +14,7 @@ final class ShaderSources
   final Map<String, String> fragment
   final Map<String, String> vertex
 
-final class WebGlDevice extends GraphicsDevice with EncodedImageUpload, SynchronousBufferReadback, PlatformTextures<web.HTMLVideoElement>
+final class WebGlDevice extends GraphicsDevice with EncodedImageUpload, SynchronousBufferReadback, PlatformTextures<JSObject>
   BackendId get backendId
   ByteData readBufferSync(StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})
   CommandEncoder beginRenderPass(RenderPassDescriptor descriptor)
@@ -38,6 +38,7 @@ final class WebGlDevice extends GraphicsDevice with EncodedImageUpload, Synchron
   PipelineHandle createPipeline(ShaderHandle vertex, ShaderHandle fragment, {VertexLayoutDescriptor? layout})
   QuerySet createQuerySet(QueryType type, int count)
   RenderBundleEncoder createRenderBundleEncoder(RenderBundleDescriptor descriptor)
+  Set<PlatformImageKind> get platformImageKinds
   ShaderLibrary get shaders
   StorageBuffer createBuffer(BufferDescriptor descriptor, {ByteData? contents})
   Stream<DeviceLoss> get lost
@@ -54,10 +55,11 @@ final class WebGlDevice extends GraphicsDevice with EncodedImageUpload, Synchron
   TextureHandle createCubeTextureFromPixels({required int size, required TextureFormat format, required List<ByteData> faces, List<List<ByteData>>? mipLevels})
   TextureHandle createTexture(TextureDescriptor descriptor)
   TextureHandle createTextureFromPixels({required int width, required int height, required TextureFormat format, required ByteData pixels, List<ByteData>? mipLevels})
-  TextureHandle textureFromPlatformImage(web.HTMLVideoElement image, {String? label})
+  TextureHandle textureFromPlatformImage(JSObject image, {String? label})
   TransferEncoder beginTransferPass({String? label})
   bool get isLost
   bool get supportsParallelShaderCompile
+  bool takesPlatformImage(JSObject image)
   int get debugTrackedResourceCount
   int get preferredSampleCount
   late final Iterable<DeviceExtension> extensions
@@ -67,7 +69,7 @@ final class WebGlDevice extends GraphicsDevice with EncodedImageUpload, Synchron
   void blitToCanvas(TextureHandle frame)
   void dispose()
   void onFrameComplete(void Function() whenDone)
-  void overwriteFromPlatformImage(TextureHandle target, web.HTMLVideoElement image)
+  void overwriteFromPlatformImage(TextureHandle target, JSObject image, {PlatformImageCopy copy = const PlatformImageCopy()})
   void overwriteGeometry(GeometryBuffer target, int offsetInBytes, ByteData bytes)
   void releaseGeometry(GeometryBuffer geometry)
   void releasePipeline(PipelineHandle pipeline)
