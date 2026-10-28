@@ -60,6 +60,30 @@ abstract final class Effects {
     ],
   );
 
+  /// Gravel flicked out of the verge by a wheel that has left the road, which
+  /// lands on whatever the camera saw — the tarmac, the kerb, a barrier — and
+  /// skips off it.
+  ///
+  /// Heavier than [dirt] and thrown harder, so it reaches the road beside
+  /// the car; what makes it gravel rather than dirt is the landing, against
+  /// the frame's own depth, with a bounce and a skid along the surface.
+  static final ParticleEffect gravel = ParticleEffect(
+    count: 6,
+    lifetime: const Range(0.6, 1.2),
+    size: const Range(0.05, 0.11),
+    color: LinearColor(0.36, 0.33, 0.29, 1.0),
+    emitter: const SphereEmitter(
+      radius: Range(0.05, 0.2),
+      speed: Range(3.0, 6.5),
+    ),
+    affectors: <ParticleAffector>[
+      const ParticleGravity(),
+      const ParticleDrag(0.4),
+      const ParticleDepthCollision(bounce: 0.35, friction: 0.3),
+      const ParticleFade(startsAt: 0.7),
+    ],
+  );
+
   /// The scrape of a car against a barrier.
   static final ParticleEffect sparks = ParticleEffect(
     count: 12,

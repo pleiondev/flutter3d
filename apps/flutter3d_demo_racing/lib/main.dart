@@ -55,6 +55,7 @@ import 'src/roadside.dart';
 import 'src/sounds.dart';
 import 'src/staging.dart';
 import 'src/title_card.dart';
+import 'src/track_effects.dart';
 
 /// `net-03`'s relay — `bin/relay.dart` in `flutter3d_net`, wherever one is
 /// actually running. Defaults to a loopback address because no relay ships
@@ -330,6 +331,18 @@ class _RaceScreenState extends State<_RaceScreen> {
   /// own, which reads the race and never writes to it. One a circuit; null
   /// between circuits.
   TrackElements? _elements;
+
+  /// The tyre marks, light trails, gravel and barrier scrapes — read from the
+  /// race after each step, never written to it — while the settings have
+  /// them on ([effectsOn]); null otherwise and between circuits.
+  TrackEffects? _trackEffects;
+
+  /// What draws [_trackEffects]' trails, one node a trail, in the scene.
+  final List<RibbonTrailNode> _trailNodes = <RibbonTrailNode>[];
+
+  /// The frame's depth read back, which the gravel lands on; open while
+  /// [_trackEffects] is.
+  SceneDepthReading? _depth;
 
   /// Whether this is a phone, which draws less of the water and the fires.
   static bool get _handheld =>
@@ -783,6 +796,12 @@ class _RaceScreenState extends State<_RaceScreen> {
         (LoopContext frame) => _place(frame.realDt),
       )
       ..addSystem(
+        'racing_app.trails',
+        LoopPhase.camera,
+        _trailsFrame,
+        settings: const SystemSettings(after: <String>['racing_app.place']),
+      )
+      ..addSystem(
         'racing_app.elements',
         LoopPhase.camera,
         _elementsFrame,
@@ -886,6 +905,7 @@ class _RaceScreenState extends State<_RaceScreen> {
       voice.stop();
     }
     _elements?.dispose();
+    _depth?.close();
     unawaited(_speakers?.close());
     _hudPanel?.dispose();
     _hudReading.dispose();
@@ -897,6 +917,51 @@ class _RaceScreenState extends State<_RaceScreen> {
     _config = config;
     applySavedVolumes(config, _audio.mixer);
     _applyAccessibility();
+    _applyEffects();
+  }
+
+  /// Puts the track effects on the circuit or takes them off it, as the
+  /// settings say. Nothing they do reaches the race, so this may happen in
+  /// the middle of a lap.
+  void _applyEffects() {
+    final wanted = effectsOn(_config, handheld: _handheld);
+    final device = _device;
+    final renderer = _renderer;
+    if (!wanted || _race == null || device == null || renderer == null) {
+      _takeEffectsDown();
+      return;
+    }
+    if (_trackEffects != null) return;
+    final effects = TrackEffects(cars: _cars.length);
+    for (final trail in effects.all) {
+      final node = RibbonTrailNode(
+        device: device,
+        trail: trail,
+        // The tail lights add light; the marks lie over the road.
+        material: RibbonTrail.material(additive: trail.normal == null),
+        name: 'trail',
+      );
+      _scene.add(node);
+      _trailNodes.add(node);
+    }
+    _trackEffects = effects;
+    // The gravel lands on what the camera saw.
+    _depth = renderer.createSceneDepthReading();
+    _particles.sceneDepth = _depth;
+  }
+
+  /// Takes the track effects off the circuit: the trails out of the scene,
+  /// the scrapes silenced, the depth no longer read.
+  void _takeEffectsDown() {
+    for (final node in _trailNodes) {
+      node.parent?.remove(node);
+    }
+    _trailNodes.clear();
+    _trackEffects?.clear();
+    _trackEffects = null;
+    _particles.sceneDepth = null;
+    _depth?.close();
+    _depth = null;
   }
 
   /// Puts the accessibility settings where they take effect.
@@ -961,7 +1026,12 @@ class _RaceScreenState extends State<_RaceScreen> {
     try {
       speakers = await openSpeakers(
         // The game's own sounds and the water's and the fires'.
-        bank: SoundBank(<SoundDef>[...Sounds.all, ...trackCues.all]),
+        // and a barrier's scrape.
+        bank: SoundBank(<SoundDef>[
+          ...Sounds.all,
+          ...trackCues.all,
+          ...TrackEffects.barrierSounds.all,
+        ]),
         mixer: _audio.mixer,
         maxVoices: 32,
       );
@@ -1228,6 +1298,9 @@ class _RaceScreenState extends State<_RaceScreen> {
         _chase = staged.chase;
         _ai = staged.ai;
       });
+      // The marks, trails and scrapes, once the race and its scene are the
+      // screen's: they read the cars from the next step on.
+      _applyEffects();
       // After the render fields are in place, not before: a status of
       // `Racing` is a promise that there is something to draw.
       _raceCubit.ready();
@@ -1329,6 +1402,7 @@ class _RaceScreenState extends State<_RaceScreen> {
     _voices.clear();
     _elements?.dispose();
     _elements = null;
+    _takeEffectsDown();
     _cars.clear();
     _carNodes.clear();
     _carLift.clear();
@@ -1461,6 +1535,17 @@ class _RaceScreenState extends State<_RaceScreen> {
     _elements?.frame(frame.dt, eye: chase.eye, progress: race.progress);
   }
 
+  /// The trails aged by the frame the loop accepted and turned to the eye
+  /// placed with it — after `racing_app.place`, so a streak faces the camera
+  /// it is drawn from.
+  void _trailsFrame(LoopContext frame) {
+    if (_trailNodes.isEmpty) return;
+    final eye = _stage.readScenePosition();
+    for (final node in _trailNodes) {
+      node.update(frame.dt, eye);
+    }
+  }
+
   /// Opens photo mode where the chase camera is, or closes it.
   void _togglePhoto() {
     if (_photo.isActive) {
@@ -1569,6 +1654,9 @@ class _RaceScreenState extends State<_RaceScreen> {
     for (final heard in reaction.heard) {
       _audio.play(heard.sound, heard.at);
     }
+    // The marks, the streaks, the gravel and the scrapes, read from the same
+    // step and never written back to it.
+    _trackEffects?.stepped(race, _cars, stepSeconds).showIn(_particles);
   }
 
   /// The step's end, after the step channel has handed out what the race
@@ -1780,6 +1868,7 @@ class _RaceScreenState extends State<_RaceScreen> {
       _ears.aimAlong(chase.eye, chase.target - chase.eye);
     }
     _elements?.hear(_audio, _loop.lastFrame);
+    _trackEffects?.scrapes.play(_audio);
     _audio.update(_ears);
   }
 
