@@ -4,6 +4,7 @@
 /// opened, so a demo's own state never survives a visit.
 library;
 
+import 'package:flutter3d_showcase/pages/scene/cad_edges_and_clip.dart';
 import 'package:flutter3d_showcase/pages/scene/culling.dart';
 import 'package:flutter3d_showcase/pages/scene/debug_draw.dart';
 import 'package:flutter3d_showcase/pages/scene/decals.dart';
@@ -59,4 +60,5 @@ final Map<String, DemoBuilder> sceneDemos = <String, DemoBuilder>{
   'vertex-cache': VertexCacheDemo.new,
   'view-model': ViewModelDemo.new,
   'draw-control': DrawControlDemo.new,
+  'cad-edges-and-clip': CadEdgesAndClipDemo.new,
 };

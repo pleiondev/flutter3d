@@ -419,4 +419,20 @@ const List<Feature> sceneFeatures = <Feature>[
       'packages/flutter3d_hardware/lib/src/command_encoder.dart',
     ],
   ),
+  Feature(
+    id: 'cad-edges-and-clip',
+    title: 'CAD edges and a section',
+    category: Category.scene,
+    summary:
+        'A machined part inked along its creases, cut open by a section plane, and a ray that passes through the cut to the shaft inside.',
+    since: '1.0.0-rc.3',
+    evidence: "A part's edges inked over any look.",
+    evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
+    keywords: <String>['edgesettings', 'findfeatureedges', 'clippingsettings'],
+    engineFiles: <String>[
+      'packages/flutter3d_core/lib/src/geometry/feature_edges.dart',
+      'packages/flutter3d_core/lib/src/engine/render/feature_edge_draws.dart',
+      'packages/flutter3d_core/lib/src/engine/render/clipping.dart',
+    ],
+  ),
 ];
