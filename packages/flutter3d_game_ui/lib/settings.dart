@@ -6,7 +6,8 @@
 /// * [SettingsSection] and the standard ones — [VolumesSection],
 ///   [ControlsSection], [AccessibilitySection], [ColorsSection],
 ///   [ConsentsSection], [MouseSection], [GamepadSection] — with
-///   [WidgetSection] for a game's own rows.
+///   [WidgetSection] for a game's own rows, and [QualitySection] for the
+///   game that offers quality presets.
 /// * [ActionBindingsSection]: the rebinding list, which takes a key or a pad
 ///   button, with what it asks for ([RebindRequest], [TuningChange]).
 /// * [PrivacySection], [askWhichRun] and [syncBeforeBegin]: what a game asks

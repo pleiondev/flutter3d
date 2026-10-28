@@ -51,6 +51,10 @@ dependencies:
   # over it is this one's.
   flutter3d_game: '>=1.0.0-rc.3 <1.1.0'
 
+  # `Reaction`, whose jolts and pulses `padMotorsOf` turns into a pad's
+  # rumble.
+  flutter3d_game_kit: '>=1.0.0-rc.3 <1.1.0'
+
   # `AudioBus`, the buses the volumes section has a slider for.
   flutter3d_audio_core: '>=1.0.0-rc.3 <1.1.0'
 

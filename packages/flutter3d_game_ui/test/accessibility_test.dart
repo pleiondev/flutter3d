@@ -76,7 +76,7 @@ final Map<String, Widget Function()> _gallery = <String, Widget Function()>{
         ]),
         padConnected: true,
         credits: const CreditsSection(credits: <Credit>[_credit]),
-      ),
+      )..add(const QualitySection(phone: false)),
     );
   },
   'the settings gear': () => Stack(
@@ -125,6 +125,7 @@ final Map<String, Widget Function()> _gallery = <String, Widget Function()>{
           children: <Widget>[
             HudLine(label: 'LAP', value: '2/3'),
             HudLine(label: 'RECORD', value: '1:02.441', accent: true),
+            BackendReadout(device: null),
           ],
         ),
         const HudTally(label: 'coins', value: '12'),

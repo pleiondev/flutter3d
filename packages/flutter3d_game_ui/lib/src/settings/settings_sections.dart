@@ -211,6 +211,14 @@ final class AccessibilitySection extends SettingsSection {
               settings.setValue(GameSettingKeys.highContrast, on),
         ),
         SettingsSwitchRow(
+          label: words.captions,
+          // What the game says aloud, on screen as well: a player who cannot
+          // hear the footsteps reads them. Off until the player turns it on.
+          on: current.valueOf(GameSettingKeys.captions),
+          onChanged: (bool on) =>
+              settings.setValue(GameSettingKeys.captions, on),
+        ),
+        SettingsSwitchRow(
           label: words.holdToSprint,
           // Reads as the thing being turned off, because that is what a
           // player looks for: they know they cannot hold a key.
@@ -351,12 +359,62 @@ final class GamepadSection extends SettingsSection {
               settings.setValue(GameSettingKeys.stickDeadZone, value),
         ),
         SettingsValueSlider(
+          label: words.rumble,
+          value: current.valueOf(GameSettingKeys.padRumble),
+          max: 1.0,
+          // Nought keeps the motors still; the game still shows and sounds
+          // what it would have shaken.
+          onChanged: (double value) =>
+              settings.setValue(GameSettingKeys.padRumble, value),
+        ),
+        SettingsValueSlider(
           label: words.lookSpeed,
           value: current.valueOf(GameSettingKeys.padLook),
           min: 200.0,
           max: 2600.0,
           onChanged: (double value) =>
               settings.setValue(GameSettingKeys.padLook, value),
+        ),
+      ],
+    );
+  }
+}
+
+/// The quality preset: low, medium, high, or auto, which follows what the
+/// frames cost on this device and how warm it is — since 1.0.0-rc.3.
+///
+/// Shows the player's choice, or the default `GameQuality.presetOf` gives a
+/// [phone] or a desktop until they make one, which is what the game draws: a
+/// row that read "auto" while the game held medium would be the panel
+/// disagreeing with the screen behind it. The game reads the setting back
+/// through `GameQuality.update`.
+final class QualitySection extends SettingsSection {
+  /// The preset row, showing a [phone]'s default or a desktop's.
+  const QualitySection({required this.phone});
+
+  /// Whether the game runs on a phone, whose default is medium.
+  final bool phone;
+
+  @override
+  Widget build(SettingsSectionContext section) {
+    final context = section.context;
+    final settings = section.settings;
+    final words = Flutter3dGameLocalizations.of(context);
+    final shown = GameQuality.presetOf(settings.settings, phone: phone);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SettingsHeading(words.graphics),
+        const SizedBox(height: 8),
+        SettingsChoiceRow(
+          label: words.quality,
+          choices: words.qualityChoices,
+          chosen: QualityPreset.values.indexOf(shown),
+          onChanged: (int chosen) => settings.setValue(
+            GameSettingKeys.qualityPreset,
+            QualityPreset.values[chosen].name,
+          ),
         ),
       ],
     );

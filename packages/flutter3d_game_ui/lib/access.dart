@@ -15,6 +15,8 @@
 ///   game.
 /// - [FlashLimit]: a full-screen brightness held to three flashes in any
 ///   second, the gate a fade, a hit or lightning goes through.
+/// - [padMotorsOf]: what a reaction's pulses and jolts feel like in a pad's
+///   two motors, for a player who feels the news as well as sees it.
 ///
 /// The correction of the whole picture (`ColorVisionLook`), the role table
 /// (`ColorRoles`) and the settings a player picks them in are
@@ -24,6 +26,7 @@ library;
 
 export 'src/access/flash_limit.dart';
 export 'src/access/gameplay_captions.dart';
+export 'src/access/pad_motors_of.dart';
 export 'src/access/role_rings.dart';
 export 'src/access/roles_apart.dart';
 export 'src/access/spoken_events.dart';

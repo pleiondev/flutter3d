@@ -1,5 +1,16 @@
 ## 1.0.0-rc.3
 
+- **The settings offer quality presets.** `QualitySection` is a row of
+  Low, Medium, High and Auto, showing the device's default until the
+  player picks one, written under `GameSettingKeys.qualityPreset` for
+  `GameQuality` to read.
+- **Captions and rumble have their rows.** The accessibility section gains
+  a captions switch, the gamepad section a rumble strength.
+- **A debug overlay says what draws the frames.** `BackendReadout` is a
+  `HudLine` with the backend a person knows it by and, with a
+  `GameQuality`, the level drawn at and the preset that chose it.
+- **A reaction is felt in a pad.** `padMotorsOf` turns a `Reaction`'s
+  haptic pulses and camera jolts into one `PadMotors` for the frame.
 - **A sign in the scene speaks the player's language.** `GameLabels`
   remembers the key each `TextNode` says and sets its text to the words
   of a `GameStrings` table in the locale applied (`apply`, `applyIn`
