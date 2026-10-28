@@ -64,8 +64,9 @@ part of 'renderer.dart';
 ///
 /// ## Faults
 ///
-/// A node that throws is quarantined (see [addNode]) and reported to every
-/// [onFault] listener as a [PluginFaulted], once. The engine's loop, handed
+/// A node or a contributor that throws is quarantined (see [addNode] and
+/// [addContributor]) and reported to every [onFault] listener as a
+/// [PluginFaulted], once. The engine's loop, handed
 /// this registry, publishes each on its frame channel.
 final class RendererSteps extends RenderStepRegistry with PluginFaultSource {
   RendererSteps._() : _store = _StepStore(), _scope = null {
@@ -363,7 +364,9 @@ final class RendererSteps extends RenderStepRegistry with PluginFaultSource {
   /// Calls [listener] with every node of this renderer's, through any
   /// plugin's view or the application's, that is quarantined from now on:
   /// once, when it first throws — in `execute`, at the frame's compile, in
-  /// its placement or in `RenderNode.restored`.
+  /// its placement or in `RenderNode.restored`. A contributor that throws
+  /// ([addContributor]) is told the same way, as
+  /// `PluginFaultKind.contributor`.
   @override
   Registration onFault(void Function(PluginFaulted fault) listener) {
     _store.faultListeners.add(listener);
@@ -614,6 +617,15 @@ final class RendererSteps extends RenderStepRegistry with PluginFaultSource {
   /// contributor added twice is counted once, by the first who added it:
   /// the second answer takes nothing out.
   ///
+  /// **A contributor that throws is quarantined, and the frame goes on**,
+  /// as a node that throws is: in [PassContributor.encode], `boundsFor`,
+  /// `hitTest`, `encodeReactive` or `isActive`, it is left out of that frame
+  /// from then on and of every frame after, reported once to every
+  /// [onFault] listener (`PluginFaultKind.contributor`, named by its
+  /// [PassContributor.contributorName]) and in
+  /// `FrameResult.contributorFailures`. Cancelling the answer and adding it
+  /// again lets it draw.
+  ///
   /// Through the view of a plugin that touches only tooling, a
   /// [PluginException]: a game draws without that plugin.
   Registration addContributor(PassContributor contributor) {
@@ -622,7 +634,11 @@ final class RendererSteps extends RenderStepRegistry with PluginFaultSource {
       return Registration(() {});
     }
     final entry = Object();
-    _store.contributors.add(contributor);
+    _store.contributors.add(
+      contributor,
+      owner: _owner,
+      pluginId: _scope?.manifest.id,
+    );
     _store.contributorEntries[contributor] = entry;
     final registration = Registration(() {
       if (!identical(_store.contributorEntries[contributor], entry)) return;
@@ -1061,7 +1077,20 @@ final class _StepStore {
   /// beside them, as `RendererSteps._framed` last saw them.
   List<CameraView> frameViews = const <CameraView>[];
   PipelineFacts frameFacts = const PipelineFacts();
-  final ContributorRegistry contributors = ContributorRegistry();
+
+  /// The contributors, each quarantined when it throws and reported to
+  /// every [faultListeners] as a contributor's fault.
+  late final ContributorRegistry contributors = ContributorRegistry(
+    onQuarantine: (ContributorFailure failure) => reportFault(
+      PluginFaulted(
+        plugin: failure.plugin,
+        subject: failure.contributor,
+        kind: PluginFaultKind.contributor,
+        error: failure.error,
+        stackTrace: failure.stackTrace,
+      ),
+    ),
+  );
 
   /// The entry each contributor was added under: what only its own
   /// registration takes out again.
@@ -1081,7 +1110,8 @@ final class _StepStore {
   /// placer's. `RendererSteps.whenPlaced` waits on them.
   final Set<Future<void>> placing = <Future<void>>{};
 
-  /// Who hears a node quarantined (`RendererSteps.onFault`).
+  /// Who hears a node or a contributor quarantined
+  /// (`RendererSteps.onFault`).
   final List<void Function(PluginFaulted fault)> faultListeners =
       <void Function(PluginFaulted fault)>[];
 

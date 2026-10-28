@@ -710,9 +710,16 @@ extension _PickPass on Renderer {
       }
       pick.ray = at.ray;
       if (request.contributors == null) continue;
+      // One that throws is quarantined, and hit nothing.
+      final asking = renderSteps._store.contributors;
       pick.heard = <ContributorHit>[
-        for (final contributor in renderSteps._store.contributors.active)
-          if (contributor.hitTest(at.context) case final hit?)
+        for (final contributor in asking.active)
+          if (asking.ask(
+                contributor,
+                'hitTest',
+                () => contributor.hitTest(at.context),
+              )
+              case final hit?)
             if (!_cutAway(hit, at.ray, scene, settings.clipping)) hit,
       ];
     }

@@ -418,35 +418,43 @@ extension _TransparencyPasses on Renderer {
         settings.antiAlias.temporal.enabled &&
         device.limits.maxColorAttachments > 1;
     _contributorLights.begin(_frameLights, settings);
+    // Quarantined when it throws, as in the scene pass.
+    final asking = renderSteps._store.contributors;
     for (final plugin in contributors) {
       // `A5.22`: an overlay draws on its side of the wipe — see the scene
       // pass, which does the same.
       final narrowed =
-          plugin.isOverlay && settings.debugView.overlays != DebugWipeSide.both;
+          asking.isOverlay(plugin) &&
+          settings.debugView.overlays != DebugWipeSide.both;
       if (narrowed) {
         pass.setScissor(
           _overlayScissor(settings.debugView, deferred.target, width),
         );
       }
-      plugin.encode(
-        ContributorFrame(
-          encoder: pass,
-          device: device,
-          services: this,
-          settings: settings,
-          width: width,
-          height: height,
-          view: deferred.view,
-          views: _frameViews,
-          viewIndex: _frameViewIndex(deferred.view),
-          viewProjection: deferred.viewProjection,
-          frameIndex: _frameIndex,
-          timeSeconds: _seconds,
-          temporal: temporal,
-          lights: _contributorLights,
-          sceneDepth: plugin.readsSceneDepth ? sceneDepth : null,
-          reversedDepth: _depthReversed,
-        )..state = passState,
+      final reads = asking.readsSceneDepth(plugin);
+      asking.ask(
+        plugin,
+        'encode',
+        () => plugin.encode(
+          ContributorFrame(
+            encoder: pass,
+            device: device,
+            services: this,
+            settings: settings,
+            width: width,
+            height: height,
+            view: deferred.view,
+            views: _frameViews,
+            viewIndex: _frameViewIndex(deferred.view),
+            viewProjection: deferred.viewProjection,
+            frameIndex: _frameIndex,
+            timeSeconds: _seconds,
+            temporal: temporal,
+            lights: _contributorLights,
+            sceneDepth: reads ? sceneDepth : null,
+            reversedDepth: _depthReversed,
+          )..state = passState,
+        ),
       );
       if (narrowed) pass.setScissor(deferred.target);
     }

@@ -787,7 +787,9 @@ final class _SceneNode extends RenderNode {
     // A surface whose material reads the scene behind it splits it alike —
     // `LightingModel.usesSceneDepth`, the material language's `sceneDepth`.
     final readsDepth =
-        contributors.any((c) => c.readsSceneDepth) ||
+        contributors.any(
+          _renderer.renderSteps._store.contributors.readsSceneDepth,
+        ) ||
         _MaterialStages._holdsSceneReaders(scene, ordered);
     // `P3`: decals split it for the glass's sake rather than their own. They
     // read the buffers after the pass, which an unsplit frame would allow

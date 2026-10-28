@@ -11,6 +11,7 @@ library;
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
+import 'contributor_registry.dart' show ContributorFailure;
 import 'frame_graph.dart' show NodeFailure, PassSkip, ResourceId, SkippedPass;
 import 'frame_pacing.dart' show PipelineStall;
 import 'physical_camera.dart' show PhysicalCamera;
@@ -273,7 +274,18 @@ final class FrameResult {
     this.nodeFailures = const <NodeFailure>[],
     this.held = false,
     this.overflows = const <ResourceOverflow>[],
+    this.contributorFailures = const <ContributorFailure>[],
   });
+
+  /// The contributors that threw since the frame before, in the order they
+  /// threw, each with whose it was and what the engine was asking —
+  /// quarantined from then on, and drawn by no frame after — since
+  /// 1.0.0-rc.3.
+  ///
+  /// **Told once, on the frame that met it**, as [nodeFailures] are: what a
+  /// debug build reports, and what a test asserts on. Empty on every frame
+  /// nothing threw in.
+  final List<ContributorFailure> contributorFailures;
 
   /// Every bounded resource that turned something away this frame, each
   /// once — since 1.0.0-rc.3. Empty on a frame where everything fitted,

@@ -250,10 +250,23 @@ extension _DepthConvention on Renderer {
       view: view,
       viewIndex: _frameViewIndex(view),
     );
+    // One that throws is quarantined and draws nothing more, so it has no
+    // box to count; one that cannot say keeps the authored plane.
+    final asking = renderSteps._store.contributors;
     for (final contributor in contributors) {
-      if (!contributor.isActive) continue;
-      final bounds = contributor.boundsFor(asked);
-      if (bounds == null) return authored;
+      if (!(asking.ask(contributor, 'isActive', () => contributor.isActive) ??
+          false)) {
+        continue;
+      }
+      final bounds = asking.ask(
+        contributor,
+        'boundsFor',
+        () => contributor.boundsFor(asked),
+      );
+      if (bounds == null) {
+        if (asking.isQuarantined(contributor)) continue;
+        return authored;
+      }
       include(bounds.min, bounds.max);
     }
     if (!nearest.isFinite) return authored;

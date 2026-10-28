@@ -206,8 +206,8 @@ final class EventDecodeContext {
   final int version;
 }
 
-/// What a [PluginFaulted] says failed: a render node, a loop system, or a
-/// listener.
+/// What a [PluginFaulted] says failed: a render node, a loop system, a
+/// listener, or a pass contributor.
 ///
 /// An open value class rather than an enum (ARCHITECTURE.md §13.1): a later
 /// minor may report another kind — a subscriber, an assimilation — and a
@@ -226,12 +226,19 @@ final class PluginFaultKind {
   /// event it threw on, and is not left out.
   static const PluginFaultKind listener = PluginFaultKind._('listener');
 
+  /// A contributor drawing inside the engine's own passes
+  /// (`RendererSteps.addContributor`), named by its
+  /// `PassContributor.contributorName`: left out of the frames after it, as
+  /// a node is.
+  static const PluginFaultKind contributor = PluginFaultKind._('contributor');
+
   /// Every value this version names, in declaration order. A later
   /// version appends; nothing is removed or renamed within a major.
   static const List<PluginFaultKind> values = <PluginFaultKind>[
     node,
     system,
     listener,
+    contributor,
   ];
 
   /// The value called [name], or null for a name this version does not
@@ -243,7 +250,7 @@ final class PluginFaultKind {
     return null;
   }
 
-  /// The kind's name, `node`, `system` or `listener`.
+  /// The kind's name, `node`, `system`, `listener` or `contributor`.
   final String name;
 
   @override
@@ -255,9 +262,9 @@ final class PluginFaultKind {
 ///
 /// **What a crash reporter, a debug overlay and a plugin manager listen
 /// to.** The engine goes on without what failed rather than losing the
-/// frame: a render node that throws is left out of the frames after it, a
-/// frame-phase system that throws is left out of the frames after it
-/// ([quarantined] true). A step-phase system that throws fails the step,
+/// frame: a render node or a pass contributor that throws is left out of
+/// the frames after it, a frame-phase system that throws is left out of the
+/// frames after it ([quarantined] true). A step-phase system that throws fails the step,
 /// and the error goes on to whoever ran it ([quarantined] false): the
 /// simulation cannot go on without a system that decides it.
 ///
@@ -282,11 +289,12 @@ final class PluginFaulted extends BusEvent {
   /// application's own.
   final String? plugin;
 
-  /// The name of what failed: the node's or the system's, or for a
-  /// listener the name of the event it was hearing.
+  /// The name of what failed: the node's, the system's or the
+  /// contributor's, or for a listener the name of the event it was hearing.
   final String subject;
 
-  /// Whether [subject] is a node, a system or a listener's event.
+  /// Whether [subject] is a node, a system, a contributor or a listener's
+  /// event.
   final PluginFaultKind kind;
 
   /// What it threw.

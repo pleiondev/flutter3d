@@ -133,6 +133,7 @@ const List<String> pluginRenderCheckNames = <String>[
   'render.skinning',
   'render.compute',
   'render.codec',
+  'render.contributors',
 ];
 
 const int _size = 32;
@@ -853,6 +854,42 @@ Future<List<PluginCheckOutcome>> checkPluginRender(
               ? '"${codec.name}" decoded the sample to ${texture.width} by '
                     '${texture.height}, and went with the plugin'
               : '"${codec.name}" stayed once the plugin was off',
+        );
+      }),
+    // Asked of every plugin that adds a contributor: the engine quarantines
+    // one that throws and draws on, so no other check would see it.
+    if (probe.renderer.renderSteps.contributors.isNotEmpty)
+      await guarded('render.contributors', (stage) async {
+        final names = <String>[
+          for (final c in stage.renderer.renderSteps.contributors) c.contributorName,
+        ];
+        final failures = <ContributorFailure>[
+          for (var i = 0; i < 2; i++)
+            ...stage.render(stage.scene()).contributorFailures,
+        ];
+        if (failures.isNotEmpty) {
+          return outcome(
+            'render.contributors',
+            false,
+            failures
+                .map(
+                  (f) =>
+                      '"${f.contributor}" threw in ${f.member}: ${f.error}, '
+                      'and was quarantined',
+                )
+                .join('; '),
+          );
+        }
+        stage.switchOff();
+        final left = stage.renderer.renderSteps.contributors;
+        return outcome(
+          'render.contributors',
+          left.isEmpty,
+          left.isEmpty
+              ? '${names.join(', ')} drew two frames without a fault, and '
+                    'went with the plugin'
+              : '${left.map((c) => c.contributorName).join(', ')} stayed once the '
+                    'plugin was off',
         );
       }),
   ];

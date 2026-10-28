@@ -351,6 +351,21 @@ class _SceneSurfaceState extends State<SceneSurface> {
               ),
             );
           }
+          // A contributor that threw, the same way.
+          for (final failure in frame.contributorFailures) {
+            FlutterError.reportError(
+              FlutterErrorDetails(
+                exception: failure.error,
+                stack: failure.stackTrace,
+                library: 'flutter3d',
+                context: ErrorDescription(
+                  'while asking the contributor "${failure.contributor}" of '
+                  '${failure.owner} (${failure.member}); the frames after '
+                  'are drawn without it',
+                ),
+              ),
+            );
+          }
           return true;
         }());
         final seconds = _secondsSinceDrawn();

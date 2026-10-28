@@ -223,12 +223,13 @@ extension _TransmissionPasses on Renderer {
       // their own after this one, where the surface buffer is bound rather
       // than attached. None without the buffer, and none under `R8`, whose
       // own pass after the resolve has it unattached already.
+      final asking = renderSteps._store.contributors;
       final readers = surface == null || orderIndependent
           ? const <PassContributor>[]
-          : contributors.where((c) => c.readsSceneDepth).toList();
+          : contributors.where(asking.readsSceneDepth).toList();
       final here = readers.isEmpty
           ? contributors
-          : contributors.where((c) => !c.readsSceneDepth).toList();
+          : contributors.where((c) => !asking.readsSceneDepth(c)).toList();
       // Version 2 of the material language: a translucent surface reading
       // the scene behind it is drawn in that same pass, before the
       // contributors, with the buffer lent to it — and without one, or under
