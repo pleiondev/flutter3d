@@ -456,4 +456,21 @@ const List<Feature> shadingFeatures = <Feature>[
       'packages/flutter3d_core/lib/src/engine/scene/instanced_mesh_node.dart',
     ],
   ),
+  Feature(
+    id: 'specular-aa',
+    title: 'Specular anti-aliasing',
+    category: Category.shading,
+    summary:
+        'Polished ridges finer than a pixel stop sparkling as they move: the '
+        'highlight widens by how fast the surface turns within the pixel.',
+    since: '1.0.0-rc.3',
+    evidence: 'fine metal ridges stop shimmering, by default.',
+    evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
+    keywords: <String>['specularantialiasing'],
+    packages: <String>['flutter3d_core'],
+    engineFiles: <String>[
+      'packages/flutter3d_core/lib/src/engine/render/render_settings.dart',
+      'packages/flutter3d_shaders/shaders/lib/pbr.glsl',
+    ],
+  ),
 ];

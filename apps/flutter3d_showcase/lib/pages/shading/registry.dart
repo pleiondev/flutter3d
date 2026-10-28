@@ -24,6 +24,7 @@ import 'package:flutter3d_showcase/pages/shading/photometric_units.dart';
 import 'package:flutter3d_showcase/pages/shading/punctual_lights.dart';
 import 'package:flutter3d_showcase/pages/shading/rough_surfaces.dart';
 import 'package:flutter3d_showcase/pages/shading/sheen.dart';
+import 'package:flutter3d_showcase/pages/shading/specular_aa.dart';
 import 'package:flutter3d_showcase/pages/shading/specular_scale.dart';
 import 'package:flutter3d_showcase/pages/shading/texture_filtering.dart';
 import 'package:flutter3d_showcase/pages/shading/texture_transforms.dart';
@@ -61,4 +62,5 @@ final Map<String, DemoBuilder> shadingDemos = <String, DemoBuilder>{
   'texture-transforms': TextureTransformsDemo.new,
   'rough-surfaces': RoughSurfacesDemo.new,
   'user-materials': UserMaterialsDemo.new,
+  'specular-aa': SpecularAaDemo.new,
 };
