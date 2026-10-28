@@ -107,6 +107,42 @@ void main() {
       expect(effectsOn(chosen, handheld: true), isTrue);
     });
 
+    test('the effects follow the quality preset until the player says', () {
+      // Mutation: ignore the quality and Low on a desktop still throws
+      // gravel, High on a phone never does.
+      const none = GameSettings();
+      const system = Accommodations();
+      GameQuality at(String preset, {required bool phone}) => GameQuality.of(
+        none.withValue(GameSettingKeys.qualityPreset, preset),
+        system,
+        phone: phone,
+      );
+      expect(
+        effectsOn(none, handheld: false, quality: at('low', phone: false)),
+        isFalse,
+      );
+      expect(
+        effectsOn(none, handheld: true, quality: at('high', phone: true)),
+        isTrue,
+      );
+      expect(
+        effectsOn(
+          none,
+          handheld: true,
+          quality: GameQuality.of(none, system, phone: true),
+        ),
+        isFalse,
+      );
+      expect(
+        effectsOn(
+          none.withValue(RaceSettingKeys.effects, true),
+          handheld: false,
+          quality: at('low', phone: false),
+        ),
+        isTrue,
+      );
+    });
+
     test('the core asked for is the fallback, with nothing to say', () async {
       final got = await backendFor(RacePhysics.core, fallback: usePhysics());
       expect(got.backend, same(usePhysics()));

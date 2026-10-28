@@ -948,7 +948,11 @@ class _RaceScreenState extends State<_RaceScreen> {
   /// settings say. Nothing they do reaches the race, so this may happen in
   /// the middle of a lap.
   void _applyEffects() {
-    final wanted = effectsOn(_config, handheld: _handheld);
+    final wanted = effectsOn(
+      _config,
+      handheld: _handheld,
+      quality: _qualityNow,
+    );
     final device = _device;
     final renderer = _renderer;
     if (!wanted || _race == null || device == null || renderer == null) {
@@ -2270,7 +2274,7 @@ class _RaceScreenState extends State<_RaceScreen> {
                 // The physics the next circuit is staged on, and the track
                 // effects: this game's own two rows.
                 QualitySection(phone: _handheld),
-                RaceOptionsSection(handheld: _handheld),
+                RaceOptionsSection(handheld: _handheld, quality: _qualityNow),
               ],
               opening: _input.clear,
               // Not over the title card, which carries the same credits and is

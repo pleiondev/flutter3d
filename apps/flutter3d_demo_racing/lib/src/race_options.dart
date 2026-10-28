@@ -68,10 +68,25 @@ abstract final class RaceSettingKeys {
 RacePhysics physicsOf(GameSettings settings) =>
     RacePhysics.of(settings.valueOf(RaceSettingKeys.physics));
 
+/// The track effects as a row of the game's quality table: drawn at High,
+/// since the gravel lands on the depth buffer and the start-line board is a
+/// video.
+const GameEffect trackEffectsRow = GameEffect(
+  'racing.trackEffects',
+  from: QualityLevel.high,
+);
+
 /// Whether the track effects are drawn under [settings]: the player's answer,
-/// or on unless the game runs on a phone ([handheld]).
-bool effectsOn(GameSettings settings, {required bool handheld}) =>
-    settings.chosenValueOf(RaceSettingKeys.effects) ?? !handheld;
+/// else as [quality] draws [trackEffectsRow], else on unless the game runs on
+/// a phone ([handheld]).
+bool effectsOn(
+  GameSettings settings, {
+  required bool handheld,
+  GameQuality? quality,
+}) =>
+    settings.chosenValueOf(RaceSettingKeys.effects) ??
+    quality?.allows(trackEffectsRow) ??
+    !handheld;
 
 /// The racing simulation stepped on Rapier: the genre's own rules, with
 /// Rapier named as the solver that sweeps the cars, so a run of either is
@@ -122,10 +137,14 @@ Future<({PhysicsBackend backend, String? reason})> backendFor(
 final class RaceOptionsSection extends SettingsSection {
   /// The game's own rows; [handheld] decides what the effects read as before
   /// the player has chosen.
-  const RaceOptionsSection({required this.handheld});
+  const RaceOptionsSection({required this.handheld, this.quality});
 
   /// Whether this is a phone, where the effects start off.
   final bool handheld;
+
+  /// The preset whose default the effects switch shows until the player
+  /// chooses.
+  final GameQuality? quality;
 
   @override
   Widget build(SettingsSectionContext section) {
@@ -164,7 +183,7 @@ final class RaceOptionsSection extends SettingsSection {
               Text('Track effects', style: label),
               Switch(
                 key: const Key('race-effects'),
-                value: effectsOn(current, handheld: handheld),
+                value: effectsOn(current, handheld: handheld, quality: quality),
                 onChanged: (bool on) =>
                     settings.setValue(RaceSettingKeys.effects, on),
               ),
