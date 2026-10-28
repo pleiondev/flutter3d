@@ -486,10 +486,20 @@ final class RuntimeRenderStep {
     this.before = const <String>[],
     this.program,
     this.lightTypes,
+    this.history = false,
   });
 
   /// The step's name and its pass's name: `<plugin id>.<step>`.
   final String name;
+
+  /// Whether a stage in the material language reads what the step drew the
+  /// frame before, as the texture it binds to
+  /// `FullscreenEffect.defaultHistorySlot` (`texture past =
+  /// history_texture;`) — since 1.0.0-rc.3. What `FullscreenEffect`'s own
+  /// `history` is, for a step whose stage is built while the game runs: a
+  /// trail, an afterimage, light that drifts and settles. Off by default; a
+  /// raw stage per backend has no history to read.
+  final bool history;
 
   /// What drives the step frame by frame — a Wasm render module of the
   /// plugin's — or null for a step drawn every frame with its uniforms at
@@ -909,7 +919,10 @@ final class RuntimeShaders extends PluginRegistry {
     // was, it drew with the sampler unbound: refused, saying so.
     final own = <String>[
       for (final slot in program.textures)
-        if (slot.bindingName != 'scene_texture') slot.name,
+        if (slot.bindingName != 'scene_texture' &&
+            !(step.history &&
+                slot.bindingName == FullscreenEffect.defaultHistorySlot))
+          slot.name,
     ];
     if (own.isNotEmpty) {
       _store.statuses[step.name] =
@@ -955,12 +968,14 @@ final class RuntimeShaders extends PluginRegistry {
               shader: shader,
               uniforms: uniforms,
               readsSurface: bindings.readsSurfaceBuffer,
+              history: step.history,
             )
           : FullscreenEffect.overlay(
               name: step.name,
               shader: shader,
               uniforms: uniforms,
               readsSurface: bindings.readsSurfaceBuffer,
+              history: step.history,
             );
     }
 
