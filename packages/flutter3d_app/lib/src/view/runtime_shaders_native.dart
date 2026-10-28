@@ -8,6 +8,7 @@ import 'package:flutter3d_core/data_plugins.dart' show RuntimeShaders;
 import 'package:flutter3d_webgpu/flutter3d_webgpu.dart'
     show webGpuFullscreenUvLocationOf, webGpuMaterialHostOf;
 
+import '../webgpu_define.dart';
 import '../wgpu_engine_stages.dart';
 
 /// [RuntimeShaders] for [backend] with what this platform has for it.
@@ -19,7 +20,9 @@ import '../wgpu_engine_stages.dart';
 /// off the table the device was opened over ([wgpuEngineStages], which a
 /// native build carries for that device already). Every other native
 /// backend gets nothing beyond what it is handed; [device] is taken for the
-/// shape the web's factory shares and not read.
+/// shape the web's factory shares and not read. The define is tested
+/// first, as every file reaching into `flutter3d_webgpu` does, so a build
+/// with `FLUTTER3D_WEBGPU=false` folds the host away.
 RuntimeShaders platformRuntimeShaders({
   required BackendId backend,
   required Future<LoadedShaderLibrary> Function(ByteData bundle) loadShaders,
@@ -28,7 +31,9 @@ RuntimeShaders platformRuntimeShaders({
   Map<String, String>? engineSources,
   GraphicsDevice? device,
 }) {
-  final wgsl = backend == BackendId.wgpu ? wgpuEngineStages : null;
+  final wgsl = webGpuInThisBuild && backend == BackendId.wgpu
+      ? wgpuEngineStages
+      : null;
   return RuntimeShaders(
     backend: backend,
     loadShaders: loadShaders,

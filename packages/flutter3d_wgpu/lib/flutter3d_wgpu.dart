@@ -35,24 +35,6 @@ import 'src/sidecar_native.dart'
 import 'src/wgpu_adapter.dart';
 import 'src/wgpu_adapter_extension.dart';
 
-/// The drawing device's stages: WGSL beside its reflection, and the reader
-/// of a bundle's `webgpu` section. `flutter3d_shaders`' one model of that
-/// section since 1.0.0-rc.3, the one the browser's WebGPU device reads
-/// too, handed on here so a caller of this package can name it.
-export 'package:flutter3d_shaders/translate.dart'
-    show
-        WebGpuAttribute,
-        WebGpuBlock,
-        WebGpuBlockMember,
-        WebGpuSampler,
-        WebGpuSectionStages,
-        WebGpuStage,
-        WebGpuTextureDimension,
-        decodeWebGpuSection,
-        webGpuEntryPoint,
-        webGpuSectionVersion,
-        webGpuStagesOf;
-
 export 'src/wgpu_adapter.dart';
 
 /// What a wgpu device offers beyond the HAL, through any wrapper.

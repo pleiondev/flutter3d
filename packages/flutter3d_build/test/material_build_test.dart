@@ -171,7 +171,7 @@ done
       final webgpu =
           jsonDecode(text(bundle.section(ShaderBundle.webgpuSection)!))
               as Map<String, Object?>;
-      expect(webgpu['version'], webGpuSectionVersion);
+      expect(webgpu['version'], sectionVersion);
       final stage =
           (webgpu['fragment']! as Map<String, Object?>)['RimLight']!
               as Map<String, Object?>;

@@ -35,15 +35,14 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
 import 'glsl_to_wgsl.dart';
 import 'stage_budget.dart';
 import 'stage_interface.dart';
-import 'webgpu_section_stages.dart' show webGpuSectionVersion;
 
-/// The shape of the document this writer produces: [webGpuSectionVersion],
-/// under its old bare name.
+/// The shape of the document this writer produces and its one reader,
+/// `decodeWebGpuSection`, reads.
 ///
-/// **Deprecated since 1.0.0-rc.3** for the one constant both halves read:
-/// the reader, `decodeWebGpuSection`, lives beside this writer now, and
-/// three constants for one number (this, the browser reader's and the
-/// native reader's) were three things to bump in lockstep.
+/// **One constant for the section since 1.0.0-rc.3.** The reader lives
+/// beside this writer now and the browser's WebGPU device and the native
+/// wgpu device both use it, where each kept a version of its own: three
+/// constants for one number, three things to bump in lockstep.
 ///
 /// **Written out, although `encodeWebGpuSection` writes no version at all.**
 /// That codec serves the engine's own table, which is generated beside the
@@ -53,8 +52,7 @@ import 'webgpu_section_stages.dart' show webGpuSectionVersion;
 /// changes, a bundle packed today would be read as one packed tomorrow — the
 /// gate would pass and the reflection would be misread. Saying the number is
 /// what makes the refusal possible.
-@Deprecated('Use webGpuSectionVersion')
-const int sectionVersion = webGpuSectionVersion;
+const int sectionVersion = 1;
 
 /// Raised when a prepared stage cannot be turned into a section entry.
 final class WgslSectionException extends Flutter3dFormatException {
@@ -137,7 +135,7 @@ String wgslSectionDocument({
     },
   );
   return jsonEncode(<String, Object>{
-    'version': webGpuSectionVersion,
+    'version': sectionVersion,
     'vertex': <String, Object>{
       for (final entry in vertex.entries) entry.key: _stageJson(entry.value),
     },

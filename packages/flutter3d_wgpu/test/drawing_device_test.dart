@@ -12,6 +12,7 @@ import 'package:flutter3d_conformance/flutter3d_conformance.dart'
     show capabilityChecks;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_hardware/testing.dart' show MaskedDevice;
+import 'package:flutter3d_shaders/translate.dart' show WebGpuSectionStages;
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart';
 import 'package:flutter3d_wgpu/src/wgpu_draw_device.dart' show WgpuDevice;
 import 'package:test/test.dart';

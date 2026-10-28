@@ -136,7 +136,7 @@ void main() {
     // `package:flutter`. So they are held equal here instead — the day the
     // shape changes, whichever half is bumped first fails this rather than
     // shipping a bundle the other half misreads.
-    expect(webGpuSectionVersion, WebGpuLoadedShaderLibrary.sectionVersion);
+    expect(sectionVersion, WebGpuLoadedShaderLibrary.sectionVersion);
     expect(
       (jsonDecode(document()) as Map<String, dynamic>)['version'],
       WebGpuLoadedShaderLibrary.sectionVersion,

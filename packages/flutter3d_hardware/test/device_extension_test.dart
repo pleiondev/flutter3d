@@ -77,7 +77,7 @@ void main() {
     );
     expect(
       RecordingDevice(validated).extension<DeclaredUseChecks>(),
-      same(validated.declaredUse),
+      same(validated.extension<DeclaredUseChecks>()),
     );
   });
 }

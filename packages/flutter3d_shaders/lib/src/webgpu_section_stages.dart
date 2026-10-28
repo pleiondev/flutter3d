@@ -35,17 +35,7 @@ import 'dart:typed_data';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
 import 'bundle_section_exception.dart';
-import 'wgsl_section.dart' show wgslSectionDocument;
-
-/// The newest shape of the section this reader knows, and the one
-/// [wgslSectionDocument] writes into a bundle.
-///
-/// **A document with no `"version"` is read as one**: the engine's own
-/// table is encoded without it (it is generated beside its reader and can
-/// never be older), and every bundle packed before the field existed says
-/// what one would have said. A document that names a newer version is
-/// refused by name rather than read as this one.
-const int webGpuSectionVersion = 1;
+import 'wgsl_section.dart' show sectionVersion, wgslSectionDocument;
 
 /// The entry point every stage's WGSL is translated to.
 const String webGpuEntryPoint = 'main';
@@ -353,7 +343,9 @@ ByteData encodeWebGpuSection({
 /// The stages in [bytes].
 ///
 /// Throws [BundleSectionFormatException] when the bytes are not the document
-/// above, or name a version newer than [webGpuSectionVersion] — a device
+/// above, or name a version newer than [sectionVersion] (one with no
+/// `"version"` is read as 1: the engine's own table is encoded without it,
+/// and every bundle packed before the field existed says what 1 would have) — a device
 /// turns that into a refusal naming the bundle, rather than a pipeline built
 /// from half a reflection.
 WebGpuSectionStages decodeWebGpuSection(ByteData bytes) {
@@ -364,10 +356,10 @@ WebGpuSectionStages decodeWebGpuSection(ByteData bytes) {
     );
   }
   final version = document['version'] ?? 1;
-  if (version is! int || version < 1 || version > webGpuSectionVersion) {
+  if (version is! int || version < 1 || version > sectionVersion) {
     throw BundleSectionFormatException(
       'the section says version $version and this reader reads up to '
-      '$webGpuSectionVersion',
+      '$sectionVersion',
     );
   }
 

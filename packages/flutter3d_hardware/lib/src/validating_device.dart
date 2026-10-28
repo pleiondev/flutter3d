@@ -538,18 +538,18 @@ final class ValidatingDevice extends GraphicsDevice {
   @override
   PipelineRefusals get pipelineRefusals => inner.pipelineRefusals;
 
-  /// [declaredUse] first, then [inner]'s: a wrapper around this device
+  /// The declared-use checks ([DeclaredUseChecks]) first, then [inner]'s: a wrapper around this device
   /// (a recorder, a mask) hands both on, so the declared-use checks are
   /// reached through it as `extension<DeclaredUseChecks>()`.
   @override
   Iterable<DeviceExtension> get extensions => <DeviceExtension>[
-    declaredUse,
+    _declaredUse,
     ...inner.extensions,
   ];
 
   /// [pushDeclared] and [popDeclared] as a [DeviceExtension], for a caller
   /// that holds a wrapper of this device rather than this device.
-  late final DeclaredUseChecks declaredUse = DeclaredUseChecks._(this);
+  late final DeclaredUseChecks _declaredUse = DeclaredUseChecks._(this);
 
   /// [inner]'s, whose frame is the one shown.
   @override

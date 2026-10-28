@@ -3,9 +3,9 @@
 - **The drawing device reads the browser's section model.** The `Wgsl*`
   reflection types, `wgslStagesOf`, `decodeWgslStages` and
   `wgslSectionVersion` are gone; the device is opened over
-  `WebGpuSectionStages`, which this package re-exports from
-  `flutter3d_shaders` with `webGpuStagesOf` and `decodeWebGpuSection`, the
-  one model the browser's WebGPU device reads too. A field the section
+  `WebGpuSectionStages` from `flutter3d_shaders`' `translate.dart`, read
+  with `webGpuStagesOf` or `decodeWebGpuSection`, the one model the
+  browser's WebGPU device reads too. A field the section
   gains reaches both devices at once.
 - **What a wgpu device offers beyond the HAL answers through a wrapper.**
   `WgpuAdapterExtension` (new, exported to every platform) is listed by

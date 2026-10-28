@@ -308,6 +308,11 @@ final class GpuRenderBackend extends GraphicsDevice
   /// with words that say this Flutter has it and when it lights up: the
   /// backend is built for one Flutter floor, and moves a feature into
   /// [features] when that floor carries it.
+  ///
+  /// For an application's diagnostics page or a support report, which say
+  /// whether the Flutter a user runs could light these features up, and for
+  /// the check, when the floor moves, that `ComputeEncoder` maps onto the
+  /// merged compute pass.
   Set<DeviceFeature> get upstreamFeatures => _reach.features;
 
   /// Refuses every compute member below with the same words.

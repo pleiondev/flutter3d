@@ -168,7 +168,7 @@ MaterialBuildReport runMaterialBuild(
   // `ShaderBundle.formatVersion` and a bumped container ships the old bytes.
   final stamp =
       '$engineHash ${tools.sdk} $assetPipelineVersion '
-      'f3sb${ShaderBundle.formatVersion} wgsl$webGpuSectionVersion '
+      'f3sb${ShaderBundle.formatVersion} wgsl$sectionVersion '
       'mat$materialSectionVersion lang$materialLanguageVersion '
       '${tools.wgsl == null ? 'no-webgpu' : 'webgpu'}';
 

@@ -20,5 +20,4 @@ export 'package:flutter3d_shaders/translate.dart'
         decodeWebGpuSection,
         encodeWebGpuSection,
         webGpuEntryPoint,
-        webGpuSectionVersion,
         webGpuStagesOf;

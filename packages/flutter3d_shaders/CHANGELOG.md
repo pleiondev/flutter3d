@@ -8,11 +8,9 @@
   are in `translate.dart` now, beside `wgslSectionDocument`. The browser's
   WebGPU device and the native wgpu device read the same model, where
   each package kept a reader of its own and `flutter3d_app` copied one
-  into the other field by field. A document naming a version newer than
-  `webGpuSectionVersion` is refused by name, and one with none is read as
-  version 1.
-- **`webGpuSectionVersion` is the section's one version constant.** The
-  bare `sectionVersion` is a deprecated alias of it.
+  into the other field by field. `sectionVersion` is now the one version
+  constant writer and reader share; a document naming a newer one is
+  refused by name, and one with none is read as version 1.
 - **Every stage reads as GLSL ES 1.00 on OpenGL ES.** The integer
   operations go through `lib/int_ops.glsl` and the polygon corners through
   `lib/polygon.glsl`, which under `IMPELLER_TARGET_OPENGLES` spell them in
