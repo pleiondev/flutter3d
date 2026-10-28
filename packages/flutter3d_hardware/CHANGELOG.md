@@ -14,11 +14,21 @@
   back. `checkFeatures` refuses transforms without a mask or not sixteen
   numbers for each of its views, and `forView` carries none.
 - **A platform image copies into a texture it already has.**
-  `PlatformTextures.overwriteFromPlatformImage(target, image)` copies the
-  image's current picture into an RGBA8 texture of its size on the GPU, so
-  a video's frames reach one texture a frame at a time without a trip
-  through host memory. It refuses by default, so a backend written against
-  1.0.0-rc.2 compiles and says it cannot.
+  `PlatformTextures.overwriteFromPlatformImage(target, image, copy:)`
+  copies the image's current picture into a 2D RGBA8 texture on the GPU,
+  top row first on every backend, so a video's frames reach one texture a
+  frame at a time without a trip through host memory. `PlatformImageCopy`
+  says where (a mip level, a corner) and whether alpha is premultiplied:
+  an option a minor adds is a field there, not a second member. It refuses
+  by default, so a backend written against 1.0.0-rc.2 compiles and says it
+  cannot.
+- **A platform image is asked what it is.** On the web every DOM image is
+  a `JSObject` at run time, so a type argument cannot tell a video from a
+  bitmap. `PlatformTextures.platformImageKinds` lists the
+  `PlatformImageKind`s a device takes (an open set: `htmlVideoElement`
+  today) and `takesPlatformImage(image)` answers for one object; both
+  default to "the type decides", so Impeller and a backend written against
+  1.0.0-rc.2 answer as before.
 - **A device hears where a frame ends.** `GraphicsDevice.endFrame()` does
   nothing by default and is called by the renderer after a frame's last
   pass, and after a frame that threw. `beginFrameWith(DeviceFrameInfo)`

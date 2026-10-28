@@ -340,7 +340,7 @@ starts from.
 | Type | Mixed into | The feature that names the same thing |
 |---|---|---|
 | `EncodedImageUpload` (`decodeTexture`) | a device | none |
-| `PlatformTextures<I>` (`textureFromPlatformImage`) | a device; `I` is the platform's image (`dart:ui`'s `Image` on Flutter), which this layer may not name | none |
+| `PlatformTextures<I>` (`textureFromPlatformImage`, `overwriteFromPlatformImage`) | a device; `I` is the platform's image (`dart:ui`'s `Image` on Flutter, `JSObject` on the web), which this layer may not name | none |
 | `SynchronousBufferReadback` (`readBufferSync`) | a device; exported from `backend.dart` and `testing.dart`, not the main library | `synchronousReadback` |
 | `RenderBundleEncoder` (`finish`) | an encoder | `renderBundles` |
 
@@ -356,6 +356,26 @@ image it cannot wrap, after which the caller copies the pixels. Impeller is
 one for `dart:ui`'s `Image`, through flutter_gpu's `Texture.fromImage`; a
 widget drawn into a texture by `flutter3d_app` takes that road where the
 device has it.
+
+**On the web the type parameter cannot tell images apart.** Every DOM
+image type is an extension type over `JSObject` and erases to it, and a
+class cannot be `PlatformTextures` of two types, so the WebGL2 and WebGPU
+devices are `PlatformTextures<JSObject>` and ask the object what it is:
+`platformImageKinds` lists the `PlatformImageKind`s a device takes (an open
+set; `HTMLVideoElement` today, with `HTMLCanvasElement`, `ImageBitmap` and
+`VideoFrame` added as constants when a device copies them), and
+`takesPlatformImage(image)` answers for one object. Any other object is
+refused with a `DeviceResourceException`, never a `TypeError`. The room for
+more sources on the web is these kinds, not more type arguments.
+
+`overwriteFromPlatformImage(target, image, copy:)` copies the image's
+current picture into a texture the caller keeps, on the GPU: a 2D RGBA8
+target with `copyDestination` and `renderTarget`, refused alike on both web
+backends otherwise. `PlatformImageCopy` places it (a level, a corner) and
+says whether alpha is premultiplied; the picture is written top row first
+on every backend, so WebGL2 turns it over for a texture a pass drew and
+WebGPU, whose textures all keep their rows from the top, does not. A copy
+option a minor adds is a field there, not a second member.
 
 ### Limits and formats
 

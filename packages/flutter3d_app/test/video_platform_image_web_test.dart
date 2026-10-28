@@ -1,5 +1,5 @@
 /// A browser's `<video>` element copied into a `VideoTexture` on the GPU,
-/// through each browser device's `PlatformTextures<HTMLVideoElement>`.
+/// through each browser device's `PlatformTextures<JSObject>`.
 ///
 ///     flutter test --platform chrome test/video_platform_image_web_test.dart
 ///
@@ -113,7 +113,7 @@ Matcher _near(int r, int g, int b) => predicate<List<int>>(
 void main() {
   test('a video element reaches a VideoTexture on WebGL2, frame after '
       'frame', () async {
-    // Mutation: leave WebGlDevice without PlatformTextures<HTMLVideoElement>,
+    // Mutation: leave WebGlDevice without PlatformTextures<JSObject>,
     // and writePlatformImage refuses the element.
     final device = await WebGlDevice.open(
       width: _width,

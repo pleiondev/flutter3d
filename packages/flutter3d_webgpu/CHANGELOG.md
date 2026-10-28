@@ -47,10 +47,13 @@
 - **The polyline stage takes a width, metres and points**: the
   translated `PolylineVertex`, regenerated.
 - **A `<video>` element's frames copy into a texture.** The device is
-  `PlatformTextures<HTMLVideoElement>`, through
-  `copyExternalImageToTexture`, into a texture it made from the element
-  or an RGBA8 one of its size that can be copied and drawn into. The
-  package now depends on `web` for the element's type.
+  `PlatformTextures<JSObject>` and takes the kinds it lists in
+  `platformImageKinds` (`HTMLVideoElement`), asking the object itself, so
+  a canvas or an `ImageBitmap` is refused with a `DeviceResourceException`
+  rather than a `TypeError`. The copy goes through
+  `copyExternalImageToTexture` into a 2D RGBA8 texture that can be copied
+  and drawn into, where its `PlatformImageCopy` puts it. The package now
+  depends on `web` for the element's type.
 - **`VideoPlanes`** is in the generated WGSL, so a `VideoTexture` given
   the renderer converts YUV frames on the GPU.
 - **The engine's compute stages come from their kernels.** `PrefixSum` and

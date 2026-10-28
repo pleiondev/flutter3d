@@ -1674,11 +1674,13 @@ extension type GPUCopyExternalImageSourceInfo._(JSObject _)
 /// Where `copyExternalImageToTexture` writes. [premultipliedAlpha] false keeps
 /// the straight alpha the bitmap was decoded with.
 extension type GPUCopyExternalImageDestInfo._(JSObject _) implements JSObject {
-  /// Level [mipLevel] of [texture], with alpha premultiplied into the colour
-  /// where [premultipliedAlpha] is true.
+  /// Level [mipLevel] of [texture] from the corner [origin] (the level's
+  /// top-left where it is left out), with alpha premultiplied into the
+  /// colour where [premultipliedAlpha] is true.
   external factory GPUCopyExternalImageDestInfo({
     GPUTexture texture,
     int mipLevel,
+    GPUOrigin3DDict origin,
     bool premultipliedAlpha,
   });
 }

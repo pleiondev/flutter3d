@@ -373,28 +373,35 @@ final class VideoTexture {
   ///     if (screen.copiesPlatformImage(video)) screen.writePlatformImage(video);
   ///
   /// The device copies it as it is (`PlatformTextures.overwriteFromPlatformImage`):
-  /// the picture must be [width] × [height], and is the browser's own
-  /// decode, already RGB. Throws an [UnsupportedError] where the device
-  /// takes no image of [image]'s type ([copiesPlatformImage] says), and the
-  /// device's `DeviceResourceException` for an element with no frame yet
-  /// or of another size; a [StateError] once disposed.
+  /// the picture is the browser's own decode, already RGB, and lands at the
+  /// top-left of [texture]: one of [width] × [height] fills it, a larger
+  /// one is refused. Throws an [UnsupportedError] where the device takes
+  /// no such image ([copiesPlatformImage] says: on the web the type of
+  /// every DOM image is the same `JSObject`, so the device is asked about
+  /// the object itself, and a canvas or an `ImageBitmap` is told no rather
+  /// than failing inside the copy), the device's `DeviceResourceException`
+  /// for an element with no frame yet or too large; a [StateError] once
+  /// disposed.
   void writePlatformImage<I extends Object>(I image) {
     if (_disposed) throw StateError('this VideoTexture was disposed');
     final copier = device;
-    if (copier is! PlatformTextures<I>) {
+    if (copier is! PlatformTextures<I> || !copier.takesPlatformImage(image)) {
       throw UnsupportedError(
-        '${device.backendName} copies no $I into a texture; read its pixels '
-        'and write a VideoFrame instead',
+        '${device.backendName} copies no such $I into a texture; read its '
+        'pixels and write a VideoFrame instead',
       );
     }
     copier.overwriteFromPlatformImage(texture, image);
     _framesWritten++;
   }
 
-  /// Whether [writePlatformImage] takes an image of [image]'s type on this
-  /// device.
-  bool copiesPlatformImage<I extends Object>(I image) =>
-      device is PlatformTextures<I>;
+  /// Whether [writePlatformImage] takes [image] on this device: an image of
+  /// its type, of a kind the device lists
+  /// (`PlatformTextures.takesPlatformImage`).
+  bool copiesPlatformImage<I extends Object>(I image) => switch (device) {
+    final PlatformTextures<I> copier => copier.takesPlatformImage(image),
+    _ => false,
+  };
 
   /// Gives [texture] back to the device. A material still holding it must
   /// be given another first.
