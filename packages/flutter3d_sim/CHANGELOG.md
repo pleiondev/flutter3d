@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A level with ground requires `f3d.level.heightfield`.** A build from
+  before the heightfield refuses such a level, naming the feature, instead
+  of opening it with no floor; a level without one is written as before.
+  A tape's `requires` also reads `f3d.inputTape.externalInputs` as
+  `externalInputs`, which is still what a tape is written with.
 - **The ground names its splat map.** `Heightfield(splatMap:)` is the path,
   relative to the level, of the picture whose red, green and blue lay
   ground layers one to three over the field, corner to corner; the section

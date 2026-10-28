@@ -27,7 +27,15 @@ const FormatSpec pipelineFormat = FormatSpec(
   suffixes: <String>['.pipeline.json'],
   fixture: 'test/fixtures/v<N>/standard.pipeline.json',
   migrations: <FormatMigration>[_engineWords],
+  understands: <String>{pipelineConditionsRequirement},
 );
+
+/// The `requires` entry of a pipeline with a condition: a node's `when` or
+/// an `offWhen` list. Written only when the document has one, so a reader
+/// from before conditions refuses that pipeline, naming it, instead of
+/// running the conditional node in every frame and the switched-off steps
+/// in all of them.
+const String pipelineConditionsRequirement = 'f3d.pipeline.when';
 
 /// Version 1 to 2: every anchor, resource and step a document names, in
 /// the engine's `f3d.` words. Node names are what the frame reports and
@@ -152,8 +160,10 @@ final class PipelineFacts {
 /// say — then switches its node on nowhere here rather than everywhere: a
 /// conditional pass is left out where the reader cannot tell it belongs.
 ///
-/// **Optional fields of version 2**: a reader from before them keeps
-/// `when` and `offWhen` as the keys it does not know, and writes them back.
+/// **Optional fields of version 2, and required when used**: a pipeline
+/// with a condition is written with [pipelineConditionsRequirement] in its
+/// `requires`, so a reader from before conditions refuses it rather than
+/// running the node in every frame.
 final class PipelineCondition {
   /// A condition matching the frames whose tier is one of [tiers], whose
   /// backend one of [backends], whose view carries one of [viewTags] and
@@ -567,6 +577,14 @@ final class PipelineDocument extends FormatDocument {
 
   @override
   FormatSpec get spec => pipelineFormat;
+
+  /// [pipelineConditionsRequirement] when a node has a `when` or the
+  /// document an `offWhen` list; nothing otherwise.
+  @override
+  List<String> get requires => <String>[
+    if (stepsOffWhen.isNotEmpty || nodes.any((node) => node.when != null))
+      pipelineConditionsRequirement,
+  ];
 
   /// What the pipeline is called — `standard` for the engine's own.
   final String? name;

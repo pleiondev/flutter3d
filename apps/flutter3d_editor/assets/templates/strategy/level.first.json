@@ -1,7 +1,9 @@
 {
   "format": "f3d.level",
   "version": 5,
-  "requires": [],
+  "requires": [
+    "f3d.level.heightfield"
+  ],
   "generator": "flutter3d",
   "name": "strategy start",
   "generatedBy": "tool/make_templates.py",

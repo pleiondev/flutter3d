@@ -7,7 +7,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show WorldPosition;
+    show FormatSpec, WorldPosition;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -506,7 +506,34 @@ void _documentTests() {
       final level = Level(name: 'flat');
 
       expect(level.toJson().containsKey('heightfield'), isFalse);
+      expect(level.toJson()['requires'], isEmpty);
       expect(Level.fromJson(level.toJson()).heightfield, isNull);
+    });
+
+    // Mutation: leave the requirement out of `Level.requires`, and a build
+    // from before the field opens the map with no floor; leave it out of
+    // the spec's `understands`, and this build refuses its own levels.
+    test('is required, so an older reader refuses rather than drops it', () {
+      final level = Level(
+        name: 'ridge',
+        heightfield: _field(2, 2, (_, _) => 0),
+      );
+      final written = level.toJson();
+      expect(written['requires'], <String>['f3d.level.heightfield']);
+      expect(Level.fromJson(written).heightfield, isNotNull);
+
+      // A reader that knows no such feature: rc.2's level spec.
+      const older = FormatSpec(id: 'f3d.level', version: Level.formatVersion);
+      expect(
+        () => older.read(written, refuse: LevelFormatException.new),
+        throwsA(
+          isA<LevelFormatException>().having(
+            (LevelFormatException e) => e.message,
+            'message',
+            allOf(contains('f3d.level.heightfield'), contains('update')),
+          ),
+        ),
+      );
     });
 
     test('refuses a section whose heights do not match its size', () {

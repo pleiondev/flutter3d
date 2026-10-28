@@ -1,7 +1,10 @@
 ## 1.0.0-rc.3
 
-**Nothing in this package changed since 1.0.0-rc.2.** This version
-goes up with the rest of the engine.
+- **An engine feature a document requires is `f3d.<kind>.<feature>`.**
+  `FormatSpec.requirement` makes the name from the format's id, and a
+  reader refuses a `requires` entry under `f3d.` it does not understand
+  as a feature of a later flutter3d, saying to update, where a plugin's
+  namespace still asks for the plugin.
 
 ## 1.0.0-rc.2
 

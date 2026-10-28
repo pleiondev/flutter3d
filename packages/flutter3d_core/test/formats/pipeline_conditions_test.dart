@@ -15,7 +15,7 @@ library;
 import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
-    show BackendId, DocumentFormatException, FormatDocument;
+    show BackendId, DocumentFormatException, FormatDocument, FormatSpec;
 import 'package:test/test.dart';
 
 /// Reads and writes the scene's light in place, counting the views it ran
@@ -266,6 +266,29 @@ void main() {
         <String, Object?>{'when': node['when']},
       );
       expect(json.containsKey('offWhen'), isTrue);
+    });
+
+    // Mutation: leave the requirement out of `PipelineDocument.requires`,
+    // and an rc.2 reader opens the file and runs `acme.desktop_only` on the
+    // phone; leave it out of the spec's `understands`, and this build
+    // refuses its own pipelines.
+    test('a pipeline with a condition requires f3d.pipeline.when, so a '
+        'reader from before refuses it', () {
+      final json = _file.toJson();
+      expect(json['requires'], <String>[pipelineConditionsRequirement]);
+      expect(() => PipelineDocument.fromJson(json), returnsNormally);
+      const older = FormatSpec(id: 'f3d.pipeline', version: pipelineVersion);
+      expect(
+        () => older.read(json, refuse: DocumentFormatException.new),
+        throwsA(
+          isA<DocumentFormatException>().having(
+            (DocumentFormatException e) => e.message,
+            'message',
+            contains('f3d.pipeline.when'),
+          ),
+        ),
+      );
+      expect(PipelineDocument(name: 'plain').toJson()['requires'], isEmpty);
     });
   });
 

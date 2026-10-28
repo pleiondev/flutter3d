@@ -263,6 +263,7 @@ final class Level extends FormatDocument {
     version: formatVersion,
     suffixes: <String>['.level.json'],
     fixture: 'test/fixtures/v<N>/first.level.json',
+    understands: <String>{heightfieldRequirement},
     migrations: <FormatMigration>[
       _identity,
       _identity,
@@ -270,6 +271,10 @@ final class Level extends FormatDocument {
       _toVersion5,
     ],
   );
+
+  /// The `requires` entry of a level with a [heightfield]:
+  /// `f3d.level.heightfield`, written only when the level has one.
+  static const String heightfieldRequirement = 'f3d.level.heightfield';
 
   /// The top-level keys this reader takes; anything else is [unknown].
   static const Set<String> _knownKeys = <String>{
@@ -362,15 +367,11 @@ final class Level extends FormatDocument {
   /// The ground, when the level is played on sampled terrain rather than on
   /// brushes alone.
   ///
-  /// **Additive, and the version is deliberately not bumped for it** — the rule
-  /// above says a version marks a field whose *meaning* changed, and an older
-  /// reader ignoring a section it never knew is the case that rule allows. The
-  /// hazard is worth naming even so: what an older reader ignores here is the
-  /// ground itself, so a terrain map opened by a build without this field is a
-  /// level whose floor is missing rather than one drawn slightly wrong. Nothing
-  /// in this repository is such a build — every reader is compiled from the
-  /// same tree — and the day one exists, this is the field that decides whether
-  /// it may open the document.
+  /// **Additive, and the version is not bumped for it**: a level with a
+  /// heightfield is written with [heightfieldRequirement] in its `requires`,
+  /// so a reader from before the field refuses that level, naming it,
+  /// instead of opening it with its floor missing, and still opens every
+  /// level without one.
   final Heightfield? heightfield;
 
   /// What the level is called, on a menu and in a run's record.
@@ -474,7 +475,8 @@ final class Level extends FormatDocument {
   FormatSpec get spec => format;
 
   /// The plugin namespaces this level's entities carry components of, which
-  /// a reader has to understand to open it: see [EntityDef.components].
+  /// a reader has to understand to open it (see [EntityDef.components]), and
+  /// [heightfieldRequirement] when the level has a [heightfield].
   @override
   List<String> get requires => <String>{
     for (final entity in <EntityDef>[
@@ -482,6 +484,7 @@ final class Level extends FormatDocument {
       for (final prefab in prefabs.values) ...prefab.entities,
     ])
       ...entity.components.keys,
+    if (heightfield != null) heightfieldRequirement,
   }.toList()..sort();
 
   /// 4 → 5: lights to photometric units, and the British keys to American.
