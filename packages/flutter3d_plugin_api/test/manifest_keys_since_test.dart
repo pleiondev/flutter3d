@@ -64,7 +64,7 @@ void main() {
   });
 
   test('the engine\'s table names only keys the reader knows, after 1.0', () {
-    for (final MapEntry(key: key, value: since)
+    for (final MapEntry(:key, value: since)
         in PluginManifest.manifestKeysSince.entries) {
       expect(since.compareTo(const PluginApiVersion(1, 0)), greaterThan(0));
       expect(

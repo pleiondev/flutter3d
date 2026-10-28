@@ -488,15 +488,17 @@ DoctorCheck _pluginCheck(
     for (final key in manifest.extra.keys)
       if (!key.contains('.')) key,
   ]..sort();
-  final notes = <String>[
-    if (unexplained.isNotEmpty)
+  final reasons =
       'its manifest asks for ${unexplained.join(', ')} without a reason '
-          'under "permissionReasons"; the plugin\'s author can add one',
-    if (bare.isNotEmpty)
+      'under "permissionReasons"; the plugin\'s author can add one';
+  final namespaces =
       'its manifest carries ${bare.map((String k) => '"$k"').join(', ')}, '
-          'which the plugin API does not read, with no namespace; a later '
-          'minor may give a bare key a meaning, so the plugin\'s author '
-          'can name it `<package>.<key>`',
+      'which the plugin API does not read, with no namespace; a later minor '
+      'may give a bare key a meaning, so the plugin\'s author can name it '
+      '`<package>.<key>`';
+  final notes = <String>[
+    if (unexplained.isNotEmpty) reasons,
+    if (bare.isNotEmpty) namespaces,
   ];
   if (notes.isNotEmpty) {
     return DoctorCheck(name, DoctorStatus.note, detail, fix: notes.join('; '));
