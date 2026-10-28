@@ -34,9 +34,7 @@ final class Reactions {
           if (!hit.didStrikeSomething) return;
           rule.out
             ..flash = true
-            ..bursts.add(
-              Shown(Effects.impactSparks, hit.point, direction: hit.normal),
-            )
+            ..bursts.add(Shown(_sparks, hit.point, direction: hit.normal))
             ..bursts.add(
               Shown(Effects.impactDust, hit.point, direction: hit.normal),
             );
@@ -46,7 +44,7 @@ final class Reactions {
         _unlessQuiet<ActorDied>((rule) {
           final where = rule.event.actor.position;
           if (where != null) {
-            rule.out.bursts.add(Shown(Effects.impactSparks, where));
+            rule.out.bursts.add(Shown(_sparks, where));
           }
         }),
       );
@@ -69,6 +67,18 @@ final class Reactions {
   /// skipped cutscene's steps, which happen and are not shown. Set by the
   /// game before each event is delivered.
   bool quiet = false;
+
+  /// Whether sparks and embers land on what the camera saw
+  /// ([Effects.landingSparks], [Effects.landingEmbers]) rather than falling
+  /// through it. Off unless the game turns it on, which it does while a
+  /// depth reading is open on the particles.
+  bool landing = false;
+
+  ParticleEffect get _sparks =>
+      landing ? Effects.landingSparks : Effects.impactSparks;
+
+  ParticleEffect get _embers =>
+      landing ? Effects.landingEmbers : Effects.explosionEmbers;
 
   ReactionRule<T> _unlessQuiet<T extends BusEvent>(ReactionRule<T> rule) =>
       (ReactionContext<T> context) {
@@ -134,7 +144,7 @@ final class Reactions {
       out
         ..flash = true
         ..bursts.add(Shown(Effects.explosionCore, blast.position))
-        ..bursts.add(Shown(Effects.explosionEmbers, blast.position))
+        ..bursts.add(Shown(_embers, blast.position))
         // Smoke for a second after the fire is out, under a key of its own.
         ..lingering.add(
           Lingering(

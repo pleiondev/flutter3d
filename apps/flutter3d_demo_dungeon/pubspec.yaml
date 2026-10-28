@@ -26,6 +26,10 @@ dependencies:
     path: ../../packages/flutter3d
   flutter3d_particles:
     path: ../../packages/flutter3d_particles
+  # The shockwave a blast sends across the picture: a ring spawned on the
+  # addon this game installs, read from the blasts and never written back.
+  flutter3d_post:
+    path: ../../packages/flutter3d_post
 
   # Sound. Depends on neither the renderer nor the game engine.
   flutter3d_audio:
@@ -152,3 +156,10 @@ flutter:
     # without monsters, weapons, keys or an exit.
     - flutter3d_generated/
     - flutter3d_generated/models/
+
+# `flutter3d_post` is here for the shockwave alone, which this game installs
+# itself; the crypt sets its post effects in `RenderSettings`, so none of the
+# addons the package marks is installed for it.
+flutter3d_plugins:
+  without:
+    - flutter3d_post
