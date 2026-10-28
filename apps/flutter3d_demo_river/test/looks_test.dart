@@ -135,8 +135,19 @@ void main() {
             game.projector.toScreen(target.scenePosition) != null,
       );
       expect(rings.addon.alive, 0);
-      // Mutation: drop the `_shockwaveAt` in `hitTarget`.
+      // While the preset turns rings off (reduced motion, say), a hit
+      // sends none. Mutation: drop the `shockwavesAllowed()` check.
+      game.shockwavesAllowed = () => false;
       game.hitTarget(ahead);
+      expect(rings.addon.alive, 0);
+      game.shockwavesAllowed = () => true;
+      final next = game.targets.firstWhere(
+        (target) =>
+            !target.down &&
+            game.projector.toScreen(target.scenePosition) != null,
+      );
+      // Mutation: drop the `_shockwaveAt` in `hitTarget`.
+      game.hitTarget(next);
       expect(rings.addon.alive, 1);
     },
   );

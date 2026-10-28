@@ -133,12 +133,13 @@ bool woke({required bool before, required bool now}) => now && !before;
 /// each frame what the camera sees.
 final class HollowShow {
   /// The show [settings] ask for, drawing ribbons into [scene] on [device]
-  /// and rings through [shockwaves].
+  /// and rings through [shockwaves] while [ringsAllowed] says so.
   HollowShow({
     required this.settings,
     required GraphicsDevice device,
     required Scene scene,
     this.shockwaves,
+    this.ringsAllowed = _always,
   }) {
     if (!settings.ribbons) return;
     for (var k = 0; k < _ribbonCount; k++) {
@@ -163,6 +164,12 @@ final class HollowShow {
 
   /// The rings' addon, among the view's plugins, or null for none.
   final ShockwaveAddon? shockwaves;
+
+  /// Asked before each ring: the player's quality preset, which turns
+  /// rings off under reduced motion.
+  final bool Function() ringsAllowed;
+
+  static bool _always() => true;
 
   /// What the rollers sound like, heard step by step.
   final ContactSounds wheels = ContactSounds();
@@ -214,27 +221,38 @@ final class HollowShow {
           speed: run.world.velocityOf(b.body).length,
         ),
     };
-    final rings = shockwaves;
-    if (rings != null && settings.shockwaves) {
-      final at = onPicture(camera, volcano.crater, aspect);
-      if (at != null) {
-        if (woke(before: _erupting, now: volcano.erupting)) {
-          rings.spawn(Shockwave(x: at.x, y: at.y, strength: 0.05));
-        }
-        for (final id in bombs.keys) {
-          if (!_seen.contains(id)) {
-            rings.spawn(
-              Shockwave(x: at.x, y: at.y, speed: 0.9, strength: 0.015),
-            );
-          }
-        }
-      }
-    }
+    ring(
+      onPicture(camera, volcano.crater, aspect),
+      erupting: volcano.erupting,
+      bombs: bombs.keys,
+    );
     _erupting = volcano.erupting;
     _seen
       ..retainAll(bombs.keys)
       ..addAll(bombs.keys);
     if (settings.ribbons) follow(bombs, eye: eye, dt: dt);
+  }
+
+  /// The rings of a frame from the crater drawn [at] on the picture (null
+  /// off it): a strong one as the volcano starts [erupting], a faint one
+  /// for each of [bombs] not seen before. Nothing without the setting, the
+  /// addon, or while [ringsAllowed] says no.
+  void ring(
+    ({double x, double y})? at, {
+    required bool erupting,
+    required Iterable<int> bombs,
+  }) {
+    final rings = shockwaves;
+    if (rings == null || at == null) return;
+    if (!settings.shockwaves || !ringsAllowed()) return;
+    if (woke(before: _erupting, now: erupting)) {
+      rings.spawn(Shockwave(x: at.x, y: at.y, strength: 0.05));
+    }
+    for (final id in bombs) {
+      if (!_seen.contains(id)) {
+        rings.spawn(Shockwave(x: at.x, y: at.y, speed: 0.9, strength: 0.015));
+      }
+    }
   }
 
   /// Below this speed, m/s, a bomb has landed: its ribbon fades and is let

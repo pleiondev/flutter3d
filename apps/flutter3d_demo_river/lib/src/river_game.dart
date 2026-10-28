@@ -166,6 +166,12 @@ final class RiverGame extends FlameGame
       ? RiverShockwaves()
       : null;
 
+  /// Asked before each ring: the player's quality preset, which turns rings
+  /// off under reduced motion. Every ring is allowed until the app says.
+  bool Function() shockwavesAllowed = _always;
+
+  static bool _always() => true;
+
   /// Whether the reeds and the blast flashes are drawn as sprites in the
   /// scene.
   final bool billboards;

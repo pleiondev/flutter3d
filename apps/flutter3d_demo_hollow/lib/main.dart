@@ -34,6 +34,7 @@ import 'package:flutter3d_game/flutter3d_game.dart'
         DemoFile,
         DemoRecording,
         DemoReplay,
+        GameEffect,
         Accommodations,
         InputSource,
         replayDemoOnLoop;
@@ -365,6 +366,8 @@ class _HollowScreenState extends State<_HollowScreen> {
         device: device,
         scene: _scene,
         shockwaves: _shockwaves,
+        // The preset, and reduced motion with it, asked before each ring.
+        ringsAllowed: () => _player.quality.allows(GameEffect.shockwave),
       );
       _show = show;
       _stopHearing = loop.onStepEnd((summary) {

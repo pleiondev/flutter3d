@@ -15,7 +15,8 @@ import 'package:flutter3d_demo_hollow/main.dart';
 import 'package:flutter3d_demo_hollow/src/show.dart';
 import 'package:flutter3d_game_physics/contacts.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
-import 'package:flutter3d_post/flutter3d_post.dart' show shockwaveStepName;
+import 'package:flutter3d_post/flutter3d_post.dart'
+    show ShockwaveAddon, shockwaveStepName;
 import 'package:flutter_test/flutter_test.dart';
 
 const double _dt = 1.0 / 60.0;
@@ -114,20 +115,17 @@ void main() {
             rollingSpeed: (_) => speed,
           );
       // Each side is heard: the granite as stone, the soil as a thud.
-      Set<(ContactCueKind, String)> heard(List<ContactCue> cues) => <(
-        ContactCueKind,
-        String,
-      )>{for (final c in cues) (c.kind, c.sound.name)};
+      Set<(ContactCueKind, String)> heard(List<ContactCue> cues) =>
+          <(ContactCueKind, String)>{
+            for (final c in cues) (c.kind, c.sound.name),
+          };
       expect(
         heard(hear(_wheel())),
         contains((ContactCueKind.impact, ContactSoundTable.stoneImpact.name)),
       );
-      expect(
-        heard(hear(_wheel(), speed: 4.0)),
-        <(ContactCueKind, String)>{
-          (ContactCueKind.roll, ContactSoundTable.rolling.name),
-        },
-      );
+      expect(heard(hear(_wheel(), speed: 4.0)), <(ContactCueKind, String)>{
+        (ContactCueKind.roll, ContactSoundTable.rolling.name),
+      });
       expect(
         heard(hear(_wheel(lateral: 1.5), speed: 4.0)),
         <(ContactCueKind, String)>{
@@ -158,6 +156,28 @@ void main() {
       final right = onPicture(camera, Vector3(1.0, 0.0, 0.0), 1.0)!;
       expect(right.x, greaterThan(0.5));
       expect(onPicture(camera, Vector3(0.0, 0.0, 20.0), 1.0), isNull);
+    });
+
+    test('are spawned only while the quality allows them', () {
+      // Mutation: drop the `ringsAllowed()` check — a player with reduced
+      // motion still sees the picture ripple.
+      var allowed = false;
+      final addon = ShockwaveAddon();
+      final show = HollowShow(
+        settings: const HollowShowSettings(ribbons: false),
+        device: _cpuDevice(),
+        scene: Scene(),
+        shockwaves: addon,
+        ringsAllowed: () => allowed,
+      );
+      const at = (x: 0.5, y: 0.4);
+      show.ring(at, erupting: true, bombs: const <int>[1]);
+      expect(addon.alive, 0);
+      allowed = true;
+      show.ring(at, erupting: true, bombs: const <int>[2]);
+      // The waking and the new bomb: the frame, not the ring, remembers
+      // what was seen.
+      expect(addon.alive, 2);
     });
   });
 

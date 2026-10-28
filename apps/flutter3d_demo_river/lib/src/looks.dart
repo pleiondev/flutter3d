@@ -257,11 +257,11 @@ extension RiverGameLooks on RiverGame {
   }
 
   /// A ring across the picture from where [at] is drawn, as strong as
-  /// [strength] picture heights at its crest; nothing without the look, or
-  /// with [at] behind the camera.
+  /// [strength] picture heights at its crest; nothing without the look,
+  /// while the preset turns rings off, or with [at] behind the camera.
   void _shockwaveAt(Vector3 at, {double strength = 0.03}) {
     final rings = shockwaves;
-    if (rings == null) return;
+    if (rings == null || !shockwavesAllowed()) return;
     final screen = projector.toScreen(at);
     if (screen == null) return;
     rings.spawn(screen, size, strength: strength);

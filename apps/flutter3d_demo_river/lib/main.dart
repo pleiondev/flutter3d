@@ -27,7 +27,8 @@ import 'package:flame_flutter3d/flame_flutter3d.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart' show RenderSettings, Renderer;
-import 'package:flutter3d_game/flutter3d_game.dart' show Accommodations;
+import 'package:flutter3d_game/flutter3d_game.dart'
+    show Accommodations, GameEffect;
 import 'package:flutter3d_game_ui/settings.dart' show PlayerSettings;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show preparePhysics;
@@ -125,6 +126,9 @@ class _RiverScreenState extends State<RiverScreen> {
     unawaited(_player.load());
     if (hasTouchControls(defaultTargetPlatform)) _game.addTouchControls();
     _game.add(_water);
+    // A hit's ring asks the player's preset, and reduced motion with it.
+    _game.shockwavesAllowed = () =>
+        _player.quality.allows(GameEffect.shockwave);
     // Taking off is the player's first key, touch or button, and a browser
     // lets a page make a sound only after one.
     _game.onFirstFlight = () => unawaited(_game.sound.open());
