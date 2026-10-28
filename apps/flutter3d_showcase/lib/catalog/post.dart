@@ -454,4 +454,37 @@ const List<Feature> postFeatures = <Feature>[
       'packages/flutter3d_game/lib/src/config/color_roles.dart',
     ],
   ),
+  Feature(
+    id: 'shockwave',
+    title: 'Shockwave',
+    category: Category.post,
+    summary:
+        'A ring spawned where you tap runs out across the finished picture, '
+        'bending it and fringing it with colour at its crest.',
+    since: '1.0.0-rc.3',
+    evidence: 'New: a shockwave.',
+    evidenceFile: 'packages/flutter3d_post/CHANGELOG.md',
+    keywords: <String>['shockwaveaddon'],
+    packages: <String>['flutter3d_post'],
+    engineFiles: <String>[
+      'packages/flutter3d_post/lib/src/distortion/shockwave_addon.dart',
+      'packages/flutter3d_post/assets_src/post_shockwave.f3dmat',
+    ],
+  ),
+  Feature(
+    id: 'effect-history',
+    title: 'An effect that reads its last frame',
+    category: Category.post,
+    summary:
+        'A full-screen effect of your own keeps what it drew the frame '
+        'before, so noise averages out and trails can be drawn.',
+    since: '1.0.0-rc.3',
+    evidence: 'A caller\'s effect can read its own last frame.',
+    evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
+    keywords: <String>['historyframes', 'resethistory'],
+    packages: <String>['flutter3d_core'],
+    engineFiles: <String>[
+      'packages/flutter3d_core/lib/src/engine/render/fullscreen_effect.dart',
+    ],
+  ),
 ];

@@ -10,14 +10,21 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_app/flutter3d_app.dart' show Flutter3dView;
+import 'package:flutter3d_app/software.dart' show materialLanguageCompiler;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_showcase/pages/post/effect_history.dart';
+import 'package:flutter3d_showcase/pages/post/shockwave.dart';
 import 'package:flutter3d_showcase/pages/scene/video_on_surface.dart';
 import 'package:flutter3d_showcase/pages/shading/specular_aa.dart';
 import 'package:flutter3d_showcase/src/catalog/catalog.dart';
 import 'package:flutter3d_showcase/src/catalog/feature.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 import 'package:flutter3d_showcase/src/demo/demo_run.dart';
+import 'package:flutter3d_showcase/src/demo/demo_stage.dart';
+import 'package:flutter3d_showcase/src/demo/device_holder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/page_harness.dart';
@@ -27,6 +34,8 @@ const List<String> _pages = <String>[
   'specular-aa',
   'video-on-surface',
   'text-and-billboards',
+  'effect-history',
+  'shockwave',
 ];
 
 /// Frames of [demo] at 320 by 180 after [steps], one picture a step, as
@@ -51,6 +60,63 @@ Future<List<Uint8List>> _frames(
   } finally {
     run.dispose();
   }
+}
+
+/// Opens [demo]'s page in the app's stage on a software device that
+/// compiles the material language, as `openDevice` opens one, and lets it
+/// draw [frames] frames.
+Future<void> _visit(
+  WidgetTester tester,
+  ShowcaseDemo demo, {
+  int frames = 8,
+}) async {
+  tester.view.physicalSize = const Size(560, 260);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  final ValueNotifier<List<String>> declined = ValueNotifier<List<String>>(
+    const <String>[],
+  );
+  addTearDown(declined.dispose);
+  await tester.pumpWidget(
+    DeviceScope(
+      holder: DeviceHolder(
+        open: () async => CpuDevice(
+          width: 320,
+          height: 180,
+          shaders: CpuShaderLibrary(builtinCpuShaders()),
+          materialCompiler: materialLanguageCompiler,
+        ),
+      ),
+      child: MaterialApp(
+        home: Scaffold(
+          body: DemoStage(build: () => demo, declined: declined),
+        ),
+      ),
+    ),
+  );
+  for (var i = 0; i < frames; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+}
+
+/// The mean difference between neighbouring pixels across the middle of
+/// [frame]: high for noise, low for a smooth picture.
+double _grain(Uint8List frame) {
+  var sum = 0.0;
+  var count = 0;
+  for (var y = 50; y < 130; y++) {
+    for (var x = 100; x < 220; x++) {
+      final int a = (y * 320 + x) * 4;
+      for (var c = 0; c < 3; c++) {
+        sum += (frame[a + c] - frame[a + 4 + c]).abs();
+      }
+      count++;
+    }
+  }
+  return sum / count;
 }
 
 /// How much each pixel's light moves across [frames], over the mean light.
@@ -166,6 +232,56 @@ void main() {
       final double on = await shimmer(antiAliased: true);
       expect(off, greaterThan(0.0));
       expect(on, lessThan(off * 0.7), reason: 'off $off, on $on');
+    });
+  });
+
+  group('effect-history', () {
+    test('noise settles once each frame blends into the last', () async {
+      // Mutation: build the effect without `history: true`. Nothing is bound
+      // as the history and the stage draws no picture (white on the
+      // software device), which the brightness check catches; or leave the
+      // weight at nought, and the grain stays.
+      Future<(double, double)> grainAndLight({required bool on}) async {
+        final EffectHistoryDemo demo = EffectHistoryDemo()..accumulate = on;
+        final List<Uint8List> frames = await _frames(demo, <void Function()>[
+          for (var i = 0; i < 12; i++) () {},
+        ]);
+        final Uint8List last = frames.last;
+        var light = 0.0;
+        for (var i = 0; i < last.length; i += 4) {
+          light += last[i] + last[i + 1] + last[i + 2];
+        }
+        return (_grain(last), light / (last.length / 4));
+      }
+
+      final (double grainOff, double lightOff) = await grainAndLight(
+        on: false,
+      );
+      final (double grainOn, double lightOn) = await grainAndLight(on: true);
+      expect(grainOn, lessThan(grainOff * 0.7), reason: '$grainOff, $grainOn');
+      expect((lightOn - lightOff).abs(), lessThan(lightOff * 0.15));
+    });
+
+    test('a frame with the blend reports the pass and a history', () async {
+      // Mutation: leave the node off the renderer. The pass is missing.
+      final EffectHistoryDemo demo = EffectHistoryDemo();
+      await _frames(demo, <void Function()>[() {}, () {}, () {}]);
+      expect(demo.effect.historyFrames, 3);
+    });
+  });
+
+  group('shockwave', () {
+    testWidgets('the view runs the shockwave step while a ring is out', (
+      tester,
+    ) async {
+      // Mutation: leave the addon out of the view's plugins, or never spawn.
+      // No frame the view draws has the step in it.
+      final ShockwaveDemo demo = ShockwaveDemo();
+      await _visit(tester, demo);
+      expect(find.byType(Flutter3dView), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(demo.framesWithRings, greaterThan(0));
+      await tester.pumpWidget(const SizedBox.shrink());
     });
   });
 }
