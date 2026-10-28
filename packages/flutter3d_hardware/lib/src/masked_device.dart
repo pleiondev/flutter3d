@@ -200,6 +200,10 @@ final class MaskedDevice extends GraphicsDevice {
   @override
   Iterable<DeviceExtension> get extensions => inner.extensions;
 
+  /// [inner]'s, whose frame is the one shown.
+  @override
+  GraphicsDevice get presented => inner.presented;
+
   // ---------------------------------------------------------------- report
 
   /// [inner]'s limits, with what a removed feature takes along: the

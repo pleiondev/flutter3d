@@ -46,7 +46,6 @@ import 'package:flutter3d_hardware/backend.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_shaders/flutter3d_shaders.dart'
     show EngineBundleStamp;
-import 'package:web/web.dart' as web;
 
 // Deferred: the whole engine's WGSL is most of what this package weighs in a
 // web build, and a project whose hook wrote its own bundle never reads it.
@@ -69,6 +68,7 @@ import 'webgpu_shaders.dart';
 import 'webgpu_timer.dart';
 import 'webgpu_transfer.dart';
 import 'webgpu_types.dart';
+import 'webgpu_video.dart';
 import 'webgpu_xr.dart';
 
 /// What this backend calls itself in a refusal.
@@ -185,10 +185,7 @@ final class _StagePairKey {
 /// WebGPU as a [GraphicsDevice], and as the compiler its shader libraries reach
 /// a browser through.
 final class WebGpuDevice extends GraphicsDevice
-    with
-        WgslModuleCompiler,
-        EncodedImageUpload,
-        PlatformTextures<web.HTMLVideoElement> {
+    with WgslModuleCompiler, EncodedImageUpload, PlatformTextures<JSObject> {
   WebGpuDevice._(this._gpuDevice, this._canvas, this._context, this._stages)
     : _slot = _CanvasSlot(_canvas),
       _uniformArena = WebGpuFrameArena(
@@ -1545,18 +1542,26 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
         ));
   }
 
+  /// The kinds of platform image this device copies: a `<video>` element.
+  @override
+  Set<PlatformImageKind> get platformImageKinds => webgpuPlatformImageKinds;
+
+  /// Whether [image] is of a kind in [platformImageKinds], asked of the
+  /// object itself (`instanceOfString`), since every DOM type erases to
+  /// `JSObject`.
+  @override
+  bool takesPlatformImage(JSObject image) => webgpuTakesPlatformImage(image);
+
   /// A `<video>` element's current frame as an RGBA8 texture of its size,
   /// copied on the GPU with `copyExternalImageToTexture`: no trip through
   /// host memory. [overwriteFromPlatformImage] brings each later frame in.
   ///
-  /// Refused with a `DeviceResourceException` for an element with no frame
-  /// yet.
+  /// Refused with a `DeviceResourceException` for an object that is not a
+  /// video element and for an element with no frame yet.
   @override
-  TextureHandle textureFromPlatformImage(
-    web.HTMLVideoElement image, {
-    String? label,
-  }) {
-    final (width, height) = _videoSize(image, 'textureFromPlatformImage');
+  TextureHandle textureFromPlatformImage(JSObject image, {String? label}) {
+    final video = webgpuVideoOf(image, 'textureFromPlatformImage');
+    final (width, height) = webgpuVideoSize(video, 'textureFromPlatformImage');
     final texture = createTexture(
       TextureDescriptor(
         width: width,
@@ -1565,58 +1570,19 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
         label: label ?? 'video ${width}x$height',
       ),
     );
-    overwriteFromPlatformImage(texture, image);
+    webgpuCopyVideo(_gpuDevice.queue, texture, video);
     return texture;
   }
 
   /// [image]'s current frame into [target] with
-  /// `copyExternalImageToTexture`, straight alpha, top row first.
+  /// `copyExternalImageToTexture`, where [copy] puts it, top row first.
+  /// See `webgpu_video.dart`.
   @override
   void overwriteFromPlatformImage(
     TextureHandle target,
-    web.HTMLVideoElement image,
-  ) {
-    final (width, height) = _videoSize(image, 'overwriteFromPlatformImage');
-    final backend = target.backend;
-    if (backend is! WebGpuTexture ||
-        target.format != TextureFormat.r8g8b8a8UNormInt ||
-        target.width != width ||
-        target.height != height ||
-        !target.usage.contains(TextureUsage.copyDestination) ||
-        !target.usage.contains(TextureUsage.renderTarget)) {
-      throw webgpuRefusal(
-        'overwriteFromPlatformImage',
-        'the target is not an RGBA8 texture of the video\'s ${width}x$height '
-            'that can be copied and drawn into (it is '
-            '${target.width}x${target.height} ${target.format.name}, '
-            '${target.usage})',
-      );
-    }
-    _gpuDevice.queue.copyExternalImageToTexture(
-      GPUCopyExternalImageSourceInfo(source: image, flipY: false),
-      GPUCopyExternalImageDestInfo(
-        texture: backend.texture,
-        mipLevel: 0,
-        premultipliedAlpha: false,
-      ),
-      GPUExtent3DDict(width: width, height: height, depthOrArrayLayers: 1),
-    );
-  }
-
-  /// [video]'s size, refusing an element with no frame yet
-  /// (`HAVE_CURRENT_DATA`, 2), for [call].
-  static (int, int) _videoSize(web.HTMLVideoElement video, String call) {
-    final width = video.videoWidth;
-    final height = video.videoHeight;
-    if (width == 0 || height == 0 || video.readyState < 2) {
-      throw webgpuRefusal(
-        call,
-        'the video has no frame yet (readyState ${video.readyState}, '
-        '${width}x$height); wait for its loadeddata event',
-      );
-    }
-    return (width, height);
-  }
+    JSObject image, {
+    PlatformImageCopy copy = const PlatformImageCopy(),
+  }) => webgpuCopyVideo(_gpuDevice.queue, target, image, copy: copy);
 
   @override
   Future<void> overwriteTexture(

@@ -115,7 +115,7 @@ DeviceRegistry<FramePresenter> platformDevices() {
           BoxFit fit = BoxFit.fill,
           FilterQuality quality = FilterQuality.none,
         }) => WebGpuFramePresenter(
-          device: device as WebGpuDevice,
+          device: device.presented as WebGpuDevice,
           frame: frame,
           fit: fit,
           quality: quality,

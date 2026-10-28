@@ -33,6 +33,10 @@ dependencies:
   # wgpu-native compiles.
   flutter3d_shaders: '>=1.0.0-rc.3 <1.1.0'
   flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
+  # `@internal` on `WgpuAdapterExtension`'s constructor: the two devices
+  # that make one live in libraries of their own, so a private constructor
+  # cannot keep it the package's.
+  meta: ^1.15.0
   # Memory for the calls: strings and pointer arrays handed to the C side.
   ffi: ^2.1.0
   # The build hook (`tool/hook/wgpu_native.dart`): `native_toolchain_c`

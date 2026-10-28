@@ -12,7 +12,9 @@ import 'package:flutter3d_conformance/flutter3d_conformance.dart'
     show capabilityChecks;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_hardware/testing.dart' show MaskedDevice;
+import 'package:flutter3d_shaders/translate.dart' show WebGpuSectionStages;
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart';
+import 'package:flutter3d_wgpu/src/wgpu_draw_device.dart' show WgpuDevice;
 import 'package:test/test.dart';
 
 /// A full-screen triangle filled with the colour in `Tint`.
@@ -108,7 +110,7 @@ Future<GraphicsDevice?> _open({int width = 8, int height = 8}) async {
   try {
     return await WgpuDrawing.open(
       request: DeviceRequest(width: width, height: height),
-      stages: const WgslStages(),
+      stages: const WebGpuSectionStages(),
     );
   } on DeviceUnavailableException catch (refused) {
     markTestSkipped('no wgpu adapter here: ${refused.message}');
@@ -123,7 +125,10 @@ void main() {
       // Mutation: register it under another id, or open it at a fixed size,
       // and a tool asking for `wgpu` at 32 by 16 gets something else.
       final registry = DeviceRegistry();
-      registerWgpuDrawingBackend(registry, stages: () => const WgslStages());
+      registerWgpuDrawingBackend(
+        registry,
+        stages: () => const WebGpuSectionStages(),
+      );
       final GraphicsDevice device;
       try {
         device = await registry.openById(
@@ -145,6 +150,8 @@ void main() {
         isNotNull,
         reason: 'the adapter answers through a wrapper, by its extension',
       );
+      expect(WgpuDrawing.draws(ValidatingDevice(device)), isTrue);
+      expect(WgpuSidecar.adapterInfo(device), isNull);
       expect(BackendChoice.of(device)?.passedOver, isEmpty);
       device.dispose();
     },
@@ -159,7 +166,7 @@ void main() {
       try {
         device = await WgpuDrawing.open(
           request: const DeviceRequest(width: 64, height: 32),
-          stages: const WgslStages(),
+          stages: const WebGpuSectionStages(),
           fallbackAdapter: fallbackAdapter,
         );
       } on DeviceUnavailableException catch (refused) {
@@ -169,7 +176,7 @@ void main() {
         }
         continue;
       }
-      final drawing = device as WgpuDrawingDevice;
+      final drawing = device as WgpuDevice;
       expect((drawing.width, drawing.height), (64, 32));
       device.dispose();
     }

@@ -241,7 +241,8 @@ adds the feature to `features` in the same change.
 | Readback (since 1.0.0-rc.3) | `readbackLevel(TextureCopyLocation, {width, height})` | the base level of a 2D texture through `readback` (swizzled back to BGRA for a BGRA texture); any other level or layer through a copy into a buffer, refusing `bufferTextureCopy` without it; a float format refuses `floatReadback`, a depth format `depthReadback` |
 | Timing | `Stream<GpuFrameTimings> get gpuTimings` | an empty stream ("nothing measured"); a slot, `onGpuTimings(listener)`, before 1.0.0-rc.2 |
 | Labels | `setLabel(Object resource, String label)`, `labelOf(Object resource)` | kept in an `Expando`, read back by `labelOf` |
-| Extensions (since 1.0.0-rc.3) | `Iterable<DeviceExtension> get extensions`, `T? extension<T extends DeviceExtension>()` | none; `extension` answers the first of `extensions` that is a `T`, so a backend overrides only the list, and a wrapper (mask, recorder, validator) hands its inner device's on |
+| Extensions (since 1.0.0-rc.3) | `Iterable<DeviceExtension> get extensions`, `T? extension<T extends DeviceExtension>()` | none; `extension` answers the first of `extensions` that is a `T`, so a backend overrides only the list, and a wrapper (mask, recorder, validator) hands its inner device's on. A backend extends `DeviceExtension` and names each `<backend id>.<facility>` (`<package>.<facility>` outside the engine); `hardware.` is the HAL's own |
+| Presented (since 1.0.0-rc.3) | `GraphicsDevice get presented` | this device; a wrapper answers its inner device's, so `presenterFor` finds the backend's presenter for a wrapped device, and a caller that needs the backend's class asks `presented` rather than casting the device it holds |
 
 A backend whose API carries labels passes `setLabel` on as well. The empty
 `lost` stream is a default to replace, not an answer: every backend owes a
@@ -266,11 +267,18 @@ identity: a `MaterialCompiler`'s `backend`, a plugin manifest's `backends`,
 (`addBackend`, `backendIds`, `openById`) all use it. It is a `BackendId`,
 declared in `flutter3d_foundation` and re-exported here: short, lower case
 and fixed for good once a backend ships. The engine's own are
-`BackendId.values`: `cpu`, `impeller`, `webgl`, `webgpu`, and `wgpu` for the
-compute sidecar. What a person writes (a manifest file, a setting) goes
-through `BackendId.normalize`, which reads those five in any case and the
-names their devices give (`WebGL2`, `the software rasteriser`, `the wgpu
-sidecar`), and keeps any other name exactly as written. The default
+`BackendId.values`: `cpu`, `impeller`, `webgl`, `webgpu`, and `wgpu` for
+both wgpu-native devices, the drawing one and the compute sidecar
+(`WgpuAdapterExtension.draws` tells them apart). **An undotted id is the
+engine's**, now and in every minor: the five of 1.0 are frozen and a
+backend the engine adds later is `f3d.<name>`. A backend outside the engine
+takes `<package>.<name>` (`my_vulkan.vulkan`), which no engine id and no
+alias can ever be, so a backend the engine adds later cannot capture its
+compilers and manifests (`BackendId.isEngine`). What a person writes
+(a manifest file, a setting) goes through `BackendId.normalize`, which
+reads those five in any case and the names their devices give (`WebGL2`,
+`the software rasteriser`, `the wgpu sidecar`), never reads a dotted name
+as an alias, and keeps any other name exactly as written. The default
 `backendId` follows `backendName`, so a backend that rewords its name for
 people would silently change its id; override `backendId` with a constant,
 and add the backend under that same constant: `openById` refuses a device
@@ -340,7 +348,7 @@ starts from.
 | Type | Mixed into | The feature that names the same thing |
 |---|---|---|
 | `EncodedImageUpload` (`decodeTexture`) | a device | none |
-| `PlatformTextures<I>` (`textureFromPlatformImage`) | a device; `I` is the platform's image (`dart:ui`'s `Image` on Flutter), which this layer may not name | none |
+| `PlatformTextures<I>` (`textureFromPlatformImage`, `overwriteFromPlatformImage`) | a device; `I` is the platform's image (`dart:ui`'s `Image` on Flutter, `JSObject` on the web), which this layer may not name | none |
 | `SynchronousBufferReadback` (`readBufferSync`) | a device; exported from `backend.dart` and `testing.dart`, not the main library | `synchronousReadback` |
 | `RenderBundleEncoder` (`finish`) | an encoder | `renderBundles` |
 
@@ -356,6 +364,26 @@ image it cannot wrap, after which the caller copies the pixels. Impeller is
 one for `dart:ui`'s `Image`, through flutter_gpu's `Texture.fromImage`; a
 widget drawn into a texture by `flutter3d_app` takes that road where the
 device has it.
+
+**On the web the type parameter cannot tell images apart.** Every DOM
+image type is an extension type over `JSObject` and erases to it, and a
+class cannot be `PlatformTextures` of two types, so the WebGL2 and WebGPU
+devices are `PlatformTextures<JSObject>` and ask the object what it is:
+`platformImageKinds` lists the `PlatformImageKind`s a device takes (an open
+set; `HTMLVideoElement` today, with `HTMLCanvasElement`, `ImageBitmap` and
+`VideoFrame` added as constants when a device copies them), and
+`takesPlatformImage(image)` answers for one object. Any other object is
+refused with a `DeviceResourceException`, never a `TypeError`. The room for
+more sources on the web is these kinds, not more type arguments.
+
+`overwriteFromPlatformImage(target, image, copy:)` copies the image's
+current picture into a texture the caller keeps, on the GPU: a 2D RGBA8
+target with `copyDestination` and `renderTarget`, refused alike on both web
+backends otherwise. `PlatformImageCopy` places it (a level, a corner) and
+says whether alpha is premultiplied; the picture is written top row first
+on every backend, so WebGL2 turns it over for a texture a pass drew and
+WebGPU, whose textures all keep their rows from the top, does not. A copy
+option a minor adds is a field there, not a second member.
 
 ### Limits and formats
 
@@ -1581,7 +1609,9 @@ carry the shape.
 6. **Write a `MaterialCompiler`** with your `backendId` and a section of
    your own, and register it beside the backend.
 7. **A presenter**, if the backend shows frames in a widget, added with
-   `registry.addPresenter<YourDevice>(…)`.
+   `registry.addPresenter<YourDevice>(…)`. It may be handed a wrapper of
+   your device (a `ValidatingDevice`, a recorder), so it reads
+   `device.presented` where it needs your class.
 8. **A golden set of your own** through `renderFrame(device:)` and
    `testReplay(device:)`.
 
@@ -1611,7 +1641,7 @@ final class VulkanDevice extends GraphicsDevice {
   }) async => VulkanDevice._();
 
   // `<package>.<name>`: an undotted id is the engine's.
-  static const BackendId id = BackendId('acme_vulkan.vulkan');
+  static const BackendId id = BackendId('my_vulkan.vulkan');
 
   @override
   String get backendName => 'Vulkan';

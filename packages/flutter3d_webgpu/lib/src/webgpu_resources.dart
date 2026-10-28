@@ -1313,10 +1313,9 @@ WebGpuTexture webgpuCreateBlank(
 }) {
   final layers = switch (dimension) {
     WebGpuTextureDimension.cube || WebGpuTextureDimension.cubeArray => 6,
-    WebGpuTextureDimension.oneDimensional ||
-    WebGpuTextureDimension.twoDimensional ||
-    WebGpuTextureDimension.twoDimensionalArray ||
-    WebGpuTextureDimension.threeDimensional => 1,
+    // An open set: a shape a later section names is one layer until this
+    // backend knows it.
+    _ => 1,
   };
   final texture = gpu.createTexture(
     GPUTextureDescriptor(
@@ -1330,10 +1329,7 @@ WebGpuTexture webgpuCreateBlank(
       dimension: switch (dimension) {
         WebGpuTextureDimension.oneDimensional => '1d',
         WebGpuTextureDimension.threeDimensional => '3d',
-        WebGpuTextureDimension.twoDimensional ||
-        WebGpuTextureDimension.twoDimensionalArray ||
-        WebGpuTextureDimension.cube ||
-        WebGpuTextureDimension.cubeArray => '2d',
+        _ => '2d',
       },
       label: 'blank ${dimension.gpuName}${depth ? ' depth' : ''}',
     ),

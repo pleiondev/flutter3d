@@ -14,8 +14,59 @@ import 'dart:typed_data';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_hardware/backend.dart' show wrapTexture;
+import 'package:flutter3d_hardware/flutter3d_hardware.dart'
+    show PlatformImageCopy, PlatformImageKind, PlatformTextures;
 import 'package:flutter3d_hardware/testing.dart' show MaskedDevice;
 import 'package:flutter_test/flutter_test.dart';
+
+/// A device whose platform image is a `String`, taking only `'video'`: the
+/// shape of a browser device, whose images are all `JSObject`.
+final class _Kinds extends GraphicsDevice with PlatformTextures<String> {
+  final List<String> copied = <String>[];
+
+  @override
+  String get backendName => 'a kinds fake';
+
+  @override
+  DeviceFeatures get features => DeviceFeatures.none;
+
+  @override
+  Set<PlatformImageKind> get platformImageKinds => <PlatformImageKind>{
+    const PlatformImageKind('video'),
+  };
+
+  @override
+  bool takesPlatformImage(String image) => image == 'video';
+
+  @override
+  void overwriteFromPlatformImage(
+    TextureHandle target,
+    String image, {
+    PlatformImageCopy copy = const PlatformImageCopy(),
+  }) => copied.add(image);
+
+  @override
+  TextureHandle createTextureFromPixels({
+    required int width,
+    required int height,
+    required TextureFormat format,
+    required ByteData pixels,
+    List<ByteData>? mipLevels,
+  }) => wrapTexture(
+    backend: Object(),
+    width: width,
+    height: height,
+    format: format,
+  );
+
+  @override
+  void releaseTexture(TextureHandle texture) {}
+
+  @override
+  Never noSuchMethod(Invocation invocation) =>
+      throw StateError('${invocation.memberName} was not expected');
+}
 
 CpuDevice _device() => CpuDevice(
   width: 4,
@@ -213,6 +264,24 @@ void main() {
     );
     screen.dispose();
     await expectLater(screen.write(_nv12(16, 128, 128)), throwsStateError);
+  });
+
+  test('a platform image the device does not take is told no before the '
+      'copy, though it passes the type test', () {
+    // Every DOM image is a `JSObject` at run time, so a browser device is
+    // asked about the object itself. Mutation: ask only
+    // `is PlatformTextures<I>` in copiesPlatformImage, and a bitmap is said
+    // to be taken.
+    final device = _Kinds();
+    final screen = VideoTexture(device, width: 2, height: 2);
+    addTearDown(screen.dispose);
+    expect(screen.copiesPlatformImage('video'), isTrue);
+    expect(screen.copiesPlatformImage('bitmap'), isFalse);
+    expect(screen.copiesPlatformImage(3), isFalse);
+    screen.writePlatformImage('video');
+    expect(device.copied, <String>['video']);
+    expect(() => screen.writePlatformImage('bitmap'), throwsUnsupportedError);
+    expect(device.copied, <String>['video']);
   });
 
   group('on the GPU', () {

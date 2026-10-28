@@ -19,7 +19,7 @@
 ///
 /// **And a device that draws, since 1.0.0-rc.3.** [WgpuDrawing.open] opens
 /// wgpu-native as a whole drawing device — Direct3D 12, Vulkan or Metal —
-/// over the engine's stages in WGSL ([WgslStages], the document a bundle's
+/// over the engine's stages in WGSL ([WebGpuSectionStages], the document a bundle's
 /// `webgpu` section is), passing the contract suite as the other backends
 /// do. Its frame is shown by copy; [registerWgpuDrawingBackend] adds it to
 /// a registry, which is how a Linux build draws on its GPU.
@@ -28,20 +28,17 @@ library;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Registration;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
+import 'package:flutter3d_shaders/translate.dart' show WebGpuSectionStages;
 
 import 'src/sidecar_native.dart'
     if (dart.library.js_interop) 'src/sidecar_web.dart';
 import 'src/wgpu_adapter.dart';
-import 'src/wgsl_stages.dart';
+import 'src/wgpu_adapter_extension.dart';
 
 export 'src/wgpu_adapter.dart';
 
-/// The wgpu drawing device as a type, for a presenter added for it.
-export 'src/wgpu_drawing_device.dart';
-
-/// The drawing device's stages: WGSL beside its reflection, and the reader
-/// of a bundle's `webgpu` section.
-export 'src/wgsl_stages.dart';
+/// What a wgpu device offers beyond the HAL, through any wrapper.
+export 'src/wgpu_adapter_extension.dart';
 
 /// Opening the sidecar, and what only it can answer.
 abstract final class WgpuSidecar {
@@ -83,18 +80,26 @@ abstract final class WgpuSidecar {
   static NativeHandle? metalTextureOf(
     GraphicsDevice device,
     TextureHandle texture,
-  ) => sidecarMetalTexture(device, texture);
+  ) => _sidecar(device)?.metalTextureOf(texture);
 
   /// The adapter wgpu-native chose for [device], or null for a device that
   /// is not the sidecar.
   static String? adapterName(GraphicsDevice device) =>
-      sidecarAdapterName(device);
+      _sidecar(device)?.adapter.name;
 
   /// The adapter the sidecar [device] opened, with the backend it runs on
   /// and whether it is a software one; null for a device that is not the
   /// sidecar.
   static WgpuAdapterInfo? adapterInfo(GraphicsDevice device) =>
-      sidecarAdapterInfo(device);
+      _sidecar(device)?.adapter;
+
+  /// [device]'s [WgpuAdapterExtension] when it is the sidecar, through any
+  /// wrapper (`MaskedDevice`, `ValidatingDevice`, a recorder).
+  static WgpuAdapterExtension? _sidecar(GraphicsDevice device) =>
+      switch (device.extension<WgpuAdapterExtension>()) {
+        final WgpuAdapterExtension found when !found.draws => found,
+        _ => null,
+      };
 }
 
 /// Opening the wgpu device that draws, and what only it can answer — since
@@ -111,7 +116,7 @@ abstract final class WgpuDrawing {
   /// the browser, a build without wgpu-native, no adapter.
   static Future<GraphicsDevice> open({
     required DeviceRequest request,
-    required WgslStages stages,
+    required WebGpuSectionStages stages,
     WgpuBackend? backend,
     bool fallbackAdapter = false,
   }) => openDrawing(
@@ -122,9 +127,18 @@ abstract final class WgpuDrawing {
   );
 
   /// The adapter [device] opened on, or null for a device that is not the
-  /// wgpu drawing device.
+  /// wgpu drawing device; answered through any wrapper.
   static WgpuAdapterInfo? adapterInfo(GraphicsDevice device) =>
-      drawingAdapterInfo(device);
+      switch (device.extension<WgpuAdapterExtension>()) {
+        final WgpuAdapterExtension found when found.draws => found.adapter,
+        _ => null,
+      };
+
+  /// Whether [device] is the wgpu drawing device, or a wrapper of it: what
+  /// a presenter for its frames is added for
+  /// (`DeviceRegistry.addPresenterWhere`).
+  static bool draws(GraphicsDevice device) =>
+      device.extension<WgpuAdapterExtension>()?.draws ?? false;
 }
 
 /// Adds the wgpu drawing device to [registry] under [BackendId.wgpu],
@@ -135,7 +149,7 @@ abstract final class WgpuDrawing {
 /// that never reaches it never builds the table.
 Registration registerWgpuDrawingBackend(
   DeviceRegistry registry, {
-  required WgslStages Function() stages,
+  required WebGpuSectionStages Function() stages,
   WgpuBackend? backend,
   bool asFallback = false,
 }) => registry.addBackend(

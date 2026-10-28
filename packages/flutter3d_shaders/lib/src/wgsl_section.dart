@@ -1,21 +1,15 @@
 /// What a packer writes into a bundle's `webgpu` section, as text.
 ///
-/// The reading half of this document is `flutter3d_webgpu`'s
-/// `lib/src/webgpu_bundle_section.dart`, and that file says its own most
-/// valuable line out loud: no `package:web` here and no `dart:js_interop`, so
-/// that the packer on the VM and the device in the browser read one document
-/// rather than two transcriptions of it.
+/// The reading half of this document is `webgpu_section_stages.dart`, beside
+/// this file since 1.0.0-rc.3: one model and one decoder
+/// (`decodeWebGpuSection`) that the browser's WebGPU device and the native
+/// wgpu device both read, with no `package:web`, `dart:ffi` or `dart:ui`
+/// under it, so the packer on the VM, a project's build hook and both
+/// devices read one document rather than transcriptions of it. Before,
+/// each device package kept a reader of its own, and the writer had to live
+/// apart from both because one of them declared the Flutter SDK.
 ///
-/// **This is the writing half, and it could not be that same file.** The codec
-/// there reaches `flutter3d_hardware`'s barrel for `VertexFormat`, and a bundle
-/// is packed by a process with no `dart:ui` under it —
-/// `flutter3d_webgl/tool/pack_shaders.dart`,
-/// `flutter3d_webgpu/tool/pack_wgsl_section.dart`, and since P8 a project's
-/// own build hook through `flutter3d_build`. That last one cannot even resolve
-/// `flutter3d_webgpu`, which declares the Flutter SDK, and is why this writer
-/// lives in `flutter3d_shaders` now rather than beside its reader.
-///
-/// What holds the two halves together instead is `flutter3d_webgpu`'s
+/// What holds the two halves together is `flutter3d_webgpu`'s
 /// `test/wgsl_section_test.dart`, which writes a document with every field
 /// populated and reads it back with `decodeWebGpuSection`, field for field. A
 /// writer nobody read back would be the real duplication — the JSON would be
@@ -42,11 +36,13 @@ import 'glsl_to_wgsl.dart';
 import 'stage_budget.dart';
 import 'stage_interface.dart';
 
-/// The shape of the document this writer produces.
+/// The shape of the document this writer produces and its one reader,
+/// `decodeWebGpuSection`, reads.
 ///
-/// The reader is `WebGpuLoadedShaderLibrary.sectionVersion`, and the two are
-/// held equal by `test/wgsl_section_test.dart` — the constant cannot simply be
-/// imported from there for the reason this library's header gives.
+/// **One constant for the section since 1.0.0-rc.3.** The reader lives
+/// beside this writer now and the browser's WebGPU device and the native
+/// wgpu device both use it, where each kept a version of its own: three
+/// constants for one number, three things to bump in lockstep.
 ///
 /// **Written out, although `encodeWebGpuSection` writes no version at all.**
 /// That codec serves the engine's own table, which is generated beside the

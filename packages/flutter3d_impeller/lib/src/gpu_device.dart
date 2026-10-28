@@ -36,6 +36,7 @@ import 'gpu_shader_library.dart';
 import 'gpu_texture.dart';
 import 'gpu_transfer_encoder.dart';
 import 'gpu_uniform_layout.dart';
+import 'gpu_upstream.dart';
 import 'gpu_vertex_index.dart';
 import 'host_buffer_grid.dart';
 
@@ -289,16 +290,41 @@ final class GpuRenderBackend extends GraphicsDevice
     if (_timings.hasListener && !_timings.isClosed) _timings.add(timings);
   }
 
+  /// What the running flutter_gpu has past the floor this backend is
+  /// written against, asked once — see `gpu_upstream.dart`.
+  late final FlutterGpuReach _reach = FlutterGpuReach.probe(
+    gpu.gpuContext,
+    textureTypes: gpu.TextureType.values.map((gpu.TextureType t) => t.name),
+  );
+
+  /// The features the running Flutter's flutter_gpu has and this backend
+  /// does not drive yet, found at run time: [DeviceFeature.compute] where it
+  /// has the compute pass of flutter/flutter#193805, and
+  /// [DeviceFeature.textureArrays] where it has the 2D texture arrays of
+  /// flutter/flutter#190036. Empty on the supported Flutter stable, which
+  /// has neither.
+  ///
+  /// None of these is in [features], and a call gated by one is refused
+  /// with words that say this Flutter has it and when it lights up: the
+  /// backend is built for one Flutter floor, and moves a feature into
+  /// [features] when that floor carries it.
+  ///
+  /// For an application's diagnostics page or a support report, which say
+  /// whether the Flutter a user runs could light these features up, and for
+  /// the check, when the floor moves, that `ComputeEncoder` maps onto the
+  /// merged compute pass.
+  Set<DeviceFeature> get upstreamFeatures => _reach.features;
+
   /// Refuses every compute member below with the same words.
-  // TODO(impeller): flutter_gpu has no compute pipeline, compute pass or
-  // storage binding — unblocked by flutter/flutter#188480, whose proposal
-  // (#188474) the contract's compute shape already follows.
+  // TODO(impeller): flutter_gpu's compute pass, compute pipeline and binding
+  // sets merged as flutter/flutter#193805 and are not on the supported
+  // Flutter stable yet. `ComputeEncoder` maps onto them without a HAL
+  // change once the floor carries them; until then `upstreamFeatures` says
+  // whether the running SDK has them.
   Never _noCompute() => throw UnsupportedCapabilityException(
     DeviceFeature.compute,
     backend: impellerBackendName,
-    reason:
-        'flutter_gpu has no compute pipeline yet (flutter/flutter#188480); '
-        'splats sort on the CPU here',
+    reason: _reach.computeRefusal,
   );
 
   @override
@@ -1338,20 +1364,25 @@ final class GpuRenderBackend extends GraphicsDevice
       ),
     };
     if (shape != null) {
-      // TODO(impeller): flutter_gpu's TextureType is texture2D,
-      // texture2DMultisample, textureCube and textureExternalOES — array, 3D
-      // and cube-array textures are unblocked by upstream TextureType values
-      // for them (and a slice count that follows).
+      // TODO(impeller): on the supported Flutter stable flutter_gpu's
+      // TextureType is texture2D, texture2DMultisample, textureCube and
+      // textureExternalOES. 2D arrays merged as flutter/flutter#190036
+      // (TextureType.texture2DArray, a layer count) and light up when the
+      // floor carries it; 3D and cube-array textures still wait on upstream
+      // TextureType values for them.
       features.require(
         shape,
         backend: impellerBackendName,
-        reason: 'flutter_gpu has no ${descriptor.dimension.name} texture type',
+        reason: shape == DeviceFeature.textureArrays
+            ? _reach.textureArraysRefusal
+            : 'flutter_gpu has no ${descriptor.dimension.name} texture type',
       );
     }
     if (descriptor.usage.contains(TextureUsage.storage)) {
       // TODO(impeller): flutter_gpu has `enableShaderWriteUsage` on a texture
       // and no way to bind one as storage — unblocked by a storage-texture
-      // binding in its RenderPass (and the compute pass of #188480).
+      // binding in its RenderPass (and the compute pass of
+      // flutter/flutter#193805, not yet on the supported Flutter stable).
       features.require(
         DeviceFeature.storageTextures,
         backend: impellerBackendName,
@@ -1580,8 +1611,9 @@ final class GpuRenderBackend extends GraphicsDevice
     features.require(DeviceFeature.buffers, backend: impellerBackendName);
     final usage = descriptor.usage;
     if (usage.contains(BufferUsage.storage)) {
-      // TODO(impeller): no storage binding and no compute in flutter_gpu —
-      // unblocked by flutter/flutter#188480.
+      // TODO(impeller): no storage binding and no compute in flutter_gpu on
+      // the supported Flutter stable — unblocked by flutter/flutter#193805
+      // once the floor carries it.
       //
       // Either feature would take one, so the refusal names the one the
       // buffer was shaped for: the copy usages of `standardStorage` are a

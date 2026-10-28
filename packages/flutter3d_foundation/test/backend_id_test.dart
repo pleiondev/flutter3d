@@ -33,4 +33,22 @@ void main() {
     expect(BackendId.normalize('webgpu-dawn'), const BackendId('webgpu-dawn'));
     expect(BackendId.normalize('Vulkan'), const BackendId('Vulkan'));
   });
+
+  test('a dotted id is an outside backend\'s for good, never an alias', () {
+    // Mutation: answer `isEngine` true for an outside dotted id, and
+    // `doctor` cannot tell an outside backend that took its own name from
+    // one that took the engine's. The alias table holds no dotted spelling
+    // today, so `normalize` keeping one as written is held here for the
+    // minor that adds one.
+    expect(
+      BackendId.normalize('my_vulkan.vulkan'),
+      const BackendId('my_vulkan.vulkan'),
+    );
+    expect(BackendId.normalize('acme.WebGL2'), const BackendId('acme.WebGL2'));
+    for (final id in BackendId.values) {
+      expect(BackendId.isEngine(id), isTrue, reason: id);
+    }
+    expect(BackendId.isEngine('my_vulkan.vulkan'), isFalse);
+    expect(BackendId.isEngine('f3d.vulkan'), isTrue);
+  });
 }

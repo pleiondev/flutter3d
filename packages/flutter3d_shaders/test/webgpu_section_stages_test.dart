@@ -1,4 +1,5 @@
-/// The drawing device reads the `webgpu` section the shaders package
+/// The one reader of the `webgpu` section, which the browser's WebGPU device
+/// and the native wgpu device both use, reads what the writer beside it
 /// writes, field for field, and refuses one it cannot read by name.
 library;
 
@@ -6,16 +7,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
-import 'package:flutter3d_shaders/translate.dart'
-    show
-        PackedStage,
-        PreparedAttribute,
-        PreparedBlock,
-        PreparedMember,
-        PreparedSampler,
-        PreparedStage,
-        wgslSectionDocument;
-import 'package:flutter3d_wgpu/src/wgsl_stages.dart';
+import 'package:flutter3d_shaders/translate.dart';
 import 'package:test/test.dart';
 
 ByteData _bytes(String text) =>
@@ -68,7 +60,7 @@ void main() {
       },
       fragment: const <String, PackedStage>{},
     );
-    final stages = decodeWgslStages(_bytes(document));
+    final stages = decodeWebGpuSection(_bytes(document));
     final stage = stages.vertex['ProbeVertex']!;
     expect(stage.wgsl, startsWith('@vertex'));
     expect(stage.attributes.single.name, 'position');
@@ -82,7 +74,7 @@ void main() {
     final sampler = stage.samplers.single;
     expect(
       (sampler.textureBinding, sampler.samplerBinding, sampler.dimension),
-      (2, 3, WgslTextureDimension.cube),
+      (2, 3, WebGpuTextureDimension.cube),
     );
     expect(stage.declared.samplers, <String>{'probe_texture'});
   });
@@ -91,29 +83,34 @@ void main() {
     // Mutation: drop a dimension from `values`, or have the lookup throw
     // instead of answering null, and a section naming it, or one naming a
     // dimension a later version adds, is misread here.
-    for (final dimension in WgslTextureDimension.values) {
-      expect(WgslTextureDimension.byName(dimension.name), dimension);
+    for (final dimension in WebGpuTextureDimension.values) {
+      expect(WebGpuTextureDimension.byName(dimension.name), dimension);
+      expect(WebGpuTextureDimension.byGpuName(dimension.gpuName), dimension);
     }
     expect(
-      WgslTextureDimension.values.map((d) => d.name).toSet(),
-      hasLength(WgslTextureDimension.values.length),
+      WebGpuTextureDimension.values.map((d) => d.gpuName).toSet(),
+      hasLength(WebGpuTextureDimension.values.length),
     );
-    expect(WgslTextureDimension.byName('multisampled-2d'), isNull);
-    expect(WgslTextureDimension.byName('2D'), isNull);
+    // The Dart name a prepared sampler carries and the section's spelling
+    // differ, and each lookup reads its own.
+    expect(WebGpuTextureDimension.twoDimensional.gpuName, '2d');
+    expect(WebGpuTextureDimension.byName('2d'), isNull);
+    expect(WebGpuTextureDimension.byGpuName('multisampled-2d'), isNull);
+    expect(WebGpuTextureDimension.byGpuName('2D'), isNull);
   });
 
   test('a section it cannot read is refused naming what is wrong', () {
     // Mutation: read a version from the future as this one, and a bundle
     // packed by a newer engine has its reflection misread.
     expect(
-      () => decodeWgslStages(
+      () => decodeWebGpuSection(
         _bytes(
           '{"version": 2, "vertex": {}, '
           '"fragment": {}}',
         ),
       ),
       throwsA(
-        isA<WgslStagesException>().having(
+        isA<BundleSectionFormatException>().having(
           (e) => e.message,
           'message',
           contains('version 2'),
@@ -121,7 +118,7 @@ void main() {
       ),
     );
     expect(
-      () => decodeWgslStages(
+      () => decodeWebGpuSection(
         _bytes(
           '{"vertex": {"V": {"wgsl": "", '
           '"attributes": [], "blocks": [], "samplers": [{"name": "s", '
@@ -130,7 +127,7 @@ void main() {
         ),
       ),
       throwsA(
-        isA<WgslStagesException>().having(
+        isA<BundleSectionFormatException>().having(
           (e) => e.message,
           'message',
           contains('"4d"'),
@@ -138,8 +135,8 @@ void main() {
       ),
     );
     expect(
-      () => decodeWgslStages(_bytes('not json')),
-      throwsA(isA<WgslStagesException>()),
+      () => decodeWebGpuSection(_bytes('not json')),
+      throwsA(isA<BundleSectionFormatException>()),
     );
   });
 
@@ -153,7 +150,7 @@ void main() {
       sections: const <String, ByteData>{},
     );
     expect(
-      () => wgslStagesOf(bundle),
+      () => webGpuStagesOf(bundle),
       throwsA(
         isA<ShaderBundleException>().having((e) => e.name, 'name', 'materials'),
       ),

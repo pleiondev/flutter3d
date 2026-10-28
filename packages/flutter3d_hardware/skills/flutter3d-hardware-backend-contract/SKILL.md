@@ -122,7 +122,7 @@ it compiles.
 
 ```dart
 void main() => runDeviceConformance(
-  backend: 'vulkan',
+  backend: 'my_vulkan.vulkan', // `<package>.<name>`: undotted is the engine's
   makeDevice: VulkanDevice.open,
   // Before the backend draws: every check but the shader tier.
   checks: conformanceChecks.where((c) => !shaderChecks.contains(c)).toList(),

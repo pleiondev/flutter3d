@@ -67,7 +67,7 @@ final class WebGlDevice extends GraphicsDevice
     with
         EncodedImageUpload,
         SynchronousBufferReadback,
-        PlatformTextures<web.HTMLVideoElement> {
+        PlatformTextures<JSObject> {
   /// What the GPU spent on each labelled pass, a frame or two after it was
   /// drawn: `EXT_disjoint_timer_query_webgl2`'s elapsed-time queries around
   /// each pass with a label, read at the next [beginFrame] that finds them
@@ -1675,19 +1675,27 @@ final class WebGlDevice extends GraphicsDevice
     );
   }
 
+  /// The kinds of platform image this device copies: a `<video>` element.
+  @override
+  Set<PlatformImageKind> get platformImageKinds => webglPlatformImageKinds;
+
+  /// Whether [image] is of a kind in [platformImageKinds], asked of the
+  /// object itself (`instanceOfString`), since every DOM type erases to
+  /// `JSObject`.
+  @override
+  bool takesPlatformImage(JSObject image) => webglTakesPlatformImage(image);
+
   /// A `<video>` element's current frame as an RGBA8 texture of its size,
   /// copied inside the context with `texSubImage2D`: no trip through host
   /// memory, though not the element's own storage, which WebGL2 cannot
   /// share. [overwriteFromPlatformImage] brings each later frame in.
   ///
-  /// Refused with a `DeviceResourceException` for an element with no frame
-  /// yet.
+  /// Refused with a `DeviceResourceException` for an object that is not a
+  /// video element and for an element with no frame yet.
   @override
-  TextureHandle textureFromPlatformImage(
-    web.HTMLVideoElement image, {
-    String? label,
-  }) {
-    final (width, height) = webglVideoSize(image, 'textureFromPlatformImage');
+  TextureHandle textureFromPlatformImage(JSObject image, {String? label}) {
+    final video = webglVideoOf(image, 'textureFromPlatformImage');
+    final (width, height) = webglVideoSize(video, 'textureFromPlatformImage');
     final handle = webglCreateTexture(
       _gl,
       _persistentTextures,
@@ -1700,17 +1708,19 @@ final class WebGlDevice extends GraphicsDevice
       levels: 1,
       rendered: false,
     );
-    webglCopyVideo(_gl, handle, image);
+    webglCopyVideo(_gl, handle, video);
     return handle;
   }
 
-  /// [image]'s current frame into [target] with `texSubImage2D`, turned
-  /// over for a texture a pass drew. See `webgl_video.dart`.
+  /// [image]'s current frame into [target] with `texSubImage2D`, where
+  /// [copy] puts it, turned over for a texture a pass drew. See
+  /// `webgl_video.dart`.
   @override
   void overwriteFromPlatformImage(
     TextureHandle target,
-    web.HTMLVideoElement image,
-  ) => webglCopyVideo(_gl, target, image);
+    JSObject image, {
+    PlatformImageCopy copy = const PlatformImageCopy(),
+  }) => webglCopyVideo(_gl, target, image, copy: copy);
 
   @override
   Future<void> overwriteTexture(

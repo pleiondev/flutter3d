@@ -27,10 +27,18 @@
 - **The polyline stage takes a width, metres and points**: the
   translated `PolylineVertex`, regenerated.
 - **A `<video>` element's frames copy into a texture.** The device is
-  `PlatformTextures<HTMLVideoElement>`: `textureFromPlatformImage` makes
+  `PlatformTextures<JSObject>` and takes the kinds it lists in
+  `platformImageKinds` (`HTMLVideoElement`), asking the object itself:
+  every DOM image erases to `JSObject`, so a canvas or an `ImageBitmap`
+  passes the type test and is refused with a `DeviceResourceException`
+  rather than failing with a `TypeError`. `textureFromPlatformImage` makes
   an RGBA8 texture of the element's frame and `overwriteFromPlatformImage`
   copies each later frame into it with `texSubImage2D`, inside the
-  context; a texture a pass drew takes the frame turned over.
+  context, where its `PlatformImageCopy` puts it (a level, a corner,
+  premultiplied or straight alpha); a texture a pass drew takes the frame
+  turned over, so the picture is the same way up as on WebGPU. The target
+  must be a 2D RGBA8 texture that can be copied and drawn into, as WebGPU
+  requires.
 - **`VideoPlanes`** is in the generated GLSL. The device has no
   `textureWrites`, so `VideoTexture` converts YUV frames on the host here.
 - **A canvas per placement.** `WebGlFramePresenter` copies the frame onto

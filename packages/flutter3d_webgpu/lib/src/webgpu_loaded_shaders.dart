@@ -31,6 +31,9 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_shaders/kernel.dart' show ComputeKernel, kernelsOf;
 import 'package:flutter3d_shaders/translate.dart'
     show BundleSectionFormatException;
+import 'package:flutter3d_shaders/translate.dart'
+    as section
+    show sectionVersion;
 
 import 'webgpu_bundle_section.dart';
 import 'webgpu_compute_stage.dart';
@@ -56,7 +59,10 @@ final class WebGpuLoadedShaderLibrary with ShaderLibrary, LoadedShaderLibrary {
   /// `"version"` at all is read as one rather than refused: the codec was
   /// written before there was a second shape to distinguish it from, and every
   /// bundle packed since says exactly what it would have said.
-  static const int sectionVersion = 1;
+  ///
+  /// Since 1.0.0-rc.3 it is `flutter3d_shaders`' `sectionVersion`, the one
+  /// constant the writer and both devices' reader share.
+  static const int sectionVersion = section.sectionVersion;
 
   /// Builds the library, or refuses the bundle by name.
   ///

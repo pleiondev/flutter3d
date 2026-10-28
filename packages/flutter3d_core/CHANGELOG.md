@@ -37,6 +37,13 @@
   point), as `HitResult.position` is for a ray cast on the host. The copy
   of a batch or the point of a cloud is `instanceIndex` on all three of
   `PickResult`, `HitResult` and `PointHit`.
+- **A plugin's material builds at run time on the wgpu drawing device.**
+  `RuntimeBackends.wgpu` (new) is handled as WebGPU is: the material is
+  spliced into the engine's compiled `Unlit` WGSL stage, or a full-screen
+  one written whole, and carried in a `webgpu` section, since wgpu-native
+  compiles the same WGSL; `RuntimeBackends.readsWgsl` names the two. On
+  Linux and Windows, where wgpu is the default GPU, such a material was
+  always off.
 - **A moving caster behind a static one no longer lifts its shadow on
   OpenGL ES.** On a device without `DeviceFeature.fragmentDepth` the
   directional shadow keeps no atlas of static casters to copy into each
@@ -324,7 +331,9 @@
   bound to, among everything the frame holds, so a node that draws into a
   resource it declared only as read, or touches one it never named, is
   reported as `undeclaredWrite` or `undeclaredRead` with the node's name.
-  On any other device nothing changes.
+  The validator is asked for as an extension (`DeclaredUseChecks`), so a
+  recorder or a mask around it does not hide it. On any other device
+  nothing changes.
 - **Breaking: three open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, `PipelineNode.keys` gains `when`, which a node now reads, and
   `LightingModel.values` gains `subsurface`, `cloth`, `hair`,

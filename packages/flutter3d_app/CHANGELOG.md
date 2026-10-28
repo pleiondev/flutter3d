@@ -30,6 +30,21 @@
   `ViewBookmark.capture(pose: controller.pose)`, `controller.flyToPose(
   bookmark.pose)` and `NavCubeView.poseFrom(controller.pose)` work on an
   `OrbitCamera3D` and on `ModelViewer3DController.orbit` alike.
+- **Run-time materials draw on the wgpu device.** Off the web,
+  `Flutter3dView` hands the run-time shaders of a wgpu device the
+  engine's WGSL host and full-screen location, read off the table the
+  device was opened over, so a data plugin's material draws there as it
+  does on WebGPU.
+- **The wgpu drawing device is opened over the browser's table.** Both
+  WebGPU devices read `flutter3d_shaders`' one model of the section, so
+  the engine's WGSL is handed to the native device as it is, where it was
+  copied field by field into a second model.
+- **A device under `ValidatingDevice` or a recorder is shown.** The
+  platform's presenters read `device.presented`, so `presentFrame` shows a
+  wrapped device as the backend it wraps, and the wgpu presenter is keyed
+  on the device's `WgpuAdapterExtension` rather than its class. The VM
+  service's frame capture reads float targets from a wrapped CPU device
+  too.
 - **The fallback banner names the backend and speaks to a browser.** It
   named the drawing device by `runtimeType`, which a release web build
   minifies, so a WebGL2 page read "Drawing with minified:mz", and it told
@@ -113,7 +128,9 @@
   `VideoTexture.writePlatformImage(video)` copies an `HTMLVideoElement`'s
   current frame into the texture through the device's
   `PlatformTextures.overwriteFromPlatformImage` (WebGL2 and WebGPU), and
-  `copiesPlatformImage` says whether the device takes that image type.
+  `copiesPlatformImage` says whether the device takes that image: of its
+  type and of a kind the device lists, since on the web every DOM image
+  is the same `JSObject` at run time.
   Where the device writes textures in their own format, the texture is
   now made with `createTexture`, so a copy or a pass can land in it.
 - **A YUV frame converts on the GPU.** `VideoTexture(renderer:)` uploads

@@ -438,7 +438,12 @@ final class _Inspector {
             draws: true,
             // Only the software backend keeps its targets as floats; on the
             // others a NaN is reported unread rather than absent.
-            readFloats: device is CpuDevice ? device.readHdrPixels : null,
+            // Asked of the device that draws, so a validator or a recorder
+            // around the CPU device still reads its floats.
+            readFloats: switch (device.presented) {
+              final CpuDevice cpu => cpu.readHdrPixels,
+              _ => null,
+            },
           )
           .timeout(timeout);
     } on TimeoutException {

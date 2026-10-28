@@ -16,8 +16,11 @@ import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/src/backend_native.dart' show nativeApiOf;
 import 'package:flutter3d_app/src/wgpu_engine_stages.dart';
 import 'package:flutter3d_app/src/wgpu_frame_presenter.dart';
+import 'package:flutter3d_core/data_plugins.dart' show runtimeMaterialBundle;
 import 'package:flutter3d_hardware/testing.dart' show FakeBackend;
 import 'package:flutter3d_testing/flutter3d_testing.dart';
+import 'package:flutter3d_webgpu/flutter3d_webgpu.dart'
+    show webGpuMaterialHostOf;
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -133,6 +136,36 @@ void main() {
     expect(Uint8List.sublistView(bytes).sublist(0, 4), <int>[0, 0, 255, 255]);
     await tester.pumpWidget(const SizedBox.shrink());
     device.dispose();
+  });
+
+  test('a plugin\'s material built at run time loads on it, spliced into '
+      'the engine\'s WGSL', () async {
+    // Mutation: refuse `wgpu` in `runtimeMaterialBundle` as a backend it
+    // cannot build for, and a plugin's material is off on the default GPU
+    // of Linux and Windows.
+    final bundle = runtimeMaterialBundle(
+      '''
+material Glow {
+  param vec3 tint = vec3(1.0, 0.6, 0.2);
+  fragment {
+    return vec4(albedo * tint, alpha);
+  }
+}
+''',
+      backend: 'wgpu',
+      from: 'glow.f3dmat',
+      webGpuHost: webGpuMaterialHostOf(wgpuEngineStages),
+    );
+    final GraphicsDevice device;
+    try {
+      device = await _wgpu(const DeviceRequest(width: 4, height: 4));
+    } on DeviceUnavailableException catch (refused) {
+      markTestSkipped('no wgpu adapter here: ${refused.message}');
+      return;
+    }
+    addTearDown(device.dispose);
+    final library = await device.loadShaders(bundle.encode());
+    expect(library['Glow'], isNotNull);
   });
 
   test('it tells a plugin manifest the API its adapter runs on', () async {

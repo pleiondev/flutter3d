@@ -7,7 +7,7 @@ library;
 
 import 'package:flutter3d_shaders/backend.dart' show stageBindings;
 
-import 'wgsl_stages.dart';
+import 'package:flutter3d_shaders/translate.dart';
 
 /// The block names the engine's own stages bind, which a material's own
 /// may not take: every one but `MaterialParams`, the block a material's
@@ -33,19 +33,19 @@ final Set<String> _engineBlockNames = <String>{
 /// struct, each on a 16-byte boundary at the size its reflection gives, and
 /// each read of a block reads its member; the reflection keeps every block
 /// by its own name, at the shared binding, with its place in it
-/// ([WgslBlock.offsetInBinding]) and the size of the whole
-/// ([WgslBlock.bindingSizeInBytes]). The pass fills each block's bytes
+/// ([WebGpuBlock.offsetInBinding]) and the size of the whole
+/// ([WebGpuBlock.bindingSizeInBytes]). The pass fills each block's bytes
 /// where they go and binds the whole, so the renderer binds by name as it
 /// does on every backend. The browser backend packs the same section the
 /// same way, so one bundle binds the same on both.
-WgslStage packWgslMaterialBlocks(WgslStage stage) {
-  final byGroup = <int, List<WgslBlock>>{};
+WebGpuStage packWgslMaterialBlocks(WebGpuStage stage) {
+  final byGroup = <int, List<WebGpuBlock>>{};
   for (final block in stage.blocks) {
     if (_engineBlockNames.contains(block.name)) continue;
-    (byGroup[block.group] ??= <WgslBlock>[]).add(block);
+    (byGroup[block.group] ??= <WebGpuBlock>[]).add(block);
   }
   var wgsl = stage.wgsl;
-  final replaced = <String, WgslBlock>{};
+  final replaced = <String, WebGpuBlock>{};
   for (final MapEntry(key: group, value: own) in byGroup.entries) {
     if (own.length < 2) continue;
     own.sort((a, b) => a.binding.compareTo(b.binding));
@@ -86,7 +86,7 @@ WgslStage packWgslMaterialBlocks(WgslStage stage) {
         '$wgsl';
     var offset = 0;
     for (final block in own) {
-      replaced[block.name] = WgslBlock(
+      replaced[block.name] = WebGpuBlock(
         name: block.name,
         group: group,
         binding: first,
@@ -99,10 +99,10 @@ WgslStage packWgslMaterialBlocks(WgslStage stage) {
     }
   }
   if (replaced.isEmpty) return stage;
-  return WgslStage(
+  return WebGpuStage(
     wgsl: wgsl,
     attributes: stage.attributes,
-    blocks: <WgslBlock>[
+    blocks: <WebGpuBlock>[
       for (final block in stage.blocks) replaced[block.name] ?? block,
     ],
     samplers: stage.samplers,

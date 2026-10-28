@@ -1,8 +1,21 @@
 # Proposal: a `ComputePass` in `flutter_gpu`
 
+**Superseded, and not to be filed.** Upstream merged a compute pass, compute
+pipelines and binding sets into `flutter_gpu` on 2026-10-26
+([flutter/flutter#193805](https://github.com/flutter/flutter/pull/193805),
+closing #188480), and 2D texture arrays on 2026-09-24
+([flutter/flutter#190036](https://github.com/flutter/flutter/pull/190036)).
+Neither is on the supported Flutter stable yet. The Impeller backend finds
+both at run time (`GpuRenderBackend.upstreamFeatures`, see
+`packages/flutter3d_impeller/lib/src/gpu_upstream.dart`) and keeps refusing
+them, with a message that says when they light up, until the one Flutter
+floor carries them. What is left of this page's work is a check, when that
+happens, that `ComputeEncoder` maps onto the merged `ComputePass` and binding
+sets with no change to the HAL. The draft below is kept as the record of what
+the engine asked for.
+
 *A draft for the Flutter engine's issue tracker, written from flutter3d's side.
-Not filed yet; the text below is what we intend to file, and this page is
-where it changes until then.*
+It was never filed.*
 
 ## The ask
 

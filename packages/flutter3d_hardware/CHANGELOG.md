@@ -1,5 +1,28 @@
 ## 1.0.0-rc.3
 
+- **HAL.md's backend skeleton takes a dotted id**, `my_vulkan.vulkan`,
+  as an outside backend must: an undotted id is the engine's.
+- **`FakeBackend` answers none for `TextureFormat.unknown`**, as every
+  backend does, so the conformance suite's question about it holds on the
+  fake too.
+- **A wrapped device is shown by its backend's presenter.**
+  `GraphicsDevice.presented` (this device by default) is the device whose
+  frames a presenter shows; `ValidatingDevice`, `MaskedDevice` and
+  `RecordingDevice` answer their inner device's. `presenterFor` asks each
+  presenter about the device and then about `presented`, so a validator an
+  opener returned opens and is shown; a presenter that needs the backend's
+  class reads `device.presented`. `addPresenterWhere(accepts, presenter)`
+  keys a presenter on a test of the device, for a backend told by an
+  extension rather than an exported type.
+- **The declared-use checks are an extension.** `ValidatingDevice` lists
+  `DeclaredUseChecks` (`hardware.declaredUse`) ahead of its inner device's
+  extensions, so a caller holding a recorder or a mask around the
+  validator reaches `pushDeclared` and `popDeclared` with
+  `device.extension<DeclaredUseChecks>()`.
+- **`DeviceExtension` says how an extension is named and made.** A
+  backend extends it (it is `abstract base`, so `implements` does not
+  compile outside), and names it `<backend id>.<facility>` or, outside
+  the engine, `<package>.<facility>`; `hardware.` is the HAL's own.
 - **`DeviceFeature.fragmentDepth` says whether a fragment stage writes its
   own depth.** A shader-language feature, like `shaderF16`: no call is
   gated by it, and it tells a caller which of two ways to draw. Every
@@ -14,11 +37,21 @@
   back. `checkFeatures` refuses transforms without a mask or not sixteen
   numbers for each of its views, and `forView` carries none.
 - **A platform image copies into a texture it already has.**
-  `PlatformTextures.overwriteFromPlatformImage(target, image)` copies the
-  image's current picture into an RGBA8 texture of its size on the GPU, so
-  a video's frames reach one texture a frame at a time without a trip
-  through host memory. It refuses by default, so a backend written against
-  1.0.0-rc.2 compiles and says it cannot.
+  `PlatformTextures.overwriteFromPlatformImage(target, image, copy:)`
+  copies the image's current picture into a 2D RGBA8 texture on the GPU,
+  top row first on every backend, so a video's frames reach one texture a
+  frame at a time without a trip through host memory. `PlatformImageCopy`
+  says where (a mip level, a corner) and whether alpha is premultiplied:
+  an option a minor adds is a field there, not a second member. It refuses
+  by default, so a backend written against 1.0.0-rc.2 compiles and says it
+  cannot.
+- **A platform image is asked what it is.** On the web every DOM image is
+  a `JSObject` at run time, so a type argument cannot tell a video from a
+  bitmap. `PlatformTextures.platformImageKinds` lists the
+  `PlatformImageKind`s a device takes (an open set: `htmlVideoElement`
+  today) and `takesPlatformImage(image)` answers for one object; both
+  default to "the type decides", so Impeller and a backend written against
+  1.0.0-rc.2 answer as before.
 - **A device hears where a frame ends.** `GraphicsDevice.endFrame()` does
   nothing by default and is called by the renderer after a frame's last
   pass, and after a frame that threw. `beginFrameWith(DeviceFrameInfo)`

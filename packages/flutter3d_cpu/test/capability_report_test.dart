@@ -66,13 +66,21 @@ void main() {
     expect(d.limits.maxSamplerAnisotropy, 16);
     expect(d.limits.maxColorAttachments, 3);
     expect(d.preferredSampleCount, 1);
-    for (final format in TextureFormat.values.where((f) => f.isMirrored)) {
+    for (final format in TextureFormat.values.where(
+      (f) => f.isMirrored && f != TextureFormat.unknown,
+    )) {
       expect(
         d.textureFormatSupport(format).sampled,
         !format.isCompressed,
         reason: format.name,
       );
     }
+    // The one answer that changed, in 1.0.0-rc.3: no texture is made in no
+    // format, and the device says so as every other does.
+    expect(
+      d.textureFormatSupport(TextureFormat.unknown),
+      TextureFormatSupport.none,
+    );
   });
 
   test('the constructor flags still reach the getters', () {

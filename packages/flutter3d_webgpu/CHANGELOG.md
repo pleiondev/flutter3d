@@ -1,5 +1,21 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `WebGpuSectionStages` and `decodeWebGpuSection` are
+  declared in `flutter3d_shaders`.** This library re-exports both under
+  the same names, so code importing `flutter3d_webgpu.dart` compiles and
+  runs unchanged; what moved is the declaring library, which an import of
+  this package's `src/` or a tool reading declarations sees. They moved so
+  the native wgpu device reads the same model (see below).
+- **The section's reflection classes are exported, and are
+  `flutter3d_shaders`' model.** `WebGpuSectionStages.vertex` handed out a
+  `WebGpuStage` nobody outside could name; `WebGpuStage`, `WebGpuBlock`,
+  `WebGpuBlockMember`, `WebGpuSampler`, `WebGpuAttribute` and
+  `WebGpuTextureDimension` are exported now, re-exported from the one
+  model the native wgpu device reads too. `WebGpuTextureDimension` is an
+  open set rather than an enum, with the same constant names; a `switch`
+  over it keeps a default. `WebGpuSectionStages`' maps default to empty,
+  and `decodeWebGpuSection` refuses a document from a newer section
+  version by name.
 - **`DeviceFeature.fragmentDepth` is listed**: WGSL's
   `@builtin(frag_depth)` is core.
 - **The device opens over the project's `webgpu` bundle alone.** It loads
@@ -47,10 +63,13 @@
 - **The polyline stage takes a width, metres and points**: the
   translated `PolylineVertex`, regenerated.
 - **A `<video>` element's frames copy into a texture.** The device is
-  `PlatformTextures<HTMLVideoElement>`, through
-  `copyExternalImageToTexture`, into a texture it made from the element
-  or an RGBA8 one of its size that can be copied and drawn into. The
-  package now depends on `web` for the element's type.
+  `PlatformTextures<JSObject>` and takes the kinds it lists in
+  `platformImageKinds` (`HTMLVideoElement`), asking the object itself, so
+  a canvas or an `ImageBitmap` is refused with a `DeviceResourceException`
+  rather than a `TypeError`. The copy goes through
+  `copyExternalImageToTexture` into a 2D RGBA8 texture that can be copied
+  and drawn into, where its `PlatformImageCopy` puts it. The package now
+  depends on `web` for the element's type.
 - **`VideoPlanes`** is in the generated WGSL, so a `VideoTexture` given
   the renderer converts YUV frames on the GPU.
 - **The engine's compute stages come from their kernels.** `PrefixSum` and

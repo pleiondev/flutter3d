@@ -1,5 +1,23 @@
 ## 1.0.0-rc.3
 
+- **The drawing device reads the browser's section model.** The `Wgsl*`
+  reflection types, `wgslStagesOf`, `decodeWgslStages` and
+  `wgslSectionVersion` are gone; the device is opened over
+  `WebGpuSectionStages` from `flutter3d_shaders`' `translate.dart`, read
+  with `webGpuStagesOf` or `decodeWebGpuSection`, the one model the
+  browser's WebGPU device reads too. A field the section
+  gains reaches both devices at once.
+- **What a wgpu device offers beyond the HAL answers through a wrapper.**
+  `WgpuAdapterExtension` (new, exported to every platform) is listed by
+  the drawing device (`draws` true, `wgpu.device`) and by the sidecar
+  (`draws` false, `wgpu.sidecar`), with the adapter and the `MTLTexture`
+  under a texture. `WgpuSidecar.adapterInfo`, `adapterName` and
+  `metalTextureOf`, and `WgpuDrawing.adapterInfo`, read it, so each
+  answers for a `ValidatingDevice`, a `MaskedDevice` or a recorder around
+  the device where a cast to its class answered null; `WgpuDrawing.draws`
+  says whether a device is the drawing device. `WgpuDrawingDevice`, an
+  extensible base the drawing device was matched by, is gone: its class is
+  the package's own, and a presenter is keyed on the extension instead.
 - **`DeviceFeature.fragmentDepth` is listed**: WGSL's
   `@builtin(frag_depth)` is core on every wgpu backend.
 - **A block both stages read links on the drawing device.** A stage pair
@@ -50,8 +68,8 @@
   call the sidecar scopes itself still throws from the call.
 - **wgpu-native draws.** `WgpuDrawing.open` is a whole `GraphicsDevice`
   on Direct3D 12, Vulkan or Metal over the engine's stages in WGSL
-  (`WgslStages`, the document a bundle's `webgpu` section already is,
-  read by `wgslStagesOf` and `decodeWgslStages`). It keeps the browser
+  (`WebGpuSectionStages`, the document a bundle's `webgpu` section
+  already is, read by `webGpuStagesOf`). It keeps the browser
   backend's shape: state accumulated and a pipeline looked up at the
   draw, uniform blocks in a frame arena bound with dynamic offsets, a
   `sampler2D` as two bindings. It passes the contract suite on Metal with
