@@ -1,0 +1,69 @@
+{
+  "format": "f3d.effect",
+  "version": 3,
+  "requires": [],
+  "generator": "flutter3d",
+  "effects": [
+    {
+      "name": "coinSparkle",
+      "description": "The glints a coin's sparks end in: tiny, slow, falling.",
+      "count": 3,
+      "lifetime": [0.25, 0.5],
+      "size": [0.03, 0.07],
+      "color": [2.2, 1.9, 0.9, 1.0],
+      "emitter": {"shape": "sphere", "speed": [0.2, 0.8]},
+      "affectors": [
+        {"type": "gravity", "acceleration": -1.5},
+        {"type": "drag", "perSecond": 3.0},
+        {"type": "fade"}
+      ]
+    },
+    {
+      "name": "coinStreak",
+      "description": "The thin gold streak a spark draws as it flies.",
+      "count": 1,
+      "lifetime": [0.08, 0.16],
+      "size": [0.03, 0.05],
+      "color": [1.4, 1.1, 0.35, 1.0],
+      "emitter": {"shape": "sphere", "speed": [0.0, 0.1]},
+      "affectors": [
+        {"type": "fade"}
+      ]
+    },
+    {
+      "name": "coinBurst",
+      "description": "A taken coin's flash: sparks that streak and end in glints.",
+      "count": 10,
+      "lifetime": [0.22, 0.45],
+      "size": [0.08, 0.16],
+      "color": [1.6, 1.25, 0.35, 1.0],
+      "emitter": {"shape": "sphere", "speed": [1.6, 3.4], "radius": [0.05, 0.15]},
+      "affectors": [
+        {"type": "gravity", "acceleration": -3.5},
+        {"type": "drag", "perSecond": 2.2},
+        {"type": "fade"}
+      ],
+      "subEmitters": [
+        {"trigger": "trail", "effect": "coinStreak", "perSecond": 30.0},
+        {"trigger": "death", "effect": "coinSparkle", "inheritVelocity": 0.3}
+      ]
+    },
+    {
+      "name": "keyBurst",
+      "description": "A key taken: a wider ring of sparks that end in glints.",
+      "count": 24,
+      "lifetime": [0.35, 0.7],
+      "size": [0.08, 0.18],
+      "color": [0.9, 1.3, 1.8, 1.0],
+      "emitter": {"shape": "sphere", "speed": [2.0, 4.5], "radius": [0.1, 0.25]},
+      "affectors": [
+        {"type": "gravity", "acceleration": -2.5},
+        {"type": "drag", "perSecond": 1.8},
+        {"type": "fade"}
+      ],
+      "subEmitters": [
+        {"trigger": "death", "effect": "coinSparkle", "inheritVelocity": 0.2}
+      ]
+    }
+  ]
+}

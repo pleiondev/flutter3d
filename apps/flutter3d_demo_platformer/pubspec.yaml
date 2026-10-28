@@ -148,6 +148,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/effects/
     - assets/levels/
     - assets/sounds/
     - assets/textures/
