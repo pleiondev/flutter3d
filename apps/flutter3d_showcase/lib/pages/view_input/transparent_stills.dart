@@ -14,6 +14,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart' hide Matrix4;
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
+import 'package:flutter3d_cpu/flutter3d_cpu.dart'
+    show CpuDevice, CpuShaderLibrary, builtinCpuShaders;
+import 'package:flutter3d_model_core/flutter3d_model_core.dart'
+    show ModelStudio, encodeTurntable;
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
 /// The `transparent-stills` page: a bottle photographed with its
@@ -38,7 +42,12 @@ final class TransparentStillsDemo extends ShowcaseDemo {
   late final Uint8List _opaquePixels;
   late final List<Uint8List> _turnPixels;
 
+  /// The catalogue's turn of a sample model, as `ModelStudio` makes it:
+  /// the frames and the animated PNG written from them.
+  late final (List<Uint8List>, Uint8List) _catalogue;
+
   static const int _checkSize = 64;
+  static const int _catalogueSize = 48;
 
   /// The backdrop of a still that is not a cut-out: a studio's grey.
   static LinearColor get _backdrop =>
@@ -144,7 +153,45 @@ final class TransparentStillsDemo extends ShowcaseDemo {
       for (var i = 0; i < 4; i++) await _turnFrame(i, 4, _checkSize),
     ];
     _aim(math.pi / 5);
+    _catalogue = await _catalogueTurn(
+      await loadModelByPath(
+        'packages/flutter3d_samples/assets/BoxTextured.glb',
+      ),
+    );
   }
+
+  // #region catalogue
+  /// What `flutter3d render --turntable` does for each model of a
+  /// catalogue: the decoded file put in a `ModelStudio` on the software
+  /// device, turned once round as cut-outs, and the frames written as one
+  /// looping animated PNG.
+  static Future<(List<Uint8List>, Uint8List)> _catalogueTurn(
+    ModelDocument document,
+  ) async {
+    const int size = _catalogueSize;
+    final CpuDevice device = CpuDevice(
+      width: size,
+      height: size,
+      shaders: CpuShaderLibrary(builtinCpuShaders()),
+    );
+    try {
+      final ModelStudio studio = await ModelStudio.open(
+        document,
+        device: device,
+        width: size,
+        height: size,
+      );
+      try {
+        final List<Uint8List> frames = await studio.turntable(frames: 4);
+        return (frames, encodeTurntable(frames, width: size, height: size));
+      } finally {
+        studio.dispose();
+      }
+    } finally {
+      device.dispose();
+    }
+  }
+  // #endregion catalogue
 
   // #region turntable
   /// Frame [i] of a turn of [count]: the same cut-out from `i / count` of
@@ -219,6 +266,20 @@ final class TransparentStillsDemo extends ShowcaseDemo {
     ),
   ];
 
+  /// The frame count of [png]'s `acTL` chunk, or null when it has none.
+  static int? _animationFrames(Uint8List png) {
+    final ByteData data = ByteData.sublistView(png);
+    // Chunks after the eight-byte signature: length, type, data, CRC.
+    for (var at = 8; at + 12 <= png.length;) {
+      final int length = data.getUint32(at);
+      if (String.fromCharCodes(png, at + 4, at + 8) == 'acTL') {
+        return data.getUint32(at + 8);
+      }
+      at += 12 + length;
+    }
+    return null;
+  }
+
   /// The alpha of the pixel at [x], [y] of a [_checkSize] still.
   static int _alpha(Uint8List rgba, int x, int y) =>
       rgba[(y * _checkSize + x) * 4 + 3];
@@ -249,6 +310,18 @@ final class TransparentStillsDemo extends ShowcaseDemo {
         if (f[p] != next[p]) differ++;
       }
       if (differ == 0) throw StateError('frames $i and ${i + 1} are one view');
+    }
+    // The catalogue's turn is four cut-outs of the model, written as an
+    // animated PNG that says it has four frames.
+    final (List<Uint8List> turn, Uint8List apng) = _catalogue;
+    const int m = _catalogueSize ~/ 2;
+    for (final Uint8List f in turn) {
+      if (f[3] != 0 || f[(m * _catalogueSize + m) * 4 + 3] != 255) {
+        throw StateError('a frame of the catalogue turn is not a cut-out');
+      }
+    }
+    if (_animationFrames(apng) != turn.length || turn.length != 4) {
+      throw StateError('the animated PNG does not hold the turn');
     }
     // #endregion check
   }
