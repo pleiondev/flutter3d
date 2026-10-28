@@ -209,4 +209,42 @@ const List<Feature> environmentFeatures = <Feature>[
       'packages/flutter3d_shaders/shaders/mesh_lightmapped.vert',
     ],
   ),
+  Feature(
+    id: 'studio-lighting',
+    title: 'Studio lighting',
+    category: Category.environment,
+    summary:
+        'A product lit by a studio photograph kept brighter than white, '
+        'standing on a floor that shows only its shadow, in front of a '
+        'printed backdrop.',
+    since: '1.0.0-rc.3',
+    evidence: 'A studio photograph keeps its sun.',
+    evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
+    keywords: <String>['fromHdr', 'shadowCatcher', 'backdropFit'],
+    needs: <Need>{Need.cubeTextures, Need.renderToMip},
+    engineFiles: <String>[
+      'packages/flutter3d_core/lib/src/engine/render/environment_map.dart',
+      'packages/flutter3d_core/lib/src/engine/render/sky_settings.dart',
+      'packages/flutter3d_app/lib/src/declarative/scene_widgets_environment.dart',
+    ],
+  ),
+  Feature(
+    id: 'room-lighting',
+    title: 'Room lighting',
+    category: Category.environment,
+    summary:
+        'Disc and tube lights with soft shadows of their own size, a cloud '
+        'of fog where it is placed, and a reflection probe boxed to each '
+        'room that blends across the doorway.',
+    since: '1.0.0-rc.3',
+    evidence: 'A round softbox throws a round highlight.',
+    evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
+    keywords: <String>['AreaLightShape', 'FogVolumeNode', 'ProbeBox'],
+    needs: <Need>{Need.cubeTextures, Need.renderToMip},
+    engineFiles: <String>[
+      'packages/flutter3d_core/lib/src/engine/scene/light_node.dart',
+      'packages/flutter3d_core/lib/src/engine/scene/fog_volume_node.dart',
+      'packages/flutter3d_core/lib/src/engine/scene/reflection_probe_node.dart',
+    ],
+  ),
 ];

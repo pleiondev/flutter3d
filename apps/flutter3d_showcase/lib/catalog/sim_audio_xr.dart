@@ -556,4 +556,39 @@ const List<Feature> simAudioXrFeatures = <Feature>[
       'packages/flutter3d_sim/lib/src/telemetry/heatmap.dart',
     ],
   ),
+  Feature(
+    id: 'ar-handoff',
+    title: 'AR on the phone\'s own viewer',
+    category: Category.simAudioXr,
+    summary:
+        'A product handed to Quick Look on an iPhone and to Scene Viewer on '
+        'Android, from an app or a web page, with the address each one opens.',
+    since: '1.0.0-rc.3',
+    evidence: 'opens Quick Look or Scene Viewer through `ViewerAr`',
+    evidenceFile: 'packages/flutter3d_app/CHANGELOG.md',
+    keywords: <String>['ViewerAr', 'Quick Look', 'Scene Viewer'],
+    packages: <String>['flutter3d_app'],
+    engineFiles: <String>[
+      'packages/flutter3d_app/lib/src/viewer/viewer_ar.dart',
+      'packages/flutter3d_app/lib/src/viewer/ar_launch.dart',
+    ],
+  ),
+  Feature(
+    id: 'webxr',
+    title: 'WebXR and hit testing',
+    category: Category.simAudioXr,
+    summary:
+        'An immersive AR session in the browser that casts a ray into the '
+        'room, puts a reticle on the floor and anchors a product there.',
+    since: '1.0.0-rc.3',
+    evidence: 'A page enters XR through the browser.',
+    evidenceFile: 'packages/flutter3d_app/CHANGELOG.md',
+    keywords: <String>['WebXrSession', 'XrHitTestRequest'],
+    packages: <String>['flutter3d_app'],
+    engineFiles: <String>[
+      'packages/flutter3d_app/lib/src/xr/web_xr_session_web.dart',
+      'packages/flutter3d_app/lib/src/xr/xr_hit_test.dart',
+      'packages/flutter3d_app/lib/src/xr/fake_xr_session.dart',
+    ],
+  ),
 ];
