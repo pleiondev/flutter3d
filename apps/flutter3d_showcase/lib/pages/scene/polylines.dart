@@ -83,13 +83,31 @@ final class PolylinesDemo extends ShowcaseDemo {
     _materials
       ..clear()
       ..addAll(<RenderMaterial>[
-        for (var i = 0; i < _meshes.length; i++)
+        for (var i = 0; i < _meshes.length - 1; i++)
           RenderMaterial.polyline(
             name: 'route ${i + 1}',
             viewportWidth: _viewportWidth,
             viewportHeight: _viewportHeight,
           ),
       ]);
+    // #endregion material
+
+    // #region pattern
+    // The last route is cut into dashes 0.25 m long with 0.15 m gaps, which
+    // run towards its end at half a metre a second.
+    _materials.add(
+      RenderMaterial.polyline(
+        name: 'route ${_meshes.length}',
+        viewportWidth: _viewportWidth,
+        viewportHeight: _viewportHeight,
+        segment: 0.25,
+        gap: 0.15,
+        flowSpeed: 0.5,
+      ),
+    );
+    // #endregion pattern
+
+    // #region nodes
     _lines
       ..clear()
       ..addAll(<MeshNode>[
@@ -100,7 +118,7 @@ final class PolylinesDemo extends ShowcaseDemo {
             name: 'route ${i + 1}',
           ),
       ]);
-    // #endregion material
+    // #endregion nodes
 
     final Scene scene = Scene();
     for (final MeshNode line in _lines) {
@@ -141,9 +159,18 @@ final class PolylinesDemo extends ShowcaseDemo {
           mesh.vertexCount >= 12 &&
           mesh.indexCount == (mesh.vertexCount - 2) * 3,
     );
+    final RenderMaterial dashed = _materials.last;
+    final bool dashedMatches =
+        dashed.lighting == LightingModel.polylinePatterned &&
+        dashed.polylinePattern != null &&
+        // Single-precision floats, as the renderer binds them: 0.15 is not
+        // exactly 0.15 there.
+        (dashed.polylinePattern![0] - 0.25).abs() < 1e-6 &&
+        (dashed.polylinePattern![1] - 0.15).abs() < 1e-6;
     final bool viewportsMatch = _materials.every((RenderMaterial material) {
       final viewport = material.polylineViewport;
-      return material.lighting == LightingModel.polyline &&
+      return (material.lighting == LightingModel.polyline ||
+              identical(material, dashed)) &&
           viewport != null &&
           viewport[0] == _drawnWidth &&
           viewport[1] == _drawnHeight;
@@ -151,6 +178,7 @@ final class PolylinesDemo extends ShowcaseDemo {
     if (_lines.length != 3 ||
         !geometryMatches ||
         !viewportsMatch ||
+        !dashedMatches ||
         frame.drawCalls < 3) {
       throw StateError('the joined pixel-width routes were not drawn');
     }

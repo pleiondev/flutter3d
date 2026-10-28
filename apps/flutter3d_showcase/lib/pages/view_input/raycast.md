@@ -32,3 +32,25 @@ ball sits, so `intersectScene` finds it every frame. Move the ball off the
 camera's axis and the same ray would return null instead.
 
 {{code cast}}
+
+## Step 4: A row of copies, drawn as one
+
+Behind the ball stand five crates in one `InstancedMeshNode`: one mesh, one
+material, five transforms, one draw.
+
+{{code crates}}
+
+## Step 5: Name the copy the ray hit
+
+Until 1.0.0-rc.3 a ray tested a batch against its bounding box, so it hit
+"the crates" anywhere in the box around all five, gaps included. Now it tests
+each copy on its own triangles, under that copy's transform, and
+`HitResult.instanceIndex` says which one it hit. The page drops one ray
+straight down onto the crate the **Crate** slider picks, and a second ray
+halfway to the next crate, inside the batch's box but between two copies.
+
+{{code copies}}
+
+The first ray names the crate, and the second hits nothing, which is what
+the picture shows. A pick by pixel and the outline of a selected copy agree
+with it.

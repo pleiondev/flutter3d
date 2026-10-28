@@ -37,3 +37,20 @@ which is fine for a demo and wasteful for a game that only needs an answer
 on a click.
 
 {{code pick}}
+
+## Step 4: Ask how far away it landed
+
+`pickPixel` is shorthand for `pick(PickRequest(u, v))` with only the node
+kept. Since 1.0.0-rc.3 the whole `PickResult` says more. `depth` is how far
+along the ray from the near plane the drawn pixel is, and `point` is where
+that lands in the scene, so a measuring tool or a "place a marker here"
+click needs no second ray. Both are read off the frame that answered: the id
+pass writes each surface's depth beside its id, so the depth is the pixel's
+own, even on a skinned, morphed or cut mesh. `position` is the same place as
+a world position, and `instanceIndex` names the copy when the node is an
+instanced batch.
+
+{{code depth}}
+
+On the ball here, `point` comes back on the near side of the sphere, half a
+unit from its centre towards the camera, and `depth` is about three units.

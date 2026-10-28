@@ -17,6 +17,10 @@ final class PixelPickingDemo extends ShowcaseDemo {
   /// come back. Null until then, and null again for a click on nothing.
   MeshNode? lastAnswer;
 
+  /// The whole of the last answer: the node, and since 1.0.0-rc.3 how far
+  /// along the ray the drawn pixel is and where that lands in the scene.
+  PickResult? lastPick;
+
   @override
   Scene build(DemoContext context) {
     _camera = context.camera;
@@ -49,8 +53,23 @@ final class PixelPickingDemo extends ShowcaseDemo {
   }
   // #endregion pick
 
+  // #region depth
+  void _pickWithDepth(DemoContext context) {
+    context.renderer.pick(const PickRequest(0.5, 0.5)).then((
+      PickResult? result,
+    ) {
+      lastPick = result;
+      // result?.depth: metres along the ray from the near plane.
+      // result?.point: the drawn pixel's place in the scene.
+    });
+  }
+  // #endregion depth
+
   @override
-  void update(DemoContext context, double dt) => _pickCentre(context);
+  void update(DemoContext context, double dt) {
+    _pickCentre(context);
+    _pickWithDepth(context);
+  }
 
   @override
   void verify(Scene scene, FrameResult frame) {
