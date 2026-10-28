@@ -53,6 +53,7 @@ import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_audio/flutter3d_audio.dart'
     show AudioDeviceException, AudioListener, Speakers, openSpeakers;
 import 'package:flutter3d_game/flutter3d_game.dart' show SaveFile, SettingsFile;
+import 'package:flutter3d_game_kit/world.dart' show GrassField;
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 import 'package:flutter3d_game_ui/access.dart' show Spoken, SpokenEvents;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
@@ -66,6 +67,7 @@ import 'src/effects.dart';
 import 'src/hud.dart';
 import 'src/hud_readout.dart';
 import 'src/level_document.dart';
+import 'src/looks.dart';
 import 'src/map_world.dart';
 import 'src/match_demo_file.dart';
 import 'src/match_recording.dart';
@@ -199,6 +201,16 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   Speakers? _speakers;
   StrategySound? _sound;
   final AudioListener _listener = AudioListener();
+
+  /// What this run is played for and drawn with, read before the first map
+  /// is staged and kept for the run.
+  StrategyOptions _options = const StrategyOptions();
+
+  /// The grass over the match up, when the looks draw it.
+  GrassField? _grass;
+
+  /// The mist in its valley, when the looks draw it.
+  List<FogVolumeNode> _mist = const <FogVolumeNode>[];
 
   /// The ridge's rules in the loop, while the match up is played for it.
   ObjectiveRules? _rules;
@@ -434,6 +446,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
           ..lookAt(staged.camera.target);
         _effects?.update(dt, eye: staged.camera.eye);
         _clock += dt;
+        _grass?.update(staged.camera.target);
         _marker?.show(_rules?.indicatorOf(0), seconds: _clock);
         _listener.aimAlong(
           staged.camera.eye,
@@ -482,9 +495,16 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   Future<void> _open(Flutter3dEngine engine) async {
     final StrategyOptions options = widget.options ?? await _readOptions();
     if (!mounted) return;
+    _options = options;
+    if (options.looks.mist) {
+      _viewSettings.value = _viewSettings.value.copyWith(
+        volumetricFog: mistFog,
+      );
+    }
     final run = StrategyRun(
       firstLevel: mapAsset,
       objectives: options.objectives,
+      looks: options.looks,
       saves: SaveFile(
         appName: 'flutter3d_demo_strategy',
         storage: widget.storage,
@@ -598,6 +618,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
     }
     _command = CommandPost(simulation: staged.simulation, side: viewerSide);
     _showObjectives(staged);
+    _showLooks(staged);
     // **The match the loop steps.** Without this the screen ran every phase
     // over a hillside where nobody moved: the plugin was installed and had
     // nothing to step, and only a test mounting the game could see it.
@@ -628,6 +649,35 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
     );
     _scene.add(marker.node);
     _marker = marker;
+  }
+
+  /// The grass and the mist over [staged], in place of the last match's,
+  /// as far as the looks draw them. Neither reads anything but the map.
+  void _showLooks(Staged staged) {
+    final SceneNode? lawn = _grass?.node;
+    if (lawn != null) _scene.remove(lawn);
+    _grass = null;
+    for (final FogVolumeNode volume in _mist) {
+      _scene.remove(volume);
+    }
+    _mist = const <FogVolumeNode>[];
+    final StrategyLooks looks = _options.looks;
+    final Flutter3dEngine? engine = _engine;
+    final Rgba8Image? splat = staged.splat;
+    if (looks.grass && splat != null && engine != null) {
+      final GrassField grass = grassOver(
+        engine.device,
+        ground: staged.simulation.ground,
+        splat: splat,
+        waterLevel: staged.visuals.waterLevel,
+      );
+      _scene.add(grass.node);
+      _grass = grass;
+    }
+    if (looks.mist) {
+      _mist = valleyMist(mapAWater, staged.simulation.ground);
+      _mist.forEach(_scene.add);
+    }
   }
 
   /// After every frame the view drew: the readout, the rectangle and the

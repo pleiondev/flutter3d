@@ -31,6 +31,7 @@ import 'package:flutter3d_game/flutter3d_game.dart';
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 
 import 'level_document.dart';
+import 'options.dart';
 import 'staging.dart';
 
 /// How much simulated time one step of this game covers.
@@ -89,6 +90,7 @@ final class StrategyRun extends RunSession<Staged> {
     required this.onLevelBuilt,
     this.side = viewerSide,
     this.objectives = false,
+    this.looks = const StrategyLooks(),
   });
 
   /// The device the picture is uploaded through, waited for rather than
@@ -116,6 +118,9 @@ final class StrategyRun extends RunSession<Staged> {
   /// number, kept in a save slot of its own by whoever made [saves].
   final bool objectives;
 
+  /// What each map is drawn with.
+  final StrategyLooks looks;
+
   /// Reads a map and stages a match on it.
   ///
   /// **The document is read before the device is asked for**, which is the
@@ -130,6 +135,7 @@ final class StrategyRun extends RunSession<Staged> {
       device: await openDevice(),
       map: map,
       objectives: objectives,
+      looks: looks,
     );
     onLevelBuilt(asset, map.level.digestHex, staged);
     return staged;
