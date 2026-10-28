@@ -25,7 +25,15 @@ import 'package:flutter3d_demo_dungeon/src/reactions.dart';
 import 'package:flutter3d_demo_dungeon/src/run_cubit.dart';
 import 'package:flutter3d_demo_dungeon/src/staging.dart';
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show GameSettings, InputState, RunPlaying, SaveFile, Storage;
+    show
+        Accommodations,
+        GameQuality,
+        GameSettingKeys,
+        GameSettings,
+        InputState,
+        RunPlaying,
+        SaveFile,
+        Storage;
 import 'package:flutter3d_game_physics/contacts.dart' show ContactSoundTable;
 import 'package:flutter3d_game_shooter/flutter3d_game_shooter.dart';
 import 'package:flutter3d_particles/flutter3d_particles.dart';
@@ -125,6 +133,40 @@ void main() {
       final off = auto.withValue(CryptDressingSettings.dressing, 'off');
       expect(CryptDressingSettings.isOn(on, phone: true), isTrue);
       expect(CryptDressingSettings.isOn(off, phone: false), isFalse);
+    });
+
+    test('follows the quality preset on auto', () {
+      // Mutation: ignore the quality on auto — Low on a desktop still
+      // marches the fog, and High on a phone never does.
+      const auto = GameSettings();
+      const system = Accommodations();
+      final unchosen = GameQuality.of(auto, system, phone: false);
+      final low = GameQuality.of(
+        auto.withValue(GameSettingKeys.qualityPreset, 'low'),
+        system,
+        phone: false,
+      );
+      final high = GameQuality.of(
+        auto.withValue(GameSettingKeys.qualityPreset, 'high'),
+        system,
+        phone: true,
+      );
+      final phoneDefault = GameQuality.of(auto, system, phone: true);
+      bool on(GameQuality quality, {required bool phone}) =>
+          CryptDressingSettings.isOn(auto, phone: phone, quality: quality);
+      expect(on(unchosen, phone: false), isTrue);
+      expect(on(low, phone: false), isFalse);
+      expect(on(high, phone: true), isTrue);
+      expect(on(phoneDefault, phone: true), isFalse);
+      // The player's word beats the preset.
+      expect(
+        CryptDressingSettings.isOn(
+          auto.withValue(CryptDressingSettings.dressing, 'on'),
+          phone: false,
+          quality: low,
+        ),
+        isTrue,
+      );
     });
   });
 

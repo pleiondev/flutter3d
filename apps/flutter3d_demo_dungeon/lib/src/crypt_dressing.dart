@@ -9,10 +9,11 @@
 /// step published. A tape replays to the same bytes with this on or off,
 /// which `test/crypt_dressing_test.dart` checks of the crypt's own demo.
 ///
-/// **Behind one setting, off on a phone.** [CryptDressingSettings.dressing]
-/// is `auto` until the player says: on everywhere but a handset, whose
-/// frame has no room for a fog march and area shadows. This is the one
-/// switch a quality preset later turns.
+/// **Behind one setting and the quality preset.**
+/// [CryptDressingSettings.dressing] is `auto` until the player says: on
+/// where the preset draws [CryptDressingSettings.effect], which is High, so
+/// on a desktop and off on a handset, whose frame has no room for a fog
+/// march and area shadows, unless the player picks High there.
 library;
 
 import 'dart:async';
@@ -35,7 +36,7 @@ import 'package:flutter3d_app/flutter3d_app.dart'
 import 'package:flutter3d_audio_core/flutter3d_audio_core.dart'
     show AudioScene, SoundDef;
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show GameSettings, SettingKey;
+    show GameEffect, GameQuality, GameSettings, QualityLevel, SettingKey;
 import 'package:flutter3d_game_physics/contacts.dart'
     show ContactSoundTable, ContactSounds, ContactVoice;
 import 'package:flutter3d_game_shooter/flutter3d_game_shooter.dart'
@@ -54,21 +55,31 @@ import 'crypt_signs.dart';
 /// The setting this game adds of its own. Footstep captions follow the
 /// player's captions setting, `GameSettingKeys.captions`.
 abstract final class CryptDressingSettings {
-  /// Whether the crypt wears its dressing: `auto` (on unless the game is
-  /// played on a handset), `on` or `off`.
+  /// Whether the crypt wears its dressing: `auto` (as the quality preset
+  /// draws [effect]), `on` or `off`.
   static const SettingKey<String> dressing = SettingKey<String>(
     'dungeon.dressing',
     fallback: 'auto',
   );
 
-  /// Whether [settings] dress the crypt on a device that is a handset
-  /// when [phone].
-  static bool isOn(GameSettings settings, {required bool phone}) =>
-      switch (settings.valueOf(dressing)) {
-        'on' => true,
-        'off' => false,
-        _ => !phone,
-      };
+  /// The dressing as a row of the quality table: fog volumes, area shadows
+  /// and boxed probes are all High's, so the dressing is too.
+  static const GameEffect effect = GameEffect(
+    'crypt.dressing',
+    from: QualityLevel.high,
+  );
+
+  /// Whether [settings] dress the crypt: on `auto`, as [quality] draws
+  /// [effect], or without one, everywhere but a handset ([phone]).
+  static bool isOn(
+    GameSettings settings, {
+    required bool phone,
+    GameQuality? quality,
+  }) => switch (settings.valueOf(dressing)) {
+    'on' => true,
+    'off' => false,
+    _ => quality?.allows(effect) ?? !phone,
+  };
 }
 
 /// The crypt's dressing for the level that is up, put on and taken off.

@@ -1380,9 +1380,14 @@ class _GameScreenState extends State<_GameScreen> {
     _player
       ?..lookSensitivity = _lookSensitivity * scale
       ..invertLook = inverted;
-    // The dressing, off on a handset unless the player says; the sparks
-    // land only while it is on, since the depth they land on is its.
-    final dressed = CryptDressingSettings.isOn(config, phone: _playing.touch);
+    // The dressing, where the quality preset draws it (High) unless the
+    // player says; the sparks land only while it is on, since the depth
+    // they land on is its.
+    final dressed = CryptDressingSettings.isOn(
+      config,
+      phone: _playing.touch,
+      quality: _qualityNow,
+    );
     _dressing?.turn(on: dressed, renderer: _renderer);
     _reactions.landing = _dressing?.isOn ?? false;
     _captionsOn = config.valueOf(GameSettingKeys.captions);
@@ -1808,8 +1813,8 @@ class _GameScreenState extends State<_GameScreen> {
     _reactions.player = player;
     _effects.show(_reactions.blasts(sim), _particles, _system.screenFlash);
     // The dressing's half of the same step: a ring out from each blast,
-    // unless the player asked for less motion, and the bodies that met
-    // heard.
+    // unless the player asked for less motion or the preset draws no
+    // shockwave, and the bodies that met heard.
     final window = _windowPixels();
     _dressing?.step(
       sim.projectiles,
@@ -1817,7 +1822,8 @@ class _GameScreenState extends State<_GameScreen> {
       camera: _camera,
       aspect: window.isEmpty ? 16.0 / 9.0 : window.width / window.height,
       dt: dt,
-      reduceMotion: _system.reduceMotion,
+      reduceMotion:
+          _system.reduceMotion || !_qualityNow.allows(GameEffect.shockwave),
     );
 
     // The two that are not reactions to an event. A recoil is the weapon view's
