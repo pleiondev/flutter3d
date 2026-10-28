@@ -26,6 +26,9 @@ import 'dart:async';
 import 'package:flame_flutter3d/flame_flutter3d.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:flutter3d/flutter3d.dart' show RenderSettings, Renderer;
+import 'package:flutter3d_game/flutter3d_game.dart' show Accommodations;
+import 'package:flutter3d_game_ui/settings.dart' show PlayerSettings;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show preparePhysics;
 
@@ -79,14 +82,38 @@ class _RiverScreenState extends State<RiverScreen> {
   /// The river's own water, drawn over the game's plane once there is a
   /// renderer: running down the valley, parting round the hulls, and
   /// spilling over a weir under every bridge. Less of it on a phone.
-  final RiverWaterLayer _water = RiverWaterLayer(
-    light: hasTouchControls(defaultTargetPlatform),
+  late final RiverWaterLayer _water = RiverWaterLayer(
+    // The player's preset: light on a phone unless they picked high.
+    light: !_player.quality.row.fullElements,
   );
 
   /// A phone or a tablet has no keys, so it gets Flame's stick and trigger.
+  /// What the player chose, and the panel they choose it in: the quality
+  /// preset, their colour vision, high contrast and captions. The Flame host
+  /// times no frames, so the preset's row is drawn as it is, and auto stays
+  /// at the top.
+  late final PlayerSettings _player = PlayerSettings(
+    appName: 'flutter3d_demo_river',
+    phone: hasTouchControls(defaultTargetPlatform),
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+  );
+
+  /// The river as this player sees it, at their preset's row.
+  RenderSettings _drawn() =>
+      _player.quality.row.setting.apply(_player.drawn(_game.renderSettings()));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _player.useSystem(Accommodations.of(context));
+  }
+
   @override
   void initState() {
     super.initState();
+    unawaited(_player.load());
     if (hasTouchControls(defaultTargetPlatform)) _game.addTouchControls();
     _game.add(_water);
     // Taking off is the player's first key, touch or button, and a browser
@@ -104,12 +131,22 @@ class _RiverScreenState extends State<RiverScreen> {
     _water.close();
     // The world lives with the game, not the widget: it goes here.
     _game.close3d();
+    _player.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFF14161A),
-    body: Flutter3dFlameWidget(game: _game),
+    body: Stack(
+      children: <Widget>[
+        Flutter3dFlameWidget(
+          game: _game,
+          settings: _drawn,
+          onCreated: (Renderer renderer) => _player.useDevice(renderer.device),
+        ),
+        ..._player.overlays(),
+      ],
+    ),
   );
 }
