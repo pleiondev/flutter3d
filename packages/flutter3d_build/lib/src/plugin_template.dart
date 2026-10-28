@@ -1176,7 +1176,7 @@ dependencies:
 # the build hook finds this among the project's dependencies and runs the
 # compiler for this backend's section, as it runs impellerc for Impeller's.
 flutter3d_backend:
-  backend: '{{label}}'
+  backend: '{{name}}.{{label}}'
   section: '{{name}}.{{label}}'
   compiler: bin/material_compiler.dart
 
@@ -1293,7 +1293,7 @@ Registration register{{stem}}Backend(
   bool asFallback = false,
 }) {
   final backend = registry.addBackend(
-    const BackendId({{stem}}Device.name),
+    {{stem}}Device.id,
     (DeviceRequest request) =>
         {{stem}}Device.open(width: request.width, height: request.height),
     asFallback: asFallback,
@@ -1319,7 +1319,7 @@ final class {{stem}}MaterialCompiler extends MaterialCompiler {
 
   /// The device's `backendId`, which the registry matches exactly.
   @override
-  BackendId get backend => const BackendId({{stem}}Device.name);
+  BackendId get backend => {{stem}}Device.id;
 
   /// [{{lowerStem}}Section], which no other backend's compiler may take.
   @override
@@ -1392,14 +1392,19 @@ final class {{stem}}Device extends GraphicsDevice {
   /// The name a refusal from this device carries.
   static const String name = '{{label}}';
 
+  /// The id a compiler, a manifest and a registry match it by, fixed for
+  /// good: `<package>.<name>`, dotted, since an undotted id is the
+  /// engine's to give and a later engine backend could take the same one.
+  static const BackendId id = BackendId('{{name}}.{{label}}');
+
   @override
   String get backendName => name;
 
-  /// [name], said outright rather than left to the default: the id a
-  /// compiler and a manifest match is fixed for good, and must not follow a
-  /// later rewording of the name people read.
+  /// [id], said outright rather than left to the default: the id a compiler
+  /// and a manifest match is fixed for good, and must not follow a later
+  /// rewording of the name people read.
   @override
-  BackendId get backendId => const BackendId(name);
+  BackendId get backendId => id;
 
   /// Little beyond the base contract: texture-to-texture copies, 32-bit
   /// float targets, which it holds as it holds every other, and 32-bit
@@ -2393,10 +2398,8 @@ void main() {
     final registry = DeviceRegistry<Object>();
     final compilers = MaterialCompilerRegistry();
     final registration = register{{stem}}Backend(registry, compilers: compilers);
-    expect(registry.backendIds, <BackendId>[
-      const BackendId({{stem}}Device.name),
-    ]);
-    expect(compilers.forBackend({{stem}}Device.name), isA<{{stem}}MaterialCompiler>());
+    expect(registry.backendIds, <BackendId>[{{stem}}Device.id]);
+    expect(compilers.forBackend({{stem}}Device.id), isA<{{stem}}MaterialCompiler>());
     final device = await registry.open(width: 8, height: 8);
     expect(device, isA<{{stem}}Device>());
     // The compiler is found by the id the device gives, exactly.
@@ -2408,7 +2411,7 @@ void main() {
 
     registration.cancel();
     expect(registry.backendIds, isEmpty);
-    expect(compilers.forBackend({{stem}}Device.name), isNull);
+    expect(compilers.forBackend({{stem}}Device.id), isNull);
   });
 
   test(

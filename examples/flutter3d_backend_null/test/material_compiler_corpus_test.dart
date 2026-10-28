@@ -112,7 +112,7 @@ void main() {
         // vertex block's stages are missing from its section.
         final bundle = runtimeMaterialBundle(
           source,
-          backend: NullDevice.name,
+          backend: NullDevice.id,
           from: what,
           engineSources: engine,
           compilers: MaterialCompilerRegistry(<MaterialCompiler>[compiler]),
@@ -149,7 +149,7 @@ void main() {
     expect(
       () => runtimeMaterialBundle(
         _fur(MaterialStageBudget.materialTextures + 5),
-        backend: NullDevice.name,
+        backend: NullDevice.id,
         from: 'fur.f3dmat',
         engineSources: engine,
         compilers: MaterialCompilerRegistry(<MaterialCompiler>[compiler]),

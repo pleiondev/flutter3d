@@ -381,6 +381,40 @@ void main() {
       }
     });
 
+    test(
+      'gives its device a dotted id, the package\'s, apart from its name',
+      () {
+        // Mutation: give back `BackendId(name)`, the undotted `my_vulkan` that
+        // a later engine backend or alias could take.
+        final files = pluginTemplate(
+          name: 'my_vulkan',
+          kind: PluginKind.backend,
+        );
+        expect(
+          files['lib/src/my_vulkan_device.dart'],
+          allOf(
+            contains(
+              "static const BackendId id = BackendId('my_vulkan.my_vulkan');",
+            ),
+            contains('BackendId get backendId => id;'),
+            isNot(contains('BackendId(name)')),
+          ),
+        );
+        final library = files['lib/my_vulkan.dart']!;
+        expect(library, contains('    MyVulkanDevice.id,\n'));
+        expect(
+          library,
+          contains('BackendId get backend => MyVulkanDevice.id;'),
+        );
+        expect(library, isNot(contains('BackendId(MyVulkanDevice.name)')));
+        final metal = pluginTemplate(
+          name: 'flutter3d_metal_backend',
+          kind: PluginKind.backend,
+        )['lib/src/metal_device.dart']!;
+        expect(metal, contains("BackendId('flutter3d_metal_backend.metal')"));
+      },
+    );
+
     test('drops the engine prefix and the word backend from its names', () {
       final files = pluginTemplate(
         name: 'flutter3d_metal_backend',
