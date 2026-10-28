@@ -114,7 +114,9 @@ final class WalkGenre extends GenrePlugin<LevelWalk> {
   @override
   PluginManifest get manifest => const PluginManifest(
     id: id,
-    apiVersion: PluginApiVersion.current,
+    // The version it was written against, not `current`: a manifest that
+    // says `current` claims every later minor's surface it never saw.
+    apiVersion: PluginApiVersion(1, 0),
     touches: PluginTouches.simulation,
     description: 'A body that walks, looks and jumps through a level.',
   );
