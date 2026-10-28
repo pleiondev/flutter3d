@@ -22,8 +22,9 @@ final class MirrorModifier extends Modifier {
   /// In metres.
   final double? mergeDistance;
 
-  /// See [mirror]'s own doc comment: not built, and `apply` throws rather
-  /// than mirroring the whole, unclipped mesh when this is true.
+  /// Whether the mesh is first cut along the plane, keeping the side
+  /// [normal] faces, before it is mirrored — see [mirror]. Since
+  /// 1.0.0-rc.3; before, `apply` threw when this was true.
   final bool bisect;
 
   /// Stored and serialised, with no effect yet: [mirror] carries no UV
