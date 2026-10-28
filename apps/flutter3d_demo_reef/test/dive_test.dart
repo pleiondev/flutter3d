@@ -10,6 +10,8 @@ import 'package:flutter3d_app/flutter3d_app.dart' show Flutter3dView;
 import 'package:flutter3d_app/software.dart' show materialLanguageCompiler;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_demo_reef/main.dart';
+import 'package:flutter3d_game_ui/settings.dart'
+    show QualitySection, SettingsOverlay;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -61,6 +63,14 @@ void main() {
     // Mutation: install no gauge on the loop — nothing is published and the
     // panel says '—'.
     expect(depth(), matches(RegExp(r'· \d+\.\d\d atm$')));
+
+    // The player's settings: the gear with the accessibility rows and the
+    // quality preset, and the view drawn at the preset. Mutation: leave the
+    // overlays or `quality:` out of `main.dart`.
+    final gear = tester.widget<SettingsOverlay>(find.byType(SettingsOverlay));
+    expect(gear.sections.whereType<QualitySection>(), isNotEmpty);
+    final view = tester.widget<Flutter3dView>(find.byType(Flutter3dView));
+    expect(view.view.quality, isNotNull);
 
     await tester.pumpWidget(const SizedBox());
   });
