@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter3d_showcase/pages/view_input/free_look.dart';
 import 'package:flutter3d_showcase/pages/view_input/hotspots.dart';
+import 'package:flutter3d_showcase/pages/view_input/instance_picking.dart';
 import 'package:flutter3d_showcase/pages/view_input/off_axis_projection.dart';
 import 'package:flutter3d_showcase/pages/view_input/orbit_controller.dart';
 import 'package:flutter3d_showcase/pages/view_input/photo_mode.dart';
@@ -35,4 +36,5 @@ final Map<String, DemoBuilder> viewInputDemos = <String, DemoBuilder>{
   'transform-gizmo': TransformGizmoDemo.new,
   'hotspots': HotspotsDemo.new,
   'transparent-stills': TransparentStillsDemo.new,
+  'instance-picking': InstancePickingDemo.new,
 };

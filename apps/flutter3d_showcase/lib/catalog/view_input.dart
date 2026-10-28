@@ -214,4 +214,20 @@ const List<Feature> viewInputFeatures = <Feature>[
       'packages/flutter3d_build/lib/src/render_command.dart',
     ],
   ),
+  Feature(
+    id: 'instance-picking',
+    title: 'Picking one copy of a batch',
+    category: Category.viewInput,
+    summary:
+        'A tap on four hundred blocks drawn as one batch names the block under it, outlines that block alone and says how far away it landed.',
+    since: '1.0.0-rc.3',
+    evidence: 'A tap names the copy it hit.',
+    evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
+    keywords: <String>['highlightedinstances', 'instanceref'],
+    engineFiles: <String>[
+      'packages/flutter3d_core/lib/src/engine/render/pick.dart',
+      'packages/flutter3d_core/lib/src/engine/scene/raycaster.dart',
+      'packages/flutter3d_core/lib/src/engine/scene/instanced_mesh_node.dart',
+    ],
+  ),
 ];

@@ -456,4 +456,19 @@ const List<Feature> shadingFeatures = <Feature>[
       'packages/flutter3d_core/lib/src/engine/scene/instanced_mesh_node.dart',
     ],
   ),
+  Feature(
+    id: 'fabric-skin-hair',
+    title: 'Skin, fabric and hair',
+    category: Category.shading,
+    summary:
+        'Wax the light passes through, velvet that shines at its rim, hair with two highlights and a lacquer that draws every layer texture it carries.',
+    since: '1.0.0-rc.3',
+    evidence: 'draw what metal-rough cannot',
+    evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
+    keywords: <String>['pbrlayeredfull', 'sheenfromalbedo', 'primaryshift'],
+    engineFiles: <String>[
+      'packages/flutter3d_core/lib/src/formats/lighting_model.dart',
+      'packages/flutter3d_cpu/lib/src/cpu_shaders_models.dart',
+    ],
+  ),
 ];

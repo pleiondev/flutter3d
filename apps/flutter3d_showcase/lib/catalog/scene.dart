@@ -419,4 +419,38 @@ const List<Feature> sceneFeatures = <Feature>[
       'packages/flutter3d_hardware/lib/src/command_encoder.dart',
     ],
   ),
+  Feature(
+    id: 'cad-edges-and-clip',
+    title: 'CAD edges and a section',
+    category: Category.scene,
+    summary:
+        'A machined part inked along its creases, cut open by a section plane, and a ray that passes through the cut to the shaft inside.',
+    since: '1.0.0-rc.3',
+    evidence: "A part's edges inked over any look.",
+    evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
+    keywords: <String>['edgesettings', 'findfeatureedges', 'clippingsettings'],
+    engineFiles: <String>[
+      'packages/flutter3d_core/lib/src/geometry/feature_edges.dart',
+      'packages/flutter3d_core/lib/src/engine/render/feature_edge_draws.dart',
+      'packages/flutter3d_core/lib/src/engine/render/clipping.dart',
+    ],
+  ),
+  Feature(
+    id: 'point-clouds-and-lines',
+    title: 'Point clouds and lines',
+    category: Category.scene,
+    summary:
+        'A scanned dune drawn as points under a budget and coloured by height through a colour map, a point found by a ray, the octree drawn as lines a window at a time, and a dashed route flowing over it.',
+    since: '1.0.0-rc.3',
+    evidence: 'Point clouds, from a file or a sensor.',
+    evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
+    keywords: <String>['pointcloudnode', 'linesetnode', 'intersectpoints'],
+    engineFiles: <String>[
+      'packages/flutter3d_core/lib/src/engine/scene/point_cloud_node.dart',
+      'packages/flutter3d_core/lib/src/engine/render/point_cloud_pass.dart',
+      'packages/flutter3d_core/lib/src/engine/scene/line_set_node.dart',
+      'packages/flutter3d_core/lib/src/engine/scene/draw_range.dart',
+      'packages/flutter3d_core/lib/src/formats/material_language/material_parser.dart',
+    ],
+  ),
 ];
