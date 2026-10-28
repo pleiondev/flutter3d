@@ -101,6 +101,10 @@ dependencies:
   flutter3d_plugin_api:
     path: ../../packages/flutter3d_plugin_api
 
+  # The shockwave page's rings, a step this package adds to a view.
+  flutter3d_post:
+    path: ../../packages/flutter3d_post
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
