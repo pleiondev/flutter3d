@@ -8,9 +8,9 @@
 /// that equals the one already held, and a live [OrbitController] mutated in
 /// place is always `==` to itself (identity), so emitting it a second time
 /// after mutating it would notify nobody. Each call therefore reads the
-/// controller's own numbers into a fresh, comparable [OrbitPose] — the
-/// [OrbitController] stays the single source of truth for where the camera
-/// actually is; [OrbitPose] exists only so `Cubit` has something to compare.
+/// controller's own numbers into a fresh, comparable [OrbitPose] (the
+/// engine's, `OrbitController.pose`): the [OrbitController] stays the single
+/// source of truth for where the camera actually is.
 library;
 
 import 'dart:math' as math;
@@ -19,35 +19,6 @@ import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter3d_stereo/flutter3d_stereo.dart' show applyLessonStepTo;
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-/// A snapshot of [OrbitController]'s own numbers.
-final class OrbitPose {
-  /// A pose of [distance] metres, [yaw] and [pitch] radians.
-  const OrbitPose({
-    required this.distance,
-    required this.yaw,
-    required this.pitch,
-  });
-
-  /// From the orbited point to the camera, in metres.
-  final double distance;
-
-  /// Turn about the world's vertical, in radians.
-  final double yaw;
-
-  /// Elevation above the horizon, in radians.
-  final double pitch;
-
-  @override
-  bool operator ==(Object other) =>
-      other is OrbitPose &&
-      other.distance == distance &&
-      other.yaw == yaw &&
-      other.pitch == pitch;
-
-  @override
-  int get hashCode => Object.hash(distance, yaw, pitch);
-}
 
 /// Owns one [OrbitController] for a [LessonView]'s whole lifetime and emits
 /// the turntable's pose after every mutation, for whatever shows it; the
@@ -60,8 +31,7 @@ class OrbitCubit extends Cubit<OrbitPose> {
   /// [pan]/[zoom] keep acting on the same node they were constructed for.
   final OrbitController orbit;
 
-  static OrbitPose _poseOf(OrbitController o) =>
-      OrbitPose(distance: o.distance, yaw: o.yaw, pitch: o.pitch);
+  static OrbitPose _poseOf(OrbitController o) => o.pose;
 
   void _sync() => emit(_poseOf(orbit));
 
