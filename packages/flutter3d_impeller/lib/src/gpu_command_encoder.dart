@@ -682,7 +682,8 @@ final class GpuCommandEncoder extends PassEncoder with CommandEncoder {
 
   // TODO(impeller): flutter_gpu has no indirect draw — unblocked by an
   // upstream RenderPass.drawIndexedIndirect (and a compute pass to write
-  // the arguments, flutter/flutter#188480).
+  // the arguments, flutter/flutter#193805, once the supported Flutter
+  // stable carries it).
   Never _noIndirect(DeviceFeature feature) =>
       throw UnsupportedCapabilityException(
         feature,

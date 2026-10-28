@@ -1,5 +1,16 @@
 ## 1.0.0-rc.3
 
+- **The backend finds a newer flutter_gpu at run time, with the floor
+  unchanged.** flutter_gpu's compute pass (flutter/flutter#193805) and 2D
+  texture arrays (flutter/flutter#190036) have merged upstream and are not
+  on the supported Flutter stable. `GpuRenderBackend.upstreamFeatures`
+  reports, as `DeviceFeature.compute` and `DeviceFeature.textureArrays`,
+  which of them the running SDK has, asked by the context getter and the
+  enum value each one added; `features` still lists neither, since the
+  backend is built for one Flutter floor. A compute call or a 2D array
+  texture is refused with words that cite the merged change and say it
+  lights up when the supported stable carries it, where the compute
+  refusal cited a closed issue.
 - **`DeviceFeature.fragmentDepth` on Metal and Vulkan, not on OpenGL ES.**
   The OpenGL ES path compiles every stage as GLSL ES 1.00, which cannot
   write `gl_FragDepth`, so the renderer draws every shadow caster into a

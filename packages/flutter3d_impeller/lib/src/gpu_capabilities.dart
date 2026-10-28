@@ -92,8 +92,10 @@ DeviceFeatures impellerFeatures({required bool cubesWork}) {
     // occlusion or statistics query — unblocked by an upstream query-set API.
     //
     // compute and everything that needs it (storage, indirect dispatch):
-    // TODO(impeller): flutter_gpu has no compute pipeline — unblocked by
-    // flutter/flutter#188480 (the shape follows #188474).
+    // TODO(impeller): flutter_gpu has no compute pipeline on the supported
+    // Flutter stable. flutter/flutter#193805 merged it; it lights up when
+    // the floor carries it, and `GpuRenderBackend.upstreamFeatures` says
+    // whether the running SDK has it.
     //
     // float32Filterable / float32Renderable / float32Blendable: flutter_gpu
     // answers `supportsTextureFormat` true for every uncompressed format
@@ -178,8 +180,10 @@ DeviceFeatures impellerFeatures({required bool cubesWork}) {
     //
     // Everything else is absent, and each call it gates refuses with a
     // TODO(impeller) at the refusal: array, 3D and cube-array textures and
-    // rendering into a layer (flutter_gpu's TextureType is 2D, 2D
-    // multisample, cube and external only); buffer-to-buffer copies, texture
+    // rendering into a layer (flutter_gpu's TextureType on the supported
+    // Flutter stable is 2D, 2D multisample, cube and external only; 2D
+    // arrays merged as flutter/flutter#190036 and are found at run time by
+    // `GpuRenderBackend.upstreamFeatures`); buffer-to-buffer copies, texture
     // copies past level 0 slice 0 and texture-to-buffer copies whose buffer
     // nothing can read; storage textures and buffers; indirect and
     // multi-indirect draws; depth bias, colour write masks and depth clamp

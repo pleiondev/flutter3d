@@ -48,8 +48,9 @@ ByteData impellerSectionOf(ShaderBundle bundle, {required String running}) {
     throw ShaderBundleException(
       name: bundle.name,
       reason:
-          'it carries compute kernels, and flutter_gpu has no compute '
-          'pipelines yet (flutter/flutter#188474), so Impeller runs none. A '
+          'it carries compute kernels, and flutter_gpu on the supported '
+          'Flutter stable has no compute pipelines (flutter/flutter#193805 '
+          'adds them), so Impeller runs none. A '
           'frame places its compute steps on the wgpu sidecar or on the CPU, '
           'which load this bundle as it is.',
     );
