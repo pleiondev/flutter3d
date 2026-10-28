@@ -41,11 +41,11 @@ void main() {
     const RenderSettings asked = RenderSettings(
       shadows: ShadowSettings(resolution: 2048),
     );
-    expect(identical(QualityPreset.high.apply(asked), asked), isTrue);
-    final RenderSettings low = QualityPreset.low.apply(asked);
+    expect(identical(PageQuality.high.apply(asked), asked), isTrue);
+    final RenderSettings low = PageQuality.low.apply(asked);
     expect(low.renderScale, closeTo(0.6, 1e-9));
     expect(low.shadows.resolution, 512);
-    final RenderSettings medium = QualityPreset.medium.apply(asked);
+    final RenderSettings medium = PageQuality.medium.apply(asked);
     expect(medium.renderScale, closeTo(0.85, 1e-9));
     expect(medium.shadows.resolution, 2048);
   });
@@ -60,12 +60,12 @@ void main() {
     );
     try {
       run.update(1 / 60);
-      expect(run.settingsAt(QualityPreset.high).renderScale, 1.0);
-      expect(run.settingsAt(QualityPreset.low).renderScale, closeTo(0.6, 1e-9));
+      expect(run.settingsAt(PageQuality.high).renderScale, 1.0);
+      expect(run.settingsAt(PageQuality.low).renderScale, closeTo(0.6, 1e-9));
       final FrameResult frame = run.render(
         320,
         180,
-        quality: QualityPreset.low,
+        quality: PageQuality.low,
       );
       run.demo.verify(run.scene, frame);
     } finally {
@@ -175,7 +175,7 @@ void main() {
       expect(find.byType(PopupMenuButton<BackendId>), findsNothing);
       await tester.tap(find.text('Low'));
       await tester.pump();
-      expect(holder.quality.value, QualityPreset.low);
+      expect(holder.quality.value, PageQuality.low);
     });
   });
 }

@@ -2,7 +2,7 @@
 /// to whatever a page asks for.
 ///
 /// **Every page honours it without a line of its own**, because the host
-/// passes each frame's settings through [QualityPreset.apply] before they
+/// passes each frame's settings through [PageQuality.apply] before they
 /// reach the renderer. The levers are the engine's own `QualitySetting`: a
 /// render scale and an effect tier that thins the samples and the steps and,
 /// from the second tier, halves the shadow maps. They only ever lower what a
@@ -12,7 +12,7 @@ library;
 import 'package:flutter3d/flutter3d.dart';
 
 /// How much of what a page asks for the host lets through.
-enum QualityPreset {
+enum PageQuality {
   /// Six tenths of the resolution and the cheapest effect tier: a quarter of
   /// the samples and steps, shadow maps a quarter the size.
   low('Low', QualitySetting(renderScale: 0.6, tier: 3)),
@@ -23,7 +23,7 @@ enum QualityPreset {
   /// What the page asked for, unchanged.
   high('High', QualitySetting.full);
 
-  const QualityPreset(this.label, this.setting);
+  const PageQuality(this.label, this.setting);
 
   /// The word the header prints.
   final String label;

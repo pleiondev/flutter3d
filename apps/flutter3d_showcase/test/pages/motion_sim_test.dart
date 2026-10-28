@@ -72,8 +72,9 @@ void main() {
       await _draw(run, 150);
       expect(through.glints, 0);
     });
-    // Each frame is drawn in software, three hundred of them.
-  }, timeout: const Timeout(Duration(minutes: 4)));
+    // Three hundred frames drawn in software: about 15 s on an M3 Pro on
+    // 2026-10-28, inside the minute.
+  });
 
   test('the held crate keeps its height on the run\'s backend, and let go '
       'it flies on and falls', () async {

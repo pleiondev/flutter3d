@@ -73,7 +73,7 @@ final class DemoRun {
   FrameResult render(
     int width,
     int height, {
-    QualityPreset quality = QualityPreset.high,
+    PageQuality quality = PageQuality.high,
   }) {
     demo.resize(context, width, height);
     context.orbit.syncProjectionDepth(context.camera);
@@ -88,7 +88,7 @@ final class DemoRun {
 
   /// What the page asks for this frame, as [quality] lets it through: what
   /// [render] hands the renderer.
-  RenderSettings settingsAt(QualityPreset quality) =>
+  RenderSettings settingsAt(PageQuality quality) =>
       quality.apply(demo.settings(context));
 
   /// Gives back what the renderer holds. The device stays open.

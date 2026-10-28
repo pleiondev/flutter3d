@@ -47,8 +47,8 @@ final class DeviceHolder extends ChangeNotifier {
 
   /// The preset every page's settings pass through, High until the person
   /// picks another.
-  final ValueNotifier<QualityPreset> quality = ValueNotifier<QualityPreset>(
-    QualityPreset.high,
+  final ValueNotifier<PageQuality> quality = ValueNotifier<PageQuality>(
+    PageQuality.high,
   );
 
   /// How many times the device has been switched: a page keys its demo on

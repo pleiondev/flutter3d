@@ -166,18 +166,18 @@ class QualityChip extends StatelessWidget {
   final DeviceHolder holder;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<QualityPreset>(
+  Widget build(BuildContext context) => ValueListenableBuilder<PageQuality>(
     valueListenable: holder.quality,
-    builder: (BuildContext context, QualityPreset preset, Widget? _) =>
-        SegmentedButton<QualityPreset>(
+    builder: (BuildContext context, PageQuality preset, Widget? _) =>
+        SegmentedButton<PageQuality>(
           showSelectedIcon: false,
           style: const ButtonStyle(visualDensity: VisualDensity.compact),
-          segments: <ButtonSegment<QualityPreset>>[
-            for (final QualityPreset p in QualityPreset.values)
-              ButtonSegment<QualityPreset>(value: p, label: Text(p.label)),
+          segments: <ButtonSegment<PageQuality>>[
+            for (final PageQuality p in PageQuality.values)
+              ButtonSegment<PageQuality>(value: p, label: Text(p.label)),
           ],
-          selected: <QualityPreset>{preset},
-          onSelectionChanged: (Set<QualityPreset> picked) =>
+          selected: <PageQuality>{preset},
+          onSelectionChanged: (Set<PageQuality> picked) =>
               holder.quality.value = picked.single,
         ),
   );

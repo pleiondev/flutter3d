@@ -185,6 +185,30 @@ final class GameEffect {
   /// A video playing on a surface of the world.
   static const GameEffect videoSurfaces = GameEffect('flutter3d.videoSurfaces');
 
+  /// The engine's own effects, in the order above. A game's own effects,
+  /// under its own name, are not listed: they are its table's to know.
+  static const List<GameEffect> values = <GameEffect>[
+    shockwave,
+    cameraShake,
+    ribbonTrails,
+    subEmitters,
+    depthCollision,
+    grass,
+    fogVolumes,
+    areaShadows,
+    boxProbes,
+    videoSurfaces,
+  ];
+
+  /// The engine's effect called [id], or null for an id this version does
+  /// not know, a game's own among them.
+  static GameEffect? byName(String id) {
+    for (final value in values) {
+      if (value.id == id) return value;
+    }
+    return null;
+  }
+
   /// The id the effect is known by, `<namespace>.<name>`.
   final String id;
 

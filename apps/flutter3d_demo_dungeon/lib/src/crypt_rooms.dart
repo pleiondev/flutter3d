@@ -532,18 +532,21 @@ final class CryptMist {
   /// rest, so the frame's few places go to the mist the player can see.
   void nearest(Vector3 eye) {
     if (volumes.length <= FogVolumeNode.maxDrawn) return;
+    final at = Vector3.zero();
+    final distances = <FogVolumeNode, double>{
+      for (final volume in volumes) volume: _distance2(volume, eye, at),
+    };
     final byDistance = <FogVolumeNode>[...volumes]
-      ..sort((a, b) => _distance2(a, eye).compareTo(_distance2(b, eye)));
+      ..sort((a, b) => distances[a]!.compareTo(distances[b]!));
     for (var i = 0; i < byDistance.length; i++) {
       byDistance[i].isVisible = i < FogVolumeNode.maxDrawn;
     }
   }
 
-  static double _distance2(FogVolumeNode volume, Vector3 eye) {
-    final at = volume.readPosition(_at);
+  /// The squared distance from [eye] to [volume], read into [at].
+  static double _distance2(FogVolumeNode volume, Vector3 eye, Vector3 at) {
+    volume.readPosition(at);
     final dx = at.x - eye.x, dy = at.y - eye.y, dz = at.z - eye.z;
     return dx * dx + dy * dy + dz * dz;
   }
-
-  static final Vector3 _at = Vector3.zero();
 }

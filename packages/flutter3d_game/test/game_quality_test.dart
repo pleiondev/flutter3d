@@ -141,6 +141,19 @@ void main() {
     );
   });
 
+  test(
+    'the engine\'s effects are listed and found by id, a game\'s are not',
+    () {
+      // Mutation: leave one out of `values`, and byName loses it.
+      for (final effect in GameEffect.values) {
+        expect(GameEffect.byName(effect.id), same(effect));
+      }
+      expect(GameEffect.values, hasLength(10));
+      expect(GameEffect.values.map((e) => e.id).toSet(), hasLength(10));
+      expect(GameEffect.byName('crypt.dressing'), isNull);
+    },
+  );
+
   test('a game moves where an effect starts', () {
     final table = GameQualityTable(
       rows: GameQualityTable.standard.rows,
