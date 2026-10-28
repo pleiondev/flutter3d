@@ -186,6 +186,9 @@ dependency_overrides:
     path: ../../packages/flutter3d_mcp
   flutter3d_editor_play:
     path: ../../packages/flutter3d_editor_play
+  # The bookmark shelf `migrate --data` lifts, since 1.0.0-rc.3.
+  flutter3d_viewer_kit:
+    path: ../../packages/flutter3d_viewer_kit
   # The packages 1.0.0-rc.1 split out or added under the ones above, none
   # on pub.dev until that line is: the education package the editor core,
   # the MCP and the build name since the lab and LTI went into it; the

@@ -394,6 +394,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0-rc.3"
+  flutter3d_viewer_kit:
+    dependency: "direct overridden"
+    description:
+      path: "../../packages/flutter3d_viewer_kit"
+      relative: true
+    source: path
+    version: "1.0.0-rc.3"
   flutter3d_voxel:
     dependency: "direct overridden"
     description:
