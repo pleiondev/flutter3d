@@ -536,4 +536,43 @@ const List<Feature> physicsParticlesFeatures = <Feature>[
       'packages/flutter3d_physics/lib/src/fluid/buoyancy.dart',
     ],
   ),
+  Feature(
+    id: 'sub-emitters-and-ribbons',
+    title: 'Sub-emitters, ribbons and depth collision',
+    category: Category.physicsParticles,
+    summary:
+        'A firework written as data: rockets that trail embers and burst '
+        'into sparks, sparks that land on what the camera saw, and a ribbon '
+        'behind every one.',
+    since: '1.0.0-rc.3',
+    evidence: 'An effect document writes its sub-emitters.',
+    evidenceFile: 'packages/flutter3d_particles/CHANGELOG.md',
+    packages: <String>['flutter3d_particles'],
+    engineFiles: <String>[
+      'packages/flutter3d_particles/lib/src/sub_emitter.dart',
+      'packages/flutter3d_particles/lib/src/effect_document.dart',
+      'packages/flutter3d_particles/lib/src/particle_collision.dart',
+      'packages/flutter3d_particles/lib/src/particle_trails.dart',
+      'packages/flutter3d_particles/lib/src/ribbon_trail.dart',
+    ],
+  ),
+  Feature(
+    id: 'rapier',
+    title: 'Rapier as the physics backend',
+    category: Category.physicsParticles,
+    summary:
+        'The same bodies, rays and joints stepped by rapier3d: a crate '
+        'switched to kinematic and back, and a ray that passes the layers '
+        'its filter leaves out.',
+    since: '1.0.0-rc.3',
+    evidence: 'Rapier is a flutter3d physics backend.',
+    evidenceFile: 'packages/flutter3d_physics_rapier/CHANGELOG.md',
+    packages: <String>['flutter3d_physics', 'flutter3d_physics_rapier'],
+    engineFiles: <String>[
+      'packages/flutter3d_physics_rapier/lib/src/rapier_physics.dart',
+      'packages/flutter3d_physics_rapier/lib/src/rapier_dynamics.dart',
+      'packages/flutter3d_physics/lib/src/query_filter.dart',
+      'packages/flutter3d_physics/lib/src/rigid_body.dart',
+    ],
+  ),
 ];

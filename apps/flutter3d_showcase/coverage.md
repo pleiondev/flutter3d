@@ -163,6 +163,7 @@ Avoid a file name that contains `camera` (structure rule); say `view` or `orbit`
 | baked-crowd | A crowd from baked poses | `BakedPoses` + `InstancedMeshNode` | unknown |
 | skeleton-debug | The skeleton drawn | `DebugDrawSettings.skeletons` | F3D 0.7.0 |
 | animation-graph | An animation graph | `AnimationGraph`, `AnimationStateMachine`, `AnimationBlendSpace`, `AnimationGraphLayer`, `LookGoal`, `rootDelta` | `flutter3d_core` CL 1.0.0 "An animation graph decides which clip plays, in the fixed step." |
+| spring-bones | Spring bones | `SpringBoneGoal`, `SpringJoint`, `SpringCollider`, `modelToScene` | `flutter3d_core` CL 1.0.0-rc.3 "Hair swings after the head that carries it." |
 
 ## Set F: views, picking, input and backends (`lib/pages/view_input/`, `lib/pages/backends/`)
 
@@ -242,6 +243,8 @@ physical gamepad, a locked pointer or a touchscreen to show anything, and
 | heat-and-fire | Heat and fire | `NativeMaterial`, `addHeat`/`addWater`, `readEvents` (ignited/extinguished), `readFires`, `setWindGrid`/`windAt` | `flutter3d_physics_native` CL 1.0.0 "Wind, heat and fire are the world's." |
 | liquids | Liquids on the core | `FluidWorld`, `Pipe`, `FloatingBody`, `Jet`, `NativeLiquid` | `flutter3d_physics_native` CL 1.0.0 "Pipes and floating bodies run on the core." |
 | six-way-smoke | Smoke lit by the scene | `SixWayMaterial`, `ContributorLights` | `flutter3d_core` CL 0.8.0 "Lit particle sheets." |
+| sub-emitters-and-ribbons | Sub-emitters, ribbons and depth collision | `.f3dfx` 3 `subEmitters`, `SubEmitter`, `ParticleDepthCollision`, `Renderer.createSceneDepthReading`, `ParticleTrails`, `ParticleTrailsNode`, `RibbonTrail` | `flutter3d_particles` CL 1.0.0-rc.3 "An effect document writes its sub-emitters." |
+| rapier | Rapier as the physics backend | `RapierPhysics`, `RapierPhysics.load`, `QueryFilter`, `RigidBody.isKinematic` | `flutter3d_physics_rapier` CL 1.0.0-rc.3 "Rapier is a flutter3d physics backend." |
 
 ## Set I: simulation, audio, XR, widgets and the rest (`lib/pages/sim_audio_xr/`, `lib/pages/widgets_misc/`)
 
@@ -303,6 +306,7 @@ physical gamepad, a locked pointer or a touchscreen to show anything, and
 | scene-widgets | A scene written as widgets | `Scene3D`, `SceneWidgets.mount`, `Mesh3D`, `Material3D` | app 1.0.0 |
 | render-inspection | Inspecting a running frame | `captureNextFrame(draws: true)`, `renderPasses`, `renderDraw`, `renderReadPixel`, `renderPicked`, `renderStats` | app 1.0.0 |
 | hot-swap | Changing a running game's assets | `HotSwap.registerTexture`/`registerModel`/`setMaterial`/`swap`, `Tunables` | app 1.0.0 |
+| lesson-assessment | Rules and checked questions | `RuleDocument`, `RuleBook.install`/`acknowledgement`, `RuleIndicator`, `CheckSession.forLesson`, `CheckQuestion`, `CheckAttempt` | `flutter3d_education` CL 1.0.0-rc.3 "A lesson asks its questions and remembers the answers." |
 
 `flutter3d_net_webrtc` has no page (a native plugin and a signalling relay); it is named
 on the netcode page.

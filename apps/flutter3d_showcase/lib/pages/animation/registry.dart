@@ -17,6 +17,7 @@ import 'package:flutter3d_showcase/pages/animation/pose_sampling.dart';
 import 'package:flutter3d_showcase/pages/animation/root_motion.dart';
 import 'package:flutter3d_showcase/pages/animation/skeleton_debug.dart';
 import 'package:flutter3d_showcase/pages/animation/skinning.dart';
+import 'package:flutter3d_showcase/pages/animation/spring_bones.dart';
 import 'package:flutter3d_showcase/pages/animation/two_bone_ik.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
@@ -37,4 +38,5 @@ final Map<String, DemoBuilder> animationDemos = <String, DemoBuilder>{
   'skeleton-debug': SkeletonDebugDemo.new,
   'baked-crowd': BakedCrowdDemo.new,
   'animation-graph': AnimationGraphDemo.new,
+  'spring-bones': SpringBonesDemo.new,
 };

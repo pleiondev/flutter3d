@@ -49,6 +49,14 @@ dependencies:
   # WebAssembly in the browser.
   flutter3d_physics_native:
     path: ../../packages/flutter3d_physics_native
+  # The rapier page's backend: rapier3d through `dart:ffi`, its own
+  # WebAssembly module in the browser. Where neither is built the page
+  # falls back to the Dart reference and says so.
+  flutter3d_physics_rapier:
+    path: ../../packages/flutter3d_physics_rapier
+  # The lesson-assessment page's checked questions; plain Dart.
+  flutter3d_education:
+    path: ../../packages/flutter3d_education
   # The camera rig and the photo-mode camera the camera pages fly.
   flutter3d_camera:
     path: ../../packages/flutter3d_camera

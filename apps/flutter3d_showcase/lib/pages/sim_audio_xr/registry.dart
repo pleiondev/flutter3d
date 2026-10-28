@@ -29,6 +29,7 @@ import 'fixed_step.dart';
 import 'flow_field.dart';
 import 'head_tracking.dart';
 import 'headless_run.dart';
+import 'lesson_assessment.dart';
 import 'level_format.dart';
 import 'level_mechanisms.dart';
 import 'light_fixtures.dart';
@@ -94,4 +95,5 @@ final Map<String, DemoBuilder> simAudioXrDemos = <String, DemoBuilder>{
   'playtest-heatmaps': PlaytestHeatmapsDemo.new,
   'ar-handoff': ArHandoffDemo.new,
   'webxr': WebXrDemo.new,
+  'lesson-assessment': LessonAssessmentDemo.new,
 };
