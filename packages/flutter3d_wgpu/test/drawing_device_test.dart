@@ -330,6 +330,51 @@ void main() {
     },
   );
 
+  test(
+    'depth is a float where the adapter has one, and runs reversed',
+    () async {
+      // Mutation: keep the 24-bit depth and leave `reversedDepth` out. The
+      // renderer draws this device the ordinary way round while Impeller and
+      // WebGPU draw reversed, and every picture of a raw shadow atlas is the
+      // other way round from theirs.
+      final device = await _open();
+      if (device == null) return;
+      addTearDown(device.dispose);
+      if (device.textureFormatSupport(TextureFormat.d32FloatS8UInt) ==
+          TextureFormatSupport.none) {
+        expect(device.defaultDepthStencilFormat, TextureFormat.d24UnormS8Uint);
+        expect(device.features.has(DeviceFeature.reversedDepth), isFalse);
+        markTestSkipped('this adapter has no depth32float-stencil8');
+        return;
+      }
+      expect(device.defaultDepthStencilFormat, TextureFormat.d32FloatS8UInt);
+      expect(device.features.has(DeviceFeature.reversedDepth), isTrue);
+      final depth = device.createTexture(
+        RenderTargetDescriptor(
+          width: 8,
+          height: 8,
+          format: device.defaultDepthStencilFormat,
+        ),
+      );
+      final colour = device.createTexture(
+        const RenderTargetDescriptor(
+          width: 8,
+          height: 8,
+          format: TextureFormat.r8g8b8a8UNormInt,
+        ),
+      );
+      device
+          .beginRenderPass(
+            RenderPassDescriptor(
+              colors: <ColorTarget>[ColorTarget(texture: colour)],
+              depth: DepthTarget(texture: depth, clearValue: 0.0),
+            ),
+          )
+          .submit();
+      expect(device.pipelineRefusals.drain(), isEmpty);
+    },
+  );
+
   test('ASTC 8x8 is sampled where the adapter has ASTC', () async {
     // Mutation: answer none for the 8x8 family again, and an adapter that
     // holds it never offers it to a KTX2 transcoder.

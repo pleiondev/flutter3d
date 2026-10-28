@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **The drawing device's depth is a float where the adapter has one, and
+  runs reversed.** `defaultDepthStencilFormat` is `d32FloatS8UInt` where
+  `depth32float-stencil8` was granted, and the device reports
+  `DeviceFeature.reversedDepth` exactly there, as WebGPU and Impeller on
+  Metal do. It drew the ordinary way round before, so its raw shadow atlas
+  was the other way round from theirs and its far plane had 24 bits.
+
 - **A plugin's material builds on the drawing device while the game
   runs.** `wgslMaterialHostOf` and `wgslFullscreenUvLocationOf` read the
   `Unlit` stage and the full-screen `v_uv` location off the stages the

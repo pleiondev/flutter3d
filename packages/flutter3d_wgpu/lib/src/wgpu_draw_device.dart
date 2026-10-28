@@ -335,6 +335,10 @@ final class WgpuDevice extends WgpuDrawingDevice {
     if (_has(WgpuFeature.textureCompressionASTC))
       DeviceFeature.textureCompressionASTC,
     if (_has(WgpuFeature.depthClipControl)) DeviceFeature.depthClamp,
+    // A float depth is what lets `RenderSettings.reversedDepth` keep its
+    // precision to the horizon, so it is reported exactly where
+    // [defaultDepthStencilFormat] is one, as on WebGPU and Impeller.
+    if (_has(WgpuFeature.depth32FloatStencil8)) DeviceFeature.reversedDepth,
   ]);
 
   @override
@@ -388,7 +392,10 @@ final class WgpuDevice extends WgpuDrawingDevice {
   TextureFormat get defaultColorFormat => TextureFormat.r8g8b8a8UNormInt;
 
   @override
-  TextureFormat get defaultDepthStencilFormat => TextureFormat.d24UnormS8Uint;
+  TextureFormat get defaultDepthStencilFormat =>
+      _has(WgpuFeature.depth32FloatStencil8)
+      ? TextureFormat.d32FloatS8UInt
+      : TextureFormat.d24UnormS8Uint;
 
   @override
   TextureFormat get hdrColorFormat => TextureFormat.r16g16b16a16Float;
