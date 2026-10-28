@@ -11,6 +11,8 @@
 /// The keys write an [InputState] and the valley's step reads only that, so
 /// a run is its tape: F5 writes the run so far to a `.f3drun`, F9 plays the
 /// saved one back from its start and checks it against its own checkpoints.
+/// V takes the eye off the car and turns it round the falls, where the
+/// river drops off the plateau as one sheet; V again brings it back.
 library;
 
 import 'dart:async';
@@ -53,6 +55,7 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
         Snapshot,
         StateDigest;
 
+import 'src/eye.dart';
 import 'src/looks.dart';
 import 'src/show.dart';
 import 'src/sound.dart';
@@ -253,9 +256,24 @@ class _HollowScreenState extends State<_HollowScreen> {
   HollowSound? _sound;
   final AudioListener _listener = AudioListener();
 
-  /// Where the eye looks from: round behind the car by [_yaw], up by
-  /// [_pitch], [_distance] off.
-  double _yaw = 0.0, _pitch = 0.35, _distance = 10.0;
+  /// What the eye follows: the car, or the falls once V is pressed.
+  HollowEye _eye = HollowEye.car;
+
+  /// Where the eye looks from: round behind the car, or round the falls, by
+  /// [_yaw], up by [_pitch], [_distance] off.
+  double _yaw = HollowEye.car.start.yaw,
+      _pitch = HollowEye.car.start.pitch,
+      _distance = HollowEye.car.start.distance;
+
+  /// V: the eye switched between the car and the falls, from where the
+  /// other one starts.
+  void _switchEye() {
+    _eye = _eye.next;
+    final start = _eye.start;
+    _yaw = start.yaw;
+    _pitch = start.pitch;
+    _distance = start.distance;
+  }
 
   /// How the valley is drawn: a blue sky over it, no bloom, and the
   /// afternoon's exposure.
@@ -422,17 +440,24 @@ class _HollowScreenState extends State<_HollowScreen> {
   void _placeCamera() {
     final car = _run?.car;
     if (car == null) return;
-    final target = car.position + Vector3(0.0, 1.0, 0.0);
-    // Behind the car, turned by however far the pointer has turned it.
-    final heading = math.atan2(-car.forward.z, car.forward.x) + _yaw;
-    final eye =
-        target +
-        Vector3(
-              -math.cos(heading) * math.cos(_pitch),
-              math.sin(_pitch),
-              math.sin(heading) * math.cos(_pitch),
-            ) *
-            _distance;
+    final Vector3 target, eye;
+    switch (_eye) {
+      case HollowEye.car:
+        target = car.position + Vector3(0.0, 1.0, 0.0);
+        // Behind the car, turned by however far the pointer has turned it.
+        final heading = math.atan2(-car.forward.z, car.forward.x) + _yaw;
+        eye =
+            target +
+            Vector3(
+                  -math.cos(heading) * math.cos(_pitch),
+                  math.sin(_pitch),
+                  math.sin(heading) * math.cos(_pitch),
+                ) *
+                _distance;
+      case HollowEye.falls:
+        target = fallsTarget;
+        eye = orbitEye(target, yaw: _yaw, pitch: _pitch, distance: _distance);
+    }
     _camera
       ..setPosition(eye.x, eye.y, eye.z)
       ..lookAt(target);
@@ -452,6 +477,9 @@ class _HollowScreenState extends State<_HollowScreen> {
           return KeyEventResult.handled;
         case LogicalKeyboardKey.f9:
           _replay();
+          return KeyEventResult.handled;
+        case LogicalKeyboardKey.keyV:
+          _switchEye();
           return KeyEventResult.handled;
       }
     }
@@ -719,7 +747,7 @@ class _Panel extends StatelessWidget {
         const SizedBox(height: 6),
         const Text(
           'WASD drive · Space brake · E act · C crane · R right the car · '
-          'drag to look · F5 save run · F9 play it back',
+          'drag to look · V the falls · F5 save run · F9 play it back',
           style: TextStyle(color: Color(0xFFB8C2CF), fontSize: 12),
         ),
       ],
