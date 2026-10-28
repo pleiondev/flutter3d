@@ -8,7 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter3d_demo_strategy/src/hud.dart';
 import 'package:flutter3d_demo_strategy/src/hud_readout.dart';
 import 'package:flutter3d_demo_strategy/src/options.dart';
-import 'package:flutter3d_game/flutter3d_game.dart' show GameSettings;
+import 'package:flutter3d_game/flutter3d_game.dart'
+    show Accommodations, GameQuality, GameSettingKeys, GameSettings;
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,6 +34,47 @@ void main() {
         isFalse,
       );
     }
+  });
+
+  test('on auto the looks are what the quality preset draws', () {
+    // Mutation: ignore the quality on auto — Low on a desktop still lays
+    // the mist, and High on a phone draws no grass.
+    const none = GameSettings();
+    const system = Accommodations();
+    GameQuality at(String preset, {required bool phone}) => GameQuality.of(
+      none.withValue(GameSettingKeys.qualityPreset, preset),
+      system,
+      phone: phone,
+    );
+    final low = StrategyOptions.from(
+      none,
+      platform: TargetPlatform.macOS,
+      quality: at('low', phone: false),
+    );
+    expect(low.looks.any, isFalse);
+    final high = StrategyOptions.from(
+      none,
+      platform: TargetPlatform.android,
+      quality: at('high', phone: true),
+    );
+    expect(high.looks.terrainLayers, isTrue);
+    expect(high.looks.grass, isTrue);
+    expect(high.looks.mist, isTrue);
+    final phoneDefault = StrategyOptions.from(
+      none,
+      platform: TargetPlatform.android,
+      quality: GameQuality.of(none, system, phone: true),
+    );
+    expect(phoneDefault.looks.any, isFalse);
+    // The player's word beats the preset.
+    expect(
+      StrategyOptions.from(
+        none.withValue(StrategySettingKeys.looks, 'on'),
+        platform: TargetPlatform.macOS,
+        quality: at('low', phone: false),
+      ).looks.any,
+      isTrue,
+    );
   });
 
   test('the settings file chooses the ridge, and the looks either way', () {

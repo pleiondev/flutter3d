@@ -18,7 +18,7 @@ library;
 
 import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show GameSettings, SettingKey;
+    show GameEffect, GameQuality, GameSettings, QualityLevel, SettingKey;
 
 /// The settings this game reads, under `strategy.`.
 abstract final class StrategySettingKeys {
@@ -29,13 +29,20 @@ abstract final class StrategySettingKeys {
     fallback: false,
   );
 
-  /// Which looks are drawn: `auto` (every look, none on a phone), `on` or
-  /// `off`.
+  /// Which looks are drawn: `auto` (as the quality preset draws them, or
+  /// every look but none on a phone), `on` or `off`.
   static const SettingKey<String> looks = SettingKey<String>(
     'strategy.looks',
     fallback: 'auto',
   );
 }
+
+/// The layered ground and its grass as a row of the game's quality table:
+/// drawn at High.
+const GameEffect strategyGroundRow = GameEffect(
+  'strategy.ground',
+  from: QualityLevel.high,
+);
 
 /// The looks the map is drawn with, each on or off. None of them reads or
 /// writes the match.
@@ -51,14 +58,22 @@ final class StrategyLooks {
   const StrategyLooks.all() : terrainLayers = true, grass = true, mist = true;
 
   /// The looks for [choice] — `on`, `off`, or anything else for `auto` — on
-  /// [platform]: `auto` draws every look except on a phone, whose frame
-  /// budget the crowd already spends.
+  /// [platform]: `auto` draws what [quality] allows, the ground and grass
+  /// as [strategyGroundRow] and the mist as [GameEffect.fogVolumes], both High;
+  /// without a quality, every look except on a phone, whose frame budget
+  /// the crowd already spends.
   factory StrategyLooks.forPlatform(
     TargetPlatform platform, {
     String choice = 'auto',
+    GameQuality? quality,
   }) => switch (choice) {
     'on' => const StrategyLooks.all(),
     'off' => const StrategyLooks(),
+    _ when quality != null => StrategyLooks(
+      terrainLayers: quality.allows(strategyGroundRow),
+      grass: quality.allows(strategyGroundRow),
+      mist: quality.allows(GameEffect.fogVolumes),
+    ),
     _ => switch (platform) {
       TargetPlatform.android || TargetPlatform.iOS => const StrategyLooks(),
       TargetPlatform.fuchsia ||
@@ -91,16 +106,18 @@ final class StrategyOptions {
     this.looks = const StrategyLooks(),
   });
 
-  /// The options [settings] holds, with the looks [platform] is given for
-  /// `auto`.
+  /// The options [settings] holds, with the looks [quality] allows, or
+  /// [platform] is given without one, for `auto`.
   factory StrategyOptions.from(
     GameSettings settings, {
     required TargetPlatform platform,
+    GameQuality? quality,
   }) => StrategyOptions(
     objectives: settings.valueOf(StrategySettingKeys.objectives),
     looks: StrategyLooks.forPlatform(
       platform,
       choice: settings.valueOf(StrategySettingKeys.looks),
+      quality: quality,
     ),
   );
 

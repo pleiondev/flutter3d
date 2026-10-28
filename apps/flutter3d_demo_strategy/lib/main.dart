@@ -53,7 +53,7 @@ import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_audio/flutter3d_audio.dart'
     show AudioDeviceException, AudioListener, Speakers, openSpeakers;
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show Accommodations, SaveFile, SettingsFile;
+    show Accommodations, GameQuality, SaveFile, SettingsFile;
 import 'package:flutter3d_game_kit/world.dart' show GrassField;
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 import 'package:flutter3d_game_ui/access.dart' show Spoken, SpokenEvents;
@@ -559,16 +559,24 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
     setState(() {});
   }
 
-  /// The options the settings file holds, with this platform's looks for
-  /// `auto`; the defaults when there is no file.
-  Future<StrategyOptions> _readOptions() async => StrategyOptions.from(
-    await SettingsFile(
+  /// The options the settings file holds, with the looks the player's
+  /// quality preset draws for `auto`; the defaults when there is no file.
+  Future<StrategyOptions> _readOptions() async {
+    final settings = await SettingsFile(
       appName: 'flutter3d_demo_strategy',
       storage: widget.storage,
       onIssue: printIssue,
-    ).read(),
-    platform: defaultTargetPlatform,
-  );
+    ).read();
+    final phone =
+        defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+    return StrategyOptions.from(
+      settings,
+      platform: defaultTargetPlatform,
+      // Only the preset is read here: no look of the map moves the picture.
+      quality: GameQuality.of(settings, const Accommodations(), phone: phone),
+    );
+  }
 
   /// Draws the world of the match that is up, through [renderer], in place
   /// of whatever drew the last one.
