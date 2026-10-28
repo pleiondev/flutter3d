@@ -228,4 +228,88 @@ void main() {
     expect(changes.single.bump, Bump.major);
     expect(changes.single.what, startsWith('A.f changed'));
   });
+
+  test('a long constant is listed so that a change to it moves its line', () {
+    // Mutation: write every long value as a bare `= …` again, and a name
+    // added to an open set's `values` or a row added to a table leaves the
+    // snapshot byte for byte the same, so neither the diff nor the
+    // classifier sees it.
+    String of(String body) => _snapshot(<String, Map<String, String>>{
+      'p': <String, String>{'lib/p.dart': body},
+    }, 'p');
+    String names(List<String> values) =>
+        'final class Capability {\n'
+        '  const Capability._(this.name);\n'
+        '  final String name;\n'
+        "${[for (final v in values) "  static const Capability $v = Capability._('$v');\n"].join()}"
+        '  static const List<Capability> values = <Capability>[\n'
+        "${[for (final v in values) '    $v,\n'].join()}"
+        '  ];\n'
+        '}\n';
+    const long = <String>[
+      'anchors',
+      'handTracking',
+      'planeDetection',
+      'meshDetection',
+      'depthSensing',
+      'lightEstimation',
+      'domOverlay',
+      'layers',
+    ];
+    final before = of(names(long));
+    // A list of names is written whole, however long.
+    expect(
+      before,
+      contains(
+        '  static const List<Capability> values = <Capability>'
+        '[anchors, handTracking, planeDetection, meshDetection, depthSensing, '
+        'lightEstimation, domOverlay, layers]\n',
+      ),
+    );
+    final grown = classifyApi(before, of(names(<String>[...long, 'hitTest'])));
+    expect(
+      grown.where((ApiChange c) => c.what.startsWith('Capability.values')),
+      isNotEmpty,
+    );
+    expect(grown.map((ApiChange c) => c.bump), contains(Bump.major));
+
+    String table(String last) =>
+        'const Map<String, String> table = <String, String>{\n'
+        "${[for (var i = 0; i < 12; i++) "  'key$i': 'a value long enough to elide $i',\n"].join()}"
+        "  'last': '$last',\n"
+        '};\n';
+    final first = of(table('one'));
+    // Anything else long is its element count and a digest, still one line.
+    expect(
+      first,
+      matches(
+        RegExp(
+          r'const Map<String, String> table = … \(13 elements, [0-9a-f]{8}\)\n',
+        ),
+      ),
+    );
+    // A reformat moves nothing; a changed token moves the line.
+    expect(of(table('one').replaceAll('\n  ', '\n      ')), first);
+    final moved = of(table('two'));
+    expect(moved, isNot(first));
+    final changes = classifyApi(first, moved);
+    expect(changes.single.bump, Bump.major);
+    expect(changes.single.what, startsWith('table changed'));
+    // A snapshot from before the digest said nothing about the value, and
+    // nothing is claimed against it.
+    expect(
+      classifyApi(first.replaceAll(RegExp(r' = … \([^)]*\)'), ' = …'), moved),
+      isEmpty,
+    );
+  });
+
+  test('an elided value is its count and a stable digest of its text', () {
+    // Mutation: hash with a seed that changes per run, or drop the count,
+    // and two runs over the same source disagree or a table that grew by a
+    // row and changed another reads as merely changed.
+    expect(elidedValue('abc'), '… (1a47e90b)');
+    expect(elidedValue('abc', elements: 3), '… (3 elements, 1a47e90b)');
+    expect(elidedValue('abc', elements: 1), '… (1 element, 1a47e90b)');
+    expect(elidedValue('abd'), isNot(elidedValue('abc')));
+  });
 }

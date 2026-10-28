@@ -230,6 +230,15 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
   final Map<_Pipeline, List<List<_Bound>>> _groupLists =
       <_Pipeline, List<List<_Bound>>>{};
 
+  /// Each pipeline's blocks bound at a fixed offset, by group
+  /// ([_staticOf]).
+  final Map<_Pipeline, List<Set<int>>> _staticLists =
+      <_Pipeline, List<Set<int>>>{};
+
+  /// The bind groups made for one draw alone, released when the pass is
+  /// submitted ([_groupFor]).
+  final List<Pointer<Void>> _drawGroups = <Pointer<Void>>[];
+
   List<List<_Bound>> _groupsOf(_Pipeline pipeline) =>
       _groupLists[pipeline] ??= _viewTransforms == null
       ? pipeline.groups
@@ -993,10 +1002,23 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     }
   }
 
+  /// The blocks of each of [pipeline]'s groups this pass binds at a fixed
+  /// offset: none unless the pair has more blocks than the device allows
+  /// dynamic offsets for ([wgpuStaticBindings]).
+  List<Set<int>> _staticOf(_Pipeline pipeline) =>
+      _staticLists[pipeline] ??= wgpuStaticBindings(<List<int>>[
+        for (final group in _groupsOf(pipeline))
+          <int>[
+            for (final bound in group)
+              if (bound.block case final WebGpuBlock block) block.binding,
+          ],
+      ], _device._maxDynamicUniforms);
+
   _Words _pipelineWords(_Pipeline pipeline) {
     final groups = _groupsOf(pipeline);
+    final fixed = _staticOf(pipeline);
     final words = _Words()..add(groups.length);
-    for (final group in groups) {
+    for (final (index, group) in groups.indexed) {
       final entries = <List<int>>[
         for (final bound in group)
           if (bound.block case final WebGpuBlock block)
@@ -1004,7 +1026,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
               block.binding,
               bound.visibility,
               WgpuBindingKind.uniform,
-              1,
+              if (fixed[index].contains(block.binding)) 0 else 1,
               block.bindingSizeInBytes,
             ]
           else if (bound.sampler
@@ -1130,12 +1152,18 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
   /// dynamic offsets of its uniform blocks in binding order. A binding the
   /// pass never filled gets a neutral resource: zeros for a block, a white
   /// texel (or a zero depth) for a texture, linear and repeat for a sampler.
+  ///
+  /// A block bound at a fixed offset ([_staticOf]) carries this draw's
+  /// offset in the group itself, so the group is this draw's alone: made
+  /// for it, kept until the pass is submitted and released then, rather
+  /// than cached for the life of the device a group per draw.
   (Pointer<Void>, List<int>) _groupFor(
     _Pipeline pipeline,
     List<List<_Bound>> groups,
     Pointer<d.F3dWgpuPipeline> built,
     int group,
   ) {
+    final fixed = _staticOf(pipeline)[group];
     final bindings = <int>[];
     final resources = <Pointer<Void>>[];
     final offsets = <int>[];
@@ -1151,9 +1179,13 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
         final buffer = filled?.$1 ?? _device._zeros;
         bindings.add(block.binding);
         resources.add(buffer.pointer.cast());
-        offsets.add(0);
         sizes.add(block.bindingSizeInBytes);
-        dynamic.add(filled?.$2 ?? 0);
+        if (fixed.contains(block.binding)) {
+          offsets.add(filled?.$2 ?? 0);
+        } else {
+          offsets.add(0);
+          dynamic.add(filled?.$2 ?? 0);
+        }
       } else if (bound.sampler case final WebGpuSampler sampler) {
         final view =
             _views[group]?[sampler.textureBinding] ??
@@ -1182,7 +1214,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     final key =
         '${built.address}/$group/'
         '${resources.map((Pointer<Void> p) => p.address).join(',')}';
-    final kept = _device._bindGroups[key];
+    final kept = fixed.isEmpty ? _device._bindGroups[key] : null;
     if (kept != null) return (kept, dynamic);
     final n = bindings.length;
     final b = calloc<Uint32>(n < 1 ? 1 : n);
@@ -1201,7 +1233,11 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
         _device._report('a bind group for group $group of ${pipeline.name}');
         return (nullptr, dynamic);
       }
-      _device._bindGroups[key] = made;
+      if (fixed.isEmpty) {
+        _device._bindGroups[key] = made;
+      } else {
+        _drawGroups.add(made);
+      }
       return (made, dynamic);
     } finally {
       calloc
@@ -1216,7 +1252,11 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
   void submit() {
     _open();
     _submitted = true;
-    if (d.f3d_wgpu_render_end(_pass) == 0) {
+    final ended = d.f3d_wgpu_render_end(_pass);
+    _drawGroups
+      ..forEach(d.f3d_wgpu_bind_group_release)
+      ..clear();
+    if (ended == 0) {
       _device._hearLoss();
       _device._report('a render pass');
     }

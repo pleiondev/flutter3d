@@ -1,0 +1,150 @@
+# **Rapier prebuilt for the targets a Mac cannot link.** The build hook of
+# `flutter3d_physics_rapier` fetches the library from the release
+# `rapierRelease` names (`tool/hook/rapier_build.dart`) and checks it
+# against `rapierPrebuilt`; a target the table leaves out builds with cargo,
+# and an application without Rust then goes without Rapier. The Apple
+# targets are built on a Mac with `dart run tool/build_prebuilt.dart` and
+# their sums are in the table already; this builds Linux, Windows and
+# Android on the hosted runners, and the iOS simulator on Intel.
+#
+# Each runner runs the same `tool/build_prebuilt.dart` a developer does, so
+# its file and its `SHA256SUMS` line come out of one command. The last job
+# gathers them, prints the whole table (`--table`) in the run's summary, to
+# be pasted over `rapierPrebuilt` beside the Apple lines, and attaches the
+# files to the release, made as a draft when there is none yet. Nothing
+# here edits the table: the commit that does is the one a person reviews.
+#
+# By hand, for a release that is being cut: the files must be on the
+# release before a package whose table names them is published.
+name: rapier prebuilt
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'The release to attach to, e.g. flutter3d_physics_rapier-v1.0.0-rc.3'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rapier-prebuilt-${{ github.event.inputs.release }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x64
+            os: ubuntu-latest
+            triples: x86_64-unknown-linux-gnu
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
+            triples: aarch64-unknown-linux-gnu
+          - name: windows-x64
+            os: windows-latest
+            triples: x86_64-pc-windows-msvc
+          - name: windows-arm64
+            os: windows-11-arm
+            triples: aarch64-pc-windows-msvc
+          # The NDK the runner image carries, linked for API 21, Flutter's
+          # minimum (`_androidApi` in the tool).
+          - name: android
+            os: ubuntu-latest
+            triples: >-
+              aarch64-linux-android armv7-linux-androideabi
+              x86_64-linux-android i686-linux-android
+          - name: ios-simulator-x64
+            os: macos-latest
+            triples: x86_64-apple-ios
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+
+      - name: rust targets
+        run: rustup target add ${{ matrix.triples }}
+
+      - run: flutter pub get
+
+      - name: build
+        working-directory: packages/flutter3d_physics_rapier
+        run: |
+          set -euo pipefail
+          if [[ "${{ matrix.name }}" == android ]]; then
+            export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          fi
+          dart run tool/build_prebuilt.dart "$GITHUB_WORKSPACE/dist" ${{ matrix.triples }}
+          # Every triple asked for, or the job is red: the tool goes on past
+          # a failed one so the others are kept.
+          for triple in ${{ matrix.triples }}; do
+            grep -q " $triple-" "$GITHUB_WORKSPACE/dist/SHA256SUMS" || {
+              echo "$triple was not built"; exit 1; }
+          done
+          rm -rf "$GITHUB_WORKSPACE/dist/cargo"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rapier-${{ matrix.name }}
+          path: dist/
+          retention-days: 30
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: rapier-*
+          path: dist
+
+      - name: the table
+        working-directory: packages/flutter3d_physics_rapier
+        run: |
+          set -euo pipefail
+          {
+            echo "### rapierPrebuilt for ${{ github.event.inputs.release }}"
+            echo
+            echo 'Paste beside the Apple lines in tool/hook/rapier_build.dart.'
+            echo
+            echo '```dart'
+            dart run tool/build_prebuilt.dart --table \
+              "$GITHUB_WORKSPACE"/dist/*/SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ github.event.inputs.release }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$RELEASE" >/dev/null 2>&1; then
+            gh release create "$RELEASE" --draft --target "$GITHUB_SHA" \
+              --title "$RELEASE" \
+              --notes "Prebuilt Rapier for flutter3d_physics_rapier's build hook."
+          fi
+          gh release upload "$RELEASE" dist/*/*f3d_rapier.* --clobber

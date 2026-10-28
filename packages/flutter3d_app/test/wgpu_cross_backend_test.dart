@@ -76,6 +76,8 @@ const Map<String, double> _budgets = <String, double>{
   'fog-volumes': 0.01,
   'glass-stack-oit': 0.01,
   'glow-overlay': 0.01,
+  'grass-blades': 0.01,
+  'grass-field': 0.01,
   'gtao-corner': 0.01,
   'hair-strands': 0.01,
   'high-contrast': 0.01,
@@ -174,18 +176,9 @@ const Map<String, double> _budgets = <String, double>{
 /// Scenes the wgpu set holds no picture of, and why the picture was
 /// refused. Each name here is also in the structure rules' gap list for the
 /// `wgpu` set, with the same reason; an entry leaves both when the scene
-/// records.
-const Map<String, String> _refused = <String, String>{
-  'grass-blades': _grassReason,
-  'grass-field': _grassReason,
-};
-
-/// The grass pair's refusal, the one reason the set lacks pictures.
-const String _grassReason =
-    'wgpu refuses the pipeline: the grass stages declare ten uniform blocks '
-    'with a dynamic offset between them, over the eight wgpu allows on Metal '
-    '(max_dynamic_uniform_buffers_per_pipeline_layout); WebGPU binds the '
-    'rest statically (webgpuStaticBindings), and this device does not yet';
+/// records. None since the grass pair binds its first blocks at a fixed
+/// offset (`wgpuStaticBindings`).
+const Map<String, String> _refused = <String, String>{};
 
 void main() {
   final mine = Directory('../flutter3d_wgpu/test/goldens');

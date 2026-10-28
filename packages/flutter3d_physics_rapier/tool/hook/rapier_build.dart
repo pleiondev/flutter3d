@@ -3,9 +3,11 @@
 ///
 /// **Prebuilt first.** [rapierPrebuilt] names the pinned release's binary
 /// for each target and its sha256, written by `tool/build_prebuilt.dart`
-/// from the files CI built; one that matches is the library, fetched once
-/// into the hook's shared output. A target the table does not name, no
-/// network or a checksum that does not match falls through to cargo: a
+/// from the files a Mac and CI built; one that matches is the library,
+/// fetched once into the hook's shared output. A target the table does not
+/// name, no network or a checksum that does not match falls through to
+/// cargo, and the hook's output says which and why
+/// ([rapierPrebuiltLibrary]): a
 /// checkout with a Rust toolchain builds `native/` itself, with the lock
 /// file's versions, so a contributor needs nothing fetched. With neither,
 /// [rapierLibrary] says why and answers null, and the hook builds nothing:
@@ -22,9 +24,28 @@ import 'package:crypto/crypto.dart';
 /// The release the prebuilt binaries come from.
 const String rapierRelease = 'flutter3d_physics_rapier-v1.0.0-rc.3';
 
-/// Each target's prebuilt binary's sha256, keyed by its Rust triple. Empty
-/// until the release is cut: until then every build goes to cargo.
-const Map<String, String> rapierPrebuilt = <String, String>{};
+/// Where [rapierRelease]'s files are downloaded from, each as
+/// `<triple>-<file>`.
+final Uri rapierReleaseBase = Uri.parse(
+  'https://github.com/pleiondev/flutter3d/releases/download/$rapierRelease/',
+);
+
+/// Each target's prebuilt binary's sha256, keyed by its Rust triple, as
+/// `dart run tool/build_prebuilt.dart` prints it. The Apple ones are built
+/// on a Mac; the Linux, Windows and Android ones by
+/// `.github/workflows/rapier_prebuilt.yml`, whose summary prints the whole
+/// table with them, `--table` over every `SHA256SUMS`. A target missing
+/// here builds with cargo.
+const Map<String, String> rapierPrebuilt = <String, String>{
+  'aarch64-apple-darwin':
+      'e22c76dfb12d0cffd75e4be26fc58e199e2a4f8912becdb61bba5b7958caf456',
+  'aarch64-apple-ios':
+      '5dce52cd00b03e7a64833fec3e96ec8e060ea6fc91a6deb4ed20a43c4a1c39d9',
+  'aarch64-apple-ios-sim':
+      '053518e36be59b3b195515c739ca044378f81cd8b7b4c64d11c1ee871db4bf2e',
+  'x86_64-apple-darwin':
+      '3a2da98349d66f3354a50abf125519b150931edc16c3475860246ac84e0d0fb7',
+};
 
 /// The Rust triple of [config]'s target, or null for one Rapier is not
 /// built for.
@@ -85,36 +106,58 @@ Future<Uri?> rapierLibrary(
     say('no Rapier for ${config.targetOS} ${config.targetArchitecture}');
     return null;
   }
-  return await _prebuilt(config, triple, shared, say) ??
+  return await rapierPrebuiltLibrary(
+        triple,
+        rapierFileName(config.targetOS),
+        shared,
+        say: say,
+      ) ??
       await _cargo(config, triple, packageRoot, shared, say);
 }
 
-Future<Uri?> _prebuilt(
-  CodeConfig config,
+/// [triple]'s binary from [table]'s release, checked against its sha256:
+/// the copy already in [shared] when it matches, else fetched from
+/// [releaseBase] into it. Null when none matches, after saying through
+/// [say] why and that cargo builds Rapier instead, which is what the hook
+/// does next.
+///
+/// **Said, not silent.** A target the table leaves out, a download that
+/// fails or one whose checksum differs used to fall through to cargo
+/// without a word, so a build that took a minute of Rust where the release
+/// had a file looked like the normal path. Each now names the target, the
+/// release and the reason.
+Future<Uri?> rapierPrebuiltLibrary(
   String triple,
-  Uri shared,
-  void Function(String) say,
-) async {
-  final expected = rapierPrebuilt[triple];
-  if (expected == null) return null;
-  final name = rapierFileName(config.targetOS);
+  String fileName,
+  Uri shared, {
+  required void Function(String) say,
+  Map<String, String> table = rapierPrebuilt,
+  Uri? releaseBase,
+}) async {
+  void fallBack(String why) => say(
+    'no prebuilt Rapier for $triple from $rapierRelease ($why): building '
+    'it with cargo',
+  );
+  final expected = table[triple];
+  if (expected == null) {
+    fallBack('the release has none for this target');
+    return null;
+  }
   final file = File.fromUri(
-    shared.resolve('rapier/$rapierRelease/$triple/$name'),
+    shared.resolve('rapier/$rapierRelease/$triple/$fileName'),
   );
   if (file.existsSync() &&
       sha256.convert(file.readAsBytesSync()).toString() == expected) {
     return file.uri;
   }
-  final url = Uri.parse(
-    'https://github.com/pleiondev/flutter3d/releases/download/'
-    '$rapierRelease/$triple-$name',
-  );
+  final url = (releaseBase ?? rapierReleaseBase).resolve('$triple-$fileName');
   try {
     final client = HttpClient();
     try {
       final response = await (await client.getUrl(url)).close();
       if (response.statusCode != 200) {
-        say('fetching $url: HTTP ${response.statusCode}');
+        await response.drain<void>();
+        fallBack('$url answered HTTP ${response.statusCode}');
         return null;
       }
       final bytes = await response.fold<List<int>>(
@@ -123,7 +166,7 @@ Future<Uri?> _prebuilt(
       );
       final actual = sha256.convert(bytes).toString();
       if (actual != expected) {
-        say('$url has sha256 $actual, not $expected');
+        fallBack('$url has sha256 $actual, not $expected');
         return null;
       }
       file
@@ -134,7 +177,7 @@ Future<Uri?> _prebuilt(
       client.close();
     }
   } on IOException catch (e) {
-    say('fetching $url: $e');
+    fallBack('fetching $url: $e');
     return null;
   }
 }
@@ -165,7 +208,11 @@ Future<Uri?> _cargo(
 ) async {
   final cargo = _findCargo();
   if (cargo == null) {
-    say('no prebuilt Rapier for $triple and no cargo to build one: no Rapier');
+    say(
+      'no cargo to build Rapier for $triple: install a Rust toolchain '
+      '(https://rustup.rs) to have it; this build goes without Rapier, and '
+      'RapierPhysics.isAvailable is false',
+    );
     return null;
   }
   final targetDir = shared.resolve('rapier/cargo/').toFilePath();
