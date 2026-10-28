@@ -47,8 +47,9 @@ import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_effects/flutter3d_effects.dart';
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show DemoFile, DemoReplay, DesktopInput;
+    show Accommodations, DemoFile, DemoReplay, DesktopInput;
 import 'package:flutter3d_game_physics/elements.dart' show DaylightOnWater;
+import 'package:flutter3d_game_ui/settings.dart' show PlayerSettings;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show physicsFallbackReason, preparePhysics, usePhysics;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
@@ -233,17 +234,39 @@ class _SandboxScreenState extends State<SandboxScreen> {
   ChunkMeshes? _meshes;
   Object? _error;
 
+  /// What the player chose, kept beside the world, and the panel they
+  /// choose it in: the quality preset, their colour vision, high contrast
+  /// and captions.
+  late final PlayerSettings _player = PlayerSettings(
+    appName: 'flutter3d_demo_sandbox',
+    storage: _storage,
+    phone:
+        defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS,
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+  );
+
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onHide: _save, onDetach: _save);
     _run.day.light(sun: _sun, moon: _moon);
+    unawaited(_player.load());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _player.useSystem(Accommodations.of(context));
   }
 
   /// The device is open: the blocks, the elements and the run are laid into
   /// the engine.
   void _created(Flutter3dEngine engine) {
     _engine = engine;
+    _player.useDevice(engine.device);
     engine.view.clearColor = _clear;
     unawaited(_lay(engine));
   }
@@ -450,6 +473,7 @@ class _SandboxScreenState extends State<SandboxScreen> {
     unawaited(_keys.close());
     _runs?.dispose();
     _run.dispose();
+    _player.dispose();
     super.dispose();
   }
 
@@ -547,7 +571,8 @@ class _SandboxScreenState extends State<SandboxScreen> {
             camera: _camera,
             device: DeviceSettings(device: widget.device),
             view: ViewSettings(
-              settings: _settings(),
+              settings: _player.drawn(_settings()),
+              quality: _player.quality.adaptive,
               // Held still while a photo's tiles are drawn on the same
               // renderer.
               frames: _photo.isBusy
@@ -590,6 +615,7 @@ class _SandboxScreenState extends State<SandboxScreen> {
               bottom: 16,
               child: Center(child: _Hotbar(selected: _run.slot)),
             ),
+            ..._player.overlays(opening: _input.clear),
           ],
         ],
       ),
