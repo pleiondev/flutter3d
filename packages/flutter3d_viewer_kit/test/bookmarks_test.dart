@@ -94,7 +94,7 @@ void main() {
     expect(back.bookmarks.single.sections.planes.single.normal.z, 1);
   });
 
-  test('unknown keys are ignored and a newer shelf is refused', () {
+  test('unknown keys are read past and a newer shelf is refused', () {
     final json = <String, Object?>{
       'version': 1,
       'bookmarks': <Object?>[
@@ -110,7 +110,10 @@ void main() {
         },
       ],
     };
-    expect(BookmarkShelf.fromJson(json).bookmarks.single.name, 'v');
+    final read = BookmarkShelf.fromJson(json).bookmarks.single;
+    expect(read.name, 'v');
+    // Kept, not dropped: `bookmark_format_test.dart` holds the round trip.
+    expect(read.unknown['annotation'], 'from a later version');
     expect(
       () => BookmarkShelf.fromJson(<String, Object?>{'version': 99}),
       throwsFormatException,

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show DocumentFormatException;
+    show DocumentFormatException, FormatDocument, FormatSpec;
 import 'package:vector_math/vector_math.dart';
 
 import 'element_tree.dart';
@@ -22,8 +22,10 @@ import 'sections.dart';
 /// the [ExplodedView.factor].
 ///
 /// A bookmark is a value: compared with `==`, written with [toJson] and read
-/// with [ViewBookmark.fromJson], which ignores keys it does not know so a
-/// later version can add to it.
+/// with [ViewBookmark.fromJson], which keeps the keys it does not know
+/// ([unknown], and [orbitUnknown] inside `orbit`) and writes them back, so
+/// a viewer of this version re-saving a later one's bookmark loses nothing
+/// of it.
 final class ViewBookmark {
   /// A bookmark called [name] looking at [target] from [distance] metres at
   /// [yaw] and [pitch] radians, with [hidden] parts, [sections] and an
@@ -37,9 +39,13 @@ final class ViewBookmark {
     Set<String> hidden = const <String>{},
     ViewSections? sections,
     this.explode = 0.0,
+    Map<String, Object?> unknown = const <String, Object?>{},
+    Map<String, Object?> orbitUnknown = const <String, Object?>{},
   }) : target = Vector3.copy(target),
        hidden = Set<String>.unmodifiable(hidden),
-       sections = sections ?? ViewSections.none;
+       sections = sections ?? ViewSections.none,
+       unknown = Map<String, Object?>.unmodifiable(unknown),
+       orbitUnknown = Map<String, Object?>.unmodifiable(orbitUnknown);
 
   /// What [orbit], [tree], [sections] and [exploded] show now, under [name].
   ///
@@ -63,31 +69,92 @@ final class ViewBookmark {
   );
 
   /// Read back from [toJson]'s map.
+  ///
+  /// Throws a [DocumentFormatException] naming the field for a bookmark
+  /// that is not one: a missing name or orbit, a number that is not one, a
+  /// target that is not three numbers. Keys it does not know are kept.
   factory ViewBookmark.fromJson(Map<String, Object?> json) {
-    final orbit = (json['orbit']! as Map).cast<String, Object?>();
-    final target = (orbit['target']! as List<Object?>).cast<num>();
-    return ViewBookmark(
-      name: json['name']! as String,
-      target: Vector3(
-        target[0].toDouble(),
-        target[1].toDouble(),
-        target[2].toDouble(),
+    final name = switch (json['name']) {
+      final String name => name,
+      final other => throw _refused('"name" is a string, not $other'),
+    };
+    final orbit = switch (json['orbit']) {
+      final Map<Object?, Object?> orbit => orbit.cast<String, Object?>(),
+      final other => throw _refused(
+        'bookmark "$name": "orbit" is an object, not $other',
       ),
-      distance: (orbit['distance']! as num).toDouble(),
-      yaw: (orbit['yaw']! as num).toDouble(),
-      pitch: (orbit['pitch']! as num).toDouble(),
-      hidden: <String>{
-        for (final path in (json['hidden'] as List<Object?>?) ?? const [])
-          path! as String,
+    };
+    double number(Map<String, Object?> from, String key, {double? absent}) =>
+        switch (from[key]) {
+          final num n when n.isFinite => n.toDouble(),
+          null when absent != null => absent,
+          final other => throw _refused(
+            'bookmark "$name": "$key" is a finite number, not $other',
+          ),
+        };
+    final target = switch (orbit['target']) {
+      [final num x, final num y, final num z] => Vector3(
+        x.toDouble(),
+        y.toDouble(),
+        z.toDouble(),
+      ),
+      final other => throw _refused(
+        'bookmark "$name": "target" is three numbers, not $other',
+      ),
+    };
+    return ViewBookmark(
+      name: name,
+      target: target,
+      distance: number(orbit, 'distance'),
+      yaw: number(orbit, 'yaw'),
+      pitch: number(orbit, 'pitch'),
+      hidden: switch (json['hidden']) {
+        null => const <String>{},
+        final List<Object?> paths when paths.every((p) => p is String) =>
+          paths.cast<String>().toSet(),
+        final other => throw _refused(
+          'bookmark "$name": "hidden" is a list of paths, not $other',
+        ),
       },
       sections: switch (json['sections']) {
-        final Map<Object?, Object?> sections => ViewSections.fromJson(
-          sections.cast<String, Object?>(),
+        null => null,
+        final Map<Object?, Object?> sections => _sections(name, sections),
+        final other => throw _refused(
+          'bookmark "$name": "sections" is an object, not $other',
         ),
-        _ => null,
       },
-      explode: (json['explode'] as num?)?.toDouble() ?? 0.0,
+      explode: number(json, 'explode', absent: 0.0),
+      unknown: FormatDocument.nestedUnknownIn(json, known: _known),
+      orbitUnknown: FormatDocument.nestedUnknownIn(orbit, known: _orbitKnown),
     );
+  }
+
+  /// The keys of a bookmark this version reads.
+  static const Set<String> _known = <String>{
+    'name',
+    'orbit',
+    'hidden',
+    'sections',
+    'explode',
+  };
+
+  /// The keys of a bookmark's `orbit` this version reads.
+  static const Set<String> _orbitKnown = <String>{
+    'target',
+    'distance',
+    'yaw',
+    'pitch',
+  };
+
+  static ViewSections _sections(String name, Map<Object?, Object?> json) {
+    try {
+      return ViewSections.fromJson(json.cast<String, Object?>());
+    } on TypeError catch (error, stackTrace) {
+      Error.throwWithStackTrace(
+        _refused('bookmark "$name": "sections" is not a section: $error'),
+        stackTrace,
+      );
+    }
   }
 
   /// What a person calls this view.
@@ -113,6 +180,14 @@ final class ViewBookmark {
 
   /// The [ExplodedView.factor].
   final double explode;
+
+  /// The keys of the bookmark this version does not read, as it read them,
+  /// written back after its own: what a later version added. Not part of
+  /// `==`, which compares the view.
+  final Map<String, Object?> unknown;
+
+  /// The same for the bookmark's `orbit` object.
+  final Map<String, Object?> orbitUnknown;
 
   /// Where the camera stands for this view, in scene space: the same offset
   /// `OrbitController.apply` places a camera at.
@@ -171,21 +246,24 @@ final class ViewBookmark {
     hidden: hidden,
     sections: sections,
     explode: explode,
+    unknown: unknown,
+    orbitUnknown: orbitUnknown,
   );
 
-  /// This bookmark as a map of plain values.
-  Map<String, Object?> toJson() => <String, Object?>{
+  /// This bookmark as a map of plain values, with the keys it did not know
+  /// after its own.
+  Map<String, Object?> toJson() => FormatDocument.writeNested(<String, Object?>{
     'name': name,
-    'orbit': <String, Object?>{
+    'orbit': FormatDocument.writeNested(<String, Object?>{
       'target': <double>[target.x, target.y, target.z],
       'distance': distance,
       'yaw': yaw,
       'pitch': pitch,
-    },
+    }, orbitUnknown),
     if (hidden.isNotEmpty) 'hidden': (hidden.toList()..sort()),
     if (!sections.isEmpty) 'sections': sections.toJson(),
     if (explode != 0.0) 'explode': explode,
-  };
+  }, unknown);
 
   @override
   bool operator ==(Object other) =>
@@ -235,27 +313,60 @@ final class BookmarkApplied {
 ///
 /// The list a bookmarks panel shows, with the one file format a viewer saves
 /// them in: [toJson] is versioned, and [BookmarkShelf.fromJson] refuses a
-/// version newer than it reads rather than dropping what it cannot see.
+/// version newer than it reads rather than dropping what it cannot see. A
+/// key it does not know — on the shelf, on a bookmark, in a bookmark's
+/// orbit — is kept and written back.
 final class BookmarkShelf {
-  /// A shelf holding [bookmarks].
-  BookmarkShelf({Iterable<ViewBookmark> bookmarks = const <ViewBookmark>[]})
-    : _bookmarks = List<ViewBookmark>.of(bookmarks);
+  /// A shelf holding [bookmarks]; [unknown] is what a later version wrote
+  /// on the shelf, kept to be written back.
+  BookmarkShelf({
+    Iterable<ViewBookmark> bookmarks = const <ViewBookmark>[],
+    Map<String, Object?> unknown = const <String, Object?>{},
+  }) : _bookmarks = List<ViewBookmark>.of(bookmarks),
+       unknown = Map<String, Object?>.unmodifiable(unknown);
 
   /// Read back from [toJson]'s map.
+  ///
+  /// Throws a [DocumentFormatException] for a version newer than
+  /// [formatVersion] or one that is not a whole number, and for a shelf or
+  /// a bookmark that is not one.
   factory BookmarkShelf.fromJson(Map<String, Object?> json) {
-    final version = (json['version'] as num?)?.toInt() ?? 1;
+    final said = json['version'];
+    final version = said == null ? 1 : FormatSpec.wholeNumber(said);
+    if (version == null || version < 1) {
+      throw _refused('"version" is a whole number from 1, not $said');
+    }
     if (version > formatVersion) {
-      throw DocumentFormatException(
-        'bookmarks written by format $version; this reads up to $formatVersion',
+      throw _refused(
+        'written by format $version; this reads up to $formatVersion',
       );
     }
     return BookmarkShelf(
-      bookmarks: <ViewBookmark>[
-        for (final entry in (json['bookmarks'] as List<Object?>?) ?? const [])
-          ViewBookmark.fromJson((entry! as Map).cast<String, Object?>()),
-      ],
+      bookmarks: switch (json['bookmarks']) {
+        null => const <ViewBookmark>[],
+        final List<Object?> entries => <ViewBookmark>[
+          for (final entry in entries)
+            switch (entry) {
+              final Map<Object?, Object?> bookmark => ViewBookmark.fromJson(
+                bookmark.cast<String, Object?>(),
+              ),
+              final other => throw _refused(
+                'a bookmark is an object, not $other',
+              ),
+            },
+        ],
+        final other => throw _refused('"bookmarks" is a list, not $other'),
+      },
+      unknown: FormatDocument.nestedUnknownIn(
+        json,
+        known: const <String>{'version', 'bookmarks'},
+      ),
     );
   }
+
+  /// The keys of the shelf this version does not read, written back after
+  /// its own.
+  final Map<String, Object?> unknown;
 
   /// The version [toJson] writes.
   static const int formatVersion = 1;
@@ -292,8 +403,11 @@ final class BookmarkShelf {
   }
 
   /// The shelf as a map of plain values.
-  Map<String, Object?> toJson() => <String, Object?>{
+  Map<String, Object?> toJson() => FormatDocument.writeNested(<String, Object?>{
     'version': formatVersion,
     'bookmarks': <Object?>[for (final b in _bookmarks) b.toJson()],
-  };
+  }, unknown);
 }
+
+DocumentFormatException _refused(String why) =>
+    DocumentFormatException('bookmarks: $why');
