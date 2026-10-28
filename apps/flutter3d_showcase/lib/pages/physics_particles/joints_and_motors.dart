@@ -8,6 +8,7 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
@@ -17,6 +18,7 @@ final class _Row {
   _Row(this.world);
 
   final NativeWorld world;
+  late final ({RigidDynamics dynamics, RigidBody paddle}) portable;
   late final NativeJoint hinge, slider, ball, rod, spring, rope;
   late final NativeBody arm, cart, limb, rodWeight, springWeight, ropeWeight;
 
@@ -50,6 +52,7 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
   static Vector3 get _hingeAt => Vector3(-5.0, 3.0, 0.0);
   static Vector3 get _railAt => Vector3(-3.0, 1.5, 0.0);
   static Vector3 get _shoulderAt => Vector3(-1.0, 3.0, 0.0);
+  static Vector3 get _paddleAt => Vector3(-3.0, 3.0, 0.0);
   static final List<Vector3> _hooks = <Vector3>[
     Vector3(1.0, 3.0, 0.0),
     Vector3(3.0, 3.0, 0.0),
@@ -217,6 +220,47 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
   }
   // #endregion distance
 
+  // #region portable
+  /// A paddle on an upright hinge, spun by a motor, made through the
+  /// backend-neutral `JointPhysics` instead of the core's own calls: the same
+  /// lines drive it on any backend whose `motorTypes` holds a hinge.
+  static ({RigidDynamics dynamics, RigidBody paddle}) _paddle() {
+    final NativePhysics backend = NativePhysics();
+    final CollisionWorld world = CollisionWorld(backend: backend);
+    // No air to slow it, so it turns at the motor's own speed.
+    world.properties = world.properties.copyWith(airDensity: 1e-30);
+    final RigidDynamics dynamics = backend.dynamics(DynamicsRequest(world));
+    RigidBody box(Vector3 at, {bool kinematic = false}) => dynamics.add(
+      RigidBody(
+        world: world,
+        shape: CollisionBox(Vector3(0.4, 0.05, 0.1)),
+        position: at,
+        kinematic: kinematic,
+        canRotate: !kinematic,
+      ),
+    );
+    final RigidBody post = box(
+      _paddleAt + Vector3(0.0, 1.0, 0.0),
+      kinematic: true,
+    );
+    final RigidBody paddle = box(_paddleAt);
+    if (backend.motorTypes.contains(JointType.hinge)) {
+      backend.join(
+        JointRequest(
+          JointType.hinge,
+          post,
+          paddle,
+          dynamics: dynamics,
+          anchor: _paddleAt,
+          axis: Vector3(0.0, 1.0, 0.0),
+          motor: const JointMotor(speed: 2.0, maxForce: 50.0),
+        ),
+      );
+    }
+    return (dynamics: dynamics, paddle: paddle);
+  }
+  // #endregion portable
+
   /// A new world with the whole row in it, or null when the core will not
   /// start, with the reason kept in [unavailable].
   _Row? _build() {
@@ -238,17 +282,25 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
     _slider(row, _speed);
     _ball(row);
     _distances(row);
+    row.portable = _paddle();
     return row;
   }
 
   void _restart() {
-    _row?.world.dispose();
+    _release();
     _row = _build();
     _age = 0.0;
   }
 
+  void _release() {
+    final _Row? row = _row;
+    if (row == null) return;
+    row.world.dispose();
+    if (row.portable.dynamics case final NativeDynamics core) core.dispose();
+  }
+
   @override
-  void dispose() => _row?.world.dispose();
+  void dispose() => _release();
 
   @override
   Scene build(DemoContext context) {
@@ -325,11 +377,19 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
       MeshNode(cord, paint('spring', 0.3, 0.6, 0.3), name: 'spring'),
       MeshNode(cord, paint('rope', 0.6, 0.5, 0.3), name: 'rope'),
     ]);
+    _paddleMesh = MeshNode(
+      upload(CuboidShape(size: Vector3(0.8, 0.1, 0.2)).build()),
+      paint('paddle', 0.85, 0.75, 0.3),
+      name: 'paddle',
+    );
     _meshes.forEach(scene.add);
     _cords.forEach(scene.add);
+    scene.add(_paddleMesh);
     _place();
     return scene;
   }
+
+  late final MeshNode _paddleMesh;
 
   /// Every mesh where its body is, and every cord from its hook to its
   /// weight.
@@ -353,6 +413,10 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
         )
         ..setScale(1.0, along.length, 1.0);
     }
+    final RigidBody paddle = row.portable.paddle;
+    _paddleMesh
+      ..setPositionFrom(paddle.position)
+      ..setRotation(paddle.orientation);
   }
 
   @override
@@ -362,6 +426,7 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
     // #region step
     _drive(row);
     row.world.step(_step);
+    row.portable.dynamics.step(_step);
     // #endregion step
     _age += dt;
     if (_age > 12.0) _restart();
@@ -399,6 +464,7 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
     for (var i = 0; i < 360; i++) {
       _drive(row);
       w.step(_step);
+      row.portable.dynamics.step(_step);
       hinge = math.max(hinge, w.jointValue(row.hinge).abs());
       swing = math.max(swing, w.jointSwing(row.ball));
       twist = math.max(twist, w.jointValue(row.ball).abs());
@@ -419,6 +485,10 @@ final class JointsAndMotorsDemo extends ShowcaseDemo {
     claim(hinge < _limit + 0.035, 'the hinge went past its limits: $hinge');
     // The slider runs at the motor's speed.
     claim((cartSpeed - 0.6).abs() < 0.01, 'the slider ran at $cartSpeed m/s');
+    // The paddle, joined through the backend with its motor in the request,
+    // turns at the motor's two radians a second.
+    final double spin = row.portable.paddle.angularVelocity.y;
+    claim((spin - 2.0).abs() < 0.05, 'the paddle turned at $spin rad/s');
     // The ball joint swings out to its cone and stays in it, and its twist
     // in its limits.
     claim(swing > _cone - 0.15 && swing < _cone + 0.05, 'swing $swing');

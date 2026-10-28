@@ -27,7 +27,25 @@ instead.
 
 {{code backends}}
 
-## Step 2: One drop, built the same way twice
+## Step 2: The backends are a table by name
+
+Since 1.0.0-rc.3 the backends a build knows sit in one table,
+`physicsBackends`, by the name `FLUTTER3D_PHYSICS` and a recording use. The
+reference is `dart` from the start and the core registers itself as `native`
+(also found as `core`). Rapier joins when a game registers
+`RapierPhysics.entry`, and a package's own backend goes in as
+`<package>.<name>`; a bare name from outside the engine is refused.
+`startPhysics`, `usePhysics` and `choosePhysics` start the one named. A name
+nobody registered still runs, on the core, but `unknown` and
+`PhysicsStart.fallbackBecause` now say why in a sentence, where the run used
+to fall back without a word.
+
+{{code table}}
+
+The choice beside the viewport lists the table's names. Picking `dart` puts
+the right pile on the reference as well.
+
+## Step 3: One drop, built the same way twice
 
 Both piles are built by one function from the same numbers: a floor, and six
 crates nearly in a column, each a little higher than the last. The backend is
@@ -39,7 +57,7 @@ never needs to know which backend stepped them.
 
 {{code drop}}
 
-## Step 3: Step both
+## Step 4: Step both
 
 One step of each a frame, at a sixtieth of a second. The left pile is on
 the left floor and the right pile on the green one. Every six seconds both
@@ -48,7 +66,7 @@ the reference, moving as one.
 
 {{code step}}
 
-## Step 4: What the two should agree on
+## Step 5: What the two should agree on
 
 Left for four hundred steps, every crate on both sides has to end on the
 floor or on another crate, and asleep. The right pile has to really be on

@@ -1,5 +1,6 @@
 /// Claims of the pages brought up to 1.0.0-rc.3 that the generated loop in
-/// `pages_test.dart` cannot make: an answer that arrives after the frame.
+/// `pages_test.dart` cannot make: an answer that arrives after the frame, and
+/// a claim a page skips where its backend will not start.
 ///
 ///     flutter test test/pages/updated_pages_test.dart
 @Tags(['golden', 'skip_very_good_optimization'])
@@ -7,6 +8,7 @@ library;
 
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_showcase/pages/physics_particles/joints_and_motors.dart';
 import 'package:flutter3d_showcase/pages/view_input/pixel_picking.dart';
 import 'package:flutter3d_showcase/src/demo/demo_run.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,4 +42,19 @@ void main() {
       }
     },
   );
+
+  test('the joints page runs its claim on the core, not past it', () async {
+    // Mutation: let the core fail to start on the test host. The page's
+    // `verify` returns before its claims, the paddle's motor among them, and
+    // the generated loop would pass without checking any of them.
+    final JointsAndMotorsDemo demo = JointsAndMotorsDemo();
+    final DemoRun run = await DemoRun.start(cpuDevice(), demo);
+    try {
+      expect(demo.unavailable, isNull);
+      run.update(1 / 60);
+      run.demo.verify(run.scene, run.render(320, 180));
+    } finally {
+      run.dispose();
+    }
+  });
 }

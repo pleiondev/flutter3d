@@ -67,20 +67,37 @@ freely and is caught.
 
 {{code distance}}
 
-## Step 5: Step it
+## Step 5: A motor through any backend
+
+Everything above talks to the core's own `NativeWorld`. A game that should
+run on whichever backend the run picked talks to the backend instead. Since
+1.0.0-rc.3 `JointPhysics` takes a motor in the request that makes the joint,
+`JointRequest(motor:)`, and `setMotor` changes it later. `motorTypes` says
+which joints a backend can drive: the core drives hinges and sliders, and a
+backend that drives none refuses by default. `JointMotor` itself moved into
+`flutter3d_physics`, so the motor a game builds goes to any backend.
+
+The paddle above the rail is made that way, in a world of its own: ordinary
+`RigidBody` objects in a `CollisionWorld`, a kinematic post, and a hinge
+about the vertical whose motor turns it at two radians a second.
+
+{{code portable}}
+
+## Step 6: Step it
 
 Each frame turns the motor round if the carriage is at an end, then steps
-the world by a sixtieth of a second. The cords are drawn from each hook to
-its weight. After twelve seconds the row starts again.
+the world by a sixtieth of a second, and the paddle's world beside it. The
+cords are drawn from each hook to its weight. After twelve seconds the row
+starts again.
 
 {{code step}}
 
-## Step 6: What each joint has to do
+## Step 7: What each joint has to do
 
 The page's check starts the row again and steps it for six seconds, reading
 every joint after every step. The hinge has to reach its stops and go no
 more than two degrees past them. The carriage has to run at the motor's 0.6
-m/s. The limb has to swing out to its cone and twist to its limit without
+m/s, and the paddle has to turn at its motor's two radians a second. The limb has to swing out to its cone and twist to its limit without
 going past either. The rod has to keep its length to within five
 millimetres. The rope has to start slack, go taut and never get longer than
 itself. The spring has to stay between its least and its most.
