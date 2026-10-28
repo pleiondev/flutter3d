@@ -3,6 +3,7 @@ import 'package:flutter3d_game/flutter3d_game.dart'; // SettingsOverlay
 import 'package:flutter3d_game_platformer/flutter3d_game_platformer.dart';
 import 'package:flutter3d_game_ui/hud.dart' show HudBanner, HudTally;
 import 'package:flutter3d_game_ui/screens.dart' show EndingSheet, EndingTally;
+import 'package:flutter3d_game_ui/theme.dart' show GameStrings;
 
 import 'credits.dart';
 
@@ -163,7 +164,9 @@ class Hud extends StatelessWidget {
           else if (state == RunState.finished)
             Center(
               child: _Results(
-                title: levelName,
+                // In the player's language where the game has the name in
+                // it (`assets/strings.json`), as written where it has not.
+                title: GameStrings.textOf(context, levelName),
                 coins: coins,
                 deaths: deaths,
                 elapsed: elapsed,

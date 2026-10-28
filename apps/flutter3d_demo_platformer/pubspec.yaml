@@ -69,6 +69,12 @@ dependencies:
   # `GameSimulation`.
   flutter_bloc: ^9.1.1
 
+  # The platform's own widgets in the languages the game speaks: Russian
+  # beside English, so a Russian player's level names and signs
+  # (`assets/strings.json`) sit in panels that read the same way.
+  flutter_localizations:
+    sdk: flutter
+
   # The game parts other games use too (`tasks/1.0-addons.md`).
   flutter3d_game_ui:
     path: ../../packages/flutter3d_game_ui
@@ -152,6 +158,7 @@ flutter:
     - assets/levels/
     - assets/sounds/
     - assets/textures/
+    - assets/strings.json
     # Both lines, because Flutter takes the files directly inside a listed
     # directory and none from below it. With only the first, the penguin and
     # the coins the hook wrote into `models/` were left out of the bundle.
