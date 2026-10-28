@@ -41,6 +41,12 @@ dependencies:
   flutter3d_model_core:
     path: ../../packages/flutter3d_model_core
 
+  # The model hub's protocol: the answers `hello.json` and
+  # `models/<uuid>/<n>.json` are written by the client's own types, and the
+  # tests run the client against these routes.
+  flutter3d_hub:
+    path: ../../packages/flutter3d_hub
+
   # `ParticleSystem`, what a baked simulation cache reads back — the same
   # package `flutter3d_model_core` depends on for `pro-sim-02`'s own row.
   flutter3d_particles:
