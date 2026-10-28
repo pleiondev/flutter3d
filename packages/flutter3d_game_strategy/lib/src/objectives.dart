@@ -20,6 +20,8 @@
 /// match.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 
@@ -308,6 +310,7 @@ final class ObjectiveRules {
     this.objectives,
     this.book,
     this._markers,
+    this._probes,
     this._registrations,
   );
 
@@ -323,6 +326,7 @@ final class ObjectiveRules {
     final SimWorld world = loop.world;
     final readings = <String, (int, int)>{};
     final markers = <Entity>[];
+    final probes = <Entity>[];
     for (var i = 0; i < objectives.objectives.length; i++) {
       final HoldObjective objective = objectives.objectives[i];
       for (var side = 0; side < objectives.simulation.sides; side++) {
@@ -333,6 +337,7 @@ final class ObjectiveRules {
           entity,
           Probe(id: id, quantity: quantity, unit: Unit.second),
         );
+        probes.add(entity);
         if (side == viewer) markers.add(entity);
       }
     }
@@ -349,9 +354,14 @@ final class ObjectiveRules {
       loop,
       rulesFor(objectives, viewer: viewer, warnSeconds: warnSeconds),
     );
-    return ObjectiveRules._(loop, objectives, book, markers, <Registration>[
-      sampler,
-    ]);
+    return ObjectiveRules._(
+      loop,
+      objectives,
+      book,
+      markers,
+      probes,
+      <Registration>[sampler],
+    );
   }
 
   /// The quantity a held-time probe reads: seconds held without a break.
@@ -393,7 +403,13 @@ final class ObjectiveRules {
           Rule(
             id: '${objective.id}.falling.$side',
             inputs: _inputs(objective, viewer: viewer, side: side),
-            when: 'theirs > ${_seconds(objective.seconds - warnSeconds)} [s]',
+            // Never below nought: an objective shorter than the warning is
+            // nearly lost from the moment anybody else holds it, and not
+            // before.
+            when:
+                'theirs > '
+                '${_seconds(math.max(0.0, objective.seconds - warnSeconds))} '
+                '[s]',
             severity: RuleSeverity.alarm,
             message:
                 'Side $side is ${_seconds(warnSeconds)} seconds from taking '
@@ -427,6 +443,7 @@ final class ObjectiveRules {
   final RuleBook book;
 
   final List<Entity> _markers;
+  final List<Entity> _probes;
   final List<Registration> _registrations;
 
   /// The entity objective [index]'s rules are shown on: the one carrying
@@ -438,13 +455,29 @@ final class ObjectiveRules {
   RuleIndicator? indicatorOf(int index) =>
       loop.world.get<RuleIndicator>(_markers[index]);
 
-  /// Takes the rules and the samplers out of the loop; the probes, states
-  /// and indicators stay in its world as they were.
+  /// What a person reads about objective [index] now: the message of the
+  /// rule its indicator shows, or null while none is raised.
+  String? noticeOf(int index) {
+    final RuleIndicator? shown = indicatorOf(index);
+    if (shown == null || !shown.state.isRaised) return null;
+    for (final Rule rule in book.rules) {
+      if (rule.id == shown.rule) return rule.message;
+    }
+    return null;
+  }
+
+  /// Takes the rules, the samplers and the probes out of the loop, so the
+  /// next match's can go in; the rule states stay in its world.
   void dispose() {
     book.dispose();
     for (final Registration registration in _registrations.reversed) {
       registration.cancel();
     }
     _registrations.clear();
+    final SimWorld world = loop.world;
+    for (final Entity probe in _probes) {
+      if (world.isAlive(probe)) world.despawn(probe);
+    }
+    _probes.clear();
   }
 }

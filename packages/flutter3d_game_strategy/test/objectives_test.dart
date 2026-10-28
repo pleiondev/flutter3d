@@ -219,6 +219,23 @@ void main() {
       expect(rules.indicatorOf(0)?.severity, RuleSeverity.alarm);
     });
 
+    test('says what it shows, and makes way for the next match\'s rules', () {
+      final (:loop, :match, :rules) = stage();
+      loop.runSteps(2);
+      expect(rules.noticeOf(0), 'Side 0 holds the camp.');
+      rules.dispose();
+      final int probes = loop.world.query().having<Probe>().entities.length;
+      expect(probes, 0);
+      final again = ObjectiveRules.install(
+        loop,
+        HoldObjectives.of(match.simulation)!,
+        viewer: 0,
+      );
+      loop.runSteps(1);
+      expect(again.noticeOf(0), 'You hold the camp.');
+      expect(again.indicatorOf(0)?.severity, RuleSeverity.info);
+    });
+
     test('and changes nothing the match computes', () {
       final (:loop, :match, rules: _) = stage();
       loop.runSteps(60);
