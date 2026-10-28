@@ -913,7 +913,7 @@ class _RaceScreenState extends State<_RaceScreen> {
       voice.stop();
     }
     _elements?.dispose();
-    _depth?.close();
+    _takeEffectsDown();
     unawaited(_speakers?.close());
     _hudPanel?.dispose();
     _hudReading.dispose();

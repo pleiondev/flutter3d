@@ -70,6 +70,12 @@ void main() {
       isNotNull,
     );
     await tester.pumpWidget(const SizedBox());
+    // The last frame the start screen sent to the device lands after the
+    // screen is gone; let it.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump(const Duration(seconds: 1));
   });
 }
 
