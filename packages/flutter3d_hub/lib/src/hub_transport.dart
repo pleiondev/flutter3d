@@ -116,7 +116,7 @@ final class MemoryHubTransport extends HubTransport {
     if (offline || _down.contains(uri.host)) {
       throw HubRefusedException(
         HubRefusal.offline,
-        detail: '${uri.host} did not answer.',
+        detail: '${uri.authority} did not answer.',
       );
     }
     if (_statuses[uri] case final int status) {

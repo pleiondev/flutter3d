@@ -22,6 +22,8 @@ import '../domain/access.dart';
 import '../domain/model.dart';
 import '../domain/project.dart';
 import '../domain/user.dart';
+import '../hub/hub_routes.dart';
+import '../hub/hub_service.dart';
 import '../pages/account_pages.dart';
 import '../pages/explore_page.dart';
 import '../pages/home.dart';
@@ -95,6 +97,24 @@ Handler buildHandler(Services services) {
         cacheControl: 'public, max-age=300',
       ),
     );
+
+  // The model hub's publishing: the operator's bearer token, or a signed-in
+  // account with a confirmed address sending from one of these pages.
+  if (services.hub case final hub?) {
+    router.mount(
+      '/api/v1/hub/',
+      hubPublishing(hub, (Request request) async {
+        if (hub.operatorOf(request.headers['authorization']) case final op?) {
+          return op;
+        }
+        if (!scriptIsOurs(request)) return null;
+        final user = await userOf(request);
+        return user == null || !canUpload(user)
+            ? null
+            : HubCaller('user:${user.id}');
+      }).call,
+    );
+  }
 
   // Nothing a Flutter build emits carries a hash in its name, so the viewer is
   // revalidated on every load — the lesson the documentation site learned when
@@ -1060,11 +1080,20 @@ Handler buildHandler(Services services) {
       );
     });
 
-  return const Pipeline()
+  final pages = const Pipeline()
       .addMiddleware(logRequests())
       .addMiddleware(_securityHeaders())
       .addMiddleware(csrfCookie(policy))
       .addHandler(router.call);
+  // The hub's public tree, ahead of the cookie the pages set: see
+  // `hub_routes.dart`.
+  return switch (services.hub) {
+    final hub? => withHubTree(
+      pages,
+      const Pipeline().addMiddleware(logRequests()).addHandler(hubTree(hub)),
+    ),
+    null => pages,
+  };
 }
 
 Future<Response> _editing(

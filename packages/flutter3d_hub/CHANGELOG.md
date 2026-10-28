@@ -26,6 +26,12 @@
   `DirectoryHubCache` in `package:flutter3d_hub/io.dart` for a directory of
   the application's choosing. No new dependency: SHA-256 is the package's
   own, checked against a second implementation.
+- **A refusal says which host gave it.** Every `HubRefusedException` the
+  client passes on names the server or mirror that answered (with its port
+  where it is not the scheme's): a withdrawn model, a checksum a mirror
+  contradicts, a server of another major. A 429, from a server or for a
+  file, counts as a host that did not answer, so the client asks the next
+  mirror rather than taking a busy host's limit as the answer.
 
 ## 1.0.0-rc.2
 

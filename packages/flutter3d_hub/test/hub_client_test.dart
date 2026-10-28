@@ -176,6 +176,59 @@ void main() {
       expect(await _client(transport, cache).fetch(_loose), _chair);
     });
 
+    test('a hub answering 429 counts as down, for the file too', () async {
+      transport.answer(
+        _hub
+            .resolve('models/$_uuid/3.json')
+            .replace(queryParameters: <String, String>{'protocol': '1.0'}),
+        429,
+      );
+      expect(await _client(transport, cache).fetch(_loose), _chair);
+      expect(transport.requests.last.host, 'mirror.test');
+
+      final busy = MemoryHubTransport(
+        files: <Uri, Uint8List>{..._files(_hub), ..._files(_mirror)},
+      )..answer(_hub.resolve('blobs/$_chairHash.glb'), 429);
+      expect(await _client(busy, MemoryHubCache()).fetch(_loose), _chair);
+      expect(busy.requests.last, _mirror.resolve('blobs/$_chairHash.glb'));
+    });
+
+    test('every refusal names the host that gave it', () async {
+      Matcher names(HubRefusal reason, String host) => throwsA(
+        isA<HubRefusedException>()
+            .having((e) => e.reason, 'reason', reason)
+            .having((e) => e.message, 'message', contains(host)),
+      );
+      transport.serve(
+        _hub.resolve('models/$_uuid/3.json'),
+        _json(<String, Object?>{
+          'protocol': '1.0',
+          'reason': 'withdrawn',
+          'message': 'taken down by its author',
+        }),
+      );
+      await expectLater(
+        _client(transport, cache).fetch(_loose),
+        names(HubRefusal.withdrawn, 'models.test'),
+      );
+
+      // The hub down, the mirror contradicting the reference's checksum.
+      final other = HubReference.parse('$_uuid@3#sha256=${'0' * 64}');
+      final mirrored = MemoryHubTransport(
+        files: <Uri, Uint8List>{..._files(_hub), ..._files(_mirror)},
+      )..down('models.test');
+      await expectLater(
+        _client(mirrored, MemoryHubCache()).fetch(other),
+        names(HubRefusal.hashMismatch, 'mirror.test'),
+      );
+
+      final newer = MemoryHubTransport(files: _files(_hub, protocol: '2.0'));
+      await expectLater(
+        _client(newer, MemoryHubCache()).fetch(_loose),
+        names(HubRefusal.protocol, 'models.test'),
+      );
+    });
+
     test('with the hub and every mirror down, offline names them', () async {
       transport
         ..down('models.test')

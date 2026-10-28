@@ -304,7 +304,7 @@ packages:
     source: path
     version: "1.0.0-rc.3"
   flutter3d_hub:
-    dependency: "direct overridden"
+    dependency: "direct main"
     description:
       path: "../../packages/flutter3d_hub"
       relative: true

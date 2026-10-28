@@ -18,6 +18,8 @@ import 'db/telemetry_repository.dart';
 import 'db/users_repository.dart';
 import 'http/cookies.dart';
 import 'http/gallery_catalogue.dart';
+import 'hub/hub_service.dart';
+import 'hub/hub_store.dart';
 import 'mail/mailer.dart';
 import 'shares/share_service.dart';
 import 'storage/blob_store.dart';
@@ -54,7 +56,21 @@ class Services {
        projects = ProjectsRepository(db),
        metrics = MetricsRepository(db),
        limiter = RateLimiter(db),
-       cookies = CookiePolicy.forBaseUrl(config.baseUrl) {
+       cookies = CookiePolicy.forBaseUrl(config.baseUrl),
+       hub = switch (config.hubDirectory) {
+         final directory? => HubService(
+           store: DirectoryHubStore(directory),
+           settings: HubSettings(
+             server: Uri.parse(config.baseUrl).host,
+             mirrors: config.hubMirrors,
+             quotaBytes: config.hubQuotaBytes,
+             uploadLimitBytes: config.uploadLimitBytes,
+             requestsPerMinute: config.hubRequestsPerMinute,
+             token: config.hubToken,
+           ),
+         ),
+         null => null,
+       } {
     accounts = Accounts(
       users: users,
       sessions: sessions,
@@ -103,6 +119,10 @@ class Services {
   /// deploy chose `MODELS_SHARES_MODERATION=open`: in review, a level nobody
   /// could ever publish is a level kept for nothing.
   final ShareService shares;
+
+  /// The model hub: `hello.json`, `models/<uuid>/<n>.json` and the files,
+  /// and publishing under `/api/v1/hub/`. Null without `MODELS_HUB_DIR`.
+  final HubService? hub;
 
   /// `/convert`'s results, kept for an hour for the account that made them.
   /// In the system's temporary directory — under systemd, the unit's own

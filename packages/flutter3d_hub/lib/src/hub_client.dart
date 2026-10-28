@@ -211,6 +211,7 @@ final class HubClient {
         onProgress: onProgress,
       ),
     );
+    if (response.status == 429) throw rateLimitedRefusal(model.url, reference);
     if (!response.isOk) {
       throw HubRefusedException(
         response.status >= 500 ? HubRefusal.offline : HubRefusal.notFound,
@@ -275,14 +276,14 @@ final class HubClient {
         return await attempt(source);
       } on HubRefusedException catch (refused, stackTrace) {
         if (refused.reason != HubRefusal.offline) {
-          if (refused.reference != null) rethrow;
-          // A refusal from the protocol's own checks names no model; this
-          // one was asked for.
+          // The answer, named by the source that gave it (a server's own
+          // refusal and the protocol's checks name no host), and by the
+          // model asked for (the protocol's checks name none).
           Error.throwWithStackTrace(
             HubRefusedException(
               refused.reason,
-              reference: reference,
-              detail: refused.detail,
+              reference: refused.reference ?? reference,
+              detail: _name(source, refused),
               cause: refused.cause,
             ),
             stackTrace,
@@ -300,8 +301,13 @@ final class HubClient {
     );
   }
 
+  /// [refused]'s detail with the host that gave it in front, unless the
+  /// detail names it already (`host:port` where the port is not the
+  /// scheme's).
   static String _name(HubServer source, HubRefusedException refused) {
-    final where = source is HttpHubServer ? source.base.host : '$source';
-    return refused.detail.isEmpty ? where : '$where: ${refused.detail}';
+    final where = source is HttpHubServer ? source.base.authority : '$source';
+    final detail = refused.detail;
+    if (detail.isEmpty) return '$where refused';
+    return detail.contains(where) ? detail : '$where: $detail';
   }
 }

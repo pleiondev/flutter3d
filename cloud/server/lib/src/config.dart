@@ -39,6 +39,11 @@ class Config {
     this.shareModeratorToken,
     this.shareReportsToHide = 3,
     this.editor = false,
+    this.hubDirectory,
+    this.hubMirrors = const <Uri>[],
+    this.hubToken,
+    this.hubQuotaBytes = 1024 * 1024 * 1024,
+    this.hubRequestsPerMinute = 120,
   });
 
   /// Reads the configuration from the process environment.
@@ -92,6 +97,40 @@ class Config {
     };
     if (editor == null) missing.add('MODELS_EDITOR (on or off)');
 
+    // The model hub. Off without a directory; with one, every other hub
+    // setting has a default, and one that is set and wrong stops the start.
+    final rawHubDir = env['MODELS_HUB_DIR'] ?? '';
+    final rawMirrors =
+        env['MODELS_HUB_MIRRORS'] ?? 'https://mirror.models.pleion.dev/';
+    final hubMirrors = <Uri?>[
+      if (rawMirrors != 'none')
+        for (final part in rawMirrors.split(','))
+          if (part.trim().isNotEmpty) Uri.tryParse(part.trim()),
+    ];
+    if (hubMirrors.any(
+      (Uri? uri) =>
+          uri == null || uri.scheme != 'https' && uri.scheme != 'http',
+    )) {
+      missing.add('MODELS_HUB_MIRRORS (comma-separated http(s) URLs, or none)');
+    }
+    final rawHubToken = env['MODELS_HUB_TOKEN'] ?? '';
+    final hubToken = rawHubToken.isEmpty ? null : rawHubToken;
+    if (hubToken != null && hubToken.length < 24) {
+      missing.add('MODELS_HUB_TOKEN (24 characters or more)');
+    }
+    final rawQuota = env['MODELS_HUB_QUOTA'] ?? '';
+    final hubQuota = rawQuota.isEmpty
+        ? 1024 * 1024 * 1024
+        : int.tryParse(rawQuota);
+    if (hubQuota == null || hubQuota <= 0) {
+      missing.add('MODELS_HUB_QUOTA (bytes, a positive number)');
+    }
+    final rawRate = env['MODELS_HUB_RATE'] ?? '';
+    final hubRate = rawRate.isEmpty ? 120 : int.tryParse(rawRate);
+    if (hubRate == null || hubRate <= 0) {
+      missing.add('MODELS_HUB_RATE (requests a minute, a positive number)');
+    }
+
     final config = Config(
       // 8794: on bob, 8790–8792 are the documentation site, tooth and its API,
       // and 8793 is the nginx that sits in front of this.
@@ -114,6 +153,11 @@ class Config {
       shareModeratorToken: moderatorToken,
       shareReportsToHide: reportsToHide ?? 3,
       editor: editor ?? false,
+      hubDirectory: rawHubDir.isEmpty ? null : rawHubDir,
+      hubMirrors: <Uri>[for (final uri in hubMirrors) ?uri],
+      hubToken: hubToken,
+      hubQuotaBytes: hubQuota ?? 1024 * 1024 * 1024,
+      hubRequestsPerMinute: hubRate ?? 120,
     );
 
     if (missing.isNotEmpty) throw ConfigError(missing);
@@ -196,6 +240,25 @@ class Config {
   /// `tool/build_viewer.sh` compiles the modeller to view or to edit, and
   /// turning editing back on is this setting and that build together.
   final bool editor;
+
+  /// The model hub's store (`MODELS_HUB_DIR`), or null for a server with no
+  /// hub: `hello.json` and the tree under it are then pages' 404s.
+  final String? hubDirectory;
+
+  /// The static mirrors `hello.json` announces (`MODELS_HUB_MIRRORS`,
+  /// comma-separated, `none` for none); mirror.models.pleion.dev by default.
+  final List<Uri> hubMirrors;
+
+  /// `MODELS_HUB_TOKEN`: the operator's bearer token for publishing as
+  /// `pleion` and withdrawing; null, nobody can withdraw.
+  final String? hubToken;
+
+  /// `MODELS_HUB_QUOTA`: what one account may publish to the hub, in bytes.
+  final int hubQuotaBytes;
+
+  /// `MODELS_HUB_RATE`: requests a minute one address may make of the hub's
+  /// tree at the origin.
+  final int hubRequestsPerMinute;
 
   /// Whether letters are actually sent.
   bool get sendsMail => resendApiKey != null;

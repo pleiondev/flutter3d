@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'hub_protocol.dart';
+import 'hub_reference.dart';
 import 'hub_refused.dart';
 import 'hub_transport.dart';
 
@@ -18,7 +19,8 @@ import 'hub_transport.dart';
 /// it, a server reads it), and every answer names the server's. A `resolve`
 /// answer's `url` may be relative, so a mirror is a copy of the server's
 /// files with no address in them rewritten. An answer with a JSON body
-/// holding `reason` is a refusal, whatever its status; a 404 without one is
+/// holding `reason` is a refusal, whatever its status, except a 429, which
+/// like a 5xx is a server that did not answer this time; a 404 without one is
 /// `HubRefusal.notFound` (a static mirror has no refusal to send); a 5xx,
 /// or nothing at all, is `HubRefusal.offline`, which is what makes the
 /// client try the next mirror.
@@ -84,6 +86,7 @@ final class HttpHubServer extends HubServer {
   }) async {
     final response = await transport.load(HubTransportRequest(uri));
     final reference = request?.reference;
+    if (response.status == 429) throw rateLimitedRefusal(uri, reference);
     Object? json;
     try {
       json = jsonDecode(utf8.decode(response.body));
@@ -97,14 +100,14 @@ final class HttpHubServer extends HubServer {
       throw HubRefusedException(
         HubRefusal.offline,
         reference: reference,
-        detail: '${uri.host} answered ${response.status}.',
+        detail: '${uri.authority} answered ${response.status}.',
       );
     }
     if (response.status == 404 || response.status == 410) {
       throw HubRefusedException(
         HubRefusal.notFound,
         reference: reference,
-        detail: '${uri.host} has nothing at ${uri.path}.',
+        detail: '${uri.authority} has nothing at ${uri.path}.',
       );
     }
     if (!response.isOk || json is! Map<String, Object?>) {
@@ -112,10 +115,20 @@ final class HttpHubServer extends HubServer {
         HubRefusal.protocol,
         reference: reference,
         detail:
-            '${uri.host} answered ${response.status} with '
+            '${uri.authority} answered ${response.status} with '
             '${json is Map ? 'an object' : 'no JSON object'} at ${uri.path}.',
       );
     }
     return json;
   }
 }
+
+/// The refusal for a 429 from [uri]: `HubRefusal.offline`, so the client
+/// asks the next mirror rather than taking a busy server's limit as the
+/// answer about the model.
+HubRefusedException rateLimitedRefusal(Uri uri, HubReference? reference) =>
+    HubRefusedException(
+      HubRefusal.offline,
+      reference: reference,
+      detail: '${uri.authority} answered 429: too many requests from here.',
+    );

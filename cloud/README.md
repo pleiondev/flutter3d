@@ -70,6 +70,11 @@ names all of them.
 | `MODELS_SHARES_MODERATION` | `review` (default) or `open`. See [Sharing](#sharing) |
 | `MODELS_SHARES_MODERATOR_TOKEN` | Optional, 24 characters or more; without it moderation is off |
 | `MODELS_SHARES_REPORTS_TO_HIDE` | How many reports send a published level back to review. Default 3 |
+| `MODELS_HUB_DIR` | Optional; the model hub's store. Without it the server has no hub. See [The model hub](#the-model-hub) |
+| `MODELS_HUB_MIRRORS` | Comma-separated mirror URLs `hello.json` announces, or `none`. Default `https://mirror.models.pleion.dev/` |
+| `MODELS_HUB_TOKEN` | Optional, 24 characters or more; the operator's token for publishing as `pleion` and withdrawing |
+| `MODELS_HUB_QUOTA` | Bytes one account may publish to the hub. Default 1 GiB |
+| `MODELS_HUB_RATE` | Requests a minute one address may make of the hub's tree at the origin. Default 120 |
 | `MODELS_EDITOR` | `on` or `off` (default). Whether a model opened at `/app/` can be saved back. See [Editing is switched off](#editing-is-switched-off). Anything else stops the start |
 
 ## Tests
@@ -336,6 +341,61 @@ routes take `Authorization: Bearer <MODELS_SHARES_MODERATOR_TOKEN>` and answer
 
 Not deployed: the production environment sets none of these, so models.pleion.dev
 shares nothing yet.
+
+## The model hub
+
+The server side of `flutter3d_hub`: what a `HubReference` (`<uuid>@<n>`)
+resolves against. The client is `HubClient` in `packages/flutter3d_hub`, and
+`test/hub_routes_test.dart` runs it against these routes and against the
+mirror. On with `MODELS_HUB_DIR`. The public tree sits at the root of the
+host, answered before the pages' middleware so no cookie is set on it:
+
+| | |
+|---|---|
+| `GET hello.json?protocol=1.0` | `{protocol, server, mirrors}`. Another major in `protocol` is refused with `400` and reason `protocol` |
+| `GET models/<uuid>/<n>.json` | The `resolve` answer: `sha256`, `bytes`, `format`, `license`, `author`, `name`, and `url`, relative to the answer (`../../blobs/<sha256>.<format>`). `404 notFound`, `410 withdrawn` with the moderator's note |
+| `GET blobs/<sha256>.<format>` | The file. `Cache-Control: public, max-age=31536000, immutable` |
+
+Every answer carries `Access-Control-Allow-Origin: *`; `OPTIONS` answers the
+preflight. Answers are kept an hour (`stale-if-error` a week), so a withdrawal
+reaches every edge within the hour; files are immutable, since a file's name is
+its hash. Past `MODELS_HUB_RATE` requests a minute from one address the tree
+answers `429` with `Retry-After`, which the client takes as a server that did
+not answer and asks the mirror instead.
+
+Publishing, under `/api/v1/hub/`:
+
+| | |
+|---|---|
+| `POST models?license=…&name=…&author=…[&uuid=…]` | The file as the body: one `.glb` or `.f3d`. A licence is required. Without `uuid` a new model at version 1; with it the next version of a model this account published. `201` with the pinned `reference` |
+| `POST models/<uuid>/<n>/state` | `{state: public \| hidden \| withdrawn, note}`. The publisher hides and shows; withdrawing is the operator's |
+
+The caller is `Authorization: Bearer <MODELS_HUB_TOKEN>` (the operator,
+`pleion`), or a signed-in account with a confirmed address sending the page's
+`X-CSRF`. Versions are immutable: a number is never reused and a file never
+replaced. A version is never deleted either. Hidden leaves the catalogue and
+keeps resolving; withdrawn answers `withdrawn` and its file moves from
+`blobs/` to `withdrawn/` in the store.
+
+The store is files, so it backs up with `rsync` and the mirror is a copy of
+it:
+
+```text
+$MODELS_HUB_DIR/versions/<uuid>/<n>.json   the record (owner, state, note)
+$MODELS_HUB_DIR/blobs/<sha256>             the file
+```
+
+On the server, `dart run tool/hub_publish.dart <store> <file> --license <id>
+[--name …] [--author …] [--uuid …]` publishes as the operator and prints the
+reference. `dart run tool/hub_mirror.dart <store> <out>` writes the static
+mirror: the same `models/` answers byte for byte, the files under `blobs/`, and
+a `hello.json` that names no further mirrors. A withdrawn version is written as
+its refusal, and its file is deleted from `<out>`. Run again, it copies only
+what is new; `rclone sync <out> <remote>:<bucket>` then makes the bucket match.
+
+Not deployed yet: no store exists on bob and mirror.models.pleion.dev has no
+DNS record. A report button, terms of use and a DMCA page are not built; a
+withdrawal is the operator's `state` call.
 
 ## Deploying
 
