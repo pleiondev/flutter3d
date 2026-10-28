@@ -12,6 +12,8 @@
 library;
 
 import 'dart:async';
+import 'dart:convert' show jsonDecode;
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
@@ -36,6 +38,7 @@ import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show NativePhysics, NativeWorld, preparePhysics, usePhysics;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'src/air.dart';
 import 'src/audio_cubit.dart';
@@ -43,11 +46,14 @@ import 'src/backend.dart';
 import 'src/credits.dart';
 import 'src/effects.dart';
 import 'src/elements.dart';
+import 'src/flourishes.dart';
 import 'src/ghost.dart';
 import 'src/hud.dart';
 import 'src/lens.dart';
+import 'src/level_flourishes.dart';
 import 'src/parity.dart';
 import 'src/photo_mode.dart';
+import 'src/photo_studio.dart';
 import 'src/reactions.dart';
 import 'src/run.dart';
 import 'src/run_cubit.dart';
@@ -85,8 +91,33 @@ Future<void> main() async {
       unread = true;
     },
   ).read();
-  runApp(PlatformerApp(config: config, configUnread: unread));
+  runApp(
+    PlatformerApp(
+      config: config,
+      configUnread: unread,
+      strings: await _readStrings(),
+    ),
+  );
 }
+
+/// The game's own words in every language it ships, or none when the file
+/// will not read: the words it would have said are then the keys, which
+/// are English.
+Future<GameStrings?> _readStrings() async {
+  try {
+    return GameStrings.fromJson(
+      jsonDecode(await rootBundle.loadString(platformerStrings))
+          as Map<String, Object?>,
+    );
+  } catch (error) {
+    printIssue(Issue('strings: $platformerStrings will not read: $error'));
+    return null;
+  }
+}
+
+/// Where the game's words are: the levels' names and the signs', by
+/// language.
+const String platformerStrings = 'assets/strings.json';
 
 /// How this build is played — fingers or keys, a pointer that can be taken
 /// — asked of the platform once, for the whole game.
@@ -103,7 +134,12 @@ class PlatformerApp extends StatelessWidget {
     this.device,
     this.config,
     this.configUnread = false,
+    this.strings,
   });
+
+  /// The game's own words, by language: the levels' names and the
+  /// checkpoints' signs. Null says every key as it is written, in English.
+  final GameStrings? strings;
 
   /// What the player changed, read before the first frame; the defaults
   /// when null, which is what a test that mounts the game starts with.
@@ -129,17 +165,24 @@ class PlatformerApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Ascent',
     debugShowCheckedModeBanner: false,
-    localizationsDelegates: const <LocalizationsDelegate<Object>>[
+    localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
       Flutter3dGameLocalizations.delegate,
-      DefaultMaterialLocalizations.delegate,
-      DefaultWidgetsLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
     ],
-    home: _GameScreen(
-      device: device,
-      config: config,
-      configUnread: configUnread,
-    ),
+    // English and Russian: the engine's panels speak both, and the game's
+    // own words (`assets/strings.json`) are read through [strings].
+    supportedLocales: Flutter3dGameLocalizations.supportedLocales,
+    home: switch (strings) {
+      null => _screen,
+      final GameStrings words => GameStringsScope(
+        strings: words,
+        child: _screen,
+      ),
+    },
   );
+
+  Widget get _screen =>
+      _GameScreen(device: device, config: config, configUnread: configUnread);
 }
 
 class _GameScreen extends StatefulWidget {
@@ -313,6 +356,24 @@ class _GameScreenState extends State<_GameScreen> {
 
   /// P stops the world and hands the player a camera — see `photo_mode.dart`.
   final PhotoMode _photo = runnerPhotoMode();
+
+  /// B in photo mode: the level, the runner in the studio, or cut out —
+  /// see `photo_studio.dart`.
+  final PhotoStudio _studio = PhotoStudio();
+
+  /// The grass, the signs, the dash's streak and the scarf of the level
+  /// being played, while the looks are on — see `flourishes.dart`.
+  LevelFlourishes? _flourishes;
+
+  /// The coin and key bursts of `assets/effects/pickups.f3dfx`, once read.
+  PickupBursts? _pickupBursts;
+
+  /// What the checkpoint signs are drawn from, made with the device.
+  TextAtlas? _signAtlas;
+
+  /// Whether the looks of `flourishes.dart` are on, by the player's word or
+  /// the platform's default.
+  bool get _looksOn => flourishesOn(_config, defaultTargetPlatform);
 
   /// The device, for whoever needs it before it exists.
   ///
@@ -868,6 +929,11 @@ class _GameScreenState extends State<_GameScreen> {
       _stopReplays = replayAfterHotSwap(_timeline);
     }
     _vision = ColorVisionLook(device);
+    _signAtlas = TextAtlas(
+      device: device,
+      rasterizer: const FlutterTextRasterizer(),
+    );
+    unawaited(_readPickups());
     // One pool, one draw call, added once. Everything this game throws into
     // the air goes through it.
     engine.renderer.renderSteps.addContributor(ParticleContributor(_particles));
@@ -915,6 +981,75 @@ class _GameScreenState extends State<_GameScreen> {
     // `begin` also falls back when the saved level is gone, which this game
     // used to handle by showing an error screen with a button on it.
     unawaited(_beginRun());
+  }
+
+  /// Reads the pickup bursts, and hands them to the reactions while the
+  /// looks are on.
+  Future<void> _readPickups() async {
+    try {
+      final read = PickupBursts.parse(
+        await rootBundle.loadString(PickupBursts.asset),
+      );
+      if (!mounted) return;
+      _pickupBursts = read;
+      _applyLooks();
+    } catch (error) {
+      printIssue(Issue('effects: the pickup bursts will not read: $error'));
+    }
+  }
+
+  /// Puts the looks up in the level being played, or takes them down, as
+  /// the setting now says.
+  void _applyLooks() {
+    _reactions.pickups = _looksOn ? _pickupBursts : null;
+    final level = _level;
+    final device = _engine?.device;
+    if (!_looksOn || level == null || device == null) {
+      _flourishes?.takeDown();
+      _flourishes = null;
+      return;
+    }
+    if (_flourishes?.scene == level.scene) return;
+    _flourishes?.takeDown();
+    final looks = _flourishes = LevelFlourishes(
+      level: level.loaded.level,
+      device: device,
+      scene: level.scene,
+    );
+    final atlas = _signAtlas;
+    if (atlas != null) {
+      unawaited(
+        looks.stage(
+          atlas: atlas,
+          strings:
+              // Read, not depended on: this runs from a level's arrival,
+              // outside a build.
+              context
+                  .getInheritedWidgetOfExactType<GameStringsScope>()
+                  ?.strings ??
+              GameStrings(const <String, Map<String, String>>{}),
+          locale:
+              Localizations.maybeLocaleOf(context) ??
+              PlatformDispatcher.instance.locale,
+        ),
+      );
+    }
+    _tieScarf();
+  }
+
+  /// The scarf knotted at the neck of whatever the runner is drawn as now:
+  /// the box, or the model once it has arrived.
+  void _tieScarf() {
+    final looks = _flourishes;
+    final runner = _runner;
+    if (looks == null || runner == null) return;
+    final bounds = _runnerVisuals.asset?.localBounds;
+    final half = runner.body.halfExtents;
+    looks.dressRunner(
+      floor: bounds?.min.y ?? -half.y,
+      top: bounds?.max.y ?? half.y,
+      width: bounds == null ? 2.0 * half.x : bounds.max.x - bounds.min.x,
+    );
   }
 
   /// What shows when no device would open.
@@ -1024,6 +1159,7 @@ class _GameScreenState extends State<_GameScreen> {
     _audio.applyVolumes(config);
     _pad.applySettings(config);
     _applyAccessibility();
+    _applyLooks();
   }
 
   /// Whether this build runs on a phone, which draws less by default.
@@ -1132,7 +1268,7 @@ class _GameScreenState extends State<_GameScreen> {
         level.scene,
         runner,
         stillWanted: () => mounted && identical(level.scene, _scene),
-        onArrived: () => setState(() {}),
+        onArrived: () => setState(_tieScarf),
       ),
     );
     _drawnAt = InterpolatedVector3(
@@ -1145,6 +1281,7 @@ class _GameScreenState extends State<_GameScreen> {
     _soundtrack.reset();
     _elementSounds.silence();
     _elements?.stage(level);
+    _applyLooks();
     // The other of the two racers: the device may have opened before there was
     // anything to play under.
     _audio.startMusic(levelReady: _sim != null);
@@ -1437,7 +1574,12 @@ class _GameScreenState extends State<_GameScreen> {
     final level = _loaded;
     final runner = _runner;
     if (_photo.isActive) {
-      setState(_photo.leave);
+      setState(() {
+        _photo.leave();
+        _studio
+          ..unstage()
+          ..shot = StudioShot.scene;
+      });
       return;
     }
     if (camera == null || level == null || runner == null) return;
@@ -1450,6 +1592,25 @@ class _GameScreenState extends State<_GameScreen> {
         fieldOfView: ascentLens.base.fieldOfView + camera.extraFieldOfView,
       ),
     );
+  }
+
+  /// Photo mode's next shot: the level, the studio, the cut-out.
+  void _turnStudio() {
+    final device = _engine?.device;
+    final node = _runnerVisuals.node;
+    final runner = _runner;
+    if (device == null || node == null || runner == null) return;
+    // The bottom of the body, which is where the model's feet are drawn.
+    final feet = runner.body.position.clone()..y -= runner.body.halfExtents.y;
+    setState(() {
+      _studio.turn(
+        device: device,
+        scene: _scene,
+        feet: feet,
+        keep: <SceneNode>[node, ...?_flourishes?.kept],
+      );
+      _photo.said = 'Shot: ${_studio.shot.label} (B for the next)';
+    });
   }
 
   /// The window's size in physical pixels, the frame the view draws; none
@@ -1476,7 +1637,8 @@ class _GameScreenState extends State<_GameScreen> {
       height: (size.height * scale).round(),
       settings: _renderSettings(filtered: false),
       filter: _photo.filter,
-      clearColor: _engine!.view.clearColor,
+      clearColor: _studio.clearColor(_engine!.view.clearColor),
+      alpha: _studio.alpha,
       shelf: defaultPhotoShelf('platformer'),
       name: 'platformer-${DateTime.now().millisecondsSinceEpoch}.png',
     );
@@ -1492,13 +1654,17 @@ class _GameScreenState extends State<_GameScreen> {
   RenderSettings _renderSettings({bool filtered = true}) => RenderSettings(
     // The level's sky and its fog lying low — see `air.dart`. Nothing before
     // a level is up: the first frames draw an empty scene.
-    fog: switch (_loaded?.level) {
+    fog: _studio.fog(switch (_loaded?.level) {
       final Level level => levelFog(level),
       null => const FogSettings(),
-    },
-    sky: switch (_loaded?.level) {
-      final Level level => levelSky(level),
-      null => const SkySettings(),
+    }),
+    sky: switch ((_loaded?.level, _engine?.device)) {
+      (final Level level, final GraphicsDevice device) => _studio.sky(
+        levelSky(level),
+        device,
+      ),
+      (final Level level, null) => levelSky(level),
+      (null, _) => const SkySettings(),
     },
     // Three cascades, because this level is a hundred and twenty metres by two
     // hundred and sixty and one map over that is fourteen centimetres of world
@@ -1586,12 +1752,14 @@ class _GameScreenState extends State<_GameScreen> {
 
     final events = _lastStep = summary.events.whereType<GameEvent>().toList();
     _react(sim, runner, events);
+    _flourishes?.heard(events);
 
     if (events.any((GameEvent event) => event is RunnerDied)) {
       // A cut rather than a chase: easing from where they died to where they
       // came back is a second of the level flying past for no reason.
       camera.cut();
       _drawnAt.jumpTo(runner.body.position);
+      _flourishes?.jumped();
     } else {
       _drawnAt.push(
         runner.body.position,
@@ -1726,6 +1894,16 @@ class _GameScreenState extends State<_GameScreen> {
       ..setPositionFrom(camera.eye)
       ..lookAt(camera.target)
       ..projection = ascentLens.widened(camera.extraFieldOfView);
+
+    // The looks read where the runner was just drawn; under photo mode the
+    // world is stopped and they hold still with it.
+    _flourishes?.frame(
+      dt: _photo.isActive ? 0.0 : dt,
+      runner: node,
+      middle: Vector3(_scratch.x, _scratch.y, _scratch.z),
+      eye: camera.eye,
+      time: _elapsed,
+    );
     // The ears follow this camera: the view says where it ended up after the
     // frame, through [_listenerMoved].
   }
@@ -1759,6 +1937,8 @@ class _GameScreenState extends State<_GameScreen> {
     _keyboard.dispose();
     unawaited(_devices.close());
     _elements?.dispose();
+    _flourishes?.takeDown();
+    _studio.unstage();
     super.dispose();
   }
 
@@ -1987,17 +2167,21 @@ class _GameScreenState extends State<_GameScreen> {
                 GameplayCaptions(log: _captions),
               SettingsOverlay(
                 settings: _settings,
-                sections: SettingsSection.standard(
-                  // Only the sliders this game's own sounds can be heard
-                  // through. `busesIn` reads the bank, so a soundtrack
-                  // arriving one day brings its slider with it.
-                  buses: busesIn(Sounds.all),
-                  padConnected: _pad.isConnected,
-                  defaultActions: _actionMap,
-                  credits: CreditsSection(credits: credits.models),
-                  // Cloud saves and sending runs, both off until answered.
-                  privacy: _cloud.consents,
-                )..add(QualitySection(phone: _phone)),
+                sections: <SettingsSection>[
+                  ...SettingsSection.standard(
+                    // Only the sliders this game's own sounds can be heard
+                    // through. `busesIn` reads the bank, so a soundtrack
+                    // arriving one day brings its slider with it.
+                    buses: busesIn(Sounds.all),
+                    padConnected: _pad.isConnected,
+                    defaultActions: _actionMap,
+                    credits: CreditsSection(credits: credits.models),
+                    // Cloud saves and sending runs, both off until answered.
+                    privacy: _cloud.consents,
+                  ),
+                  QualitySection(phone: _phone),
+                  FlourishesSection(platform: defaultTargetPlatform),
+                ],
                 opening: _openSettings,
                 // Not over the title card, which carries the same settings on
                 // it and is the one screen a stray gear has nothing to add to.
@@ -2024,6 +2208,13 @@ class _GameScreenState extends State<_GameScreen> {
             (_photo.isActive &&
                 event.logicalKey == LogicalKeyboardKey.escape))) {
       _togglePhoto();
+      return KeyEventResult.handled;
+    }
+    if (event is KeyDownEvent &&
+        _photo.isActive &&
+        !_photo.isBusy &&
+        event.logicalKey == LogicalKeyboardKey.keyB) {
+      _turnStudio();
       return KeyEventResult.handled;
     }
     final photoSays = _photo.key(

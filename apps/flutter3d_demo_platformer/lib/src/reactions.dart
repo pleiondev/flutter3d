@@ -32,7 +32,10 @@ final class Reactions {
     placed
       ..on<CollectibleTaken>(
         (rule) => rule.out.bursts.add(
-          Shown(Effects.coin, rule.event.collectible.origin),
+          Shown(
+            _pickupOf(rule.event.collectible),
+            rule.event.collectible.origin,
+          ),
         ),
       )
       // Everything the level's own machinery did. A spring that throws
@@ -53,6 +56,17 @@ final class Reactions {
         (rule) => rule.out.bursts.add(Shown(Effects.slam, rule.event.at)),
       );
   }
+
+  /// The bursts a taken coin and a taken key throw, read from
+  /// `assets/effects/pickups.f3dfx` — sparks that streak and end in glints,
+  /// the document's sub-emitters — or null for the plain flash of
+  /// [Effects.coin]. Set while the game's looks are on (`flourishes.dart`).
+  PickupBursts? pickups;
+
+  ParticleEffect _pickupOf(Collectible taken) => switch (pickups) {
+    null => Effects.coin,
+    final PickupBursts p => taken.key == null ? p.coin : p.key,
+  };
 
   /// The bursts an event places by itself — a coin where it lay, a spring, a
   /// shelf — which need nothing of the step but the event.
@@ -176,6 +190,35 @@ final class Reactions {
     jolts.add(Felt.kick(Vector3(0.0, -0.18 * hardness, 0.0)));
     if (pounded) jolts.add(const Felt.shake(0.22, seconds: 0.3));
   }
+}
+
+/// The two pickup bursts of an `.f3dfx` document: `coinBurst` and
+/// `keyBurst`.
+final class PickupBursts {
+  /// The bursts [document] describes.
+  ///
+  /// Throws a [StateError] for a document that lacks either.
+  factory PickupBursts.of(EffectDocument document) => PickupBursts._(
+    document['coinBurst']?.effect ??
+        (throw StateError('the pickups document has no "coinBurst"')),
+    document['keyBurst']?.effect ??
+        (throw StateError('the pickups document has no "keyBurst"')),
+  );
+
+  PickupBursts._(this.coin, this.key);
+
+  /// Where the game's pickups are written.
+  static const String asset = 'assets/effects/pickups.f3dfx';
+
+  /// [asset]'s text, read.
+  static PickupBursts parse(String text) =>
+      PickupBursts.of(EffectDocument.parse(text, from: asset));
+
+  /// A coin taken.
+  final ParticleEffect coin;
+
+  /// A key taken.
+  final ParticleEffect key;
 }
 
 final Vector3 _up = Vector3(0.0, 1.0, 0.0);
