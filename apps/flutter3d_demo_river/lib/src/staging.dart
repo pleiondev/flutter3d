@@ -31,6 +31,7 @@ extension RiverGameStaging on RiverGame {
       plane: RiverGame.river,
     );
     addAll(<Component>[blasts, soot]);
+    _buildLooks(device, scene);
     wardrobe = ModelWardrobe<Craft>(
       device: device,
       scene: scene,
@@ -71,6 +72,8 @@ extension RiverGameStaging on RiverGame {
   /// around it built fresh: what was shot there is back, as it was.
   void _restart() {
     _stretches.clear();
+    mist.clear();
+    _clearLooks();
     wrecks?.clear();
     blasts.system.clear();
     soot.system.clear();

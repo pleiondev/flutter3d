@@ -58,6 +58,21 @@ wanted. Bringing it down pays the level's bonus.
 Anything shot loses its hitbox at once, so a sinking tanker is scenery and
 not something to fly into.
 
+## Looks
+
+On a desktop and in a browser the river draws three heavier looks, all
+off on a phone and none of them touching the run (`RiverLooks` in
+`lib/src/looks.dart`):
+
+- **Contrails**: two ribbons off the jet's wingtips (`RibbonTrail`), laid
+  while it flies and let go when a new jet starts.
+- **Shockwaves**: a ring bending the picture round every hit, a depot and a
+  bridge harder than a craft (`ShockwaveAddon` from `flutter3d_post`,
+  installed on the Flame host's renderer with run-time shaders).
+- **Canyon mist**: banks of mist lying on the water (`FogVolumeNode`),
+  streamed round where the jet is going a cell at a time by a `ChunkGrid`,
+  never more than one frame of the volumetric fog draws.
+
 ## Sound
 
 A droning engine that climbs with the throttle, a falling whistle for a

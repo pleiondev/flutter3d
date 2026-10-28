@@ -85,12 +85,20 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
   /// one, so a later level can be looked at without playing through the
   /// ones before it. Set before [ArcadeGameStaging.spawnWorld], which builds
   /// the bots of whatever level the game is on.
-  final ArcadeGame _game = ArcadeGame()
-    ..levelIndex =
-        (const int.fromEnvironment('ARCADE_LEVEL', defaultValue: 1) - 1).clamp(
-          0,
-          arcadeLevels.length - 1,
-        );
+  ///
+  /// `--dart-define=ARCADE_DRAWBRIDGES=true` raises the motorised
+  /// drawbridges across the bots' lanes, where the run's physics drives a
+  /// hinge (the core does; the reference has no joints). A yard with them is
+  /// a simulation of its own, and its runs play back only in such a yard.
+  final ArcadeGame _game =
+      ArcadeGame(
+          withDrawbridges:
+              const bool.fromEnvironment('ARCADE_DRAWBRIDGES') &&
+              ArcadeGameDrawbridges.canRaise,
+        )
+        ..levelIndex =
+            (const int.fromEnvironment('ARCADE_LEVEL', defaultValue: 1) - 1)
+                .clamp(0, arcadeLevels.length - 1);
 
   /// The run being flown, from take-off, written to the game's demo file
   /// each time a level is lost or cleared: what a bug report attaches and

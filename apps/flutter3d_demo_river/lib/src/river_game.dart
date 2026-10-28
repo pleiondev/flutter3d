@@ -29,13 +29,17 @@ import 'package:flame_flutter3d_audio/flame_flutter3d_audio.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/painting.dart'
     show EdgeInsets, FontWeight, Shadow, TextStyle;
-import 'package:flutter/services.dart' show KeyEvent, LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show AssetBundle, KeyEvent, LogicalKeyboardKey, rootBundle;
 import 'package:flutter/widgets.dart' show KeyEventResult;
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d/flutter3d.dart' as engine show RenderMaterial;
 import 'package:flutter3d_audio/flutter3d_audio.dart';
+import 'package:flutter3d_core/data_plugins.dart' show RuntimeShaders;
 import 'package:flutter3d_game/flutter3d_game.dart'
     show ActionMap, Bindings, InputSource;
+import 'package:flutter3d_game_kit/world.dart'
+    show ChunkCell, ChunkGrid, ChunkGridBuild, ChunkGridDrop;
 import 'package:flutter3d_game_physics/wrecks.dart';
 import 'package:flutter3d_particles/flutter3d_particles.dart'
     show
@@ -50,9 +54,13 @@ import 'package:flutter3d_particles/flutter3d_particles.dart'
         ParticleSizeOverLife,
         ParticleSystem,
         Range,
+        RibbonTrail,
+        RibbonTrailNode,
         SphereEmitter;
+import 'package:flutter3d_post/distortion.dart'
+    show Shockwave, ShockwaveAddon, shockwaveStepName;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
-    show ActionSet, GameAction, GameRandom, InputState;
+    show ActionSet, EngineLoop, GameAction, GameRandom, InputState;
 
 import 'course.dart';
 import 'levels.dart';
@@ -62,6 +70,7 @@ import 'sprites.dart';
 
 part 'craft.dart';
 part 'hud.dart';
+part 'looks.dart';
 part 'pieces.dart';
 part 'sounds.dart';
 part 'staging.dart';
@@ -114,11 +123,15 @@ final class RiverGame extends FlameGame
   ///
   /// [worldProperties] is what the river is in: Earth's air and gravity unless told,
   /// and what everything thrown in it falls by.
+  ///
+  /// [looks] says which heavier looks are drawn ([RiverLooks]): none unless
+  /// told, as on a phone.
   RiverGame({
     int seed = defaultSeed,
     this.models = false,
     this.billboards = false,
     this.speakers,
+    this.looks = RiverLooks.none,
     WorldProperties? worldProperties,
   }) : course = Course(seed: seed),
        worldProperties = worldProperties ?? WorldProperties.standard {
@@ -132,6 +145,26 @@ final class RiverGame extends FlameGame
   /// Whether the craft models are loaded over the primitives once the river
   /// is open.
   final bool models;
+
+  /// Which of the heavier looks are drawn: contrails, shockwaves, mist.
+  final RiverLooks looks;
+
+  /// The jet's two contrails, left wingtip first; none without
+  /// [RiverLooks.trails].
+  final List<RibbonTrailNode> trails = <RibbonTrailNode>[];
+
+  /// The banks of mist built round the jet, by cell of the river's map; a
+  /// cell the seed leaves clear holds null. Empty without [RiverLooks.mist].
+  late final ChunkGrid<MistBank?> mist = ChunkGrid<MistBank?>(
+    build: _buildMist,
+    drop: _dropMist,
+  );
+
+  /// The rings a hit sends across the picture, installed on the renderer
+  /// once there is one; null without [RiverLooks.shockwaves].
+  late final RiverShockwaves? shockwaves = looks.shockwaves
+      ? RiverShockwaves()
+      : null;
 
   /// Whether the reeds and the blast flashes are drawn as sprites in the
   /// scene.
@@ -205,10 +238,16 @@ final class RiverGame extends FlameGame
   /// to it. Fitted to the haze's range — held at the camera's far plane,
   /// 400 m, by the renderer — the near two reach about 170 m along the line
   /// of sight, past the top of the frame, 10 cm and 25 cm a texel.
+  ///
+  /// With [RiverLooks.mist] the volumetric fog marches the banks of mist
+  /// ([RiverGameLooks.mistMarch]), and adds nothing to the air of its own.
   @override
   RenderSettings renderSettings() => RenderSettings(
     fog: FogSettings(color: _haze.toLinearColor(), density: hazeDensity),
     shadows: ShadowSettings(viewDistance: seenThroughHaze),
+    volumetricFog: looks.mist
+        ? RiverGameLooks.mistMarch
+        : const VolumetricFogSettings(),
   );
 
   /// Opens the river, and dresses its craft when there are models to load.
@@ -377,6 +416,7 @@ final class RiverGame extends FlameGame
   void onRenderer3d(Renderer drawing) {
     blasts.drawWith(drawing, _kit.shard);
     soot.drawWith(drawing, _kit.puff, blend: MeshParticleContributor.darkening);
+    shockwaves?.install(renderer: drawing, device: device, loop: engineLoop);
   }
 
   /// What the run's hits leave burning on the river, from when the river's
@@ -478,6 +518,7 @@ final class RiverGame extends FlameGame
     chase.rig.shake(0.5);
     jet.hide();
     final at = jet.scenePosition;
+    _shockwaveAt(at, strength: 0.04);
     fireball(at, size: 1.3);
     if (cause == Crash.bank) smoke(at);
   }
@@ -501,6 +542,7 @@ final class RiverGame extends FlameGame
     }
 
     final at = target.scenePosition;
+    _shockwaveAt(at, strength: kind == TargetKind.depot ? 0.05 : 0.025);
     _sayAt(kind == TargetKind.depot ? Sounds.bigBoom : Sounds.boom, at);
     _popScore(kind.points, at);
     switch (kind) {
@@ -568,6 +610,7 @@ final class RiverGame extends FlameGame
       return;
     }
     if (!bridge.collapse()) return;
+    _shockwaveAt(bridge.scenePosition..y = deckHeight, strength: 0.06);
     _sayAt(Sounds.bigBoom, bridge.scenePosition);
     run
       ..award(500)
@@ -872,6 +915,7 @@ final class RiverGame extends FlameGame
       if (_bannerFor <= 0.0) banner = null;
     }
     super.update(dt);
+    _showLooks(dt);
   }
 
   /// The run, in fixed steps: the same flight at any frame rate. See

@@ -72,7 +72,7 @@ final class ArcadeRuns {
       start: game.runState(),
       // The bots' choices are seeded in the game; the tape needs no dice.
       seed: 0,
-      simulation: ArcadeGame.simulation,
+      simulation: game.simulationVersion,
     );
     final loop = game.engineLoop;
     _attached = recording.attach(loop);
@@ -109,7 +109,7 @@ final class ArcadeRuns {
 /// started — another level, or meteors where there were none — or when the
 /// run was recorded on another simulation.
 DemoReplay replayArcadeRun({required Demo demo, required ArcadeGame game}) {
-  final playback = InputTapePlayback(demo, simulation: ArcadeGame.simulation);
+  final playback = InputTapePlayback(demo, simulation: game.simulationVersion);
   if (demo.level != arcadeLevelName || demo.levelHash != arcadeLevelHash) {
     throw ReplayException(
       'the run was flown in ${demo.level} (${demo.levelHash}), not this '
