@@ -57,7 +57,7 @@ final class PlayerSettings {
          phone: phone,
          table: table,
        ) {
-    panel = GameSettingsController(
+    _panel = GameSettingsController(
       settings: _settings,
       file: file,
       apply: _apply,
@@ -71,7 +71,8 @@ final class PlayerSettings {
   final SettingsFile file;
 
   /// The panel's controller: each change written to [file] and applied.
-  late final GameSettingsController panel;
+  GameSettingsController get panel => _panel;
+  late final GameSettingsController _panel;
 
   /// How much the game draws, from the player's preset.
   final GameQuality quality;
