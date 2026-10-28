@@ -54,8 +54,10 @@ final class _Host extends PluginHost {
   @override
   String? get backend => null;
 
+  /// Where the captions' clock goes: it takes each line down once its hold
+  /// is over by the frame's step.
   @override
-  LoopRegistry get loop => throw StateError('captions need no loop');
+  final TestLoop loop = TestLoop();
 
   @override
   R registry<R extends PluginRegistry>() => throw StateError('$R');

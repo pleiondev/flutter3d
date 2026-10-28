@@ -169,6 +169,10 @@ const Map<String, String> _unpaired = <String, String>{
   'f3d.convertReport':
       'a report `convert` writes for a person or a tool; nothing in the '
       'engine reads one back',
+  'f3d.frameGraph':
+      'a snapshot of one frame\'s graph the engine writes for an editor, an '
+      'agent or a test to read; nothing reads one and writes it back, so a '
+      'later key has no round trip to be lost on',
 };
 
 final Directory _repository = Directory.current.parent.parent;
