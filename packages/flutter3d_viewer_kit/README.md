@@ -53,7 +53,8 @@ final shelf = BookmarkShelf()
   data. Hand `allPlanes` to the renderer's clip planes. This package honours
   them wherever it works on the CPU.
 - **`ViewBookmark` and `BookmarkShelf`**: the orbit, the hidden parts, the
-  sections and the explode factor of a view, kept as versioned JSON.
+  sections and the explode factor of a view, kept as an `f3d.viewBookmarks`
+  document that keeps what a later version adds.
 - **`TransformGizmo`**: arrows, rings and scale arms on any `SceneNode`, in
   the scene's axes or its own, with snapping steps. One drag hands back one
   change for your undo stack.

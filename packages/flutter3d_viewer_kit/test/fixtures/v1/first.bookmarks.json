@@ -1,0 +1,28 @@
+{
+  "format": "f3d.viewBookmarks",
+  "version": 1,
+  "requires": [],
+  "generator": "flutter3d",
+  "bookmarks": [
+    {
+      "name": "front",
+      "orbit": {
+        "target": [0.0, 0.5, 0.0],
+        "distance": 4.0,
+        "yaw": 0.0,
+        "pitch": 0.2
+      }
+    },
+    {
+      "name": "housing off",
+      "orbit": {
+        "target": [0.0, 0.5, 0.0],
+        "distance": 6.0,
+        "yaw": 0.3,
+        "pitch": -0.4
+      },
+      "hidden": ["gearbox/housing"],
+      "explode": 0.5
+    }
+  ]
+}
