@@ -54,6 +54,15 @@ once. `OpenXrSwapchain` takes zero copy where a device can import the
 runtime's image; no backend can yet, so the copy is what runs, and it costs a
 readback of both eyes every frame.
 
+Both eyes are drawn in one scene pass where the device has multiview
+(`RenderSettings.multiview`). Impeller has none: flutter_gpu has no 2D array
+texture, no layered render target and no view index in its stages. The wgpu
+device has it when the application is built with `flutter3d_wgpu`'s
+`multiview` user define, on a Vulkan, Metal or Direct3D 12 adapter that can;
+`xrDevices()` from `flutter3d_app`, handed to `Flutter3dView` as its
+`devices`, opens wgpu there and the platform's own device everywhere else.
+Elsewhere the eyes are drawn a viewport at a time, and the frame says why.
+
 ## Building
 
 The build hook compiles the shim in `csrc/` against the pinned OpenXR SDK and

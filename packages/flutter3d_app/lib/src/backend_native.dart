@@ -102,6 +102,41 @@ DeviceRegistry<FramePresenter> platformDevices() {
   return registry;
 }
 
+/// A registry for a headset's frame — since 1.0.0-rc.3: [platformDevices]
+/// with the wgpu drawing device tried first wherever it draws two views in
+/// one multiview pass, as an OpenXR session's two eyes want.
+///
+/// **Where multiview is, not where wgpu is.** Impeller has no multiview
+/// (flutter_gpu has no 2D array texture, no layered render target and no
+/// view index in its stages), and the released wgpu-native cannot be told
+/// the views a pass draws; an application built with the `multiview` user
+/// define of `flutter3d_wgpu` links one that can. There, on Vulkan (Quest,
+/// Android XR, Linux), Direct3D 12 or Metal, this opens wgpu and the frame
+/// draws both eyes in one scene pass under `RenderSettings.multiview`;
+/// everywhere else the wgpu device is refused with the reason, and the
+/// platform's own backends open as [platformDevices] would. Either way the
+/// frame reaches the runtime's swapchain as it always does, by copy
+/// (`OpenXrSwapchain`). Hand it to `Flutter3dView` as its `devices`.
+DeviceRegistry<FramePresenter> xrDevices() {
+  final registry = platformDevices();
+  registerWgpuDrawingBackend(
+    registry,
+    stages: () => wgpuEngineStages,
+    requireMultiview: true,
+  );
+  if (!wgpuDrawsHere) {
+    registry.addPresenter<WgpuDrawingDevice>(
+      (
+        GraphicsDevice device,
+        TextureHandle frame, {
+        BoxFit fit = BoxFit.fill,
+        FilterQuality quality = FilterQuality.none,
+      }) => WgpuFrame(device: device, frame: frame, fit: fit, quality: quality),
+    );
+  }
+  return registry;
+}
+
 /// The registry each device [openDevice] opened came from, so [presentFrame]
 /// finds its presenter without being handed the registry again.
 final Expando<DeviceRegistry> _openedFrom = Expando<DeviceRegistry>(

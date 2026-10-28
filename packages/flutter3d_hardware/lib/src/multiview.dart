@@ -4,7 +4,8 @@
 /// **The fallback is the contract's, not each caller's.** A stereo view, a
 /// headset's two eyes or a cube drawn as six layers all want the same
 /// thing, and the device that draws them in one pass is the exception
-/// (WebGL2 with `OVR_multiview2`, and the software rasteriser when asked).
+/// (WebGL2 with `OVR_multiview2`, wgpu built with its `multiview` user
+/// define, and the software rasteriser when asked).
 /// Written once here, the choice is the same on every backend and a caller
 /// writes its draws once, for a view index it is handed or one its stage
 /// reads.

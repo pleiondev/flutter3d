@@ -557,8 +557,13 @@ final class DeviceFeature extends Capability {
   /// draw is `DeviceLimits.maxMultiviewViews`.
   ///
   /// **The shape for stereo and for XR.** WebGL2 lists it where the context
-  /// offers `OVR_multiview2`; WebGPU has no multiview yet, Impeller and the
-  /// software rasteriser none at all. A pass that names a view mask on such
+  /// offers `OVR_multiview2`; the wgpu device (since 1.0.0-rc.3) where its
+  /// build links the wgpu-native that can be told the views (the `multiview`
+  /// user define of `flutter3d_wgpu`) and the adapter draws two at once on
+  /// Vulkan, Metal or Direct3D 12; the software rasteriser when its
+  /// constructor asks. WebGPU has no multiview yet, and Impeller none:
+  /// flutter_gpu has no 2D array texture, no layered render target and no
+  /// view index in its stages. A pass that names a view mask on such
   /// a device is refused with this feature named, and `ViewPasses` draws the
   /// same views as one pass per view instead, each into its own layer, which
   /// every device with [renderToArrayLayer] can.
@@ -1212,8 +1217,9 @@ final class DeviceLimits {
 
   /// How many views one pass may draw through `RenderPassDescriptor.viewMask`
   /// — the highest view index plus one. Zero on a device without
-  /// [DeviceFeature.multiview], which is every device today; WebGPU's
-  /// minimums say nothing about it, so nothing is assumed.
+  /// [DeviceFeature.multiview] (WebGPU, Impeller, and wgpu over the released
+  /// wgpu-native); WebGPU's minimums say nothing about it, so nothing is
+  /// assumed.
   final int maxMultiviewViews;
 
   /// Every limit by its WebGPU name, in declaration order — what a capability

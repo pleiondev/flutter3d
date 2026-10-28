@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The multiview docs name who has it.** `DeviceFeature.multiview` and
+  `DeviceLimits.maxMultiviewViews` said no device had it; WebGL2 with
+  `OVR_multiview2`, wgpu built with its `multiview` user define and the
+  software rasteriser on request do, and Impeller cannot.
 - **`DeviceFeature.fragmentDepth` says whether a fragment stage writes its
   own depth.** A shader-language feature, like `shaderF16`: no call is
   gated by it, and it tells a caller which of two ways to draw. Every
