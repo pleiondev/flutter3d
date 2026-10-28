@@ -79,6 +79,7 @@ export 'src/human_body.dart';
 export 'src/impact_loss.dart' show restitutionOfLossFactor;
 export 'src/inertia.dart';
 export 'src/physics_backend.dart';
+export 'src/physics_backends.dart';
 export 'src/push.dart';
 export 'src/query_filter.dart' hide bothFilters;
 export 'src/rigid_body.dart' hide RigidBodyIntegration, RigidBodyPushes;

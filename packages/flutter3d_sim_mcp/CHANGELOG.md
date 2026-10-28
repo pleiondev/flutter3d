@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A run on physics this process cannot have is refused, with why.**
+  `run.bisect` played two runs recorded on a backend nobody registered (a
+  Rapier run where Rapier is not registered) on the core without a word;
+  it refuses them now, and `run.verify` names the reason beside its
+  refusal.
 - **Breaking: both servers say the version they are.** `simMcpVersion`
   and `renderMcpVersion` are `'1.0.0-rc.3'`, the pubspec's, where they
   said `'1.0.0-rc.2'`; a client that compared one with a literal reads the

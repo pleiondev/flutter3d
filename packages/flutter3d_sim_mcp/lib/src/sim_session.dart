@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter3d_mcp/kit.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
-    show choosePhysics, usePhysics;
+    show choosePhysics, physicsBackends, physicsFallbackReason, usePhysics;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:vector_math/vector_math.dart';
@@ -323,51 +323,59 @@ final class SimSession {
         'the level at "${a.level}" has changed since the runs were recorded',
       );
     }
-    return _onPhysicsOf(a, () {
-      // Each side a run of its own in a loop of its own: the loop's captures
-      // hold the run's save as a part, so the rewinds and the comparisons go
-      // the loop's one way, and the layout reads the save inside them.
-      ReplaySide? side(Demo demo) {
-        final world = CollisionWorld(backend: usePhysics());
-        level.addTo(world);
-        world.backend.attach(world);
-        final input = InputState();
-        final run = game.start(
-          HeadlessStart(level: level, world: world, input: input),
-        );
-        world.update();
-        // The standard rate, sixty a second: the loop hands the run 1 / 60,
-        // which is [_dt], the step the runs were recorded at.
-        final stepped = RunLoop(run, input: input);
-        if (!stepped.isRestorable) return null;
-        return ReplaySide.loop(
-          stepped.loop,
-          tape: demo.tape,
-          start: stepped.captureFrom(demo.start),
-        );
-      }
+    return _onPhysicsOf(
+      a,
+      () {
+        // Each side a run of its own in a loop of its own: the loop's captures
+        // hold the run's save as a part, so the rewinds and the comparisons go
+        // the loop's one way, and the layout reads the save inside them.
+        ReplaySide? side(Demo demo) {
+          final world = CollisionWorld(backend: usePhysics());
+          level.addTo(world);
+          world.backend.attach(world);
+          final input = InputState();
+          final run = game.start(
+            HeadlessStart(level: level, world: world, input: input),
+          );
+          world.update();
+          // The standard rate, sixty a second: the loop hands the run 1 / 60,
+          // which is [_dt], the step the runs were recorded at.
+          final stepped = RunLoop(run, input: input);
+          if (!stepped.isRestorable) return null;
+          return ReplaySide.loop(
+            stepped.loop,
+            tape: demo.tape,
+            start: stepped.captureFrom(demo.start),
+          );
+        }
 
-      final one = side(a);
-      final two = side(b);
-      if (one == null || two == null) {
-        return _refuse(
-          'a ${game.name} run cannot be put back to a state it saved, which '
-          'bisecting two runs needs',
-        );
-      }
-      final inLoop = entityLayout?.under(RunLoop.savePath);
-      return switch (bisectTapes(a: one, b: two, layout: inLoop)) {
-        TapesAgree() && final agree => Answer(did: true, says: '$agree'),
-        final TapesDiverge parted => Answer(
-          did: true,
-          says:
-              'the runs agree for ${parted.step - 1} steps and part at step '
-              '${parted.step}: $parted'
-              '${entityLayout == null ? '' : _components(parted)}',
-          png: null,
-        ),
-      };
-    });
+        final one = side(a);
+        final two = side(b);
+        if (one == null || two == null) {
+          return _refuse(
+            'a ${game.name} run cannot be put back to a state it saved, which '
+            'bisecting two runs needs',
+          );
+        }
+        final inLoop = entityLayout?.under(RunLoop.savePath);
+        return switch (bisectTapes(a: one, b: two, layout: inLoop)) {
+          TapesAgree() && final agree => Answer(did: true, says: '$agree'),
+          final TapesDiverge parted => Answer(
+            did: true,
+            says:
+                'the runs agree for ${parted.step - 1} steps and part at step '
+                '${parted.step}: $parted'
+                '${entityLayout == null ? '' : _components(parted)}',
+            png: null,
+          ),
+        };
+      },
+      cannot: (running, because) => _refuse(
+        'the runs were recorded on the ${a.physics} physics, which this '
+        'session cannot run${because == null ? '' : ' ($because)'}; on '
+        '$running they would part for that alone',
+      ),
+    );
   }
 
   /// Replays the `.f3drun` at [path] into a fresh run of its own level and
@@ -428,6 +436,8 @@ final class SimSession {
     // The same replay N7's telemetry server reads metrics off, so a run this
     // tool calls verified is a run that server would take.
     final ResimulationRetraced retraced;
+    // Why the session could not run the run's physics, when it could not.
+    String? otherBecause;
     switch (_onPhysicsOf(
       demo,
       // The backend `_onPhysicsOf` just chose, handed in: `resimulate`'s
@@ -439,6 +449,13 @@ final class SimSession {
         dt: _dt,
         physics: usePhysics(),
       ),
+      cannot: (running, because) {
+        otherBecause = because;
+        return ResimulationOnOtherPhysics(
+          recorded: demo.physics!,
+          running: running,
+        );
+      },
     )) {
       case ResimulationLevelChanged(:final found, :final recorded):
         return _refuse(
@@ -449,7 +466,8 @@ final class SimSession {
       case ResimulationOnOtherPhysics(:final recorded, :final running):
         return _refuse(
           '"$path" was recorded on the $recorded physics and this session '
-          'runs $running, which is not promised to agree with it',
+          'runs $running, which is not promised to agree with it'
+          '${otherBecause == null ? '' : ' ($otherBecause)'}',
         );
       // A run that does not start where the recording started diverges
       // before its first step, and saying so is more use than the
@@ -746,12 +764,25 @@ String _components(TapesDiverge parted) => switch (parted.components) {
 /// [body] on the physics [demo] was recorded on, and the session's own
 /// again after: the two backends are not promised to agree, so a run is
 /// verified on its own. Where that one cannot be had, `resimulate` says so.
-T _onPhysicsOf<T>(Demo demo, T Function() body) {
+///
+/// **A backend this process cannot have is [cannot]'s answer**, handed
+/// what the session would have run instead and why: a name nobody
+/// registered (a Rapier run where Rapier is not registered), or a backend
+/// that will not start here. Played on the other one, the run would prove
+/// nothing.
+T _onPhysicsOf<T>(
+  Demo demo,
+  T Function() body, {
+  required T Function(String running, String? because) cannot,
+}) {
   final was = usePhysics().name;
   final wanted = demo.physics ?? was;
-  if (wanted == was) return body();
-  choosePhysics(wanted);
+  if (physicsBackends.same(wanted, was)) return body();
+  final running = choosePhysics(wanted).name;
   try {
+    if (!physicsBackends.same(running, wanted)) {
+      return cannot(running, physicsFallbackReason);
+    }
     return body();
   } finally {
     choosePhysics(was);

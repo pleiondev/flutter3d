@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `FLUTTER3D_PHYSICS` names a backend in a table, and a name
+  nobody registered says so.** `physicsBackends` holds the reference and
+  the core (`native`, also asked for as `core`); a game registers Rapier
+  (`RapierPhysics.entry`) or a backend of its own there, and `startPhysics`,
+  `usePhysics` and `choosePhysics` start the one named (each takes
+  `backends:` for a table of its own). A name nobody registered still runs
+  on the core, but `PhysicsStart.fallbackBecause` and
+  `physicsFallbackReason` now name it, where they said nothing; code that
+  read a non-null reason as "on the reference" checks the backend instead.
 - **The build hook names every target it is built for.** `hook/targets.dart`
   lists each target Flutter ships an engine for (Android arm, arm64 and
   x64; iOS device and both simulators; macOS, Linux and Windows on x64 and
