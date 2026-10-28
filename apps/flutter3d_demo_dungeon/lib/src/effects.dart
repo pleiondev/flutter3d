@@ -171,6 +171,35 @@ abstract final class Effects {
     ],
   );
 
+  /// [impactSparks] that land: stopped by whatever the camera last saw —
+  /// the flags, the wall the bullet struck, a crate — and skipping off it,
+  /// rather than falling through the floor.
+  ///
+  /// **Against the frame's own depth** (`ParticleDepthCollision`), so they
+  /// land on what is drawn with no collider placed for them, and only
+  /// where a depth reading is open on the particle system; with none they
+  /// fall through as [impactSparks] do.
+  static final ParticleEffect landingSparks = _landing(impactSparks);
+
+  /// [explosionEmbers] that land, as [landingSparks] do: the debris of a
+  /// blast skittering over the floor instead of sinking into it.
+  static final ParticleEffect landingEmbers = _landing(explosionEmbers);
+
+  /// [effect] with its particles stopped by the depth the camera saw, a
+  /// third of their speed into it bounced back and a third of the rest
+  /// rubbed off.
+  static ParticleEffect _landing(ParticleEffect effect) => ParticleEffect(
+    count: effect.count,
+    emitter: effect.emitter,
+    lifetime: effect.lifetime,
+    size: effect.size,
+    color: effect.color,
+    affectors: <ParticleAffector>[
+      ...effect.affectors,
+      const ParticleDepthCollision(bounce: 0.35, friction: 0.35),
+    ],
+  );
+
   /// Dust knocked off the surface, which is what sells the sparks as impact
   /// rather than as decoration.
   static final ParticleEffect impactDust = ParticleEffect(
