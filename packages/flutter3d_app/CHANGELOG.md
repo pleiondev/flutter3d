@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `XrCapability.values` gains `hitTest`,** at the end, after
+  `cylinderLayers`. Every capability before keeps its name and its place;
+  `XrCapability` is an open set, so a `switch` over it has a default
+  already, and one that lists every value by hand adds `hitTest`.
 - **The parity probe asks its reference with a request.**
   `probeParity(reference:)` takes a `GraphicsDevice Function(
   ParityReferenceRequest request)`, the frame's `width` and `height` as
