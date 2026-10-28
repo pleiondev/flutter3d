@@ -12,6 +12,7 @@ import 'package:flutter3d_showcase/pages/shading/clear_coat.dart';
 import 'package:flutter3d_showcase/pages/shading/draw_batching.dart';
 import 'package:flutter3d_showcase/pages/shading/draw_state.dart';
 import 'package:flutter3d_showcase/pages/shading/exposure.dart';
+import 'package:flutter3d_showcase/pages/shading/fabric_skin_hair.dart';
 import 'package:flutter3d_showcase/pages/shading/fmat_files.dart';
 import 'package:flutter3d_showcase/pages/shading/light_channels.dart';
 import 'package:flutter3d_showcase/pages/shading/lighting_models.dart';
@@ -61,4 +62,5 @@ final Map<String, DemoBuilder> shadingDemos = <String, DemoBuilder>{
   'texture-transforms': TextureTransformsDemo.new,
   'rough-surfaces': RoughSurfacesDemo.new,
   'user-materials': UserMaterialsDemo.new,
+  'fabric-skin-hair': FabricSkinHairDemo.new,
 };
