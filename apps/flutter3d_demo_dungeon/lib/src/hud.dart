@@ -57,6 +57,7 @@ class Hud extends StatelessWidget {
     super.key,
     required this.captured,
     required this.fps,
+    this.drawnWith,
     required this.steps,
     required this.dropped,
     this.behind = false,
@@ -86,6 +87,10 @@ class Hud extends StatelessWidget {
 
   /// Frames drawn a second, smoothed, for the debug line.
   final double fps;
+
+  /// Which backend draws the frames and at what quality, for the debug
+  /// line (`BackendReadout.describe`); null before the device opens.
+  final String? drawnWith;
 
   /// Simulation steps taken since the level began, for the debug line.
   final int steps;
@@ -203,6 +208,7 @@ class Hud extends StatelessWidget {
                     'steps this frame $steps   dropped $dropped   '
                     'voices $voices   particles $particles',
                   ),
+                  if (drawnWith case final String drawn) Text(drawn),
                   Text(
                     'x ${position.x.toStringAsFixed(1)}  '
                     'y ${position.y.toStringAsFixed(1)}  '
