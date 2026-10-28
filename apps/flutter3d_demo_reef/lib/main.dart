@@ -103,7 +103,13 @@ Future<void> main() async {
 class ReefApp extends StatelessWidget {
   /// The dive, drawn with [device] when one is given, with [showcase]'s
   /// looks — every one off a phone and none on one, unless told.
-  const ReefApp({super.key, this.device, this.showcase, this.onEngine});
+  const ReefApp({
+    super.key,
+    this.device,
+    this.showcase,
+    this.onEngine,
+    this.onRun,
+  });
 
   /// A device the view borrows instead of opening the platform's own: the
   /// software one, in a test.
@@ -115,6 +121,10 @@ class ReefApp extends StatelessWidget {
 
   /// Told the engine once the view has made it, before the reef is laid.
   final void Function(Flutter3dEngine engine)? onEngine;
+
+  /// Told the dive and the loop it is installed in, once the reef is laid:
+  /// what a test records a run from and plays one back into.
+  final void Function(ReefRun run, EngineLoop loop)? onRun;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -130,6 +140,7 @@ class ReefApp extends StatelessWidget {
                 defaultTargetPlatform == TargetPlatform.iOS,
           ),
       onEngine: onEngine,
+      onRun: onRun,
     ),
   );
 }
@@ -141,11 +152,13 @@ class _ReefScreen extends StatefulWidget {
     required this.device,
     required this.showcase,
     required this.onEngine,
+    required this.onRun,
   });
 
   final GraphicsDevice? device;
   final ReefShowcase showcase;
   final void Function(Flutter3dEngine engine)? onEngine;
+  final void Function(ReefRun run, EngineLoop loop)? onRun;
 
   @override
   State<_ReefScreen> createState() => _ReefScreenState();
@@ -327,6 +340,7 @@ class _ReefScreenState extends State<_ReefScreen> {
       loop.snapshots.add(_runPartOf(run));
       _record(run, loop);
       setState(() => _playing = run);
+      widget.onRun?.call(run, loop);
       // A machine with no audio device plays the same dive, silent.
       final Speakers speakers;
       try {

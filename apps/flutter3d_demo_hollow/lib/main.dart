@@ -110,7 +110,13 @@ class HollowApp extends StatelessWidget {
   ///
   /// [show] says what the valley shows and sounds beyond the run itself:
   /// every part off a phone and none on one, unless told.
-  const HollowApp({super.key, this.device, this.onEngine, this.show});
+  const HollowApp({
+    super.key,
+    this.device,
+    this.onEngine,
+    this.show,
+    this.onRun,
+  });
 
   /// A device for the view to borrow instead of opening one: what a test
   /// with no GPU hands in.
@@ -118,6 +124,10 @@ class HollowApp extends StatelessWidget {
 
   /// Told the engine once the view has made it, before the valley is built.
   final void Function(Flutter3dEngine engine)? onEngine;
+
+  /// Told the run and the loop it is installed in, once the valley is
+  /// built: what a test records a run from and plays one back into.
+  final void Function(HollowRun run, EngineLoop loop)? onRun;
 
   /// The show's parts; null for the platform's default
   /// ([HollowShowSettings.defaultFor]).
@@ -130,6 +140,7 @@ class HollowApp extends StatelessWidget {
     home: _HollowScreen(
       device: device,
       onEngine: onEngine,
+      onRun: onRun,
       show:
           show ??
           HollowShowSettings.defaultFor(
@@ -147,11 +158,13 @@ class _HollowScreen extends StatefulWidget {
     required this.device,
     required this.onEngine,
     required this.show,
+    required this.onRun,
   });
 
   final GraphicsDevice? device;
   final void Function(Flutter3dEngine engine)? onEngine;
   final HollowShowSettings show;
+  final void Function(HollowRun run, EngineLoop loop)? onRun;
 
   @override
   State<_HollowScreen> createState() => _HollowScreenState();
@@ -340,6 +353,7 @@ class _HollowScreenState extends State<_HollowScreen> {
       _loop = loop;
       _record(run, loop);
       setState(() => _run = run);
+      widget.onRun?.call(run, loop);
       // A machine with no audio device plays the same valley, silent.
       final Speakers speakers;
       try {
