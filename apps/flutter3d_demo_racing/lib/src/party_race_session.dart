@@ -37,6 +37,9 @@ final class PartyRaceSession {
   /// The car this machine drives.
   int get localCarIndex => race.localCarIndex;
 
+  /// The race as the rollback last left it; see [PartyRace.simulation].
+  RacingSimulation get simulation => race.simulation;
+
   /// How many of the other machines a frame has come from.
   int get heard => race.heard.length;
 

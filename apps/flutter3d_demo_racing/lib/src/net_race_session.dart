@@ -37,6 +37,9 @@ final class NetRaceSession {
   /// for whoever called [join].
   int get localCarIndex => _room.seat;
 
+  /// The race as the rollback last left it; see [NetRace.simulation].
+  RacingSimulation get simulation => race.simulation;
+
   /// Whether the far side has actually sent a frame — [NetRace.connected],
   /// read here for a screen's own "the other car is a ghost" indicator.
   bool get connected => race.connected;

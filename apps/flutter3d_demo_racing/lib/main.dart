@@ -48,12 +48,15 @@ import 'src/net_race_screen.dart';
 import 'src/parity.dart';
 import 'src/photo_mode.dart';
 import 'src/race_cubit.dart';
+import 'src/race_options.dart';
 import 'src/race_readout.dart';
 import 'src/reactions.dart';
 import 'src/roadside.dart';
 import 'src/sounds.dart';
 import 'src/staging.dart';
+import 'src/start_screen.dart';
 import 'src/title_card.dart';
+import 'src/track_effects.dart';
 
 /// `net-03`'s relay — `bin/relay.dart` in `flutter3d_net`, wherever one is
 /// actually running. Defaults to a loopback address because no relay ships
@@ -332,6 +335,25 @@ class _RaceScreenState extends State<_RaceScreen> {
   /// own, which reads the race and never writes to it. One a circuit; null
   /// between circuits.
   TrackElements? _elements;
+
+  /// The tyre marks, light trails, gravel and barrier scrapes — read from the
+  /// race after each step, never written to it — while the settings have
+  /// them on ([effectsOn]); null otherwise and between circuits.
+  TrackEffects? _trackEffects;
+
+  /// What draws [_trackEffects]' trails, one node a trail, in the scene.
+  final List<RibbonTrailNode> _trailNodes = <RibbonTrailNode>[];
+
+  /// The frame's depth read back, which the gravel lands on; open while
+  /// [_trackEffects] is.
+  SceneDepthReading? _depth;
+
+  /// The screen over the start line, playing the race's own feed into a
+  /// video texture; up while [_trackEffects] is.
+  StartLineScreen? _startScreen;
+
+  /// The colours the cars are painted, by index, for the start screen.
+  List<LinearColor> _paints = const <LinearColor>[];
 
   /// Whether this is a phone, which draws less of the water and the fires.
   static bool get _handheld =>
@@ -620,13 +642,16 @@ class _RaceScreenState extends State<_RaceScreen> {
     _endRecording();
     _circuitHash = circuitHash;
     final start = sim.save();
+    // The backend the circuit was staged on, which the settings chose: the
+    // run's physics under the genre's own number, or Rapier under its own.
+    final backend = sim.collision.backend;
     _demo = DemoRecording(
-      physics: usePhysics(),
+      physics: backend is DartPhysics ? usePhysics() : backend,
       level: circuit,
       levelHash: circuitHash,
       start: start,
       seed: start.data.integer('random'),
-      simulation: racingSimulationVersion,
+      simulation: simulationVersionOn(backend),
       // Beside the tape, where each car was every few steps: what a build on
       // another simulation still shows of the race.
       bodies: () => <BodyPose>[
@@ -793,6 +818,12 @@ class _RaceScreenState extends State<_RaceScreen> {
         (LoopContext frame) => _place(frame.realDt),
       )
       ..addSystem(
+        'racing_app.trails',
+        LoopPhase.camera,
+        _trailsFrame,
+        settings: const SystemSettings(after: <String>['racing_app.place']),
+      )
+      ..addSystem(
         'racing_app.elements',
         LoopPhase.camera,
         _elementsFrame,
@@ -896,6 +927,7 @@ class _RaceScreenState extends State<_RaceScreen> {
       voice.stop();
     }
     _elements?.dispose();
+    _takeEffectsDown();
     unawaited(_speakers?.close());
     _hudPanel?.dispose();
     _hudReading.dispose();
@@ -909,6 +941,64 @@ class _RaceScreenState extends State<_RaceScreen> {
     // The rumble strength among the pad's numbers.
     _pad.applySettings(config);
     _applyAccessibility();
+    _applyEffects();
+  }
+
+  /// Puts the track effects on the circuit or takes them off it, as the
+  /// settings say. Nothing they do reaches the race, so this may happen in
+  /// the middle of a lap.
+  void _applyEffects() {
+    final wanted = effectsOn(_config, handheld: _handheld);
+    final device = _device;
+    final renderer = _renderer;
+    if (!wanted || _race == null || device == null || renderer == null) {
+      _takeEffectsDown();
+      return;
+    }
+    if (_trackEffects != null) return;
+    final effects = TrackEffects(cars: _cars.length);
+    for (final trail in effects.all) {
+      final node = RibbonTrailNode(
+        device: device,
+        trail: trail,
+        // The tail lights add light; the marks lie over the road.
+        material: RibbonTrail.material(additive: trail.normal == null),
+        name: 'trail',
+      );
+      _scene.add(node);
+      _trailNodes.add(node);
+    }
+    _trackEffects = effects;
+    if (_track case final track?) {
+      _startScreen = StartLineScreen.add(
+        _scene,
+        track,
+        device: device,
+        renderer: renderer,
+      );
+      _paints = <LinearColor>[
+        for (var i = 0; i < _cars.length; i++) RaceLooks.carPaint(i),
+      ];
+    }
+    // The gravel lands on what the camera saw.
+    _depth = renderer.createSceneDepthReading();
+    _particles.sceneDepth = _depth;
+  }
+
+  /// Takes the track effects off the circuit: the trails out of the scene,
+  /// the scrapes silenced, the depth no longer read.
+  void _takeEffectsDown() {
+    for (final node in _trailNodes) {
+      node.parent?.remove(node);
+    }
+    _trailNodes.clear();
+    _startScreen?.dispose();
+    _startScreen = null;
+    _trackEffects?.clear();
+    _trackEffects = null;
+    _particles.sceneDepth = null;
+    _depth?.close();
+    _depth = null;
   }
 
   /// Puts the accessibility settings where they take effect.
@@ -976,7 +1066,12 @@ class _RaceScreenState extends State<_RaceScreen> {
     try {
       speakers = await openSpeakers(
         // The game's own sounds and the water's and the fires'.
-        bank: SoundBank(<SoundDef>[...Sounds.all, ...trackCues.all]),
+        // and a barrier's scrape.
+        bank: SoundBank(<SoundDef>[
+          ...Sounds.all,
+          ...trackCues.all,
+          ...TrackEffects.barrierSounds.all,
+        ]),
         mixer: _audio.mixer,
         maxVoices: 32,
       );
@@ -1032,10 +1127,19 @@ class _RaceScreenState extends State<_RaceScreen> {
       final trackJson = jsonDecode(text) as Map<String, Object?>;
       final document = TrackDocument.fromJson(trackJson);
       reading = _circuit.level;
+      // The physics the settings ask for, taken up here and kept to the
+      // flag: a circuit is staged and recorded on one backend. Rapier is
+      // loaded the first time it is asked for, and a platform without it
+      // races on the run's physics and says so.
+      final chosen = await backendFor(
+        physicsOf(_config),
+        fallback: usePhysics(),
+      );
+      if (chosen.reason case final String why) _issue = why;
       final loaded = await const LevelLoader().load(
         _circuit.level,
         device: device,
-        physics: usePhysics(),
+        physics: chosen.backend,
         // This circuit places no entities — the scenery is brushes — so the
         // registry is empty rather than absent: the loader validates against
         // it, and an empty one is the statement that nothing is expected.
@@ -1235,6 +1339,9 @@ class _RaceScreenState extends State<_RaceScreen> {
         _chase = staged.chase;
         _ai = staged.ai;
       });
+      // The marks, trails and scrapes, once the race and its scene are the
+      // screen's: they read the cars from the next step on.
+      _applyEffects();
       // After the render fields are in place, not before: a status of
       // `Racing` is a promise that there is something to draw.
       _raceCubit.ready();
@@ -1336,6 +1443,7 @@ class _RaceScreenState extends State<_RaceScreen> {
     _voices.clear();
     _elements?.dispose();
     _elements = null;
+    _takeEffectsDown();
     _cars.clear();
     _carNodes.clear();
     _carLift.clear();
@@ -1468,6 +1576,20 @@ class _RaceScreenState extends State<_RaceScreen> {
     _elements?.frame(frame.dt, eye: chase.eye, progress: race.progress);
   }
 
+  /// The trails aged by the frame the loop accepted and turned to the eye
+  /// placed with it — after `racing_app.place`, so a streak faces the camera
+  /// it is drawn from.
+  void _trailsFrame(LoopContext frame) {
+    if ((_startScreen, _race) case (final screen?, final race?)) {
+      screen.frame(frame.dt, race, _paints);
+    }
+    if (_trailNodes.isEmpty) return;
+    final eye = _stage.readScenePosition();
+    for (final node in _trailNodes) {
+      node.update(frame.dt, eye);
+    }
+  }
+
   /// Opens photo mode where the chase camera is, or closes it.
   void _togglePhoto() {
     if (_photo.isActive) {
@@ -1576,6 +1698,9 @@ class _RaceScreenState extends State<_RaceScreen> {
     for (final heard in reaction.heard) {
       _audio.play(heard.sound, heard.at);
     }
+    // The marks, the streaks, the gravel and the scrapes, read from the same
+    // step and never written back to it.
+    _trackEffects?.stepped(race, _cars, stepSeconds).showIn(_particles);
     // The player's own car felt in the pad: a wall hard, the grass lightly.
     // Not for a step a rollback runs again, which was felt the first time.
     if (!step.isResimulated) unawaited(_pad.rumble(_feltIn(race)));
@@ -1804,6 +1929,7 @@ class _RaceScreenState extends State<_RaceScreen> {
       _ears.aimAlong(chase.eye, chase.target - chase.eye);
     }
     _elements?.hear(_audio, _loop.lastFrame);
+    _trackEffects?.scrapes.play(_audio);
     _audio.update(_ears);
   }
 
@@ -2120,26 +2246,32 @@ class _RaceScreenState extends State<_RaceScreen> {
               GameplayCaptions(log: _captions),
             SettingsOverlay(
               settings: _settings,
-              sections: SettingsSection.standard(
-                // Only the sliders this game's own sounds can be heard
-                // through. `busesIn` reads the bank, so a soundtrack arriving
-                // one day brings its slider with it.
-                buses: busesIn(Sounds.all),
-                // Asked, not assumed: a driver with a controller plugged in
-                // read "Gamepad (none connected)" over the sliders that set
-                // its dead zone while this said `false`.
-                padConnected: _pad.isConnected,
-                // The map's section, and its reset puts the pad back as
-                // well: `driveKeys` alone left a controller unbound.
-                defaultActions: driveActionMap,
-                // What the game ships that somebody else made, here as well
-                // as on the title card: an attribution licence asks for it
-                // wherever the work appears.
-                credits: CreditsSection(credits: credits.models),
-                // A season kept on this device, and sending races: both
-                // asked, both off until answered.
-                privacy: _cloud.consents,
-              )..add(QualitySection(phone: _handheld)),
+              sections: <SettingsSection>[
+                ...SettingsSection.standard(
+                  // Only the sliders this game's own sounds can be heard
+                  // through. `busesIn` reads the bank, so a soundtrack arriving
+                  // one day brings its slider with it.
+                  buses: busesIn(Sounds.all),
+                  // Asked, not assumed: a driver with a controller plugged in
+                  // read "Gamepad (none connected)" over the sliders that set
+                  // its dead zone while this said `false`.
+                  padConnected: _pad.isConnected,
+                  // The map's section, and its reset puts the pad back as
+                  // well: `driveKeys` alone left a controller unbound.
+                  defaultActions: driveActionMap,
+                  // What the game ships that somebody else made, here as well
+                  // as on the title card: an attribution licence asks for it
+                  // wherever the work appears.
+                  credits: CreditsSection(credits: credits.models),
+                  // A season kept on this device, and sending races: both
+                  // asked, both off until answered.
+                  privacy: _cloud.consents,
+                ),
+                // The physics the next circuit is staged on, and the track
+                // effects: this game's own two rows.
+                QualitySection(phone: _handheld),
+                RaceOptionsSection(handheld: _handheld),
+              ],
               opening: _input.clear,
               // Not over the title card, which carries the same credits and is
               // the one screen a stray gear has nothing to add to.

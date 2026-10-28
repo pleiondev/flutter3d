@@ -2,6 +2,12 @@
 /// built from the exact staging and drive `test/demo_test.dart` already
 /// proves round-trips — this script only adds the write.
 ///
+/// And the same drive on Rapier, `test/tapes/racing_rapier.f3drun`, under
+/// the simulation a race on Rapier names: the tape `rapier_tape_test.dart`
+/// replays. Record one without the other with `--plain-name`:
+///
+///     flutter test tool/record_sample.dart --plain-name rapier
+///
 /// A `flutter test`-shaped generator rather than `dart run`, for the reason
 /// `rp-05`'s own row now documents at length: `flutter3d_game_racing` names
 /// `flutter: sdk: flutter`, and plain `dart run` fails compiling the
@@ -13,11 +19,15 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter3d_demo_racing/src/race_options.dart';
 import 'package:flutter3d_demo_racing/src/staging.dart';
 import 'package:flutter3d_game_racing/flutter3d_game_racing.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show usePhysics;
+import 'package:flutter3d_physics_rapier/flutter3d_physics_rapier.dart';
+import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
+    show SimulationVersion;
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,9 +47,13 @@ Map<String, Object?> _shippedJson([String circuit = 'ring']) =>
 TrackDocument _shipped([String circuit = 'ring']) =>
     TrackDocument.fromJson(_shippedJson(circuit));
 
-({RacingSimulation sim, InputState input}) _stage() {
+({RacingSimulation sim, InputState input}) _stage({
+  PhysicsBackend? backend,
+}) {
   final document = _shipped();
-  final world = CollisionWorld();
+  final world = backend == null
+      ? CollisionWorld()
+      : CollisionWorld(backend: backend);
   document.level?.addTo(world);
   final input = InputState();
   final staged = stage(document, world, cars: 1, laps: 1);
@@ -72,35 +86,57 @@ void _play(InputState input, int step) {
   if (step == 305) input.release(_handbrake);
 }
 
+/// The drive recorded on [backend] (the run's physics when null), as a
+/// demo under [simulation].
+Demo _record({PhysicsBackend? backend, SimulationVersion? simulation}) {
+  final levelHash = contentDigestHex(_shippedJson());
+  final live = _stage(backend: backend);
+  final start = live.sim.save();
+  final recorder = InputTapeRecorder(seed: start.data.integer('random'));
+  final checkpoints = DigestTrace();
+  for (var i = 0; i < _steps; i++) {
+    _play(live.input, i);
+    recorder.record(live.input);
+    _readDriver(live.sim, live.input);
+    live.sim.step(_dt);
+    checkpoints.observe(recorder.tape.steps, live.sim.save().toJson());
+    live.input.endStep();
+  }
+  return Demo(
+    level: 'assets/tracks/ring.json',
+    levelHash: levelHash,
+    start: start,
+    tape: recorder.tape,
+    buildStamp: 'tpl-02-sample',
+    checkpoints: checkpoints,
+    physics: (backend ?? usePhysics()).name,
+    simulation: simulation,
+  );
+}
+
+void _write(Demo demo, String path) {
+  final outFile = File(path)..parent.createSync(recursive: true);
+  outFile.writeAsStringSync(jsonEncode(demo.toJson()));
+  // ignore: avoid_print
+  print('wrote ${outFile.path} (${outFile.lengthSync()} bytes)');
+}
+
 void main() {
   test('records site/assets/samples/racing.f3drun', () {
-    final levelHash = contentDigestHex(_shippedJson());
-    final live = _stage();
-    final start = live.sim.save();
-    final recorder = InputTapeRecorder(seed: start.data.integer('random'));
-    final checkpoints = DigestTrace();
-    for (var i = 0; i < _steps; i++) {
-      _play(live.input, i);
-      recorder.record(live.input);
-      _readDriver(live.sim, live.input);
-      live.sim.step(_dt);
-      checkpoints.observe(recorder.tape.steps, live.sim.save().toJson());
-      live.input.endStep();
-    }
-
-    final demo = Demo(
-      level: 'assets/tracks/ring.json',
-      levelHash: levelHash,
-      start: start,
-      tape: recorder.tape,
-      buildStamp: 'tpl-02-sample',
-      checkpoints: checkpoints,
-      physics: usePhysics().name,
-    );
-
-    final outFile = File('../../site/assets/samples/racing.f3drun');
-    outFile.writeAsStringSync(jsonEncode(demo.toJson()));
-    // ignore: avoid_print
-    print('wrote ${outFile.path} (${outFile.lengthSync()} bytes)');
+    _write(_record(), '../../site/assets/samples/racing.f3drun');
   });
+
+  test(
+    'records test/tapes/racing_rapier.f3drun on rapier',
+    () {
+      _write(
+        _record(
+          backend: const RapierPhysics(),
+          simulation: racingOnRapierSimulationVersion,
+        ),
+        'test/tapes/racing_rapier.f3drun',
+      );
+    },
+    skip: RapierPhysics.isAvailable ? false : 'Rapier is not built here',
+  );
 }

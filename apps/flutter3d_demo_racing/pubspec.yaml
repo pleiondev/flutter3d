@@ -67,6 +67,11 @@ dependencies:
   # not start — see `preparePhysics` in `main`.
   flutter3d_physics_native:
     path: ../../packages/flutter3d_physics_native
+  # The other physics a race can be stepped on, chosen in the settings
+  # ("physics: core / Rapier") with a simulation number of its own; its
+  # WebAssembly module is fetched only when a browser first races on it.
+  flutter3d_physics_rapier:
+    path: ../../packages/flutter3d_physics_rapier
   # A race of more than two: `PartyRollback` over a relay's party room.
   flame_multiplayer:
     path: ../../packages/flame_multiplayer
@@ -127,12 +132,6 @@ dev_dependencies:
   # rendered frame would have caught.
   flutter3d_cpu:
     path: ../../packages/flutter3d_cpu
-
-  # `staging_test.dart`: the same race staged in a world on Rapier, where
-  # the library is built, to show the cars sweep on whichever backend the
-  # world was made for.
-  flutter3d_physics_rapier:
-    path: ../../packages/flutter3d_physics_rapier
 
   # `ap-12`: the build hook (`hook/build.dart`) that converts
   # `assets_src/models/*.glb` into `flutter3d_generated/*.f3d` on every
