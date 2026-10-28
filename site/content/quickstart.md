@@ -157,7 +157,7 @@ There are widgets for groups (`Node3D`), shapes (`Mesh3D`, with `onTap`), models
 </div>
 
 <div class="note">
-<p><strong>Only a model to show?</strong> <code>ModelViewer3D(src:, alt:)</code> is the scene above in one widget: its own camera, lights, loading progress and error line, framing on arrival, <code>autoRotate</code>, <code>hotspots</code> pinned to points of the model, and on a phone <code>ar:</code> for the system's AR button. The cookbook's <a href="https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook/lib/buy_button.dart">buy button</a> puts one on a product page.</p>
+<p><strong>Only a model to show?</strong> <code>ModelViewer3D(source:, semanticsLabel:)</code> is the scene above in one widget: its own camera, lights, loading progress and error line, framing on arrival, <code>autoRotate</code>, <code>hotspots</code> pinned to points of the model, and on a phone <code>ar:</code> for the system's AR button. The cookbook's <a href="https://github.com/pleiondev/flutter3d/tree/main/examples/cookbook/lib/buy_button.dart">buy button</a> puts one on a product page.</p>
 <p><strong>A configured model is a widget too.</strong> <code>Model3D(variant:, parts:, time:, animationGraph:)</code> takes one of the file's <a href="/core/assets/#variants">material variants</a>, parts shown, hidden or tinted by name (<code>Part3D.hidden()</code>, <code>Part3D(tint:)</code>), a clip held at a time and an animation graph. <code>onLoaded</code> still hands the <code>ModelInstance</code> for anything the arguments do not say.</p>
 </div>
 
@@ -285,4 +285,4 @@ tool/ci.sh                                   # shaders, analyze, every test
 (cd packages/flutter3d_physics && dart test) # plain Dart, no Flutter needed
 ```
 
-There are 17150 tests across 65 packages and 18 applications, and only about thirty need a GPU: the Impeller half of the golden set. The other half renders through the software backend, so 124 scenes stay checkable in a headless run. [CONTRIBUTING.md](https://github.com/pleiondev/flutter3d/blob/main/CONTRIBUTING.md) says how a change is written and tested.
+There are 17252 tests across 65 packages and 18 applications, and only about thirty need a GPU: the Impeller half of the golden set. The other half renders through the software backend, so 124 scenes stay checkable in a headless run. [CONTRIBUTING.md](https://github.com/pleiondev/flutter3d/blob/main/CONTRIBUTING.md) says how a change is written and tested.

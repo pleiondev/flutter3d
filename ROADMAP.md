@@ -30,7 +30,7 @@ default.
 
 ## 1.0.0-rc.3: breadth
 
-1.0.0 follows rc.3, never rc.2. In the rc.3 tree: `ModelViewer3D` with a
+1.0.0 follows rc.4, never rc.2. In the rc.3 tree: `ModelViewer3D` with a
 network source and AR, video and camera textures; text, billboards,
 sprites, point clouds and clip planes; the subsurface, cloth and hair
 models, ground in layers and grass; reverb, ribbon trails and grass
@@ -63,7 +63,11 @@ planes' GPU half and eye-dome lighting; two-plane video on the GPU and a
 browser's `<video>` element through `PlatformTextures`; reflections at a
 lower resolution, an effect that reads its last frame and a node mask for
 custom passes; Rapier in the browser; MSAA and indirect draws on the wgpu
-drawing device.
+drawing device, which has a golden set of its own, and both eyes in one
+pass on it where the application builds wgpu-native with multiview; a
+registry of physics backends; glTF extension readers a plugin registers,
+with every vendor's extension block kept; and the model hub's server and
+its static mirror.
 
 The tag waits for:
 
@@ -75,9 +79,15 @@ The tag waits for:
   ARCore.
 - **Green.** The full local `tool/ci.sh` and the forge's jobs, and seven
   green nights.
-- **Proof on hardware** (R0, all of it), and the new looks recorded on the
-  four backends.
+- **Proof on hardware**: of R0, frame pacing, the soaks and the Windows
+  session; and the new looks recorded on the five backends.
 - **Published.** 64 packages in the layer order with `^1.0.0-rc.3`.
+
+## 1.0.0-rc.4: the phones
+
+The rest of R0 gates a fourth candidate: the phone matrix (R0.4, and R0.9
+on phones) and the Chromebook run. rc.4 changes no API that rc.3 published
+unless one of those runs finds a bug the contract already names.
 
 ## 1.0.0
 
@@ -87,7 +97,11 @@ than one without it. The server's list: immutable versions, a public mirror
 whose address is in the 1.0 client, `Cache-Control: immutable`, CORS and a
 rate limit, a quota, sign-in to upload, a report button, terms of use and a
 DMCA procedure, and a licence field on publishing. If the list is not done,
-the tag waits.
+the tag waits. Built in rc.3 (`cloud/server/lib/src/hub/`): immutable
+versions, the byte-copy mirror tool, `Cache-Control: immutable` on files,
+CORS, a rate limit, a quota, sign-in to upload and a licence field. Still to
+do: deploying the server and the mirror, the report button, terms of use
+and the DMCA procedure.
 
 From 1.0.0 the packages follow strict semver, and [SUPPORT.md](SUPPORT.md)
 says which releases get fixes and for how long. They share a major.minor:
@@ -99,8 +113,9 @@ that needs it, so a repair for a new `flutter_gpu` is `flutter3d_impeller`
 
 Each minor moves the whole shelf, adds and breaks nothing: its API diff has additions only, the
 default `SimulationVersion` stays, goldens stay or the old look sits behind
-a setting, conformance passes on four backends, and the outside sample
-plugin builds.
+a setting, conformance passes on five backends (Impeller, the software
+rasteriser, WebGL2, WebGPU and the wgpu drawing device), each golden set
+holds against its own references, and the outside sample plugin builds.
 
 - **1.1**: adoption. The cookbook grows, the time to a first scene goes
   down, and projects we did not write are the measure. Beside it, what rc.3
@@ -131,7 +146,15 @@ plugin builds.
     encoders; compute, multi-draw-indirect, queries and bundles on the wgpu
     drawing device; float images on the wgpu sidecar and shared-memory
     atomics in the kernel language; rumble on Windows and Linux; low-power
-    mode on Android.
+    mode on Android. Impeller compute and 2D texture arrays once the Flutter
+    floor carries flutter/flutter#193805 and #190036:
+    `GpuRenderBackend.upstreamFeatures` already reports them at run time,
+    and `ComputeEncoder` maps onto the merged ComputePass and binding sets
+    with no HAL change. Impeller multiview, once flutter_gpu has array
+    textures (native multiview is wgpu's until then).
+  - **Shapes kept with their room.** A public `Spatial3DState`,
+    `Camera3D(viewport:, priority:, layerMask:)`, `FrameSequence`,
+    `WidgetTexture.into` and `ModelInstance.toDocument`.
   - **Physics and games.** Carved navmesh obstacles, perception memory and
     teams; sounding contacts on every demo; run-time retargeting of a clip
     onto another skeleton; a `flutter3d cells` command over the build's
@@ -163,7 +186,8 @@ salinity) arrive one at a time, each with the code that reads it.
 - **Research without a date**, kept in 0.x packages so it cannot break the
   1.x contract: granular media, coupled heat, fluid and structure, reaction
   kinetics, inverse physics, Gaussian-splat hybrids. Virtualized geometry
-  waits until `flutter_gpu` has compute and indirect draws.
+  waits until the supported Flutter stable carries `flutter_gpu`'s compute
+  pass (flutter/flutter#193805, merged 2026-10-26) and an indirect draw.
 
 ## How this file changes
 

@@ -1,10 +1,10 @@
 ---
-description: The engine under all three games: the HAL and its four backends, the renderer, scene graph, geometry, assets, the fixed step and collision.
+description: The engine under all three games: the HAL and its five backends, the renderer, scene graph, geometry, assets, the fixed step and collision.
 ---
 
 # What core is
 
-Core is everything all three games use and none of them owns. Six packages that never learn what a monster, a coin or a lap is, plus four backends that never learn what a scene is.
+Core is everything all three games use and none of them owns. Six packages that never learn what a monster, a coin or a lap is, plus five backends that never learn what a scene is.
 
 Nothing in this section is genre knowledge. That property is what made the second game possible to write, and every page here says which test enforces it.
 
@@ -77,7 +77,7 @@ Each page below stands alone, but in this order each one builds on what the prev
   <li><a href="/core/architecture/">
     <span class="card-kind">01</span>
     <h3>Architecture</h3>
-    <p>The dependency rules, the HAL and its four backends, and the one consequence that shapes everything: shaders are compiled ahead of time.</p>
+    <p>The dependency rules, the HAL and its five backends, and the one consequence that shapes everything: shaders are compiled ahead of time.</p>
   </a></li>
   <li><a href="/core/backends/">
     <span class="card-kind">02 · guide</span>

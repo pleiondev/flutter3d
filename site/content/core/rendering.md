@@ -992,7 +992,7 @@ The parts to reach for when a frame looks wrong.
 | Tool | What it gives |
 |---|---|
 | `DebugDrawSettings` | Bounds, vertex normals, light gizmos, world axes and camera frusta, all drawn in **one** call |
-| `RenderSettings.highlighted` | Outlines a list of nodes, typically whatever picking last selected. An instanced batch is one node, so it is outlined whole here; `RenderSettings.highlightedInstances` outlines one copy of a batch, as `PickResult.instance` names it |
+| `RenderSettings.highlighted` | Outlines a list of nodes, typically whatever picking last selected. An instanced batch is one node, so it is outlined whole here; `RenderSettings.highlightedInstances` outlines one copy of a batch, as `PickResult.instanceIndex` names it |
 | `RenderSettings.wireframe` | Geometry without shading. Impeller only: neither the WebGL nor the software backend has a polygon mode, and a frame that asked for it comes back with `FrameResult.wireframeDeclined` set rather than filled triangles |
 | `showShadowMap` / `showSurfaceBuffer` | Composites a buffer instead of the scene |
 | `showVelocity` | The velocity buffer instead of the lit image, while the temporal resolve or motion blur is on. Only motion down and to the right shows, since a negative channel has nothing to light |

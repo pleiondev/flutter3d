@@ -130,7 +130,9 @@ What sits behind each level:
   by copy into a Flutter image, with no runner code. `flutter3d_app` offers
   it on Linux and Windows after Impeller and before the CPU. The whole
   conformance suite passes on it on Metal here, with four samples and
-  indirect draws. The Linux tier on Mesa's lavapipe (`wgpu-lavapipe` in
+  indirect draws, and its golden set (122 of the 124 scenes, recorded on
+  Metal; the two grass scenes are refused for want of dynamic uniform
+  slots) holds against Impeller's. The Linux tier on Mesa's lavapipe (`wgpu-lavapipe` in
   .refchain/ci.yml) and the Windows tier on WARP (`windows-native`) are
   configured and have not yet run green, so Linux stays at "GPU, presented
   by copy: to verify" until they are green and a GPU has run it. Compute
@@ -174,6 +176,12 @@ OpenXR (Quest, Android XR, Pico; SteamVR or Monado on Windows and Linux)
 through `flutter3d_openxr`: built and tested headless, the frame copied
 through host memory, not yet measured on a headset; its Windows and Linux
 shim has not been compiled here.
+Both eyes in one pass: Quest Browser and WebXR through WebGL2
+`OVR_multiview2`; native OpenXR (Quest, Android XR, SteamVR/Monado) through
+wgpu when the app sets `hooks: user_defines: flutter3d_wgpu: multiview: true`
+(needs cargo and libclang at build time) and passes `xrDevices()` to
+`Flutter3dView`; Impeller draws the eyes a viewport at a time. The wgpu
+multiview build has not been compiled or run on a GPU yet.
 
 **What the device says (since 1.0.0-rc.3).** The thermal state is read on
 iOS, macOS and Android 11 and later, the thermal headroom on Android 12
@@ -182,16 +190,20 @@ Android, iOS, macOS and in Chrome, not on Windows or Linux. ASTC textures
 are built only when a project asks for them; a hook never picks them by
 itself.
 
-**Compute on Impeller.** Impeller has no compute in `flutter_gpu` yet;
-flutter3d computes on the wgpu sidecar there. The proposal for a
-`ComputePass` upstream is
-[docs/upstream/flutter_gpu_compute_pass.md](docs/upstream/flutter_gpu_compute_pass.md)
-(written, not yet filed).
+**Compute on Impeller.** `flutter_gpu` on the supported Flutter stable has
+no compute pass; flutter3d computes on the wgpu sidecar there. Upstream
+merged one (flutter/flutter#193805, 2026-10-26); the backend reports it in
+`GpuRenderBackend.upstreamFeatures` when the running SDK has it, and drives
+it once the supported stable carries it. Our own proposal
+([docs/upstream/flutter_gpu_compute_pass.md](docs/upstream/flutter_gpu_compute_pass.md))
+is superseded and will not be filed.
 
 **Hub references** (`hub:<uuid>@<n>`, `HubAssetSource`) are for examples
 and prototypes; an application in production vendors its models with
 `flutter3d doctor vendor <reference>`. Until models.pleion.dev and its
-mirror are up, a hub reference reads only from a device's cache.
+mirror are deployed, a hub reference reads only from a device's cache. A
+refusal names the host that gave it, and a 429 from the hub sends the
+client to the mirror.
 
 ### Not measured yet
 
@@ -211,7 +223,8 @@ hardware before rc.3 is published, and written here when it is:
   application hands it to `AdaptiveQuality.recordFrame(thermalPressure:)`;
   no phone has yet shown it lowering a tier before it throttles.
 - **Chromebooks.** No low-end Chromebook has run a scene; WebGL2 there is
-  Best effort like any other browser.
+  Best effort like any other browser. The Chromebook run and the phone
+  matrix gate 1.0.0-rc.4, not rc.3.
 
 ## Packages and platforms
 

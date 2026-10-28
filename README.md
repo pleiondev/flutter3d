@@ -148,7 +148,7 @@ tools are listed in the
 | [`packages/flutter3d_fields`](packages/flutter3d_fields) | One contract for a 3D grid of quantities the simulation, the renderer and the audio share, and for a solver that says what it reads and writes before it runs. Plain Dart |
 | [`packages/flutter3d_openxr`](packages/flutter3d_openxr) | OpenXR on a headset: an `XrSession` over the OpenXR loader for Quest, Android XR and Pico, and SteamVR or Monado on the desktop, with its own C shim and build hook. Built and tested headless; the frame reaches the headset by a copy through host memory. [README](packages/flutter3d_openxr/README.md) |
 | [`packages/flutter3d_stereo`](packages/flutter3d_stereo) | Two eyes and a head: the rig, the widget that draws a pair into one frame, and the settings a pair can have. A phone in a holder today, a headset when there is one |
-| [`packages/flutter3d_app`](packages/flutter3d_app) | What every application repeats: which of the four backends `openDevice()` opens, the frame surface and clock, widgets in the scene, a level loaded into a scene, and storage |
+| [`packages/flutter3d_app`](packages/flutter3d_app) | What every application repeats: which of the five backends `openDevice()` opens, the frame surface and clock, widgets in the scene, a level loaded into a scene, and storage |
 | [`packages/flutter3d_game_racing`](packages/flutter3d_game_racing) | A third genre: a car simulated as a sphere, a circuit read from a spline, lap timing and a ghost |
 | [`packages/flutter3d_game_strategy`](packages/flutter3d_game_strategy) | A fourth genre, and the first without a protagonist: ground made of samples, a crowd that takes orders and shoves itself apart, flow fields shared by destination, an economy, a fight, fog a side has to walk into, and a policy that plays a side without a mouse |
 | [`packages/flutter3d_level_scene`](packages/flutter3d_level_scene) | A level document turned into a scene: brushes into meshes, the level's materials, lights, probes, decals, mirrors and screens into nodes. The application's level loader and the editor both stand on it. Plain Dart |
@@ -213,7 +213,7 @@ too.
 
 ## Coming from 0.8
 
-From 0.8 to this release the API changed in 3262 places, 386 of them left
+From 0.8 to this release the API changed in 3266 places, 387 of them left
 to you; 392 are backend internals no application called. One command does the rest:
 
 ```bash
@@ -300,7 +300,7 @@ Or one package at a time:
 (cd packages/flutter3d_physics && dart test)   # plain Dart, no Flutter needed
 ```
 
-There are 17150 tests across 65 packages and 18 applications. The
+There are 17252 tests across 65 packages and 18 applications. The
 only ones that need a GPU are the Impeller half of the golden set. The other
 half is rendered by the software backend, which is what makes 124 scenes
 checkable in a headless run.

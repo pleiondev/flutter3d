@@ -621,7 +621,17 @@ exactly.
 `<namespace>.<kind>` for a plugin's). `version` is that format's own number,
 not the engine's. `requires` names what a reader has to understand to open
 the document at all, a plugin's component namespace for example, so an older
-reader refuses instead of dropping it. A save (`f3d.save`) requires the
+reader refuses instead of dropping it. **An engine feature in `requires` is
+`f3d.<kind>.<feature>`** (`FormatSpec.requirement`), a vocabulary the engine
+reserves: a key a 1.x minor adds to an engine format whose loss would draw
+or play the document wrong is written with one, only when the document uses
+it, and the format is not bumped, so an older reader refuses that one
+document with 'update flutter3d' and opens every other. 1.0 has three:
+`f3d.level.heightfield` (a level with ground), `f3d.pipeline.when` (a
+pipeline with a node's `when` or an `offWhen` list) and
+`f3d.inputTape.externalInputs`, read as the older `externalInputs` a tape is
+still written with. An effect's sub-emitters predate the rule and bump
+f3dfx to 3. A save (`f3d.save`) requires the
 namespace of every plugin whose snapshot part or component it holds, and
 the engine restoring it answers that from the plugins it has installed,
 refusing with their names where one is missing (`Snapshot.requires`).
@@ -653,12 +663,17 @@ The rules a reader keeps:
   is refused with the format's own exception, never an `UnsupportedError`.
 - **Unknown keys are kept.** A document opened and saved by an earlier minor
   keeps what a later one added: every top-level key, and every key inside
-  the nested objects an editor rewrites, a level's (its brushes, lights,
-  entities, materials and prefabs), a pipeline's nodes and a plugin's
-  phases, events and systems (`FormatDocument.nestedUnknownIn`). A nested
-  object anywhere else is the reader's to rebuild, and a key a later minor
-  puts there is lost on save; a minor that needs one kept adds it to this
-  list. A component row read at its codec's version keeps the keys the codec
+  the nested objects an editor or an engine tool rewrites: a level's
+  brushes, lights, entities, materials, prefabs and heightfield, a
+  pipeline's nodes, a plugin's phases, events and systems, and a bookmark
+  shelf's bookmarks and each one's orbit (`FormatDocument.nestedUnknownIn`).
+  From 1.0 this is a rule, not a list a minor extends: a nested object an
+  engine editor or tool starts rewriting keeps its unknown keys in the
+  release that starts rewriting it.
+  `flutter3d_build/test/unknown_keys_survive_test.dart` opens every
+  enveloped engine format through its own reader and writer with a later
+  key at the top and in each of these, and a format without a row fails it.
+  A component row read at its codec's version keeps the keys the codec
 did not read, written back on the next save. A section of
   a binary container is kept the same way: `.f3d` and `.f3dproj` write back
   every section of a kind they do not know.
@@ -873,8 +888,12 @@ as an alias until the next major: a call to it is answered, `tools/list`
 does not offer it, and the snapshot holds it as an `alias` line. An alias
 is only ever a name a release published (the structure rule *an MCP alias
 is a name a release published*): a tool added since is written under the
-name it is published with, so it brings no alias. Each server
-announces its schema version. **What a refusal says is not a contract**: a
+name it is published with, so it brings no alias. Each server announces
+its schema version, and the VM extensions one between them
+(`vmSchemaVersion`); **on both surfaces the minor moves on any addition** (a
+tool, an extension, a parameter, a result key) and the major on a break,
+held to the snapshots' diff against the last release tag by
+`tool/api/test/wire_versions_test.dart`. **What a refusal says is not a contract**: a
 tool that declines answers with `isError` and a sentence, and the sentence
 may be reworded in any release. A client that has to tell refusals apart
 waits for the `refusal` code `structuredContent` gains in 1.1 (`badArgument`,
@@ -972,6 +991,11 @@ a `**Picture:**` label in its CHANGELOG with the cause; a patch never does.
 The default `channel: 8` of `expectMatchesGolden` is frozen for 1.x. A
 missing reference is recorded locally and fails where `CI` is set in the
 environment.
+
+The engine keeps five reference sets, one per device: Impeller, the
+software rasteriser, WebGL2, WebGPU and the wgpu drawing device (recorded on
+Metal, checked on lavapipe). A minor release keeps each set or names the
+scene it moved under **Picture:**.
 
 **The conformance badge** is judged once: `runPluginConformance` writes
 `<package>.conformance.json` (`f3d.conformance`) with the badge
@@ -1182,7 +1206,7 @@ texture of the stage's own is sampled at `uv` as written.
 **The budget.** One stage binds at most 16 textures, 16 samplers and 12
 uniform blocks, the engine's bindings and the material's own together
 (`MaterialStageBudget`): WebGPU's guaranteed minimums, where a texture is a
-texture and a sampler, and the tightest of the four backends. A lit model's
+texture and a sampler, and the tightest of the five backends. A lit model's
 stage carries the engine's lighting bindings (the shadow maps, the
 irradiance, the light list, the material maps it reads), so its own
 textures and blocks get what those leave: **3 textures and 4 uniform blocks
@@ -1394,7 +1418,12 @@ why. A `MaterialCompilerRegistry` finds it by backend id, exactly: the
 compiler's `backend` is its device's `GraphicsDevice.backendId` (a
 `BackendId`: `BackendId.values` for the engine's own five; a backend from
 outside gives its own, as a constant), and `BackendId.normalize` maps only
-the engine's own spellings to theirs.
+the engine's own spellings to theirs. An undotted `BackendId` is the
+engine's, now and in every minor; a backend outside the engine takes
+`<package>.<name>`, and `BackendId.normalize` never reads a dotted name as
+an alias. A wrapper device answers `presented` with the device it passes
+its calls to, and a registry's presenter for a backend shows a wrapped
+device of it.
 `RuntimeShaders` asks the compiler of the backend the game runs on, before
 the engine's own three run-time paths. The project's shader build
 (`runShaderBuild`, handed the registry) asks every compiler it holds for a
@@ -1662,7 +1691,7 @@ what it shows, and what two of them may share.
   what it cannot copy it names in `notMirrored` and leaves out, and never
   draws from another device.
 - **The viewer reads the network unregistered.** `ModelViewer3D` reads an
-  `http:`/`https:` src with its own `NetworkAssetSource`, unless the view's
+  `http:`/`https:` `source` with its own `NetworkAssetSource`, unless the view's
   `ModelDecoders` registers that scheme, which then wins.
 - **A video texture is one handle.** `VideoTexture.texture` is the same
   handle for the whole stream; a frame written while the previous one is
@@ -1672,6 +1701,9 @@ what it shows, and what two of them may share.
   format; a browser's `<video>` element is copied into it on the GPU
   through `PlatformTextures.overwriteFromPlatformImage`; frames a native
   platform holds on the GPU arrive through `PlatformTextures` in a minor.
+  On the web a device is `PlatformTextures<JSObject>` and lists the
+  `PlatformImageKind`s it takes; an object of another kind is refused with
+  a `DeviceResourceException`.
 - **XR asks the room through the base.** `XrSession.hitTest` is on the base
   and refuses `XrCapability.hitTest` by default; every runtime that casts
   rays into the room (WebXR now, ARKit and ARCore in a minor) answers this
@@ -1697,6 +1729,14 @@ what it shows, and what two of them may share.
   per-viewport path draws them, except that what a stage computes from the
   camera besides the position is the first view's. A frame it cannot serve
   draws a viewport at a time and says why in `FrameResult.multiviewDeclined`.
+- **Multiview is a build of wgpu natively, never Impeller.** WebGL2 with
+  `OVR_multiview2`, and the wgpu device in an application built with
+  `flutter3d_wgpu`'s `multiview` user define on a Vulkan, Metal or
+  Direct3D 12 adapter that draws two views, list `DeviceFeature.multiview`;
+  Impeller cannot (flutter_gpu has no 2D array texture, layered target or
+  view index). A multiview pass on wgpu draws views 0 to n-1 without a gap.
+  `xrDevices()` opens wgpu for a headset only where it has multiview, and
+  the platform's own device elsewhere.
 - **The room hides the scene where it is nearer.** An AR session that asks
   for `depthOcclusion` hides the scene wherever the room's depth
   (`EnvironmentDepth`: metres along the view axis, nought or infinity where
@@ -1844,10 +1884,34 @@ rules hold them over every published API snapshot (`tool/structure/naming.dart`)
   which is 64 bits on the VM and 32 on the web: the rule `a mask is 32
   bits, and no public default is ~0` reads every snapshot for it.
 - **The compile-time defines a build may set are part of the contract.**
-  They are `FLUTTER3D_PHYSICS` (which physics backend a build asks for,
-  read as `askedPhysics` in `flutter3d_physics_native`), and
-  `FLUTTER3D_TIMINGS` and `FLUTTER3D_TIMINGS_WINDOW` (the frame timing log
-  and its window). A define keeps its name and meaning for all of 1.x.
+  They are `FLUTTER3D_PHYSICS` (the name of the physics backend a build asks
+  for, looked up in the backend table `physicsBackends` of
+  `flutter3d_physics_native` and read as `askedPhysics`: `dart`, `native`
+  (also `core`, the default), `rapier` once a game adds
+  `RapierPhysics.entry`, or a package's own `<package>.<name>`; a name
+  nobody registered runs on the core and `physicsFallbackReason` names it),
+  and `FLUTTER3D_TIMINGS` and `FLUTTER3D_TIMINGS_WINDOW` (the frame timing
+  log and its window). A define keeps its name and meaning for all of 1.x;
+  bare backend names are the engine's (`PhysicsBackends.engineNames`), and a
+  recording names its backend as the table does (`Demo.physics`), so a
+  replay that cannot have that backend refuses rather than playing on
+  another.
+- **Engine names of 1.0 are frozen, later ones are `f3d.<name>`.** The bare
+  data-plugin sections (`DataSections.engineSectionNames`), build steps
+  (`BuildStep.builtIn`) and backend ids (`BackendId.values`) of 1.0 stay as
+  they are; a section, step or backend the engine adds later is
+  `f3d.<name>`; an outsider's is `<package>.<name>`, and
+  `BackendId.normalize` never aliases a dotted id. The build notes a
+  project's bare or `f3d.` step, and `doctor` notes a plugin manifest
+  naming an undotted backend outside the five.
+- **`point` is a scene point, `position` a place in the world.** A hit's
+  scene-relative `Vector3` is `point` (`HitResult`, `PickResult`,
+  `ContributorHit`, `PointHit`, `ModelViewerTap`) and its `WorldPosition`
+  is `position`; the copy of a batch or the point of a cloud is
+  `instanceIndex`.
+- **`ModelViewer3D` speaks the package's words**: `source`,
+  `semanticsLabel`, `placeholder`, `clearColor`; its docs name the
+  `<model-viewer>` attributes they stand for.
 - **Five singletons are process-wide, and only five.** `Gamepad.instance`,
   `GamepadPlatform.instance`, `PointerLock.instance`,
   `PointerLockPlatform.instance` and `HotSwap.instance` hold what there is
@@ -1926,11 +1990,11 @@ units and the files above.
   `-<name>` (`acme-frost-pak`), and never one of
   `AssetSources.reservedSchemes` (`http`, `https`, `file`, `asset`, `data`,
   `blob`, `package`, `hub`, `f3d`), a set frozen at 1.0.0.
-- **A manifest key a later minor will read is refused now.**
-  `PluginManifest.reservedKeys` (`optionalDependsOn`, `conflicts`,
-  `requires`, `permissionReasons`) are refused by `fromJson` rather than
-  kept in `extra`: the minor that gives one a meaning takes it out of the
-  set.
+- **A manifest key a minor after 1.0 gives a meaning to is read only from a
+  manifest whose `apiVersion` is that minor or later**
+  (`PluginManifest.manifestKeysSince`, empty in 1.0); an older manifest
+  keeps it in `extra`, unread and never refused. Keys an outside tool adds
+  are `<package>.<key>`; `doctor` notes a bare unknown key.
 
 ### The plugin API's number
 
@@ -2016,6 +2080,12 @@ engine's number and why.
   The engine's loop republishes every such report from a
   `PluginFaultSource` among its registries and their companions on the
   frame channel.
+- **A pass contributor that throws is quarantined too, and the frame goes
+  on.** Whatever the engine asks it (`encode`, `boundsFor`, `hitTest`,
+  `encodeReactive`, or a getter it reads first), a throw leaves it out of
+  the rest of that frame and every frame after; it is reported once, as a
+  `PluginFaulted` of kind `contributor` naming its `contributorName`, and in
+  `FrameResult.contributorFailures`. Adding it again lets it draw.
 - **An editor listener that throws costs only its own hearing.** Its
   plugin is reported as a `PluginFaulted` of kind `listener`, whose
   subject is the event's name, never quarantined; the listeners after it
@@ -2111,26 +2181,27 @@ the surface buffer's depth say theirs in the sections above.
   contributor, and a contributor that does not override `hitTest` is never
   hit. `PickResult.depth` is how far along the pick's ray the surface is,
   from the near plane (the measure `ContributorHit.distance` uses), and
-  `PickResult.position` is that point in scene space. Both are read off
+  `PickResult.point` is that point in scene space and `PickResult.position`
+  the same place in the world, a `WorldPosition`. Both are read off
   the frame that answered the pick through the `ObjectIdDepth` stage,
   which writes each surface's depth on the view axis beside its id in a
   second RGBA8 target, and both are null with a bundle that has no such
   stage. `ContributorHit` (contributor, node, element, distance,
-  position, part, clippable, occludable) and `ContributorHitContext`
+  point, part, clippable, occludable) and `ContributorHitContext`
   (which carries the frame's `clipping`) grow by optional fields and
   members. The frame holds a contributor's hit to the picture: a hit the
   section cut takes away is dropped unless `clippable` is false, a hit
   behind the mesh under the point is dropped unless `occludable` is
-  false, and a hit with neither a distance nor a position is kept.
+  false, and a hit with neither a distance nor a point is kept.
   Particles and `MeshOverlay` answer with `clippable` false, as they are
   drawn uncut; what an overlay draws through the model is not
   `occludable`; splats are not cut, as they are drawn whole.
   `SceneEncodeRequest` grows by optional fields (`layerMask`, `meshes`,
   `cullMode`, `overrideMaterial` since rc.3), each null drawing what rc.2
   drew. An instanced batch answers
-  as the batch, with `PickResult.instance` naming the copy; `Raycaster`
+  as the batch, with `PickResult.instanceIndex` naming the copy; `Raycaster`
   answers the same copy as `HitResult.instanceIndex`, and a point of a
-  `PointCloudNode` through `Raycaster.intersectPoints` as `PointHit.index`.
+  `PointCloudNode` through `Raycaster.intersectPoints` as `PointHit.instanceIndex`.
 - **A photo's rows.** `capturePhoto` hands each block to `onRows` as a
   `PhotoRows`. A minor adds what a block of rows carries (its format, its
   alpha mode, a frame index) as fields of `PhotoRows`.

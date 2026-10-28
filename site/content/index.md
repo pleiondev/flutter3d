@@ -182,20 +182,21 @@ Three of those rules hold the picture up:
 
 - **`flutter3d_game` does not depend on `flutter3d`.** Simulation, input and collision say nothing about how a frame is drawn. That is what lets the failures which never show up in a screenshot be reached from a plain unit test: a collision that passes through a wall once in a thousand steps, a jump that is a different height on a faster monitor, a press swallowed at a low frame rate.
 - **A genre is a package.** `flutter3d_game_shooter` holds what only a shooter wants, so a platformer inherits none of its vocabulary. Two rules check it: no package outside a genre may import one, and none may *say* a genre word, because `oneWay`, `ammo` and `lapTime` import nothing and are the same leak.
-- **The engine names no graphics API.** `flutter3d` is written against a hardware abstraction layer, `flutter3d_hardware`, and four backends implement it. The check runs in both directions: the engine may not name `flutter_gpu`, and the layer may not name Flutter.
+- **The engine names no graphics API.** `flutter3d` is written against a hardware abstraction layer, `flutter3d_hardware`, and five backends implement it. The check runs in both directions: the engine may not name `flutter_gpu`, and the layer may not name Flutter.
 
 The application layer exists because the first two rules leave nowhere else for one mapping to live. Level geometry has to become mesh nodes and an actor has to get a visual, while the game rules must not learn what a mesh is and the renderer must not learn what a monster is. `flutter3d_app` loads a level into a scene and `flutter3d_game` gives actors and fixtures their visuals, so those two packages are the only ones allowed to know both sides.
 
-## One HAL, four backends
+## One HAL, five backends
 
-The renderer talks to a hardware abstraction layer and never to a graphics API. Four packages implement that layer, and a fifth, `flutter3d_wgpu`, implements its compute half only.
+The renderer talks to a hardware abstraction layer and never to a graphics API. Five packages implement that layer; `flutter3d_wgpu` also carries the compute sidecar beside Impeller.
 
 | Backend | Runs on | Status |
 |---|---|---|
-| `flutter3d_impeller` | `flutter_gpu`: Metal on Apple platforms, Vulkan elsewhere, OpenGL ES where Vulkan is missing | Complete for drawing. Every game ships on it. No compute until `flutter_gpu` has compute pipelines |
+| `flutter3d_impeller` | `flutter_gpu`: Metal on Apple platforms, Vulkan elsewhere, OpenGL ES where Vulkan is missing | Complete for drawing. Every game ships on it. No compute until the supported Flutter stable carries flutter_gpu's compute pass |
 | `flutter3d_webgl` | WebGL2, in the browser | The fallback where a browser hands out no WebGPU adapter. Runs all six games, slower, and the four genre games at a fixed resolution. The racing game was the holdout for months and drives now; the cost was a cube shadow atlas sized from the sun's setting, not the frame |
 | `flutter3d_cpu` | Nothing. It rasterises in Dart | Complete for the golden set. A dev dependency of every game, `flutter3d_app`'s last resort, and the last place a compute step can run |
 | `flutter3d_webgpu` | WebGPU, in a browser that has an adapter | The browser default. Draws, computes, and answers the whole conformance suite against a live device, naming each capability it declines |
+| `flutter3d_wgpu` | wgpu-native: Vulkan on Linux and Android, Direct3D 12 on Windows, Metal on Apple platforms | Since rc.3 it draws as well as computes: offered on Linux and Windows after Impeller, with a golden set of its own recorded on Metal and both eyes in one pass where the application builds it with multiview |
 
 `flutter3d_conformance` is the suite a backend has to pass before it belongs in this table: clears that cover the whole attachment, upload and readback row order, HDR renderability, shader stage linking. It runs against all four, including Impeller through `packages/flutter3d_impeller/tool/conformance.sh`, which is what the harness for Impeller has to be, since Flutter GPU requires Impeller and a headless `flutter test` cannot give it one. WebGPU is the opposite case and the easiest of the four: Chrome has a real WebGPU device inside `flutter test`, so the suite is an ordinary test file there.
 
@@ -230,6 +231,6 @@ Each backend exists for a different reason. Impeller is the production one. WebG
 ## What it does not do
 
 - **No runtime shader compilation.** Shaders, a plugin's materials and compute kernels included, are compiled into a bundle when the app builds, so a material graph assembled while the game runs is not possible. Every lighting model is a separate pre-built shader and every shader is a separate pipeline.
-- **No compute on Impeller itself yet.** `flutter_gpu` has no compute pipeline (flutter/flutter#188480), so on a native build a compute step runs on the `flutter3d_wgpu` sidecar beside Impeller, or on the CPU, and what it computed reaches the frame through a copy in host memory, because `flutter_gpu` cannot make a texture over a native handle. Impeller's OpenGL ES path also cannot render into a mip level above 0, and the device says so by leaving `DeviceFeature.renderToMipLevel` out of its features.
+- **No compute on Impeller itself yet.** `flutter_gpu` on the supported Flutter stable has no compute pipeline (flutter/flutter#193805 adds it; the backend reports it at run time in `upstreamFeatures`), so on a native build a compute step runs on the `flutter3d_wgpu` sidecar beside Impeller, or on the CPU, and what it computed reaches the frame through a copy in host memory, because `flutter_gpu` cannot make a texture over a native handle. Impeller's OpenGL ES path also cannot render into a mip level above 0, and the device says so by leaving `DeviceFeature.renderToMipLevel` out of its features.
 - **No flanking or squads among the shooter's monsters.** Navigation, over a grid with flow fields or a navmesh baked from the level, gets an agent to where it is going; it does not work its way around you.
 - **Basis Universal textures unpack to RGBA8.** ETC1S and UASTC are both read, with or without Zstandard, but as pixels: neither is repacked into the BC, ETC2 or ASTC blocks a device samples, so a Basis texture costs four bytes a texel once loaded. A KTX2 file's own BC, ETC2 and ASTC blocks do upload as they are where the device samples them. Draco-compressed geometry is decoded.

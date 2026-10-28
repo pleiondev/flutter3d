@@ -39,7 +39,7 @@ final device = await GpuRenderBackend.open(width: 1280, height: 720);
 final renderer = Renderer.create(device: device);
 ```
 
-### The four backends
+### The five backends
 
 | Backend | Runs on | Entry point | Status |
 |---|---|---|---|
@@ -47,6 +47,7 @@ final renderer = Renderer.create(device: device);
 | **`flutter3d_webgl`** | WebGL2, in the browser | `WebGlDevice.open(width:, height:)` | Runs all three games. Slower, at a fixed resolution. What an ordinary web build opens |
 | **`flutter3d_cpu`** | Nothing. It rasterises in Dart | `CpuDevice(width:, height:, shaders:)` | Complete for the golden set. A dev dependency of every game |
 | **`flutter3d_webgpu`** | WebGPU, in a browser that hands out an adapter | `WebGpuDevice.open(width:, height:)` | Draws, and passes the whole conformance suite against a live device. Declines four capabilities by name. Asked for rather than defaulted to |
+| **`flutter3d_wgpu`** | wgpu-native: Vulkan, Direct3D 12 or Metal | `WgpuDrawing.open(request:, stages:)` | Since rc.3 it draws: offered on Linux and Windows after Impeller, its frame presented by copy, with a golden set of its own. Also the compute sidecar beside Impeller |
 
 Each exists for a different reason, and none of them is a fallback for another.
 
