@@ -25,6 +25,7 @@ import 'bot_brain.dart';
 import 'meteors.dart';
 
 part 'crafts.dart';
+part 'drawbridges.dart';
 part 'levels.dart';
 part 'staging.dart';
 
@@ -102,8 +103,9 @@ final class ArcadeGame extends TransparentFlameGame
     with KeyboardEvents, HasFixedStep {
   /// A game on the first level with nothing in the yard yet: the world, the
   /// dynamics, the actor system and the WASD and arrow bindings exist, and
-  /// [ArcadeGameStaging.spawnWorld] puts the ship and the bots in it.
-  ArcadeGame()
+  /// [ArcadeGameStaging.spawnWorld] puts the ship and the bots in it, and
+  /// the drawbridges when [withDrawbridges] is set.
+  ArcadeGame({this.withDrawbridges = false})
     : collisionWorld = CollisionWorld(properties: arcadeWorld),
       inputState = InputState(),
       bindings = Bindings(<InputSource, GameAction>{
@@ -133,6 +135,31 @@ final class ArcadeGame extends TransparentFlameGame
   static const SimulationVersion simulation = SimulationVersion(
     genre: 'arcade',
   );
+
+  /// The simulation of a yard with drawbridges: its leaves are bodies the
+  /// ship and the bots meet, so a run flown among them plays only among
+  /// them.
+  static const SimulationVersion drawbridgeSimulation = SimulationVersion(
+    genre: 'arcade',
+    genreVersion: 2,
+  );
+
+  /// Whether the yard has motorised drawbridges across the bots' lanes
+  /// ([ArcadeGameDrawbridges]). Off by default, and only where the run's
+  /// physics drives a hinge ([ArcadeGameDrawbridges.canRaise]).
+  final bool withDrawbridges;
+
+  /// The simulation this yard's runs name: [simulation], or
+  /// [drawbridgeSimulation] with [withDrawbridges].
+  SimulationVersion get simulationVersion =>
+      withDrawbridges ? drawbridgeSimulation : simulation;
+
+  /// The drawbridges in the yard, once [ArcadeGameStaging.spawnWorld] has
+  /// built them; none without [withDrawbridges].
+  final List<Drawbridge> drawbridges = <Drawbridge>[];
+
+  /// Seconds the drawbridges' timetable has run.
+  double _bridgeClock = 0.0;
 
   /// The loop over [inputState], the state the ship and the bots read.
   ///
@@ -171,6 +198,17 @@ final class ArcadeGame extends TransparentFlameGame
         ],
       },
       if (shower != null) 'meteors': base64Encode(shower.world.snapshot()),
+      if (drawbridges.isNotEmpty)
+        'drawbridges': <String, Object?>{
+          'clock': _bridgeClock,
+          'leaves': <Object?>[
+            for (final bridge in drawbridges)
+              <double>[
+                ...vector(bridge.leaf.position),
+                ...bridge.leaf.orientation.storage,
+              ],
+          ],
+        },
     });
   }
 
@@ -470,6 +508,7 @@ final class ArcadeGame extends TransparentFlameGame
     }
     super.update(dt);
     _turnCrafts();
+    _showDrawbridges();
   }
 
   /// One step of the yard, of [step] seconds: the rams of the last step
@@ -500,6 +539,7 @@ final class ArcadeGame extends TransparentFlameGame
       // the ship down the screen on W.
       shipHeading.setValues(axis.x * shipSpeed, 0.0, -axis.y * shipSpeed);
       _shipBody.velocity.setFrom(shipHeading);
+      _driveDrawbridges(step);
       elapsed += step;
       final shower = meteors;
       if (shower != null) {

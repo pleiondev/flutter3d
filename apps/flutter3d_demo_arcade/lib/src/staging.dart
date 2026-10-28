@@ -81,6 +81,7 @@ extension ArcadeGameStaging on ArcadeGame {
       onDressed: _paintAccent,
     );
     _buildWalls();
+    if (withDrawbridges) _buildDrawbridges(device, scene);
     _spawnShip(device, scene);
     _spawnBots(device, scene);
 
