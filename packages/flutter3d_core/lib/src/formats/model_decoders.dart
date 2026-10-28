@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 
+import 'gltf/gltf_extension_reader.dart';
 import 'model_loader.dart';
 import 'texture_codecs.dart';
 
@@ -185,9 +186,16 @@ base class ModelDecoders extends DecoderRegistry {
   /// plugin asks for it as `host.registry<TextureCodecs>()`.
   TextureCodecs get textureCodecs => _store.textureCodecs;
 
+  /// The glTF extensions plugins read, beside the loader's own: a file
+  /// requiring one of them loads. A companion, so a plugin asks for it as
+  /// `host.registry<GltfExtensionReaders>()`; [withDecoders] carries them
+  /// on the request.
+  GltfExtensionReaders get gltfExtensions => _store.gltfExtensions;
+
   @override
   Iterable<PluginRegistry> get companions => <PluginRegistry>[
     _store.textureCodecs,
+    _store.gltfExtensions,
   ];
 
   /// The registered sources, as one table.
@@ -252,6 +260,12 @@ base class ModelDecoders extends DecoderRegistry {
     ]),
     lightingModels: request.lightingModels,
     importSettings: request.importSettings,
+    gltfExtensions: List<GltfExtensionReader>.unmodifiable(
+      <GltfExtensionReader>[
+        ...request.gltfExtensions,
+        ...gltfExtensions.readers,
+      ],
+    ),
   );
 
   /// The source for [path]: a registered scheme's, or [fallback]'s.
@@ -276,6 +290,7 @@ base class ModelDecoders extends DecoderRegistry {
 /// What a registry and all its scoped views share.
 final class _DecoderStore {
   final TextureCodecs textureCodecs = TextureCodecs();
+  final GltfExtensionReaders gltfExtensions = GltfExtensionReaders();
   final List<_Entry<ModelDecoder>> models = <_Entry<ModelDecoder>>[];
   final List<_Entry<AssetSourceFactory>> sources =
       <_Entry<AssetSourceFactory>>[];

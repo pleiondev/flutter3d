@@ -1,0 +1,239 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "flutter3d test"
+  },
+  "extensionsUsed": [
+    "ACME_wind",
+    "KHR_lights_punctual"
+  ],
+  "extensionsRequired": [
+    "ACME_wind"
+  ],
+  "extensions": {
+    "ACME_wind": {
+      "on": "root"
+    }
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0,
+        1,
+        2
+      ],
+      "extensions": {
+        "ACME_wind": {
+          "on": "scene"
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0,
+      "name": "sail",
+      "extensions": {
+        "ACME_wind": {
+          "on": "node"
+        },
+        "KHR_lights_punctual": {
+          "light": 7
+        }
+      }
+    },
+    {
+      "name": "mast",
+      "extensions": {
+        "ACME_wind": {
+          "on": "node"
+        }
+      }
+    },
+    {
+      "name": "eye",
+      "camera": 0
+    }
+  ],
+  "meshes": [
+    {
+      "name": "sail",
+      "extensions": {
+        "ACME_wind": {
+          "on": "mesh"
+        }
+      },
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0
+          },
+          "material": 0,
+          "extensions": {
+            "ACME_wind": {
+              "on": "primitive"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "canvas",
+      "extensions": {
+        "ACME_wind": {
+          "on": "material"
+        }
+      },
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        }
+      }
+    }
+  ],
+  "textures": [
+    {
+      "source": 0,
+      "extensions": {
+        "ACME_wind": {
+          "on": "texture"
+        }
+      }
+    }
+  ],
+  "images": [
+    {
+      "uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "extensions": {
+        "ACME_wind": {
+          "on": "image"
+        }
+      }
+    }
+  ],
+  "animations": [
+    {
+      "name": "gust",
+      "extensions": {
+        "ACME_wind": {
+          "on": "animation"
+        }
+      },
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 0,
+            "path": "translation"
+          }
+        }
+      ],
+      "samplers": [
+        {
+          "input": 1,
+          "output": 2
+        }
+      ]
+    }
+  ],
+  "skins": [
+    {
+      "joints": [
+        1
+      ],
+      "inverseBindMatrices": 3,
+      "extensions": {
+        "ACME_wind": {
+          "on": "skin"
+        }
+      }
+    }
+  ],
+  "cameras": [
+    {
+      "type": "perspective",
+      "perspective": {
+        "yfov": 0.8,
+        "znear": 0.1
+      },
+      "extensions": {
+        "ACME_wind": {
+          "on": "camera"
+        }
+      }
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC3",
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "max": [
+        1,
+        1,
+        0
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 2,
+      "type": "SCALAR",
+      "min": [
+        0
+      ],
+      "max": [
+        1
+      ]
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 2,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "count": 1,
+      "type": "MAT4"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 36
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 36,
+      "byteLength": 8
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 44,
+      "byteLength": 24
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 68,
+      "byteLength": 64
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 132,
+      "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/"
+    }
+  ]
+}

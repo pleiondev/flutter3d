@@ -9,6 +9,18 @@ import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
+final class _Acme extends PhysicsBackend {
+  const _Acme();
+
+  @override
+  String get name => 'acme.solver';
+}
+
+PhysicsBackend _makeAcme(PhysicsBackendRequest start) => const _Acme();
+
+PhysicsBackend _makeBroken(PhysicsBackendRequest start) =>
+    throw StateError('no licence for this machine');
+
 void main() {
   test(
     'by default the run is on the core, and a world made is on it',
@@ -79,6 +91,61 @@ void main() {
     await startPhysics(asked: 'native');
     expect(usePhysics(asked: 'dart'), isA<NativePhysics>());
     expect(physicsFallbackReason, isNull);
+  });
+
+  test('a name nobody registered runs on the core, and says so', () async {
+    // Mutation: taking any name but `dart` as the core silently, so a
+    // Rapier recording was verified on the core without a word.
+    final start = await startPhysics(asked: 'rapier');
+    expect(start.backend, isA<NativePhysics>());
+    expect(start.fallbackBecause, contains('"rapier"'));
+    expect(start.fallbackBecause, contains('RapierPhysics.entry'));
+    expect(physicsFallbackReason, start.fallbackBecause);
+    expect(choosePhysics('acme.none'), isA<NativePhysics>());
+    expect(physicsFallbackReason, contains('dart, native'));
+  });
+
+  test('the core is asked for as native or core', () async {
+    final start = await startPhysics(asked: 'core');
+    expect(start.backend.name, 'native');
+    expect(start.fallbackBecause, isNull);
+    expect(physicsBackends.same('core', 'native'), isTrue);
+  });
+
+  test('a registered backend is what its name starts', () async {
+    final backends = PhysicsBackends()..add(nativePhysicsEntry);
+    final registration = backends.add(
+      const PhysicsBackendEntry(name: 'acme.solver', create: _makeAcme),
+    );
+    final start = await startPhysics(asked: 'acme.solver', backends: backends);
+    expect(start.backend.name, 'acme.solver');
+    expect(start.fallbackBecause, isNull);
+    expect(usePhysics(), same(start.backend));
+    expect(
+      choosePhysics('acme.solver', backends: backends).name,
+      'acme.solver',
+    );
+    registration.cancel();
+    // Gone from the table, the name falls back like any unknown one.
+    expect(choosePhysics('acme.solver', backends: backends).name, 'native');
+    expect(physicsFallbackReason, contains('"acme.solver"'));
+    await startPhysics(asked: 'native');
+  });
+
+  test('a registered backend that will not start is the reference, with '
+      'the reason', () async {
+    final backends = PhysicsBackends()
+      ..add(
+        const PhysicsBackendEntry(name: 'acme.broken', create: _makeBroken),
+      );
+    final start = await startPhysics(asked: 'acme.broken', backends: backends);
+    expect(start.backend, isA<DartPhysics>());
+    expect(start.fallbackBecause, contains('no licence'));
+    // A table without the core sends an unknown name to the reference.
+    final unknown = await startPhysics(asked: 'native', backends: backends);
+    expect(unknown.backend, isA<DartPhysics>());
+    expect(unknown.fallbackBecause, contains('"native"'));
+    await startPhysics(asked: 'native');
   });
 
   test(

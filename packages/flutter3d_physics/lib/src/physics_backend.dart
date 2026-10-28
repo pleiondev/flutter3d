@@ -7,6 +7,7 @@ import 'cloth/cloth_simulation.dart';
 import 'collision_world.dart';
 import 'dynamics.dart';
 import 'fluid/fluid_solver.dart';
+import 'physics_backends.dart';
 import 'rigid_body.dart';
 import 'rigid_dynamics.dart';
 
@@ -38,7 +39,9 @@ abstract base class PhysicsBackend {
   /// its own.
   const PhysicsBackend();
 
-  /// What a recording calls it: `'native'` or `'dart'`.
+  /// What a recording calls it: `'native'`, `'dart'`, `'rapier'`, or a
+  /// backend's own `<package>.<name>` — the name it is registered under in
+  /// [PhysicsBackends].
   String get name;
 
   /// The request's world's rigid bodies, on this backend — and its

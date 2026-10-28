@@ -24,9 +24,14 @@ final class GltfAsset extends ModelDocument {
     this.imageLights = const <ModelImageLight>[],
     this.sceneImageLight,
     this.rootExtensions = const <String, Object?>{},
+    this.sceneExtensionData = const <String, Object?>{},
     this.asset,
     this.variants = const <String>[],
   });
+
+  /// The default scene's `extensions` object, unmodifiable.
+  @override
+  final Map<String, Object?> sceneExtensionData;
 
   @override
   final List<String> variants;

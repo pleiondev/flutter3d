@@ -267,10 +267,12 @@ final class Demo {
   /// Who recorded it — an account name, a player id — or null for anonymous.
   final String? recordedBy;
 
-  /// The [PhysicsBackend] it was recorded on — `'native'` or `'dart'` — and
-  /// so the one it replays on: the two are not promised to agree, each only
-  /// with itself. Null for a run recorded before this was written, which a
-  /// replay plays on whatever the run is on.
+  /// The [PhysicsBackend] it was recorded on, by its name in
+  /// `PhysicsBackends` — `'native'`, `'dart'`, `'rapier'` or a package's
+  /// `<package>.<name>` — and so the one it replays on: backends are not
+  /// promised to agree, each only with itself, and a replay that cannot
+  /// have this one refuses. Null for a run recorded before this was
+  /// written, which a replay plays on whatever the run is on.
   final String? physics;
 
   /// `edu-05`: every `edu_data_source` this run read, one entry per fixed

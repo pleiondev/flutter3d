@@ -310,6 +310,12 @@ abstract base class ModelDocument {
   /// every format but glTF and for a file with none.
   Map<String, Object?> get rootExtensions => const <String, Object?>{};
 
+  /// The `extensions` object of the glTF scene the document was read from
+  /// (the file's default scene), by extension name, as [rootExtensions] is
+  /// the root's; a writer puts it back on the scene it writes. Empty for
+  /// every format but glTF and for a scene with none.
+  Map<String, Object?> get sceneExtensionData => const <String, Object?>{};
+
   /// Non-fatal findings from decoding: ignored extensions, skipped primitives,
   /// unresolved references. Surfaced rather than logged so callers can decide
   /// whether to care.

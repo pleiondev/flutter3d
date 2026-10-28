@@ -175,6 +175,7 @@ extension _GltfAnimation on GltfLoader {
           name: name is String ? name : 'animation $a',
           tracks: tracks,
           extras: _extrasOf(animation),
+          extensionData: _extensionDataOf(animation),
         ),
       );
     }

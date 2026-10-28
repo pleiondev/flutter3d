@@ -24,6 +24,7 @@ final class AnimationClip {
     this.name,
     this.extras,
     this.referenceSeconds,
+    this.extensionData = const <String, Object?>{},
   }) : durationSeconds = _durationOf(tracks);
 
   /// The animation's name in the file; null when it has none.
@@ -63,6 +64,11 @@ final class AnimationClip {
   /// glTF's own `extras` on this animation, carried opaquely — see
   /// `ModelNode.extras` for what that means and why.
   final Map<String, Object?>? extras;
+
+  /// glTF's own `extensions` object on this animation, by extension name;
+  /// empty where it had none. Written back on the animation by a writer —
+  /// see `ModelNode.extensionData`.
+  final Map<String, Object?> extensionData;
 
   /// Whether the clip has no tracks, and so moves nothing.
   bool get isEmpty => tracks.isEmpty;

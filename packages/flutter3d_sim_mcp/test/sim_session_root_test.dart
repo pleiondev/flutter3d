@@ -166,4 +166,28 @@ void main() {
     final verified = session.verify('kept.f3drun');
     expect(verified.did, isTrue, reason: verified.says);
   });
+
+  test('a run on a backend this process cannot have is refused, with why', () {
+    expect(session.open('floor.json').did, isTrue);
+    session.step(steps: 3);
+    expect(session.writeRun('kept.f3drun').did, isTrue);
+    final run =
+        jsonDecode(File('${project.path}/kept.f3drun').readAsStringSync())
+            as Map<String, Object?>;
+    // Recorded on Rapier, which this process never registered.
+    final onRapier = jsonEncode(<String, Object?>{...run, 'physics': 'rapier'});
+    File('${project.path}/a.f3drun').writeAsStringSync(onRapier);
+    File('${project.path}/b.f3drun').writeAsStringSync(onRapier);
+    final was = usePhysics().name;
+    // Mutation: choosing the recorded backend and playing on whatever
+    // answered, which put a Rapier run on the core without a word.
+    final bisected = session.bisect('a.f3drun', 'b.f3drun');
+    expect(bisected.did, isFalse, reason: bisected.says);
+    expect(bisected.says, contains('recorded on the rapier physics'));
+    expect(bisected.says, contains('RapierPhysics.entry'));
+    final verified = session.verify('a.f3drun');
+    expect(verified.did, isFalse, reason: verified.says);
+    expect(verified.says, contains('RapierPhysics.entry'));
+    expect(usePhysics().name, was);
+  });
 }

@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **Rapier can be asked for by name.** `RapierPhysics.entry`, registered
+  in a `PhysicsBackends` table, is what `FLUTTER3D_PHYSICS=rapier` and a
+  recording made on Rapier start; where the library is missing, making it
+  throws why and the run falls back.
 - **Rapier is a flutter3d physics backend.** `RapierPhysics` steps a
   world's bodies in rapier3d through `dart:ffi`, casts its rays and sweeps
   there (through `attach` for a world of no bodies, as a racing game's

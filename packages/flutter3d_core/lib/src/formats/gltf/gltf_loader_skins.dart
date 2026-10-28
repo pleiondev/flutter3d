@@ -81,6 +81,7 @@ extension _GltfSkins on GltfLoader {
               ? skeleton
               : null,
           extras: _extrasOf(skin),
+          extensionData: _extensionDataOf(skin),
         ),
       );
     }

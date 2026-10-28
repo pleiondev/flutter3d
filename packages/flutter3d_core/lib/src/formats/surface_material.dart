@@ -179,7 +179,14 @@ final class TextureBinding {
     this.texCoordSet = 0,
     this.sampling = const TextureSampling(),
     this.transform,
+    this.extensionData = const <String, Object?>{},
   });
+
+  /// The `extensions` object of the glTF texture this binding samples (the
+  /// `textures` entry, not the material's texture info), by extension name;
+  /// empty where it had none. Written back on the texture by a writer —
+  /// see `ModelNode.extensionData`.
+  final Map<String, Object?> extensionData;
 
   /// Index into the document's images.
   final int imageIndex;
@@ -337,7 +344,13 @@ final class EncodedImage {
     this.name,
     this.mimeType,
     this.sourceUri,
+    this.extensionData = const <String, Object?>{},
   });
+
+  /// The glTF image's own `extensions` object, by extension name; empty
+  /// where it had none. Written back on the image by a writer — see
+  /// `ModelNode.extensionData`.
+  final Map<String, Object?> extensionData;
 
   /// The encoded file, whole: PNG, JPEG, KTX2 or a codec's own format.
   final Uint8List bytes;
@@ -395,7 +408,16 @@ final class SurfaceMaterial {
     this.extras,
     this.physicalMaterial,
     this.materialVersion,
+    this.extensionData = const <String, Object?>{},
   });
+
+  /// glTF's own `extensions` object on this material, every block as the
+  /// file had it, by extension name — `KHR_materials_clearcoat` and a
+  /// vendor's alike; empty where it had none. Not [extensions], which is
+  /// the layers the engine read out of the `KHR_materials_*` blocks: a
+  /// writer writes those from the fields and the other blocks back
+  /// verbatim — see `ModelNode.extensionData`.
+  final Map<String, Object?> extensionData;
 
   /// The material's name in the file; null when it has none.
   final String? name;

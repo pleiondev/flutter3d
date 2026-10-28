@@ -13,6 +13,7 @@ import '../meshopt/meshopt_vertex_codec.dart';
 import '../model_document.dart';
 import 'glb_container.dart';
 import 'gltf_accessor.dart';
+import 'gltf_extension_reader.dart' show builtInGltfExtensions;
 // For `toGltfFilters`, the exact inverse of `_decodeSampler`'s filter half —
 // kept beside the code it undoes rather than duplicated here.
 import 'gltf_loader.dart';
@@ -178,6 +179,9 @@ final class GltfWriter {
     final primitives = <Map<String, Object?>>[
       for (var i = 0; i < document.surfaces.length; i++) _primitiveFor(i),
     ];
+    for (final (i, surface) in document.surfaces.indexed) {
+      _keepExtensions(primitives[i], surface.extensionData);
+    }
     final linePrimitives = <_LinePrimitive>[
       for (final set in document.lines) _linePrimitiveFor(set),
     ];
@@ -190,6 +194,19 @@ final class GltfWriter {
     final lights = _writeLights();
     final imageLights = _writeImageLights();
     final cameras = _writeCameras();
+    // Each array index-aligned with the document's list it was written from.
+    for (final (written, raws)
+        in <(List<Map<String, Object?>>, Iterable<Map<String, Object?>>)>[
+          (materials, document.materials.map((m) => m.extensionData)),
+          (images, document.images.map((i) => i.extensionData)),
+          (skins, document.skins.map((s) => s.extensionData)),
+          (animations, document.animations.map((a) => a.extensionData)),
+          (cameras, document.cameras.map((c) => c.extensionData)),
+        ]) {
+      for (final (i, raw) in raws.indexed) {
+        _keepExtensions(written[i], raw);
+      }
+    }
     // The light the scene is lit by, on the one scene this writer writes.
     if (document.sceneImageLight case final int named
         when scenes.isNotEmpty && named < imageLights.length) {
@@ -197,6 +214,14 @@ final class GltfWriter {
         'EXT_lights_image_based': <String, Object?>{'light': named},
       };
     }
+    if (scenes.isNotEmpty) {
+      _keepExtensions(scenes.first, document.sceneExtensionData);
+    }
+    // The root's blocks go in through a map of their own, merged below with
+    // the ones written from the document's fields.
+    final rootKept = <String, Object?>{};
+    _keepExtensions(rootKept, document.rootExtensions);
+    final rootExtensions = rootKept['extensions'] as Map<String, Object?>?;
     if (document.variants.isNotEmpty) {
       _extensionsUsed.add('KHR_materials_variants');
     }
@@ -233,8 +258,10 @@ final class GltfWriter {
       if (lights.isNotEmpty ||
           imageLights.isNotEmpty ||
           document.variants.isNotEmpty ||
-          xmp != null)
+          xmp != null ||
+          rootExtensions != null)
         'extensions': <String, Object?>{
+          ...?rootExtensions,
           if (xmp != null)
             xmpExtension: <String, Object?>{
               'packets': <Object?>[xmp],
@@ -309,6 +336,29 @@ final class GltfWriter {
       'byteStride': ?byteStride,
     });
     return _bufferViews.length - 1;
+  }
+
+  /// Puts the blocks of [raw] (an object's `extensionData`) into [object]'s
+  /// `extensions`, beside the ones this writer wrote from the document's
+  /// fields, and lists their names in `extensionsUsed`.
+  ///
+  /// **The fields win.** A block of an extension the loader reads into the
+  /// document ([builtInGltfExtensions]) is written from the fields or not
+  /// at all, so a light taken off a node or a layer taken off a material
+  /// stays off; every other block goes back as the file had it. Indices
+  /// inside a block are not renumbered.
+  void _keepExtensions(Map<String, Object?> object, Map<String, Object?> raw) {
+    final kept = <String, Object?>{
+      for (final MapEntry(:key, :value) in raw.entries)
+        if (!builtInGltfExtensions.contains(key)) key: value,
+    };
+    if (kept.isEmpty) return;
+    final written = object['extensions'];
+    object['extensions'] = <String, Object?>{
+      ...kept,
+      if (written is Map<String, Object?>) ...written,
+    };
+    _extensionsUsed.addAll(kept.keys);
   }
 
   int _addAccessor(Map<String, Object?> accessor) {

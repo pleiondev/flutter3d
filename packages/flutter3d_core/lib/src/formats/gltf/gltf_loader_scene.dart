@@ -29,10 +29,13 @@ extension _GltfSceneWalk on GltfLoader {
     // viewer and scene 0 is the universal convention.
     final sceneIndex = _asInt(json['scene']) ?? 0;
     List<int> roots;
+    var sceneExtensionData = const <String, Object?>{};
     if (sceneIndex >= 0 && sceneIndex < scenes.length) {
       roots = _intList(scenes[sceneIndex]['nodes']);
+      sceneExtensionData = _extensionDataOf(scenes[sceneIndex]);
     } else if (scenes.isNotEmpty) {
       roots = _intList(scenes.first['nodes']);
+      sceneExtensionData = _extensionDataOf(scenes.first);
     } else {
       // No scenes at all: draw every mesh-bearing node so the file is not
       // silently empty.
@@ -121,6 +124,8 @@ extension _GltfSceneWalk on GltfLoader {
               authoredAttributes: primitive.authoredAttributes,
               meshName: primitive.meshName,
               variantMaterials: primitive.variantMaterials,
+              extensionData: primitive.extensionData,
+              meshExtensionData: primitive.meshExtensionData,
             ),
           );
         }
@@ -223,6 +228,8 @@ extension _GltfSceneWalk on GltfLoader {
                   authoredAttributes: primitive.authoredAttributes,
                   meshName: primitive.meshName,
                   variantMaterials: primitive.variantMaterials,
+                  extensionData: primitive.extensionData,
+                  meshExtensionData: primitive.meshExtensionData,
                 ),
               );
             }
@@ -253,6 +260,7 @@ extension _GltfSceneWalk on GltfLoader {
       roots: roots.where((i) => i >= 0 && i < modelNodes.length).toList(),
       splats: splats,
       lines: lines,
+      sceneExtensionData: sceneExtensionData,
     );
   }
 
@@ -330,6 +338,7 @@ extension _GltfSceneWalk on GltfLoader {
       extras: _extrasOf(node),
       lightIndex: lightIndex,
       cameraIndex: cameraIndex,
+      extensionData: _extensionDataOf(node),
     );
   }
 
@@ -373,7 +382,11 @@ final class _SceneGraph {
     required this.roots,
     required this.splats,
     this.lines = const <ModelLines>[],
+    this.sceneExtensionData = const <String, Object?>{},
   });
+
+  /// The walked scene's `extensions` object.
+  final Map<String, Object?> sceneExtensionData;
 
   final List<ModelSurface> surfaces;
 
