@@ -373,7 +373,8 @@ class _GameScreenState extends State<_GameScreen> {
 
   /// Whether the looks of `flourishes.dart` are on, by the player's word or
   /// the platform's default.
-  bool get _looksOn => flourishesOn(_config, defaultTargetPlatform);
+  bool get _looksOn =>
+      flourishesOn(_config, defaultTargetPlatform, quality: _qualityNow);
 
   /// The device, for whoever needs it before it exists.
   ///
@@ -2180,7 +2181,10 @@ class _GameScreenState extends State<_GameScreen> {
                     privacy: _cloud.consents,
                   ),
                   QualitySection(phone: _phone),
-                  FlourishesSection(platform: defaultTargetPlatform),
+                  FlourishesSection(
+                    platform: defaultTargetPlatform,
+                    quality: _qualityNow,
+                  ),
                 ],
                 opening: _openSettings,
                 // Not over the title card, which carries the same settings on

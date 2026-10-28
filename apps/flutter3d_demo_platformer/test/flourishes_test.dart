@@ -41,6 +41,51 @@ void main() {
       );
       expect(flourishesOn(on, TargetPlatform.android), isTrue);
     });
+
+    test('follows the quality preset until the player says', () {
+      // Mutation: ignore the quality and Low on a desktop still grows
+      // grass, High on a phone never does.
+      const none = GameSettings();
+      const system = Accommodations();
+      GameQuality at(String preset, {required bool phone}) => GameQuality.of(
+        none.withValue(GameSettingKeys.qualityPreset, preset),
+        system,
+        phone: phone,
+      );
+      expect(
+        flourishesOn(
+          none,
+          TargetPlatform.macOS,
+          quality: at('low', phone: false),
+        ),
+        isFalse,
+      );
+      expect(
+        flourishesOn(
+          none,
+          TargetPlatform.android,
+          quality: at('high', phone: true),
+        ),
+        isTrue,
+      );
+      expect(
+        flourishesOn(
+          none,
+          TargetPlatform.android,
+          quality: GameQuality.of(none, system, phone: true),
+        ),
+        isFalse,
+      );
+      final off = none.withValue(flourishesKey, false);
+      expect(
+        flourishesOn(
+          off,
+          TargetPlatform.macOS,
+          quality: at('high', phone: false),
+        ),
+        isFalse,
+      );
+    });
   });
 
   group('the run', () {
