@@ -84,4 +84,19 @@ void main() {
     expect(xs.last, closeTo(1 / cube.extent, 1e-6));
     expect(front.corners.first, isA<Vector2>());
   });
+  test('a face turns a pose the short way and keeps its target', () {
+    // Mutation: hand back the face's yaw as it is, and a pose a turn and a
+    // half round flies the long way.
+    final from = OrbitPose(
+      target: Vector3(1.0, 0.0, 2.0),
+      distance: 7.0,
+      yaw: 2 * math.pi + 0.1,
+      pitch: 0.2,
+    );
+    final to = NavCubeRegion(1, 0, 0).view().poseFrom(from);
+    expect(to.yaw, closeTo(2 * math.pi + math.pi / 2, 1e-9));
+    expect(to.pitch, closeTo(0.0, 1e-9));
+    expect(to.target, Vector3(1.0, 0.0, 2.0));
+    expect(to.distance, 7.0);
+  });
 }

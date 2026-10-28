@@ -63,7 +63,7 @@ final class HitResult {
 
   /// Which instance of [node] was hit, when it is an `InstancedMeshNode`:
   /// its index in the batch, the one `InstancedMeshNode.readTransform`
-  /// takes, as `PickResult.instance` answers it on the GPU. Null for a mesh
+  /// takes, as `PickResult.instanceIndex` answers it on the GPU. Null for a mesh
   /// that is not instanced.
   final int? instanceIndex;
 
@@ -97,14 +97,14 @@ final class HitResult {
 /// What a ray hit of a [PointCloudNode]: which point, how far along the ray,
 /// and where — [Raycaster.intersectPoints]' answer.
 ///
-/// **A point is a cloud's instance.** [index] is the point's place in
-/// `PointCloudNode.positions`, the same whatever the octree's order or the
+/// **A point is a cloud's instance.** [instanceIndex] is the point's place
+/// in `PointCloudNode.positions`, the same whatever the octree's order or the
 /// budget drew, so a tap on one point of a million names it the way
 /// [HitResult.instanceIndex] names one copy of a batch.
 final class PointHit {
   PointHit._({
     required this.cloud,
-    required this.index,
+    required this.instanceIndex,
     required this.distance,
     required this.point,
     required this._origin,
@@ -113,8 +113,10 @@ final class PointHit {
   /// The cloud hit.
   final PointCloudNode cloud;
 
-  /// Which of [cloud]'s points: point `index` of its `positions`.
-  final int index;
+  /// Which of [cloud]'s points: point `instanceIndex` of its `positions`,
+  /// spelled as [HitResult.instanceIndex] and `PickResult.instanceIndex`
+  /// spell a batch's copy.
+  final int instanceIndex;
 
   /// Distance along the ray to the point's nearest approach, in metres.
   final double distance;
@@ -132,7 +134,7 @@ final class PointHit {
 
   @override
   String toString() =>
-      'PointHit(${cloud.name ?? 'cloud'} point $index at $distance)';
+      'PointHit(${cloud.name ?? 'cloud'} point $instanceIndex at $distance)';
 }
 
 /// What [Raycaster] writes while it tests candidates, reused from cast to
@@ -541,7 +543,7 @@ final class Raycaster {
     if (found < 0) return null;
     return PointHit._(
       cloud: cloud,
-      index: found,
+      instanceIndex: found,
       distance: best,
       point: _b.clone(),
       origin: _clipOrigin,

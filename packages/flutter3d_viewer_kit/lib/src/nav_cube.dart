@@ -101,14 +101,22 @@ final class NavCubeView {
   /// The elevation, in radians.
   final double pitch;
 
+  /// [from] turned to this view: the same target and distance, this yaw
+  /// (plus or minus whole turns, whichever is nearest [from]'s, so the
+  /// camera takes the short way round) and this pitch.
+  ///
+  /// What an orbit the application does not hand out flies to:
+  /// `controller.flyToPose(view.poseFrom(controller.pose))` turns an
+  /// `OrbitCamera3D` or a product viewer as [applyTo] turns an
+  /// `OrbitController`.
+  OrbitPose poseFrom(OrbitPose from) =>
+      from.copyWith(yaw: _nearestTurn(from.yaw, yaw), pitch: pitch);
+
   /// Swings [orbit] to this view over [seconds], at once when zero.
   void applyTo(OrbitController orbit, {double seconds = 0.35}) {
     if (seconds > 0) {
-      orbit.animateTo(
-        yaw: _nearestTurn(orbit.yaw, yaw),
-        pitch: pitch,
-        seconds: seconds,
-      );
+      final to = poseFrom(orbit.pose);
+      orbit.animateTo(yaw: to.yaw, pitch: to.pitch, seconds: seconds);
     } else {
       orbit
         ..yaw = yaw

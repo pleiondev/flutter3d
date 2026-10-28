@@ -45,7 +45,7 @@ void main() {
         column / 10 + 0.01,
         row / 10 - 0.01,
       ).intersectPoints(cloud, radius: 0.03);
-      expect(hit?.index, row * 100 + column, reason: '($row, $column)');
+      expect(hit?.instanceIndex, row * 100 + column, reason: '($row, $column)');
       expect(hit!.distance, closeTo(5.0, 1e-5));
       expect(identical(hit.cloud, cloud), isTrue);
     }
@@ -63,7 +63,7 @@ void main() {
       ..write(Float32List.fromList(<double>[0, 0, -2, 0, 0, 1]));
     Scene().add(cloud);
     final hit = _down(0.0, 0.0).intersectPoints(cloud, radius: 0.1)!;
-    expect(hit.index, 1);
+    expect(hit.instanceIndex, 1);
     expect(hit.distance, closeTo(4.0, 1e-5));
     expect(hit.point.z, closeTo(1.0, 1e-5));
   });
@@ -75,7 +75,10 @@ void main() {
       ..write(Float32List.fromList(<double>[0, 0, 0]))
       ..setPosition(3.0, 0.0, 0.0);
     Scene().add(cloud);
-    expect(_down(3.0, 0.0).intersectPoints(cloud, radius: 0.1)?.index, 0);
+    expect(
+      _down(3.0, 0.0).intersectPoints(cloud, radius: 0.1)?.instanceIndex,
+      0,
+    );
     expect(_down(0.0, 0.0).intersectPoints(cloud, radius: 0.1), isNull);
   });
 

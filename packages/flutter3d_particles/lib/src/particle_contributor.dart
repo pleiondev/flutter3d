@@ -183,7 +183,7 @@ final class ParticleContributor extends PassContributor {
       element: found,
       part: particles.aliveAt(found),
       distance: best,
-      position: d * best + o,
+      point: d * best + o,
       clippable: false,
     );
   }

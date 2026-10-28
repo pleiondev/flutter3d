@@ -1,5 +1,35 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `XrCapability.values` gains `hitTest`,** at the end, after
+  `cylinderLayers`. Every capability before keeps its name and its place;
+  `XrCapability` is an open set, so a `switch` over it has a default
+  already, and one that lists every value by hand adds `hitTest`.
+- **The parity probe asks its reference with a request.**
+  `probeParity(reference:)` takes a `GraphicsDevice Function(
+  ParityReferenceRequest request)`, the frame's `width` and `height` as
+  fields, where it took two bare ints, so the probe can ask for a format
+  or a colour space later without another signature.
+- **A backend is a `BackendId` wherever this release names one.**
+  `HotSwap.registerMaterialSource(backend:)`,
+  `MaterialSourceCompileRequest.backend` and `ParityReport.backend` take
+  and answer the id `GraphicsDevice.backendId` gives, not free text;
+  `ParityReport.backendName` keeps the name a person reads ("WebGL2"),
+  and the report's summary and bundle write both. `Flutter3dScopeData`
+  gains `backendChoice`, why its device is the one it is as values
+  (`BackendChoice.of`), beside the lines of `backendRefusals`.
+- **A view of several panes answers a tap in the pane tapped.** With
+  `ViewSettings.views` (a split screen, an editor's plan beside its
+  perspective) `Flutter3dView.onTap` and `Flutter3dEngine.hitTest` cast
+  through the camera of the view whose viewport holds the point, within
+  its rectangle and through its layers; they cast through the engine's
+  camera across the whole view before, whatever pane was tapped.
+- **A saved view and a navigation cube drive the orbit widget and the
+  product viewer.** `OrbitCamera3DController.pose` reads where the orbit
+  stands as an `OrbitPose` and `flyToPose` flies there on one ease, kept
+  drawn under a view that draws on request until it lands. The viewer kit's
+  `ViewBookmark.capture(pose: controller.pose)`, `controller.flyToPose(
+  bookmark.pose)` and `NavCubeView.poseFrom(controller.pose)` work on an
+  `OrbitCamera3D` and on `ModelViewer3DController.orbit` alike.
 - **The fallback banner names the backend and speaks to a browser.** It
   named the drawing device by `runtimeType`, which a release web build
   minifies, so a WebGL2 page read "Drawing with minified:mz", and it told
@@ -95,7 +125,7 @@
   Without a renderer, or on WebGL2, frames convert on the host as before.
 - **A product viewer can show the studio it lights the model with.**
   `ModelViewer3D(showsEnvironment: true)` draws its `environment` behind
-  the model in place of `background`, turned as its light is, in the view
+  the model in place of `clearColor`, turned as its light is, in the view
   and in a still. Off by default.
 - **The collision world draws over the scene.** `CollisionOverlay(world,
   dynamics:)`, handed to `Renderer.addDebugLines`, draws every collider as
@@ -231,7 +261,9 @@
   environment as a widget. `EnvironmentSource.hdr`, `.bytes`, `.asset`,
   `.sky` and `.load`; a Radiance file is decoded off the frame and kept in
   floats where the device draws into mip levels. Turning or dimming it
-  builds nothing; removing it gives the flat ambient back.
+  builds nothing; removing it gives the flat ambient back. It tells
+  `onLoaded` with the cube and `onError` with an `Environment3DFailure`
+  (the error, its stack and the source), as `Model3D` does.
 - **`ShadowCatcher3D(size:, opacity:, color:)`**: a square that shows only
   the shadows on it, so a product over a transparent page stands on
   something.
@@ -244,11 +276,12 @@
   answers what a stage takes, by `stage=` or a mesh `node=`; and
   `depthConflicts` names the pairs of nodes that fight in depth, seen from
   the scene's camera.
-- **A product page is one widget.** `ModelViewer3D(src:)` reads a URL with
-  nothing registered, a scheme the application registered, or an asset;
-  frames the model on the orbit's controller, with limits and a turntable;
-  shows a `poster` and its progress (`ModelViewerProgress`); pins
-  `Hotspot3D`s to surface points an `onTap` hands it; takes `variant`,
+- **A product page is one widget.** `ModelViewer3D(source:)` reads a URL
+  with nothing registered, a scheme the application registered, or an
+  asset; frames the model on the orbit's controller, with limits and a
+  turntable; shows a `placeholder` and its progress
+  (`ModelViewerProgress`); pins `Hotspot3D`s to surface points
+  (`ModelViewerTap.point`) an `onTap` hands it; takes `variant`,
   `parts` and a `ViewerEnvironment` preset; captures a still
   (`ModelViewer3DController.capture`); and opens Quick Look or Scene Viewer
   through `ViewerAr`, from an app or a web page, handing a launcher a
@@ -256,7 +289,10 @@
   naming its `ViewerArRoute`. In a list it yields: a
   vertical drag scrolls, the turntable holds while the page moves, and the
   wheel scrolls rather than zooms. Under a `Flutter3dScope` a page of
-  viewers reads a model once.
+  viewers reads a model once. It speaks the package's words, not the
+  web's: the `<model-viewer>` element's `src`, `alt`, `poster` and
+  `background-color` are `source`, `semanticsLabel`, `placeholder` and
+  `clearColor`, as on the other widgets.
 - **A model reads over the network.** `NetworkAssetSource`, registered under
   a scheme of the application's choosing (`NetworkAssetSource.sourceFactory`),
   reads a file and the files beside it with progress, byte ranges, a

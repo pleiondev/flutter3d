@@ -48,22 +48,26 @@ final class ViewBookmark {
        unknown = Map<String, Object?>.unmodifiable(unknown),
        orbitUnknown = Map<String, Object?>.unmodifiable(orbitUnknown);
 
-  /// What [orbit], [tree], [sections] and [exploded] show now, under [name].
+  /// What an orbit standing at [pose], [tree], [sections] and [exploded]
+  /// show now, under [name].
   ///
-  /// Whatever is not given is not part of the view: a viewer with no element
-  /// tree saves no hidden parts.
+  /// [pose] is whichever orbit's: `OrbitController.pose` for one the
+  /// application holds, `OrbitCamera3DController.pose` for an orbit widget
+  /// or a product viewer, so the kit reaches every layer without being
+  /// handed a controller. Whatever is not given is not part of the view: a
+  /// viewer with no element tree saves no hidden parts.
   factory ViewBookmark.capture({
     required String name,
-    required OrbitController orbit,
+    required OrbitPose pose,
     ElementTree? tree,
     ViewSections? sections,
     ExplodedView? exploded,
   }) => ViewBookmark(
     name: name,
-    target: orbit.target,
-    distance: orbit.distance,
-    yaw: orbit.yaw,
-    pitch: orbit.pitch,
+    target: pose.target,
+    distance: pose.distance,
+    yaw: pose.yaw,
+    pitch: pose.pitch,
     hidden: tree?.hiddenPaths ?? const <String>{},
     sections: sections,
     explode: exploded?.factor ?? 0.0,
@@ -198,6 +202,11 @@ final class ViewBookmark {
   /// The keys of the bookmark's `orbit` this build did not read, as they
   /// were, written back by [toJson].
   final Map<String, Object?> orbitUnknown;
+  /// Where the orbit stands for this view, as a value any orbit flies to:
+  /// `OrbitCamera3DController.flyToPose(bookmark.pose)` puts a widget's or a
+  /// product viewer's camera here, as [applyTo] puts an `OrbitController`.
+  OrbitPose get pose =>
+      OrbitPose(target: target, distance: distance, yaw: yaw, pitch: pitch);
 
   /// Where the camera stands for this view, in scene space: the same offset
   /// `OrbitController.apply` places a camera at.

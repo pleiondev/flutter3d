@@ -421,6 +421,15 @@ class _OrbitCamera3DState extends _SpatialState<OrbitCamera3D, CameraNode>
     duration: duration,
   );
 
+  /// [OrbitCamera3DController.flyToPose], [pose] in the scene's space.
+  void flyToPose(OrbitPose pose, Duration duration) => _travel(
+    target: pose.target,
+    distance: pose.distance,
+    yaw: pose.yaw,
+    pitch: pose.pitch,
+    duration: duration,
+  );
+
   /// [OrbitCamera3DController.reset]: back to the widget's own start.
   void reset(Duration duration) => _travel(
     target: _inScene(widget.target ?? Vector3.zero()),

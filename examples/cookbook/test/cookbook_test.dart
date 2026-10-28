@@ -315,7 +315,7 @@ void main() {
     expect(find.text('Waves hello'), findsOneWidget);
     // The label stands inside the robot's bounds, in their top tenth: on
     // its head, in the model's own space.
-    final spot = tester.widget<ModelViewer3D>(viewer).hotspots.single.position;
+    final spot = tester.widget<ModelViewer3D>(viewer).hotspots.single.point;
     final bounds = (await tester.runAsync(() async {
       final device = CpuDevice(
         width: 1,

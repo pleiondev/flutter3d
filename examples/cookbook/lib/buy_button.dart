@@ -23,12 +23,12 @@ class BuyButton extends StatelessWidget {
           // Progress while it loads, a line if it will not, framed on
           // arrival; on a phone, `ar:` adds the system's AR button.
           child: ModelViewer3D(
-            src: 'hub:78dc9583-8811-4f31-b9de-33c49f928f92@1',
-            alt: 'A small robot that waves',
+            source: 'hub:78dc9583-8811-4f31-b9de-33c49f928f92@1',
+            semanticsLabel: 'A small robot that waves',
             autoRotate: true,
             hotspots: <Hotspot3D>[
               Hotspot3D(
-                position: Vector3(0.0, 4.4, 0.0),
+                point: Vector3(0.0, 4.4, 0.0),
                 child: const Chip(label: Text('Waves hello')),
               ),
             ],

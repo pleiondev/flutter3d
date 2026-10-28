@@ -111,17 +111,17 @@ void main() {
     ]) {
       final result = await question;
       expect(identical(result?.node, it.row), isTrue);
-      expect(result?.instance, instance);
+      expect(result?.instanceIndex, instance);
     }
     expect(await gap, isNull);
 
     final lead = await above;
     expect(identical(lead?.node, it.lead), isTrue);
-    expect(lead?.instance, isNull, reason: 'a plain mesh has no instance');
+    expect(lead?.instanceIndex, isNull, reason: 'a plain mesh has no instance');
 
     final pair = await below;
     expect(identical(pair?.node, it.pair), isTrue);
-    expect(pair?.instance, 1);
+    expect(pair?.instanceIndex, 1);
   });
 
   test('the frame of ids says the same copy at every pixel', () async {

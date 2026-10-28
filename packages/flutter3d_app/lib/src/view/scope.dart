@@ -50,6 +50,13 @@ final class Flutter3dScopeData {
   /// line each; empty when the first one did.
   final List<String> backendRefusals;
 
+  /// Why [device] is the one it is, as values: each backend passed over
+  /// with its [BackendId] and its reason, the compute devices and adapters
+  /// that would not start (`BackendChoice.of`); null for a device no
+  /// registry opened. What a diagnostics panel or a bug report reads in
+  /// place of parsing [backendRefusals]' lines.
+  BackendChoice? get backendChoice => BackendChoice.of(device);
+
   /// How many times the scope has started over on a device: nought for the
   /// first, one more after each loss it recovered from.
   final int generation;

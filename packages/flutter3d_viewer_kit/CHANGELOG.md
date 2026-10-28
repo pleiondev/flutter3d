@@ -12,7 +12,8 @@ each of them wrote its own.
   areas.
 - **Parts can be hidden, isolated and pulled apart.** `ElementTree` shows,
   hides and isolates over `SceneNode.isVisible`, and its paths are built from
-  names so they survive a reload. `ExplodedView` moves parts away from the
+  names so they survive a reload; `listen` hears every change and answers
+  the `Registration` that ends it. `ExplodedView` moves parts away from the
   centre and returns them exactly.
 - **A view can be saved whole.** `ViewBookmark` keeps the orbit, the hidden
   parts, the `ViewSections` and the explode factor, and `BookmarkShelf` writes
@@ -28,3 +29,10 @@ each of them wrote its own.
 - **A navigation cube.** `NavCube` paints and hit-tests the cube for the
   camera's yaw and pitch, and each of its 26 regions swings an orbit to look
   from it.
+- **Both reach an orbit nobody hands out.** A bookmark is captured from an
+  `OrbitPose` (`ViewBookmark.capture(pose:)`) and gives one back
+  (`ViewBookmark.pose`), and a cube's view turns one the short way round
+  (`NavCubeView.poseFrom`), so the same calls drive an `OrbitController`,
+  an `OrbitCamera3D` and a `ModelViewer3D` through
+  `OrbitCamera3DController.pose` and `flyToPose`, and the kit names no
+  Flutter type.

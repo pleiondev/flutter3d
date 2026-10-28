@@ -308,7 +308,8 @@ final class ViewSettings {
   /// view or more and is read on every frame, so a caller may fit the
   /// views' projections to the size it is laid out at; the views are the
   /// caller's, and the view leaves them undisposed. `onListenerMoved` still
-  /// follows the camera.
+  /// follows the camera; a tap (`Flutter3dView.onTap`,
+  /// `Flutter3dEngine.hitTest`) casts through the view under it.
   final List<CameraView>? views;
 
   /// When the view draws: [FrameDemand.continuous], on every display

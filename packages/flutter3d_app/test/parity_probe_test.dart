@@ -99,6 +99,11 @@ void main() {
 
       expect(report.cpuRefused, isNull);
       expect(report.notMirrored, isEmpty);
+      // The backend by its id, as every other surface types it, and by the
+      // name a person reads. Mutation: hand `backendName` to `backend`.
+      expect(report.backend, BackendId.cpu);
+      expect(report.backendName, gpu.backendName);
+      expect(report.summary()['backend'], 'cpu');
       expect(report.differing, 0, reason: '$report');
       expect(report.gpu, report.cpu);
       final green = <int>[
@@ -121,12 +126,19 @@ void main() {
       final gpu = _device();
       final renderer = Renderer.create(device: gpu);
       final reference = RecordingDevice(_device());
+      final asked = <ParityReferenceRequest>[];
       final report = await probeParity(
         renderer,
         _stage(gpu).frame,
-        reference: (_, _) => reference,
+        reference: (ParityReferenceRequest request) {
+          asked.add(request);
+          return reference;
+        },
       );
       expect(report.differing, 0);
+      // The size the frame is drawn at, handed in one request.
+      expect(asked.single.width, report.width);
+      expect(asked.single.height, report.height);
 
       final textures = <int>{};
       final buffers = <int>{};

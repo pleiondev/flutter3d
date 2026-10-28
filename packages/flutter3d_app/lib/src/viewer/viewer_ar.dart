@@ -90,7 +90,7 @@ final class ViewerArButton {
 /// on Android, from an app and from a web page alike.
 ///
 ///     ModelViewer3D(
-///       src: 'https://example.com/chair.glb',
+///       source: 'https://example.com/chair.glb',
 ///       ar: ViewerAr(
 ///         usdz: Uri.parse('https://example.com/chair.usdz'),
 ///         launch: (ViewerArLaunch ar) => launchUrl(ar.uri), // url_launcher

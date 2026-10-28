@@ -808,7 +808,7 @@ final class SplatContributor extends PassContributor {
       node: node,
       element: found,
       distance: best,
-      position: context.ray.origin + context.ray.direction * best,
+      point: context.ray.origin + context.ray.direction * best,
       // The splat pass draws whole through a section cut, so its pick does.
       clippable: false,
     );

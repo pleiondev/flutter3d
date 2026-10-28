@@ -217,6 +217,32 @@ final class EnvironmentSource {
   };
 }
 
+/// Why an [Environment3D] has no cube: what building it threw, where, and
+/// for which source — what [Environment3D.onError] is told, as
+/// [Model3DFailure] is for a model.
+final class Environment3DFailure {
+  /// A failure of [source].
+  const Environment3DFailure({
+    required this.error,
+    required this.stackTrace,
+    required this.source,
+  });
+
+  /// What the read, the decode or the device threw: an
+  /// `AssetNotFoundException` for a missing file, a format exception for
+  /// bytes neither reader takes, a refusal from a device without cubes.
+  final Object error;
+
+  /// Where [error] was thrown.
+  final StackTrace stackTrace;
+
+  /// The source whose cube could not be built.
+  final EnvironmentSource source;
+
+  @override
+  String toString() => 'Environment3DFailure($source: $error)';
+}
+
 /// The light the scene's surfaces reflect, from [source] — `Scene.environment`
 /// as a widget, turned by [rotation] and scaled by [intensity].
 ///
@@ -235,8 +261,10 @@ final class EnvironmentSource {
 /// where the device can draw into mip levels, so the softboxes of a studio
 /// photograph stay brighter than white in a metal's reflection; any other
 /// image, and a device that cannot, go through eight bits. Until it is
-/// ready the scene keeps the light it had, and [onCubeLoaded] is told once it
-/// is drawn. A device lost and recovered builds it again.
+/// ready the scene keeps the light it had, and [onLoaded] is told once it
+/// is drawn; a cube that cannot be built tells [onError] an
+/// [Environment3DFailure] naming the source, as a [Model3D] tells its
+/// [Model3DFailure]. A device lost and recovered builds it again.
 ///
 /// **[rotation] and [intensity] follow every build** without building
 /// anything: `Scene.environmentRotation` turns the light about +Y, in
@@ -256,7 +284,7 @@ final class Environment3D extends StatefulWidget {
     this.intensity = 1.0,
     this.size = 128,
     this.levels = 5,
-    this.onCubeLoaded,
+    this.onLoaded,
     this.onError,
   });
 
@@ -279,13 +307,14 @@ final class Environment3D extends StatefulWidget {
   /// a cube is built.
   final int levels;
 
-  /// Told with the cube once it lights the scene.
-  final void Function(EnvironmentCube cube)? onCubeLoaded;
+  /// Told with the cube once it lights the scene, as [Model3D.onLoaded] is
+  /// told with its instance.
+  final void Function(EnvironmentCube cube)? onLoaded;
 
   /// Told when the cube could not be built: a file neither reader takes, a
-  /// device without cubes. Null reports it in the view's log, and the scene
-  /// keeps the light it had.
-  final void Function(Object error, StackTrace stackTrace)? onError;
+  /// device without cubes, with the [source] that failed. Null reports it
+  /// in the view's log, and the scene keeps the light it had.
+  final void Function(Environment3DFailure failure)? onError;
 
   @override
   State<Environment3D> createState() => _Environment3DState();
@@ -370,7 +399,7 @@ class _Environment3DState extends State<Environment3D> {
       ..environmentLevels = cube.levels;
     _applyKnobs(scope);
     if (previous != null) scope.device.releaseTexture(previous.texture);
-    widget.onCubeLoaded?.call(cube);
+    widget.onLoaded?.call(cube);
   }
 
   void _failed(
@@ -381,7 +410,13 @@ class _Environment3DState extends State<Environment3D> {
   ) {
     if (!mounted || generation != _generation) return;
     if (widget.onError case final onError?) {
-      onError(error, stackTrace);
+      onError(
+        Environment3DFailure(
+          error: error,
+          stackTrace: stackTrace,
+          source: widget.source,
+        ),
+      );
       return;
     }
     final message = 'Environment3D could not build ${widget.source}';

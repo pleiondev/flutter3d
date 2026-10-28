@@ -130,3 +130,8 @@ dev_dependencies:
   # the wgpu drawing device over the engine's WGSL, which meet here. Nothing
   # in `lib/` reaches it.
   flutter3d_conformance: '>=1.0.0-rc.3 <1.1.0'
+
+  # For the tests that drive an orbit widget and a product viewer from a
+  # saved view and a navigation cube, through `OrbitPose`: the kit stays
+  # free of Flutter, and nothing in `lib/` reaches it.
+  flutter3d_viewer_kit: '>=1.0.0-rc.3 <1.1.0'

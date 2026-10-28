@@ -42,7 +42,7 @@ final class _Answer extends PassContributor {
     this,
     element: 0,
     distance: distance,
-    position: position,
+    point: position,
     clippable: clippable,
     occludable: occludable,
   );
@@ -119,16 +119,31 @@ void main() {
     final hit = (await middle)!;
     expect(identical(hit.node, it.box), isTrue);
     expect(hit.depth, closeTo(2.4, 1e-3));
-    expect(hit.position!.z, closeTo(-2.5, 1e-5), reason: 'on the face');
+    expect(hit.point!.z, closeTo(-2.5, 1e-5), reason: 'on the face');
     // Half a pixel off the axis: about two centimetres at this distance.
-    expect(hit.position!.x.abs(), lessThan(0.03));
+    expect(hit.point!.x.abs(), lessThan(0.03));
 
     final off = (await aside)!;
-    expect(off.position!.z, closeTo(-2.5, 1e-5), reason: 'on the face too');
-    expect(off.position!.x, greaterThan(0.05), reason: 'right of the middle');
-    expect(off.position!.y, lessThan(-0.05), reason: 'below it');
+    expect(off.point!.z, closeTo(-2.5, 1e-5), reason: 'on the face too');
+    expect(off.point!.x, greaterThan(0.05), reason: 'right of the middle');
+    expect(off.point!.y, lessThan(-0.05), reason: 'below it');
     // Along a ray that leans, the distance is longer than the depth.
     expect(off.depth, greaterThan(2.4 + 1e-3));
+  });
+
+  test('a pick answers the world position beside the scene point', () async {
+    // The origin moved a kilometre along X: the scene point moves with it
+    // and the world position stays where the face is. Mutation: build the
+    // position from the point alone — it reads a kilometre off.
+    final it = _Stage();
+    it.scene.shiftOrigin(const WorldPosition(1000.0, 0.0, 0.0));
+    final middle = it.renderer.pick(const PickRequest(0.5, 0.5));
+    it.render();
+
+    final hit = (await middle)!;
+    expect(hit.point!.x, closeTo(-1000.0, 0.05), reason: 'scene-relative');
+    expect(hit.position!.x, closeTo(0.0, 0.05), reason: 'in the world');
+    expect(hit.position!.z, closeTo(-2.5, 1e-4));
   });
 
   test('through an orthographic lens the depth is the same plane', () async {
@@ -147,7 +162,7 @@ void main() {
 
     final hit = (await aside)!;
     expect(hit.depth, closeTo(2.0, 1e-5));
-    expect(hit.position!.z, closeTo(-2.5, 1e-5));
+    expect(hit.point!.z, closeTo(-2.5, 1e-5));
   });
 
   test('a pick that finds nothing has no depth to read', () async {
@@ -166,7 +181,7 @@ void main() {
     final hit = (await middle)!;
     expect(identical(hit.node, it.box), isTrue);
     expect(hit.depth, isNull);
-    expect(hit.position, isNull);
+    expect(hit.point, isNull);
   });
 
   test('a device of one colour attachment picks without a depth', () async {
@@ -180,7 +195,7 @@ void main() {
     final hit = (await middle)!;
     expect(identical(hit.node, it.box), isTrue);
     expect(hit.depth, isNull);
-    expect(hit.position, isNull);
+    expect(hit.point, isNull);
   });
 
   test('a contributor behind the mesh is hidden by it', () async {

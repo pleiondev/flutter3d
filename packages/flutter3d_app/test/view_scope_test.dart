@@ -94,6 +94,45 @@ void main() {
     expect(opened.single.isDisposed, isTrue);
   });
 
+  testWidgets('the scope says why its device is the one it is, as values', (
+    tester,
+  ) async {
+    // Mutation: leave `backendChoice` off the scope, and a diagnostics panel
+    // under it is left parsing `backendRefusals`' lines.
+    final opened = <FakeBackend>[];
+    // The last added is tried first: the broken one, then the fake.
+    final registry = DeviceRegistry()
+      ..addBackend(const BackendId('fake'), (DeviceRequest _) async {
+        final device = FakeBackend();
+        opened.add(device);
+        return device;
+      })
+      ..addBackend(
+        const BackendId('broken'),
+        (DeviceRequest _) async =>
+            throw const DeviceUnavailableException('no adapter here'),
+      );
+    Flutter3dScopeData? data;
+    await tester.pumpWidget(
+      Flutter3dScope(
+        device: DeviceSettings(devices: registry),
+        child: Builder(
+          builder: (BuildContext context) {
+            data = Flutter3dScope.maybeOf(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    final choice = data!.backendChoice!;
+    expect(choice.device, same(opened.single));
+    expect(choice.passedOver.single.id, const BackendId('broken'));
+    expect(choice.passedOver.single.reason, contains('no adapter here'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a view naming its own device under a scope keeps it, and a '
       'view outside a scope opens its own', (tester) async {
     // Mutation: read the scope whatever the settings say — the view handed

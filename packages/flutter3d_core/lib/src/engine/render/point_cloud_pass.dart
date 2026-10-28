@@ -181,9 +181,9 @@ final class PointCloudContributor extends PassContributor {
       return ContributorHit(
         this,
         node: node,
-        element: hit.index,
+        element: hit.instanceIndex,
         distance: hit.distance,
-        position: hit.point,
+        point: hit.point,
         clippable: node.clippable,
       );
     }
@@ -241,9 +241,9 @@ final class PointCloudContributor extends PassContributor {
         return ContributorHit(
           this,
           node: node,
-          element: hit.index,
+          element: hit.instanceIndex,
           distance: t,
-          position: p,
+          point: p,
           clippable: node.clippable,
         );
       }

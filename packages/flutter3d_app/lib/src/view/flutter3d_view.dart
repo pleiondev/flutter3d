@@ -285,8 +285,15 @@ final class Flutter3dEngine {
   /// **The same cast `Flutter3dView.onTap` makes**, for an application
   /// that answers a pointer of its own — a long press, a menu at the place
   /// under the cursor, a drop. [kind] and [buttons] are carried into the
-  /// answer as the pointer gave them. A view drawing through several
-  /// cameras (`ViewSettings.views`) casts through [camera], the engine's.
+  /// answer as the pointer gave them.
+  ///
+  /// **A view drawing through several cameras casts through the pane under
+  /// the point** — since 1.0.0-rc.3. With `ViewSettings.views` (a split
+  /// screen, an editor's plan beside its perspective) the ray goes through
+  /// the camera of the view whose viewport holds [position], within that
+  /// rectangle and through its layers, the one drawn last where two
+  /// overlap; a point in no view's rectangle hits nothing. It used to cast
+  /// through [camera] across the whole view, whatever pane was tapped.
   Tap3D? hitTest(
     Offset position, {
     PointerDeviceKind kind = PointerDeviceKind.touch,
@@ -294,17 +301,34 @@ final class Flutter3dEngine {
   }) {
     final size = _size;
     if (size.isEmpty) return null;
+    final views = _views;
+    final pane = views == null ? null : _paneAt(views, position, size);
+    if (views != null && pane == null) return null;
+    final (eye, rect, layers) = switch (pane) {
+      final CameraView view => (
+        view.camera,
+        Rect.fromLTWH(
+          view.viewportFraction.x * size.width,
+          view.viewportFraction.y * size.height,
+          view.viewportFraction.width * size.width,
+          view.viewportFraction.height * size.height,
+        ),
+        view.layerMask,
+      ),
+      null => (camera, Offset.zero & size, RenderLayers.all),
+    };
+    if (rect.isEmpty) return null;
     final hit =
         (Raycaster()
               ..setFromScreen(
-                camera,
-                position.dx,
-                position.dy,
-                width: size.width,
-                height: size.height,
+                eye,
+                position.dx - rect.left,
+                position.dy - rect.top,
+                width: rect.width,
+                height: rect.height,
               )
               ..clipping = _clipping)
-            .intersectScene(_scene);
+            .intersectScene(_scene, layerMask: layers);
     if (hit == null) return null;
     return Tap3D(
       hit: hit,
@@ -316,6 +340,36 @@ final class Flutter3dEngine {
 
   /// The view's size in logical pixels, as it was last laid out.
   Size _size = Size.zero;
+
+  /// The views it draws through when `ViewSettings.views` gives several, as
+  /// it was last laid out; null when it draws through [view] alone.
+  List<CameraView>? _views;
+
+  /// The view of [views] whose viewport holds [position] in a view of
+  /// [size], the one drawn last where two do: views draw in ascending
+  /// priority, and in list order within one.
+  static CameraView? _paneAt(
+    List<CameraView> views,
+    Offset position,
+    Size size,
+  ) {
+    final u = position.dx / size.width;
+    final v = position.dy / size.height;
+    final drawn = views.indexed.toList()
+      ..sort(
+        ((int, CameraView) a, (int, CameraView) b) =>
+            a.$2.priority != b.$2.priority
+            ? a.$2.priority.compareTo(b.$2.priority)
+            : a.$1.compareTo(b.$1),
+      );
+    for (final (_, view) in drawn.reversed) {
+      final r = view.viewportFraction;
+      if (u >= r.x && u < r.x + r.width && v >= r.y && v < r.y + r.height) {
+        return view;
+      }
+    }
+    return null;
+  }
 
   /// The section cuts the view draws with, as it was last laid out: a cast
   /// passes through what they take away, as the picture does.
@@ -1577,6 +1631,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
                   : Size.zero;
               engine
                 .._size = size
+                .._views = view.views
                 .._clipping = (view.camera.settings ?? view.settings).clipping;
               final ratio = view.resolution.pixelRatioFor(
                 MediaQuery.devicePixelRatioOf(context),

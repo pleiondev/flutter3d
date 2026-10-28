@@ -65,7 +65,7 @@ final class ObjectIdFrame {
   }
 
   /// Which instance of the batch at ([x], [y]) drew the pixel — its index
-  /// in the batch, as `PickResult.instance` answers it — or null where the
+  /// in the batch, as `PickResult.instanceIndex` answers it — or null where the
   /// mesh there is not instanced, or nothing was drawn.
   int? instanceAt(int x, int y) {
     final instance = instances?[y * width + x] ?? -1;

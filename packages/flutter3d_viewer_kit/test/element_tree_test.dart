@@ -84,15 +84,22 @@ void main() {
     expect(missing, <String>{'engine/turbo'});
   });
 
-  test('listeners hear every change', () {
+  test('listeners hear every change until their registration ends', () {
+    // Mutation: have a cancel take out every entry of its closure, and
+    // cancelling one of two registrations of one closure silences both.
     var heard = 0;
-    tree.listen(() => heard++);
+    void count() => heard++;
+    final first = tree.listen(count);
+    tree.listen(count);
     tree
       ..hide(wheel)
       ..show(wheel)
       ..isolate(<SceneNode>[bolt])
       ..showAll();
-    expect(heard, 4);
+    expect(heard, 8);
+    first.cancel();
+    tree.hide(wheel);
+    expect(heard, 9, reason: 'the second registration still listens');
   });
 
   test('a listening is a Registration: cancelled, it hears nothing more, '

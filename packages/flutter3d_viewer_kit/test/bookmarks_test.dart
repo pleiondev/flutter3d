@@ -42,7 +42,7 @@ void main() {
     );
     final saved = ViewBookmark.capture(
       name: 'from below, housing off',
-      orbit: orbit,
+      pose: orbit.pose,
       tree: tree,
       sections: cut,
       exploded: exploded,
@@ -209,5 +209,19 @@ void main() {
     expect(shelf.named('front')!.yaw, 2);
     expect(shelf.remove('side'), isTrue);
     expect(shelf.remove('side'), isFalse);
+  });
+  test('a bookmark is captured from a pose and gives one back', () {
+    // Mutation: build the pose from the eye instead of the target, and an
+    // orbit flown to it looks at another point.
+    final pose = OrbitPose(
+      target: Vector3(0.5, 1.0, -2.0),
+      distance: 4.0,
+      yaw: 1.1,
+      pitch: -0.3,
+    );
+    final saved = ViewBookmark.capture(name: 'side', pose: pose);
+    expect(saved.pose, pose);
+    saved.applyTo(orbit: orbit);
+    expect(orbit.pose, pose);
   });
 }

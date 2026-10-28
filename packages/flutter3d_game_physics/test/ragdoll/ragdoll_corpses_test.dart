@@ -67,7 +67,7 @@ Future<ModelInstance> _hero() async {
     name: 'body',
   )..skeleton = skeleton;
   nodes[skinned].add(mesh);
-  return ModelInstance(
+  return ModelInstance.forTesting(
     root: root,
     nodes: nodes,
     meshes: <MeshNode>[mesh],
@@ -93,13 +93,7 @@ void main() {
     final world = _floor();
     final corpses = RagdollCorpses(world);
     addTearDown(corpses.dispose);
-    final bare = ModelInstance(
-      root: SceneNode(name: 'crate'),
-      nodes: const <SceneNode>[],
-      meshes: const <MeshNode>[],
-      skeletons: const <Skeleton>[],
-      player: null,
-    );
+    final bare = ModelInstance.forTesting(root: SceneNode(name: 'crate'));
     // Mutation: take every model over, and a crate that "dies" is handed to
     // a ragdoll it has no bones for.
     expect(

@@ -200,6 +200,10 @@ final class _PixelPick extends _PickRequest {
   /// null when no view covers it. Set by the pass that draws the ids.
   _PickRay? ray;
 
+  /// The scene's origin when the frame was drawn, which the result's
+  /// [PickResult.position] is reckoned from. Set with [ray].
+  WorldPosition origin = WorldPosition.origin;
+
   /// What the contributors answered, less what the section cut took away;
   /// what a mesh hides is taken away when the depth comes back. Set by the
   /// pass, for a request that asked the contributors.
@@ -227,11 +231,15 @@ final class _PixelPick extends _PickRequest {
     ]);
     if (index < 0) return null;
     final instance = ids.instanceOf(index, id);
+    final point = depth == null ? null : ray!.pointAt(depth);
     return PickResult(
       ids.nodes[index],
-      instance: instance < 0 ? null : instance,
+      instanceIndex: instance < 0 ? null : instance,
       depth: depth,
-      position: depth == null ? null : ray!.pointAt(depth),
+      point: point,
+      position: point == null
+          ? null
+          : origin.translated(point.x, point.y, point.z),
     );
   }
 
@@ -244,12 +252,12 @@ final class _PixelPick extends _PickRequest {
   bool _hidden(ContributorHit hit, double? depth) {
     if (depth == null || !hit.occludable) return false;
     final ray = this.ray!;
-    final position = hit.position;
+    final point = hit.point;
     final along =
         hit.distance ??
-        (position == null
+        (point == null
             ? null
-            : (position - ray.origin).dot(ray.direction).toDouble());
+            : (point - ray.origin).dot(ray.direction).toDouble());
     return along != null && along > depth + depth * 1e-4;
   }
 
@@ -708,7 +716,9 @@ extension _PickPass on Renderer {
         request.contributors?.fill(const <ContributorHit>[]);
         continue;
       }
-      pick.ray = at.ray;
+      pick
+        ..ray = at.ray
+        ..origin = scene.origin;
       if (request.contributors == null) continue;
       // One that throws is quarantined, and hit nothing.
       final asking = renderSteps._store.contributors;
@@ -746,8 +756,7 @@ extension _PickPass on Renderer {
   ) {
     if (!cut.enabled || !hit.clippable) return false;
     final distance = hit.distance;
-    final at =
-        hit.position ?? (distance == null ? null : ray.pointAt(distance));
+    final at = hit.point ?? (distance == null ? null : ray.pointAt(distance));
     return at != null && cut.clips(scene.toWorld(at));
   }
 

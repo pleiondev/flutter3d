@@ -20,6 +20,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_viewer_kit/flutter3d_viewer_kit.dart'
+    show NavCubeRegion, ViewBookmark;
 import 'package:flutter_test/flutter_test.dart';
 
 /// A triangle from (0, 0, 0) to (1, 1, 0) in a `.gltf` whose buffer is a
@@ -136,7 +138,7 @@ ModelViewer3D _viewer(
   ModelViewer3DController? controller,
   CpuDevice? device,
   List<ModelDecoders> decoders = const <ModelDecoders>[],
-  Widget? poster,
+  Widget? placeholder,
   List<Hotspot3D> hotspots = const <Hotspot3D>[],
   void Function(ModelViewerProgress)? onProgress,
   void Function(Model3DFailure)? onError,
@@ -146,12 +148,12 @@ ModelViewer3D _viewer(
   void Function(ModelViewerTap)? onTap,
   ViewSettings view = _view,
 }) => ModelViewer3D(
-  src: src,
+  source: src,
   controller: controller,
   device: DeviceSettings(device: device ?? _device(), presenter: _noPresenter),
   view: view,
   plugins: PluginSettings(registries: decoders),
-  poster: poster,
+  placeholder: placeholder,
   hotspots: hotspots,
   onProgress: onProgress,
   onError: onError,
@@ -228,7 +230,7 @@ void main() {
           _viewer(
             base.resolve('tri.gltf').toString(),
             controller: controller,
-            poster: const Text('poster'),
+            placeholder: const Text('poster'),
             onProgress: heard.add,
           ),
         ),
@@ -298,7 +300,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ModelViewer3D(
-          src: 'mem:tri.gltf',
+          source: 'mem:tri.gltf',
           controller: controller,
           device: DeviceSettings(device: _device(), presenter: _noPresenter),
           view: _view,
@@ -364,6 +366,43 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a saved view and a navigation cube turn the viewer\'s camera '
+      'through its orbit\'s pose', (tester) async {
+    // Mutation: drop `flyToPose` from the orbit's controller, and a viewer
+    // has no way to put a bookmark back short of reaching under it.
+    final controller = ModelViewer3DController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        _viewer(
+          'mem:tri.gltf',
+          controller: controller,
+          decoders: <ModelDecoders>[_withMemory()],
+        ),
+      ),
+    );
+    await _settle(tester, () => controller.progress.isDone);
+    await tester.pump(const Duration(milliseconds: 16));
+    final framed = ViewBookmark.capture(
+      name: 'framed',
+      pose: controller.orbit.pose,
+    );
+
+    final top = NavCubeRegion(0, 1, 0).view(currentYaw: controller.orbit.yaw);
+    controller.orbit.flyToPose(
+      top.poseFrom(controller.orbit.pose),
+      duration: Duration.zero,
+    );
+    await tester.pump();
+    expect(controller.orbit.pitch, greaterThan(framed.pitch));
+    expect(controller.orbit.pose.target, framed.target, reason: 'same point');
+
+    controller.orbit.flyToPose(framed.pose, duration: Duration.zero);
+    await tester.pump();
+    expect(controller.orbit.pose, framed.pose);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('hotspots show once the model is in', (tester) async {
     final controller = ModelViewer3DController();
     addTearDown(controller.dispose);
@@ -375,7 +414,7 @@ void main() {
           decoders: <ModelDecoders>[_withMemory()],
           hotspots: <Hotspot3D>[
             Hotspot3D(
-              position: Vector3(0.25, 0.25, 0.0),
+              point: Vector3(0.25, 0.25, 0.0),
               normal: Vector3(0.0, 0.0, 1.0),
               child: const Text('Seat'),
             ),
@@ -425,9 +464,9 @@ void main() {
     await tester.pump();
     expect(taps, hasLength(1));
     final spot = taps.single.hotspot(const Text('here'));
-    expect(spot.position.x, closeTo(0.25, 0.05));
-    expect(spot.position.y, closeTo(0.25, 0.05));
-    expect(spot.position.z, closeTo(0.0, 1e-4));
+    expect(spot.point.x, closeTo(0.25, 0.05));
+    expect(spot.point.y, closeTo(0.25, 0.05));
+    expect(spot.point.z, closeTo(0.0, 1e-4));
     expect(spot.normal!.z.abs(), closeTo(1.0, 1e-4));
     expect(taps.single.part?.name, 'Seat');
     await tester.pumpWidget(const SizedBox());
@@ -706,7 +745,7 @@ void main() {
                   width: 160,
                   height: 120,
                   child: ModelViewer3D(
-                    src: 'assets_src/tri.gltf',
+                    source: 'assets_src/tri.gltf',
                     controller: controller,
                     device: const DeviceSettings(presenter: _noPresenter),
                     view: _view,
@@ -777,7 +816,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ModelViewer3D(
-              src: 'mem:tri.gltf',
+              source: 'mem:tri.gltf',
               controller: controller,
               device: DeviceSettings(
                 device: _device(),

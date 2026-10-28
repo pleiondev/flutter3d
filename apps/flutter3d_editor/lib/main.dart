@@ -44,7 +44,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter3d_app/flutter3d_app.dart'
-    show FrameClock, FrameInfo, SceneSurface;
+    show
+        DeviceSettings,
+        EngineFrame,
+        Flutter3dView,
+        FrameClock,
+        FrameInfo,
+        LoopSettings,
+        ViewSettings;
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
 import 'package:flutter3d_editor_play/attach.dart';
 import 'package:flutter3d_editor_widgets/flutter3d_editor_widgets.dart'
@@ -246,6 +253,13 @@ class _EditorScreenState extends State<EditorScreen>
     actions: ActionMap(actions: ActionSet.common, buttons: _bindings()),
   );
   final FocusNode _keyboard = FocusNode();
+
+  /// The picture's own focus, which never takes the keys: a click on the
+  /// level leaves them with [_keyboard], where every shortcut is read.
+  final FocusNode _pictureFocus = FocusNode(
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
 
   late final CameraView _view = CameraView(
     camera: _camera,
@@ -2093,6 +2107,7 @@ class _EditorScreenState extends State<EditorScreen>
     _shaders?.dispose();
     _ticker?.dispose();
     _keyboard.dispose();
+    _pictureFocus.dispose();
     unawaited(_keys.close());
     unawaited(_cubit.close());
     super.dispose();
@@ -2459,94 +2474,106 @@ class _EditorScreenState extends State<EditorScreen>
           ],
           active: _viewports.active,
           onLabelTap: _stepPaneAngle,
-          child: SceneSurface(
-            renderer: renderer,
+          // The engine's own view, over the editor's device, renderer and
+          // scene, drawing one pane or several (`ViewSettings.views`). A
+          // new level is a new scene, and a new view over it.
+          child: Flutter3dView(
+            key: ObjectKey(scene),
             scene: scene,
-            view: _split ? _panes.views.first : _view,
-            moreViews: _split
-                ? _panes.shown(_viewports).sublist(1)
-                : const <CameraView>[],
-            settings: () => RenderSettings(
-              // The engine has had an outline pass since before there
-              // was anything to outline — its own doc says "typically
-              // whatever picking last selected" — and this is the first
-              // caller it has ever had.
-              //
-              // Beside the marker, whatever else is selected and has
-              // a node of its own to outline — a mark, a model; a
-              // brush is batched into its material's mesh and shows
-              // as selected in the outliner only.
-              highlighted: <SceneNode>[
-                ?_dressing?.marker,
-                ..._alsoSelectedNodes(),
-              ],
-              // The level's own decals and mirrors, as the game
-              // draws them: an author placing one sees it.
-              decals: DecalSettings(enabled: _decals),
-              debugView: DebugViewSettings(view: _debugView),
-              planarReflections: PlanarReflectionSettings(enabled: _mirrors),
-              // **No shadows, and not for speed.** With them on this
-              // editor flickers: the picture alternates between the
-              // scene and a nearly black one, on a camera nobody is
-              // touching.
-              //
-              // Two separate faults were behind that, and only one of
-              // them is fixed. The first was the finished frame being
-              // drawn into while the compositor still had it — see
-              // `Renderer`'s finished-frame textures, which now come
-              // back when the backend says the GPU is done rather than
-              // after a guessed number of frames. Switching shadows
-              // back on after that fix brought the flicker straight
-              // back, so the second one is real and is somewhere in the
-              // shadow path.
-              //
-              // What is known about it, so the next person starts here
-              // rather than where this started:
-              //
-              //  * It needs the hardware backend. The same scene
-              //    rendered ten times through `CpuDevice`, shadows and
-              //    all, is byte for byte the same picture.
-              //  * It needs a still camera, which is why no game shows
-              //    it: a frame that differs from its neighbour by a
-              //    millimetre of camera hides anything.
-              //  * The tile scheduler is not redrawing anything —
-              //    instrumented, zero tiles scheduled per frame in the
-              //    steady state — so whatever changes is not the atlas
-              //    being refreshed with different content.
-              //  * Both atlases are `devicePrivate` and stored, so it
-              //    is not tile memory losing its contents.
-              //
-              // An editor loses nothing by it. What it is for is where
-              // things *are*: a shadow under a crate says nothing a
-              // wireframe does not, and the crypt's own torches light
-              // the rooms either way.
-              shadows: const ShadowSettings(enabled: false),
+            camera: _camera,
+            device: DeviceSettings(
+              device: renderer.device,
+              renderer: renderer,
+              presenter: presentEditorFrame,
+              fallbackBanner: false,
             ),
-            onBeforeDraw: () {
-              // The tick ends a preview that is over; a frame only
-              // reads it, so nothing is said from inside a paint.
-              if (_preview?.placeOn(_camera, _previewed) ?? false) {
-                return;
-              }
-              _fly.placeOn(_camera);
-              // The lamp travels with the eye rather than hanging where
-              // the last rebuild happened to leave it.
-              _lamp?.setPosition(
-                _fly.position.x,
-                _fly.position.y,
-                _fly.position.z,
-              );
-              _placePanes();
-            },
-            presentFrame: presentEditorFrame,
+            // The level is placed where its document says; nothing moves
+            // the origin under the author.
+            loop: const LoopSettings(originShift: null),
+            focusNode: _pictureFocus,
+            onBeforeFrame: (EngineFrame _) => _beforeDraw(),
             // The editor sees what every frame was: the render-graph
             // view's passes and counts.
-            onFrameDrawn: _keepFrame,
+            onFrame: (EngineFrame frame) => _keepFrame(frame.frame),
+            view: ViewSettings(
+              views: _split ? _panes.shown(_viewports) : <CameraView>[_view],
+              warmUp: false,
+              settings: RenderSettings(
+                // The engine has had an outline pass since before there
+                // was anything to outline — its own doc says "typically
+                // whatever picking last selected" — and this is the first
+                // caller it has ever had.
+                //
+                // Beside the marker, whatever else is selected and has
+                // a node of its own to outline — a mark, a model; a
+                // brush is batched into its material's mesh and shows
+                // as selected in the outliner only.
+                highlighted: <SceneNode>[
+                  ?_dressing?.marker,
+                  ..._alsoSelectedNodes(),
+                ],
+                // The level's own decals and mirrors, as the game
+                // draws them: an author placing one sees it.
+                decals: DecalSettings(enabled: _decals),
+                debugView: DebugViewSettings(view: _debugView),
+                planarReflections: PlanarReflectionSettings(enabled: _mirrors),
+                // **No shadows, and not for speed.** With them on this
+                // editor flickers: the picture alternates between the
+                // scene and a nearly black one, on a camera nobody is
+                // touching.
+                //
+                // Two separate faults were behind that, and only one of
+                // them is fixed. The first was the finished frame being
+                // drawn into while the compositor still had it — see
+                // `Renderer`'s finished-frame textures, which now come
+                // back when the backend says the GPU is done rather than
+                // after a guessed number of frames. Switching shadows
+                // back on after that fix brought the flicker straight
+                // back, so the second one is real and is somewhere in the
+                // shadow path.
+                //
+                // What is known about it, so the next person starts here
+                // rather than where this started:
+                //
+                //  * It needs the hardware backend. The same scene
+                //    rendered ten times through `CpuDevice`, shadows and
+                //    all, is byte for byte the same picture.
+                //  * It needs a still camera, which is why no game shows
+                //    it: a frame that differs from its neighbour by a
+                //    millimetre of camera hides anything.
+                //  * The tile scheduler is not redrawing anything —
+                //    instrumented, zero tiles scheduled per frame in the
+                //    steady state — so whatever changes is not the atlas
+                //    being refreshed with different content.
+                //  * Both atlases are `devicePrivate` and stored, so it
+                //    is not tile memory losing its contents.
+                //
+                // An editor loses nothing by it. What it is for is where
+                // things *are*: a shadow under a crate says nothing a
+                // wireframe does not, and the crypt's own torches light
+                // the rooms either way.
+                shadows: const ShadowSettings(enabled: false),
+              ),
+            ),
           ),
         ),
       );
     },
   );
+
+  /// Where the eye is for the frame about to be drawn: the cutscene being
+  /// previewed, or the fly camera with the lamp beside it, and every pane
+  /// placed round it.
+  void _beforeDraw() {
+    // The tick ends a preview that is over; a frame only reads it, so
+    // nothing is said from inside a paint.
+    if (_preview?.placeOn(_camera, _previewed) ?? false) return;
+    _fly.placeOn(_camera);
+    // The lamp travels with the eye rather than hanging where the last
+    // rebuild happened to leave it.
+    _lamp?.setPosition(_fly.position.x, _fly.position.y, _fly.position.z);
+    _placePanes();
+  }
 
   /// Whether the picture is cut into panes; see [PaneViews.isSplit].
   bool get _split => PaneViews.isSplit(_viewports);

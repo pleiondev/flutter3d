@@ -461,7 +461,7 @@ final class MeshOverlay extends PassContributor {
         element: first,
         part: batch,
         distance: t,
-        position: d * t + o,
+        point: d * t + o,
         clippable: false,
         occludable: !over,
       );

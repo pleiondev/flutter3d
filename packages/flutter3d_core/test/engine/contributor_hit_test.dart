@@ -85,7 +85,7 @@ void main() {
     expect(hit.node, isNull, reason: 'a cloud hung from nothing');
     // Entered 0.2 before its centre, measured from the near plane.
     expect(hit.distance, closeTo(3.7, 1e-5));
-    expect(hit.position!.z, closeTo(-3.8, 1e-5));
+    expect(hit.point!.z, closeTo(-3.8, 1e-5));
 
     expect(
       splats.hitTest(_down(camera, x: 1.0)),
@@ -147,7 +147,7 @@ void main() {
     expect(hit.element, 1);
     expect(identical(hit.node, cloud), isTrue);
     expect(hit.distance, closeTo(5.9, 1e-5));
-    expect(hit.position!.x, closeTo(0.1, 1e-6));
+    expect(hit.point!.x, closeTo(0.1, 1e-6));
   });
 
   test('a cloud sized in pixels is hit at its size where each point is', () {

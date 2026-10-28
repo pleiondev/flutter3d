@@ -4,6 +4,13 @@
   `GltfExtensionReaders`, `GltfExtensionReadContext`,
   `GltfExtensionTarget` and `builtInGltfExtensions`, which
   `ModelDecoders` and `ModelLoadRequest` now name.
+- **Breaking: `ModelInstance`'s constructor is the engine's.** It took
+  the asset's parts, the material slots and the node extras, the inside
+  of how `instantiate` tracks an instance, so no state could ever be
+  added to it. An application gets its instances from
+  `ModelAsset.instantiate` as before; a test of code that takes one makes
+  a bare instance with `ModelInstance.forTesting(root:, nodes:, meshes:,
+  skeletons:, player:)`.
 - **`ResourceOverflow` and `RenderProgramOverflow` are exported**, so code
   that reads `FrameResult.overflows` or reports from a render program
   names them through this package.

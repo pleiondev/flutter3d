@@ -204,7 +204,7 @@ final class ViewSections {
   /// micrometre thick, since the renderer's box needs a size.
   ///
   ///     ModelViewer3D(
-  ///       src: 'gearbox.glb',
+  ///       source: 'gearbox.glb',
   ///       view: ViewSettings(
   ///         settings: RenderSettings(clipping: sections.toClipping()),
   ///       ),

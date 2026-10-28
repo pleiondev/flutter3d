@@ -230,7 +230,7 @@ void main() {
       swap.registerMaterialSource(
         'assets_src/fx/paint.f3dmat',
         library,
-        backend: 'cpu',
+        backend: BackendId.cpu,
         readSource: () async => source,
         compile: (MaterialSourceCompileRequest request) {
           asked.add(request);
@@ -247,7 +247,7 @@ void main() {
       expect(report.compiled, <String>['assets_src/fx/paint.f3dmat']);
       expect(asked.single.source, source);
       expect(asked.single.from, 'assets_src/fx/paint.f3dmat');
-      expect(asked.single.backend, 'cpu');
+      expect(asked.single.backend, BackendId.cpu);
       expect(library.refreshes, hasLength(1));
     });
   });

@@ -171,8 +171,9 @@ void main() {
     WidgetTester tester,
   ) async {
     // The editor's path, with a software renderer in place of the GPU: the
-    // surface hands each frame to `onFrame`, the editor keeps it, the view
-    // lists its passes. Every one of the frame's own passes is on screen.
+    // engine's view, over the editor's own renderer and scene, hands each
+    // frame's result to `onFrame`, the editor keeps it, the view lists its
+    // passes. Every one of the frame's own passes is on screen.
     final it = _stage();
     FrameResult? kept;
     await tester.pumpWidget(
@@ -180,24 +181,32 @@ void main() {
         home: SizedBox(
           width: 16,
           height: 9,
-          child: SceneSurface(
-            renderer: it.renderer,
+          child: Flutter3dView(
             scene: it.scene,
-            view: it.view,
-            onBeforeDraw: () {},
-            settings: () => const RenderSettings(),
-            onFrameDrawn: (FrameInfo frame) => kept = frame.result,
-            presentFrame:
-                (
-                  GraphicsDevice device,
-                  TextureHandle frame, {
-                  BoxFit fit = BoxFit.fill,
-                  FilterQuality quality = FilterQuality.none,
-                }) => const SizedBox.shrink(),
+            camera: it.view.camera,
+            device: DeviceSettings(
+              device: it.renderer.device,
+              renderer: it.renderer,
+              fallbackBanner: false,
+              presenter:
+                  (
+                    GraphicsDevice device,
+                    TextureHandle frame, {
+                    BoxFit fit = BoxFit.fill,
+                    FilterQuality quality = FilterQuality.none,
+                  }) => const SizedBox.shrink(),
+            ),
+            loop: const LoopSettings(originShift: null),
+            view: ViewSettings(views: <CameraView>[it.view], warmUp: false),
+            onFrame: (EngineFrame frame) => kept = frame.frame.result ?? kept,
           ),
         ),
       ),
     );
+    // The result reaches `onFrame` the frame after it was drawn.
+    for (var i = 0; i < 6 && kept == null; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
     final frame = kept!;
     expect(frame.passes, isNotEmpty);
 

@@ -40,6 +40,11 @@ final class DrawnPart {
 /// "move node 7", and 7 is an index into the asset's hierarchy, not a name. The
 /// player handed back here is already bound to this instance's nodes, so two
 /// copies of the same model animate independently.
+///
+/// **Made by [ModelAssetInstantiate.instantiate], not by hand.** How an
+/// instance keeps its parts, slots and extras is the engine's to change, so
+/// the constructor that takes them is its own; [ModelInstance.forTesting]
+/// makes the bare instance a test of code that takes one needs.
 final class ModelInstance {
   /// An instance over nodes already built, as
   /// [ModelAssetInstantiate.instantiate] builds them.
@@ -49,7 +54,7 @@ final class ModelInstance {
   /// the one this instance wears, the material itself when null.
   /// [nodeExtras] is each asset node's `extras`, index-aligned with
   /// [nodes], for [extrasOf].
-  ModelInstance({
+  ModelInstance._({
     required this.root,
     required this.nodes,
     required this.meshes,
@@ -67,6 +72,31 @@ final class ModelInstance {
        ],
        _materialFor = materialFor ?? _same,
        pointerTargets = pointerTargets ?? PointerTargets();
+
+  /// A bare instance over nodes a test built: [root] and the [nodes] under
+  /// it, the [meshes] and [skeletons] among them, and a [player] where the
+  /// test animates it — since 1.0.0-rc.3, where the constructor became the
+  /// engine's.
+  ///
+  /// **For tests of code that takes an instance**, a ragdoll that reads its
+  /// skeleton, a death that reads its root. It has no parts from an asset,
+  /// so it has no variants, no material slots and no extras, and [adopt]
+  /// has nothing to match; an application gets its instances from
+  /// [ModelAssetInstantiate.instantiate].
+  @visibleForTesting
+  factory ModelInstance.forTesting({
+    required SceneNode root,
+    List<SceneNode> nodes = const <SceneNode>[],
+    List<MeshNode> meshes = const <MeshNode>[],
+    List<Skeleton> skeletons = const <Skeleton>[],
+    AnimationPlayer? player,
+  }) => ModelInstance._(
+    root: root,
+    nodes: nodes,
+    meshes: meshes,
+    skeletons: skeletons,
+    player: player,
+  );
 
   static RenderMaterial _same(RenderMaterial material) => material;
 
@@ -537,7 +567,7 @@ extension ModelAssetInstantiate on ModelAsset {
       },
     );
 
-    return ModelInstance(
+    return ModelInstance._(
       root: root,
       nodes: <SceneNode>[
         for (var i = 0; i < created.length; i++) created[i] ?? root,
