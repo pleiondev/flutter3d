@@ -15,6 +15,8 @@ import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_cpu/testing.dart';
 import 'package:flutter3d_demo_hollow/main.dart';
+import 'package:flutter3d_game_ui/settings.dart'
+    show QualitySection, SettingsOverlay;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -67,6 +69,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(steps, greaterThan(before), reason: 'the valley stood still');
+
+    // The player's settings this game did not have: the gear with the
+    // accessibility rows and the quality preset, and the view drawn at the
+    // preset. Mutation: leave the overlays or `quality:` out of `main.dart`.
+    final gear = tester.widget<SettingsOverlay>(find.byType(SettingsOverlay));
+    expect(gear.sections.whereType<QualitySection>(), isNotEmpty);
+    final view = tester.widget<Flutter3dView>(find.byType(Flutter3dView));
+    expect(view.view.quality, isNotNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
