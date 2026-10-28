@@ -3938,6 +3938,11 @@ const Map<String, String> _goldenSets = <String, String>{
   'cpu': 'packages/flutter3d_cpu/test/goldens',
   'webgl': 'packages/flutter3d_webgl/test/goldens',
   'webgpu': 'packages/flutter3d_webgpu/test/goldens',
+  // The wgpu drawing device, recorded on Metal through wgpu-native by
+  // `flutter3d/tool/golden.sh --wgpu` and checked on lavapipe by the forge's
+  // `goldens-wgpu` job; `flutter3d_app/test/wgpu_cross_backend_test.dart`
+  // holds it to Impeller's — since 1.0.0-rc.3.
+  'wgpu': 'packages/flutter3d_wgpu/test/goldens',
 };
 
 /// Which set is counted, and which the others are held to.
@@ -3962,7 +3967,20 @@ const String _countedGoldenSet = 'cpu';
 /// leave the name here, and the rule reports the entry as spent. Neither state
 /// survives a run.
 final Map<String, Map<String, String>> _goldenSetGaps =
-    <String, Map<String, String>>{};
+    <String, Map<String, String>>{
+      'wgpu': <String, String>{
+        'grass-blades': _wgpuGrassGap,
+        'grass-field': _wgpuGrassGap,
+      },
+    };
+
+/// Why the wgpu set holds neither grass scene: the same sentence
+/// `wgpu_cross_backend_test.dart` holds the pair's refusal to.
+const String _wgpuGrassGap =
+    'wgpu refuses the pipeline: the grass stages declare ten uniform blocks '
+    'with a dynamic offset between them, over the eight wgpu allows on Metal '
+    '(max_dynamic_uniform_buffers_per_pipeline_layout); WebGPU binds the '
+    'rest statically (webgpuStaticBindings), and this device does not yet';
 
 /// The scene names a set has recorded.
 ///
@@ -5088,6 +5106,14 @@ const Set<String> computePlacers = <String>{
 /// anyway, each with why. The composition roots alone: what opens a device
 /// has to name the backend it opens.
 const Map<String, String> namesComputeBackends = <String, String>{
+  'flutter3d_app/lib/src/view/runtime_shaders_native.dart':
+      'the native half of the view\'s run-time shaders: on the wgpu drawing '
+      'device, WebGPU\'s material host and full-screen location, read off '
+      'the table the composition root opened the device over',
+  'flutter3d_shaders/lib/src/webgpu_section_stages.dart':
+      'the webgpu section\'s model and its reader, whose classes carry '
+      'WebGPU\'s name because both WebGPU devices read them; it opens no '
+      'device and places no compute',
   'flutter3d_app/lib/src/backend_web.dart':
       'the web build\'s composition root: it registers WebGPU, opening its '
       'device and presenting its frames, so nothing above it names WebGPU',
@@ -5097,6 +5123,10 @@ const Map<String, String> namesComputeBackends = <String, String>{
       'has, beside the composition root that opened the device',
   'flutter3d/example/lib/src/spike/backend_web.dart':
       'the example\'s own composition root, which opens WebGPU to show it',
+  'flutter3d/example/lib/src/spike/backend_wgpu.dart':
+      'the example\'s composition root for the wgpu golden set: built with '
+      'wgpuBackend=true it opens the wgpu drawing device, as backend_web.dart '
+      'opens WebGPU',
   'flutter3d_app/lib/src/backend_native.dart':
       'the native build\'s composition root: it registers the wgpu drawing '
       'device on Linux and Windows and presents its frames by copy, so '

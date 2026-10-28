@@ -264,6 +264,12 @@ const Map<String, Map<String, String>> restrictedLibraryUsers =
 /// whose own API is the other's. A new entry is a decision taken in review,
 /// with its sentence; an entry nothing re-exports any more is a finding.
 const Map<String, String> reexportsAllowed = <String, String>{
+  'flutter3d_webgpu -> flutter3d_shaders':
+      'the webgpu section\'s model (`WebGpuSectionStages`, '
+      '`decodeWebGpuSection` and the reflection classes), by name: declared '
+      'in flutter3d_shaders since 1.0.0-rc.3 so the native wgpu device reads '
+      'it too, and exported here, where `WebGpuDevice.open` took it since '
+      'rc.2',
   'flutter3d_game -> flutter3d':
       'the one facade: a first game takes two imports, Flutter\'s and this',
   'flutter3d_game -> flutter3d_app':

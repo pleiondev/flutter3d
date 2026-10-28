@@ -1073,11 +1073,6 @@ boundaryEnumExempt = <String, Map<String, String>>{
         'private to the encoder: the three pixel storages the software '
         'rasteriser keeps a target in',
   },
-  'flutter3d_webgpu/lib/src/webgpu_bundle_section.dart': <String, String>{
-    'WebGpuTextureDimension':
-        'exported by no library: the shapes of texture this backend has a '
-        'bind group layout entry for, spelled the way WebGPU spells them',
-  },
   'flutter3d_physics/lib/src/collision_wedge.dart': <String, String>{
     'WedgeUphill':
         'closed for good, as `closedForGood` says: the four horizontal '
@@ -1977,18 +1972,9 @@ const Map<String, String> readsSimulationWorld = <String, String>{
 /// Version constants that number something other than a file a reader opens,
 /// by `path#constant`, with the reason.
 const Map<String, String> notAVersionedFormat = <String, String>{
-  'packages/flutter3d_viewer_kit/lib/src/bookmarks.dart#formatVersion':
-      'the version inside a map an application keeps with its own state '
-      'wherever it keeps it, which no engine reader opens as a file: '
-      '`BookmarkShelf.fromJson` reads every version up to it and refuses a '
-      'newer one, which bookmarks_test holds',
   'packages/flutter3d_app/lib/src/diagnostics/parity_probe.dart#fileVersion':
       'the parity probe\'s report, written into a bug report for a person or '
       'a tool to read; nothing in the engine reads one back',
-  'packages/flutter3d_wgpu/lib/src/wgsl_stages.dart#wgslSectionVersion':
-      'the version of the webgpu section `flutter3d_shaders` writes, whose '
-      'own format and fixtures are that package\'s; this reader mirrors it, '
-      'reads every version up to it and refuses a newer one',
   'packages/flutter3d_shaders/lib/src/kernel_version.dart#kernelLanguageVersion':
       'the kernel language, which is source text inside a bundle\'s kernel '
       'section and no file a reader opens: the section has its own version '
@@ -2475,8 +2461,6 @@ const Map<String, String> hookParametersAllowed = <String, String>{
       'flutter3d_openxr: `xrEndSession`, which takes nothing',
   'OpenXrRuntime.requestExit':
       'flutter3d_openxr: `xrRequestExitSession`, which takes nothing',
-  'Environment3D.onError':
-      'flutter3d_app: Flutter\'s error shape, `(Object, StackTrace)`, as `ImageStreamListener.onError`',
   'ModelViewer3D.errorBuilder':
       'flutter3d_app: Flutter\'s builder shape, `(BuildContext, T)`, as `Model3D.errorBuilder`; the failure is the object that grows',
   'ModelViewer3D.progressBuilder':
@@ -2878,6 +2862,12 @@ const String _ownStateKey =
 /// stays the path it reads. `ProjectToolRun` and `OfferedTool.run` were
 /// given a `ToolCall`.
 const Map<String, String> hookValueParameters = <String, String>{
+  'PluginCommand.apply':
+      'flutter3d_editor_core: inherited from DocumentCommand and kept for a command written against 1.0.0-rc.2; the editor calls PluginCommand.applyIn, which is handed an EditorCommandContext',
+  'WgpuAdapterExtension.metalTextureOf':
+      'flutter3d_wgpu: not a hook: a final class whose constructor is '
+      '`@internal`, made only by the package\'s two devices, and asked by a '
+      'caller about one of the device\'s own textures',
   'RenderServices.reportOverflow':
       'flutter3d_core: a record a contributor makes and hands in, which the renderer implements; the caller is the plugin, so the record grows by its own optional fields',
   'RenderProgramFrame.reportOverflow':
@@ -2927,8 +2917,8 @@ const Map<String, String> hookValueParameters = <String, String>{
       'flutter3d_game_ui: a key turned into words, a function of one name',
   'PhysicsCheck.check':
       'flutter3d_physics: the backend a check is asked of, the one thing it is about',
-  'Environment3D.onCubeLoaded':
-      'flutter3d_app: a creation callback handed what was created, the one thing it is called to hear',
+  'Environment3D.onLoaded':
+      'flutter3d_app: a creation callback handed the cube it built, as `Model3D.onLoaded`',
   'EnvironmentSource.load':
       'flutter3d_app: the device the cube is made on, as a constructor would be handed it',
   'ModelViewer3D.onLoaded':
@@ -3394,6 +3384,7 @@ const Map<String, String> hookContextTypes = <String, String>{
   'DeviceLostEvent': _madeEvent,
   'Drag3DEnd': _madeEvent,
   'Drag3DUpdate': _madeEvent,
+  'EditorCommandContext': _madeForCall,
   'EditorDocumentClosed': _madeEvent,
   'EditorDocumentOpened': _madeEvent,
   'EditorDocumentSaved': _madeEvent,
@@ -4309,9 +4300,12 @@ const List<String> _coreHelpers = <String>[
 ];
 
 const List<String> _hardwareBackendSide = <String>[
+  'DeclaredUseChecks',
   'EncodedImageUpload',
   'ImageExtent',
   'LayeredShaderLibrary',
+  'PlatformImageCopy',
+  'PlatformImageKind',
   'PlatformTextures',
   'ShaderLibraryStack',
   'cappedImageSize',
@@ -4443,6 +4437,18 @@ final Map<String, String> facadeGapAllowed = <String, String>{
         'into a texture asks of one (`flutter3d_app`\'s `textureFromImage`): '
         'a backend author imports `flutter3d_hardware`, and an application '
         'hands the engine a device and never writes it',
+  for (final facade in facadePackages.keys)
+    '$facade:DeclaredUseChecks':
+        'what a `ValidatingDevice` lists among its extensions, asked for by '
+        'the renderer; a backend or plugin author who validates imports '
+        '`flutter3d_hardware`, and a game never writes it',
+  for (final facade in facadePackages.keys)
+    for (final name in const <String>['PlatformImageCopy', 'PlatformImageKind'])
+      '$facade:$name':
+          'what a `PlatformTextures` device takes and where it copies it, '
+          'named by that capability\'s members: written by a backend author '
+          'or by `flutter3d_app`\'s `VideoTexture`, who import '
+          '`flutter3d_hardware`, for `PlatformTextures`\' reason',
   for (final facade in facadePackages.keys)
     for (final name in <String>['LayeredShaderLibrary', 'ShaderLibraryStack'])
       '$facade:$name':
@@ -4861,13 +4867,6 @@ final Map<String, String> thirdPartyTypeAllowed = <String, String>{
       'dashwire\'s: the package is the adapter from dashwire\'s connection '
       'to the engine\'s transport, and dashwire is before 1.0; it is why the '
       'package is outside the 1.0 promise (SUPPORT.md)',
-  // Ours and not exported, which the rule reads the same way as a type of
-  // another package's: a caller is handed one and never writes its name.
-  'flutter3d_webgpu:WebGpuStage':
-      'a WGSL reflection class, unexported because it changes with what '
-      'reflection cannot say: `WebGpuSectionStages` carries it from '
-      '`decodeWebGpuSection` to `WebGpuDevice.open`, and a caller never '
-      'writes its name',
   // Another package's.
   'flutter3d_app:Clock':
       '`package:clock`\'s, the Dart team\'s injectable wall clock, which a '
@@ -4917,12 +4916,6 @@ final Map<String, String> thirdPartyTypeAllowed = <String, String>{
       'platform implementation of a Flutter plugin extends',
   'pad_input:PlatformInterface':
       'the federated plugin base, as in `flutter3d_pointer_lock`',
-  'flutter3d_webgl:HTMLVideoElement':
-      '`package:web`\'s, the Dart team\'s binding of the browser\'s DOM: '
-      'the device copies a `<video>` element\'s frame into a texture through '
-      '`PlatformTextures`, whose image type is the platform\'s own',
-  'flutter3d_webgpu:HTMLVideoElement':
-      '`package:web`\'s, as in `flutter3d_webgl`',
   'flutter3d_net:WebSocketChannel':
       'the channel `web_socket_channel` opens, which `WebSocketTransport` '
       'wraps so a caller with its own (a test, a proxy) passes it; the Dart '

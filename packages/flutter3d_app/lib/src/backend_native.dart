@@ -123,7 +123,8 @@ DeviceRegistry<FramePresenter> xrDevices() {
     requireMultiview: true,
   );
   if (!wgpuDrawsHere) {
-    registry.addPresenter<WgpuDrawingDevice>(
+    registry.addPresenterWhere(
+      WgpuDrawing.draws,
       (
         GraphicsDevice device,
         TextureHandle frame, {

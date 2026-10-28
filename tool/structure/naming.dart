@@ -1128,8 +1128,10 @@ List<NamingProblem> callbackShapeProblemsIn(Map<String, String> snapshots) {
 
 /// What breaks the event style in [snapshot]: a public setter or mutable
 /// field that holds a listener or any function (a slot), a function or
-/// method answering a closure that cancels, and a callback field of a
-/// `…Listener` or `…Observer` class not named `on…`.
+/// method answering a closure that cancels, a callback field of a
+/// `…Listener` or `…Observer` class not named `on…`, and an
+/// `add…Listener` method on a type that is no Flutter `Listenable` (the
+/// add/remove pair `ElementTree` subscribed with).
 ///
 /// **A slot holds one subscriber and silently replaces the last.** A
 /// collider heard by a trigger and by the Flame component wrapping it, or
@@ -1168,6 +1170,7 @@ List<NamingProblem> listenerProblemsIn(String snapshot) {
     r'^void\s+([\w$]+)\(\s*(?:.*\bFunction\(.*\)|VoidCallback|'
     r'Value(?:Changed|Setter)<.+>|[\w$<>]+Listener)\?\s+[\w$]+\)$',
   );
+  final addListenerPair = RegExp(r'^void\s+(add[\w$]*Listener)\(');
   for (final library in parseApi(snapshot).values) {
     for (final MapEntry(key: type, value: block)
         in library.declarations.entries) {
@@ -1180,8 +1183,24 @@ List<NamingProblem> listenerProblemsIn(String snapshot) {
         ));
       }
       final holdsCallbacks = RegExp(r'(Listener|Observer)$').hasMatch(type);
+      // Flutter's own shape, which a `Listenable` has to keep.
+      final listenable = RegExp(
+        r'\b(?:Listenable|ValueListenable|ChangeNotifier|ValueNotifier)\b',
+      ).hasMatch(block.header);
       for (final member in block.members) {
         final bare = splitAnnotations(member).rest;
+        if (listenable ? null : addListenerPair.firstMatch(bare)
+            case final add?) {
+          out.add((
+            subject: '$type.${add.group(1)}',
+            what:
+                'subscribes with an add/remove pair, which only a Flutter '
+                '`Listenable` keeps: answer a `Registration` from one '
+                'method (`listen`), which every other subscription in the '
+                'engine answers',
+          ));
+          continue;
+        }
         if (closureAnswer.firstMatch(bare) case final answer?) {
           out.add((
             subject: '$type.${answer.group(1)}',
@@ -3557,6 +3576,11 @@ List<(String, String)> proveNamingDetectorsWork() {
     '  final bool Function(Brush brush) breakable\n'
     '  void onSpill(void Function(Aabb3 hole)? heard)\n'
     '  void onSealed(void Function() whenDone)\n\n'
+    'final class Tree\n'
+    '  void addListener(void Function() listener)\n'
+    '  void removeListener(void Function() listener)\n\n'
+    'final class Selection extends ChangeNotifier\n'
+    '  void addListener(void Function() listener)\n\n'
     'VoidCallback replayAfterSwap(Timeline timeline)\n',
   ).map((NamingProblem p) => p.subject).toSet();
   fires(
@@ -3569,21 +3593,23 @@ List<(String, String)> proveNamingDetectorsWork() {
       'Breach.onMend',
       'Breach.watch',
       'Breach.onSpill',
+      'Tree.addListener',
       'replayAfterSwap',
     }),
     'a setter, a mutable field and a listener\'s callback without on; a '
         'mutable function field, a function setter, a method that takes a '
-        'nullable function as a setter would, and a method and a function '
-        'answering a closure that undoes them',
+        'nullable function as a setter would, an add/remove pair on a type '
+        'that is no Listenable, and a method and a function answering a '
+        'closure that undoes them',
   );
   quiet(
     'listener slots',
-    slots.length == 8,
+    slots.length == 9,
     'a getter, a subscription, a final field, a callback spelled on, a '
         'duration and a strategy hook outside a listener; a getter of a '
         'function type, a method taking a handler and answering a '
-        'Registration, a final function field, and a one-shot callback that '
-        'takes no null',
+        'Registration, a final function field, a one-shot callback that '
+        'takes no null, and a ChangeNotifier\'s own addListener',
     'none of them holds or replaces a subscriber, and a hook a strategy '
         'calls is not an event',
   );

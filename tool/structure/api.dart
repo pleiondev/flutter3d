@@ -3476,6 +3476,39 @@ bool isHookHeader(String header) =>
     header.startsWith('base mixin ') ||
     header.startsWith('mixin ');
 
+/// The bodiless members the hook type [name] inherits from the closed
+/// classes it opens, read from [declared]: those of each parent up its
+/// `extends` chain that is not a hook itself, until one is, and that the
+/// hook does not declare again.
+///
+/// **An outside author implements them as surely as the hook's own.**
+/// `PluginCommand` is an `abstract base class` opening `DocumentCommand`,
+/// an `abstract final` hierarchy the rules leave alone; the snapshot lists
+/// `apply(Editing)` on the parent only, so a rule reading the hook's own
+/// members never saw the method every editor plugin writes.
+List<String> openedAbstractMembers(
+  String name,
+  Map<String, ApiBlock> declared,
+) {
+  final hook = declared[name];
+  if (hook == null) return const <String>[];
+  final own = <String>{for (final member in hook.members) memberNameIn(member)};
+  final inherited = <String>[];
+  var parent = RegExp(r'\bextends\s+(\w+)').firstMatch(hook.header)?[1];
+  final visited = <String>{};
+  while (parent != null && visited.add(parent)) {
+    final block = declared[parent];
+    if (block == null || isHookHeader(block.header)) break;
+    for (final member in block.members) {
+      final rest = splitAnnotations(member).rest;
+      if (!rest.startsWith('abstract ')) continue;
+      if (own.add(memberNameIn(member))) inherited.add(member);
+    }
+    parent = RegExp(r'\bextends\s+(\w+)').firstMatch(block.header)?[1];
+  }
+  return inherited;
+}
+
 /// The name a member line declares: `spawn` for `void spawn(...)`, `of` for
 /// `const factory SnapshotPart.of(...)`, the class's own name for its
 /// unnamed constructor.
@@ -3606,7 +3639,11 @@ wideHooksIn(String snapshot, {Set<String>? contexts}) {
     }
   }
 
-  for (final library in parseApi(snapshot).values) {
+  final libraries = parseApi(snapshot).values;
+  final declared = <String, ApiBlock>{
+    for (final library in libraries) ...library.declarations,
+  };
+  for (final library in libraries) {
     for (final MapEntry(key: name, value: block)
         in library.declarations.entries) {
       final header = block.header;
@@ -3619,7 +3656,10 @@ wideHooksIn(String snapshot, {Set<String>? contexts}) {
       }
       if (isHookHeader(header)) {
         seen.add(name);
-        for (final member in block.members) {
+        for (final member in <String>[
+          ...block.members,
+          ...openedAbstractMembers(name, declared),
+        ]) {
           final rest = splitAnnotations(member).rest;
           final method = hookMethodIn(rest);
           if (method != null && method.name != 'Function') {
