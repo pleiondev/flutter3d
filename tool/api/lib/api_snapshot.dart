@@ -27,6 +27,7 @@
 /// Parsed, not resolved: the text is what the source says.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
@@ -549,19 +550,56 @@ String _variable(
       ? ''
       : '${_text(list.type!.beginToken, list.type!.end)} ';
   // A constant's value is part of what a caller compiled against — a
-  // feature's name is its identity in a report — so it is listed. Up to a
-  // point: a generated table or a usage text is data, and listing it would
-  // turn every shader edit into a version decision. Past
-  // [_longestListedValue] characters the value is `…`, which still says
-  // there is one.
-  final value = list.isConst && v.initializer != null
-      ? _text(v.initializer!.beginToken, v.initializer!.end)
-      : null;
-  final initializer = value == null
-      ? ''
-      : ' = ${value.length > _longestListedValue ? '…' : value}';
+  // feature's name is its identity in a report — so it is listed. A list or
+  // set of names (an open set's `values`) is listed whole however long it
+  // is: a name added there is a value every caller can now meet. Any other
+  // value past [_longestListedValue] characters, a generated table or a
+  // usage text, is data, and is written as `…` with its element count and
+  // a digest of its text ([elidedValue]): the line changes when the value
+  // does, so the diff and the classifier see it, and it stays one line.
+  final initializer = list.isConst && v.initializer != null
+      ? ' = ${_listedValue(v.initializer!)}'
+      : '';
   return '${isStatic ? 'static ' : ''}${list.lateKeyword == null ? '' : 'late '}'
       '${keyword == null ? '' : '$keyword '}$type${v.name.lexeme}$initializer';
+}
+
+/// A constant's value as the snapshot lists it: whole when it is short or a
+/// collection of names, and otherwise [elidedValue].
+String _listedValue(Expression value) {
+  final text = _text(value.beginToken, value.end);
+  if (text.length <= _longestListedValue) return text;
+  final elements = switch (value) {
+    ListLiteral(:final elements) => elements,
+    SetOrMapLiteral(:final elements) => elements,
+    _ => null,
+  };
+  if (elements != null &&
+      elements.isNotEmpty &&
+      elements.every((CollectionElement e) => e is Identifier)) {
+    return text;
+  }
+  return elidedValue(text, elements: elements?.length);
+}
+
+/// How a value too long to list is written: `…`, the number of [elements]
+/// when it is a collection literal, and the first eight hex digits of the
+/// 32-bit FNV-1a hash of its normalised [text] — which a reformat does not
+/// move and any change to a token does.
+///
+/// ```text
+/// const Map<String, List<String>> sceneWritable = … (14 elements, 3f2a9c1e)
+/// const String usage = … (9b04d2c7)
+/// ```
+String elidedValue(String text, {int? elements}) {
+  var hash = 0x811c9dc5;
+  for (final byte in utf8.encode(text)) {
+    hash = ((hash ^ byte) * 0x01000193) & 0xffffffff;
+  }
+  final digest = hash.toRadixString(16).padLeft(8, '0');
+  return elements == null
+      ? '… ($digest)'
+      : '… ($elements element${elements == 1 ? '' : 's'}, $digest)';
 }
 
 /// How long a constant's value may be and still be listed. The longest

@@ -228,13 +228,18 @@ decision. The classifier in `tool/structure/api.dart` says which one:
   new member on a type outside code may `implement`, whatever its body here,
   or a new bodiless member on one it may only extend; an enum value added or
   removed; a new subtype of a `sealed` class; a member made
-  `@visibleForTesting`, `@protected`, `@internal` or `@experimental`.
+  `@visibleForTesting`, `@protected`, `@internal` or `@experimental`; a
+  constant's value changed, a long one included: a list or set of names
+  (an open set's `values`) is written whole, and any other value too long
+  to list as `… (14 elements, 3f2a9c1e)`, its element count and a digest
+  of its text, so a table that moved moves its line.
 - **An addition** (a minor release): a new declaration, a new member on a
   type nobody outside may implement, a static or a constructor anywhere, an
   optional parameter added where nobody outside overrides, a type opened up,
   a new deprecation.
 - **Nothing**: a reworded deprecation, `@immutable` on a `final` class, a
-  constant too long to list (`= …`, a generated table).
+  long constant compared with a snapshot from before 1.0.0-rc.3, which
+  wrote it as a bare `= …` and so says nothing about its value.
 
 Because a value added to an enum is a break, a public set that may grow is
 not an enum. It is a `final class` with `static const` members and a
