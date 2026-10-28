@@ -118,6 +118,43 @@ void main() {
       },
     );
 
+    // Mutation: build the stroke's field from its parts again, or drop
+    // `unknown` from `Heightfield.toJson`, and a 1.1 key inside the ground
+    // is gone after the first sculpt or paint.
+    test('and a paint keep what a later minor wrote inside the ground', () {
+      final editing = _open();
+      final later = <String, Object?>{
+        'x.later': <String, Object?>{'n': 1},
+      };
+      editing.level = withHeightfield(
+        editing.level,
+        Heightfield.fromJson(<String, Object?>{
+          ...?editing.level.heightfield?.toJson(),
+          ...later,
+        }),
+      );
+      final stroke = TerrainStroke.begin(
+        editing,
+        TerrainTool.raise,
+        const TerrainBrush(radius: 3.0, strength: 0.5),
+      )!..dab(16.0, 16.0);
+      expect(stroke.finish(), isTrue);
+      expect(
+        editing.level.toJson()['heightfield'],
+        containsPair('x.later', later['x.later']),
+      );
+
+      final paint = TerrainPaintStroke.begin(
+        editing,
+        2,
+        const TerrainBrush(radius: 3.0),
+      )!..dab(16.0, 16.0);
+      expect(paint.finish(), isTrue);
+      final written = editing.level.toJson()['heightfield']! as Map;
+      expect(written['splatMap'], isNotNull);
+      expect(written['x.later'], later['x.later']);
+    });
+
     test('that changed nothing leaves nothing to undo', () {
       final editing = _open();
       final stroke = TerrainStroke.begin(

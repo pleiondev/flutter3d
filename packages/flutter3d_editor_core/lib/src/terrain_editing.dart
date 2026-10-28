@@ -213,14 +213,7 @@ final class TerrainStroke {
     this.brush,
     this._ground,
     this._samples,
-  ) : field = Heightfield(
-        columns: _ground.columns,
-        rows: _ground.rows,
-        cellSize: _ground.cellSize,
-        heights: _samples,
-        origin: _ground.origin,
-        splatMap: _ground.splatMap,
-      );
+  ) : field = _ground.withHeights(_samples);
 
   /// A stroke of [tool] with [brush] over [editing]'s ground, or null when
   /// the level has no ground or [tool] paints rather than sculpts.
@@ -441,12 +434,8 @@ final class TerrainPaintStroke {
     if (_ground.splatMap == null) {
       editing.level = withHeightfield(
         editing.level,
-        Heightfield(
-          columns: _ground.columns,
-          rows: _ground.rows,
-          cellSize: _ground.cellSize,
-          heights: _ground.copyOfSamples(),
-          origin: _ground.origin,
+        _ground.withHeights(
+          _ground.copyOfSamples(),
           splatMap: TerrainLayerMask.nameBeside(editing.path),
         ),
       );

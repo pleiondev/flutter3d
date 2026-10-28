@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **Sculpting and painting keep the ground's unknown keys.** A
+  `TerrainStroke` and a `TerrainPaintStroke` build their result with
+  `Heightfield.withHeights`, so a key a later minor wrote inside the
+  level's `heightfield` survives the editor and the `level.sculpt`,
+  `level.paint` tools.
 - **The editor says what happens to its document.** `EditorEvents`, the
   editor's `EditorEventRegistry`, comes with `EditorPieces` (`events`, and
   as a companion for `maybeRegistry`). The editor calls `emit`, or

@@ -197,10 +197,5 @@ final class _Slope {
   final double height, gx, gz;
 }
 
-Heightfield _like(Heightfield field, Float32List heights) => Heightfield(
-  columns: field.columns,
-  rows: field.rows,
-  cellSize: field.cellSize,
-  heights: heights,
-  origin: field.origin,
-);
+Heightfield _like(Heightfield field, Float32List heights) =>
+    field.withHeights(heights);
