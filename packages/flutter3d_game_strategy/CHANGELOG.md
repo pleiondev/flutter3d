@@ -13,6 +13,11 @@ and replays as before, and every recorded match plays the same.
   puts a probe per side into a loop's world and runs a `RuleBook` over them
   (yours, theirs, nearly lost), with the worst as a `RuleIndicator` on the
   objective's marker. It reads the match and writes nothing of it.
+- **A picked instance is a unit.** `StrategyVisuals.unitAt` turns the
+  batch and instance the picking pass answers (`PickResult.instanceIndex`)
+  into the unit the last sync drew there, and `instancesOf` gives the
+  instances a selection was drawn as, for
+  `RenderSettings.highlightedInstances`.
 - **The bot guards objectives.** In a match with them it keeps one more of
   its empty-handed diggers on each than it sees of anybody else, at least
   three; in a match without them it gives the orders it always gave.

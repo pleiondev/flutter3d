@@ -46,7 +46,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart';
@@ -632,7 +632,35 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
 
   /// After every frame the view drew: the readout, the rectangle and the
   /// lit building are rebuilt on [_frames], over a view that is not.
-  void _afterFrame(EngineFrame _) => _frames.value++;
+  void _afterFrame(EngineFrame _) {
+    _frames.value++;
+    _outlineSelection();
+  }
+
+  /// What the view draws with: the map's settings, and the selection
+  /// outlined.
+  final ValueNotifier<RenderSettings> _viewSettings =
+      ValueNotifier<RenderSettings>(_settings);
+
+  /// Outlines the units the player has picked out, as the instances the
+  /// last sync drew them as (`RenderSettings.highlightedInstances`).
+  ///
+  /// **Asked again after every frame, and handed on only when it changed.**
+  /// A unit's slot in its batch moves whenever somebody ahead of it in the
+  /// crowd walks out of sight or falls, so the instances of a selection are a
+  /// fact about the last sync; the view is rebuilt only on the frames they
+  /// differ, which for a squad walking in the open is none of them.
+  void _outlineSelection() {
+    final Staged? staged = _staged;
+    final CommandPost? command = _command;
+    final List<InstanceRef> outlined = staged == null || command == null
+        ? const <InstanceRef>[]
+        : staged.visuals.instancesOf(command.selected);
+    if (listEquals(outlined, _viewSettings.value.highlightedInstances)) return;
+    _viewSettings.value = _viewSettings.value.copyWith(
+      highlightedInstances: outlined,
+    );
+  }
 
   /// Writes the run down every [_saveEvery] seconds, and lets it go when it
   /// ends.
@@ -797,14 +825,15 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
     if (renderer == null || _asking) return;
     _asking = true;
     renderer
-        .pickPixel(at.dx / _surface.width, at.dy / _surface.height)
+        .pick(PickRequest(at.dx / _surface.width, at.dy / _surface.height))
         .then(
-          (MeshNode? node) {
+          (PickResult? picked) {
             if (!mounted) return;
+            final MeshNode? node = picked?.node;
             setState(() {
               _asking = false;
               _light(node);
-              _under = node?.name;
+              _under = _nameOf(picked) ?? node?.name;
             });
           },
           // A pick belongs to a frame, and a frame can fail — see `pickPixel`.
@@ -819,6 +848,27 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
             });
           },
         );
+  }
+
+  /// What [picked] names when it is a unit: the instance the pass found,
+  /// turned into the unit the last sync drew there — a worker, a soldier, a
+  /// ram, theirs or ours — or null when it is not one.
+  ///
+  /// **The pass now says which copy of a batch was drawn under the pixel**
+  /// (`PickResult.instanceIndex`), so a unit the ray's radius test missed —
+  /// the soldier's raised spear, a ram's long body — is still named by its
+  /// silhouette. The other side's are only drawn where this side can see
+  /// them, so naming what was drawn names nothing the fog hides.
+  String? _nameOf(PickResult? picked) {
+    final Staged? staged = _staged;
+    final int? index = picked?.instanceIndex;
+    if (staged == null || picked == null || index == null) return null;
+    final StrategyUnit? unit = staged.visuals.unitAt(picked.node, index);
+    if (unit == null) return null;
+    final String kind = unit.type.name == UnitType.tank.name
+        ? 'ram'
+        : unit.type.name;
+    return unit.side == viewerSide ? kind : 'their $kind';
   }
 
   /// Lights [node] if it is a building, and puts out whatever was lit.
@@ -852,6 +902,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
     _effects?.dispose();
     _world?.dispose();
     _frames.dispose();
+    _viewSettings.dispose();
     // The device and the renderer are the view's, and go with it.
     super.dispose();
   }
@@ -903,24 +954,10 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => Stack(
     children: <Widget>[
       Positioned.fill(
-        child: Flutter3dView(
-          scene: _scene,
-          camera: _camera,
-          device: DeviceSettings(
-            device: widget.device,
-            // A browser holds the frame to 960×540 for its fill rate; a
-            // desktop draws at whatever size the view was laid out at.
-            canvasSize: fixedResolution
-                ? const CanvasSize.fixed(kRenderWidth, kRenderHeight)
-                : const CanvasSize.layout(),
-          ),
-          // No origin shift: the map is a hundred and sixty metres across,
-          // and a recorded match moves no body the match did not.
-          loop: const LoopSettings(timing: strategyWorld, originShift: null),
-          plugins: _plugins,
-          view: const ViewSettings(settings: _settings),
-          onCreated: _engineReady,
-          onFrame: _afterFrame,
+        child: ValueListenableBuilder<RenderSettings>(
+          valueListenable: _viewSettings,
+          builder: (BuildContext context, RenderSettings _, Widget? _) =>
+              _view(),
         ),
       ),
       // **Above the view, not around it.** A browser build draws into a
@@ -940,6 +977,27 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
         ),
       ),
     ],
+  );
+
+  /// The view the map is drawn in, rebuilt when its settings change.
+  Widget _view() => Flutter3dView(
+    scene: _scene,
+    camera: _camera,
+    device: DeviceSettings(
+      device: widget.device,
+      // A browser holds the frame to 960×540 for its fill rate; a
+      // desktop draws at whatever size the view was laid out at.
+      canvasSize: fixedResolution
+          ? const CanvasSize.fixed(kRenderWidth, kRenderHeight)
+          : const CanvasSize.layout(),
+    ),
+    // No origin shift: the map is a hundred and sixty metres across,
+    // and a recorded match moves no body the match did not.
+    loop: const LoopSettings(timing: strategyWorld, originShift: null),
+    plugins: _plugins,
+    view: ViewSettings(settings: _viewSettings.value),
+    onCreated: _engineReady,
+    onFrame: _afterFrame,
   );
 
   /// The mouse over the map: the scroll that pulls the view back, the drags

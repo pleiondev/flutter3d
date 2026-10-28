@@ -95,4 +95,55 @@ void main() {
       reason: 'a hall that fills the frame is not a silhouette',
     );
   });
+
+  test('the pass answers with the copy of the crowd under the cursor, and '
+      'the game turns it into the unit drawn there', () async {
+    final it = cpuTestDevice(width: _width, height: _height);
+    final renderer = Renderer.create(device: it.device);
+    final staged = await stage(
+      device: it.device,
+      map: await StrategyMap.load(),
+      workers: 8,
+    );
+    final scene = Scene(name: 'map');
+    staged.visuals
+      ..addTo(scene)
+      ..sync();
+    scene.add(
+      LightNode(type: LightType.directional, name: 'sun')
+        ..lookAt(vm.Vector3(0.35, -1.0, 0.5)),
+    );
+
+    // Straight down on the fourth of the near side's workers, close enough
+    // that it fills the middle of the frame.
+    final StrategyUnit target = staged.mine[3];
+    final vm.Vector3 at = target.position;
+    final camera = scene.add(CameraNode(name: 'camera'));
+    camera
+      ..setPosition(at.x, at.y + 6.0, at.z + 0.01)
+      ..lookAt(vm.Vector3(at.x, at.y + 0.8, at.z));
+
+    final Future<PickResult?> middle = renderer.pick(
+      const PickRequest(0.5, 0.5),
+    );
+    renderer.render(
+      width: _width,
+      height: _height,
+      scene: scene,
+      views: <CameraView>[CameraView(camera: camera)],
+      settings: const RenderSettings(),
+    );
+
+    final PickResult? picked = await middle;
+    expect(picked, isNotNull, reason: 'the middle of the view was empty');
+    final int? index = picked!.instanceIndex;
+    expect(index, isNotNull, reason: 'the pass named no copy of the batch');
+    // Mutation: `StrategyVisuals.unitAt` reading a slot the sync did not
+    // write, or a batch it does not draw units in, answers null here.
+    expect(staged.visuals.unitAt(picked.node, index!), same(target));
+    // And the selection outlined is that same copy.
+    expect(staged.visuals.instancesOf(<StrategyUnit>[target]), <InstanceRef>[
+      InstanceRef(picked.node as InstancedMeshNode, index),
+    ]);
+  });
 }

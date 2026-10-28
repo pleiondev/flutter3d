@@ -224,6 +224,9 @@ final class StrategyVisuals {
       ];
     }
     _filled = Int32List(_batches.length);
+    _drawnUnits = <List<StrategyUnit>>[
+      for (final InstancedMeshNode _ in _batches) <StrategyUnit>[],
+    ];
 
     for (final PropBatch batch in props) {
       _props.add(
@@ -339,6 +342,41 @@ final class StrategyVisuals {
   MeshNode? buildingAt(int index) =>
       index < _buildings.length ? _buildings[index] : null;
 
+  /// The unit drawn as instance [index] of [batch] at the last [sync], or
+  /// null for a batch that draws no units, or an index it did not draw.
+  ///
+  /// **What turns a pick into a unit.** The picking pass answers which
+  /// instance of which batch is under a pixel (`PickResult.instanceIndex`),
+  /// and an instance is a slot the last sync wrote, not a unit: the same
+  /// unit is a different slot whenever somebody ahead of it in the crowd
+  /// walks out of sight or falls. So the answer is good for the frame that
+  /// was picked, and a game asks again the next time.
+  StrategyUnit? unitAt(MeshNode batch, int index) {
+    for (var i = 0; i < _batches.length; i++) {
+      if (!identical(_batches[i], batch)) continue;
+      final List<StrategyUnit> drawn = _drawnUnits[i];
+      return index >= 0 && index < drawn.length ? drawn[index] : null;
+    }
+    return null;
+  }
+
+  /// The instances [units] were drawn as at the last [sync], in the crowd's
+  /// order: what `RenderSettings.highlightedInstances` outlines. A unit not
+  /// drawn — under the fog, past a batch's capacity, dead — has none.
+  ///
+  /// Asked again after every sync, for [unitAt]'s reason.
+  List<InstanceRef> instancesOf(Iterable<StrategyUnit> units) {
+    final Set<StrategyUnit> wanted = Set<StrategyUnit>.identity()
+      ..addAll(units);
+    if (wanted.isEmpty) return const <InstanceRef>[];
+    return <InstanceRef>[
+      for (var i = 0; i < _batches.length; i++)
+        for (var slot = 0; slot < _drawnUnits[i].length; slot++)
+          if (wanted.contains(_drawnUnits[i][slot]))
+            InstanceRef(_batches[i], slot),
+    ];
+  }
+
   /// How many batches of props there are: one per [PropBatch] given.
   int get propBatchCount => _props.length;
 
@@ -408,6 +446,9 @@ final class StrategyVisuals {
 
   /// How many instances each batch has been written this sync.
   late final Int32List _filled;
+
+  /// Which unit each batch's instances were written for this sync, by slot.
+  late final List<List<StrategyUnit>> _drawnUnits;
 
   final List<InstancedMeshNode> _props = <InstancedMeshNode>[];
   final List<List<Matrix4>> _placements = <List<Matrix4>>[];
@@ -546,6 +587,9 @@ final class StrategyVisuals {
     // see is exactly the part of that bill it should not be paying.
     final int? side = viewer;
     _filled.fillRange(0, _filled.length, 0);
+    for (final List<StrategyUnit> drawn in _drawnUnits) {
+      drawn.clear();
+    }
     for (final StrategyUnit unit in simulation.units) {
       if (side != null && !_showsUnit(side, unit)) continue;
       final List<int>? dressed = _byKind[unit.type.name];
@@ -564,6 +608,7 @@ final class StrategyVisuals {
         ..setTransform(drawn, _transform)
         ..setColor(drawn, _woundOf(unit).toLinearColor());
       _filled[which] = drawn + 1;
+      _drawnUnits[which].add(unit);
     }
     for (var i = 0; i < _batches.length; i++) {
       _batches[i].count = _filled[i];

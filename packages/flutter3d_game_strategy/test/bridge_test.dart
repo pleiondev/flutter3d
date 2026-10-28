@@ -59,6 +59,39 @@ void main() {
     expect(scene.meshes.length, 2, reason: 'the ground and the batch');
   });
 
+  test('an instance picked is a unit, and a selection is the instances it '
+      'was drawn as at the last sync', () {
+    final sim = StrategySimulation(random: GameRandom(1), ground: _ground());
+    final List<StrategyUnit> units = <StrategyUnit>[
+      for (var i = 0; i < 4; i++)
+        sim.add(StrategyUnit(position: Vector3(4.0 + i * 3.0, 0.0, 6.0))),
+    ];
+    final visuals = StrategyVisuals(simulation: sim, device: device)
+      ..addTo(Scene(name: 'map'))
+      ..sync();
+
+    expect(visuals.unitAt(visuals.crowd, 2), same(units[2]));
+    expect(visuals.unitAt(visuals.crowd, 4), isNull);
+    expect(
+      visuals.instancesOf(<StrategyUnit>[units[3], units[1]]),
+      <InstanceRef>[
+        InstanceRef(visuals.crowd, 1),
+        InstanceRef(visuals.crowd, 3),
+      ],
+    );
+
+    // The slots follow the crowd: with the first unit gone, the fourth is
+    // drawn one slot earlier, and a selection asked again finds it there.
+    // Mutation: a slot kept per unit from the first sync names the wrong one.
+    units.first.health = 0.0;
+    sim.step(1.0 / 30.0);
+    visuals.sync();
+    expect(visuals.unitAt(visuals.crowd, 2), same(units[3]));
+    expect(visuals.instancesOf(<StrategyUnit>[units[3]]), <InstanceRef>[
+      InstanceRef(visuals.crowd, 2),
+    ]);
+  });
+
   test('a unit is drawn standing on the ground, not buried in it', () {
     // Mutation: drop the half-height lift. Every unit is then drawn with its
     // middle at ground level, which reads as a field of half-sunk boxes.
