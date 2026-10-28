@@ -27,8 +27,10 @@ import 'package:flutter3d_showcase/pages/physics_particles/particle_modifiers.da
 import 'package:flutter3d_showcase/pages/physics_particles/particle_pool.dart';
 import 'package:flutter3d_showcase/pages/physics_particles/physics_core.dart';
 import 'package:flutter3d_showcase/pages/physics_particles/ragdoll.dart';
+import 'package:flutter3d_showcase/pages/physics_particles/rapier.dart';
 import 'package:flutter3d_showcase/pages/physics_particles/rigid_bodies.dart';
 import 'package:flutter3d_showcase/pages/physics_particles/six_way_smoke.dart';
+import 'package:flutter3d_showcase/pages/physics_particles/sub_emitters_and_ribbons.dart';
 import 'package:flutter3d_showcase/pages/physics_particles/textured_particles.dart';
 import 'package:flutter3d_showcase/pages/physics_particles/vehicle.dart';
 import 'package:flutter3d_showcase/pages/physics_particles/xpbd_cloth.dart';
@@ -65,4 +67,6 @@ final Map<String, DemoBuilder> physicsParticlesDemos = <String, DemoBuilder>{
   'continuous-collision': ContinuousCollisionDemo.new,
   'heat-and-fire': HeatAndFireDemo.new,
   'liquids': LiquidsDemo.new,
+  'sub-emitters-and-ribbons': SubEmittersAndRibbonsDemo.new,
+  'rapier': RapierDemo.new,
 };
