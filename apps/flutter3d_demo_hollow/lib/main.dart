@@ -34,8 +34,10 @@ import 'package:flutter3d_game/flutter3d_game.dart'
         DemoFile,
         DemoRecording,
         DemoReplay,
+        Accommodations,
         InputSource,
         replayDemoOnLoop;
+import 'package:flutter3d_game_ui/settings.dart' show PlayerSettings;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show NativeWorld, preparePhysics, usePhysics;
 import 'package:flutter3d_sim/flutter3d_sim.dart'
@@ -220,6 +222,18 @@ class _HollowScreenState extends State<_HollowScreen> {
     ),
   );
 
+  /// What the player chose, and the panel they choose it in: the quality
+  /// preset, their colour vision, high contrast and captions.
+  late final PlayerSettings _player = PlayerSettings(
+    appName: 'flutter3d_demo_hollow',
+    phone:
+        defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS,
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+  );
+
   @override
   void initState() {
     super.initState();
@@ -227,12 +241,20 @@ class _HollowScreenState extends State<_HollowScreen> {
     _keyboard.addListener(() {
       if (!_keyboard.hasFocus) _letGo();
     });
+    unawaited(_player.load());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _player.useSystem(Accommodations.of(context));
   }
 
   /// The view's device is open: the valley is built on it, in the view's
   /// scene, and installed into the view's loop.
   void _engineReady(Flutter3dEngine engine) {
     engine.view.clearColor = LinearColor.fromSrgb(0.62, 0.76, 0.9, 1.0);
+    _player.useDevice(engine.device);
     widget.onEngine?.call(engine);
     unawaited(_open(engine));
   }
@@ -241,10 +263,9 @@ class _HollowScreenState extends State<_HollowScreen> {
     try {
       final device = engine.device;
       final looks = await HollowLooks.load(device);
-      // A phone draws less of the water and the fire.
-      final phone =
-          defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS;
+      // A phone draws less of the water and the fire, unless its player
+      // picked high.
+      final light = !_player.quality.row.fullElements;
       final elements =
           await Elements.adopt(
               NativeWorld(),
@@ -252,7 +273,7 @@ class _HollowScreenState extends State<_HollowScreen> {
               renderer: engine.renderer,
               scene: _scene,
               load: rootBundle.load,
-              quality: ElementsQuality.of(phone: phone),
+              quality: ElementsQuality.of(phone: light),
               hearing: (world) => PhysicsHearing(
                 world,
                 fireScale: const HearingScale(
@@ -477,6 +498,7 @@ class _HollowScreenState extends State<_HollowScreen> {
     unawaited(_speakers?.close());
     // The device and the renderer are the view's, and go with it.
     _run?.dispose();
+    _player.dispose();
     super.dispose();
   }
 
@@ -494,7 +516,8 @@ class _HollowScreenState extends State<_HollowScreen> {
           // a recorded run moves no body the run did not.
           loop: LoopSettings(input: _input, originShift: null),
           view: ViewSettings(
-            settings: _settings,
+            settings: _player.drawn(_settings),
+            quality: _player.quality.adaptive,
             placeholder: const ColoredBox(color: Color(0xFF14161A)),
           ),
           focusNode: _keyboard,
@@ -557,6 +580,7 @@ class _HollowScreenState extends State<_HollowScreen> {
             ),
           ],
         },
+        ..._player.overlays(opening: _letGo),
       ],
     ),
   );

@@ -1,6 +1,8 @@
 import 'package:flutter3d/flutter3d.dart';
 
+import 'accommodations.dart';
 import 'game_config.dart';
+import 'high_contrast_setting.dart';
 
 // The choices' names are words a player reads, so they are
 // `Flutter3dGameLocalizations.colorVisionChoices`, in the player's language.
@@ -48,4 +50,21 @@ final class ColorVisionLook {
     );
     return table == null ? base : base.copyWith(lut: table);
   }
+
+  /// [frame] as this player sees it — since 1.0.0-rc.3: its look with the
+  /// correction [settings] asks for ([of]), and the high-contrast look
+  /// switched on or off by [settings] with [system]'s answer as the
+  /// fallback ([highContrastOf]), the rest of [frame]'s own high-contrast
+  /// settings kept.
+  ///
+  /// **Both of the player's looks in one call**, so a game that draws its
+  /// frame in one place gives a player both and cannot give them one.
+  RenderSettings applyTo(
+    RenderSettings frame,
+    GameSettings settings,
+    Accommodations system,
+  ) => frame.copyWith(
+    look: of(settings, base: frame.look),
+    highContrast: highContrastOf(settings, system, base: frame.highContrast),
+  );
 }

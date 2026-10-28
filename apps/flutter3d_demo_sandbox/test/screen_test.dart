@@ -12,6 +12,8 @@ import 'package:flutter3d_app/flutter3d_app.dart'
 import 'package:flutter3d_app/software.dart' show materialLanguageCompiler;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_demo_sandbox/main.dart';
+import 'package:flutter3d_game_ui/settings.dart'
+    show QualitySection, SettingsOverlay;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -67,6 +69,14 @@ void main() {
         .firstOrNull;
     expect(said, isNotNull, reason: 'F5 reached the screen through the view');
     expect(int.parse(said!.group(1)!), greaterThan(0));
+
+    // The player's settings: the gear with the accessibility rows and the
+    // quality preset, and the view drawn at the preset. Mutation: leave the
+    // overlays or `quality:` out of `main.dart`.
+    final gear = tester.widget<SettingsOverlay>(find.byType(SettingsOverlay));
+    expect(gear.sections.whereType<QualitySection>(), isNotEmpty);
+    final view = tester.widget<Flutter3dView>(find.byType(Flutter3dView));
+    expect(view.view.quality, isNotNull);
 
     await tester.pumpWidget(const SizedBox());
   });

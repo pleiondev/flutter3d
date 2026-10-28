@@ -66,4 +66,38 @@ void main() {
     );
     expect(look.of(config, base: graded).lut, same(graded.lut));
   });
+
+  test('a frame gets both of the player\'s looks in one call', () {
+    // Mutation: leave either half out of `applyTo` and a game drawing
+    // through it gives a player one of their looks and not the other.
+    final look = ColorVisionLook(_device());
+    final config = const GameSettings().withValue(
+      GameSettingKeys.colorVision,
+      1,
+    );
+    const frame = RenderSettings(
+      highContrast: HighContrastSettings(outlineWidth: 3.0),
+    );
+
+    final mine = look.applyTo(frame, config, const Accommodations());
+    expect(mine.look.lut, isNotNull);
+    expect(mine.highContrast.enabled, isFalse);
+    expect(
+      mine.highContrast.outlineWidth,
+      3.0,
+      reason: 'the game\'s own width stays',
+    );
+
+    final asked = look.applyTo(
+      frame,
+      const GameSettings(),
+      const Accommodations(highContrast: true),
+    );
+    expect(asked.look.lut, isNull);
+    expect(
+      asked.highContrast.enabled,
+      isTrue,
+      reason: 'the system asked, and the player has not said otherwise',
+    );
+  });
 }

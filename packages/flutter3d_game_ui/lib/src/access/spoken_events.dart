@@ -68,7 +68,8 @@ final class Spoken<T extends BusEvent> {
 /// **On screen as well, with [captions].** Every sentence is also a line of
 /// that `CaptionLog`, which `GameplayCaptions` draws over the game: a
 /// repeat inside the quiet steps is not said again but holds its line up
-/// longer. With [speak] false the table only captions, for a player who
+/// longer. The plugin keeps the log's clock as well, stepping it to
+/// each frame's step, so a line goes when its hold is over. With [speak] false the table only captions, for a player who
 /// reads rather than listens.
 ///
 /// ```dart
@@ -126,15 +127,32 @@ final class SpokenEvents extends Flutter3dPlugin {
     description: 'What happens in the game, said to a screen reader.',
   );
 
+  Registration? _clock;
+
   @override
   void install(PluginHost host) {
     for (var i = 0; i < table.length; i++) {
       table[i]._listen(host.events, '$id.$i', _heard);
     }
+    // The captions' clock, since 1.0.0-rc.3: a line goes once its hold is
+    // over by the frame's step, with no call from the game, and a rewind
+    // drops the lines said after the step it went back to.
+    final log = captions;
+    if (log != null) {
+      _clock = host.loop.addSystem(
+        '$id.captions',
+        LoopPhase.animate,
+        (LoopContext frame) => log.stepTo(frame.step),
+      );
+    }
   }
 
   @override
-  void uninstall(PluginHost host) => _lastSaid.clear();
+  void uninstall(PluginHost host) {
+    _clock?.cancel();
+    _clock = null;
+    _lastSaid.clear();
+  }
 
   void _heard(String? sentence, int step) {
     if (sentence == null || sentence.isEmpty) return;

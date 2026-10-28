@@ -9,15 +9,10 @@ import 'package:flutter3d_audio/flutter3d_audio.dart';
 import 'package:flutter3d_demo_content/crypt.dart';
 import 'package:flutter3d_demo_content/shooter_sample.dart';
 import 'package:flutter3d_effects/flutter3d_effects.dart'
-    show
-        Audible,
-        Elements,
-        ElementsQuality,
-        HearingScale,
-        LiquidLook,
-        PhysicsHearing;
+    show Audible, Elements, HearingScale, LiquidLook, PhysicsHearing;
 import 'package:flutter3d_game/flutter3d_game.dart';
-import 'package:flutter3d_game_physics/elements.dart' show ElementSounds;
+import 'package:flutter3d_game_physics/elements.dart'
+    show ElementSounds, elementsQualityOf;
 import 'package:flutter3d_game_shooter/bridge.dart';
 import 'package:flutter3d_game_shooter/flutter3d_game_shooter.dart';
 // `Material` exists in both flutter/material.dart and flutter3d. This file
@@ -620,7 +615,7 @@ class _GameScreenState extends State<_GameScreen> {
       _shooter,
       _reactions.plugin,
       _soundtrack.plugin(scene: () => _shown ? _audio : _unheard),
-      SpokenEvents(cryptSpoken),
+      SpokenEvents(cryptSpoken, captions: _captions),
     ],
     registries: <PluginRegistry>[EntityKinds()],
   );
@@ -756,7 +751,9 @@ class _GameScreenState extends State<_GameScreen> {
         renderer: renderer,
         scene: Scene(),
         load: rootBundle.load,
-        quality: ElementsQuality.of(phone: _playing.touch),
+        // The player's quality preset, which on a phone defaults to the
+        // light waters a phone drew before there were presets.
+        quality: elementsQualityOf(_qualityNow.row),
         hearing: (world) => PhysicsHearing(
           world,
           fireScale: const HearingScale(
@@ -1295,6 +1292,9 @@ class _GameScreenState extends State<_GameScreen> {
   /// until one of them grows a third thing.
   void _applyConfig(GameSettings config) {
     _config = config;
+    // The preset the panel just set, or the camera motion: a new controller
+    // goes to the view on the next frame's build.
+    _quality?.update(config, _system, phone: _playing.touch);
     applySavedVolumes(config, _audio.mixer);
     _pad.applySettings(config);
     _input.setToggled(
@@ -1335,10 +1335,22 @@ class _GameScreenState extends State<_GameScreen> {
   /// that moves without being asked to.
   Accommodations _system = const Accommodations();
 
+  /// How much the crypt draws: the player's quality preset, the view's rows
+  /// on auto, and the effects that come and go with them. Made when first
+  /// asked, from the settings read by then.
+  GameQuality? _quality;
+  GameQuality get _qualityNow =>
+      _quality ??= GameQuality.of(_config, _system, phone: _playing.touch);
+
+  /// What [SpokenEvents] says, shown as captions while the player has them
+  /// on; the plugin takes each line down once its hold is over.
+  final CaptionLog _captions = CaptionLog();
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _system = Accommodations.of(context);
+    _quality?.update(_config, _system, phone: _playing.touch);
   }
 
   /// Before the view steps the loop: the pad read, the pause decided and a
@@ -1477,11 +1489,10 @@ class _GameScreenState extends State<_GameScreen> {
       ..addSystem('dungeon.reactions', LoopPhase.animate, (LoopContext frame) {
         // What the reactions plugin decided from the frame's events, on the
         // frame they happened in.
-        _effects.show(
-          _reactions.plugin.drain(),
-          _particles,
-          _system.screenFlash,
-        );
+        final reaction = _reactions.plugin.drain();
+        _effects.show(reaction, _particles, _system.screenFlash);
+        // Felt in a pad as well as seen and heard.
+        unawaited(_pad.rumble(padMotorsOf(reaction)));
       })
       ..addSystem('dungeon.elements', LoopPhase.animate, (LoopContext frame) {
         _stepElements(frame.realDt);
@@ -1854,6 +1865,7 @@ class _GameScreenState extends State<_GameScreen> {
                 plugins: _plugins,
                 view: ViewSettings(
                   settings: settings?.call() ?? const RenderSettings(),
+                  quality: _qualityNow.adaptive,
                   errorBuilder: (BuildContext context, failure) =>
                       RendererFailure(error: failure.error),
                 ),
@@ -2109,7 +2121,7 @@ class _GameScreenState extends State<_GameScreen> {
             colors: dungeonColours,
             // Cloud saves and sending runs, both off until answered.
             privacy: _cloud.consents,
-          ),
+          )..add(QualitySection(phone: _playing.touch)),
           opening: _openSettings,
         ),
         if (_photo.isActive) PhotoBar(mode: _photo),
@@ -2118,6 +2130,13 @@ class _GameScreenState extends State<_GameScreen> {
             // Nothing to capture in a browser, so nothing to prompt for.
             captured: !_playing.capturesPointer || _devices.isCaptured,
             fps: _frames.fps,
+            drawnWith: _engine == null
+                ? null
+                : BackendReadout.describe(
+                    context,
+                    _engine!.device,
+                    quality: _quality,
+                  ),
             steps: _steps,
             dropped: _loop.lostSteps,
             behind: _pace.isBehind,
@@ -2151,6 +2170,8 @@ class _GameScreenState extends State<_GameScreen> {
                 ),
             },
           ),
+        if (_config.valueOf(GameSettingKeys.captions))
+          GameplayCaptions(log: _captions),
         if (_sim?.cutscene case final Cutscene cutscene)
           CutsceneOverlay(
             fade: _viewOf(cutscene).fadeOf(cutscene.player, alpha: _loop.alpha),

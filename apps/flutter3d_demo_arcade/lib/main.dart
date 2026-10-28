@@ -42,7 +42,9 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter3d/flutter3d.dart';
-import 'package:flutter3d_game/flutter3d_game.dart' show DemoFile;
+import 'package:flutter3d_game/flutter3d_game.dart'
+    show Accommodations, DemoFile;
+import 'package:flutter3d_game_ui/settings.dart' show PlayerSettings;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show preparePhysics;
 
@@ -156,9 +158,34 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
 
   /// A phone or a tablet has no keys to fly with, so it gets the on-screen
   /// stick. A desktop and a browser keep the keys and a clean screen.
+  /// What the player chose, and the panel they choose it in: the quality
+  /// preset, their colour vision, high contrast and captions. The Flame host
+  /// times no frames, so the preset's row is drawn as it is, and auto stays
+  /// at the top.
+  late final PlayerSettings _player = PlayerSettings(
+    appName: 'flutter3d_demo_arcade',
+    phone:
+        defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS,
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+  );
+
+  /// The yard as this player sees it, at their preset's row.
+  RenderSettings _drawn() =>
+      _player.quality.row.setting.apply(_player.drawn(arcadeRenderSettings));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _player.useSystem(Accommodations.of(context));
+  }
+
   @override
   void initState() {
     super.initState();
+    unawaited(_player.load());
     switch (defaultTargetPlatform) {
       case TargetPlatform.android || TargetPlatform.iOS:
         _game.addJoystick();
@@ -173,6 +200,7 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
   @override
   void dispose() {
     _runs.dispose();
+    _player.dispose();
     super.dispose();
   }
 
@@ -184,8 +212,9 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
         Flutter3dFlameWidget(
           game: _game,
           camera: _camera,
-          settings: () => arcadeRenderSettings,
+          settings: _drawn,
           buildScene: (GraphicsDevice device) {
+            _player.useDevice(device);
             final scene = Scene();
             _game
               ..spawnWorld(device, scene)
@@ -211,6 +240,7 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
           top: 16,
           child: SafeArea(child: _Hud(game: _game)),
         ),
+        ..._player.overlays(),
       ],
     ),
   );

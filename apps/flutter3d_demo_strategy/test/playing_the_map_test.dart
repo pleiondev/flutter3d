@@ -21,6 +21,8 @@ import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_cpu/testing.dart';
 import 'package:flutter3d_demo_strategy/main.dart';
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
+import 'package:flutter3d_game_ui/settings.dart'
+    show AccessibilitySection, QualitySection, SettingsOverlay;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Small, because every pump draws a frame in software and nothing here
@@ -75,6 +77,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(steps, greaterThan(0), reason: 'the match did not step on screen');
+
+    // A panel this game did not have: the looks a player needs and the
+    // quality preset, and the view drawn at the preset. Mutation: leave the
+    // overlay or `quality:` out of `main.dart`.
+    final panel = tester.widget<SettingsOverlay>(find.byType(SettingsOverlay));
+    expect(panel.sections.whereType<QualitySection>(), isNotEmpty);
+    expect(panel.sections.whereType<AccessibilitySection>(), isNotEmpty);
+    final view = tester.widget<Flutter3dView>(find.byType(Flutter3dView));
+    expect(view.view.quality, isNotNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });

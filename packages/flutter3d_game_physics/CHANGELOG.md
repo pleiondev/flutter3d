@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **The elements follow the game's quality preset.** `elementsQualityOf`
+  answers the `ElementsQuality` a `GameQualityRow` draws: full on high,
+  light on medium and low.
 - **Bodies meeting are heard.** `contacts.dart` turns the `ContactEvent`s
   a step publishes into impact, scrape and roll cues (`ContactSounds.step`)
   and plays them on a game's `AudioScene` (`ContactSounds.play`): an impact

@@ -241,6 +241,26 @@ void main() {
     );
   });
 
+  testWidgets('the view draws at the player\'s quality preset, offered in '
+      'the panel', (WidgetTester tester) async {
+    // Mutation: leave `quality:` off the view's settings, or the preset row
+    // out of the panel's sections, in `main.dart`.
+    tester.view.physicalSize = const Size(96, 54);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(PlatformerApp(device: _cpuDevice()));
+    await _realTime(tester, rounds: 2);
+    final view = tester.widget<Flutter3dView>(find.byType(Flutter3dView));
+    expect(view.view.quality, isNotNull);
+    expect(
+      tester
+          .widget<SettingsOverlay>(find.byType(SettingsOverlay))
+          .sections
+          .whereType<QualitySection>(),
+      isNotEmpty,
+    );
+  });
+
   // **Still skipped, and two of the guesses in the previous note were wrong.**
   //
   // Everything up to the level loads: the application mounts, the device opens,

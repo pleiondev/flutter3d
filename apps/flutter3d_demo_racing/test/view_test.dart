@@ -12,6 +12,8 @@ import 'package:flutter3d_app/software.dart' show materialLanguageCompiler;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_demo_racing/main.dart';
 import 'package:flutter3d_demo_racing/src/hud.dart' show RaceHud;
+import 'package:flutter3d_game_ui/settings.dart'
+    show QualitySection, SettingsOverlay;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -85,6 +87,19 @@ void main() {
       later.countdown,
       later.lapTime,
     ), isNot((first.countdown, first.lapTime)));
+
+    // The race drawn at the player's quality preset, offered in the panel.
+    // Mutation: leave `quality:` off the flat view's settings, or the preset
+    // row out of the panel, in `main.dart`.
+    final view = tester.widget<Flutter3dView>(find.byType(Flutter3dView));
+    expect(view.view.quality, isNotNull);
+    expect(
+      tester
+          .widget<SettingsOverlay>(find.byType(SettingsOverlay))
+          .sections
+          .whereType<QualitySection>(),
+      isNotEmpty,
+    );
 
     await tester.pumpWidget(const SizedBox());
   });

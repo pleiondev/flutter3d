@@ -11,6 +11,8 @@
 /// game's code.
 library;
 
+import 'dart:math' as math;
+
 import 'package:pad_input/pad_input.dart';
 
 /// One button on a pad, by the stable id a binding file writes.
@@ -285,6 +287,120 @@ abstract base class PadDevice {
 
   /// Writes what the pad is doing now into [out].
   void read(PadReading out);
+
+  /// Runs the pad's motors as [motors] says, answering whether a pad took
+  /// it — since 1.0.0-rc.3.
+  ///
+  /// False by default, and for a pad with no motors or none plugged in: a
+  /// device a test drives, or one written against an earlier release, stays
+  /// still rather than failing.
+  Future<bool> rumble(PadMotors motors) async => false;
+}
+
+/// How hard a pad's two motors run and for how long, in the game's words —
+/// since 1.0.0-rc.3.
+///
+/// **Felt as well as seen and heard.** A crash, a landing or a hit shakes the
+/// camera and makes a sound; a player who cannot see the shake well, or hear
+/// the bang, can still feel it in their hands. [strong] is the heavy motor in
+/// the left grip, [weak] the light one in the right; a pad with one motor
+/// runs it at the greater of the two.
+///
+/// The four named pulses match the four a phone's haptics offer, by the same
+/// names, so a reaction that buzzes a phone can rumble a pad through
+/// [PadMotors.forPulse].
+final class PadMotors {
+  /// Both motors at [strong] and [weak], each from nought to one, for
+  /// [duration].
+  const PadMotors({
+    this.strong = 0.0,
+    this.weak = 0.0,
+    this.duration = const Duration(milliseconds: 200),
+  });
+
+  /// The faintest tick, for moving between choices.
+  static const PadMotors selection = PadMotors(
+    weak: 0.2,
+    duration: Duration(milliseconds: 40),
+  );
+
+  /// A step or a small bump.
+  static const PadMotors light = PadMotors(
+    weak: 0.4,
+    duration: Duration(milliseconds: 80),
+  );
+
+  /// A firm knock.
+  static const PadMotors medium = PadMotors(
+    strong: 0.45,
+    weak: 0.3,
+    duration: Duration(milliseconds: 140),
+  );
+
+  /// A hard landing, a crash, an explosion close by.
+  static const PadMotors heavy = PadMotors(
+    strong: 0.9,
+    weak: 0.5,
+    duration: Duration(milliseconds: 260),
+  );
+
+  /// Both motors off.
+  static const PadMotors stop = PadMotors(duration: Duration.zero);
+
+  /// The pulse called [name] — `selection`, `light`, `medium` or `heavy`, a
+  /// phone haptic's names — or null for a name this version does not know.
+  static PadMotors? forPulse(String name) => switch (name) {
+    'selection' => selection,
+    'light' => light,
+    'medium' => medium,
+    'heavy' => heavy,
+    _ => null,
+  };
+
+  /// The heavy motor, nought to one.
+  final double strong;
+
+  /// The light motor, nought to one.
+  final double weak;
+
+  /// How long the motors run before they stop on their own.
+  final Duration duration;
+
+  /// These motors with both strengths scaled by [amount], nought to one: a
+  /// player's rumble strength. Nought or less, or not a number, is [stop].
+  PadMotors scaled(double amount) => amount.isNaN || amount <= 0.0
+      ? stop
+      : PadMotors(
+          strong: strong * math.min(1.0, amount),
+          weak: weak * math.min(1.0, amount),
+          duration: duration,
+        );
+
+  /// The stronger of this and [other], motor by motor, for the longer of
+  /// the two times: two pulses in one frame felt as one.
+  PadMotors max(PadMotors other) => PadMotors(
+    strong: math.max(strong, other.strong),
+    weak: math.max(weak, other.weak),
+    duration: duration > other.duration ? duration : other.duration,
+  );
+
+  /// Whether this runs no motor.
+  bool get isStop =>
+      (strong <= 0.0 && weak <= 0.0) || duration <= Duration.zero;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PadMotors &&
+      other.strong == strong &&
+      other.weak == weak &&
+      other.duration == duration;
+
+  @override
+  int get hashCode => Object.hash(strong, weak, duration);
+
+  @override
+  String toString() =>
+      'PadMotors(strong: $strong, weak: $weak, duration: $duration)';
 }
 
 /// The dead zones a player chose, as [PadDevice.setDeadZones] is handed
@@ -336,6 +452,15 @@ final class _PlatformPad extends PadDevice {
     final trigger = zones.trigger;
     _pad.deadzone = Deadzone(stick: stick, trigger: trigger);
   }
+
+  @override
+  Future<bool> rumble(PadMotors motors) => _pad.rumble(
+    PadRumble(
+      strong: motors.strong,
+      weak: motors.weak,
+      duration: motors.duration,
+    ),
+  );
 
   @override
   void read(PadReading out) {

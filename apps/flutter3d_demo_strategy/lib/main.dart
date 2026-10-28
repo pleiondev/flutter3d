@@ -52,9 +52,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_audio/flutter3d_audio.dart'
     show AudioDeviceException, AudioListener, Speakers, openSpeakers;
-import 'package:flutter3d_game/flutter3d_game.dart' show SaveFile;
+import 'package:flutter3d_game/flutter3d_game.dart'
+    show Accommodations, SaveFile;
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 import 'package:flutter3d_game_ui/access.dart' show Spoken, SpokenEvents;
+import 'package:flutter3d_game_ui/settings.dart' show PlayerSettings;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show preparePhysics;
 import 'package:flutter3d_sim/flutter3d_sim.dart' show EngineLoop, EntityKinds;
@@ -342,7 +344,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   /// How a match ends, said to a screen reader: a view plugin on the bus's
   /// frame channel, so a match played with it and without it is the same
   /// match step for step.
-  final SpokenEvents _spoken = SpokenEvents(<Spoken<BusEvent>>[
+  late final SpokenEvents _spoken = SpokenEvents(<Spoken<BusEvent>>[
     Spoken<MatchDecided>(
       (MatchDecided decided) => switch (decided.winner) {
         null => 'The match is drawn.',
@@ -350,7 +352,22 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
         _ => 'You lost the match.',
       },
     ),
-  ]);
+  ], captions: _player.captions);
+
+  /// What the player chose, kept beside the saved match and drawn: the
+  /// quality preset, their colour vision, high contrast and captions, and
+  /// the panel they choose them in.
+  late final PlayerSettings _player = PlayerSettings(
+    appName: 'flutter3d_demo_strategy',
+    storage: widget.storage,
+    phone:
+        defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS,
+    onIssue: printIssue,
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+  );
 
   /// Adds this screen's own systems to [_loop], around the plugin's step.
   void _systems() {
@@ -438,12 +455,20 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
       appName: 'flutter3d_demo_strategy',
       onIssue: printIssue,
     );
+    unawaited(_player.load());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _player.useSystem(Accommodations.of(context));
   }
 
   /// The device is open and the view has made its engine: this screen's
   /// systems go into its loop, and the run is opened in its scene.
   void _engineReady(Flutter3dEngine engine) {
     _engine = engine;
+    _player.useDevice(engine.device);
     _systems();
     unawaited(_open(engine));
   }
@@ -504,6 +529,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
       staged: staged,
       sunAlong: _sunAlong,
       sunLight: vm.Vector3(1.0, 0.96, 0.88)..scale(3.2),
+      fullElements: _player.quality.row.fullElements,
     );
     if (!mounted || !identical(world, _world)) {
       effects.dispose();
@@ -780,6 +806,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    _player.dispose();
     _sound?.stop();
     unawaited(_speakers?.close());
     _effects?.dispose();
@@ -851,7 +878,10 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
           // and a recorded match moves no body the match did not.
           loop: const LoopSettings(timing: strategyWorld, originShift: null),
           plugins: _plugins,
-          view: const ViewSettings(settings: _settings),
+          view: ViewSettings(
+            settings: _player.drawn(_settings),
+            quality: _player.quality.adaptive,
+          ),
           onCreated: _engineReady,
           onFrame: _afterFrame,
         ),
@@ -872,6 +902,10 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
           },
         ),
       ),
+      // The looks a player needs and the quality preset: what this game
+      // reads of the shared panel. It has no keys to rebind, no pad and no
+      // volumes of its own to set.
+      ..._player.overlays(),
     ],
   );
 

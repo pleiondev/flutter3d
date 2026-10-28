@@ -130,6 +130,40 @@ base class Flutter3dGameLocalizations {
   /// The slider for the stick's dead zone, as a fraction of its travel.
   String get deadZone => 'Dead zone';
 
+  /// The slider for how strongly the pad's motors run — since 1.0.0-rc.3.
+  String get rumble => 'Rumble';
+
+  /// The switch that shows what the game says aloud as captions — since
+  /// 1.0.0-rc.3.
+  String get captions => 'Captions';
+
+  /// The heading over the quality preset — since 1.0.0-rc.3.
+  String get graphics => 'Graphics';
+
+  /// The quality preset's row — since 1.0.0-rc.3; its choices are
+  /// [qualityChoices].
+  String get quality => 'Quality';
+
+  /// The quality preset's choices, in `QualityPreset.values`' order: low,
+  /// medium, high, and the one that follows the device — since 1.0.0-rc.3.
+  List<String> get qualityChoices => const <String>[
+    'Low',
+    'Medium',
+    'High',
+    'Auto',
+  ];
+
+  /// The label of a debug readout's backend line — since 1.0.0-rc.3.
+  String get backendLabel => 'GPU';
+
+  /// What a debug readout says the frame is drawn with: the backend a
+  /// person knows it by, the quality level and the preset that chose it —
+  /// since 1.0.0-rc.3.
+  String drawnWith(String backend, {String? level, String? preset}) =>
+      level == null
+      ? backend
+      : '$backend · $level${preset == null ? '' : ' ($preset)'}';
+
   /// The warning the panel shows when the settings file could not be
   /// written.
   String get settingsNotSaved =>
@@ -478,6 +512,21 @@ final class _Russian extends Flutter3dGameLocalizations {
       connected ? 'Геймпад' : 'Геймпад (не подключён)';
   @override
   String get deadZone => 'Мёртвая зона';
+  @override
+  String get rumble => 'Вибрация';
+  @override
+  String get captions => 'Субтитры';
+  @override
+  String get graphics => 'Графика';
+  @override
+  String get quality => 'Качество';
+  @override
+  List<String> get qualityChoices => const <String>[
+    'Низкое',
+    'Среднее',
+    'Высокое',
+    'Авто',
+  ];
   @override
   String get settingsNotSaved =>
       'Эти настройки не удалось сохранить, и они пропадут, когда игра '

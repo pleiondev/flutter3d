@@ -37,8 +37,10 @@ import 'package:flutter3d_game/flutter3d_game.dart'
         DemoFile,
         DemoRecording,
         DemoReplay,
+        Accommodations,
         InputSource,
         replayDemoOnLoop;
+import 'package:flutter3d_game_ui/settings.dart' show PlayerSettings;
 import 'package:flutter3d_matter/flutter3d_matter.dart' show standardAtmosphere;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show NativeWorld, preparePhysics, usePhysics;
@@ -162,6 +164,30 @@ class _ReefScreenState extends State<_ReefScreen> {
   /// Rising and sinking from their keys.
   late final ActionInput _axes = ActionInput(state: _input, map: _controls);
 
+  /// What the player chose, and the panel they choose it in: the quality
+  /// preset, their colour vision, high contrast and captions.
+  late final PlayerSettings _player = PlayerSettings(
+    appName: 'flutter3d_demo_reef',
+    phone:
+        defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS,
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_player.load());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _player.useSystem(Accommodations.of(context));
+  }
+
   /// Drops every held key and axis — a lost focus never sends the key-ups.
   void _letGo() {
     _input.clear();
@@ -198,6 +224,7 @@ class _ReefScreenState extends State<_ReefScreen> {
   /// dive's steps into its loop.
   void _created(Flutter3dEngine engine) {
     _engine = engine;
+    _player.useDevice(engine.device);
     engine.view.clearColor = LinearColor.fromSrgb(0.55, 0.75, 0.92, 1.0);
     unawaited(_lay(engine));
   }
@@ -232,10 +259,8 @@ class _ReefScreenState extends State<_ReefScreen> {
               illuminance: LightNode.legacyUnit,
             )
             ..optics = LiquidOptics.pureWater;
-      // A phone draws less of the water.
-      final phone =
-          defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS;
+      // A phone draws less of the water, unless its player picked high.
+      final light = !_player.quality.row.fullElements;
       final elements =
           await Elements.adopt(
               NativeWorld(),
@@ -243,7 +268,7 @@ class _ReefScreenState extends State<_ReefScreen> {
               renderer: renderer,
               scene: scene,
               load: rootBundle.load,
-              quality: ElementsQuality.of(phone: phone),
+              quality: ElementsQuality.of(phone: light),
               // Nothing burns on the reef.
               lights: FireLights.none,
               hearing: (world) => PhysicsHearing(
@@ -489,6 +514,7 @@ class _ReefScreenState extends State<_ReefScreen> {
     _sound?.stop();
     unawaited(_speakers?.close());
     _playing?.dispose();
+    _player.dispose();
     super.dispose();
   }
 
@@ -572,7 +598,8 @@ class _ReefScreenState extends State<_ReefScreen> {
                 camera: _camera,
                 device: DeviceSettings(device: widget.device),
                 view: ViewSettings(
-                  settings: _settings(),
+                  settings: _player.drawn(_settings()),
+                  quality: _player.quality.adaptive,
                   placeholder: const ColoredBox(color: Color(0xFF0A1A24)),
                 ),
                 loop: LoopSettings(input: _input, drainLook: _drainLook),
@@ -606,6 +633,7 @@ class _ReefScreenState extends State<_ReefScreen> {
                     ),
                   ),
                 ),
+              ..._player.overlays(opening: _letGo),
             ],
           ),
         ),

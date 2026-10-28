@@ -1,5 +1,24 @@
 ## 1.0.0-rc.3
 
+- **A game has quality presets, and its effects come and go with them.**
+  `GameQuality` holds the player's `QualityPreset` (low, medium, high or
+  auto, under `GameSettingKeys.qualityPreset`), hands the view an
+  `AdaptiveQuality` pinned at the preset's row or, on auto, free to follow
+  the frames and the device's heat, and answers `allows` for each
+  `GameEffect` by the level drawn at. `GameQualityTable` holds the three
+  `GameQualityRow`s and where each effect starts; a player's reduced
+  motion turns off every effect that moves the picture, the shockwave and
+  the camera's shake among them. A player who has not chosen draws what
+  the device drew before: high on a desktop, medium on a phone.
+- **A pad rumbles in the game's words.** `PadDevice.rumble` runs a pad's
+  motors as `PadMotors` says, `PadInput.rumble` only for a pad it found
+  and at the player's `GameSettingKeys.padRumble` strength, and
+  `PadMotors.forPulse` matches the four phone haptics by name.
+- **Both of a player's looks in one call.** `ColorVisionLook.applyTo`
+  gives a frame the colour-vision correction and the high-contrast look
+  the settings ask for, with the system's answer as the fallback.
+- **Captions have a switch.** `GameSettingKeys.captions`, off until the
+  player turns it on.
 - **The glTF extension readers are exported**, as `flutter3d` exports
   them: `GltfExtensionReader`, `GltfExtensionReaders`,
   `GltfExtensionReadContext`, `GltfExtensionTarget` and

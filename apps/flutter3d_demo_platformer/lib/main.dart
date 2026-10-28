@@ -19,14 +19,16 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart'
     show KeyDownEvent, LogicalKeyboardKey, rootBundle;
 import 'package:flutter3d_effects/flutter3d_effects.dart'
-    show Elements, ElementsQuality, HearingScale, LiquidLook, PhysicsHearing;
+    show Elements, HearingScale, LiquidLook, PhysicsHearing;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Portable, SinCos;
 import 'package:flutter3d_game/flutter3d_game.dart';
 import 'package:flutter3d_game_kit/ghost.dart' show Ghost, RunGhost;
-import 'package:flutter3d_game_kit/reactions.dart' show ReactionsPlugin;
+import 'package:flutter3d_game_kit/reactions.dart'
+    show Reaction, ReactionsPlugin;
 import 'package:flutter3d_game_kit/soundtrack.dart' show SoundtrackPlugin;
-import 'package:flutter3d_game_physics/elements.dart' show ElementSounds;
+import 'package:flutter3d_game_physics/elements.dart'
+    show ElementSounds, elementsQualityOf;
 import 'package:flutter3d_game_platformer/flutter3d_game_platformer.dart';
 import 'package:flutter3d_game_ui/flutter3d_game_ui.dart';
 import 'package:flutter3d_particles/flutter3d_particles.dart';
@@ -452,11 +454,15 @@ class _GameScreenState extends State<_GameScreen> {
 
   /// What happens to the runner, said to a screen reader: the level's own
   /// lines, a checkpoint and a death.
-  final SpokenEvents _spoken = SpokenEvents(<Spoken<BusEvent>>[
+  late final SpokenEvents _spoken = SpokenEvents(<Spoken<BusEvent>>[
     Spoken<LevelSaid>((LevelSaid event) => event.message),
     Spoken<CheckpointReached>((_) => 'Checkpoint.'),
     Spoken<RunnerDied>((_) => 'You died.'),
-  ]);
+  ], captions: _captions);
+
+  /// What [_spoken] says, shown as captions while the player has them on;
+  /// the plugin takes each line down once its hold is over.
+  final CaptionLog _captions = CaptionLog();
 
   /// The last thing the level said, and how much longer to say it for.
   ///
@@ -932,11 +938,9 @@ class _GameScreenState extends State<_GameScreen> {
   /// water to draw.
   Future<void> _openElements(GraphicsDevice device, Renderer renderer) async {
     try {
-      // A phone draws less of the water and the fire. It steps the same
-      // water: that is the run's, and a phone's run is a desktop's run.
-      final phone =
-          defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS;
+      // A phone draws less of the water and the fire unless its player
+      // picked high (`_phone`). It steps the same water: that is the run's,
+      // and a phone's run is a desktop's run.
       // **The core first.** This runs beside the first level's load rather
       // than after it, and in a browser the core is a module fetched by
       // `preparePhysics` — which the level's load awaits and this did not.
@@ -957,7 +961,7 @@ class _GameScreenState extends State<_GameScreen> {
         // A scene of its own until a level is up: each level's in turn.
         scene: Scene(),
         load: rootBundle.load,
-        quality: ElementsQuality.of(phone: phone),
+        quality: elementsQualityOf(_qualityNow.row),
         hearing: (world) => PhysicsHearing(
           world,
           fireScale: const HearingScale(
@@ -1022,6 +1026,18 @@ class _GameScreenState extends State<_GameScreen> {
     _applyAccessibility();
   }
 
+  /// Whether this build runs on a phone, which draws less by default.
+  static bool get _phone =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// How much the game draws: the player's quality preset, the view's rows
+  /// on auto, and the effects that come and go with them. Made when first
+  /// asked, from the settings read by then.
+  GameQuality? _quality;
+  GameQuality get _qualityNow =>
+      _quality ??= GameQuality.of(_config, _system, phone: _phone);
+
   /// Everything that has to happen before a settings panel is on screen.
   ///
   /// Letting the mouse go, because a panel you cannot point at has no way out of
@@ -1047,6 +1063,9 @@ class _GameScreenState extends State<_GameScreen> {
     _followCamera?.motion =
         _config.chosenValueOf(GameSettingKeys.cameraMotion) ??
         _system.cameraMotion;
+    // The preset the panel just set, and the same camera motion for the
+    // effects that move the picture: read by the next frame's build.
+    _quality?.update(_config, _system, phone: _phone);
     _input.setToggled(
       GameAction.sprint,
       toggled: _config.valueOf(GameSettingKeys.toggleSprint),
@@ -1309,9 +1328,7 @@ class _GameScreenState extends State<_GameScreen> {
       ..addSystem(
         'platformer_demo.reactions',
         LoopPhase.animate,
-        (LoopContext _) => _placedBursts.drain()
-          ..showIn(_particles)
-          ..feel(_followCamera?.rig),
+        (LoopContext _) => _perform(_placedBursts.drain()),
       )
       ..addSystem('platformer_demo.pace', LoopPhase.animate, _notePace)
       ..addSystem(
@@ -1500,6 +1517,9 @@ class _GameScreenState extends State<_GameScreen> {
           ? _photo.look(const LookSettings())
           : const LookSettings(),
     ),
+    // The high-contrast look, from the panel's switch or, until the player
+    // touches it, the system's own.
+    highContrast: highContrastOf(_config, _system),
   );
 
   /// [look] with the player's colour vision correction, when they asked
@@ -1635,9 +1655,16 @@ class _GameScreenState extends State<_GameScreen> {
     // here — the same split as the sound above, and for the same reason: what
     // a coin looks like when it is taken was a private method of a widget
     // nothing can mount, so nothing checked that it looked like anything.
-    _reactions.shownOnStep(sim, runner, events)
+    _perform(_reactions.shownOnStep(sim, runner, events));
+  }
+
+  /// Shows [reaction] in the particles, kicks the camera with it, and has a
+  /// pad feel it as well.
+  void _perform(Reaction reaction) {
+    reaction
       ..showIn(_particles)
       ..feel(_followCamera?.rig);
+    unawaited(_pad.rumble(padMotorsOf(reaction)));
   }
 
   void _placeCamera(double dt) {
@@ -1835,6 +1862,7 @@ class _GameScreenState extends State<_GameScreen> {
                 ),
                 view: ViewSettings(
                   settings: _renderSettings(),
+                  quality: _qualityNow.adaptive,
                   placeholder: const Center(child: CircularProgressIndicator()),
                   errorBuilder: _failed,
                 ),
@@ -1955,6 +1983,8 @@ class _GameScreenState extends State<_GameScreen> {
                   touch: _playing.touch,
                   resuming: _screen.state.resumed,
                 ),
+              if (_config.valueOf(GameSettingKeys.captions))
+                GameplayCaptions(log: _captions),
               SettingsOverlay(
                 settings: _settings,
                 sections: SettingsSection.standard(
@@ -1967,7 +1997,7 @@ class _GameScreenState extends State<_GameScreen> {
                   credits: CreditsSection(credits: credits.models),
                   // Cloud saves and sending runs, both off until answered.
                   privacy: _cloud.consents,
-                ),
+                )..add(QualitySection(phone: _phone)),
                 opening: _openSettings,
                 // Not over the title card, which carries the same settings on
                 // it and is the one screen a stray gear has nothing to add to.
