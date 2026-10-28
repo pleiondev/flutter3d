@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter3d_showcase/pages/view_input/free_look.dart';
+import 'package:flutter3d_showcase/pages/view_input/hotspots.dart';
 import 'package:flutter3d_showcase/pages/view_input/off_axis_projection.dart';
 import 'package:flutter3d_showcase/pages/view_input/orbit_controller.dart';
 import 'package:flutter3d_showcase/pages/view_input/photo_mode.dart';
@@ -14,6 +15,7 @@ import 'package:flutter3d_showcase/pages/view_input/raycast.dart';
 import 'package:flutter3d_showcase/pages/view_input/screen_bounds.dart';
 import 'package:flutter3d_showcase/pages/view_input/tiled_render.dart';
 import 'package:flutter3d_showcase/pages/view_input/transform_gizmo.dart';
+import 'package:flutter3d_showcase/pages/view_input/transparent_stills.dart';
 import 'package:flutter3d_showcase/pages/view_input/viewer_kit.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
@@ -31,4 +33,6 @@ final Map<String, DemoBuilder> viewInputDemos = <String, DemoBuilder>{
   'photo-mode': PhotoModeDemo.new,
   'viewer-kit': ViewerKitDemo.new,
   'transform-gizmo': TransformGizmoDemo.new,
+  'hotspots': HotspotsDemo.new,
+  'transparent-stills': TransparentStillsDemo.new,
 };
