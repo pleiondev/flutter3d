@@ -1,0 +1,56 @@
+{
+  "format": "f3d.frameGraph",
+  "version": 1,
+  "passes": [
+    {
+      "name": "shadows",
+      "reads": {},
+      "writes": {
+        "shadow": 1
+      }
+    },
+    {
+      "name": "scene",
+      "reads": {
+        "shadow": 1
+      },
+      "writes": {
+        "color": 1
+      }
+    },
+    {
+      "name": "composite",
+      "reads": {
+        "color": 1
+      },
+      "writes": {
+        "frame": 1
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "name": "glow",
+      "reason": "settings",
+      "reads": [
+        "color"
+      ],
+      "writes": [
+        "acme.glow"
+      ]
+    },
+    {
+      "name": "glow_blur",
+      "reason": "starved",
+      "reads": [
+        "acme.glow"
+      ],
+      "writes": [
+        "color"
+      ]
+    }
+  ],
+  "outputs": [
+    "frame"
+  ]
+}

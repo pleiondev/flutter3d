@@ -6,6 +6,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
@@ -252,6 +253,37 @@ void main() {
       ]),
     );
     expect(snapshot.skipped, isNotEmpty);
+  });
+
+  test('the snapshot minted at version 1 still reads, and writes back as it '
+      'was', () {
+    // Mutation: drop the `FormatSpec`, and the structure rule no longer
+    // asks for this file; rename a key in `toJson`, and the bytes differ.
+    final spec = FrameGraphSnapshot.spec;
+    expect(spec.id, FrameGraphSnapshot.format);
+    expect(spec.version, FrameGraphSnapshot.version);
+    expect(coreFormats, contains(spec));
+    for (var at = spec.since; at <= spec.version; at++) {
+      final file = File(spec.fixture!.replaceAll('<N>', '$at'));
+      expect(file.path, endsWith('glow.framegraph.json'));
+      final text = file.readAsStringSync();
+      final back = FrameGraphSnapshot.fromJson(
+        (jsonDecode(text) as Map).cast<String, Object?>(),
+      );
+      expect(back.passes.map((p) => p.name), <String>[
+        'shadows',
+        'scene',
+        'composite',
+      ]);
+      expect(back.skipped.map((s) => _Skip(s.name, s.reason)), const <_Skip>[
+        _Skip('glow', PassSkip.settings),
+        _Skip('glow_blur', PassSkip.starved),
+      ]);
+      expect(
+        '${const JsonEncoder.withIndent('  ').convert(back.toJson())}\n',
+        text,
+      );
+    }
   });
 }
 

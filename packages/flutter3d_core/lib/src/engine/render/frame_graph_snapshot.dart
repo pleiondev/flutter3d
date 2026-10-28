@@ -77,6 +77,16 @@ final class FrameGraphSnapshot {
   /// reads.
   static const int version = 1;
 
+  /// The snapshot in the format registry: [format] at [version], with a
+  /// file minted at every version a later build still reads, so "1.x reads
+  /// every 1.0 snapshot" has a document to be tested against.
+  static const FormatSpec spec = FormatSpec(
+    id: format,
+    version: version,
+    suffixes: <String>['.framegraph.json'],
+    fixture: 'test/fixtures/v<N>/glow.framegraph.json',
+  );
+
   /// The passes that ran, earliest first.
   final List<FrameGraphPassSnapshot> passes;
 
