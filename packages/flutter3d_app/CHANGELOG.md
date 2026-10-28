@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A backend is a `BackendId` wherever this release names one.**
+  `HotSwap.registerMaterialSource(backend:)`,
+  `MaterialSourceCompileRequest.backend` and `ParityReport.backend` take
+  and answer the id `GraphicsDevice.backendId` gives, not free text;
+  `ParityReport.backendName` keeps the name a person reads ("WebGL2"),
+  and the report's summary and bundle write both. `Flutter3dScopeData`
+  gains `backendChoice`, why its device is the one it is as values
+  (`BackendChoice.of`), beside the lines of `backendRefusals`.
 - **A view of several panes answers a tap in the pane tapped.** With
   `ViewSettings.views` (a split screen, an editor's plan beside its
   perspective) `Flutter3dView.onTap` and `Flutter3dEngine.hitTest` cast

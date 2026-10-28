@@ -259,7 +259,7 @@ final class HotSwap {
   Registration registerMaterialSource(
     String path,
     LoadedShaderLibrary library, {
-    required String? backend,
+    required BackendId? backend,
     required MaterialSourceRead readSource,
     MaterialSourceCompile? compile,
     String? loadedFrom,

@@ -99,6 +99,11 @@ void main() {
 
       expect(report.cpuRefused, isNull);
       expect(report.notMirrored, isEmpty);
+      // The backend by its id, as every other surface types it, and by the
+      // name a person reads. Mutation: hand `backendName` to `backend`.
+      expect(report.backend, BackendId.cpu);
+      expect(report.backendName, gpu.backendName);
+      expect(report.summary()['backend'], 'cpu');
       expect(report.differing, 0, reason: '$report');
       expect(report.gpu, report.cpu);
       final green = <int>[

@@ -68,6 +68,7 @@ final class ParityReport {
     required this.width,
     required this.height,
     required this.backend,
+    required this.backendName,
     required this.gpu,
     required this.cpu,
     required this.difference,
@@ -84,8 +85,13 @@ final class ParityReport {
   /// Height of both frames in pixels.
   final int height;
 
-  /// The game's backend, as its device names itself.
-  final String backend;
+  /// The game's backend, as `GraphicsDevice.backendId` names it: compared
+  /// against `BackendId.webgl` and the others, never as free text.
+  final BackendId backend;
+
+  /// The game's backend as its device names itself to a person
+  /// (`GraphicsDevice.backendName`, "WebGL2"), for a report's heading.
+  final String backendName;
 
   /// The game renderer's frame: RGBA, premultiplied, top row first.
   final Uint8List gpu;
@@ -129,7 +135,8 @@ final class ParityReport {
   Map<String, Object?> summary() => <String, Object?>{
     'width': width,
     'height': height,
-    'backend': backend,
+    'backend': backend.name,
+    'backendName': backendName,
     'differing': differing,
     'pixels': pixels,
     'percent': percent,
@@ -233,7 +240,8 @@ Future<ParityReport> probeParity(
   return ParityReport(
     width: frame.width,
     height: frame.height,
-    backend: gpuDevice.backendName,
+    backend: gpuDevice.backendId,
+    backendName: gpuDevice.backendName,
     gpu: gpu,
     cpu: cpu,
     difference: differenceImage(cpu, gpu, channel: channel),

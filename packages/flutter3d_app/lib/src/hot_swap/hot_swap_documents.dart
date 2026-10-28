@@ -31,7 +31,7 @@ final class MaterialSourceCompileRequest {
 
   /// The backend the bundle is for, as `GraphicsDevice.backendId` names
   /// it; null when the registration named none.
-  final String? backend;
+  final BackendId? backend;
 }
 
 /// Reads the current bytes of a pipeline document, or null when they cannot
@@ -88,7 +88,7 @@ final class _MaterialSource {
   final WeakReference<LoadedShaderLibrary> library;
   final MaterialSourceRead read;
   final MaterialSourceCompile compile;
-  final String? backend;
+  final BackendId? backend;
   int? fingerprint;
   final void Function(ByteData bytes)? onRefreshed;
 }
