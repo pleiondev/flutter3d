@@ -81,5 +81,8 @@ void main() {
     expect(find.text('nobody · 60 s to hold'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
+    // The view's warm-up hands its last step to a zero timer as the tree
+    // goes; one more frame lets it run.
+    await tester.pump();
   });
 }

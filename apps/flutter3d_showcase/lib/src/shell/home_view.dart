@@ -80,7 +80,14 @@ class _HomeViewState extends State<HomeView> {
                       label: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Text('${feature.title}  ·  ${feature.since}'),
+                          // Flexible, so a long title at a large text size
+                          // wraps inside the chip instead of pushing the
+                          // badge off its edge.
+                          Flexible(
+                            child: Text(
+                              '${feature.title}  ·  ${feature.since}',
+                            ),
+                          ),
                           if (touched.contains(feature)) ...<Widget>[
                             const SizedBox(width: 6),
                             ReleaseBadge(feature, release: currentRelease),
