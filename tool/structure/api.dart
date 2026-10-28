@@ -495,7 +495,9 @@ String withoutPrivateFormalTypes(String line) => line.replaceAllMapped(
   (Match m) => '${m[1]}${m[2]}',
 );
 
-/// A constant listed as `= …` because its value is too long to list.
+/// A constant a snapshot from before 1.0.0-rc.3 listed as a bare `= …`,
+/// saying nothing about its value. A newer snapshot writes
+/// `= … (N elements, digest)` and is compared like any other value.
 bool _elided(String line) => line.endsWith(' = …');
 
 bool _isConstructor(String key, String type) =>
@@ -2583,6 +2585,24 @@ List<(String, String)> proveApiDetectorsWork() {
     ),
     Bump.none,
     'a constant too long to list, on both sides',
+  );
+  expect(
+    'api classifier',
+    verdict(
+      'const Map<String, int> table = … (3 elements, 1a47e90b)\n',
+      'const Map<String, int> table = … (4 elements, 9b04d2c7)\n',
+    ),
+    Bump.major,
+    'a long constant whose digest moved',
+  );
+  expect(
+    'api classifier',
+    verdict(
+      'const Map<String, int> table = …\n',
+      'const Map<String, int> table = … (4 elements, 9b04d2c7)\n',
+    ),
+    Bump.none,
+    'a bare elision from an older snapshot against a digest',
   );
   expect(
     'api classifier',

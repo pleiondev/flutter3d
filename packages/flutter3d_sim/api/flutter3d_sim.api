@@ -46,7 +46,7 @@ final class ActionSet
   const ActionSet(this.name, this.declarations)
   final List<ActionDeclaration> declarations
   final String name
-  static const ActionSet common = …
+  static const ActionSet common = … (054e2fac)
 
 final class Activated extends ActivationOutcome
   const Activated()
@@ -727,7 +727,7 @@ final class Demo
   final String? recordedBy
   int get steps
   int get writtenVersion
-  static const FormatSpec format = …
+  static const FormatSpec format = … (a7cef14c)
   static const String fileExtension = '.f3drun'
   static const int formatVersion = 5
   void checkSimulation(SimulationVersion running)
@@ -1576,7 +1576,7 @@ final class InputTape extends FormatDocument
   int get steps
   int get writtenVersion
   static Map<int, List<ExternalStateInput>> readExternalInputs(Object? json, {required int steps})
-  static const FormatSpec format = …
+  static const FormatSpec format = … (664979c4)
   static const String externalInputsEngineRequirement = 'f3d.inputTape.externalInputs'
   static const String externalInputsRequirement = 'externalInputs'
   static const int formatVersion = 2
@@ -1731,7 +1731,7 @@ final class Level extends FormatDocument
   final String? next
   final WorldPropertiesPatch world
   final double fogDensity
-  static const FormatSpec format = …
+  static const FormatSpec format = … (c33cfb9f)
   static const LinearColor defaultFogColor = LinearColor(0.05, 0.04, 0.06)
   static const String heightfieldRequirement = 'f3d.level.heightfield'
   static const int formatVersion = 5
@@ -2000,7 +2000,7 @@ final class Lightmap
   final int levelHash
   final int width
   int get texelCount
-  static const FormatSpec format = …
+  static const FormatSpec format = … (2e57799f)
   static const List<int> magic = <int>[0x46, 0x33, 0x44, 0x4C]
   static const double irradianceScale = 8.0
   static const int formatVersion = 1
@@ -3681,7 +3681,7 @@ final class XrHandJoint
   final String name
   final int index
   static XrHandJoint? byName(String name)
-  static const List<XrHandJoint> values = …
+  static const List<XrHandJoint> values = <XrHandJoint>[palm, wrist, thumbMetacarpal, thumbProximal, thumbDistal, thumbTip, indexMetacarpal, indexProximal, indexIntermediate, indexDistal, indexTip, middleMetacarpal, middleProximal, middleIntermediate, middleDistal, middleTip, ringMetacarpal, ringProximal, ringIntermediate, ringDistal, ringTip, littleMetacarpal, littleProximal, littleIntermediate, littleDistal, littleTip]
   static const XrHandJoint indexDistal = XrHandJoint._('indexDistal', 9)
   static const XrHandJoint indexIntermediate = XrHandJoint._('indexIntermediate', 8)
   static const XrHandJoint indexMetacarpal = XrHandJoint._('indexMetacarpal', 6)
@@ -3855,7 +3855,7 @@ double shortestAngle(double from, double to)
 
 bool shouldPause({required bool ready, required bool menuOpen, required bool pointerIsTheGate, required bool pointerHeld, required bool padConnected, bool photoMode = false})
 
-const List<FormatSpec> simFormats = …
+const List<FormatSpec> simFormats = <FormatSpec>[Level.format, LevelVisibility.format, Lightmap.format, Snapshot.format, Demo.format, InputTape.format, ShareBundle.format, TelemetryUpload.format, ruleFormat, LevelCellManifest.format]
 
 const double standardStepRate = 60.0
 

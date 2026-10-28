@@ -33,17 +33,17 @@ final class PhysicsCheckFailedException extends CapabilityException
   const PhysicsCheckFailedException(this.message)
   final String message
 
-const List<PhysicsCheck> bodyModeChecks = …
+const List<PhysicsCheck> bodyModeChecks = … (4 elements, 40a8226a)
 
-const List<PhysicsCheck> combineRuleChecks = …
+const List<PhysicsCheck> combineRuleChecks = … (4 elements, bb821664)
 
-const List<PhysicsCheck> jointMotorChecks = …
+const List<PhysicsCheck> jointMotorChecks = … (4 elements, 8ea1b4be)
 
 const List<PhysicsCheck> physicsBackendChecks = <PhysicsCheck>[...queryFilterChecks, ...bodyModeChecks, ...jointMotorChecks, ...combineRuleChecks, ...pushChecks]
 
-const List<PhysicsCheck> pushChecks = …
+const List<PhysicsCheck> pushChecks = … (2 elements, 527d0e3e)
 
-const List<PhysicsCheck> queryFilterChecks = …
+const List<PhysicsCheck> queryFilterChecks = … (4 elements, 322e9d46)
 
 library package:flutter3d_physics/flutter3d_physics.dart
 
@@ -1184,7 +1184,7 @@ final class SampledGravity extends GravityField
   final HostField field
 
 abstract final class SegmentMassShares
-  static const Map<String, double> wholeBody = …
+  static const Map<String, double> wholeBody = … (16 elements, 3e2a8ffb)
   static const double foot = 0.0137
   static const double forearm = 0.0162
   static const double hand = 0.0061

@@ -49,7 +49,7 @@ final class DataPluginDocument
   final Map<String, Object?> extra
   final Map<String, String> integrity
   final PluginManifest manifest
-  static const FormatSpec format = …
+  static const FormatSpec format = … (79d960be)
   static const int formatVersion = 4
 
 final class DataPluginFormatException extends Flutter3dFormatException
@@ -78,7 +78,7 @@ final class DataSections extends DataSectionRegistry
   List<String> get names
   Registration add(DataSection section)
   static const Map<String, int> runtimeKeysSince = <String, int>{'f3dplugin': 1, 'manifest': 1, 'phases': 1, 'events': 1, 'wasm': 1, 'expressions': 3, 'wasmRender': 4, 'integrity': 4}
-  static const Set<String> engineSectionNames = …
+  static const Set<String> engineSectionNames = … (11 elements, a4dc4ce0)
   static const Set<String> reservedKeys = <String>{'vertexLayouts'}
   static const Set<String> runtimeKeys = <String>{'f3dplugin', 'manifest', 'phases', 'events', 'wasm', 'wasmRender', 'expressions', 'integrity'}
   static const String enginePrefix = 'f3d.'
@@ -383,7 +383,7 @@ String? wasmAbiRefusal(int abi, Iterable<String> imports, {WasmModuleKind kind =
 
 const Map<String, int> wasmExportSince = <String, int>{'f3d_abi': 1, 'f3d_step': 1, wasmRenderNodeExport: 3}
 
-const Map<String, int> wasmImportSince = …
+const Map<String, int> wasmImportSince = … (11 elements, ca0fb81d)
 
 String? wasmIntegrityRefusal(String module, String? sha256, Uint8List bytes, {required String plugin})
 

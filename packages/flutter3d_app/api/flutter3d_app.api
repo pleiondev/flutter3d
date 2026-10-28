@@ -1344,17 +1344,22 @@ final class ViewerArRoute
 
 @immutable final class ViewerEnvironment
   String toString()
+  bool get isNone
   bool operator ==(Object other)
   const ViewerEnvironment.sky(SkySettings this.sky, {this.intensity})
+  const ViewerEnvironment.source(EnvironmentSource this.source, {this.intensity, this.rotation = 0.0})
+  final EnvironmentSource? source
   final SkySettings? sky
   final String name
+  final double rotation
   final double? intensity
   int get hashCode
   static const List<ViewerEnvironment> presets = <ViewerEnvironment>[neutral, studio, outdoor, none]
-  static const ViewerEnvironment neutral = …
+  static const ViewerEnvironment neutral = … (d24dd724)
   static const ViewerEnvironment none = ViewerEnvironment._('none', null)
-  static const ViewerEnvironment outdoor = …
-  static const ViewerEnvironment studio = …
+  static const ViewerEnvironment outdoor = … (cff0bf99)
+  static const ViewerEnvironment studio = … (1a977610)
+  static const int sourceSize = 256
 
 final class VisibilityBatch
   const VisibilityBatch({required this.node, required this.bounds})
@@ -1457,7 +1462,7 @@ final class XrCapability extends Capability
   String toString()
   final String name
   static XrCapability? byName(String name)
-  static const List<XrCapability> values = …
+  static const List<XrCapability> values = <XrCapability>[immersiveVr, immersiveAr, inline, hands, eyeGaze, passthrough, anchors, planes, sceneMesh, lightEstimation, depthOcclusion, haptics, quadLayers, cylinderLayers, hitTest]
   static const XrCapability anchors = XrCapability._('anchors')
   static const XrCapability cylinderLayers = XrCapability._('cylinderLayers')
   static const XrCapability depthOcclusion = XrCapability._('depthOcclusion')
@@ -1804,7 +1809,7 @@ const int sceneTreeDefaultDepth = 16
 
 const int sceneTreeMaxNodes = 4000
 
-const Map<String, List<String>> sceneWritable = …
+const Map<String, List<String>> sceneWritable = … (3 elements, 8d5798ec)
 
 List<SemanticObject> semanticObjectsFor(List<SceneAnnouncement> announcements, {required CameraNode camera, required Size size})
 

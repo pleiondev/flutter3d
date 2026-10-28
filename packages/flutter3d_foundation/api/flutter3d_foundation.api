@@ -107,13 +107,14 @@ final class ExpressionBinary extends Expression
 
 final class ExpressionBuiltin
   String toString()
-  const ExpressionBuiltin(this.name, {required this.arity, required this.apply, required this.dimension, required this.units, this.componentWise = true, this.resultComponents})
+  const ExpressionBuiltin(this.name, {required this.arity, required this.apply, required this.dimension, required this.units, this.componentWise = true, this.resultComponents, this.since = 1})
   final Dimension? Function(List<Expression> arguments) dimension
   final List<double> Function(List<List<double>> arguments) apply
   final String name
   final String units
   final bool componentWise
   final int arity
+  final int since
   final int? resultComponents
   static ExpressionBuiltin? byName(String name)
   static const ExpressionBuiltin abs = ExpressionBuiltin('abs', arity: 1, apply: _abs, dimension: _first, units: 'takes any dimension')
@@ -123,7 +124,7 @@ final class ExpressionBuiltin
   static const ExpressionBuiltin atan2 = ExpressionBuiltin('atan2', arity: 2, apply: _atan2, dimension: _sameToPure, units: 'takes arguments of one dimension')
   static const ExpressionBuiltin clamp = ExpressionBuiltin('clamp', arity: 3, apply: _clamp, dimension: _same, units: 'takes arguments of one dimension')
   static const ExpressionBuiltin cos = ExpressionBuiltin('cos', arity: 1, apply: _cos, dimension: _angleToPure, units: 'takes an angle or a pure number')
-  static const ExpressionBuiltin dot = …
+  static const ExpressionBuiltin dot = … (52adc59a)
   static const ExpressionBuiltin exp = ExpressionBuiltin('exp', arity: 1, apply: _exp, dimension: _pureOnly, units: 'takes a pure number')
   static const ExpressionBuiltin floor = ExpressionBuiltin('floor', arity: 1, apply: _floor, dimension: _first, units: 'takes any dimension')
   static const ExpressionBuiltin fract = ExpressionBuiltin('fract', arity: 1, apply: _fract, dimension: _first, units: 'takes any dimension')
@@ -133,15 +134,15 @@ final class ExpressionBuiltin
   static const ExpressionBuiltin min = ExpressionBuiltin('min', arity: 2, apply: _min, dimension: _same, units: 'takes arguments of one dimension')
   static const ExpressionBuiltin mix = ExpressionBuiltin('mix', arity: 3, apply: _mix, dimension: _mixDimension, units: 'takes two ends of one dimension and a pure number between them')
   static const ExpressionBuiltin normalize = ExpressionBuiltin('normalize', arity: 1, apply: _normalize, dimension: _pure, units: 'takes any dimension, and answers a pure direction', componentWise: false)
-  static const ExpressionBuiltin pow = …
+  static const ExpressionBuiltin pow = … (7579dd7f)
   static const ExpressionBuiltin sign = ExpressionBuiltin('sign', arity: 1, apply: _sign, dimension: _pure, units: 'takes any dimension')
   static const ExpressionBuiltin sin = ExpressionBuiltin('sin', arity: 1, apply: _sin, dimension: _angleToPure, units: 'takes an angle or a pure number')
   static const ExpressionBuiltin smoothstep = ExpressionBuiltin('smoothstep', arity: 3, apply: _smoothstep, dimension: _sameToPure, units: 'takes arguments of one dimension')
   static const ExpressionBuiltin sqrt = ExpressionBuiltin('sqrt', arity: 1, apply: _sqrt, dimension: _sqrtDimension, units: 'takes a dimension whose exponents are even')
   static const ExpressionBuiltin step = ExpressionBuiltin('step', arity: 2, apply: _step, dimension: _sameToPure, units: 'takes arguments of one dimension')
   static const ExpressionBuiltin tan = ExpressionBuiltin('tan', arity: 1, apply: _tan, dimension: _angleToPure, units: 'takes an angle or a pure number')
-  static const List<ExpressionBuiltin> all = …
-  static const List<ExpressionBuiltin> values = …
+  static const List<ExpressionBuiltin> all = <ExpressionBuiltin>[dot, length, normalize, mix, clamp, smoothstep, step, pow, min, max, abs, sqrt, floor, fract, sin, cos, tan, asin, acos, atan, atan2, exp, log, sign]
+  static const List<ExpressionBuiltin> values = <ExpressionBuiltin>[dot, length, normalize, mix, clamp, smoothstep, step, pow, min, max, abs, sqrt, floor, fract, sin, cos, tan, asin, acos, atan, atan2, exp, log, sign]
 
 final class ExpressionCall extends Expression
   R accept<R>(ExpressionVisitor<R> visitor)
@@ -585,7 +586,7 @@ final class Unit
   static Unit fromJson(Object? json, {Iterable<Unit> also = const <Unit>[]})
   static Unit parse(String text, {Iterable<Unit> also = const <Unit>[]})
   static Unit? tryParse(String text, {Iterable<Unit> also = const <Unit>[]})
-  static const List<Unit> named = …
+  static const List<Unit> named = <Unit>[one, percent, meter, kilometer, centimeter, millimeter, kilogram, gram, second, millisecond, minute, hour, ampere, kelvin, celsius, mole, candela, radian, degree, steradian, hertz, newton, pascal, kilopascal, bar, joule, watt, coulomb, volt, ohm, lumen, lux, nit, liter, squareMeter, cubicMeter, meterPerSecond, meterPerSecondSquared, radianPerSecond, kilogramPerCubicMeter, pascalSecond, newtonPerMeter]
   static const Unit ampere = Unit('A', Dimension.current)
   static const Unit bar = Unit('bar', Dimension(<String, int>{'kg': 1, 'm': -1, 's': -2}), scale: 1e5)
   static const Unit candela = Unit('cd', Dimension.luminousIntensity)
@@ -685,6 +686,8 @@ final class WorldPosition
 
 extension WorldPositionVector on WorldPosition
   Vector3 toVector3Relative(WorldPosition origin)
+
+const int expressionLanguageVersion = 1
 
 Expression parseExpression(String source, {ExpressionScope scope = const ExpressionScope(), ExpressionSyntax syntax = ExpressionSyntax.standard})
 

@@ -2902,7 +2902,7 @@ ModelProject fromModelDocument(ModelDocument document, {ImportSettings settings 
 
 Map<String, ParamHint> hintsForModifier(Modifier modifier)
 
-const List<String> humanoidBoneNames = …
+const List<String> humanoidBoneNames = … (17 elements, 52361cbd)
 
 ImageDimensions? imageDimensions(Uint8List bytes)
 
@@ -2970,7 +2970,7 @@ const int projectChecksumOffset = 12
 
 const int projectEntryBytesOffset = 16
 
-const FormatSpec projectFormat = …
+const FormatSpec projectFormat = … (350d5a3f)
 
 const int projectHeaderBytes = 16
 

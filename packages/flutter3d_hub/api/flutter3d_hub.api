@@ -90,7 +90,7 @@ abstract final class HubProtocol
   static Future<HubHello> greet(HubServer server)
   static Future<HubModel> resolve(HubServer server, HubReference reference)
   static const HubProtocolVersion version = HubProtocolVersion(1, 0)
-  static const List<HubEndpoint> endpoints = …
+  static const List<HubEndpoint> endpoints = … (3 elements, 8a9a521e)
   static void check(HubProtocolVersion server)
 
 final class HubProtocolVersion

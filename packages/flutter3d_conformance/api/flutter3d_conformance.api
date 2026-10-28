@@ -114,7 +114,7 @@ List<ConformanceCheck> get conformanceChecks
 
 List<ConformanceCheck> conformanceChecksWith(Future<OwnShaderSection?> Function() ownShaders)
 
-const String conformanceKernels = …
+const String conformanceKernels = … (0eb7e7a8)
 
 List<ConformanceCheck> get coreChecks
 
@@ -144,7 +144,7 @@ List<ConformanceCheck> loadedBundleChecks(Future<OwnShaderSection?> Function() o
 
 List<ConformanceCheck> get multiviewChecks
 
-const Map<String, String> outputChecks = …
+const Map<String, String> outputChecks = … (53 elements, d4e6a722)
 
 bool refusesResource(Object? Function() call)
 
@@ -158,13 +158,13 @@ List<ConformanceCheck> get sharingChecks
 
 Future<FuzzFinding> shrinkFinding(FuzzFinding finding, DeviceFactory makeDevice)
 
-const String toleranceKernels = …
+const String toleranceKernels = … (dccf942a)
 
 List<FuzzTransform> transformsFor(FuzzProgram program, int seed)
 
-const Map<String, String> unmeasuredFeatures = …
+const Map<String, String> unmeasuredFeatures = … (7 elements, ab2127fd)
 
-const Map<String, String> unprobedFeatures = …
+const Map<String, String> unprobedFeatures = … (14 elements, 132fe2d5)
 
 List<ConformanceCheck> get xrChecks
 
@@ -212,7 +212,7 @@ bool earnsBadge(List<PluginCheckOutcome> outcomes, {String suite = conformanceSu
 
 List<PluginCheckOutcome> mergedOutcomes(String plugin, List<PluginCheckOutcome> ran, {required bool Function(PluginCheckOutcome outcome) isOurs})
 
-const List<String> pluginCheckNames = …
+const List<String> pluginCheckNames = … (9 elements, 746d6edd)
 
 void recordRenderOutcomes(String plugin, List<PluginCheckOutcome> ran)
 

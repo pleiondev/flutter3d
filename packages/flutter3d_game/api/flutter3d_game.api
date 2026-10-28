@@ -374,6 +374,7 @@ final class ColorRoles
 final class ColorVisionLook
   ColorVisionLook(this.device)
   LookSettings of(GameSettings settings, {LookSettings base = const LookSettings()})
+  RenderSettings applyTo(RenderSettings frame, GameSettings settings, Accommodations system)
   final GraphicsDevice device
 
 final class CompositePart
@@ -551,14 +552,73 @@ final class GameCloud
   final RunService? shares
   final TelemetryUploader? uploader
 
+final class GameEffect
+  String toString()
+  bool operator ==(Object other)
+  const GameEffect(this.id, {this.from = QualityLevel.medium, this.moves = false})
+  final QualityLevel from
+  final String id
+  final bool moves
+  int get hashCode
+  static GameEffect? byName(String id)
+  static const GameEffect areaShadows = GameEffect('flutter3d.areaShadows', from: QualityLevel.high)
+  static const GameEffect boxProbes = GameEffect('flutter3d.boxProbes', from: QualityLevel.high)
+  static const GameEffect cameraShake = GameEffect('flutter3d.cameraShake', from: QualityLevel.low, moves: true)
+  static const GameEffect depthCollision = GameEffect('flutter3d.depthCollision', from: QualityLevel.high)
+  static const GameEffect fogVolumes = GameEffect('flutter3d.fogVolumes', from: QualityLevel.high)
+  static const GameEffect grass = GameEffect('flutter3d.grass')
+  static const GameEffect ribbonTrails = GameEffect('flutter3d.ribbonTrails')
+  static const GameEffect shockwave = GameEffect('flutter3d.shockwave', moves: true)
+  static const GameEffect subEmitters = GameEffect('flutter3d.subEmitters')
+  static const GameEffect videoSurfaces = GameEffect('flutter3d.videoSurfaces')
+  static const List<GameEffect> values = <GameEffect>[shockwave, cameraShake, ribbonTrails, subEmitters, depthCollision, grass, fogVolumes, areaShadows, boxProbes, videoSurfaces]
+
+final class GameQuality
+  AdaptiveQuality get adaptive
+  GameQuality({GameQualityTable? table, QualityPreset this._preset = QualityPreset.auto, this.ceiling = QualityLevel.high, this.cameraMotion = 1.0, QualityTable? renderTable, this.adaptiveSettings = const AdaptiveQualitySettings(enabled: true)})
+  GameQualityRow get row
+  QualityLevel get level
+  QualityPreset get preset
+  bool allows(GameEffect effect)
+  bool update(GameSettings settings, Accommodations system, {required bool phone})
+  double cameraMotion
+  factory GameQuality.of(GameSettings settings, Accommodations system, {required bool phone, GameQualityTable? table, QualityTable? renderTable})
+  final AdaptiveQualitySettings adaptiveSettings
+  final GameQualityTable table
+  final QualityLevel ceiling
+  final QualityTable renderTable
+  set preset(QualityPreset value)
+  static QualityPreset presetOf(GameSettings settings, {required bool phone})
+  static double cameraMotionOf(GameSettings settings, Accommodations system)
+
+final class GameQualityRow
+  String toString()
+  const GameQualityRow({required this.level, required this.setting, required this.fullElements, required this.density})
+  final QualityLevel level
+  final QualitySetting setting
+  final bool fullElements
+  final double density
+
+final class GameQualityTable
+  GameQualityRow operator [](QualityLevel level)
+  GameQualityTable({required List<GameQualityRow> rows, Map<GameEffect, QualityLevel> from = const <GameEffect, QualityLevel>{}})
+  QualityLevel fromOf(GameEffect effect)
+  QualityLevel levelAt(QualitySetting setting)
+  bool allows(GameEffect effect, QualityLevel level)
+  final List<GameQualityRow> rows
+  static final GameQualityTable standard
+
 abstract final class GameSettingKeys
   static SettingKey<int> colorRole(String name)
+  static const SettingKey<String> qualityPreset = SettingKey<String>('flutter3d.quality.preset', fallback: '')
+  static const SettingKey<bool> captions = SettingKey<bool>('flutter3d.a11y.captions', fallback: false)
   static const SettingKey<bool> highContrast = SettingKey<bool>('flutter3d.a11y.highContrast', fallback: false)
   static const SettingKey<bool> mouseInvertY = SettingKey<bool>('flutter3d.mouse.invertY', fallback: false)
   static const SettingKey<bool> toggleSprint = SettingKey<bool>('flutter3d.a11y.toggleSprint', fallback: false)
   static const SettingKey<double> cameraMotion = SettingKey<double>('flutter3d.a11y.cameraMotion', fallback: 1.0)
   static const SettingKey<double> mouseLook = SettingKey<double>('flutter3d.mouse.look', fallback: 1.0)
   static const SettingKey<double> padLook = SettingKey<double>('flutter3d.pad.look', fallback: 1100.0)
+  static const SettingKey<double> padRumble = SettingKey<double>('flutter3d.pad.rumble', fallback: 1.0)
   static const SettingKey<double> stickDeadZone = SettingKey<double>('flutter3d.pad.deadZone.stick', fallback: 0.15)
   static const SettingKey<double> triggerDeadZone = SettingKey<double>('flutter3d.pad.deadZone.trigger', fallback: 0.06)
   static const SettingKey<int> colorVision = SettingKey<int>('flutter3d.a11y.colorVision', fallback: 0)
@@ -581,7 +641,7 @@ final class GameSettings
   final Map<String, Object> values
   final Map<String, Object?> unknown
   int get hashCode
-  static const FormatSpec format = …
+  static const FormatSpec format = … (a3116e2f)
   static const int formatVersion = 2
 
 final class GameSettingsController extends ChangeNotifier implements ValueListenable<SettingsState>
@@ -647,8 +707,8 @@ final class GamepadButton
   static const GamepadButton stickRightClick = GamepadButton('stick.right.click')
   static const GamepadButton triggerLeft = GamepadButton('trigger.left')
   static const GamepadButton triggerRight = GamepadButton('trigger.right')
-  static const List<GamepadButton> known = …
-  static const List<GamepadButton> values = …
+  static const List<GamepadButton> known = <GamepadButton>[faceSouth, faceEast, faceWest, faceNorth, dpadUp, dpadDown, dpadLeft, dpadRight, shoulderLeft, shoulderRight, triggerLeft, triggerRight, stickLeftClick, stickRightClick, start, back, guide]
+  static const List<GamepadButton> values = <GamepadButton>[faceSouth, faceEast, faceWest, faceNorth, dpadUp, dpadDown, dpadLeft, dpadRight, shoulderLeft, shoulderRight, triggerLeft, triggerRight, stickLeftClick, stickRightClick, start, back, guide]
 
 final class HttpCloudSaves extends CloudSaveStore
   Future<CloudFetch> fetch(CloudFetchRequest request)
@@ -756,6 +816,7 @@ final class PadDeadZones
   final double trigger
 
 abstract base class PadDevice
+  Future<bool> rumble(PadMotors motors)
   abstract void read(PadReading out)
   bool get isSupported
   const PadDevice()
@@ -765,11 +826,13 @@ abstract base class PadDevice
   void setDeadZones(PadDeadZones zones)
 
 final class PadInput
+  Future<bool> rumble(PadMotors motors)
   Iterable<GamepadButton> get heldButtons
   PadInput({required this.state, PadDevice? pad, ActionMap? actions, this.lookRate = defaultLookRate, this.pressAt = 0.5, this.releaseAt = 0.35})
   bool get isConnected
   bool get isSupported
   double lookRate
+  double rumbleStrength
   final ActionMap actions
   final InputState state
   final PadDevice pad
@@ -783,6 +846,24 @@ final class PadInput
   void applySettings(GameSettings settings)
   void drainLook(Vector2 out)
   void update(double dt)
+
+final class PadMotors
+  PadMotors max(PadMotors other)
+  PadMotors scaled(double amount)
+  String toString()
+  bool get isStop
+  bool operator ==(Object other)
+  const PadMotors({this.strong = 0.0, this.weak = 0.0, this.duration = const Duration(milliseconds: 200)})
+  final Duration duration
+  final double strong
+  final double weak
+  int get hashCode
+  static PadMotors? forPulse(String name)
+  static const PadMotors heavy = PadMotors(strong: 0.9, weak: 0.5, duration: Duration(milliseconds: 260))
+  static const PadMotors light = PadMotors(weak: 0.4, duration: Duration(milliseconds: 80))
+  static const PadMotors medium = PadMotors(strong: 0.45, weak: 0.3, duration: Duration(milliseconds: 140))
+  static const PadMotors selection = PadMotors(weak: 0.2, duration: Duration(milliseconds: 40))
+  static const PadMotors stop = PadMotors(duration: Duration.zero)
 
 final class PadPresses
   PadPresses()
@@ -813,6 +894,28 @@ final class Playing
   factory Playing.ofPlatform()
   final bool capturesPointer
   final bool touch
+
+final class QualityLevel
+  QualityLevel atMost(QualityLevel other)
+  String toString()
+  final String name
+  final int rank
+  static QualityLevel? byName(String name)
+  static const List<QualityLevel> values = <QualityLevel>[low, medium, high]
+  static const QualityLevel high = QualityLevel._('high', 2)
+  static const QualityLevel low = QualityLevel._('low', 0)
+  static const QualityLevel medium = QualityLevel._('medium', 1)
+
+final class QualityPreset
+  String toString()
+  final QualityLevel? level
+  final String name
+  static QualityPreset? byName(String name)
+  static const List<QualityPreset> values = <QualityPreset>[low, medium, high, auto]
+  static const QualityPreset auto = QualityPreset._('auto', null)
+  static const QualityPreset high = QualityPreset._('high', QualityLevel.high)
+  static const QualityPreset low = QualityPreset._('low', QualityLevel.low)
+  static const QualityPreset medium = QualityPreset._('medium', QualityLevel.medium)
 
 final class RebindOutcome
   const RebindOutcome({required this.applied, required this.conflicts})

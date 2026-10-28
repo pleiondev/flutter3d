@@ -343,7 +343,7 @@ base class Patrol extends Brain
   void restore(Map<String, Object?> from)
 
 abstract final class PlatformerActions
-  static const ActionSet set = …
+  static const ActionSet set = … (2e954e39)
   static const GameAction dash = GameAction('dash')
   static const GameAction dropThrough = GameAction('dropThrough')
 

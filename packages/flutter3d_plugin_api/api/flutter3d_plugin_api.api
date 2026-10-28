@@ -662,8 +662,8 @@ final class PluginManifest
   final String? description
   final int simulationVersion
   static const Map<String, PluginApiVersion> manifestKeysSince = <String, PluginApiVersion>{}
-  static const Set<String> engineNamespaces = …
-  static const Set<String> reservedAreas = …
+  static const Set<String> engineNamespaces = … (70 elements, f9315956)
+  static const Set<String> reservedAreas = … (75 elements, 5bbae010)
   static const Set<String> reservedKeys = <String>{}
   static const String reservedNamespace = 'f3d'
 
@@ -857,7 +857,7 @@ final class RenderAnchor
   int get hashCode
   static RenderAnchor? byName(String name)
   static RenderAnchor? named(String name)
-  static const List<RenderAnchor> values = …
+  static const List<RenderAnchor> values = <RenderAnchor>[beforeShadows, afterShadows, beforeCaptures, afterCaptures, beforeOpaque, afterOpaque, beforeDecals, afterDecals, beforeTransparent, afterTransparent, afterScene, beforeReflections, afterReflections, beforeAutoExposure, afterAutoExposure, beforeHiZ, afterHiZ, beforeAmbientOcclusion, afterAmbientOcclusion, beforeContactShadows, afterContactShadows, beforeVelocity, afterVelocity, beforeVolumetricFog, afterVolumetricFog, beforeLightShafts, afterLightShafts, beforeDepthOfField, afterDepthOfField, beforeMotionBlur, afterMotionBlur, beforeTemporalResolve, afterTemporalResolve, beforeLocalExposure, afterLocalExposure, beforeBloom, afterBloom, beforeLensFlare, afterLensFlare, beforeTonemap, afterTonemap, beforeSpatialUpscale, afterSpatialUpscale, beforeEdgeSmoothing, afterEdgeSmoothing, beforeHighContrast, afterHighContrast, beforeViewportShading, afterViewportShading, beforePresent]
   static const RenderAnchor afterAmbientOcclusion = RenderAnchor._('f3d.after_ambient_occlusion')
   static const RenderAnchor afterAutoExposure = RenderAnchor._('f3d.after_auto_exposure')
   static const RenderAnchor afterBloom = RenderAnchor._('f3d.after_bloom')

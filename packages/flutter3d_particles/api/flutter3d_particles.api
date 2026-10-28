@@ -57,7 +57,7 @@ final class EffectDocument extends FormatDocument
   factory EffectDocument.parse(String text, {String from = 'the effect document', EffectVocabulary vocabulary = EffectVocabulary.standard})
   final List<EffectDescription> effects
   int get writtenVersion
-  static const FormatSpec format = …
+  static const FormatSpec format = … (19f45642)
   static const int formatVersion = 3
 
 final class EffectDrawing
@@ -176,7 +176,7 @@ final class MeshParticleContributor extends PassContributor
   final BlendState blend
   final DrawableGeometry mesh
   final ParticleSystem particles
-  static const BlendState darkening = …
+  static const BlendState darkening = … (913bde02)
   vm.Aabb3 boundsFor(ContributorBoundsContext context)
   void encode(ContributorFrame frame)
   void relinkShaders()
@@ -504,7 +504,7 @@ final class SixWayLayout
   final SixWayChannel right
   final SixWayChannel top
   final SixWayChannel? emission
-  static const SixWayLayout positiveNegative = …
+  static const SixWayLayout positiveNegative = … (7e03308f)
 
 final class SixWayMaterial
   LinearColor ambient

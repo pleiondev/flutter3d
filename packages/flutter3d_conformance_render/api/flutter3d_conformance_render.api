@@ -34,6 +34,6 @@ typedef RenderCheckRegistries = List<PluginRegistry> Function(Renderer renderer,
 
 Future<List<PluginCheckOutcome>> checkPluginRender(Flutter3dPlugin Function() create, {required RenderCheckDevice device, required PluginRenderPoints points, required String backend, RenderCheckMaterials? materials, RenderCheckRegistries? registries, String? engineBackend})
 
-const List<String> pluginRenderCheckNames = …
+const List<String> pluginRenderCheckNames = … (13 elements, 77b62a3b)
 
 void runPluginRenderConformance(Flutter3dPlugin Function() create, {required RenderCheckDevice device, required PluginRenderPoints points, required String backend, RenderCheckMaterials? materials, RenderCheckRegistries? registries, String? engineBackend})

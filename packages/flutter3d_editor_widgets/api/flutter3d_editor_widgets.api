@@ -61,7 +61,9 @@ final class DockArrangement
   final Map<String, DockSide> moved
   final Set<DockSide> collapsed
   static DockArrangement fromJson(Object? json)
+  static const List<String> formatAliases = <String>['f3d.dock-layout']
   static const Map<DockSide, double> defaultSizes = <DockSide, double>{DockSide.left: 240.0, DockSide.right: 280.0, DockSide.bottom: 200.0}
+  static const String formatId = 'f3d.dockLayout'
   static const double minimumSize = 120.0
   static const int formatVersion = 1
 

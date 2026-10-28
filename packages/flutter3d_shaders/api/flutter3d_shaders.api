@@ -48,7 +48,7 @@ final class MaterialCompilerRegistry
   MaterialCompilerRegistry([Iterable<MaterialCompiler> compilers = const []])
   Registration add(MaterialCompiler compiler)
   Set<String> get backends
-  static const Map<String, BackendId?> reservedSections = …
+  static const Map<String, BackendId?> reservedSections = … (7 elements, 03b52af1)
 
 abstract final class MaterialStageBudget
   static String? problem(String stage, {required int textures, required int samplers, required int uniformBlocks})
@@ -136,9 +136,9 @@ String? pairedFragmentStage(String vertex, Set<String> fragments)
 
 void requireBundleAgreement({required Map<String, String> vertex, required Map<String, String> fragment})
 
-const Map<String, StageBindings> stageBindings = …
+const Map<String, StageBindings> stageBindings = … (140 elements, abc82b1b)
 
-const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks = …
+const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks = … (123 elements, 04f3677c)
 
 library package:flutter3d_shaders/compile.dart
 
@@ -518,7 +518,7 @@ const List<String> computeShaders = <String>['PrefixSum', 'SplatSortCount', 'Spl
 
 const double dielectricF0 = 0.04
 
-const List<RequiredShader> requiredShaders = …
+const List<RequiredShader> requiredShaders = … (140 elements, 0e9cd9f1)
 
 library package:flutter3d_shaders/internal.dart
 
@@ -1263,7 +1263,7 @@ final class WorkgroupSize
 
 ShaderBundle engineKernelBundle()
 
-const String engineKernelSource = …
+const String engineKernelSource = … (2e2044a4)
 
 final Map<String, ComputeKernel> engineKernels
 

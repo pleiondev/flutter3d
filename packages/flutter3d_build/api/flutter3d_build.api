@@ -183,19 +183,19 @@ final class VendorResult
   final String? name
   final int bytes
 
-const ExternalTool blender = …
+const ExternalTool blender = … (d552e7f1)
 
 PipelineCheck checkPipeline(PipelineDocument document, PipelineProfile profile, {int tier = 0, Set<String> tags = const <String>{}, String? eye})
 
-const List<String> cliCommands = …
+const List<String> cliCommands = … (14 elements, 7fbb32c8)
 
 Map<String, Object?> cliJson(String command, Map<String, Object?> body)
 
-const Map<String, String> cliJsonBodies = …
+const Map<String, String> cliJsonBodies = … (7 elements, ee4e1384)
 
 const int cliJsonVersion = 1
 
-const Map<String, CliOptionSet> cliOptions = …
+const Map<String, CliOptionSet> cliOptions = … (17 elements, 2fefc37f)
 
 String cliSurface()
 
@@ -209,21 +209,21 @@ const int convertReportVersion = 1
 
 List<Map<String, Object?>> convertReportsFrom(Object? json)
 
-const String convertUsage = …
+const String convertUsage = … (5515fe30)
 
 Answer createProject(String target, String name, {ProjectKind kind = ProjectKind.scene})
 
-const String createUsage = …
+const String createUsage = … (86c253af)
 
 const String dartFloor = '3.12.0'
 
 const String dartTested = '3.13.0'
 
-const String decodeWorkerUsage = …
+const String decodeWorkerUsage = … (53e3c3f5)
 
 PipelineDiff diffPipelines(PipelineDocument from, PipelineDocument to)
 
-const String doctorUsage = …
+const String doctorUsage = … (c03abf03)
 
 String drawPipelineGraph(PipelineDocument document, {String format = 'dot'})
 
@@ -231,9 +231,9 @@ int exitCodeFor(Iterable<ConvertOutcome> outcomes)
 
 const List<ExternalTool> externalTools = <ExternalTool>[fbx2gltf, blender, usdcat]
 
-const ExternalTool fbx2gltf = …
+const ExternalTool fbx2gltf = … (5ddec689)
 
-const String flutter3dUsage = …
+const String flutter3dUsage = … (f05e887b)
 
 const String flutterFloor = '3.44.0'
 
@@ -241,23 +241,23 @@ const String flutterTested = '3.47.0'
 
 const String helpUsage = ''' Usage: flutter3d help [<command>] flutter3d help --surface every command's help, as committed in api/flutter3d_build.cli'''
 
-const String initUsage = …
+const String initUsage = … (1db0431c)
 
 bool isPackageName(String name)
 
-const String lightmapUsage = …
+const String lightmapUsage = … (7050ea48)
 
-const String lightsUsage = …
+const String lightsUsage = … (1387274c)
 
-const String migrateUsage = …
+const String migrateUsage = … (c38036fc)
 
 const List<String> pipelineGraphFormats = <String>['dot', 'mermaid']
 
-const List<PipelineProfile> pipelineProfiles = …
+const List<PipelineProfile> pipelineProfiles = … (5 elements, fddd557a)
 
-const String pipelineUsage = …
+const String pipelineUsage = … (7efb6a6a)
 
-const String pluginsUsage = …
+const String pluginsUsage = … (e1d6c41e)
 
 List<DoctorCheck> projectAssetChecks(Directory project)
 
@@ -269,7 +269,7 @@ List<DoctorCheck> projectShaderChecks(Directory project, {String? dart, String? 
 
 Map<String, String> projectTemplate(String name, {ProjectKind kind = ProjectKind.scene})
 
-const String renderUsage = …
+const String renderUsage = … (fd2036ff)
 
 Future<int> runConvertCommand(List<String> arguments, {IOSink? out, IOSink? err})
 
@@ -283,17 +283,17 @@ Future<int> runFlutter3d(List<String> arguments)
 
 int runPipeline(List<String> arguments, {IOSink? out, IOSink? err})
 
-const String shadersUsage = …
+const String shadersUsage = … (8e0605b3)
 
 PipelineDocument standardPipeline({PipelineProfile? profile})
 
 String unknownOption(String option)
 
-const ExternalTool usdcat = …
+const ExternalTool usdcat = … (e035b9f5)
 
 Future<VendorResult> vendorHubModel(HubReference reference, {required Directory project, HubClient? client, bool dryRun = false})
 
-const String visibilityUsage = …
+const String visibilityUsage = … (d07f5d50)
 
 library package:flutter3d_build/convert.dart
 
@@ -581,7 +581,7 @@ final class DeviceClassBudget
   final int impostorCell
   static DeviceClassBudget presetFor(DeviceClass deviceClass)
   static const DeviceClassBudget desktop = DeviceClassBudget(deviceClass: DeviceClass.desktop, textures: TextureBudget.desktop)
-  static const DeviceClassBudget phone = …
+  static const DeviceClassBudget phone = … (5dcd2d4d)
   static const DeviceClassBudget web = DeviceClassBudget(deviceClass: DeviceClass.web, lods: <double>[0.5, 0.25], impostor: true, textures: TextureBudget.web, lightDifference: 0.02)
 
 final class DiscoveredPlugin
@@ -674,13 +674,13 @@ final class PluginKind
   static const List<PluginKind> values = <PluginKind>[renderStep, effect, genre, element, tool, material, compute, codec, editor, data, backend]
   static const PluginKind backend = PluginKind._('backend', 'a graphics backend with no GPU yet, which passes conformance and grows ' 'into one for another API', simulates: false, isPlugin: false)
   static const PluginKind codec = PluginKind._('codec', 'an image format of its own, read wherever the engine loads a texture', simulates: false)
-  static const PluginKind compute = …
-  static const PluginKind data = …
+  static const PluginKind compute = … (b73a18da)
+  static const PluginKind data = … (3a242052)
   static const PluginKind editor = PluginKind._('editor', 'an editor plugin: a command, a menu entry with a key, a toolbar button ' 'and a tool mode', simulates: false)
   static const PluginKind effect = PluginKind._('effect', 'something seen when an event arrives, aged once a displayed frame', simulates: false)
-  static const PluginKind element = …
+  static const PluginKind element = … (966fd1f1)
   static const PluginKind genre = PluginKind._('genre', 'a step phase of its own between physics and fields, with a rule ' 'that scores and an event it publishes', simulates: true)
-  static const PluginKind material = …
+  static const PluginKind material = … (c23ee3a3)
   static const PluginKind renderStep = PluginKind._('render-step', 'a full-screen pass at a render anchor, switched like a built-in step', simulates: false)
   static const PluginKind tool = PluginKind._('tool', 'an MCP tool published under the plugin\'s id', simulates: false)
 
@@ -852,11 +852,11 @@ String generateUniformBlocks(Map<String, UniformBlockLayouts> stages, {Map<Strin
 
 const String gitignoreEntry = '/flutter3d_generated/'
 
-const String hookBuildContent = …
+const String hookBuildContent = … (fd6a31e6)
 
 double impostorScreenFraction(List<ModelLod> lods)
 
-const String initUsage = …
+const String initUsage = … (1db0431c)
 
 double lodScreenFraction(double ratio)
 
@@ -868,7 +868,7 @@ PluginMarker? markerOf(Map<Object?, Object?> pubspec)
 
 const String materialExtension = '.f3dmat'
 
-const String modelConvertUsage = …
+const String modelConvertUsage = … (b3a66cd3)
 
 int? parseChunkThreshold(String text)
 
@@ -882,7 +882,7 @@ const String pluginAuthorMcpSchemaVersion = '1.1.0'
 
 const String pluginAuthorMcpVersion = '1.0.0-rc.3'
 
-const Map<String, ToolName> pluginAuthorToolNames = …
+const Map<String, ToolName> pluginAuthorToolNames = … (3 elements, 10327c6b)
 
 final List<PluginAuthorTool> pluginAuthorTools
 

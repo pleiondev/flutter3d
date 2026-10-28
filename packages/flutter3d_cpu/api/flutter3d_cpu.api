@@ -660,7 +660,7 @@ Vector3 discClosestPoint(Vector3 center, Vector3 halfWidth, Vector3 halfHeight, 
 
 const double discOctagonScale = 1.0539073
 
-const List<List<double>> diskTaps = …
+const List<List<double>> diskTaps = … (8 elements, 212ee372)
 
 Vector2 encodeSurfaceNormal(Vector3 n)
 
@@ -744,7 +744,7 @@ double specularAntiAliasedRoughness(double roughness, Float32List v, ShaderBindi
 
 NoiseTileCell splatNoiseOffset(double identity)
 
-const List<List<double>> ssaoKernel = …
+const List<List<double>> ssaoKernel = … (12 elements, af02e79e)
 
 Vector3 strandDirection(Surface s, Float32List v, {required bool bitangent})
 

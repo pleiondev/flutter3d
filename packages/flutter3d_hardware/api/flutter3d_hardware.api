@@ -94,7 +94,7 @@ final class BlendFactor
   static const BlendFactor sourceAlphaSaturated = BlendFactor._('sourceAlphaSaturated')
   static const BlendFactor sourceColor = BlendFactor._('sourceColor')
   static const BlendFactor zero = BlendFactor._('zero')
-  static const List<BlendFactor> values = …
+  static const List<BlendFactor> values = <BlendFactor>[zero, one, sourceColor, oneMinusSourceColor, sourceAlpha, oneMinusSourceAlpha, destinationColor, oneMinusDestinationColor, destinationAlpha, oneMinusDestinationAlpha, sourceAlphaSaturated, blendColor, oneMinusBlendColor, blendAlpha, oneMinusBlendAlpha, source1Color, oneMinusSource1Color, source1Alpha, oneMinusSource1Alpha]
 
 extension BlendFactorInfo on BlendFactor
   bool get isDualSource
@@ -124,9 +124,9 @@ final class BlendState
   final BlendOperation alphaOperation
   final BlendOperation colorOperation
   int get hashCode
-  static const BlendState additive = …
+  static const BlendState additive = … (bbe9ab70)
   static const BlendState alphaBlend = BlendState()
-  static const BlendState keepDestination = …
+  static const BlendState keepDestination = … (51b2aada)
   void checkFeatures(DeviceFeatures features, {required String backend})
 
 @immutable final class BufferDescriptor
@@ -449,7 +449,7 @@ final class DepthTarget
   final FeatureStability stability
   final String name
   static DeviceFeature? byName(String name)
-  static const List<DeviceFeature> values = …
+  static const List<DeviceFeature> values = <DeviceFeature>[offscreenMultisample, blendConstant, manualMipmaps, cubeTextures, renderToMipLevel, wireframe, alphaToCoverage, stencil, gpuTimestamps, compute, float32Filterable, float32Renderable, independentBlend, textureArrays, texture3D, cubeArrayTextures, renderToArrayLayer, textureWrites, buffers, bufferCopy, textureCopy, bufferTextureCopy, storageTextures, readWriteStorageTextures, renderStageStorage, indirectDraw, indirectDispatch, indirectFirstInstance, nonIndexedDraw, depthBias, colorWriteMask, depthClamp, minMaxBlend, dualSourceBlending, samplerCompare, samplerLodClamp, samplerBorderColor, occlusionQuery, timestampQuery, textureCompressionBC, textureCompressionETC2, textureCompressionASTC, textureCompressionASTCHdr, float32Blendable, rg11b10Renderable, shaderF16, subgroups, clipDistances, uniformBytes, mappedBuffers, synchronousReadback, pipelineStatisticsQuery, renderBundles, multiDraw, multiDrawIndirect, baseVertexBaseInstance, reversedDepth, rayQuery, meshShaders, bindlessResources, immediateData, viewportBeyondTarget, multiview, sharedTextures, sharedBuffers, sharedFences, variableRateShading, depthResolve, asyncCompute, shaderInt64, conservativeRasterization, depthBounds, presenterColorSpaces, texture1D, depthBiasClamp, primitiveStrips, pointPrimitives, indexUint32, blendConstantAlpha, fractionalViewport, uniformBuffers, separateStencilMasks, exactIntegerClear, workGraphs, samplerFeedback, floatReadback, depthReadback, fragmentDepth]
   static const alphaToCoverage = DeviceFeature._('alpha-to-coverage', FeatureStability.stable)
   static const asyncCompute = DeviceFeature._('async-compute', FeatureStability.reserved)
   static const baseVertexBaseInstance = DeviceFeature._('base-vertex-base-instance', FeatureStability.stable)
@@ -829,7 +829,7 @@ final class HalContractViolation extends Error
   static const HalRule passAfterSubmit = HalRule._('passAfterSubmit')
   static const HalRule undeclaredRead = HalRule._('undeclaredRead')
   static const HalRule undeclaredWrite = HalRule._('undeclaredWrite')
-  static const List<HalRule> values = …
+  static const List<HalRule> values = <HalRule>[handleReleased, handleForeign, frameUnbalanced, openAtFrameEnd, passAfterSubmit, drawWithoutPipeline, drawWithoutVertices, outOfRange, undeclaredRead, undeclaredWrite]
 
 final class HostedWork<T>
   String toString()
@@ -960,7 +960,7 @@ final class MipFilter
   bool get isFence
   final String name
   static NativeHandleKind? byName(String name)
-  static const List<NativeHandleKind> values = …
+  static const List<NativeHandleKind> values = <NativeHandleKind>[metalTexture, metalBuffer, ioSurface, metalSharedEvent, androidHardwareBuffer, vulkanMemoryFd, vulkanMemoryWin32, vulkanSemaphoreFd, vulkanSemaphoreWin32, d3d12SharedResource, d3d12SharedFence, dmaBuf, eglImage]
   static const NativeHandleKind androidHardwareBuffer = NativeHandleKind._('androidHardwareBuffer')
   static const NativeHandleKind d3d12SharedFence = NativeHandleKind._('d3d12SharedFence')
   static const NativeHandleKind d3d12SharedResource = NativeHandleKind._('d3d12SharedResource')
@@ -1331,10 +1331,10 @@ final class SamplerDescriptor
   final double lodMinClamp
   final int anisotropy
   int get hashCode
-  static const SamplerDescriptor linearClamp = …
-  static const SamplerDescriptor linearRepeat = …
-  static const SamplerDescriptor nearestClamp = …
-  static const SamplerDescriptor trilinearRepeat = …
+  static const SamplerDescriptor linearClamp = … (a7667ec1)
+  static const SamplerDescriptor linearRepeat = … (153c3ea9)
+  static const SamplerDescriptor nearestClamp = … (66d2167d)
+  static const SamplerDescriptor trilinearRepeat = … (9de06d26)
   void checkFeatures(DeviceFeatures features, {required String backend})
 
 final class ScreenRect
@@ -1359,7 +1359,7 @@ final class ShaderBundle
   final String name
   final String sdk
   static ShaderBundle decode(ByteData bytes)
-  static const FormatSpec format = …
+  static const FormatSpec format = … (4249cd49)
   static const String d3d12Section = 'd3d12'
   static const String impellerSection = 'impeller'
   static const String kernelSection = 'kernel'
@@ -1584,7 +1584,7 @@ final class TextureFormat
   final String name
   final int index
   static TextureFormat? byName(String wireName)
-  static const List<TextureFormat> values = …
+  static const List<TextureFormat> values = <TextureFormat>[unknown, a8UNormInt, r8UNormInt, r8g8UNormInt, r8g8b8a8UNormInt, r8g8b8a8UNormIntSRGB, b8g8r8a8UNormInt, b8g8r8a8UNormIntSRGB, r32g32b32a32Float, r16g16b16a16Float, r32Float, s8UInt, d24UnormS8Uint, d32FloatS8UInt, bc1RGBAUNormInt, bc1RGBAUNormIntSRGB, bc3RGBAUNormInt, bc3RGBAUNormIntSRGB, bc5RGUNormInt, bc7RGBAUNormInt, bc7RGBAUNormIntSRGB, etc2RGB8UNormInt, etc2RGB8UNormIntSRGB, etc2RGBA8UNormInt, etc2RGBA8UNormIntSRGB, astc4x4LDR, astc4x4LDRSRGB, astc8x8LDR, astc8x8LDRSRGB, astc4x4HDR, astc8x8HDR, r8g8b8a8SNormInt, r8g8b8a8UInt, r8g8b8a8SInt, r16Float, r16g16Float, r16g16b16a16UInt, r16g16b16a16SInt, r32UInt, r32SInt, r32g32Float, r32g32UInt, r32g32SInt, r32g32b32a32UInt, r32g32b32a32SInt, r10g10b10a2UNormInt, r11g11b10UFloat, r9g9b9e5UFloat, d16UNormInt, d32Float]
   static const TextureFormat a8UNormInt = TextureFormat._(1, 'a8UNormInt')
   static const TextureFormat astc4x4HDR = TextureFormat._(29, 'astc4x4HDR')
   static const TextureFormat astc4x4LDR = TextureFormat._(25, 'astc4x4LDR')
@@ -1940,9 +1940,9 @@ const List<BlendFactor> extendedBlendFactors = <BlendFactor>[BlendFactor.source1
 
 const List<BlendOperation> extendedBlendOperations = <BlendOperation>[BlendOperation.min, BlendOperation.max]
 
-const List<TextureFormat> extendedTextureFormats = …
+const List<TextureFormat> extendedTextureFormats = <TextureFormat>[TextureFormat.r8g8b8a8SNormInt, TextureFormat.r8g8b8a8UInt, TextureFormat.r8g8b8a8SInt, TextureFormat.r16Float, TextureFormat.r16g16Float, TextureFormat.r16g16b16a16UInt, TextureFormat.r16g16b16a16SInt, TextureFormat.r32UInt, TextureFormat.r32SInt, TextureFormat.r32g32Float, TextureFormat.r32g32UInt, TextureFormat.r32g32SInt, TextureFormat.r32g32b32a32UInt, TextureFormat.r32g32b32a32SInt, TextureFormat.r10g10b10a2UNormInt, TextureFormat.r11g11b10UFloat, TextureFormat.r9g9b9e5UFloat, TextureFormat.d16UNormInt, TextureFormat.d32Float]
 
-const Set<TextureFormat> floatReadbackFormats = …
+const Set<TextureFormat> floatReadbackFormats = <TextureFormat>{TextureFormat.r16Float, TextureFormat.r16g16Float, TextureFormat.r16g16b16a16Float, TextureFormat.r32Float, TextureFormat.r32g32Float, TextureFormat.r32g32b32a32Float, TextureFormat.r11g11b10UFloat}
 
 const List<FormatSpec> hardwareFormats = <FormatSpec>[ShaderBundle.format, Trace.format]
 
@@ -1950,7 +1950,7 @@ IndexWindow indexWindow(int bound, {int firstIndex = 0, int? indexCount})
 
 const int kernelSectionVersion = 1
 
-const Map<String, KernelTolerance> kernelTolerances = …
+const Map<String, KernelTolerance> kernelTolerances = … (5 elements, 72e855fb)
 
 const int materialSectionVersion = 1
 
@@ -1978,7 +1978,7 @@ final class ShaderBundle
   final String name
   final String sdk
   static ShaderBundle decode(ByteData bytes)
-  static const FormatSpec format = …
+  static const FormatSpec format = … (4249cd49)
   static const String d3d12Section = 'd3d12'
   static const String impellerSection = 'impeller'
   static const String kernelSection = 'kernel'
@@ -2549,7 +2549,7 @@ final class Trace
   factory Trace.decode(Uint8List bytes)
   final List<TraceEvent> events
   final Map<String, Object?> metadata
-  static const FormatSpec format = …
+  static const FormatSpec format = … (cafab247)
   static const int formatVersion = 2
 
 final class TraceBeginComputePass extends TraceEvent

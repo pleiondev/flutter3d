@@ -162,13 +162,13 @@ const Set<String> buildTargets = <String>{'macos', 'linux', 'windows', 'web', 'a
 
 Map<String, Object?> commandInputSchema(PluginCommandInfo command)
 
-const Map<String, Object?> editorAnswerSchema = …
+const Map<String, Object?> editorAnswerSchema = … (3 elements, 2611110b)
 
 const String editorMcpSchemaVersion = '1.4.0'
 
 const String editorMcpVersion = '1.0.0-rc.3'
 
-const Map<String, ToolName> editorToolNames = …
+const Map<String, ToolName> editorToolNames = … (78 elements, 45c8c4cc)
 
 List<EditorTool> get editorTools
 
@@ -494,27 +494,27 @@ const List<String> describableFamilies = <String>['modifier', 'shape', 'textureN
 
 String describeType({required String family, String? kind})
 
-const Map<String, Object?> editorAnswerSchema = …
+const Map<String, Object?> editorAnswerSchema = … (3 elements, 2611110b)
 
 const String editorMcpSchemaVersion = '1.4.0'
 
 const String editorMcpVersion = '1.0.0-rc.3'
 
-const Map<String, ToolName> editorToolNames = …
+const Map<String, ToolName> editorToolNames = … (78 elements, 45c8c4cc)
 
 List<EditorTool> get editorTools
 
-const Map<String, Object?> modelAnswerSchema = …
+const Map<String, Object?> modelAnswerSchema = … (3 elements, f6b1f2dc)
 
 const String modelMcpSchemaVersion = '1.2.0'
 
-const String modelMcpUsage = …
+const String modelMcpUsage = … (63822f58)
 
 const String modelMcpVersion = '1.0.0-rc.3'
 
-const List<OfferedPrompt> modelPrompts = …
+const List<OfferedPrompt> modelPrompts = … (1 element, e9d0bb22)
 
-const Map<String, ToolName> modelToolNames = …
+const Map<String, ToolName> modelToolNames = … (153 elements, 1fb80cb7)
 
 List<ModelTool> get modelTools
 
@@ -797,17 +797,17 @@ const List<String> describableFamilies = <String>['modifier', 'shape', 'textureN
 
 String describeType({required String family, String? kind})
 
-const Map<String, Object?> modelAnswerSchema = …
+const Map<String, Object?> modelAnswerSchema = … (3 elements, f6b1f2dc)
 
 const String modelMcpSchemaVersion = '1.2.0'
 
-const String modelMcpUsage = …
+const String modelMcpUsage = … (63822f58)
 
 const String modelMcpVersion = '1.0.0-rc.3'
 
-const List<OfferedPrompt> modelPrompts = …
+const List<OfferedPrompt> modelPrompts = … (1 element, e9d0bb22)
 
-const Map<String, ToolName> modelToolNames = …
+const Map<String, ToolName> modelToolNames = … (153 elements, 1fb80cb7)
 
 List<ModelTool> get modelTools
 

@@ -55,8 +55,8 @@ final class PadButton
   final String id
   int get hashCode
   static PadButton? byName(String name)
-  static const List<PadButton> known = …
-  static const List<PadButton> values = …
+  static const List<PadButton> known = <PadButton>[faceSouth, faceEast, faceWest, faceNorth, dpadUp, dpadDown, dpadLeft, dpadRight, shoulderLeft, shoulderRight, triggerLeft, triggerRight, stickLeftClick, stickRightClick, start, back, guide]
+  static const List<PadButton> values = <PadButton>[faceSouth, faceEast, faceWest, faceNorth, dpadUp, dpadDown, dpadLeft, dpadRight, shoulderLeft, shoulderRight, triggerLeft, triggerRight, stickLeftClick, stickRightClick, start, back, guide]
   static const PadButton back = PadButton('back')
   static const PadButton dpadDown = PadButton('dpad.down')
   static const PadButton dpadLeft = PadButton('dpad.left')

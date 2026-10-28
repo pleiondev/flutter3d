@@ -68,7 +68,7 @@ final class ElementEventKinds extends PluginRegistry
   NativeEventKind? named(String name)
   Registration add(NativeEventKind kind)
   String? ownerOf(NativeEventKind kind)
-  static const List<NativeEventKind> coreKinds = …
+  static const List<NativeEventKind> coreKinds = <NativeEventKind>[NativeEventKind.slept, NativeEventKind.woke, NativeEventKind.ignited, NativeEventKind.extinguished, NativeEventKind.burntOut, NativeEventKind.contactBegan, NativeEventKind.contactEnded, NativeEventKind.jointBroken, NativeEventKind.wetted, NativeEventKind.burnerOut]
 
 final class ElementExploded extends BusEvent with PlacedEvent
   ElementExploded(Vector3 at, this.pushed)

@@ -1298,6 +1298,11 @@ portableStepExempt = <String, Map<String, String>>{
     'lib/src/runner_looks.dart':
         'how the runner is drawn — squash, stretch and lean eased with '
         '`exp` — worked out from a runner the step already moved',
+    'lib/src/scarf.dart':
+        'the runner\'s scarf, a pose of its own carried behind the drawn '
+        'runner and swung by spring bones on the frame; nothing in the step '
+        'reads a link of it, and a run steps to the same bytes with it on '
+        'or off (test/flourishes_test.dart)',
   },
   // The rest of the demos, scanned since step 8 of
   // `tasks/0.9-plugins.md`. What the scan first found inside a step, or
@@ -1318,6 +1323,11 @@ portableStepExempt = <String, Map<String, String>>{
     'lib/src/fixture_looks.dart':
         'what a torch, a lamp and a window look like; the fixture itself '
         'and its brightness are the simulation\'s, already stepped',
+    'lib/src/crypt_lamps.dart':
+        'turns a torch\'s light into an upright tube and a hanging lamp\'s '
+        'into a disc facing down: what the dressing draws, which a saved '
+        'crypt holds byte for byte the same with it on or off '
+        '(test/crypt_dressing_test.dart)',
   },
   'flutter3d_demo_hollow': <String, String>{'lib/main.dart': _drawn},
   'flutter3d_demo_racing': <String, String>{
@@ -1545,52 +1555,58 @@ const Map<String, String> worldLiteralCatalogues = <String, String>{
 /// themselves, a law's own constant — the air a correlation was fitted in,
 /// which no world's air may change — and numbers that only look like one of
 /// a world's: a reason says which.
-const Map<String, Map<String, String>> worldLiteralExempt =
-    <String, Map<String, String>>{
-      'flutter3d_matter/lib/src/standard_world.dart': <String, String>{
-        '9.81': 'the definition of standardGravity',
-        '293.15': 'the definition of standardAirTemperature',
-        '1.204': 'the definition of standardAirDensity',
-        '101325.0': 'the definition of standardAtmosphere',
-        '343.0': 'the definition of standardSpeedOfSound',
+const Map<String, Map<String, String>>
+worldLiteralExempt = <String, Map<String, String>>{
+  'flutter3d_matter/lib/src/standard_world.dart': <String, String>{
+    '9.81': 'the definition of standardGravity',
+    '293.15': 'the definition of standardAirTemperature',
+    '1.204': 'the definition of standardAirDensity',
+    '101325.0': 'the definition of standardAtmosphere',
+    '343.0': 'the definition of standardSpeedOfSound',
+  },
+  // A game's own world, set once where it stages (decision 1 of
+  // tasks/1.0-physics-audit.md): everything in that game reads it from
+  // the world these build.
+  'flutter3d_game_shooter/lib/src/shooter_world.dart': <String, String>{
+    '24.0': 'the shooter\'s world, `shooterWorld`, set where it stages',
+  },
+  'flutter3d_game_platformer/lib/src/runner.dart': <String, String>{
+    '24.0': 'the platformer\'s world, `platformerWorld`, set where it stages',
+  },
+  'flutter3d_game_racing/lib/src/racing_world.dart': <String, String>{
+    '20.0': 'the racing game\'s world, `racingWorld`, set where it stages',
+  },
+  'flutter3d_sim/lib/src/procgen/erosion.dart': <String, String>{
+    '4.0':
+        'an erosion drop\'s unitless gain on its fall, a parameter of the '
+        'algorithm and not any world\'s gravity',
+  },
+  'flutter3d_core/lib/src/engine/animation/graph/spring_bone_goal.dart':
+      <String, String>{
+        '1.0':
+            'a spring joint\'s default gravityDir, straight down as the '
+            'VRM format writes it: a unit direction scaled by the joint\'s '
+            'own gravityPower, not any world\'s gravity',
       },
-      // A game's own world, set once where it stages (decision 1 of
-      // tasks/1.0-physics-audit.md): everything in that game reads it from
-      // the world these build.
-      'flutter3d_game_shooter/lib/src/shooter_world.dart': <String, String>{
-        '24.0': 'the shooter\'s world, `shooterWorld`, set where it stages',
-      },
-      'flutter3d_game_platformer/lib/src/runner.dart': <String, String>{
-        '24.0':
-            'the platformer\'s world, `platformerWorld`, set where it stages',
-      },
-      'flutter3d_game_racing/lib/src/racing_world.dart': <String, String>{
-        '20.0': 'the racing game\'s world, `racingWorld`, set where it stages',
-      },
-      'flutter3d_sim/lib/src/procgen/erosion.dart': <String, String>{
-        '4.0':
-            'an erosion drop\'s unitless gain on its fall, a parameter of the '
-            'algorithm and not any world\'s gravity',
-      },
-      'flutter3d_core/lib/src/engine/animation/graph/spring_bone_goal.dart':
-          <String, String>{
-            '1.0':
-                'a spring joint\'s default gravityDir, straight down as the '
-                'VRM format writes it: a unit direction scaled by the joint\'s '
-                'own gravityPower, not any world\'s gravity',
-          },
-      'flutter3d_effects/lib/src/liquid_view.dart': <String, String>{
-        '1.2':
-            'the air in `mistShare`\'s correlation: the density the '
-            'handbook\'s fit was made in (DOE-HDBK-3010-94, eq. 3-13), part '
-            'of that law and not of any world\'s air',
-      },
-      'flutter3d_demo_platformer/lib/src/run_elements.dart': <String, String>{
-        '1.204':
-            'the cistern water\'s red absorption, per metre — a colour, '
-            'which shares its digits with the air\'s density and nothing else',
-      },
-    };
+  'flutter3d_effects/lib/src/liquid_view.dart': <String, String>{
+    '1.2':
+        'the air in `mistShare`\'s correlation: the density the '
+        'handbook\'s fit was made in (DOE-HDBK-3010-94, eq. 3-13), part '
+        'of that law and not of any world\'s air',
+  },
+  'flutter3d_showcase/lib/pages/animation/spring_bones.dart': <String, String>{
+    '1.5':
+        'a ponytail\'s spring gravity, the `gravityPower` its spring '
+        'bones are pulled down with in metres a second squared; a '
+        'look of the hair, not any world\'s gravity, and the head '
+        'that carries it stands 1.5 m up',
+  },
+  'flutter3d_demo_platformer/lib/src/run_elements.dart': <String, String>{
+    '1.204':
+        'the cistern water\'s red absorption, per metre — a colour, '
+        'which shares its digits with the air\'s density and nothing else',
+  },
+};
 
 /// Where each property of a world and each group of a material is read, as
 /// `package/lib/...`: one library of a package other than
@@ -1972,11 +1988,24 @@ const Map<String, String> readsSimulationWorld = <String, String>{
   'flutter3d_effects/lib/src/elements.dart':
       'the elements\' view and hearing take the native world itself; they '
       'move to probes and published components when probes land',
+  'flutter3d_demo_hollow/lib/src/show.dart':
+      'the valley\'s show hears its rollers\' contacts and follows its bombs '
+      'from the run\'s world, which the valley steps in the isolate it '
+      'draws in; it moves to probes when the valley publishes its car and '
+      'its volcano',
 };
 
 /// Version constants that number something other than a file a reader opens,
 /// by `path#constant`, with the reason.
 const Map<String, String> notAVersionedFormat = <String, String>{
+  'packages/flutter3d_foundation/lib/src/expressions/expression_ast.dart#expressionLanguageVersion':
+      'the expression language, which is text inside other formats (an '
+      '`f3d.rule`, a physical law, a data plugin, an experiment) and no file '
+      'a reader opens: each embedding format carries its own version and '
+      'fixtures, and a new word arrives with a bump of every one of them. '
+      'Its words are in packages/flutter3d_foundation/api/'
+      'expression_language.vocabulary, held to its base by the rule `a '
+      'language\'s vocabulary grows only with its version`',
   'packages/flutter3d_app/lib/src/diagnostics/parity_probe.dart#fileVersion':
       'the parity probe\'s report, written into a bug report for a person or '
       'a tool to read; nothing in the engine reads one back',
@@ -2157,6 +2186,11 @@ const Map<String, String> standInInMainLibraryAllowed = <String, String>{
 /// the world's: a decoder that answers later because it decodes on another
 /// isolate is tested on real bytes, read through a fake source.
 const Map<String, String> edgesWithoutFakes = <String, String>{
+  'PadDevice':
+      'an edge only since `rumble` answers later; `PadDevice.platform` reads '
+      'and rumbles through `pad_input`\'s `GamepadPlatform`, whose '
+      '`ScriptedGamepad` stands in for the controller, and a test that '
+      'drives a pad extends `PadDevice` with a `read` of its own',
   'ModelDecoder':
       'decodes bytes it is handed, later only because it may decode on '
       'another isolate; a test decodes real bytes, read through '
@@ -2867,6 +2901,11 @@ const String _ownStateKey =
 /// stays the path it reads. `ProjectToolRun` and `OfferedTool.run` were
 /// given a `ToolCall`.
 const Map<String, String> hookValueParameters = <String, String>{
+  'PadDevice.rumble':
+      'flutter3d_game: the command itself, as `read` is handed the reading '
+      'it writes: a final value class of the two motors\' strengths and a '
+      'duration, which a later motor (a trigger\'s) joins as an optional '
+      'field rather than a parameter',
   'PluginCommand.apply':
       'flutter3d_editor_core: inherited from DocumentCommand and kept for a command written against 1.0.0-rc.2; the editor calls PluginCommand.applyIn, which is handed an EditorCommandContext',
   'WgpuAdapterExtension.metalTextureOf':
@@ -3950,6 +3989,11 @@ const Map<String, List<String>> facadeShowListsHeld = <String, List<String>>{
 /// out, as `facade:Name`, each with why a caller of the facade never writes
 /// it: they stay public in the package that declares them, one import away.
 final Map<String, String> facadeLeavesOut = <String, String>{
+  'flutter3d:expressionLanguageVersion':
+      'the expression language\'s version, which each format embedding '
+      'the language carries for itself; a tool that checks a vocabulary '
+      'against it imports `flutter3d_foundation`, and nothing a caller of '
+      'the facade writes takes it',
   for (final name in _halValidation) 'flutter3d:$name': _halValidationReason,
   for (final name in _hubClient) 'flutter3d:$name': _hubClientReason,
   for (final name in <String>[..._computePlacement, ..._computeDoor])
@@ -4470,6 +4514,19 @@ final Map<String, String> facadeGapAllowed = <String, String>{
           'named by `SkinningHook.kernels` and a compute step: the author of '
           'a compute kernel imports the language itself, which the facades '
           'do not depend on outside their tests',
+  for (final name in <String>[
+    'Rule',
+    'RuleBook',
+    'RuleIndicator',
+    'RuleInput',
+    'RuleState',
+  ])
+    'flutter3d_game_strategy:$name':
+        'the rule language of `flutter3d_sim` (`rules.dart`) that '
+        '`ObjectiveRules` shows a ridge through: a game that only shows the '
+        'ridge reads `ObjectiveRules.noticeOf` and the marker\'s colour, and '
+        'one that writes rules of its own imports the rule language itself, '
+        'as the lesson pages do',
   for (final name in _simulationBehindTheView)
     'flutter3d_app:$name':
         'the simulation\'s, reached through the loop, the level and the '
@@ -5454,6 +5511,11 @@ const Map<String, String> processWideSingletons = <String, String>{
 
 /// Settings-like types the settings rule lets stand.
 const Map<String, String> settingsAllowed = <String, String>{
+  'PlayerSettings':
+      'not a value but the live object behind a small game\'s settings: '
+      'the file it reads and writes, the panel\'s controller, the quality '
+      'it drives and the captions log, with a `load` and a `dispose`; the '
+      'values it holds are `GameSettings`, which is one',
   'FormatSpec':
       'a declaration made to the `FormatRegistry`, named in docs/CONTRACTS.md '
       '— it describes a format, it does not tune one',
@@ -5512,6 +5574,10 @@ const Map<String, int> unitsUndocumentedPending = <String, int>{
 /// looked at, a sun map reset tile by tile on every frame of a bake, a
 /// screenshot pumping twenty-four full-window frames per JSON-RPC call.
 const Map<String, String> slowTestsAllowed = <String, String>{
+  'apps/flutter3d_demo_strategy/test/objectives_test.dart':
+      'the recorded ridge match replayed on the shipped map with its water '
+      'and fires: 4768 steps at about 23 ms a step in the test VM, 175 s on '
+      'an M3 Pro on 2026-10-28',
   'packages/flutter3d/test/render_benchmark_test.dart':
       'a benchmark, tagged and skipped outside tool/benchmarks.sh: three '
       'frames up to 7680x4320 on the software rasteriser, 139.6 s together '

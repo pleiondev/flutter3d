@@ -159,7 +159,7 @@ Vector3 decodeOctahedralNormal(double r, double g)
 
 String describePass(DiagnosticView view)
 
-const Map<String, ToolName> diagnosticToolNames = …
+const Map<String, ToolName> diagnosticToolNames = … (5 elements, cd7e4e29)
 
 List<DiagnosticTool> get diagnosticTools
 
@@ -171,6 +171,6 @@ const String simMcpSchemaVersion = '1.1.0'
 
 const String simMcpVersion = '1.0.0-rc.3'
 
-const Map<String, ToolName> simToolNames = …
+const Map<String, ToolName> simToolNames = … (12 elements, 557fa0d5)
 
 List<SimTool> simToolsFor(HeadlessGame game)

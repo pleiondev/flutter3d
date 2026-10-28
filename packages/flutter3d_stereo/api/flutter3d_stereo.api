@@ -127,7 +127,7 @@ final class StereoViewer
   final double screenToLensDistance
   final double topFieldOfView
   final double trayToLensHeight
-  static const StereoViewer cardboardV1 = …
+  static const StereoViewer cardboardV1 = … (d8c2551c)
   static const StereoViewer cardboardV2 = StereoViewer()
 
 void applyLessonStep(StereoRig rig, EntityDef step, {Map<String, SceneNode> nodes = const <String, SceneNode>{}, Map<String, Vector3> restPositions = const <String, Vector3>{}})

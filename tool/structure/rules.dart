@@ -3967,20 +3967,7 @@ const String _countedGoldenSet = 'cpu';
 /// leave the name here, and the rule reports the entry as spent. Neither state
 /// survives a run.
 final Map<String, Map<String, String>> _goldenSetGaps =
-    <String, Map<String, String>>{
-      'wgpu': <String, String>{
-        'grass-blades': _wgpuGrassGap,
-        'grass-field': _wgpuGrassGap,
-      },
-    };
-
-/// Why the wgpu set holds neither grass scene: the same sentence
-/// `wgpu_cross_backend_test.dart` holds the pair's refusal to.
-const String _wgpuGrassGap =
-    'wgpu refuses the pipeline: the grass stages declare ten uniform blocks '
-    'with a dynamic offset between them, over the eight wgpu allows on Metal '
-    '(max_dynamic_uniform_buffers_per_pipeline_layout); WebGPU binds the '
-    'rest statically (webgpuStaticBindings), and this device does not yet';
+    <String, Map<String, String>>{};
 
 /// The scene names a set has recorded.
 ///
@@ -7316,6 +7303,8 @@ const Map<String, String> _abiBaseFiles = <String, String>{
       'kernel_language.vocabulary',
   'packages/flutter3d_plugin_runtime/api/wasm_abi.vocabulary':
       'wasm_abi.vocabulary',
+  'packages/flutter3d_foundation/api/expression_language.vocabulary':
+      'expression_language.vocabulary',
 };
 
 /// Each language's vocabulary (`.f3dmat`, the kernel language, the Wasm

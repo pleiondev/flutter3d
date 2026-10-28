@@ -303,7 +303,7 @@ final class RacingPlugin extends GenrePlugin<RacingSimulation>
   Registration publishEvents(GenrePublishContext<RacingSimulation> publish)
   Snapshot captureSimulation(RacingSimulation simulation)
   String get systemName
-  static const List<String> eventNames = …
+  static const List<String> eventNames = <String>[CountdownTicked.eventName, RaceStarted.eventName, LapCompleted.eventName, BestLapSet.eventName, CheckpointPassed.eventName, SectorCompleted.eventName, WentWrongWay.eventName, LeftTheRoad.eventName, Respawned.eventName, DriftScored.eventName, RacerFinished.eventName, RaceFinished.eventName]
   static const String id = 'flutter3d_game_racing'
   static const String stepSystem = 'racing.step'
   void declareEvents(EventRegistry events)

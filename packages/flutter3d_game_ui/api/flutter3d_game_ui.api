@@ -57,6 +57,8 @@ Announce announceTo(FlutterView view, {TextDirection? direction})
 
 Announce announceToImplicitView({TextDirection? direction})
 
+PadMotors padMotorsOf(Reaction reaction)
+
 TextDirection platformTextDirection()
 
 library package:flutter3d_game_ui/capture.dart
@@ -175,6 +177,14 @@ final class AutomapView extends StatelessWidget
   final double metersAcross
   final double yaw
 
+final class BackendReadout extends StatelessWidget
+  Widget build(BuildContext context)
+  const BackendReadout({super.key, required this.device, this.quality})
+  final GameQuality? quality
+  final GraphicsDevice? device
+  static String describe(BuildContext context, GraphicsDevice? device, {GameQuality? quality})
+  static String wordsFor(Flutter3dGameLocalizations words, GraphicsDevice? device, GameQuality? quality)
+
 final class ColorsSection extends SettingsSection
   Widget build(SettingsSectionContext section)
   const ColorsSection(this.roles)
@@ -270,11 +280,13 @@ final class FlashLimit
 
 base class Flutter3dGameLocalizations
   List<String> get colorVisionChoices
+  List<String> get qualityChoices
   String actionLabel(String id)
   String boundTo(String action, String bound)
   String colorChoice(String label, int index)
   String conflict(String source, String action)
   String creditLine(Credit credit)
+  String drawnWith(String backend, {String? level, String? preset})
   String gamepad({required bool connected})
   String get aFriendsCode
   String get accessibility
@@ -282,15 +294,18 @@ base class Flutter3dGameLocalizations
   String get art
   String get artInThisGame
   String get backToTheGame
+  String get backendLabel
   String get boundToNothing
   String get brake
   String get cameraMotion
+  String get captions
   String get cloudSaves
   String get cloudSavesExplained
   String get colorVision
   String get colors
   String get controls
   String get deadZone
+  String get graphics
   String get handbrake
   String get health
   String get highContrast
@@ -311,7 +326,9 @@ base class Flutter3dGameLocalizations
   String get photoExposureKeys
   String get photoWalkingKeys
   String get pressAKeyOrButton
+  String get quality
   String get resetControls
+  String get rumble
   String get sendMyRuns
   String get sendMyRunsExplained
   String get settings
@@ -588,11 +605,33 @@ final class PhotoSteerContext
   Vector2? look
   double dt
 
+final class PlayerSettings
+  Future<void> load()
+  GameSettings get settings
+  GameSettingsController get panel
+  List<Widget> overlays({List<SettingsSection> extra = const <SettingsSection>[], void Function()? opening})
+  PlayerSettings({required String appName, Storage? storage, required this.phone, GameQualityTable? table, this.onChanged, IssueSink? onIssue})
+  RenderSettings drawn(RenderSettings frame)
+  bool get showsCaptions
+  final CaptionLog captions
+  final GameQuality quality
+  final SettingsFile file
+  final bool phone
+  final void Function()? onChanged
+  void dispose()
+  void useDevice(GraphicsDevice device)
+  void useSystem(Accommodations system)
+
 final class PrivacySection extends StatefulWidget
   State<PrivacySection> createState()
   const PrivacySection({super.key, required this.consents, this.onAnswered})
   final Consents consents
   final VoidCallback? onAnswered
+
+final class QualitySection extends SettingsSection
+  Widget build(SettingsSectionContext section)
+  const QualitySection({required this.phone})
+  final bool phone
 
 final class RebindRequest
   bool get isCancel
@@ -850,6 +889,8 @@ const double beaconGlow = 0.40
 
 void lightBeacon(List<MeshNode> meshes, {double brightness = beaconGlow})
 
+PadMotors padMotorsOf(Reaction reaction)
+
 TextDirection platformTextDirection()
 
 double reelEase(double t)
@@ -911,6 +952,14 @@ final class AutomapView extends StatelessWidget
   final Vector3 position
   final double metersAcross
   final double yaw
+
+final class BackendReadout extends StatelessWidget
+  Widget build(BuildContext context)
+  const BackendReadout({super.key, required this.device, this.quality})
+  final GameQuality? quality
+  final GraphicsDevice? device
+  static String describe(BuildContext context, GraphicsDevice? device, {GameQuality? quality})
+  static String wordsFor(Flutter3dGameLocalizations words, GraphicsDevice? device, GameQuality? quality)
 
 final class HudBanner extends StatelessWidget
   Widget build(BuildContext context)
@@ -1206,11 +1255,33 @@ final class MouseSection extends SettingsSection
   Widget build(SettingsSectionContext section)
   const MouseSection()
 
+final class PlayerSettings
+  Future<void> load()
+  GameSettings get settings
+  GameSettingsController get panel
+  List<Widget> overlays({List<SettingsSection> extra = const <SettingsSection>[], void Function()? opening})
+  PlayerSettings({required String appName, Storage? storage, required this.phone, GameQualityTable? table, this.onChanged, IssueSink? onIssue})
+  RenderSettings drawn(RenderSettings frame)
+  bool get showsCaptions
+  final CaptionLog captions
+  final GameQuality quality
+  final SettingsFile file
+  final bool phone
+  final void Function()? onChanged
+  void dispose()
+  void useDevice(GraphicsDevice device)
+  void useSystem(Accommodations system)
+
 final class PrivacySection extends StatefulWidget
   State<PrivacySection> createState()
   const PrivacySection({super.key, required this.consents, this.onAnswered})
   final Consents consents
   final VoidCallback? onAnswered
+
+final class QualitySection extends SettingsSection
+  Widget build(SettingsSectionContext section)
+  const QualitySection({required this.phone})
+  final bool phone
 
 final class RebindRequest
   bool get isCancel
@@ -1284,11 +1355,13 @@ final class ContrastPair
 
 base class Flutter3dGameLocalizations
   List<String> get colorVisionChoices
+  List<String> get qualityChoices
   String actionLabel(String id)
   String boundTo(String action, String bound)
   String colorChoice(String label, int index)
   String conflict(String source, String action)
   String creditLine(Credit credit)
+  String drawnWith(String backend, {String? level, String? preset})
   String gamepad({required bool connected})
   String get aFriendsCode
   String get accessibility
@@ -1296,15 +1369,18 @@ base class Flutter3dGameLocalizations
   String get art
   String get artInThisGame
   String get backToTheGame
+  String get backendLabel
   String get boundToNothing
   String get brake
   String get cameraMotion
+  String get captions
   String get cloudSaves
   String get cloudSavesExplained
   String get colorVision
   String get colors
   String get controls
   String get deadZone
+  String get graphics
   String get handbrake
   String get health
   String get highContrast
@@ -1325,7 +1401,9 @@ base class Flutter3dGameLocalizations
   String get photoExposureKeys
   String get photoWalkingKeys
   String get pressAKeyOrButton
+  String get quality
   String get resetControls
+  String get rumble
   String get sendMyRuns
   String get sendMyRunsExplained
   String get settings

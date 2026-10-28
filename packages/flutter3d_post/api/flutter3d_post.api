@@ -11,7 +11,7 @@ final class ColorVisionAddon extends RenderStepAddon
   set compare(double share)
   void install(PluginHost host)
 
-const String colorVisionStage = …
+const String colorVisionStage = … (7ae5df85)
 
 const String colorVisionStepName = 'flutter3d_post.color_vision'
 
@@ -58,7 +58,7 @@ final class ShockwaveAddon extends RenderStepAddon
   void spawn(Shockwave wave)
   void uninstall(PluginHost host)
 
-const String shockwaveStage = …
+const String shockwaveStage = … (ce019028)
 
 const String shockwaveStepName = 'flutter3d_post.shockwave'
 
@@ -165,7 +165,7 @@ final class VolumetricFogAddon extends RenderStepAddon
 
 const List<RenderStepAddon> atmosphereAddons = <RenderStepAddon>[SkyAddon(), FogAddon(), VolumetricFogAddon(), LightShaftsAddon()]
 
-const String colorVisionStage = …
+const String colorVisionStage = … (7ae5df85)
 
 const String colorVisionStepName = 'flutter3d_post.color_vision'
 
@@ -179,7 +179,7 @@ const List<RenderStepAddon> reflectionsAddons = <RenderStepAddon>[ReflectionProb
 
 const List<RenderStepAddon> shadingAddons = <RenderStepAddon>[AmbientOcclusionAddon(), ContactShadowsAddon()]
 
-const String shockwaveStage = …
+const String shockwaveStage = … (ce019028)
 
 const String shockwaveStepName = 'flutter3d_post.shockwave'
 

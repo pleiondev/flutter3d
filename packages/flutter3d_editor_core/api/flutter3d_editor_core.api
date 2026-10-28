@@ -1025,7 +1025,7 @@ final class ViewportLayout
   int get paneCount
   static ViewportLayout? byName(String name)
   static const List<ViewportLayout> values = <ViewportLayout>[single, sideBySide, stacked, quad]
-  static const ViewportLayout quad = …
+  static const ViewportLayout quad = … (f7521dab)
   static const ViewportLayout sideBySide = ViewportLayout._('sideBySide', <PaneRect>[PaneRect(0.0, 0.0, 0.5, 1.0), PaneRect(0.5, 0.0, 0.5, 1.0)], <ViewAngle>[ViewAngle.perspective, ViewAngle.top])
   static const ViewportLayout single = ViewportLayout._('single', <PaneRect>[PaneRect(0.0, 0.0, 1.0, 1.0)], <ViewAngle>[ViewAngle.perspective])
   static const ViewportLayout stacked = ViewportLayout._('stacked', <PaneRect>[PaneRect(0.0, 0.0, 1.0, 0.5), PaneRect(0.0, 0.5, 1.0, 0.5)], <ViewAngle>[ViewAngle.perspective, ViewAngle.front])
@@ -1056,17 +1056,17 @@ LinearColor atLeast(LinearColor color, double floor)
 
 Map<String, ActiveBinding> bindingsInLevel(Level level)
 
-const List<AddedAssetEntry> builtInAssetEntries = …
+const List<AddedAssetEntry> builtInAssetEntries = … (5 elements, 748c4cf8)
 
-const List<EditorComponent> builtInComponents = …
+const List<EditorComponent> builtInComponents = … (11 elements, 4883e153)
 
 List<LightView> defaultLightViews(Level level, {double eyeHeight = lightViewEyeHeight})
 
-const List<String> editorCommandNames = …
+const List<String> editorCommandNames = … (18 elements, 34911985)
 
 const DataSection editorSection = _EditorSection()
 
-const List<String> experimentEditNames = …
+const List<String> experimentEditNames = … (12 elements, 60d77908)
 
 String freshName(Level level, String prefix)
 

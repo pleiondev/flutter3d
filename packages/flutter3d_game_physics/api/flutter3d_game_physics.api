@@ -88,8 +88,8 @@ final class ElementCues
   final SoundDef fire
   final SoundDef splash
   final WadingHearing wading
-  static const ElementCues circuit = …
-  static const ElementCues near = …
+  static const ElementCues circuit = … (bff726a4)
+  static const ElementCues near = … (c8b76959)
   static const String effectsAssets = 'packages/flutter3d_effects/assets'
 
 final class ElementSounds
@@ -119,6 +119,8 @@ final class WadingHearing
   final double washLoud
   static const WadingHearing car = WadingHearing(splashFrom: 4.0, washFrom: 3.0, loud: 40.0, washLoud: 35.0, washFast: 60.0)
   static const WadingHearing standard = WadingHearing(splashFrom: 1.4, washFrom: 0.7, loud: 6.0, washLoud: 6.0, washFast: 6.0)
+
+ElementsQuality elementsQualityOf(GameQualityRow row)
 
 library package:flutter3d_game_physics/flutter3d_game_physics.dart
 
@@ -231,8 +233,8 @@ final class ElementCues
   final SoundDef fire
   final SoundDef splash
   final WadingHearing wading
-  static const ElementCues circuit = …
-  static const ElementCues near = …
+  static const ElementCues circuit = … (bff726a4)
+  static const ElementCues near = … (c8b76959)
   static const String effectsAssets = 'packages/flutter3d_effects/assets'
 
 final class ElementSounds
@@ -308,7 +310,7 @@ final class RagdollProfile
   const RagdollProfile({required this.parts, this.followers = const {}})
   final Map<String, RagdollPart> parts
   final Map<String, String> followers
-  static const RagdollProfile quaternius = …
+  static const RagdollProfile quaternius = … (87b29d23)
 
 final class RagdollTailLength
   String toString()
@@ -373,6 +375,8 @@ final class WreckLooks
   final Scene scene
   void dispose()
   void show(Iterable<BurningWreck> wrecks)
+
+ElementsQuality elementsQualityOf(GameQualityRow row)
 
 String partyCode(math.Random dice)
 
@@ -477,7 +481,7 @@ final class RagdollProfile
   const RagdollProfile({required this.parts, this.followers = const {}})
   final Map<String, RagdollPart> parts
   final Map<String, String> followers
-  static const RagdollProfile quaternius = …
+  static const RagdollProfile quaternius = … (87b29d23)
 
 final class RagdollTailLength
   String toString()

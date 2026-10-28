@@ -44,7 +44,7 @@ abstract final class RuntimeBackends
   static const BackendId wgpu = BackendId.wgpu
 
 final class RuntimeRenderStep
-  const RuntimeRenderStep({required this.name, required this.anchor, required this.shaders, this.present = false, this.needs = const <String>[], this.after = const <String>[], this.before = const <String>[], this.program, this.lightTypes})
+  const RuntimeRenderStep({required this.name, required this.anchor, required this.shaders, this.present = false, this.needs = const <String>[], this.after = const <String>[], this.before = const <String>[], this.program, this.lightTypes, this.history = false})
   final LightTypes? lightTypes
   final List<String> after
   final List<String> before
@@ -53,6 +53,7 @@ final class RuntimeRenderStep
   final RenderAnchor anchor
   final RenderProgram? program
   final String name
+  final bool history
   final bool present
   static const String materialStage = 'material'
 
@@ -137,7 +138,7 @@ final class AdaptiveQualitySettings
   final double thermalStart
   final int climbFrames
   int get hashCode
-  static const Set<RenderStep> defaultSheddable = …
+  static const Set<RenderStep> defaultSheddable = <RenderStep>{RenderStep.volumetricFog, RenderStep.lightShafts, RenderStep.reflections, RenderStep.ambientOcclusion, RenderStep.contactShadows, RenderStep.depthOfField, RenderStep.motionBlur, RenderStep.lensFlare, RenderStep.bloom, RenderStep.localExposure}
 
 final class AdaptiveScale
   AdaptiveScale(this.settings)
@@ -1086,7 +1087,7 @@ final class ColorVisionDeficiency
   static ColorVisionDeficiency? byName(String name)
   static const ColorVisionDeficiency deutan = ColorVisionDeficiency._('deutan', <double>[0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881], _redGreenShift)
   static const ColorVisionDeficiency protan = ColorVisionDeficiency._('protan', <double>[0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998], _redGreenShift)
-  static const ColorVisionDeficiency tritan = …
+  static const ColorVisionDeficiency tritan = … (cb500c72)
   static const List<ColorVisionDeficiency> values = <ColorVisionDeficiency>[protan, deutan, tritan]
 
 final class CompareCondition extends AnimationCondition
@@ -1407,7 +1408,7 @@ final class DebugView
   static const DebugView uv = DebugView._('uv', 7.0, DebugViewKind.geometry, 'The base colour map coordinate, its fraction in red and green.')
   static const DebugView uvChecker = DebugView._('uvChecker', 10.0, DebugViewKind.geometry, 'A checkerboard on the base colour map coordinate: stretch, density ' 'and seams.')
   static const DebugView vertexColor = DebugView._('vertexColor', 12.0, DebugViewKind.geometry, 'The vertex colour as authored, shown in sRGB; white where there is none.')
-  static const List<DebugView> values = …
+  static const List<DebugView> values = <DebugView>[off, albedo, normal, roughness, metallic, occlusion, emissive, uv, nonFinite, tangent, uvChecker, faceOrientation, vertexColor, objectIdentity, materialIdentity, albedoRange, metalBinary, missingTangents]
 
 final class DebugViewKind
   String toString()
@@ -2000,7 +2001,7 @@ abstract final class F3dSamplingFlags
   static const int wrapTShift = 5
 
 abstract final class F3dSection
-  static const Set<int> known = …
+  static const Set<int> known = <int>{layouts, attributes, meshes, surfaces, materials, images, nodes, roots, animations, tracks, warnings, strings, blob, skins, morphTargets, morphWeights, surfaceAttributes, meshNames, asset, imageUris, lods, materialExtensions, variants, pointerTracks, impostors, clusters, lodErrors, extras, lights, cameras, nodeAttachments, materialLighting, programs, prefabs, files, physicalMaterials, materialReferences, assetRights, materialOcclusion}
   static const int animations = 9
   static const int asset = 19
   static const int assetRights = 38
@@ -2177,7 +2178,7 @@ final class FrameCapture extends FormatDocument
   final int width
   static FrameCapture fromJson(Map<String, Object?> document)
   static FrameCapture parse(String source)
-  static const FormatSpec format = …
+  static const FormatSpec format = … (23014f56)
   static const String fileFormat = 'f3d.frameCapture'
   static const int fileVersion = 2
 
@@ -2286,6 +2287,7 @@ final class FrameGraphSnapshot
   final List<FrameGraphPassSnapshot> passes
   final List<SkippedPassSnapshot> skipped
   final List<String> outputs
+  static const FormatSpec spec = FormatSpec(id: format, version: version, suffixes: <String>['.framegraph.json'], fixture: 'test/fixtures/v<N>/glow.framegraph.json')
   static const String format = 'f3d.frameGraph'
   static const int version = 1
 
@@ -3134,26 +3136,26 @@ final class LightingModel
   static LightingModel? byName(String name)
   static String shaderNameOf(String name)
   static const LightingModel blinnPhong = LightingModel('Blinn-Phong', 'BlinnPhong')
-  static const LightingModel cloth = …
-  static const LightingModel grass = …
-  static const LightingModel hair = …
-  static const LightingModel impostor = …
+  static const LightingModel cloth = … (cb5964aa)
+  static const LightingModel grass = … (d6fe6b3a)
+  static const LightingModel hair = … (8156ef75)
+  static const LightingModel impostor = … (54aeac56)
   static const LightingModel lambert = LightingModel('Lambert', 'Lambert', usesMetallicRoughnessMap: false)
-  static const LightingModel normals = …
+  static const LightingModel normals = … (959e0c44)
   static const LightingModel pbr = LightingModel('PBR (GGX)', 'Pbr', usesMetallic: true, usesEnvironment: true)
   static const LightingModel pbrLayered = LightingModel('PBR (layered)', 'PbrLayered', usesMetallic: true, usesEnvironment: true)
   static const LightingModel pbrLayeredFull = LightingModel('PBR (layered, every texture)', 'PbrLayeredFull', usesMetallic: true, usesEnvironment: true)
-  static const LightingModel planarReflection = …
-  static const LightingModel polyline = …
-  static const LightingModel polylinePatterned = …
+  static const LightingModel planarReflection = … (68eca6fe)
+  static const LightingModel polyline = … (08819820)
+  static const LightingModel polylinePatterned = … (6d0c086b)
   static const LightingModel shadowCatcher = LightingModel('Shadow catcher', 'ShadowCatcher', usesMetallicRoughnessMap: false, usesMaterialParameters: false)
-  static const LightingModel subsurface = …
-  static const LightingModel terrainLayers = …
+  static const LightingModel subsurface = … (dc61dec7)
+  static const LightingModel terrainLayers = … (fb255ad5)
   static const LightingModel toon = LightingModel('Toon', 'Toon')
   static const LightingModel unlit = LightingModel('Unlit', 'Unlit', usesMaterialMaps: false, usesMetallicRoughnessMap: false, usesMaterialParameters: false)
   static const LightingModel xray = LightingModel('X-ray', 'Xray', usesMaterialMaps: false, usesMetallicRoughnessMap: false, usesMaterialParameters: false)
   static const List<LightingModel> builtIn = <LightingModel>[unlit, lambert, blinnPhong, pbr, toon, normals]
-  static const List<LightingModel> values = …
+  static const List<LightingModel> values = <LightingModel>[unlit, xray, planarReflection, polyline, impostor, lambert, blinnPhong, pbr, pbrLayered, toon, normals, subsurface, cloth, hair, terrainLayers, grass, shadowCatcher, polylinePatterned, pbrLayeredFull]
 
 abstract base class LightingModelAddon extends Flutter3dPlugin
   PluginManifest get manifest
@@ -3493,7 +3495,7 @@ final class MaterialExtensions
   final double specular
   final double thickness
   final double transmission
-  static const Set<String> gltfNames = …
+  static const Set<String> gltfNames = … (9 elements, 84749183)
 
 final class MaterialFileState
   bool get isTranslucent
@@ -5246,7 +5248,7 @@ final class ReactiveFrame
   final GraphicsDevice device
   final PassEncoder encoder
   final vm.Matrix4 viewProjection
-  static const PassState state = …
+  static const PassState state = … (69f8003d)
   void bindSprite(ShaderHandle fragment, ReactiveShape shape, {TextureHandle? texture})
 
 final class ReactiveShape
@@ -5507,8 +5509,8 @@ final class RenderSettings
   final int anisotropy
   int get hashCode
   static String probePassName(int index)
-  static const List<String> passOrder = …
-  static const Set<RenderStep> pixelAlteringSteps = …
+  static const List<String> passOrder = … (38 elements, 04a25624)
+  static const Set<RenderStep> pixelAlteringSteps = <RenderStep>{RenderStep.bloom, RenderStep.lensFlare, RenderStep.ambientOcclusion, RenderStep.contactShadows, RenderStep.reflections, RenderStep.spatialUpscale, RenderStep.localExposure, RenderStep.autoExposure, RenderStep.edgeSmoothing, RenderStep.sharpening, RenderStep.lightShafts, RenderStep.volumetricFog, RenderStep.depthOfField, RenderStep.motionBlur}
   static const double defaultExposure = 1.6
   static const int batchRunMinimum = 4
 
@@ -5523,7 +5525,7 @@ final class RenderStep
   final String name
   final String? passPrefix
   static RenderStep? byName(String name)
-  static const List<RenderStep> values = …
+  static const List<RenderStep> values = <RenderStep>[shadows, caustics, reflectionProbes, irradianceUpdate, renderTextures, planarReflections, decals, transparent, sceneColorCopy, fog, hiZOcclusion, reflections, ambientOcclusion, contactShadows, volumetricFog, lightShafts, depthOfField, velocity, motionBlur, temporalAntiAliasing, autoExposure, localExposure, bloom, lensFlare, tonemap, colorGrade, lensDistortion, vignetteAndGrain, spatialUpscale, edgeSmoothing, sharpening, highContrast, viewportShading]
   static const RenderStep ambientOcclusion = RenderStep._('f3d.ambient_occlusion', _aoOff, _aoOn, passes: <String>{'ssao', 'ssao blur'})
   static const RenderStep autoExposure = RenderStep._('f3d.auto_exposure', _autoExposureOff, _autoExposureOn, passes: <String>{'luminance'})
   static const RenderStep bloom = RenderStep._('f3d.bloom', _bloomOff, _bloomOn, passes: <String>{'bloom'})
@@ -5550,7 +5552,7 @@ final class RenderStep
   static const RenderStep shadows = RenderStep._('f3d.shadows', _shadowsOff, _shadowsOn, passes: <String>{'point shadows (static)', 'point shadows', 'directional shadows', 'shadow moments'})
   static const RenderStep sharpening = RenderStep._('f3d.sharpening', _sharpenOff, _sharpenOn, passes: <String>{'antialias'})
   static const RenderStep spatialUpscale = RenderStep._('f3d.spatial_upscale', _upscaleOff, _upscaleOn, passes: <String>{'spatial upscale'})
-  static const RenderStep temporalAntiAliasing = …
+  static const RenderStep temporalAntiAliasing = … (714ace29)
   static const RenderStep tonemap = RenderStep._('f3d.tonemap', _tonemapOff, _tonemapOn)
   static const RenderStep transparent = RenderStep._('f3d.transparent', _transparentOff, _transparentOn, passes: <String>{'transparent'})
   static const RenderStep velocity = RenderStep._('f3d.velocity', null, null, passes: <String>{FramePassNames.cameraVelocity, FramePassNames.objectVelocity})
@@ -6040,7 +6042,7 @@ final class SettingsSlot<T extends Object>
   const SettingsSlot(this.id, {required this.defaults, Object? Function(T value)? toJson, T Function(Object? json)? fromJson})
   final String id
   final T defaults
-  static const List<SettingsSlot<Object>> builtIn = …
+  static const List<SettingsSlot<Object>> builtIn = <SettingsSlot<Object>>[bloom, look, autoExposure, localExposure, ambientOcclusion, contactShadows, reflections, planarReflections, fog, sky, volumetricFog, lightShafts, depthOfField, motionBlur, antiAlias, highContrast, viewportShading]
   static const SettingsSlot<AmbientOcclusionSettings> ambientOcclusion = SettingsSlot._field('ambientOcclusion', AmbientOcclusionSettings(), _ambientOcclusionOf, _withAmbientOcclusion)
   static const SettingsSlot<AntiAliasSettings> antiAlias = SettingsSlot._field('antiAlias', AntiAliasSettings(), _antiAliasOf, _withAntiAlias)
   static const SettingsSlot<AutoExposureSettings> autoExposure = SettingsSlot._field('autoExposure', AutoExposureSettings(), _autoExposureOf, _withAutoExposure)
@@ -7080,7 +7082,7 @@ final class ValueTracer
   final bool releaseBuilds
   final void Function(ValueTrace trace)? onTrace
   static ValueFinding? scan(Float32List floats, {required int width, required int height, ValueRange? range, int passIndex = -1, String pass = '', String resource = ''})
-  static const Map<String, ValueRange> engineRanges = …
+  static const Map<String, ValueRange> engineRanges = … (4 elements, e56e8686)
 
 final class VertexAttribute
   String toString()
@@ -7300,7 +7302,7 @@ SplatOctree buildSplatOctree(SplatCloud cloud, {int leafCapacity = 512, int grid
 
 bool buildsMipChain(GraphicsDevice device, TextureSampling sampling, int width, int height)
 
-const Set<String> builtInGltfExtensions = …
+const Set<String> builtInGltfExtensions = … (25 elements, 9805a696)
 
 final Map<String, MaterialHint> builtInMaterialHints
 
@@ -7314,7 +7316,7 @@ bool canDecodeFileName(String fileName, {List<ModelDecoder> decoders = const <Mo
 
 Future<PhotoCaptureReport> capturePhoto({required Renderer renderer, required Scene scene, required CameraNode camera, required int width, required int height, required FutureOr<void> Function(PhotoRows rows) onRows, RenderSettings settings = const RenderSettings(), PhotoFilter filter = PhotoFilter.none, LinearColor? clearColor, int layerMask = RenderLayers.all, int tileWidth = 1024, int tileHeight = 1024, int margin = 32, void Function(double progress)? onProgress, PhotoAlpha alpha = PhotoAlpha.opaque})
 
-const Map<String, TextureFormat> captureTextureFormats = …
+const Map<String, TextureFormat> captureTextureFormats = … (50 elements, 37b5d928)
 
 String captureWordFor(TextureFormat format)
 
@@ -7430,7 +7432,7 @@ Future<ExportReport> exportToObj(ModelDocument document, {String name = 'model'}
 
 Future<ExportReport> exportToStl(ModelDocument document, {String name = 'model'})
 
-const FormatSpec f3dFormat = …
+const FormatSpec f3dFormat = … (57e356a1)
 
 const int f3dHeaderBytes = 16
 
@@ -7448,9 +7450,9 @@ const int f3dVersion = 2
 
 const int f3dWideMagic = 0x57443346
 
-const FormatSpec f3dmatFormat = …
+const FormatSpec f3dmatFormat = … (2896ee88)
 
-const FormatSpec f3dsplatFormat = …
+const FormatSpec f3dsplatFormat = … (bde54233)
 
 AssetUriResolver fileUriResolver(String baseDirectory)
 
@@ -7540,17 +7542,17 @@ const List<MaterialInput> materialAmbientInputs = <MaterialInput>[MaterialInput(
 
 const int materialArrayLimit = 256
 
-const Map<String, int> materialBuiltinVersions = …
+const Map<String, int> materialBuiltinVersions = … (21 elements, fd96565b)
 
-const List<ExpressionBuiltin> materialBuiltins = …
+const List<ExpressionBuiltin> materialBuiltins = <ExpressionBuiltin>[ExpressionBuiltin.dot, ExpressionBuiltin.length, ExpressionBuiltin.normalize, ExpressionBuiltin.mix, ExpressionBuiltin.clamp, ExpressionBuiltin.smoothstep, ExpressionBuiltin.step, ExpressionBuiltin.pow, ExpressionBuiltin.min, ExpressionBuiltin.max, ExpressionBuiltin.abs, ExpressionBuiltin.sqrt, ExpressionBuiltin.floor, ExpressionBuiltin.fract, ExpressionBuiltin.sin, ExpressionBuiltin.cos, ExpressionBuiltin.exp, ExpressionBuiltin.atan2, materialReflect, materialRefract, materialCross]
 
-const List<MaterialInput> materialCameraInputs = …
+const List<MaterialInput> materialCameraInputs = … (4 elements, 745052a6)
 
 const Map<String, String> materialCameraMembers = <String, String>{'cameraPosition': 'f3d_camera_position', 'cameraRight': 'f3d_camera_right', 'cameraUp': 'f3d_camera_up', 'viewport': 'f3d_viewport'}
 
 const List<MaterialInput> materialCompositeInputs = <MaterialInput>[MaterialInput('direct', ExpressionType.vec3, 'f3d_direct', since: 2), MaterialInput('indirect', ExpressionType.vec3, 'f3d_indirect', since: 2)]
 
-const List<MaterialInput> materialComputeInputs = …
+const List<MaterialInput> materialComputeInputs = … (3 elements, e942853e)
 
 const String materialComputeParameters = 'params'
 
@@ -7560,7 +7562,7 @@ const ExpressionBuiltin materialCross = ExpressionBuiltin('cross', arity: 2, app
 
 String? materialDebugStageName(MaterialProgram program)
 
-const Map<String, CompareFunction> materialDepthCompareWire = …
+const Map<String, CompareFunction> materialDepthCompareWire = … (8 elements, 5d149bbb)
 
 const List<String> materialDepthCompares = <String>['never', 'less', 'equal', 'lessEqual', 'greater', 'notEqual', 'greaterEqual', 'always']
 
@@ -7572,7 +7574,7 @@ Map<String, Object?> materialExtensionsToJson(MaterialExtensions e, {required Ob
 
 const MaterialInput materialFragCoordInput = MaterialInput('fragCoord', ExpressionType.vec2, 'FragCoordFromTop(material_params.f3d_frame.w)', since: 5)
 
-const List<MaterialInput> materialFrameInputs = …
+const List<MaterialInput> materialFrameInputs = … (3 elements, ea3dbccc)
 
 const String materialFrameMember = 'f3d_frame'
 
@@ -7580,7 +7582,7 @@ const List<MaterialInput> materialFullscreenInputs = <MaterialInput>[MaterialInp
 
 const String materialGlobalPrefix = 'f3d_global_'
 
-const List<MaterialInput> materialInputs = …
+const List<MaterialInput> materialInputs = … (13 elements, 0fdae585)
 
 const int materialLanguageFirstVersion = 1
 
@@ -7596,7 +7598,7 @@ const int materialLanguageVariantsVersion = 3
 
 const int materialLanguageVersion = 5
 
-const List<MaterialInput> materialLightInputs = …
+const List<MaterialInput> materialLightInputs = … (7 elements, 4451473e)
 
 MaterialInput materialLightTypeInput(String name)
 
@@ -7614,9 +7616,9 @@ const ExpressionBuiltin materialReflect = ExpressionBuiltin('reflect', arity: 2,
 
 const ExpressionBuiltin materialRefract = ExpressionBuiltin('refract', arity: 3, apply: _refract, dimension: _refractArguments, units: 'takes two vectors of one width and a float')
 
-const Set<String> materialReservedBlockNames = …
+const Set<String> materialReservedBlockNames = … (67 elements, 76012a43)
 
-const List<MaterialInput> materialSceneInputs = …
+const List<MaterialInput> materialSceneInputs = … (3 elements, 80fd62ee)
 
 String? materialStageIn(String namespace, String material)
 
@@ -7626,15 +7628,15 @@ const String materialStandardLighting = 'standard'
 
 const MaterialTextureSlot materialSurfaceDepthSlot = MaterialTextureSlot('surface', 'surface_texture')
 
-const List<MaterialInput> materialSurfaceOutputs = …
+const List<MaterialInput> materialSurfaceOutputs = … (7 elements, 11bdf17f)
 
 const ExpressionSyntax materialSyntax = ExpressionSyntax(units: false, exponents: false, logic: false, punctuation: '{}=;:>[]')
 
 const List<String> materialTextureBindings = <String>['base_color_texture', 'normal_texture', 'occlusion_texture', 'emissive_texture', 'metallic_roughness_texture']
 
-const List<MaterialInput> materialVertexInputs = …
+const List<MaterialInput> materialVertexInputs = … (8 elements, a47160e5)
 
-const List<MaterialInput> materialVertexOutputs = …
+const List<MaterialInput> materialVertexOutputs = … (3 elements, 8ea82ca6)
 
 Map<VertexStageVariant, String> materialVertexVariantStages(MaterialProgram program)
 
@@ -7698,7 +7700,7 @@ PhotoPlan photoSettings(RenderSettings settings, PhotoFilter filter, double expo
 
 const String pipelineConditionsRequirement = 'f3d.pipeline.when'
 
-const FormatSpec pipelineFormat = …
+const FormatSpec pipelineFormat = … (79d306b2)
 
 const int pipelineVersion = 2
 
@@ -8098,7 +8100,7 @@ final class ColorVisionDeficiency
   static ColorVisionDeficiency? byName(String name)
   static const ColorVisionDeficiency deutan = ColorVisionDeficiency._('deutan', <double>[0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881], _redGreenShift)
   static const ColorVisionDeficiency protan = ColorVisionDeficiency._('protan', <double>[0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998], _redGreenShift)
-  static const ColorVisionDeficiency tritan = …
+  static const ColorVisionDeficiency tritan = … (cb500c72)
   static const List<ColorVisionDeficiency> values = <ColorVisionDeficiency>[protan, deutan, tritan]
 
 final class CubeLut
@@ -8312,7 +8314,7 @@ abstract final class F3dSamplingFlags
   static const int wrapTShift = 5
 
 abstract final class F3dSection
-  static const Set<int> known = …
+  static const Set<int> known = <int>{layouts, attributes, meshes, surfaces, materials, images, nodes, roots, animations, tracks, warnings, strings, blob, skins, morphTargets, morphWeights, surfaceAttributes, meshNames, asset, imageUris, lods, materialExtensions, variants, pointerTracks, impostors, clusters, lodErrors, extras, lights, cameras, nodeAttachments, materialLighting, programs, prefabs, files, physicalMaterials, materialReferences, assetRights, materialOcclusion}
   static const int animations = 9
   static const int asset = 19
   static const int assetRights = 38
@@ -8655,26 +8657,26 @@ final class LightingModel
   static LightingModel? byName(String name)
   static String shaderNameOf(String name)
   static const LightingModel blinnPhong = LightingModel('Blinn-Phong', 'BlinnPhong')
-  static const LightingModel cloth = …
-  static const LightingModel grass = …
-  static const LightingModel hair = …
-  static const LightingModel impostor = …
+  static const LightingModel cloth = … (cb5964aa)
+  static const LightingModel grass = … (d6fe6b3a)
+  static const LightingModel hair = … (8156ef75)
+  static const LightingModel impostor = … (54aeac56)
   static const LightingModel lambert = LightingModel('Lambert', 'Lambert', usesMetallicRoughnessMap: false)
-  static const LightingModel normals = …
+  static const LightingModel normals = … (959e0c44)
   static const LightingModel pbr = LightingModel('PBR (GGX)', 'Pbr', usesMetallic: true, usesEnvironment: true)
   static const LightingModel pbrLayered = LightingModel('PBR (layered)', 'PbrLayered', usesMetallic: true, usesEnvironment: true)
   static const LightingModel pbrLayeredFull = LightingModel('PBR (layered, every texture)', 'PbrLayeredFull', usesMetallic: true, usesEnvironment: true)
-  static const LightingModel planarReflection = …
-  static const LightingModel polyline = …
-  static const LightingModel polylinePatterned = …
+  static const LightingModel planarReflection = … (68eca6fe)
+  static const LightingModel polyline = … (08819820)
+  static const LightingModel polylinePatterned = … (6d0c086b)
   static const LightingModel shadowCatcher = LightingModel('Shadow catcher', 'ShadowCatcher', usesMetallicRoughnessMap: false, usesMaterialParameters: false)
-  static const LightingModel subsurface = …
-  static const LightingModel terrainLayers = …
+  static const LightingModel subsurface = … (dc61dec7)
+  static const LightingModel terrainLayers = … (fb255ad5)
   static const LightingModel toon = LightingModel('Toon', 'Toon')
   static const LightingModel unlit = LightingModel('Unlit', 'Unlit', usesMaterialMaps: false, usesMetallicRoughnessMap: false, usesMaterialParameters: false)
   static const LightingModel xray = LightingModel('X-ray', 'Xray', usesMaterialMaps: false, usesMetallicRoughnessMap: false, usesMaterialParameters: false)
   static const List<LightingModel> builtIn = <LightingModel>[unlit, lambert, blinnPhong, pbr, toon, normals]
-  static const List<LightingModel> values = …
+  static const List<LightingModel> values = <LightingModel>[unlit, xray, planarReflection, polyline, impostor, lambert, blinnPhong, pbr, pbrLayered, toon, normals, subsurface, cloth, hair, terrainLayers, grass, shadowCatcher, polylinePatterned, pbrLayeredFull]
 
 final class LightingModels extends PluginRegistry
   LightingModel? named(String name)
@@ -8840,7 +8842,7 @@ final class MaterialExtensions
   final double specular
   final double thickness
   final double transmission
-  static const Set<String> gltfNames = …
+  static const Set<String> gltfNames = … (9 elements, 84749183)
 
 final class MaterialFileState
   bool get isTranslucent
@@ -9818,7 +9820,7 @@ List<Rgba8Image> buildMipChain(Rgba8Image base, {bool srgb = false, bool isNorma
 
 SplatOctree buildSplatOctree(SplatCloud cloud, {int leafCapacity = 512, int grid = 8})
 
-const Set<String> builtInGltfExtensions = …
+const Set<String> builtInGltfExtensions = … (25 elements, 9805a696)
 
 final Map<String, MaterialHint> builtInMaterialHints
 
@@ -9914,7 +9916,7 @@ Future<ExportReport> exportToObj(ModelDocument document, {String name = 'model'}
 
 Future<ExportReport> exportToStl(ModelDocument document, {String name = 'model'})
 
-const FormatSpec f3dFormat = …
+const FormatSpec f3dFormat = … (57e356a1)
 
 const int f3dHeaderBytes = 16
 
@@ -9932,9 +9934,9 @@ const int f3dVersion = 2
 
 const int f3dWideMagic = 0x57443346
 
-const FormatSpec f3dmatFormat = …
+const FormatSpec f3dmatFormat = … (2896ee88)
 
-const FormatSpec f3dsplatFormat = …
+const FormatSpec f3dsplatFormat = … (bde54233)
 
 const int firstMaterialVersion = 1
 
@@ -9990,17 +9992,17 @@ const List<MaterialInput> materialAmbientInputs = <MaterialInput>[MaterialInput(
 
 const int materialArrayLimit = 256
 
-const Map<String, int> materialBuiltinVersions = …
+const Map<String, int> materialBuiltinVersions = … (21 elements, fd96565b)
 
-const List<ExpressionBuiltin> materialBuiltins = …
+const List<ExpressionBuiltin> materialBuiltins = <ExpressionBuiltin>[ExpressionBuiltin.dot, ExpressionBuiltin.length, ExpressionBuiltin.normalize, ExpressionBuiltin.mix, ExpressionBuiltin.clamp, ExpressionBuiltin.smoothstep, ExpressionBuiltin.step, ExpressionBuiltin.pow, ExpressionBuiltin.min, ExpressionBuiltin.max, ExpressionBuiltin.abs, ExpressionBuiltin.sqrt, ExpressionBuiltin.floor, ExpressionBuiltin.fract, ExpressionBuiltin.sin, ExpressionBuiltin.cos, ExpressionBuiltin.exp, ExpressionBuiltin.atan2, materialReflect, materialRefract, materialCross]
 
-const List<MaterialInput> materialCameraInputs = …
+const List<MaterialInput> materialCameraInputs = … (4 elements, 745052a6)
 
 const Map<String, String> materialCameraMembers = <String, String>{'cameraPosition': 'f3d_camera_position', 'cameraRight': 'f3d_camera_right', 'cameraUp': 'f3d_camera_up', 'viewport': 'f3d_viewport'}
 
 const List<MaterialInput> materialCompositeInputs = <MaterialInput>[MaterialInput('direct', ExpressionType.vec3, 'f3d_direct', since: 2), MaterialInput('indirect', ExpressionType.vec3, 'f3d_indirect', since: 2)]
 
-const List<MaterialInput> materialComputeInputs = …
+const List<MaterialInput> materialComputeInputs = … (3 elements, e942853e)
 
 const String materialComputeParameters = 'params'
 
@@ -10010,7 +10012,7 @@ const ExpressionBuiltin materialCross = ExpressionBuiltin('cross', arity: 2, app
 
 String? materialDebugStageName(MaterialProgram program)
 
-const Map<String, CompareFunction> materialDepthCompareWire = …
+const Map<String, CompareFunction> materialDepthCompareWire = … (8 elements, 5d149bbb)
 
 const List<String> materialDepthCompares = <String>['never', 'less', 'equal', 'lessEqual', 'greater', 'notEqual', 'greaterEqual', 'always']
 
@@ -10022,7 +10024,7 @@ Map<String, Object?> materialExtensionsToJson(MaterialExtensions e, {required Ob
 
 const MaterialInput materialFragCoordInput = MaterialInput('fragCoord', ExpressionType.vec2, 'FragCoordFromTop(material_params.f3d_frame.w)', since: 5)
 
-const List<MaterialInput> materialFrameInputs = …
+const List<MaterialInput> materialFrameInputs = … (3 elements, ea3dbccc)
 
 const String materialFrameMember = 'f3d_frame'
 
@@ -10030,7 +10032,7 @@ const List<MaterialInput> materialFullscreenInputs = <MaterialInput>[MaterialInp
 
 const String materialGlobalPrefix = 'f3d_global_'
 
-const List<MaterialInput> materialInputs = …
+const List<MaterialInput> materialInputs = … (13 elements, 0fdae585)
 
 const int materialLanguageFirstVersion = 1
 
@@ -10046,7 +10048,7 @@ const int materialLanguageVariantsVersion = 3
 
 const int materialLanguageVersion = 5
 
-const List<MaterialInput> materialLightInputs = …
+const List<MaterialInput> materialLightInputs = … (7 elements, 4451473e)
 
 MaterialInput materialLightTypeInput(String name)
 
@@ -10064,9 +10066,9 @@ const ExpressionBuiltin materialReflect = ExpressionBuiltin('reflect', arity: 2,
 
 const ExpressionBuiltin materialRefract = ExpressionBuiltin('refract', arity: 3, apply: _refract, dimension: _refractArguments, units: 'takes two vectors of one width and a float')
 
-const Set<String> materialReservedBlockNames = …
+const Set<String> materialReservedBlockNames = … (67 elements, 76012a43)
 
-const List<MaterialInput> materialSceneInputs = …
+const List<MaterialInput> materialSceneInputs = … (3 elements, 80fd62ee)
 
 String? materialStageIn(String namespace, String material)
 
@@ -10076,15 +10078,15 @@ const String materialStandardLighting = 'standard'
 
 const MaterialTextureSlot materialSurfaceDepthSlot = MaterialTextureSlot('surface', 'surface_texture')
 
-const List<MaterialInput> materialSurfaceOutputs = …
+const List<MaterialInput> materialSurfaceOutputs = … (7 elements, 11bdf17f)
 
 const ExpressionSyntax materialSyntax = ExpressionSyntax(units: false, exponents: false, logic: false, punctuation: '{}=;:>[]')
 
 const List<String> materialTextureBindings = <String>['base_color_texture', 'normal_texture', 'occlusion_texture', 'emissive_texture', 'metallic_roughness_texture']
 
-const List<MaterialInput> materialVertexInputs = …
+const List<MaterialInput> materialVertexInputs = … (8 elements, a47160e5)
 
-const List<MaterialInput> materialVertexOutputs = …
+const List<MaterialInput> materialVertexOutputs = … (3 elements, 8ea82ca6)
 
 Map<VertexStageVariant, String> materialVertexVariantStages(MaterialProgram program)
 
@@ -10110,7 +10112,7 @@ SplatCloud parseSplatSpz(Uint8List bytes, {SplatAxes axes = SplatAxes.rightUpBac
 
 const String pipelineConditionsRequirement = 'f3d.pipeline.when'
 
-const FormatSpec pipelineFormat = …
+const FormatSpec pipelineFormat = … (79d306b2)
 
 const int pipelineVersion = 2
 

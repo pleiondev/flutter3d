@@ -20,9 +20,11 @@ final class StrategyVisuals
   InstancedMeshNode? get remembered
   InstancedMeshNode? get unseen
   Iterable<MeshNode> get buildings
+  List<InstanceRef> instancesOf(Iterable<StrategyUnit> units)
   List<Matrix4> propPlacementsOf(int batch)
   MeshNode? buildingAt(int index)
   MeshNode? get water
+  StrategyUnit? unitAt(MeshNode batch, int index)
   StrategyVisuals({required this.simulation, required GraphicsDevice device, int capacity = 4096, this.viewer, RenderMaterial? ground, RenderMaterial? units, RenderMaterial? buildings, RenderMaterial? unseen, RenderMaterial? remembered, this.unitSize = const UnitSize(), DeviceMesh? unitMesh, DeviceMesh? buildingMesh, Vector3? buildingMeshSize, List<UnitLook> looks = const <UnitLook>[], List<RenderMaterial>? buildingSides, bool buildingStandsTall = false, MeshLook? resource, List<PropBatch> props = const <PropBatch>[], double? waterLevel, RenderMaterial? water, double groundMetersPerTexture = 8.0})
   bool dressProp(int batch, int placement, {required LinearColor color, Matrix4? transform})
   final StrategySimulation simulation
@@ -134,6 +136,28 @@ final class HarvestJob
   final double rate
   static HarvestJob? fromSnapshot(Map<String, Object?> from, {required List<ResourceNode> nodes, required List<Building> buildings})
 
+final class HoldObjective
+  bool holds(StrategyUnit unit)
+  const HoldObjective({required this.id, required this.x, required this.z, this.radius = 10.0, this.seconds = 60.0, this.title = 'the objective'})
+  final String id
+  final String title
+  final double radius
+  final double seconds
+  final double x
+  final double z
+
+final class HoldObjectives
+  double heldSeconds(int index, int side)
+  double secondsLeft(int index, int side)
+  factory HoldObjectives.attach(StrategySimulation simulation, List<HoldObjective> objectives)
+  final List<HoldObjective> objectives
+  final StrategySimulation simulation
+  int? get winner
+  int? holderOf(int index)
+  static HoldObjectives? of(StrategySimulation simulation)
+  static const String systemName = 'strategy.objectives'
+  void dispose()
+
 final class MapCamera
   MapCamera({required this.ground, this.settings = const MapCameraSettings(), CollisionWorld? world, String name = 'map', CameraFraming Function(OverheadFraming preset)? reframe})
   Vector3 get eye
@@ -184,7 +208,7 @@ final class MatchDemo
   final String? platform
   final String? recordedBy
   int get steps
-  static const FormatSpec format = …
+  static const FormatSpec format = … (9aa4df4a)
   static const SimulationVersion preWaterSimulation = SimulationVersion(genre: 'strategy', genreVersion: 0)
   static const String fileExtension = '.f3drun'
   static const int formatVersion = 2
@@ -202,6 +226,19 @@ final class MoveOrder extends StrategyOrder
   final List<int> units
   final Vector3 goal
   void obey(StrategySimulation simulation, Map<int, StrategyUnit> crowd)
+
+final class ObjectiveRules
+  Entity markerOf(int index)
+  RuleIndicator? indicatorOf(int index)
+  String? noticeOf(int index)
+  factory ObjectiveRules.install(EngineLoop loop, HoldObjectives objectives, {required int viewer, double warnSeconds = 15.0})
+  final EngineLoop loop
+  final HoldObjectives objectives
+  final RuleBook book
+  static List<Rule> rulesFor(HoldObjectives objectives, {required int viewer, double warnSeconds = 15.0})
+  static String probeId(HoldObjective objective, int side)
+  static const String quantity = 'f3d.strategy.held'
+  void dispose()
 
 final class OrderQueue
   List<Object?> save()
@@ -315,6 +352,10 @@ final class StrategyMatch
   final StrategySimulation simulation
   void restore(Snapshot snapshot)
   void step(double dt, {LoopContext? context})
+
+abstract final class StrategyObjectivesVersion
+  static const String id = 'f3d.strategy.objectives'
+  static const int version = 1
 
 final class StrategyOpening
   StrategySimulation get simulation
@@ -473,4 +514,8 @@ const List<EntityKind> strategyLevelKinds = <EntityKind>[_CampKind(), _WorkerKin
 
 final LevelValidator strategyLevelValidator
 
+const SimulationVersion strategyObjectivesSimulationVersion = SimulationVersion(genre: 'strategy', subsystems: <String, int>{StrategyObjectivesVersion.id: StrategyObjectivesVersion.version})
+
 const SimulationVersion strategySimulationVersion = SimulationVersion(genre: 'strategy')
+
+SimulationVersion strategySimulationVersionOf(StrategySimulation simulation)
