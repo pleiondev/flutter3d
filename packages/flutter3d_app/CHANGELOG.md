@@ -257,7 +257,9 @@
   environment as a widget. `EnvironmentSource.hdr`, `.bytes`, `.asset`,
   `.sky` and `.load`; a Radiance file is decoded off the frame and kept in
   floats where the device draws into mip levels. Turning or dimming it
-  builds nothing; removing it gives the flat ambient back.
+  builds nothing; removing it gives the flat ambient back. It tells
+  `onLoaded` with the cube and `onError` with an `Environment3DFailure`
+  (the error, its stack and the source), as `Model3D` does.
 - **`ShadowCatcher3D(size:, opacity:, color:)`**: a square that shows only
   the shadows on it, so a product over a transparent page stands on
   something.

@@ -100,7 +100,7 @@ void main() {
           intensity: 1.5,
           size: 16,
           levels: 3,
-          onCubeLoaded: (cube) => loaded = cube,
+          onLoaded: (cube) => loaded = cube,
         ),
       ], onCreated: (c) => controller = c),
     );
@@ -172,7 +172,7 @@ void main() {
           source: EnvironmentSource.bytes(_radianceFile()),
           size: 8,
           levels: 2,
-          onCubeLoaded: (cube) => loaded = cube,
+          onLoaded: (cube) => loaded = cube,
         ),
       ], onCreated: (c) => controller = c),
     );
@@ -187,13 +187,17 @@ void main() {
     expect(controller!.scene.environment!.format, device.hdrColorFormat);
   });
 
-  testWidgets('bytes neither reader takes are told to onError', (tester) async {
-    Object? failure;
+  testWidgets('bytes neither reader takes are told to onError, naming the '
+      'source', (tester) async {
+    // Mutation: hand onError the bare error, and an error panel for a model
+    // and an environment needs two shapes and cannot say which source.
+    Environment3DFailure? failure;
+    final source = EnvironmentSource.bytes(Uint8List.fromList(<int>[1, 2, 3]));
     await tester.pumpWidget(
       _scene(_device(), <Widget>[
         Environment3D(
-          source: EnvironmentSource.bytes(Uint8List.fromList(<int>[1, 2, 3])),
-          onError: (error, _) => failure = error,
+          source: source,
+          onError: (Environment3DFailure f) => failure = f,
         ),
       ]),
     );
@@ -204,6 +208,8 @@ void main() {
       await tester.pump();
     }
     expect(failure, isNotNull);
+    expect(failure!.source, source);
+    expect(failure!.error, isNotNull);
   });
 
   testWidgets('a shadow catcher is a blended floor that casts nothing, its '
@@ -274,7 +280,7 @@ void main() {
           source: EnvironmentSource.model(document),
           rotation: 0.5,
           intensity: 1.5,
-          onCubeLoaded: (cube) => loaded = cube,
+          onLoaded: (cube) => loaded = cube,
         ),
       ], onCreated: (c) => controller = c),
     );
