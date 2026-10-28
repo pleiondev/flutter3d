@@ -325,6 +325,7 @@ List<DoctorCheck> projectShaderChecks(
     'flutter3d_impeller',
     'flutter3d_webgl',
     'flutter3d_webgpu',
+    'flutter3d_wgpu',
   };
   if (!discovery.dependencies.any(backends.contains)) {
     return const <DoctorCheck>[];
@@ -411,7 +412,55 @@ List<DoctorCheck> projectShaderChecks(
       ),
     );
   }
+
+  // WebGPU in a browser and wgpu natively draw from the `webgpu` section,
+  // which the build writes only where glslang and naga are on PATH; a
+  // bundle built without them loads, and its stages are refused there.
+  if (discovery.dependencies.contains('flutter3d_webgpu') ||
+      discovery.dependencies.contains('flutter3d_wgpu')) {
+    final bundles = <File>[
+      bundle,
+      for (final package in discovery.packages)
+        for (final source in _materialSources(package))
+          ?_compiled(project, source),
+    ];
+    final without = <String>[
+      for (final file in bundles)
+        if (_lacksWebgpu(file)) file.path.substring(project.path.length + 1),
+    ];
+    if (without.isNotEmpty) {
+      checks.add(
+        DoctorCheck(
+          'WebGPU section',
+          DoctorStatus.note,
+          '${without.length} bundle${without.length == 1 ? '' : 's'} built '
+              'with no webgpu section, so WebGPU in a browser and wgpu '
+              'natively refuse what ${without.length == 1 ? 'it' : 'they'} '
+              'carr${without.length == 1 ? 'ies' : 'y'}: '
+              '${without.take(3).join(', ')}${without.length > 3 ? ', …' : ''}',
+          fix:
+              'install glslangValidator and naga (`cargo install naga-cli`), '
+              'then build again',
+        ),
+      );
+    }
+  }
   return checks;
+}
+
+/// Whether [file] is a shader bundle that decodes and has no `webgpu`
+/// section; false for a file that is not there or will not decode, which
+/// other lines report.
+bool _lacksWebgpu(File file) {
+  if (!file.existsSync()) return false;
+  try {
+    final decoded = ShaderBundle.decode(
+      file.readAsBytesSync().buffer.asByteData(),
+    );
+    return decoded.section(ShaderBundle.webgpuSection) == null;
+  } on ShaderBundleException {
+    return false;
+  }
 }
 
 /// What `doctor` says about the manifest of each plugin the project
@@ -760,15 +809,21 @@ List<File> _materialSources(PluginPackage package) {
 
 /// Whether [source]'s material has a bundle in [project], by the name its
 /// first `material` line gives it.
-bool _compiledFor(Directory project, File source) {
+bool _compiledFor(Directory project, File source) =>
+    _compiled(project, source) != null;
+
+/// The bundle [source]'s material was compiled into in [project], by the
+/// name its first `material` line gives it, or null when there is none.
+File? _compiled(Directory project, File source) {
   final name = RegExp(
     r'^\s*material\s+([A-Za-z_][A-Za-z0-9_.]*)',
     multiLine: true,
   ).firstMatch(source.readAsStringSync())?.group(1);
-  return name != null &&
-      File(
-        '${project.path}/${EngineBundleStamp.projectMaterialAsset(name)}',
-      ).existsSync();
+  if (name == null) return null;
+  final file = File(
+    '${project.path}/${EngineBundleStamp.projectMaterialAsset(name)}',
+  );
+  return file.existsSync() ? file : null;
 }
 
 Object? _tryJson(String text) {

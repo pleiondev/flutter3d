@@ -237,14 +237,22 @@ final class DockArrangement {
   );
 
   /// The stored arrangement's version, in the envelope every flutter3d
-  /// document carries (`"format": "f3d.dock-layout"`). A file without it is
+  /// document carries (`"format": "f3d.dockLayout"`). A file without it is
   /// version 1; a newer one is read as the default layout, never misread.
   static const int formatVersion = 1;
 
-  /// The arrangement as a stored document: the `f3d.dock-layout` envelope,
-  /// then each map and set keyed by side name.
+  /// The id the envelope names, lowerCamelCase as every engine format's id
+  /// is.
+  static const String formatId = 'f3d.dockLayout';
+
+  /// The id rc.2 wrote, `f3d.dock-layout`, still read as [formatId], so a
+  /// layout saved before the rename opens as it was.
+  static const List<String> formatAliases = <String>['f3d.dock-layout'];
+
+  /// The arrangement as a stored document: the [formatId] envelope, then
+  /// each map and set keyed by side name.
   Map<String, Object?> toJson() => <String, Object?>{
-    'format': 'f3d.dock-layout',
+    'format': formatId,
     'version': formatVersion,
     'requires': const <String>[],
     'generator': 'flutter3d',
@@ -271,7 +279,9 @@ final class DockArrangement {
     if (json is! Map) return const DockArrangement();
     final format = json['format'];
     final version = json['version'];
-    if ((format != null && format != 'f3d.dock-layout') ||
+    if ((format != null &&
+            format != formatId &&
+            !formatAliases.contains(format)) ||
         (version is num && version > formatVersion)) {
       return const DockArrangement();
     }

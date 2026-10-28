@@ -47,14 +47,19 @@ final class NullDevice extends GraphicsDevice {
   /// The name a refusal from this device carries.
   static const String name = 'null';
 
+  /// The id a compiler, a manifest and a registry match it by, fixed for
+  /// good: `<package>.<name>`, dotted, since an undotted id is the
+  /// engine's to give and a later engine backend could take the same one.
+  static const BackendId id = BackendId('flutter3d_backend_null.null');
+
   @override
   String get backendName => name;
 
-  /// [name], said outright rather than left to the default: the id a
-  /// compiler and a manifest match is fixed for good, and must not follow a
-  /// later rewording of the name people read.
+  /// [id], said outright rather than left to the default: the id a compiler
+  /// and a manifest match is fixed for good, and must not follow a later
+  /// rewording of the name people read.
   @override
-  BackendId get backendId => const BackendId(name);
+  BackendId get backendId => id;
 
   /// Little beyond the base contract: texture-to-texture copies, 32-bit
   /// float targets, which it holds as it holds every other, and 32-bit

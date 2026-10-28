@@ -21,7 +21,11 @@ const String _glow =
 
 /// A workspace of the application, a GPU backend and a plugin package with
 /// a material, resolved the way `pub get` writes it.
-Directory _workspace({String hook = '', String assets = ''}) {
+Directory _workspace({
+  String hook = '',
+  String assets = '',
+  String backend = 'flutter3d_impeller',
+}) {
   final root = Directory.systemTemp.createTempSync('f3d_doctor_');
   addTearDown(() => root.deleteSync(recursive: true));
   void package(String name, String pubspec) =>
@@ -30,10 +34,10 @@ Directory _workspace({String hook = '', String assets = ''}) {
         ..writeAsStringSync('name: $name\n$pubspec');
   package('app', '''
 dependencies:
-  flutter3d_impeller: any
+  $backend: any
   acme: any
 $assets''');
-  package('flutter3d_impeller', '');
+  package(backend, '');
   package('acme', '''
 flutter3d_plugins:
   plugin: acme.dart#AcmePlugin
@@ -52,7 +56,7 @@ flutter3d_plugins:
       jsonEncode(<String, Object?>{
         'configVersion': 2,
         'packages': <Object?>[
-          for (final name in <String>['app', 'flutter3d_impeller', 'acme'])
+          for (final name in <String>['app', backend, 'acme'])
             <String, Object?>{
               'name': name,
               'rootUri': '../../$name',
@@ -64,13 +68,21 @@ flutter3d_plugins:
   return Directory('${root.path}/packages/app');
 }
 
-void _bundle(Directory app, {required String dart, String engine = 'e1'}) {
+void _bundle(
+  Directory app, {
+  required String dart,
+  String engine = 'e1',
+  bool webgpu = false,
+}) {
   final bytes = EngineBundleStamp(dart: dart, engine: engine, stages: 1)
       .bundle(
         stages: const <ShaderBundleStage>[
           ShaderBundleStage('Pbr', fragment: true),
         ],
-        sections: <String, ByteData>{ShaderBundle.impellerSection: ByteData(4)},
+        sections: <String, ByteData>{
+          ShaderBundle.impellerSection: ByteData(4),
+          if (webgpu) ShaderBundle.webgpuSection: ByteData(4),
+        },
       )
       .encode();
   File('${app.path}/${EngineBundleStamp.projectAsset}')
@@ -128,5 +140,55 @@ void main() {
     ).writeAsStringSync('compiled');
     checks = projectShaderChecks(app, dart: '3.13.0', engineRevision: 'e1');
     expect(checks.where((c) => c.name == 'Plugin materials'), isEmpty);
+  });
+
+  group('a WGSL backend and a bundle without its section', () {
+    const assets = 'flutter:\n  assets:\n    - flutter3d_generated/shaders/\n';
+
+    test('is a note naming the bundle, for WebGPU and for wgpu', () {
+      // Mutation: drop the check, and a project built where naga is not
+      // installed learns only on the device that nothing draws.
+      for (final backend in <String>['flutter3d_webgpu', 'flutter3d_wgpu']) {
+        final app = _workspace(hook: _hook, assets: assets, backend: backend);
+        _bundle(app, dart: '3.13.0');
+        final check = _named(
+          projectShaderChecks(app, dart: '3.13.0', engineRevision: 'e1'),
+          'WebGPU section',
+        );
+        expect(check.status, DoctorStatus.note, reason: backend);
+        expect(check.detail, contains(EngineBundleStamp.projectAsset));
+        expect(check.detail, contains('wgpu'));
+        expect(check.fix, contains('naga'));
+      }
+    });
+
+    test('says nothing when the section is there, or nothing reads it', () {
+      final app = _workspace(
+        hook: _hook,
+        assets: assets,
+        backend: 'flutter3d_webgpu',
+      );
+      _bundle(app, dart: '3.13.0', webgpu: true);
+      expect(
+        projectShaderChecks(
+          app,
+          dart: '3.13.0',
+          engineRevision: 'e1',
+        ).where((c) => c.name == 'WebGPU section'),
+        isEmpty,
+      );
+
+      // Impeller reads its own section; a missing webgpu one is no news.
+      final impeller = _workspace(hook: _hook, assets: assets);
+      _bundle(impeller, dart: '3.13.0');
+      expect(
+        projectShaderChecks(
+          impeller,
+          dart: '3.13.0',
+          engineRevision: 'e1',
+        ).where((c) => c.name == 'WebGPU section'),
+        isEmpty,
+      );
+    });
   });
 }

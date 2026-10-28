@@ -31,6 +31,7 @@ import 'dart:io';
 import 'package:flutter3d_core/flutter3d_core.dart'
     show
         FrameCapture,
+        FrameGraphSnapshot,
         f3dFormat,
         f3dmatFormat,
         f3dsplatFormat,
@@ -76,6 +77,7 @@ const Map<String, List<FormatSpec>> formatsByPackage =
         f3dmatFormat,
         f3dsplatFormat,
         FrameCapture.format,
+        FrameGraphSnapshot.spec,
         pipelineFormat,
       ],
       'flutter3d_hardware': <FormatSpec>[ShaderBundle.format, Trace.format],

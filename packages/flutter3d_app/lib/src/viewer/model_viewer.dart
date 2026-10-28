@@ -745,8 +745,16 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
     final scene = _scene;
     final wanted = widget.environment;
     if (scene == null || wanted == _environment) return;
+    final before = _environment;
     _environment = wanted;
     _releaseEnvironment(scene);
+    // A source's cube is the `Environment3D` child's (see `build`), which
+    // also turns it; a gradient after one starts from the scene's own turn.
+    if (before?.source != null && wanted.source == null) {
+      scene.scene
+        ..environmentRotation = 0.0
+        ..environmentIntensity = 1.0;
+    }
     final sky = wanted.sky;
     if (sky != null && EnvironmentMap.isSupportedOn(scene.device)) {
       final cube = EnvironmentMap.fromSky(scene.device, sky);
@@ -889,6 +897,12 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
           zoomSpeed: wheel ? 0.002 : 0.0,
           pans: widget.pans,
         ),
+        if (widget.environment.source case final source?)
+          Environment3D(
+            source: source,
+            rotation: widget.environment.rotation,
+            size: ViewerEnvironment.sourceSize,
+          ),
         ?model,
       ],
     );

@@ -19,10 +19,8 @@ void main() {
     final registry = DeviceRegistry<Object>();
     final compilers = MaterialCompilerRegistry();
     final registration = registerNullBackend(registry, compilers: compilers);
-    expect(registry.backendIds, <BackendId>[
-      const BackendId(NullDevice.name),
-    ]);
-    expect(compilers.forBackend(NullDevice.name), isA<NullMaterialCompiler>());
+    expect(registry.backendIds, <BackendId>[NullDevice.id]);
+    expect(compilers.forBackend(NullDevice.id), isA<NullMaterialCompiler>());
     final device = await registry.open(width: 8, height: 8);
     expect(device, isA<NullDevice>());
     // The compiler is found by the id the device gives, exactly.
@@ -34,7 +32,7 @@ void main() {
 
     registration.cancel();
     expect(registry.backendIds, isEmpty);
-    expect(compilers.forBackend(NullDevice.name), isNull);
+    expect(compilers.forBackend(NullDevice.id), isNull);
   });
 
   test(

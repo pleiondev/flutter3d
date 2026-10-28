@@ -21,9 +21,10 @@ extension _GltfWriterMaterials on GltfWriter {
     // material's.
     final extensionsUsed = <String>{};
 
-    // `KHR_texture_basisu` is the only extension this writer ever needs
-    // here: every other one degrades gracefully in a reader that ignores
-    // it, but a texture with no core `source` has nothing to fall back to.
+    // `KHR_texture_basisu` and `EXT_texture_webp` are the only extensions
+    // this writer ever needs here: every other one degrades gracefully in a
+    // reader that ignores it, but a texture with no core `source` has
+    // nothing to fall back to.
     final extensionsRequired = <String>{};
 
     int? samplerIndexFor(TextureSampling sampling) {
@@ -55,21 +56,25 @@ extension _GltfWriterMaterials on GltfWriter {
       if (existing != null) return existing;
 
       final image = document.images[binding.imageIndex];
-      final isBasis = isKtx2BasisUniversal(image.bytes);
+      // An image core glTF has no room for (a Basis Universal KTX2, a WebP)
+      // travels as its extension's `source`, which a reader then requires.
+      final carrier = isKtx2BasisUniversal(image.bytes)
+          ? 'KHR_texture_basisu'
+          : sniffImageMimeType(image.bytes) == 'image/webp'
+          ? 'EXT_texture_webp'
+          : null;
       textures.add(<String, Object?>{
         'sampler': ?samplerIndex,
-        if (isBasis)
+        if (carrier != null)
           'extensions': <String, Object?>{
-            'KHR_texture_basisu': <String, Object?>{
-              'source': binding.imageIndex,
-            },
+            carrier: <String, Object?>{'source': binding.imageIndex},
           }
         else
           'source': binding.imageIndex,
       });
-      if (isBasis) {
-        extensionsUsed.add('KHR_texture_basisu');
-        extensionsRequired.add('KHR_texture_basisu');
+      if (carrier != null) {
+        extensionsUsed.add(carrier);
+        extensionsRequired.add(carrier);
       }
       // The texture's own blocks, from the first binding that names it.
       _keepExtensions(textures.last, binding.extensionData);

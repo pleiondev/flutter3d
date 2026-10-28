@@ -38,7 +38,7 @@ Registration registerNullBackend(
   bool asFallback = false,
 }) {
   final backend = registry.addBackend(
-    const BackendId(NullDevice.name),
+    NullDevice.id,
     (DeviceRequest request) =>
         NullDevice.open(width: request.width, height: request.height),
     asFallback: asFallback,
@@ -64,7 +64,7 @@ final class NullMaterialCompiler extends MaterialCompiler {
 
   /// The device's `backendId`, which the registry matches exactly.
   @override
-  BackendId get backend => const BackendId(NullDevice.name);
+  BackendId get backend => NullDevice.id;
 
   /// [nullSection], which no other backend's compiler may take.
   @override

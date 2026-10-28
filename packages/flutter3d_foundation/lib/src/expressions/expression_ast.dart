@@ -147,6 +147,19 @@ final class ExpressionType {
   String toString() => dimension.isNone ? name : '$name [$dimension]';
 }
 
+/// The newest version of the expression language this build reads: the
+/// version the newest [ExpressionBuiltin.since] names.
+///
+/// **A word is added with a version, never under one.** The language is
+/// read inside other formats (an `f3d.rule`, a physical law, a data plugin,
+/// an experiment), so a builtin added in a 1.x minor arrives with this
+/// number raised and with a version bump of every format that embeds the
+/// language; a 1.0 reader then refuses the newer document by its version,
+/// not by an unknown name. `api/expression_language.vocabulary` lists every
+/// word with the version it arrived in, and the structure rules hold it to
+/// the base recorded at the tag.
+const int expressionLanguageVersion = 1;
+
 /// A function the language knows: its [name], its [arity], how it is
 /// computed ([apply]) and what its result measures ([dimension]).
 ///
@@ -169,7 +182,8 @@ final class ExpressionType {
 final class ExpressionBuiltin {
   /// A function called [name], of [arity] arguments, computed by [apply],
   /// whose result measures what [dimension] says, refusing arguments it
-  /// answers null for with the sentence [units].
+  /// answers null for with the sentence [units]; part of the language since
+  /// its version [since].
   const ExpressionBuiltin(
     this.name, {
     required this.arity,
@@ -178,7 +192,13 @@ final class ExpressionBuiltin {
     required this.units,
     this.componentWise = true,
     this.resultComponents,
+    this.since = 1,
   });
+
+  /// The version of the expression language it arrived in: one for every
+  /// builtin of 1.0, and [expressionLanguageVersion] or below for every one
+  /// this build knows. A host's own function keeps the default.
+  final int since;
 
   /// The word a source calls it by.
   final String name;

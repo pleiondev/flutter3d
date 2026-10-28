@@ -157,7 +157,7 @@ final class GltfLoader extends ModelDecoder {
     final buffers = await container.resolveBuffers(resolveUri: resolveUri);
     final reader = GltfAccessorReader(json: json, buffers: buffers);
 
-    final warnings = <String>[];
+    final warnings = <String>[..._unreadExtensions(json, readers)];
     final images = await _decodeImages(json, buffers, resolveUri, warnings);
     // The file's images, before the materials append any they bake.
     final fileImages = images.length;
@@ -309,6 +309,11 @@ final class GltfLoader extends ModelDecoder {
       // material rather than a refusal of the whole file, since the geometry
       // and every other texture are still worth having.
       'KHR_texture_basisu',
+      // A WebP image is decoded by whatever decodes the PNGs: the browser,
+      // and `dart:ui` natively. A decoder that does not read WebP refuses
+      // that one texture by name at upload (`uploadEncodedImage`), the way
+      // a KTX2 the reader refuses is, and the rest of the file still loads.
+      'EXT_texture_webp',
       // `fmt-28`: lights round-trip in full — type, colour, intensity,
       // range, spot angles — so a file naming this as required loses
       // nothing by being let through.
@@ -364,6 +369,27 @@ final class GltfLoader extends ModelDecoder {
       );
     }
   }
+
+  /// One warning for each name in the file's `extensionsUsed` that neither
+  /// this loader nor one of [readers] reads, so a model that loads with
+  /// less than the file says (one copy of an instanced node, say) says so.
+  /// The blocks themselves are still kept, as `extensionData`, and written
+  /// back.
+  List<String> _unreadExtensions(
+    Map<String, Object?> json,
+    List<GltfExtensionReader> readers,
+  ) {
+    final used = json['extensionsUsed'];
+    if (used is! List) return const <String>[];
+    final read = <String>{
+      ...builtInGltfExtensions,
+      for (final reader in readers) reader.extension,
+    };
+    return <String>[
+      for (final name in <String>{...used.whereType<String>()})
+        if (!read.contains(name)) _unreadWarning(name),
+    ];
+  }
 }
 
 // --------------------------------------------------------------- JSON helpers
@@ -410,19 +436,30 @@ List<double> _doubleList(Object? value) {
   return <double>[for (final item in value) ?_asDouble(item)];
 }
 
-/// The image a texture's `KHR_texture_basisu` extension names, or null when
-/// it names none. [warnings] hears about an extension block that is there
-/// and malformed, which is a different thing from one that is absent.
-int? _basisuSource(Map<String, Object?> texture, List<String> warnings) {
+/// The warning `GltfLoader` gives a file for an extension [name] it uses and
+/// nothing reads.
+String _unreadWarning(String name) =>
+    'This file uses the $name extension, which is not read: what it adds is '
+    'not drawn. Its blocks are kept as extensionData and written back.';
+
+/// The image a texture's [extension] block (`KHR_texture_basisu`,
+/// `EXT_texture_webp`) names as its `source`, or null when it names none.
+/// [warnings] hears about an extension block that is there and malformed,
+/// which is a different thing from one that is absent.
+int? _extensionSource(
+  Map<String, Object?> texture,
+  String extension,
+  List<String> warnings,
+) {
   final extensions = texture['extensions'];
   if (extensions is! Map) return null;
-  final basisu = extensions['KHR_texture_basisu'];
-  if (basisu == null) return null;
-  if (basisu is! Map) {
-    warnings.add('a texture\'s KHR_texture_basisu is not an object; ignored.');
+  final block = extensions[extension];
+  if (block == null) return null;
+  if (block is! Map) {
+    warnings.add('a texture\'s $extension is not an object; ignored.');
     return null;
   }
-  return _asInt(basisu['source']);
+  return _asInt(block['source']);
 }
 
 int? _asInt(Object? value) {

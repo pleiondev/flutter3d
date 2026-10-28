@@ -5,6 +5,9 @@
   each pane's name in its corner, tappable through `onLabelTap`. The panes
   are plain rectangles of one picture, so the frames take none of its
   pointer and a single pane is the picture alone.
+- **The layout file's id is `f3d.dockLayout`.** `DockArrangement` writes
+  the lowerCamelCase id every engine format uses (`formatId`) and reads the
+  `f3d.dock-layout` rc.2 wrote as the same thing (`formatAliases`).
 
 ## 1.0.0-rc.2
 

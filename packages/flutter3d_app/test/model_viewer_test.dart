@@ -578,6 +578,64 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('an HDR source lights the scene in floats at a reflection\'s '
+      'size, turned, and a preset after it starts unturned', (tester) async {
+    // Mutation: drop the `Environment3D` child, and the scene keeps no
+    // environment for a source, as it did when `sky == null` meant none.
+    final controller = ModelViewer3DController();
+    addTearDown(controller.dispose);
+    final device = _device();
+    const w = 16;
+    const h = 8;
+    final studio = HdrImage(
+      width: w,
+      height: h,
+      rgb: Float32List.fromList(<double>[
+        for (var i = 0; i < w * h; i++)
+          ...List<double>.filled(3, i % w == 8 ? 50.0 : 0.5),
+      ]),
+    );
+    final hdr = ViewerEnvironment.source(
+      EnvironmentSource.hdr(studio),
+      rotation: 0.75,
+    );
+    expect(hdr.isNone, isFalse);
+    expect(hdr.sky, isNull);
+    expect(ViewerEnvironment.none.isNone, isTrue);
+    expect(
+      hdr,
+      ViewerEnvironment.source(EnvironmentSource.hdr(studio), rotation: 0.75),
+    );
+    expect(hdr, isNot(ViewerEnvironment.source(EnvironmentSource.hdr(studio))));
+
+    Widget viewer(ViewerEnvironment environment) => _app(
+      _viewer(
+        'mem:tri.gltf',
+        controller: controller,
+        device: device,
+        decoders: <ModelDecoders>[_withMemory()],
+        environment: environment,
+      ),
+    );
+    await tester.pumpWidget(viewer(hdr));
+    await _settle(tester, () => controller.scene?.scene.environment != null);
+    final scene = controller.scene!.scene;
+    final cube = scene.environment;
+    expect(cube, isNotNull);
+    expect(cube!.format, device.hdrColorFormat, reason: 'kept in floats');
+    // Mutation: build at the gradient's thirty-two, and a varnish blurs.
+    expect(cube.width, ViewerEnvironment.sourceSize);
+    expect(scene.environmentRotation, 0.75);
+
+    await tester.pumpWidget(viewer(ViewerEnvironment.studio));
+    await tester.pump();
+    expect(scene.environment, isNotNull);
+    expect(scene.environment, isNot(same(cube)));
+    // Mutation: leave the turn the source had on the gradient after it.
+    expect(scene.environmentRotation, 0.0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the environment can stand behind the model', (tester) async {
     final device = _device();
     SkySettings sky() =>

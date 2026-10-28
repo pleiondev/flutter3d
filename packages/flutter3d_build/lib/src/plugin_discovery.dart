@@ -136,13 +136,13 @@ const String pluginMarkerKey = 'flutter3d_plugins';
 ///
 /// ```yaml
 /// flutter3d_backend:
-///   backend: acme_vk          # the device's backendId
+///   backend: acme_vk.vulkan   # the device's backendId
 ///   section: acme_vk.vulkan   # its compiler's bundleSection
 ///   compiler: bin/material_compiler.dart
 /// ```
 ///
-/// The section has a dot, `<package>.<name>`: a name without one is the
-/// engine's (`MaterialCompiler.bundleSection`).
+/// Both have a dot, `<package>.<name>`: a name without one is the engine's
+/// (`MaterialCompiler.bundleSection`, `BackendId`).
 ///
 /// `compiler` is a Dart file in the package that runs the compiler with
 /// `runMaterialCompiler` from `package:flutter3d_shaders/compile.dart`;

@@ -326,6 +326,7 @@ final class GltfExtensionReaders extends PluginRegistry {
 const Set<String> builtInGltfExtensions = <String>{
   'EXT_lights_image_based',
   'EXT_meshopt_compression',
+  'EXT_texture_webp',
   'KHR_animation_pointer',
   'KHR_draco_mesh_compression',
   'KHR_gaussian_splatting',

@@ -40,13 +40,17 @@ extension _GltfMaterials on GltfLoader {
       // the KTX2 buys no memory and is the lossier of the two. The PNG wins
       // while it exists, and the extension's source is what a file that ships
       // only the KTX2 falls back to — which is the file that used to lose its
-      // texture here with a one-line warning.
+      // texture here with a one-line warning. `EXT_texture_webp` is read the
+      // same way: its WebP is unpacked as well, so the PNG beside it wins,
+      // and a file that ships only WebP draws from the extension's source.
       final imageIndex =
-          _asInt(texture['source']) ?? _basisuSource(texture, warnings);
+          _asInt(texture['source']) ??
+          _extensionSource(texture, 'EXT_texture_webp', warnings) ??
+          _extensionSource(texture, 'KHR_texture_basisu', warnings);
       if (imageIndex == null) {
         warnings.add(
-          'textures[$textureIndex] has neither a core "source" image nor a '
-          'KHR_texture_basisu one; ignored.',
+          'textures[$textureIndex] has neither a core "source" image nor an '
+          'EXT_texture_webp or KHR_texture_basisu one; ignored.',
         );
         return null;
       }
