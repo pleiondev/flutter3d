@@ -59,6 +59,8 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
         Snapshot,
         TelemetryUpload,
         ruleFormat;
+import 'package:flutter3d_viewer_kit/flutter3d_viewer_kit.dart'
+    show BookmarkShelf;
 import 'package:flutter3d_voxel/flutter3d_voxel.dart' show VoxelWorld;
 
 import '../convert/report.dart' show convertReportFormat;
@@ -95,6 +97,7 @@ const Map<String, List<FormatSpec>> formatsByPackage =
       'flutter3d_matter': <FormatSpec>[PhysicalMaterial.format],
       'flutter3d_voxel': <FormatSpec>[VoxelWorld.format],
       'flutter3d_education': <FormatSpec>[experimentFormat],
+      'flutter3d_viewer_kit': <FormatSpec>[BookmarkShelf.format],
       'flutter3d_build': <FormatSpec>[
         AssetBuildManifest.spec,
         convertReportFormat,

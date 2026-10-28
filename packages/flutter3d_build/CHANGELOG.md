@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **`migrate --data` and `doctor` know a viewer's bookmarks.**
+  `f3d.viewBookmarks` joins `formatsByPackage`, and a test opens every
+  enveloped engine format through its own reader and writer with a key a
+  later minor might add, at the top and in each nested object an editor
+  rewrites, and fails when one is lost.
 - **A browser fetches only its own backend's shaders.** The hook wrote one
   project bundle with every section, and a page fetches the whole of an
   asset, so the WebGPU page of `flutter3d_app`'s example downloaded
