@@ -24,6 +24,18 @@ abstract base class PassContributor {
   /// Lets a subclass be const.
   const PassContributor();
 
+  /// What this contributor is called where a fault names it — a
+  /// [ContributorFailure] and the `PluginFaulted` its owner hears — since
+  /// 1.0.0-rc.3.
+  ///
+  /// The class's name by default, which a release build for the web may
+  /// shorten. A plugin that wants its fault read in a crash report says a
+  /// name of its own, under its namespace (`acme.splats`).
+  ///
+  /// Not `name`: a contributor written against 1.0.0-rc.2 may hold a static
+  /// `name` of its own, and an instance member of that name would break it.
+  String get contributorName => runtimeType.toString();
+
   /// Lower encodes first. Ties keep registration order.
   int get order => 0;
 
@@ -194,15 +206,76 @@ final class ContributorHitContext {
   );
 }
 
+/// A [PassContributor] that threw while the engine asked it something, and
+/// is quarantined for it — since 1.0.0-rc.3.
+///
+/// The contributor is left out of every frame after, as a node that throws
+/// is: the frame it threw in goes on without it, and so does every frame
+/// after, until whoever added it takes it out and adds it again.
+final class ContributorFailure {
+  /// [contributor] threw [error] at [stackTrace] in [member], added by
+  /// [owner].
+  const ContributorFailure({
+    required this.contributor,
+    required this.member,
+    required this.owner,
+    required this.error,
+    required this.stackTrace,
+    this.plugin,
+  });
+
+  /// The contributor's [PassContributor.contributorName].
+  final String contributor;
+
+  /// What the engine was asking when it threw, by the member's name:
+  /// `encode`, `boundsFor`, `hitTest` or `encodeReactive`, or one of the
+  /// getters the frame reads first — `isActive`, `isOverlay`,
+  /// `readsSceneDepth`. A later version may ask in more places, and name
+  /// them the same way.
+  final String member;
+
+  /// Who added it, as a person reads it: `plugin "acme.splats"`, or `the
+  /// application`.
+  final String owner;
+
+  /// The id of the plugin that added it, or null for the application's.
+  final String? plugin;
+
+  /// What it threw.
+  final Object error;
+
+  /// Where.
+  final StackTrace stackTrace;
+
+  @override
+  String toString() => '"$contributor" of $owner threw in $member: $error';
+}
+
 /// The contributors a renderer draws, and the order it draws them in.
 ///
 /// Its own class rather than three fields on `Renderer` because ordering is
 /// the whole substance of a registry and the only part worth testing — and
 /// testing it through the renderer would need a GPU context to ask a question
 /// that is pure list arithmetic.
+///
+/// It also keeps which contributors are quarantined: one that throws in any
+/// of the engine's questions ([ask]) is passed over from then on, so one
+/// broken plugin costs its own draws and not the frame.
 final class ContributorRegistry {
+  /// A registry that tells [onQuarantine] of each contributor it
+  /// quarantines, once.
+  ContributorRegistry({this.onQuarantine});
+
+  /// Who hears a contributor quarantined, once, when it first throws.
+  final void Function(ContributorFailure failure)? onQuarantine;
+
   final List<PassContributor> _plugins = <PassContributor>[];
   List<PassContributor> _ordered = const <PassContributor>[];
+  final Map<PassContributor, (String, String?)> _owners =
+      Map<PassContributor, (String, String?)>.identity();
+  final Map<PassContributor, ContributorFailure> _failed =
+      Map<PassContributor, ContributorFailure>.identity();
+  final List<ContributorFailure> _fresh = <ContributorFailure>[];
 
   /// Registration order, which is not drawing order — see [active].
   List<PassContributor> get all => List<PassContributor>.unmodifiable(_plugins);
@@ -210,35 +283,103 @@ final class ContributorRegistry {
   /// How many contributors are registered, a count.
   int get length => _plugins.length;
 
-  /// Registers [plugin], re-sorts the drawing order and returns [plugin].
-  T add<T extends PassContributor>(T plugin) {
+  /// Registers [plugin], added by [owner] (as a person reads it) for the
+  /// plugin [pluginId], re-sorts the drawing order and returns [plugin].
+  T add<T extends PassContributor>(
+    T plugin, {
+    String owner = 'the application',
+    String? pluginId,
+  }) {
     _plugins.add(plugin);
+    _owners[plugin] = (owner, pluginId);
     _reorder();
     return plugin;
   }
 
   /// Unregisters [plugin] and re-sorts the drawing order; returns false when
-  /// it was not registered.
+  /// it was not registered. Its quarantine goes with it, so adding it again
+  /// lets it draw.
   bool remove(PassContributor plugin) {
     final removed = _plugins.remove(plugin);
-    if (removed) _reorder();
+    if (removed) {
+      _owners.remove(plugin);
+      _failed.remove(plugin);
+      _reorder();
+    }
     return removed;
   }
 
   /// Unregisters every contributor.
   void clear() {
     _plugins.clear();
+    _owners.clear();
+    _failed.clear();
     _ordered = const <PassContributor>[];
   }
 
-  /// Everything active, in drawing order.
+  /// Everything active and not quarantined, in drawing order.
   ///
   /// [PassContributor.isActive] is asked here rather than by the caller so a
-  /// contributor with nothing to say this frame costs no pass setup.
+  /// contributor with nothing to say this frame costs no pass setup; one
+  /// that throws there is quarantined like one that throws anywhere else.
   Iterable<PassContributor> get active sync* {
     for (final plugin in _ordered) {
-      if (plugin.isActive) yield plugin;
+      if (ask(plugin, 'isActive', () => plugin.isActive) ?? false) {
+        yield plugin;
+      }
     }
+  }
+
+  /// [PassContributor.readsSceneDepth] of [plugin], asked through [ask]:
+  /// false once it threw.
+  bool readsSceneDepth(PassContributor plugin) =>
+      ask(plugin, 'readsSceneDepth', () => plugin.readsSceneDepth) ?? false;
+
+  /// [PassContributor.isOverlay] of [plugin], asked through [ask]: false
+  /// once it threw.
+  bool isOverlay(PassContributor plugin) =>
+      ask(plugin, 'isOverlay', () => plugin.isOverlay) ?? false;
+
+  /// Why [plugin] is quarantined, or null while it is not.
+  ContributorFailure? failureOf(PassContributor plugin) => _failed[plugin];
+
+  /// Whether [plugin] threw and is passed over from now on.
+  bool isQuarantined(PassContributor plugin) => _failed.containsKey(plugin);
+
+  /// What [body] answers, the engine asking [plugin]'s [member]; null when
+  /// [plugin] is quarantined, without asking it, or when it throws now,
+  /// which quarantines it.
+  ///
+  /// Null is also an answer [body] may give, so a caller that must tell the
+  /// two apart asks [isQuarantined] after.
+  R? ask<R>(PassContributor plugin, String member, R Function() body) {
+    if (_failed.containsKey(plugin)) return null;
+    try {
+      return body();
+    } on Object catch (error, stack) {
+      final (owner, pluginId) = _owners[plugin] ?? ('the application', null);
+      final failure = ContributorFailure(
+        contributor: plugin.contributorName,
+        member: member,
+        owner: owner,
+        plugin: pluginId,
+        error: error,
+        stackTrace: stack,
+      );
+      _failed[plugin] = failure;
+      _fresh.add(failure);
+      onQuarantine?.call(failure);
+      return null;
+    }
+  }
+
+  /// The contributors quarantined since this was last asked, in the order
+  /// they threw — what one frame reports.
+  List<ContributorFailure> takeFailures() {
+    if (_fresh.isEmpty) return const <ContributorFailure>[];
+    final taken = List<ContributorFailure>.unmodifiable(_fresh);
+    _fresh.clear();
+    return taken;
   }
 
   void _reorder() {

@@ -1,4 +1,6 @@
 import 'package:flutter3d_core/flutter3d_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show Registration;
 
 /// One row of an [ElementTree]: a node, where it sits, and how to find it
 /// again.
@@ -244,11 +246,18 @@ final class ElementTree {
   }
 
   /// Calls [listener] whenever visibility or the hierarchy changes through
-  /// this tree.
-  void addListener(void Function() listener) => _listeners.add(listener);
-
-  /// Stops calling [listener].
-  void removeListener(void Function() listener) => _listeners.remove(listener);
+  /// this tree, until the answer is cancelled.
+  ///
+  /// A [Registration], as every subscription of the engine's answers, so
+  /// only who listened stops listening, and listening twice with one
+  /// function is two listeners each cancelled on its own.
+  Registration listen(void Function() listener) {
+    // A closure of its own, so cancelling removes this listening and not
+    // another made with the same function.
+    void entry() => listener();
+    _listeners.add(entry);
+    return Registration(() => _listeners.remove(entry));
+  }
 
   void _set(SceneNode node, bool visible) {
     _requireRow(node);

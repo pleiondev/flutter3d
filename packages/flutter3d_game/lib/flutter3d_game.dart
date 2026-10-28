@@ -200,6 +200,7 @@ export 'package:flutter3d/flutter3d.dart'
         ContactProperties,
         ContactShadowSettings,
         ContributorBoundsContext,
+        ContributorFailure,
         ContributorFrame,
         ContributorHit,
         ContributorHitContext,

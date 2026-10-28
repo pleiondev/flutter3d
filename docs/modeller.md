@@ -338,8 +338,9 @@ A stack of modifiers lives on each object (`addModifier {id, modifier:
 - **array** — `count` (total instances including the original), `offset`
   (3 numbers, added per copy), optional `mergeDistance` (welds seams).
 - **mirror** — `normal` (3 numbers, plane through the object's origin),
-  optional `mergeDistance`. `bisect` is refused — not implemented.
-  `flipUv` is accepted but currently stored with no effect.
+  optional `mergeDistance`, and `bisect`, which first cuts the mesh along
+  the plane and keeps the side `normal` faces. `flipUv` is accepted but
+  currently stored with no effect.
 - **smooth** — `iterations` (≥1), optional `lambda` (0-1, per-pass move
   toward neighbour average), optional `preserveVolume` (without it, many
   iterations visibly shrink the mesh).
@@ -825,8 +826,7 @@ Save-to-cabinet: `POST /api/v1/models/<id>/source`, headers `x-csrf`,
 
 - `ModelerMode.material` has no properties-panel sections of its own
   (§4) — material editing currently happens under Object mode.
-- Mirror modifier: `bisect` is refused outright; `flipUv` is accepted but
-  has no effect yet (§7).
+- Mirror modifier: `flipUv` is accepted but has no effect yet (§7).
 - `setSceneLightingField`'s advertised schema does not list `bloomEnabled`
   as a valid `field`, even though the command underneath actually handles
   it — undocumented, working surface an MCP client would not discover

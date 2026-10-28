@@ -86,13 +86,28 @@ void main() {
 
   test('listeners hear every change', () {
     var heard = 0;
-    tree.addListener(() => heard++);
+    tree.listen(() => heard++);
     tree
       ..hide(wheel)
       ..show(wheel)
       ..isolate(<SceneNode>[bolt])
       ..showAll();
     expect(heard, 4);
+  });
+
+  test('a listening is a Registration: cancelled, it hears nothing more, '
+      'and another made with the same function still hears', () {
+    // Mutation: remove by the function rather than by the entry, and
+    // cancelling the first listening silences the second.
+    var heard = 0;
+    void count() => heard++;
+    final first = tree.listen(count);
+    tree.listen(count);
+    tree.hide(wheel);
+    expect(heard, 2);
+    first.cancel();
+    tree.show(wheel);
+    expect(heard, 3);
   });
 
   test('a node outside the root is refused', () {

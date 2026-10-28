@@ -21,7 +21,7 @@
 /// );
 /// ```
 ///
-/// ## The 12 render checks
+/// ## The 13 render checks
 ///
 /// * **render.nodes**: every node the plugin places runs in a frame, and
 ///   none once the plugin is switched off; and the points name every node
@@ -55,6 +55,9 @@
 ///   computes and is skipped with the typed refusal where it does not.
 /// * **render.codec**: the image format is among the engine's codecs,
 ///   decodes its sample to the size given, and goes with the plugin.
+/// * **render.contributors**: asked of every plugin that adds a pass
+///   contributor, with no point to set: two frames draw with none of its
+///   contributors quarantined for a throw, and they go with the plugin.
 ///
 /// A device that draws no picture (a recording fake) is held to the
 /// structure: the parts that compare pictures are declined, saying so.
@@ -122,7 +125,11 @@ void runPluginRenderConformance(
     test('$check on $backend', () async {
       final found = (await outcomes).where((o) => o.check == check).toList();
       if (found.isEmpty) {
-        markTestSkipped('the plugin names no point for $check');
+        markTestSkipped(
+          check == 'render.contributors'
+              ? 'the plugin adds no contributor'
+              : 'the plugin names no point for $check',
+        );
         return;
       }
       for (final outcome in found) {

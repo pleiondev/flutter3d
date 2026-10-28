@@ -7142,6 +7142,7 @@ final class Renderer with RenderServices {
       overflows: _frameOverflows.isEmpty
           ? const <ResourceOverflow>[]
           : List<ResourceOverflow>.unmodifiable(_frameOverflows),
+      contributorFailures: renderSteps._store.contributors.takeFailures(),
     );
     // Said once, on the frame it happened, in debug builds; the report
     // carries it either way.
@@ -7150,6 +7151,14 @@ final class Renderer with RenderServices {
         developer.log(
           '$failure; it is left out of the frames that follow',
           name: 'flutter3d.nodeFailed',
+          error: failure.error,
+          stackTrace: failure.stackTrace,
+        );
+      }
+      for (final failure in result.contributorFailures) {
+        developer.log(
+          '$failure; it is left out of the frames that follow',
+          name: 'flutter3d.contributorFailed',
           error: failure.error,
           stackTrace: failure.stackTrace,
         );

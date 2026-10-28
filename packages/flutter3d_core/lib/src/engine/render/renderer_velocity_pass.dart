@@ -476,8 +476,14 @@ extension _VelocityPass on Renderer {
         white: fallbackAlbedo,
         info: _reactiveInfo,
       );
+      // One that throws is quarantined, as in the scene pass.
+      final asking = renderSteps._store.contributors;
       for (final contributor in contributors) {
-        contributor.encodeReactive(frame);
+        asking.ask(
+          contributor,
+          'encodeReactive',
+          () => contributor.encodeReactive(frame),
+        );
       }
     }
     pass.submit();

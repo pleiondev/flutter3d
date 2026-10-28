@@ -10,6 +10,8 @@
 /// vanishing, since nothing here simplifies coplanar geometry.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter3d_mesh/flutter3d_mesh.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -88,15 +90,40 @@ void main() {
       expect(result.signedVolume, closeTo(2.0, 1e-9));
     });
 
-    test('bisect is refused rather than silently mirroring the whole mesh', () {
-      expect(
-        () => mirror(
-          box(Vector3.zero(), Vector3(1, 1, 1)),
-          normal: Vector3(1, 0, 0),
-          bisect: true,
-        ),
-        throwsUnimplementedError,
+    test('bisect cuts a box crossing the plane to the side the normal faces '
+        'and mirrors it into one closed box', () {
+      // From x=-0.5 to x=1: half a metre behind the plane, a metre in front.
+      // Mutation: skip the clip, and the result is the whole box twice,
+      // overlapping, with 16 corners and nothing on the plane to weld.
+      final base = box(Vector3(-0.5, -0.5, -0.5), Vector3(1, 0.5, 0.5));
+      final result = mirror(
+        base,
+        normal: Vector3(1, 0, 0),
+        mergeDistance: 1e-6,
+        bisect: true,
       );
+      result.validate();
+
+      // The kept half: four corners at x=1 and four new ones where the four
+      // long edges cross x=0, its back face gone with no cap. Mirrored, the
+      // eight on the plane weld into four.
+      expect(result.vertexCount, 12);
+      // Five faces a side: the end and the four clipped walls.
+      expect(result.faceCount, 10);
+      // A closed 2x1x1 box, from x=-1 to x=1.
+      expect(result.signedVolume, closeTo(2.0, 1e-9));
+      final xs = <double>[
+        for (var v = 0; v < result.vertexSlotCount; v++)
+          if (result.isVertexAlive(v)) result.positionOf(v).x,
+      ];
+      expect(xs.reduce(math.min), closeTo(-1.0, 1e-12));
+      expect(xs.reduce(math.max), closeTo(1.0, 1e-12));
+    });
+
+    test('bisect keeps nothing of a base wholly behind the plane', () {
+      final base = box(Vector3(-3, -0.5, -0.5), Vector3(-2, 0.5, 0.5));
+      final result = mirror(base, normal: Vector3(1, 0, 0), bisect: true);
+      expect(result.faceCount, 0);
     });
 
     test('the normal need not already be unit length', () {

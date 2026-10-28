@@ -679,35 +679,42 @@ extension _ScenePasses on Renderer {
       _contributorLights.begin(_frameLights, settings);
       // After the resolve instead, when there is one — `R8` — or in the
       // transparent pass, when the scene is split — `M3`.
+      // A contributor that throws is quarantined and the rest draw: the
+      // registry asks each, and passes over one that threw before.
+      final asking = renderSteps._store.contributors;
       for (final plugin in defers ? const <PassContributor>[] : contributors) {
         // `A5.22`: an overlay draws on its side of the wipe, and the next
         // contributor gets the view's scissor back.
         final narrowed =
-            plugin.isOverlay &&
+            asking.isOverlay(plugin) &&
             settings.debugView.overlays != DebugWipeSide.both;
         if (narrowed) {
           pass.setScissor(
             _overlayScissor(settings.debugView, targetRect, width),
           );
         }
-        plugin.encode(
-          ContributorFrame(
-            encoder: pass,
-            device: device,
-            services: this,
-            settings: settings,
-            width: width,
-            height: height,
-            view: view,
-            views: _frameViews,
-            viewIndex: _frameViewIndex(view),
-            viewProjection: drawMatrix,
-            frameIndex: _frameIndex,
-            timeSeconds: _seconds,
-            temporal: temporal,
-            lights: _contributorLights,
-            reversedDepth: reversed,
-          )..state = passState,
+        asking.ask(
+          plugin,
+          'encode',
+          () => plugin.encode(
+            ContributorFrame(
+              encoder: pass,
+              device: device,
+              services: this,
+              settings: settings,
+              width: width,
+              height: height,
+              view: view,
+              views: _frameViews,
+              viewIndex: _frameViewIndex(view),
+              viewProjection: drawMatrix,
+              frameIndex: _frameIndex,
+              timeSeconds: _seconds,
+              temporal: temporal,
+              lights: _contributorLights,
+              reversedDepth: reversed,
+            )..state = passState,
+          ),
         );
         if (narrowed) pass.setScissor(targetRect);
       }

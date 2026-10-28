@@ -31,45 +31,40 @@ import 'merge.dart';
 /// wound face each side leaves sitting exactly on the other (the same "wall
 /// seen from both sides" case [mergeByDistance] already detects).
 ///
-/// [bisect] is not built: trimming `base` to one side of the plane before
-/// mirroring needs real geometric clipping along it, which nothing in this
-/// package does yet — that is `mesh-47`'s BSP machinery's problem to solve,
-/// not written either. Passing `true` throws rather than silently mirroring
-/// the whole, unclipped mesh regardless.
+/// **[bisect] first cuts `base` along the plane and keeps the side [normal]
+/// faces**, so a base that crosses the plane mirrors into one symmetric
+/// shape instead of two overlapping ones. Each face is clipped against the
+/// plane: a corner on the kept side or on the plane stays, one behind it
+/// goes, and an edge that crosses gains a corner where it crosses, shared by
+/// the two faces on that edge. A face wholly behind the plane goes; one
+/// lying in it stays, and is doubled and welded like any seam.
 EditMesh mirror(
   EditMesh base, {
   required Vector3 normal,
   double? mergeDistance,
   bool bisect = false,
 }) {
-  if (bisect) {
-    throw UnimplementedError(
-      'mirror(bisect: true) is not built: trimming a mesh to one side of a '
-      'plane needs real geometric clipping, which nothing in flutter3d_mesh '
-      'does yet. Mirror a base that is already the half you want instead.',
-    );
-  }
-
   final axis = normal.normalized();
+  final half = bisect ? _keptSide(base, axis) : base;
   final builder = EditMeshBuilder();
   final liveVertices = <int>[
-    for (var v = 0; v < base.vertexSlotCount; v++)
-      if (base.isVertexAlive(v)) v,
+    for (var v = 0; v < half.vertexSlotCount; v++)
+      if (half.isVertexAlive(v)) v,
   ];
-  final baseFaces = base.faces();
+  final baseFaces = half.faces();
   final baseSlots = <int>[
-    for (var f = 0; f < base.faceSlotCount; f++)
-      if (base.isFaceAlive(f)) base.materialSlotOf(f),
+    for (var f = 0; f < half.faceSlotCount; f++)
+      if (half.isFaceAlive(f)) half.materialSlotOf(f),
   ];
-  final hasSlots = base.hasLayer(MeshDomain.face, MeshAttribute.materialSlot);
+  final hasSlots = half.hasLayer(MeshDomain.face, MeshAttribute.materialSlot);
 
   final kept = <int, int>{
     for (final int old in liveVertices)
-      old: builder.addVertex(base.positionOf(old)),
+      old: builder.addVertex(half.positionOf(old)),
   };
   final mirrored = <int, int>{
     for (final int old in liveVertices)
-      old: builder.addVertex(_reflected(base.positionOf(old), axis)),
+      old: builder.addVertex(_reflected(half.positionOf(old), axis)),
   };
 
   final newFaces = <int>[];
@@ -97,6 +92,63 @@ EditMesh mirror(
       distance: mergeDistance,
     );
     result = merged;
+  }
+  return result;
+}
+
+/// How near the plane, in metres, a corner counts as lying on it: on the
+/// plane it is kept and is not crossed into.
+const double _onPlane = 1e-9;
+
+/// [base] clipped to the side of the plane through the origin that [axis]
+/// faces, its faces' material slots kept.
+EditMesh _keptSide(EditMesh base, Vector3 axis) {
+  final builder = EditMeshBuilder();
+  double side(int v) => base.positionOf(v).dot(axis);
+  final kept = <int, int>{};
+  int keep(int v) =>
+      kept.putIfAbsent(v, () => builder.addVertex(base.positionOf(v)));
+  // One new corner per crossed edge, whichever face asks first, so the two
+  // faces on the edge meet at it.
+  final crossings = <(int, int), int>{};
+  int cross(int a, int b) {
+    final key = a < b ? (a, b) : (b, a);
+    return crossings.putIfAbsent(key, () {
+      final pa = base.positionOf(key.$1);
+      final pb = base.positionOf(key.$2);
+      final da = side(key.$1);
+      final t = da / (da - side(key.$2));
+      return builder.addVertex(pa + (pb - pa).scaled(t));
+    });
+  }
+
+  final hasSlots = base.hasLayer(MeshDomain.face, MeshAttribute.materialSlot);
+  final made = <(int, int)>[];
+  for (var f = 0; f < base.faceSlotCount; f++) {
+    if (!base.isFaceAlive(f)) continue;
+    final loop = base.verticesOf(f);
+    final clipped = <int>[];
+    for (var i = 0; i < loop.length; i++) {
+      final a = loop[i];
+      final b = loop[(i + 1) % loop.length];
+      final sa = side(a);
+      final sb = side(b);
+      if (sa >= -_onPlane) clipped.add(keep(a));
+      if ((sa > _onPlane && sb < -_onPlane) ||
+          (sa < -_onPlane && sb > _onPlane)) {
+        clipped.add(cross(a, b));
+      }
+    }
+    if (clipped.length < 3) continue;
+    made.add((builder.addFace(clipped), base.materialSlotOf(f)));
+  }
+  final result = builder.build();
+  if (hasSlots) {
+    result.beginStep();
+    for (final (face, slot) in made) {
+      result.setMaterialSlot(face, slot);
+    }
+    result.endStep();
   }
   return result;
 }

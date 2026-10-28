@@ -49,7 +49,7 @@ Contents:
 | `flutter3d_plugin_api` | `Flutter3dPlugin`, `PluginManifest`, `PluginHost`, the loop, the bus, components, snapshots, profiles, `SimulationVersion`, `PublishedState`, render anchors, scene binding specs, data sections, the editor hints (`editor.dart`). Re-exports the foundation types its signatures name (`Flutter3dException` and its families, `Quantity`, `Unit`, `WorldPosition`, `LinearColor`, `LightType`, `FormatSpec`, `Registration`, `BackendId`) | Every plugin |
 | `flutter3d_fields` | `FieldDeclaration`, `FieldRegistry`, `HostField`, `Subsystem`, `SubsystemRegistry` | A plugin that keeps a grid of values or a solver |
 | `flutter3d_plugin_runtime` | Data plugins (`.f3dplugin`), Wasm systems, permissions | Loading plugins while the game runs |
-| The package that fills a registry | `flutter3d_core` (`RendererSteps`, `LightTypes`, `ModelDecoders`, `SceneBindings`, `RenderHooks`), `flutter3d_sim` (`EntityKinds`, `SimQueries`, `ContactEvent`, `ProbeSamplers`), `flutter3d_matter` (`MaterialCatalog`), `flutter3d_editor_core` (`EditorPieces`), `flutter3d_editor_widgets` (`EditorPanels`), `flutter3d_mcp` (`McpTools`) | What the plugin registers into |
+| The package that fills a registry | `flutter3d_core` (`RendererSteps`, `LightTypes`, `ModelDecoders`, `SceneBindings`, `RenderHooks`), `flutter3d_sim` (`EntityKinds`, `SimQueries`, `ContactEvent`, `ProbeSamplers`), `flutter3d_matter` (`MaterialCatalog`), `flutter3d_editor_core` (`EditorPieces`), `flutter3d_editor_widgets` (`EditorPanels`); `McpTools` is this package's own (`tools.dart`, which `flutter3d_mcp`'s `kit.dart` re-exports) | What the plugin registers into |
 
 `flutter3d_plugin_api` depends on `flutter3d_foundation` alone. A registry
 type is declared by the package that implements it, so a plugin that only
@@ -331,7 +331,7 @@ renderer's steps bring its light types; the decoders bring texture codecs).
 | `MaterialCatalog` | `flutter3d_matter` | `host.registry<MaterialCatalog>()` | Physical materials and measured pairs |
 | `EditorPieces` (an `EditorRegistry`) | `flutter3d_editor_core` | `host.registry<EditorPieces>()` | Commands, inspector components, gizmos, importers, palette and asset entries |
 | `EditorPanels` | `flutter3d_editor_widgets` | `host.registry<EditorPanels>()` | Panels |
-| `McpTools` (an `McpToolRegistry`) | `flutter3d_mcp` (`kit.dart`) | `host.registry<McpTools>()` | MCP tools and their schema version |
+| `McpTools` (an `McpToolRegistry`) | `flutter3d_plugin_api` (`tools.dart`; re-exported by `flutter3d_mcp`'s `kit.dart`) | `host.registry<McpTools>()` | MCP tools and their schema version |
 
 `EngineLoop` hands the host its own (`ComponentRegistry`, `SnapshotRegistry`,
 `SimQueries`, `PublishedWorlds`, `ProbeSamplers`, `FieldRegistry`,
@@ -408,6 +408,8 @@ the structure rule holding it lists the exceptions in
 | `EditorGizmo.marksFor`, `appliesTo`, `dragged` | `GizmoContext`, `GizmoDrag` | [the editor](#the-editor-and-mcp-tools) |
 | `EditorImporter.import` | `ImportRequest` | [the editor](#the-editor-and-mcp-tools) |
 | `EditorPanel.builder` | `EditorPanelContext` | [the editor](#the-editor-and-mcp-tools) |
+| `PluginCommand.applyIn` (`apply`, kept for rc.2 commands) | `EditorCommandContext` (`editing`) | [the editor](#the-editor-and-mcp-tools) |
+| `EditorToolMode.pressed`, `dragged`, `released`, `preview` | `ToolModeInput` | [the editor](#the-editor-and-mcp-tools) |
 | `ProjectToolRun` | `ToolCall` (`name`, `arguments`) | [MCP tools](#the-editor-and-mcp-tools) |
 | `WasmRuntime.instantiate`, `WasmInstance.step` | `WasmInstantiation`, `WasmStep` | [Wasm](#wasm-systems) |
 
@@ -894,9 +896,9 @@ void renderStep(PluginHost host, FullscreenEffect effect) =>
 | `RenderNode` (`abstract base`) | A frame graph node: `name`, `setup(FrameGraphBuilder)` (`read`, `readIfProduced`, `write`, `create`, `keep`, `place`), `execute(RenderFrame)`, `defaultAnchor`, `isActive`, `isSupported`, `isReady` (false while what it runs with loads: `PassSkip.pending`), `viewRuns` (`ViewRuns.perView`, the default, runs it once per view with `viewIndex` set; `ViewRuns.once`), `dispose()` (called when its registration goes) |
 | `ComputePlacementRequest` | What a node that is not a compute step hands `FrameGraphBuilder.place` for compute of its own: the renderer's placer loads its kernels where the hardware layer says, the node is pending meanwhile, and `RenderFrame.placement` is then a `ComputeNodePlacement` (`site`, `stage(kernel)`) |
 | `FullscreenEffect` | A full-screen stage: `.overlay(...)`, `.present(...)`, and `FullscreenEffect.material(materials, stage, {name, shader, parameters, ...})` for a stage written in the material language, bound at its source's defaults (`parameters`), reading the surface buffer when its source reads `sceneDepth` (`readsSurface`) |
-| `ComputeStep` (`abstract base`) | `kernels` (`ComputeKernel`s in the kernel language, `kernelLanguageVersion` 2), `record(ComputeContext)`, `prepare(device)`, `site` (where the hardware layer put it, a `ComputeSite`); a step nothing can run is a `ComputePlacementException` (`refusal`) and is not run. A step asks for no placement |
+| `ComputeStep` (`abstract base`) | `kernels` (`ComputeKernel`s in the kernel language, `kernelLanguageVersion` 3), `record(ComputeContext)`, `prepare(ComputePrepareContext)`, `site` (where the hardware layer put it, a `ComputeSite`); a step nothing can run is a `ComputePlacementException` (`refusal`) and is not run. A step asks for no placement |
 | `FieldUpload` | A host field carried into the frame as a 3D texture or a storage buffer (`residence`); `refusal` is a `FieldResidenceException` |
-| `PassContributor` (`abstract base`) | Draws into the scene pass: `encode(ContributorFrame)`, `boundsFor(ContributorBoundsContext)`, `hitTest(ContributorHitContext)` (what it drew under a pick, as a `ContributorHit`, null by default), `order`, `readsSceneDepth`, `isOverlay` |
+| `PassContributor` (`abstract base`) | Draws into the scene pass: `encode(ContributorFrame)`, `boundsFor(ContributorBoundsContext)`, `hitTest(ContributorHitContext)` (what it drew under a pick, as a `ContributorHit`, null by default), `order`, `readsSceneDepth`, `isOverlay`, and `contributorName`, what a fault names it by (the class's name by default) |
 | `DrawListHook`, `SkinningHook`, `LodPolicy`, `PacingPolicy`, `QualityPolicy`, `ShadowTechnique` | Through `RenderHooks`, each a registration withdrawn with its plugin: keep or sort draws (`DrawListContext`), skin claimed meshes (`addSkinningHook`, which places the hook on the drawing device or the CPU as a step named `<namespace>.skinning_<n>`; `SkinningContext`, writing `FrameResourceIds.skinnedVertices`), choose LOD levels, hold a frame (`addPacingPolicy`), choose a quality row (`addQualityPolicy`, asked by an `AdaptiveQuality` handed the hooks), draw a shadow filter named after the technique (`addShadowTechnique`, `techniqueFor`). Several of a kind chain in dependency order — the application's first, then each plugin's in install order — the first to answer deciding and `null` passing to the next |
 | `SceneBindingSpec` | Through `SceneBindings.add`: a published component drawn as a node of a `SceneNodeKind`, with its fields mapped to material parameters, `interpolation` and `lifetime` |
 
@@ -916,6 +918,18 @@ renderer quarantines it before any pass runs, compiles the frame again
 without it and lists it in that frame's `nodeFailures`. A refusal no
 placed node owns, such as a cycle among the engine's passes, still ends
 the frame.
+
+**A contributor that throws is quarantined too.** Whatever the engine
+asks it — `encode`, `boundsFor`, `hitTest`, `encodeReactive`, or the
+getters it reads first — a throw leaves it out of the rest of that frame
+and of every frame after, while the other contributors and the engine's
+passes draw. It is reported once: a `PluginFaulted` of
+`PluginFaultKind.contributor` naming its `contributorName` and the plugin
+that added it, and a `ContributorFailure` in that frame's
+`FrameResult.contributorFailures`, which a debug build hands to
+`FlutterError.reportError`. Cancelling its registration and adding it
+again lets it draw. The render suite's `render.contributors` fails a
+plugin whose contributor throws.
 
 `ComputeContext` holds `device`, `site`, `frame`, `step`,
 `stage(kernel)`, `beginPass()`, `isOnFrameDevice`. `ContributorFrame`
@@ -956,7 +970,7 @@ A material of a plugin's own is written in the material language
 What a plugin relies on:
 
 **Versions.** The first line may be `f3dmat <N>`; none is version 1. A
-build reads every version up to `materialLanguageVersion` (4) and refuses
+build reads every version up to `materialLanguageVersion` (5) and refuses
 a newer one with the version that reads it. Version 2
 (`materialLanguageStagesVersion`) added the `state`, `vertex`, `ambient`
 and `composite` blocks, the `fullscreen` and `compute` kinds, the scene
@@ -965,8 +979,11 @@ inputs and a material's own blocks and textures; version 3
 a material's own version and `updates`, the instanced and lightmapped
 halves of a `vertex` block, `lighttype`, and the light row in a `light`
 block; version 4 (`materialLanguageStandardVersion`) the standard model's
-injection points. The published 1.0.0-rc.1 reads up to version 3, and a
-version a release read never grows.
+injection points; version 5 (`materialLanguageFrameVersion`) what a stage
+knows of the frame it is drawn in, and the builtins `exp`, `atan2`,
+`reflect`, `refract` and `cross`. The published 1.0.0-rc.1 reads up to
+version 3 and 1.0.0-rc.2 up to version 4, and a version a release read
+never grows.
 
 **`since`.** Each input carries the version it arrived in
 (`MaterialInput.since`) and each builtin too (`materialBuiltinVersions`). A
@@ -1126,6 +1143,8 @@ uses.
 | `addGizmo(name, EditorGizmo)` | Marks drawn over a level (`marksFor(GizmoContext)` to `GizmoMark.box`, `.cage`, `.ball`, `.line`) and the command a drag makes (`dragged(GizmoDrag)`) | `<namespace>.<name>` |
 | `addImporter(name, EditorImporter)` | A file kind brought into a project: `label`, `suffixes`, `import(ImportRequest)` to an `ImportResult` (`files`, `commands`, `notes`) | `<namespace>.<name>` |
 | `addPaletteEntry(PaletteEntry)`, `addAssetEntry(name, entry)` | A palette entry for an entity type; an asset browser entry | |
+| `addToolMode(name, EditorToolMode)` | A tool mode: `label`, and the command a press, a drag or a release makes (`pressed`, `dragged`, `released`, each handed a `ToolModeInput`: `level`, `point`, `picked`, `selected`, `shift`) and the marks it previews (`preview`) | `<namespace>.<name>` |
+| `addMenuItem(EditorMenuItem)`, `addToolbarItem(EditorToolbarItem)` | A menu entry with its key, a toolbar button, each running a command or a tool mode by name | |
 
 Refused (`ArgumentError`): an empty or dotted name, one of the editor's
 own, one another owner registered, naming it. `EditorPanels.addPanel(EditorPanel)`
@@ -1140,6 +1159,16 @@ application command by name, and a plugin's only when the plugin declares
 command with no hints counts as destructive). A destructive plugin command
 is reached through its own tool, `<namespace>.<name>`, whose hints make
 the host ask first.
+
+**A plugin's command is run through `applyIn`.** `EditorHistory.run`, which
+every key, menu, button, tool mode and MCP call goes through, calls
+`PluginCommand.applyIn(EditorCommandContext)` as one step of undo; the
+context holds the `editing` session, and what a command is told grows
+there (the step it runs in, the plugin's scope, a way to refuse) rather
+than as a second method. `applyIn` calls `apply(editing)` by default, so a
+command written against 1.0.0-rc.2 runs unchanged; a new one overrides
+`applyIn` and keeps an `apply` that does the same. False, with nothing
+changed, means the command could not apply, and leaves no step.
 
 ```dart
 import 'package:flutter3d_editor_core/flutter3d_editor_core.dart';
@@ -1397,6 +1426,30 @@ module's fields resolve to; `Fixed16` and `FixedPoint` convert.
 that owns it), new document versions, new Wasm imports and exports with
 the ABI they arrived in, new render commands. A module written for ABI 1
 runs on every 1.x engine: the minimum stays 1.
+
+## Backends and build steps a package adds
+
+Not every extension is a plugin installed into a host. A package can also
+bring a backend the engine runs through, or a step of the asset build.
+Each is an `abstract base class`, so a member a minor adds arrives with a
+body, and each is handed to the engine by the application rather than
+found by a registry.
+
+| Base class | Package | Implements | Handed to | Checked by |
+|---|---|---|---|---|
+| `PhysicsBackend` (and `RigidDynamics`, `WorldRays`, `WorldSweeps`) | `flutter3d_physics` | `name`, `dynamics(DynamicsRequest)`, `attach`/`release` of a `CollisionWorld`; `cloth`, `fluid` have bodies | the application's physics setup | `physicsBackendChecks` (`package:flutter3d_physics/conformance.dart`) |
+| `XrSession` | `flutter3d_app` | `start(XrSessionRequest)`, `waitFrame`, `endFrame(XrFrameEnd)`, `end`, `capabilities`, `state`, `states`, `runtimeName`; hit tests, anchors and swapchains have bodies that refuse by capability | the view that draws in XR | |
+| `OpenXrRuntime` | `flutter3d_openxr` | the OpenXR calls the session makes, each handed one request object | `flutter3d_openxr`'s session | |
+| `AudioBackend` | `flutter3d_audio_core` | `preload`, `start(VoiceStart)`, `update(VoiceUpdate)`, `stop`, `isAlive`; the device's lifecycle has bodies | `AudioScene(backend:)` | |
+| `SpatialRenderer` | `flutter3d_audio_core` | `render(SpatialQuery, SpatialResult)`, `beginMix` with a body | `AudioScene(spatial:)` | |
+| `BuildStep` | `flutter3d_build` | `name`, `run(BuildStepContext)`; `inputs`, `outputs`, `after`, `before` have bodies | the build's `steps` beside the engine's own (`BuildStep.builtIn`) | |
+
+**Naming.** A backend's or a step's name is a string the engine may want
+too. The engine's bare names of 1.0 (`BuildStep.builtIn`, the backend ids
+`BackendId` names) are frozen; a name the engine adds later is
+`f3d.<name>`, and a package's own is `<package>.<name>`, so a minor that
+brings a new built-in never collides with a step or a backend a project
+already uses.
 
 ## What an outside plugin may and may not do
 
