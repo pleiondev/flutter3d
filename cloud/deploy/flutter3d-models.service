@@ -23,6 +23,10 @@ Environment=MODELS_LEARN_DIR=/opt/flutter3d-models/learn
 # 410. `tool/deploy.sh` reads this line and builds the viewer to match, so
 # turning editing on is `on` here, `systemctl daemon-reload`, and a deploy.
 Environment=MODELS_EDITOR=off
+# The model hub's store: every published version and its file. Under the
+# state directory, so the dynamic user owns it. The operator's token, if any,
+# is MODELS_HUB_TOKEN in the environment file.
+Environment=MODELS_HUB_DIR=/var/lib/flutter3d-models/hub
 Restart=on-failure
 RestartSec=5
 # SIGTERM lets uploads in flight finish; after this long they are cut.
