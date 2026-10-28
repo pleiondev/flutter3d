@@ -10,12 +10,17 @@
 // there is no wgpu-native for the target, or no network to fetch it, the
 // hook says so and builds nothing: the sidecar then refuses to open, and a
 // frame places its compute steps on the CPU.
+//
+// With the user define `multiview: true` (since 1.0.0-rc.3) it links
+// wgpu-native built from the same release's source instead, which can be
+// told the views a pass draws; see `tool/hook/wgpu_native_multiview.dart`.
 import 'package:code_assets/code_assets.dart';
 import 'package:hooks/hooks.dart';
 import 'package:logging/logging.dart';
 import 'package:native_toolchain_c/native_toolchain_c.dart';
 
 import '../tool/hook/wgpu_native.dart';
+import '../tool/hook/wgpu_native_multiview.dart';
 
 void main(List<String> args) async {
   await build(args, (input, output) async {
@@ -32,14 +37,31 @@ void main(List<String> args) async {
       logger.warning,
     );
     if (wgpu == null) return;
+    // Multiview, where the application asks for it: the release's source
+    // built with the views a pass draws said (`wgpu_native_multiview.dart`),
+    // and the release itself wherever that build cannot run.
+    final multiview = input.userDefines['multiview'] == true
+        ? await buildWgpuNativeMultiview(
+            target: target,
+            release: wgpu,
+            shared: input.outputDirectoryShared,
+            cargo: findCargo(),
+            environment: wgpuNativeCargoEnvironment(code),
+            say: logger.warning,
+          )
+        : null;
+    final linked = multiview ?? wgpu;
     await CBuilder.library(
       name: 'f3d_wgpu',
       assetName: 'src/wgpu_bindings.dart',
       sources: const <String>['csrc/f3d_wgpu.c', 'csrc/f3d_wgpu_draw.c'],
-      includes: <String>['csrc', '${wgpu.path}/include'],
+      includes: <String>['csrc', '${linked.path}/include'],
+      defines: <String, String?>{
+        if (multiview != null) 'F3D_WGPU_MULTIVIEW': '1',
+      },
       std: 'c11',
       libraries: const <String>['wgpu_native'],
-      libraryDirectories: <String>['${wgpu.path}/lib'],
+      libraryDirectories: <String>['${linked.path}/lib'],
       flags: wgpuNativeSystemLibraries(code.targetOS),
     ).run(input: input, output: output, logger: logger);
   });

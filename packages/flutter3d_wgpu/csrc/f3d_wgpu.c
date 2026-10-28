@@ -240,11 +240,17 @@ F3dWgpu *f3d_wgpu_open_with(uint32_t backend, int fallback, uint32_t power, int 
       WGPUFeatureName_TextureCompressionASTC, WGPUFeatureName_DepthClipControl,
       WGPUFeatureName_IndirectFirstInstance,
   };
-  WGPUFeatureName granted[sizeof wanted / sizeof wanted[0]];
+  WGPUFeatureName granted[sizeof wanted / sizeof wanted[0] + 1];
   size_t granted_count = 0;
   for (size_t i = 0; i < sizeof wanted / sizeof wanted[0]; i++) {
     if (wgpuAdapterHasFeature(gpu->adapter, wanted[i])) granted[granted_count++] = wanted[i];
   }
+#if defined(F3D_WGPU_MULTIVIEW)
+  /* Multiview (ABI 6), only over the wgpu-native that can be told which
+   * views a pass draws: the released one would grant it and never use it. */
+  const WGPUFeatureName multiview = (WGPUFeatureName)WGPUNativeFeature_Multiview;
+  if (wgpuAdapterHasFeature(gpu->adapter, multiview)) granted[granted_count++] = multiview;
+#endif
   descriptor.requiredFeatureCount = granted_count;
   descriptor.requiredFeatures = granted;
   WGPURequestDeviceCallbackInfo device_info;

@@ -51,6 +51,13 @@
   WebGPU's, so a data plugin's materials and render steps draw on Linux
   and Windows instead of being switched off.
 
+- **`xrDevices()` draws a headset's frame on wgpu where wgpu has
+  multiview.** It is `platformDevices()` with the wgpu drawing device
+  tried first, and refused unless it lists `DeviceFeature.multiview`, so an
+  OpenXR session built with `flutter3d_wgpu`'s `multiview` user define
+  draws both eyes in one scene pass, and every other build opens the
+  platform's own backends as before. In the browser it is
+  `platformDevices()`.
 - **The fallback banner names the backend and speaks to a browser.** It
   named the drawing device by `runtimeType`, which a release web build
   minifies, so a WebGL2 page read "Drawing with minified:mz", and it told

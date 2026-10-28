@@ -45,7 +45,32 @@ typedef _Slice = ({_Buffer buffer, int offset, int length});
 /// rasteriser state and the bindings accumulated, and a pipeline and bind
 /// groups resolved at each draw, as the browser's WebGPU backend does.
 final class _WgpuPass extends PassEncoder with CommandEncoder {
-  _WgpuPass(this._device, RenderPassDescriptor descriptor) {
+  _WgpuPass(this._device, RenderPassDescriptor descriptor)
+    : _viewMask = descriptor.viewMask ?? 0,
+      _viewTransforms = descriptor.viewTransforms {
+    // A multiview pass draws views 0 to n-1 into the first n layers of each
+    // attachment: what wgpu draws without `SELECTIVE_MULTIVIEW`, which Metal
+    // does not offer.
+    final layers = _viewMask.bitLength;
+    if (_viewMask != 0 && _viewMask != (1 << layers) - 1) {
+      throw UnsupportedCapabilityException(
+        DeviceFeature.multiview,
+        backend: wgpuDrawingBackendName,
+        reason:
+            'wgpu draws the views of one pass from view 0 up without a gap, '
+            'and the mask 0x${_viewMask.toRadixString(16)} leaves one',
+      );
+    }
+    _viewCount = layers;
+    void checkLayers(TextureHandle texture) {
+      if (layers > texture.depthOrArrayLayers) {
+        throw ArgumentError(
+          'beginRenderPass: a pass of $layers views draws into $layers layers '
+          'of each attachment, and one has ${texture.depthOrArrayLayers}',
+        );
+      }
+    }
+
     final views = <Pointer<Void>>[];
     final words = _Words();
     var width = 0;
@@ -59,7 +84,12 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
               image.descriptor.dimension == TextureDimension.cubeArray
           ? color.layer * 6 + color.face
           : color.layer;
-      views.add(_device._attachmentView(image, color.mipLevel, layer));
+      if (layers > 0) checkLayers(color.texture);
+      views.add(
+        layers > 0
+            ? _device._layersView(image, color.mipLevel, layers)
+            : _device._attachmentView(image, color.mipLevel, layer),
+      );
       final at = views.length - 1;
       _sampleCount = color.texture.sampleCount;
       var resolveAt = 0xFFFFFFFF;
@@ -105,7 +135,12 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
       final layer = image.descriptor.dimension == TextureDimension.cube
           ? depth.layer * 6 + depth.face
           : depth.layer;
-      views.add(_device._attachmentView(image, depth.mipLevel, layer));
+      if (layers > 0) checkLayers(depth.texture);
+      views.add(
+        layers > 0
+            ? _device._layersView(image, depth.mipLevel, layers)
+            : _device._attachmentView(image, depth.mipLevel, layer),
+      );
       _depthFormat = image.wgpuFormat;
       _hasDepthAspect = image.hasDepth;
       _hasStencilAspect = image.hasStencil;
@@ -138,8 +173,22 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
         ..add(StencilState.narrowReference(depth.stencilClearValue))
         ..add(image.hasStencil && depth.stencilReadOnly ? 1 : 0);
     }
+    // The views the pass draws at once, nought for one (ABI 6).
+    words.add(_viewMask);
     _width = width;
     _height = height;
+    // Each view's matrix, end to end, where the wrapped vertex stages read
+    // them: written once for the pass.
+    final transforms = _viewTransforms;
+    if (transforms != null) {
+      _transformSlice = _device._uniforms.write(
+        ByteData.sublistView(
+          Float32List.fromList(<double>[
+            for (final matrix in transforms) ...matrix,
+          ]),
+        ),
+      );
+    }
     final viewArray = calloc<Pointer<Void>>(views.isEmpty ? 1 : views.length);
     try {
       for (var i = 0; i < views.length; i++) {
@@ -164,6 +213,44 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
 
   final WgpuDevice _device;
   late final Pointer<d.F3dWgpuRender> _pass;
+
+  /// The views the pass draws at once, a bit each; nought for one.
+  final int _viewMask;
+
+  /// How many: the layers of each attachment it draws into.
+  late final int _viewCount;
+
+  /// `RenderPassDescriptor.viewTransforms`, and where the pass wrote them.
+  final List<Float32List>? _viewTransforms;
+  (_Buffer, int)? _transformSlice;
+
+  /// Each pipeline's bind groups as this pass binds them: its own, and
+  /// where the pass places its views through their matrices, empty groups
+  /// up to [wgslViewTransformsGroup] and that group holding the matrices.
+  final Map<_Pipeline, List<List<_Bound>>> _groupLists =
+      <_Pipeline, List<List<_Bound>>>{};
+
+  List<List<_Bound>> _groupsOf(_Pipeline pipeline) =>
+      _groupLists[pipeline] ??= _viewTransforms == null
+      ? pipeline.groups
+      : <List<_Bound>>[
+          ...pipeline.groups,
+          for (var g = pipeline.groups.length; g < wgslViewTransformsGroup; g++)
+            const <_Bound>[],
+          <_Bound>[
+            _Bound.block(
+              WebGpuBlock(
+                name: wgslViewTransformsName,
+                group: wgslViewTransformsGroup,
+                binding: 0,
+                sizeInBytes: 64 * _viewCount,
+                members: const <WebGpuBlockMember>[],
+              ),
+              WgpuStage.vertex,
+              bindable: true,
+            ),
+          ],
+        ];
   late final int _width;
   late final int _height;
 
@@ -786,8 +873,9 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
       d.f3d_wgpu_render_pipeline(_pass, built);
       _setPipeline = built;
     }
-    for (var group = 0; group < pipeline.groups.length; group++) {
-      final (bindGroup, offsets) = _groupFor(pipeline, built, group);
+    final groups = _groupsOf(pipeline);
+    for (var group = 0; group < groups.length; group++) {
+      final (bindGroup, offsets) = _groupFor(pipeline, groups, built, group);
       if (bindGroup == nullptr) return false;
       final dynamic = calloc<Uint32>(offsets.isEmpty ? 1 : offsets.length);
       try {
@@ -830,9 +918,32 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     final kept = pipeline.built[key];
     if (kept != null) return kept;
     final refusals = _device.pipelineRefusals;
-    final vertex = _device._moduleOf(pipeline.vertex);
+    final placed = _viewTransforms != null;
+    if (placed && pipeline.groups.length > wgslViewTransformsGroup) {
+      refusals.report(
+        handle,
+        PipelineRefusedException(
+          pipeline: pipeline.name,
+          backend: wgpuDrawingBackendName,
+          reason: PipelineRefusalReason.link,
+          detail:
+              'its stages bind ${pipeline.groups.length} groups, and a '
+              'multiview pass reads its view transforms from group '
+              '$wgslViewTransformsGroup',
+        ),
+        retry: false,
+      );
+      return null;
+    }
+    final vertex = placed
+        ? _device._viewModuleOf(pipeline.vertex, _viewCount)
+        : _device._moduleOf(pipeline.vertex);
     final fragment = _device._moduleOf(pipeline.fragment);
-    final notCompiled = pipeline.vertex.refusal ?? pipeline.fragment.refusal;
+    final notCompiled =
+        (placed
+            ? pipeline.vertex.viewRefusals[_viewCount]
+            : pipeline.vertex.refusal) ??
+        pipeline.fragment.refusal;
     if (notCompiled != null || vertex == nullptr || fragment == nullptr) {
       refusals.report(
         handle,
@@ -883,8 +994,9 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
   }
 
   _Words _pipelineWords(_Pipeline pipeline) {
-    final words = _Words()..add(pipeline.groups.length);
-    for (final group in pipeline.groups) {
+    final groups = _groupsOf(pipeline);
+    final words = _Words()..add(groups.length);
+    for (final group in groups) {
       final entries = <List<int>>[
         for (final bound in group)
           if (bound.block case final WebGpuBlock block)
@@ -1010,7 +1122,8 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
       }
       words.add(outputs != null && !outputs.contains(i) ? 0 : _masks[i].bits);
     }
-    return words;
+    // The views it draws in one pass, the pass's own mask (ABI 6).
+    return words..add(_viewMask);
   }
 
   /// The bind group for [group] of [pipeline] as built in [built], with the
@@ -1019,6 +1132,7 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
   /// texel (or a zero depth) for a texture, linear and repeat for a sampler.
   (Pointer<Void>, List<int>) _groupFor(
     _Pipeline pipeline,
+    List<List<_Bound>> groups,
     Pointer<d.F3dWgpuPipeline> built,
     int group,
   ) {
@@ -1027,9 +1141,13 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
     final offsets = <int>[];
     final sizes = <int>[];
     final dynamic = <int>[];
-    for (final bound in pipeline.groups[group]) {
+    for (final bound in groups[group]) {
       if (bound.block case final WebGpuBlock block) {
-        final filled = _blocks[group]?[block.binding];
+        final filled =
+            group == wgslViewTransformsGroup &&
+                block.name == wgslViewTransformsName
+            ? _transformSlice
+            : _blocks[group]?[block.binding];
         final buffer = filled?.$1 ?? _device._zeros;
         bindings.add(block.binding);
         resources.add(buffer.pointer.cast());

@@ -2,6 +2,11 @@
 
 - **"every format answer is honest" asks about `TextureFormat.unknown`.**
   A device answers none for no format, and refuses a texture of it.
+- **Multiview is held by a draw, not a clear.** A new check draws one
+  triangle in a pass of two views with `viewTransforms`, the second view
+  mirrored, and reads back that each layer has it where its matrix puts it
+  and nothing where it does not; `outputChecks` names it for `multiview`.
+  It declines without the feature.
 - **"a fragment stage writes the depth it is stored at"** holds
   `DeviceFeature.fragmentDepth` with pixels: three `ShadowCopy` draws over
   one triangle, where only the depth each writes decides which lands. It

@@ -61,3 +61,15 @@ racing, strategy) are each built on a genre package:
 A new game starts from the editor's scaffold, which writes one from a template:
 <https://flutter3d.pleion.dev/first-project/>. Documentation:
 <https://flutter3d.pleion.dev>.
+
+## No multiview
+
+Impeller does not list `DeviceFeature.multiview`, and with the flutter_gpu this
+release builds against (Flutter 3.47) it cannot. `TextureType` is `texture2D`,
+`texture2DMultisample`, `textureCube` or `textureExternalOES`, so there is no 2D
+array texture to hold a layer per view; `ColorAttachment.slice` picks one face
+of a cube; `GpuContext.createRenderPipeline` takes two shaders and a vertex
+layout and no view count; and `impellerc` gives a stage no view index to read.
+A headset's two eyes are drawn a viewport at a time here. Where both eyes
+should share one pass, `xrDevices()` in `flutter3d_app` opens the wgpu device
+built with its `multiview` user define instead.

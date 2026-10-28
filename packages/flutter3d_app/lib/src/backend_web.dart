@@ -125,6 +125,11 @@ DeviceRegistry<FramePresenter> platformDevices() {
   return registry;
 }
 
+/// A registry for a headset's frame: [platformDevices] itself in the
+/// browser, where WebXR draws through WebGL2 and WebGL2 has multiview with
+/// `OVR_multiview2`. The native half's doc says what it adds there.
+DeviceRegistry<FramePresenter> xrDevices() => platformDevices();
+
 /// The registry each device [openDevice] opened came from, so [presentFrame]
 /// finds its presenter without being handed the registry again.
 final Expando<DeviceRegistry> _openedFrom = Expando<DeviceRegistry>(

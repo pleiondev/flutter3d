@@ -25,6 +25,13 @@
 #define F3D_WGPU_MAX_ATTRIBUTES 16u
 #define F3D_WGPU_MAX_TARGETS 8u
 
+#if !defined(F3D_WGPU_MULTIVIEW)
+/* Why a view mask is refused by a build over the released wgpu-native. */
+#define NO_MULTIVIEW                                                         \
+  "this build links the released wgpu-native, which cannot say which views " \
+  "a pass draws; build with the multiview user define"
+#endif
+
 struct F3dWgpuImage {
   F3dWgpu *gpu;
   WGPUTexture texture;
@@ -158,6 +165,23 @@ uint32_t f3d_wgpu_limits(F3dWgpu *gpu, uint64_t *out, uint32_t count) {
 
 int f3d_wgpu_has_feature(F3dWgpu *gpu, uint32_t feature) {
   return wgpuDeviceHasFeature(gpu->device, (WGPUFeatureName)feature) ? 1 : 0;
+}
+
+uint32_t f3d_wgpu_multiview_views(F3dWgpu *gpu) {
+#if defined(F3D_WGPU_MULTIVIEW)
+  if (!wgpuDeviceHasFeature(gpu->device, (WGPUFeatureName)WGPUNativeFeature_Multiview)) return 0;
+  WGPUNativeLimits native;
+  memset(&native, 0, sizeof native);
+  native.chain.sType = (WGPUSType)WGPUSType_NativeLimits;
+  WGPULimits l;
+  memset(&l, 0, sizeof l);
+  l.nextInChain = &native.chain;
+  if (wgpuDeviceGetLimits(gpu->device, &l) != WGPUStatus_Success) return 0;
+  return native.maxMultiviewViewCount;
+#else
+  (void)gpu;
+  return 0;
+#endif
 }
 
 /* ------------------------------------------------------------- images */
@@ -429,7 +453,10 @@ static void pipeline_free(F3dWgpuPipeline *p) {
  *  - the colour targets: their count T, then for each nine words —
  *    WGPUTextureFormat, blend enabled, colour operation, source and
  *    destination factor, alpha operation, source and destination factor,
- *    write mask (WGPUColorWriteMask bits).
+ *    write mask (WGPUColorWriteMask bits);
+ *  - and, since ABI 6 and only when it is not nought, the views the
+ *    pipeline draws in one pass (a bit each, the pass's own mask), which
+ *    only a build with F3D_WGPU_MULTIVIEW can say.
  */
 F3dWgpuPipeline *f3d_wgpu_pipeline_create(F3dWgpu *gpu, void *vertex_module,
                                           const char *vertex_entry, void *fragment_module,
@@ -619,6 +646,24 @@ F3dWgpuPipeline *f3d_wgpu_pipeline_create(F3dWgpu *gpu, void *vertex_module,
     pipeline_free(p);
     return NULL;
   }
+  const uint32_t view_mask = w.next < w.count ? take(&w) : 0u;
+#if defined(F3D_WGPU_MULTIVIEW)
+  WGPUMultiviewF3D multiview;
+  memset(&multiview, 0, sizeof multiview);
+  if (view_mask != 0u) {
+    multiview.chain.sType = (WGPUSType)WGPUSType_MultiviewF3D;
+    multiview.viewMask = view_mask;
+    d.nextInChain = &multiview.chain;
+  }
+#else
+  if (view_mask != 0u) {
+    Scope ignored;
+    f3d_wgpu_pop_failed(gpu, &ignored);
+    if (capacity > 0) snprintf(error, capacity, "%s", NO_MULTIVIEW);
+    pipeline_free(p);
+    return NULL;
+  }
+#endif
   p->pipeline = wgpuDeviceCreateRenderPipeline(gpu->device, &d);
   Scope scope;
   if (f3d_wgpu_pop_failed(gpu, &scope) || p->pipeline == NULL) {
@@ -717,7 +762,10 @@ static double double_of(Words *w) {
  * view's index, depth WGPULoadOp and WGPUStoreOp, the clear depth (float
  * bits), depth read only, stencil WGPULoadOp and WGPUStoreOp, the clear
  * stencil, stencil read only. A load or store of 0 (undefined) is what a
- * read-only aspect, or a format without that aspect, must say.
+ * read-only aspect, or a format without that aspect, must say. Since ABI 6
+ * a last word, when it is there and not nought, is the views the pass draws
+ * at once, a bit each, every attachment a 2D array view with a layer per
+ * view; only a build with F3D_WGPU_MULTIVIEW can say it.
  */
 F3dWgpuRender *f3d_wgpu_render_begin(F3dWgpu *gpu, const uint32_t *words, uint32_t count,
                                      void *const *views, uint32_t view_count) {
@@ -758,6 +806,13 @@ F3dWgpuRender *f3d_wgpu_render_begin(F3dWgpu *gpu, const uint32_t *words, uint32
     snprintf(gpu->error, sizeof gpu->error, "the pass's description ended after %u words", count);
     return NULL;
   }
+  const uint32_t view_mask = w.next < w.count ? take(&w) : 0u;
+#if !defined(F3D_WGPU_MULTIVIEW)
+  if (view_mask != 0u) {
+    snprintf(gpu->error, sizeof gpu->error, "%s", NO_MULTIVIEW);
+    return NULL;
+  }
+#endif
   F3dWgpuRender *pass = (F3dWgpuRender *)calloc(1, sizeof(F3dWgpuRender));
   if (pass == NULL) return NULL;
   pass->gpu = gpu;
@@ -768,6 +823,15 @@ F3dWgpuRender *f3d_wgpu_render_begin(F3dWgpu *gpu, const uint32_t *words, uint32
   d.colorAttachmentCount = color_count;
   d.colorAttachments = colors;
   d.depthStencilAttachment = has_depth ? &depth : NULL;
+#if defined(F3D_WGPU_MULTIVIEW)
+  WGPUMultiviewF3D multiview;
+  memset(&multiview, 0, sizeof multiview);
+  if (view_mask != 0u) {
+    multiview.chain.sType = (WGPUSType)WGPUSType_MultiviewF3D;
+    multiview.viewMask = view_mask;
+    d.nextInChain = &multiview.chain;
+  }
+#endif
   pass->pass = wgpuCommandEncoderBeginRenderPass(pass->encoder, &d);
   /* The contract's starting blend constant, transparent black, said
    * outright: wgpu refuses a draw reading a constant nobody set. */

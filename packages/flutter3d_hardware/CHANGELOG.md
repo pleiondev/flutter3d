@@ -23,6 +23,10 @@
   backend extends it (it is `abstract base`, so `implements` does not
   compile outside), and names it `<backend id>.<facility>` or, outside
   the engine, `<package>.<facility>`; `hardware.` is the HAL's own.
+- **The multiview docs name who has it.** `DeviceFeature.multiview` and
+  `DeviceLimits.maxMultiviewViews` said no device had it; WebGL2 with
+  `OVR_multiview2`, wgpu built with its `multiview` user define and the
+  software rasteriser on request do, and Impeller cannot.
 - **`DeviceFeature.fragmentDepth` says whether a fragment stage writes its
   own depth.** A shader-language feature, like `shaderF16`: no call is
   gated by it, and it tells a caller which of two ways to draw. Every

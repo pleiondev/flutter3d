@@ -30,3 +30,17 @@ That holds because the WGSL rounds every f32 sum, difference and product where t
 ## Building
 
 The build hook fetches the pinned wgpu-native release for the target, checks its sha256, and links the static library into `f3d_wgpu`, the small C surface in `csrc/`. The fetch is `tool/hook/wgpu_native.dart`, which `flutter3d_physics_native` keeps a copy of (a structure rule holds the two to the same bytes), so both link the same release. What it costs: `f3d_wgpu`, with wgpu-native in it, is about 11 MB (macOS arm64, 2026-10-13), and a download at the first build. Without a release for the target, or without a network, the hook says so and builds nothing; `WgpuSidecar.open` then refuses with the reason and the frame computes on the CPU. In the browser there is no sidecar: WebGPU computes for itself.
+
+## Both eyes in one pass
+
+The drawing device can draw several views of a frame in one pass, each into its own layer, which is how a headset's two eyes cost one scene pass instead of two. wgpu has multiview on Vulkan, Metal and Direct3D 12, but the released wgpu-native has no field to say which views a pass draws, so the release this package links cannot use it. An application that wants it asks for a build of the same release's source with that field added:
+
+```yaml
+# the application's pubspec.yaml
+hooks:
+  user_defines:
+    flutter3d_wgpu:
+      multiview: true
+```
+
+The hook then fetches the release's source (its sha256 pinned beside the binaries'), makes the two edits in `tool/hook/wgpu_native_multiview.dart` and builds it with cargo. That takes minutes the first time and needs cargo, the target's Rust standard library and libclang. Where any of them is missing the hook says so and links the release, and the device draws a stereo frame a view at a time as before. `xrDevices()` in `flutter3d_app` tries this device first for a headset, and only where it has multiview.
