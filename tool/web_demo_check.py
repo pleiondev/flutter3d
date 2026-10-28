@@ -260,10 +260,12 @@ def main(argv):
     # that path, so it is opened where the site serves it: the directory the
     # site is built into, and the page's path inside it.
     parser.add_argument("--path", default="",
-                        help="the page's path under --build, e.g. demo/shooter/")
+                        help="the page's path under --build, e.g. demo/shooter/ or "
+                             "showcase/#/p/<id>")
     args = parser.parse_args(argv)
 
-    page = os.path.join(args.build, args.path, "index.html")
+    # A fragment (`showcase/#/p/<id>`) is the app's route, not a file.
+    page = os.path.join(args.build, args.path.split("#")[0], "index.html")
     if not os.path.exists(page):
         print(f"tool/web_demo_check.py: {page} is not there", file=sys.stderr)
         return 2
