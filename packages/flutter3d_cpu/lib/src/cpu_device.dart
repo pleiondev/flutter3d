@@ -313,8 +313,8 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
   ///
   /// Everything but a compressed format and a 32-bit integer one is stored
   /// as four floats a texel, so "sampled" is true for all the rest — the
-  /// pre-1.0 answer, `!format.isCompressed`, kept exactly, `unknown`
-  /// included. The integer formats are sampled and stored to but never
+  /// pre-1.0 answer, `!format.isCompressed`, kept for every format but
+  /// `unknown`, which no texture is made in. The integer formats are sampled and stored to but never
   /// filtered, blended or rendered: the rasteriser's colour writes keep
   /// floats and do not round to an integer. The 32-bit integer formats are
   /// refused: a 32-bit float cannot hold every 32-bit integer.
@@ -328,7 +328,10 @@ final class CpuDevice extends GraphicsDevice with SynchronousBufferReadback {
     final readWrite = features.has(DeviceFeature.readWriteStorageTextures);
     final float32Renders = features.has(DeviceFeature.float32Renderable);
     return switch (format) {
-      TextureFormat.unknown => const TextureFormatSupport(sampled: true),
+      // No format is never a texture's: `TextureFormat.unknown` is what a
+      // backend answers for one it cannot describe, and since 1.0.0-rc.3
+      // this device says so, as every other does.
+      TextureFormat.unknown => TextureFormatSupport.none,
       // TODO(cpu): 32-bit integer formats — the texel store is 32-bit
       // floats, which hold integers exactly only to 2²⁴; an integer plane
       // beside `CpuTexture.pixels` would unblock them.

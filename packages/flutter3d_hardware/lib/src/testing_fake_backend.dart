@@ -521,7 +521,7 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
 
   @override
   TextureFormatSupport textureFormatSupport(TextureFormat format) =>
-      unsupportedFormats.contains(format)
+      format == TextureFormat.unknown || unsupportedFormats.contains(format)
       ? TextureFormatSupport.none
       : const TextureFormatSupport(
           sampled: true,

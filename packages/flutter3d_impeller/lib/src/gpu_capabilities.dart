@@ -402,6 +402,9 @@ TextureFormatSupport impellerFormatSupport(
   TextureFormat format,
   DeviceFeatures features,
 ) {
+  // No format is never a texture's, on any path: `TextureFormat.unknown`
+  // is what a backend answers for one it cannot describe.
+  if (format == TextureFormat.unknown) return TextureFormatSupport.none;
   // TODO(impeller): the nineteen `extendedTextureFormats` have no
   // flutter_gpu PixelFormat — unblocked when flutter_gpu gains them.
   if (!format.isMirrored) return TextureFormatSupport.none;

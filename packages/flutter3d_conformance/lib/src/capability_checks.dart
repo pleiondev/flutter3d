@@ -1170,6 +1170,13 @@ Future<void> checkFormatAnswersAreHonest(GraphicsDevice device) async {
     }
   }
 
+  // No format is never a texture's: `TextureFormat.unknown` is what a
+  // backend answers for one it cannot describe, so every device answers
+  // none for it and refuses a texture of it (below), since 1.0.0-rc.3.
+  final unknown = device.textureFormatSupport(TextureFormat.unknown);
+  if (unknown != TextureFormatSupport.none) {
+    wrong.add('unknown answers $unknown, and no texture is made in no format');
+  }
   for (final format in TextureFormat.values) {
     final support = device.textureFormatSupport(format);
     // One whole block of a compressed format: an API may hold an 8x8

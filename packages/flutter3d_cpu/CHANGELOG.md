@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`TextureFormat.unknown` answers none.** It answered sampled, where
+  the HAL says no format is never a texture's and every other backend
+  says so.
 - **`DeviceFeature.fragmentDepth` is listed**: `FragmentContext.fragDepth`
   has always been the depth tested and stored.
 - **A NaN pixel stays in its pixel.** The software bloom threshold counts

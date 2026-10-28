@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`TextureFormat.unknown` answers none on every path**, where the
+  Metal and Vulkan paths left it to the allocation probe.
 - **The backend finds a newer flutter_gpu at run time, with the floor
   unchanged.** flutter_gpu's compute pass (flutter/flutter#193805) and 2D
   texture arrays (flutter/flutter#190036) have merged upstream and are not

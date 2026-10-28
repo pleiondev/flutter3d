@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **"every format answer is honest" asks about `TextureFormat.unknown`.**
+  A device answers none for no format, and refuses a texture of it.
 - **"a fragment stage writes the depth it is stored at"** holds
   `DeviceFeature.fragmentDepth` with pixels: three `ShadowCopy` draws over
   one triangle, where only the depth each writes decides which lands. It

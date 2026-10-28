@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`FakeBackend` answers none for `TextureFormat.unknown`**, as every
+  backend does, so the conformance suite's question about it holds on the
+  fake too.
 - **A wrapped device is shown by its backend's presenter.**
   `GraphicsDevice.presented` (this device by default) is the device whose
   frames a presenter shows; `ValidatingDevice`, `MaskedDevice` and
