@@ -178,4 +178,40 @@ const List<Feature> viewInputFeatures = <Feature>[
       'packages/flutter3d_viewer_kit/lib/src/nav_cube.dart',
     ],
   ),
+  Feature(
+    id: 'hotspots',
+    title: 'Labels on parts, and flying to them',
+    category: Category.viewInput,
+    summary:
+        'Flutter widgets pinned to points of a model, hidden behind it, with '
+        'a leader line; a tap on one flies the camera to that part.',
+    since: '1.0.0-rc.3',
+    evidence: 'A label follows a node.',
+    evidenceFile: 'packages/flutter3d_app/CHANGELOG.md',
+    packages: <String>['flutter3d_app'],
+    keywords: <String>['anchored3d', 'orbitcamera3dcontroller'],
+    engineFiles: <String>[
+      'packages/flutter3d_app/lib/src/declarative/anchored.dart',
+      'packages/flutter3d_app/lib/src/declarative/orbit_controller.dart',
+    ],
+  ),
+  Feature(
+    id: 'transparent-stills',
+    title: 'Cut-out stills and turntables',
+    category: Category.viewInput,
+    summary:
+        'A product photographed with its background left transparent, and '
+        'the turn of it a catalogue plays, the same frames '
+        '`flutter3d render --turntable` writes.',
+    since: '1.0.0-rc.3',
+    evidence: 'A still can be a cut-out.',
+    evidenceFile: 'packages/flutter3d_app/CHANGELOG.md',
+    packages: <String>['flutter3d_app', 'flutter3d_build'],
+    keywords: <String>['photoalpha'],
+    engineFiles: <String>[
+      'packages/flutter3d_app/lib/src/photo/photo_image.dart',
+      'packages/flutter3d_core/lib/src/engine/render/photo_capture.dart',
+      'packages/flutter3d_build/lib/src/render_command.dart',
+    ],
+  ),
 ];
