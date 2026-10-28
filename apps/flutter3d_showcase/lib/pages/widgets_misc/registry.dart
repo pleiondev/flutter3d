@@ -4,7 +4,9 @@
 /// opened, so a demo's own state never survives a visit.
 library;
 
+import 'package:flutter3d_showcase/pages/widgets_misc/configurator.dart';
 import 'package:flutter3d_showcase/pages/widgets_misc/hot_swap.dart';
+import 'package:flutter3d_showcase/pages/widgets_misc/model_viewer.dart';
 import 'package:flutter3d_showcase/pages/widgets_misc/parties.dart';
 import 'package:flutter3d_showcase/pages/widgets_misc/render_inspection.dart';
 import 'package:flutter3d_showcase/pages/widgets_misc/saves.dart';
@@ -42,4 +44,6 @@ final Map<String, DemoBuilder> widgetsMiscDemos = <String, DemoBuilder>{
   'scene-widgets': SceneWidgetsDemo.new,
   'render-inspection': RenderInspectionDemo.new,
   'hot-swap': HotSwapDemo.new,
+  'model-viewer': ModelViewerDemo.new,
+  'configurator': ConfiguratorDemo.new,
 };

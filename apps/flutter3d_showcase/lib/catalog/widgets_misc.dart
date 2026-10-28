@@ -216,4 +216,40 @@ const List<Feature> widgetsMiscFeatures = <Feature>[
       'packages/flutter3d_sim/lib/src/input/tunables.dart',
     ],
   ),
+  Feature(
+    id: 'model-viewer',
+    title: 'A product page in one widget',
+    category: Category.widgetsMisc,
+    summary:
+        'A model read from a URL with a picture over it until it arrives, '
+        'a bar for the bytes, framed when it lands, lit by a preset and '
+        'turning on a turntable a drag stops.',
+    since: '1.0.0-rc.3',
+    evidence: 'A product page is one widget.',
+    evidenceFile: 'packages/flutter3d_app/CHANGELOG.md',
+    packages: <String>['flutter3d_app'],
+    keywords: <String>['modelviewer3d'],
+    engineFiles: <String>[
+      'packages/flutter3d_app/lib/src/viewer/model_viewer.dart',
+      'packages/flutter3d_app/lib/src/viewer/viewer_environment.dart',
+    ],
+  ),
+  Feature(
+    id: 'configurator',
+    title: 'A configurator written as widgets',
+    category: Category.widgetsMisc,
+    summary:
+        'One chair read once and shown twice: finishes, parts that come off, '
+        'a cushion that plumps and a fabric tint, set as values on every '
+        'build.',
+    since: '1.0.0-rc.3',
+    evidence: 'A product viewer is written as widgets.',
+    evidenceFile: 'packages/flutter3d_app/CHANGELOG.md',
+    packages: <String>['flutter3d_app'],
+    keywords: <String>['modelassetcache', 'part3d'],
+    engineFiles: <String>[
+      'packages/flutter3d_app/lib/src/declarative/scene_widgets.dart',
+      'packages/flutter3d_app/lib/src/view/asset_cache.dart',
+    ],
+  ),
 ];
