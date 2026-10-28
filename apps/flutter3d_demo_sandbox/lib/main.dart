@@ -31,6 +31,9 @@
 ///   loop's journal, each step's events, checkpoints of the whole state and
 ///   where the body and the falling blocks went — and F9 plays the last one
 ///   kept back from its start and says whether it went where it went.
+/// * **Streamed worlds** — F6 writes the world beside the save as cells of
+///   a `WorldCellGrid`, each with its tile of ground and the edits standing
+///   in it, the files `writeLevelCells` writes; see `world_cells.dart`.
 ///
 /// W A S D walk, space jumps, shift runs, drag to look. A click digs, a
 /// right click places — or Q and E — and 1 to 5 or the wheel pick a block.
@@ -61,6 +64,7 @@ import 'src/palette.dart';
 import 'src/photo_mode.dart';
 import 'src/runs.dart';
 import 'src/staging.dart';
+import 'src/world_cells.dart';
 
 /// What this build calls itself in a run file.
 const String _buildStamp = String.fromEnvironment(
@@ -404,6 +408,20 @@ class _SandboxScreenState extends State<SandboxScreen> {
     );
   }
 
+  /// F6: the world written beside the save as a streamed world, a file a
+  /// cell with its tile of ground and the edits standing in it
+  /// (`world_cells.dart`), and says how many.
+  Future<void> _writeCells() async {
+    String said;
+    try {
+      final manifest = await writeSandboxCells(_run.snapshot(), _storage);
+      said = 'Wrote the world as ${manifest.cells.length} cells';
+    } on StorageException {
+      said = 'The world\'s cells could not be written';
+    }
+    if (mounted) setState(() => _said = said);
+  }
+
   /// Plays the last run kept back from its start, and says how it went.
   Future<void> _replay() async {
     final runs = _runs;
@@ -506,6 +524,10 @@ class _SandboxScreenState extends State<SandboxScreen> {
       }
       if (event.logicalKey == LogicalKeyboardKey.f9) {
         _replay();
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.f6) {
+        unawaited(_writeCells());
         return KeyEventResult.handled;
       }
     }
@@ -656,7 +678,7 @@ class _Status extends StatelessWidget {
             'WASD walk · space jumps · drag to look · click digs · '
             'right click places · 1–5 picks · F strikes flint at planks · '
             'R tips a bucket of water · P photo mode · F5 keep the run · '
-            'F9 play it back',
+            'F9 play it back · F6 write the world as cells',
             style: TextStyle(color: Color(0xFFB8C2CF), fontSize: 12),
           ),
         ],
