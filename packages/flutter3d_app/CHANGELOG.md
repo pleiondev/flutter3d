@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **A view of several panes answers a tap in the pane tapped.** With
+  `ViewSettings.views` (a split screen, an editor's plan beside its
+  perspective) `Flutter3dView.onTap` and `Flutter3dEngine.hitTest` cast
+  through the camera of the view whose viewport holds the point, within
+  its rectangle and through its layers; they cast through the engine's
+  camera across the whole view before, whatever pane was tapped.
 - **A saved view and a navigation cube drive the orbit widget and the
   product viewer.** `OrbitCamera3DController.pose` reads where the orbit
   stands as an `OrbitPose` and `flyToPose` flies there on one ease, kept

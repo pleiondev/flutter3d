@@ -32,6 +32,7 @@ Widget _view({
   required void Function(Flutter3dEngine engine) onCreated,
   void Function(Tap3D tap)? onTap,
   RenderSettings settings = const RenderSettings(),
+  List<CameraView>? views,
 }) {
   final device = CpuDevice(
     width: _width.toInt(),
@@ -51,6 +52,7 @@ Widget _view({
           device: DeviceSettings(device: device, presenter: _noPresenter),
           view: ViewSettings(
             settings: settings,
+            views: views,
             frames: FrameDemand.onRequest,
             warmUp: false,
           ),
@@ -149,6 +151,54 @@ void main() {
     await tester.tapAt(_middle);
     expect(taps, hasLength(1));
     expect(taps.single.hit.point.z, closeTo(-0.5, 1e-3));
+    await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('with several views a tap casts through the pane under it', (
+    tester,
+  ) async {
+    // Mutation: cast through the engine's camera across the whole view, as
+    // the view did, and a tap in the middle of the right pane misses the
+    // box that pane shows; drop the pane's offset, and the ray leaves from
+    // the wrong side of its camera.
+    final west = CameraView(
+      camera: CameraNode()
+        ..setPosition(0.0, 0.0, 5.0)
+        ..lookAt(Vector3.zero()),
+      viewportFraction: const ViewportRect(0.0, 0.0, 0.5, 1.0),
+    );
+    final east = CameraView(
+      camera: CameraNode()
+        ..setPosition(10.0, 0.0, 5.0)
+        ..lookAt(Vector3(10.0, 0.0, 0.0)),
+      viewportFraction: const ViewportRect(0.5, 0.0, 0.5, 1.0),
+    );
+    Flutter3dEngine? engine;
+    final taps = <Tap3D>[];
+    await tester.pumpWidget(
+      _view(
+        onCreated: (Flutter3dEngine e) {
+          engine = e;
+          e.scene.add(
+            MeshNode(
+              DeviceMesh.upload(e.device, CuboidShape().build()),
+              RenderMaterial(baseColor: LinearColor(0.6, 0.6, 0.6, 1.0)),
+              name: 'far box',
+            )..setPosition(10.0, 0.0, 0.0),
+          );
+        },
+        onTap: taps.add,
+        views: <CameraView>[west, east],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    final left = engine!.hitTest(const Offset(_width / 4, _height / 2));
+    expect(left?.hit.node?.name, 'box');
+    final right = engine!.hitTest(const Offset(_width * 3 / 4, _height / 2));
+    expect(right?.hit.node?.name, 'far box');
+    expect(right!.hit.point.z, closeTo(0.5, 1e-3), reason: 'its front face');
+    await tester.tapAt(_middle + const Offset(_width / 4, 0.0));
+    expect(taps.single.hit.node?.name, 'far box');
     await tester.pumpWidget(const SizedBox());
   });
 }
