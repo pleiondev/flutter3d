@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A model's instanced node draws in one call.** `ModelAsset.instantiate`
+  builds an `InstancedMeshNode` for each surface of a node with
+  `ModelNode.instances` (glTF's `EXT_mesh_gpu_instancing`), a copy at each
+  placement, where it built one `MeshNode` and drew a single copy. A
+  skinned surface stays one copy.
 - **The glTF extension readers are exported**: `GltfExtensionReader`,
   `GltfExtensionReaders`, `GltfExtensionReadContext`,
   `GltfExtensionTarget` and `builtInGltfExtensions`, which
