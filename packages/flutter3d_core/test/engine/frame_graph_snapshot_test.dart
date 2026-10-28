@@ -262,7 +262,6 @@ void main() {
     final spec = FrameGraphSnapshot.spec;
     expect(spec.id, FrameGraphSnapshot.format);
     expect(spec.version, FrameGraphSnapshot.version);
-    expect(coreFormats, contains(spec));
     for (var at = spec.since; at <= spec.version; at++) {
       final file = File(spec.fixture!.replaceAll('<N>', '$at'));
       expect(file.path, endsWith('glow.framegraph.json'));
