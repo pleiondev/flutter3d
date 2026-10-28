@@ -49,7 +49,8 @@ final class Heightfield {
   ///
   /// [origin] is where sample `(0, 0)` sits in the world; the field extends
   /// along +X and +Z from there. [splatMap] names the picture that says
-  /// which ground layer lies where.
+  /// which ground layer lies where. [unknown] is what a later minor wrote
+  /// in the section, kept as it was.
   Heightfield({
     required this.columns,
     required this.rows,
@@ -57,7 +58,9 @@ final class Heightfield {
     required Float32List heights,
     WorldPosition? origin,
     this.splatMap,
-  }) : assert(columns > 1 && rows > 1, 'a field of one sample has no surface'),
+    Map<String, Object?> unknown = const <String, Object?>{},
+  }) : unknown = Map<String, Object?>.unmodifiable(unknown),
+       assert(columns > 1 && rows > 1, 'a field of one sample has no surface'),
        assert(cellSize > 0.0, 'a cell of no width has no place to stand'),
        assert(
          heights.length == columns * rows,
@@ -119,11 +122,22 @@ final class Heightfield {
           'the heightfield\'s "splatMap" is a path, not $other',
         ),
       },
+      unknown: FormatDocument.nestedUnknownIn(json, known: keys),
     );
   }
 
-  /// The section as a level document carries it.
-  Map<String, Object?> toJson() => <String, Object?>{
+  /// The keys of the section this build reads; any other is [unknown].
+  static const Set<String> keys = <String>{
+    'columns',
+    'rows',
+    'cellSize',
+    'origin',
+    'heights',
+    'splatMap',
+  };
+
+  /// The section as a level document carries it, with [unknown] after it.
+  Map<String, Object?> toJson() => FormatDocument.writeNested(<String, Object?>{
     'columns': columns,
     'rows': rows,
     'cellSize': cellSize,
@@ -131,7 +145,24 @@ final class Heightfield {
       'origin': <double>[origin.x, origin.y, origin.z],
     'heights': base64Encode(_heights.buffer.asUint8List()),
     'splatMap': ?splatMap,
-  };
+  }, unknown);
+
+  /// This field with [heights] in place of its samples, `columns * rows` of
+  /// them, and [splatMap] in place of its picture when given; its size,
+  /// spacing, [origin] and [unknown] as they were.
+  ///
+  /// **What an edit of the ground builds its result with**, so a sculpt or
+  /// a paint keeps what a later minor wrote in the section.
+  Heightfield withHeights(Float32List heights, {String? splatMap}) =>
+      Heightfield(
+        columns: columns,
+        rows: rows,
+        cellSize: cellSize,
+        heights: heights,
+        origin: origin,
+        splatMap: splatMap ?? this.splatMap,
+        unknown: unknown,
+      );
 
   /// Samples along +X.
   final int columns;
@@ -160,6 +191,10 @@ final class Heightfield {
   /// before it existed reads as it did, and a field that names none is
   /// written without the key.
   final String? splatMap;
+
+  /// The keys of the section this build did not read, as they were: what a
+  /// later minor added to the ground, written back by [toJson].
+  final Map<String, Object?> unknown;
 
   /// [origin]'s X and Z in float32, as the field has always placed its
   /// samples: a field answers the heights it answered when its corner was a
@@ -213,8 +248,10 @@ final class Heightfield {
       heights: heights,
       origin: origin.translated(column * cellSize, 0, row * cellSize),
       // The whole field's picture: a piece is laid back into the field it
-      // was cut from (`LevelCells.join`), and the picture with it.
+      // was cut from (`LevelCells.join`), and the picture with it; the
+      // keys a later minor wrote go the same way.
       splatMap: splatMap,
+      unknown: unknown,
     );
   }
 

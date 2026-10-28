@@ -371,13 +371,25 @@ final class InputTape extends FormatDocument {
     version: formatVersion,
     suffixes: <String>['.tape.json'],
     fixture: 'test/fixtures/v<N>/input.tape.json',
-    understands: <String>{externalInputsRequirement},
+    understands: <String>{
+      externalInputsRequirement,
+      externalInputsEngineRequirement,
+    },
   );
 
   /// What a tape holding [InputFrame.external] says it `requires`: a build
   /// that would replay the tape without them, into another run, refuses it
   /// by this name instead.
+  ///
+  /// **The one engine feature from before the `f3d.<kind>.<feature>`
+  /// vocabulary**, and still what a tape is written with, since rc.2 reads
+  /// it; [externalInputsEngineRequirement] is read as the same feature.
   static const String externalInputsRequirement = 'externalInputs';
+
+  /// [externalInputsRequirement] in the engine's vocabulary,
+  /// `f3d.inputTape.externalInputs`: read as it, never written.
+  static const String externalInputsEngineRequirement =
+      'f3d.inputTape.externalInputs';
 
   static const Set<String> _known = <String>{
     'seed',

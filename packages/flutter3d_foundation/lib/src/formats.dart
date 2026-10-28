@@ -112,7 +112,31 @@ final class FormatSpec {
 
   /// The `requires` entries this build understands. A document requiring
   /// anything else is refused, naming it.
+  ///
+  /// **An engine feature is `f3d.<kind>.<feature>`** ([requirement]): a key
+  /// a 1.x minor adds to an engine format whose loss would draw or play the
+  /// document wrong (a pipeline node's `when`, a level's `heightfield`) is
+  /// written with one, and only when the document uses it, so an older
+  /// reader refuses that document and opens every other. The `f3d.` prefix
+  /// is the engine's ([engineRequirementPrefix]); a plugin's entries are its
+  /// namespace.
   final Set<String> understands;
+
+  /// The prefix of every engine feature a `requires` entry names; no
+  /// plugin namespace starts with it.
+  static const String engineRequirementPrefix = 'f3d.';
+
+  /// The `requires` entry for [feature] of this format: `f3d.level` and
+  /// `heightfield` make `f3d.level.heightfield`.
+  ///
+  /// [feature] is one lowerCamelCase word; asserted.
+  String requirement(String feature) {
+    assert(
+      RegExp(r'^[a-z][A-Za-z0-9]*$').hasMatch(feature),
+      'a feature is one lowerCamelCase word, not "$feature"',
+    );
+    return '$id.$feature';
+  }
 
   /// Whether a document of this format starts with the JSON envelope ([read]
   /// and [envelope] are for it). False for a format whose file is bytes, or
@@ -236,10 +260,19 @@ final class FormatSpec {
         if (!understands.contains(name)) name,
     ];
     if (missing.isNotEmpty) {
+      final engine = missing.every(
+        (String name) => name.startsWith(engineRequirementPrefix),
+      );
       throw refuse(
-        'this $id document requires ${missing.join(', ')}, which this '
-        'build does not understand: install the plugin or the flutter3d '
-        'release that provides ${missing.length == 1 ? 'it' : 'them'}',
+        engine
+            ? 'this $id document requires ${missing.join(', ')}, '
+                  '${missing.length == 1 ? 'a feature' : 'features'} of a '
+                  'later flutter3d than this build: update flutter3d to '
+                  'open it'
+            : 'this $id document requires ${missing.join(', ')}, which '
+                  'this build does not understand: install the plugin or '
+                  'the flutter3d release that provides '
+                  '${missing.length == 1 ? 'it' : 'them'}',
       );
     }
     return lift(<String, Object?>{...document}, from: at);

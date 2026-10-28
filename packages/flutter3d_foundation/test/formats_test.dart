@@ -123,4 +123,59 @@ void main() {
       );
     });
   });
+
+  group('requires', () {
+    test('an engine feature is f3d.<kind>.<feature>', () {
+      expect(_spec.requirement('later'), 'f3d.test.later');
+      expect(
+        const FormatSpec(id: 'wind.gust', version: 1).requirement('swirl'),
+        'wind.gust.swirl',
+      );
+    });
+
+    // Mutation: drop the engine branch of the refusal, and a later engine
+    // feature asks for a plugin to install.
+    test('an unknown engine feature is refused as a later release', () {
+      expect(
+        () => _open(<String, Object?>{
+          'format': 'f3d.test',
+          'requires': <String>['f3d.test.later'],
+        }),
+        throwsA(
+          isA<DocumentFormatException>().having(
+            (DocumentFormatException e) => e.message,
+            'message',
+            allOf(contains('f3d.test.later'), contains('update flutter3d')),
+          ),
+        ),
+      );
+      expect(
+        () => _open(<String, Object?>{
+          'format': 'f3d.test',
+          'requires': <String>['wind'],
+        }),
+        throwsA(
+          isA<DocumentFormatException>().having(
+            (DocumentFormatException e) => e.message,
+            'message',
+            contains('install the plugin'),
+          ),
+        ),
+      );
+    });
+
+    test('an understood feature opens', () {
+      const spec = FormatSpec(
+        id: 'f3d.test',
+        version: 1,
+        understands: <String>{'f3d.test.later'},
+      );
+      expect(
+        () => spec.read(<String, Object?>{
+          'requires': <String>['f3d.test.later'],
+        }, refuse: DocumentFormatException.new),
+        returnsNormally,
+      );
+    });
+  });
 }

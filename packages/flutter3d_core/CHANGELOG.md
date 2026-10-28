@@ -20,6 +20,10 @@
   asset, the file's accessors, and a way to warn. A reader's throw is a
   warning, not a refusal. `GltfLoader(extensionReaders:)` takes them
   directly.
+- **A pipeline with a condition requires `f3d.pipeline.when`.** A node's
+  `when` or an `offWhen` list writes `pipelineConditionsRequirement`, so a
+  reader from before conditions refuses the file instead of running the
+  conditional node in every frame.
 - **A moving caster behind a static one no longer lifts its shadow on
   OpenGL ES.** On a device without `DeviceFeature.fragmentDepth` the
   directional shadow keeps no atlas of static casters to copy into each

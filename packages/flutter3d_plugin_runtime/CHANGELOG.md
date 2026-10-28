@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The engine's data-plugin sections keep their 1.0 names.**
+  `DataSections.engineSectionNames` freezes the eleven bare names, and a
+  section the engine adds later is `f3d.<name>` (`enginePrefix`), so it
+  never reads a bare key an older document carried for its own reasons.
 - **A host built without a project reads its plugins.** `ProjectPluginLoader`
   reads a project's `.f3dplugin` documents with a `DataPluginLoader`, each
   one's Wasm modules and files from beside it, and leaves out a document

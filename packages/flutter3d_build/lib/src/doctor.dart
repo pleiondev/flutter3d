@@ -8,7 +8,7 @@ import 'dart:io';
 
 import 'package:flutter3d_hardware/shader_bundle.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
-    show PluginManifest;
+    show BackendId, PluginManifest;
 import 'package:flutter3d_shaders/compile.dart' show engineRevisionAt;
 import 'package:flutter3d_shaders/flutter3d_shaders.dart'
     show EngineBundleStamp;
@@ -481,15 +481,38 @@ DoctorCheck _pluginCheck(
     for (final p in manifest.permissions)
       if (!manifest.permissionReasons.containsKey(p.name)) p.name,
   ];
-  if (unexplained.isNotEmpty) {
-    return DoctorCheck(
-      name,
-      DoctorStatus.note,
-      detail,
-      fix:
-          'its manifest asks for ${unexplained.join(', ')} without a reason '
-          'under "permissionReasons"; the plugin\'s author can add one',
-    );
+  // A key the manifest's plugin API does not read, with no namespace: a
+  // later minor may give that very name a meaning (`manifestKeysSince`),
+  // which a manifest written against it would then take on.
+  final bare = <String>[
+    for (final key in manifest.extra.keys)
+      if (!key.contains('.')) key,
+  ]..sort();
+  final reasons =
+      'its manifest asks for ${unexplained.join(', ')} without a reason '
+      'under "permissionReasons"; the plugin\'s author can add one';
+  final namespaces =
+      'its manifest carries ${bare.map((String k) => '"$k"').join(', ')}, '
+      'which the plugin API does not read, with no namespace; a later minor '
+      'may give a bare key a meaning, so the plugin\'s author can name it '
+      '`<package>.<key>`';
+  // An undotted backend id that is not the engine's: a later engine
+  // backend or alias could take the same name.
+  final outside = <String>[
+    for (final id in manifest.backends)
+      if (!id.contains('.') && !BackendId.isEngine(id)) id,
+  ]..sort();
+  final backends =
+      'its manifest names the backend${outside.length == 1 ? '' : 's'} '
+      '${outside.join(', ')}, an undotted id, which is the engine\'s to '
+      'give; an outside backend is `<package>.<name>`';
+  final notes = <String>[
+    if (unexplained.isNotEmpty) reasons,
+    if (bare.isNotEmpty) namespaces,
+    if (outside.isNotEmpty) backends,
+  ];
+  if (notes.isNotEmpty) {
+    return DoctorCheck(name, DoctorStatus.note, detail, fix: notes.join('; '));
   }
   return DoctorCheck(name, DoctorStatus.ok, detail);
 }

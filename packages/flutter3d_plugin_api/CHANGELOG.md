@@ -1,5 +1,15 @@
 ## 1.0.0-rc.3
 
+- **A manifest key a later minor reads is gated by `apiVersion`.**
+  `PluginManifest.manifestKeysSince` names each key a minor after 1.0
+  gives a meaning to and the version that reads it; `fromJson` reads such
+  a key only from a manifest at that version or later and keeps it in
+  `extra`, unread and never refused, in an older one. Empty in 1.0.
+- **Breaking: `vmSchemaVersion` is 1.1.0.** The VM extensions' version
+  moves on any addition now, the rule the MCP servers follow: a minor for
+  a new extension, parameter or result key, and rc.3 added all three. A
+  tool that read 1.0.0 calls every extension as before; code that compared
+  the constant with `'1.0.0'` compares it as a version.
 - **A render program reports what it turned away.**
   `RenderProgramFrame.reportOverflow` takes a `RenderProgramOverflow` (a
   resource of the program's own, its capacity, how many it dropped), which

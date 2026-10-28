@@ -23,13 +23,18 @@ typedef VmExtensionHandler =
 /// each reads and the keys each answers with, as `api/<package>.vm`
 /// snapshots them. Announced by `ext.flutter3d.version`.
 ///
-/// **A new extension leaves it where it is.** A tool finds the extensions a
-/// game offers by listing them, from the `extensions` key of
-/// `ext.flutter3d.version`, not by reading this number. It moves only when an
-/// extension that was already there changes: a new optional parameter or
-/// result key is a minor, and a removed extension, parameter or result key a
-/// major.
-const String vmSchemaVersion = '1.0.0';
+/// **The minor moves on any addition**, as an MCP server's schema version
+/// does: a new extension, a new optional parameter or a new result key is a
+/// minor, and a removed extension, parameter or result key a major. One
+/// number covers every package's `api/<package>.vm`, and
+/// `tool/api/test/wire_versions_test.dart` holds it to their diff against
+/// the last release.
+///
+/// **1.1.0** since rc.2: `ext.flutter3d.assets.swap` reads `last` and answers
+/// `compiled`, `levels` and `pipelines`, and the scene, render-history,
+/// parity, reflection, stall, trace-value and network-history extensions
+/// are new.
+const String vmSchemaVersion = '1.1.0';
 
 /// The extension that answers `{"schemaVersion": …, "extensions": […],
 /// "aliases": {…}}`: [vmSchemaVersion], the name of every `ext.flutter3d.*`

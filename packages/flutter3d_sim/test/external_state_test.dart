@@ -106,6 +106,18 @@ void main() {
     final back = InputTape.fromJson(json);
     expect(back.frames[2].external, _fed[3]);
     expect(back.frames[1].external, isEmpty);
+
+    // The engine's spelling of the same feature reads too. Mutation: drop
+    // it from `InputTape.format.understands`.
+    final engine = InputTape.fromJson(<String, Object?>{
+      ...json,
+      'requires': <String>[InputTape.externalInputsEngineRequirement],
+    });
+    expect(engine.frames[2].external, _fed[3]);
+    expect(
+      InputTape.externalInputsEngineRequirement,
+      InputTape.format.requirement('externalInputs'),
+    );
   });
 
   test('a tape refuses an external input past its last frame', () {

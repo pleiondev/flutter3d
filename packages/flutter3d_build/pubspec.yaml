@@ -72,6 +72,8 @@ dependencies:
   flutter3d_voxel: '>=1.0.0-rc.3 <1.1.0'
   # `f3d.experiment`, for `migrate --data` and `doctor`. Plain Dart.
   flutter3d_education: '>=1.0.0-rc.3 <1.1.0'
+  # `f3d.viewBookmarks`, a viewer's saved views. Plain Dart.
+  flutter3d_viewer_kit: '>=1.0.0-rc.3 <1.1.0'
 
   # P8's material step: `ShaderBundle`, the container it writes, and
   # `flutter3d_shaders`' `compile.dart` — the engine's headers a material

@@ -16,7 +16,8 @@ each of them wrote its own.
   centre and returns them exactly.
 - **A view can be saved whole.** `ViewBookmark` keeps the orbit, the hidden
   parts, the `ViewSections` and the explode factor, and `BookmarkShelf` writes
-  them as versioned JSON.
+  them as `f3d.viewBookmarks`, in the envelope, keeping every key it does
+  not know on the shelf, on a bookmark and in its orbit.
 - **Sections are drawn by the renderer's cut.** `ViewSections.toClipping()`
   hands the planes and the box to `RenderSettings.clipping`, the box as one
   `ClipBox` so all six plane slots stay free, and a tap through the cut half

@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter3d_core/flutter3d_core.dart';
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show DocumentFormatException;
 import 'package:flutter3d_viewer_kit/flutter3d_viewer_kit.dart';
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -94,9 +97,14 @@ void main() {
     expect(back.bookmarks.single.sections.planes.single.normal.z, 1);
   });
 
-  test('unknown keys are ignored and a newer shelf is refused', () {
+  // Mutation: drop `unknown` or `orbitUnknown` from `ViewBookmark.toJson`,
+  // or the shelf's from `BookmarkShelf.fromJson`, and a 1.0 viewer erases
+  // a 1.1 field on its first save.
+  test('unknown keys are kept on the shelf, on a bookmark and in its orbit, '
+      'and a newer shelf is refused', () {
     final json = <String, Object?>{
       'version': 1,
+      'x.shelf': 1,
       'bookmarks': <Object?>[
         <String, Object?>{
           'name': 'v',
@@ -105,16 +113,84 @@ void main() {
             'distance': 3,
             'yaw': 0,
             'pitch': 0,
+            'x.roll': 0.5,
           },
           'annotation': 'from a later version',
         },
       ],
     };
-    expect(BookmarkShelf.fromJson(json).bookmarks.single.name, 'v');
+    final shelf = BookmarkShelf.fromJson(json);
+    expect(shelf.bookmarks.single.name, 'v');
+    final written = shelf.toJson();
+    expect(written['format'], 'f3d.viewBookmarks');
+    expect(written['x.shelf'], 1);
+    final bookmark = (written['bookmarks']! as List<Object?>).single! as Map;
+    expect(bookmark['annotation'], 'from a later version');
+    expect((bookmark['orbit']! as Map)['x.roll'], 0.5);
+    expect(
+      shelf.bookmarks.single.renamed('w').toJson()['annotation'],
+      'from a later version',
+    );
     expect(
       () => BookmarkShelf.fromJson(<String, Object?>{'version': 99}),
-      throwsFormatException,
+      throwsA(isA<DocumentFormatException>()),
     );
+  });
+
+  // Mutation: read the version or a field with a cast again, and these
+  // throw an UnsupportedError or a TypeError out of a reader that promises
+  // a DocumentFormatException.
+  test('a shelf that is not one is refused with a sentence', () {
+    Map<String, Object?> one(Map<String, Object?> orbit) => <String, Object?>{
+      'bookmarks': <Object?>[
+        <String, Object?>{
+          'name': 'v',
+          'orbit': <String, Object?>{
+            'target': <num>[0, 0, 0],
+            'distance': 3,
+            'yaw': 0,
+            'pitch': 0,
+            ...orbit,
+          },
+        },
+      ],
+    };
+    for (final bad in <Map<String, Object?>>[
+      jsonDecode('{"version": 1e999}') as Map<String, Object?>,
+      <String, Object?>{'format': 'f3d.level'},
+      <String, Object?>{'bookmarks': 3},
+      <String, Object?>{
+        'bookmarks': <Object?>['v'],
+      },
+      one(<String, Object?>{'distance': 'far'}),
+      one(<String, Object?>{
+        'target': <num>[0, 0],
+      }),
+      <String, Object?>{
+        'bookmarks': <Object?>[
+          <String, Object?>{'name': 'no orbit'},
+        ],
+      },
+    ]) {
+      expect(
+        () => BookmarkShelf.fromJson(bad),
+        throwsA(isA<DocumentFormatException>()),
+        reason: '$bad',
+      );
+    }
+  });
+
+  test('the version 1 fixture reads and writes back what it holds', () {
+    final text = File(
+      'test/fixtures/v1/first.bookmarks.json',
+    ).readAsStringSync();
+    final json = (jsonDecode(text) as Map).cast<String, Object?>();
+    final shelf = BookmarkShelf.fromJson(json);
+    expect(shelf.bookmarks.map((ViewBookmark b) => b.name), <String>[
+      'front',
+      'housing off',
+    ]);
+    expect(shelf.toJson()['bookmarks'], json['bookmarks']);
   });
 
   test('saving a name again replaces it in place', () {

@@ -102,6 +102,36 @@ void main() {
     expect(journal, <String>['terrain', 'atlas', 'bake']);
   });
 
+  // Mutation: add a bare built-in, or drop the notes from `runBuildSteps`,
+  // and a project's step named like a later engine step goes unremarked.
+  test('the engine\'s bare step names are the four of 1.0; a project\'s '
+      'bare or f3d. name is noted, a namespaced one is not', () async {
+    expect(BuildStep.builtIn, <String>[
+      'models',
+      'materials',
+      'plugins',
+      'shaders',
+    ]);
+    final journal = <String>[];
+    final report = await runBuildSteps(
+      project,
+      steps: <BuildStep>[
+        _Step('bake', journal),
+        _Step('f3d.stages', journal),
+        _Step('wind.bake', journal),
+      ],
+      log: _Silent(),
+    );
+    expect(report.notes, hasLength(2));
+    expect(
+      report.notes.first,
+      allOf(contains('"bake"'), contains('<package>')),
+    );
+    expect(report.notes.last, contains('"f3d.stages"'));
+    expect(BuildStep.nameNote('wind.bake'), isNull);
+    expect(journal, <String>['bake', 'f3d.stages', 'wind.bake']);
+  });
+
   test('what each step read is declared, in run order', () async {
     final journal = <String>[];
     final report = await runBuildSteps(

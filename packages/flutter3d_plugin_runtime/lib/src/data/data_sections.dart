@@ -64,6 +64,34 @@ final class DataSections extends DataSectionRegistry {
     'integrity': 4,
   };
 
+  /// The names of the engine's own sections in 1.0, bare as they were
+  /// written, which no later minor adds to.
+  ///
+  /// **A section the engine adds after 1.0 is `f3d.<name>`.** A bare key in
+  /// a document is a key the document's author chose, kept unread by an
+  /// engine with no section for it; were a later engine to read a new bare
+  /// section, it would read every such key an older document carried, with
+  /// whatever it meant to its author, and an application's own section of
+  /// that name would stop registering. A plugin's section is in its
+  /// namespace already.
+  static const Set<String> engineSectionNames = <String>{
+    'entityKinds',
+    'materials',
+    'renderSteps',
+    'bindings',
+    'pipeline',
+    'lightTypes',
+    'lodTables',
+    'effects',
+    'physicalMaterials',
+    'materialPairs',
+    'editor',
+  };
+
+  /// The prefix of every section the engine adds after 1.0
+  /// ([engineSectionNames]).
+  static const String enginePrefix = 'f3d.';
+
   /// The keys of a `.f3dplugin` document reserved for a later minor, which
   /// a document is refused for and no section may take: `vertexLayouts`,
   /// the vertex layouts of a plugin's own, which nothing of the engine
