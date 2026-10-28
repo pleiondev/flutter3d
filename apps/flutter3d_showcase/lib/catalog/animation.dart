@@ -225,4 +225,18 @@ const List<Feature> animationFeatures = <Feature>[
       'packages/flutter3d_core/lib/src/engine/animation/graph/animation_goals.dart',
     ],
   ),
+  Feature(
+    id: 'spring-bones',
+    title: 'Spring bones',
+    category: Category.animation,
+    summary:
+        'A ponytail that swings after the head carrying it: lags, swings '
+        'past, settles, and stays out of the head.',
+    since: '1.0.0-rc.3',
+    evidence: 'Hair swings after the head that carries it.',
+    evidenceFile: 'packages/flutter3d_core/CHANGELOG.md',
+    engineFiles: <String>[
+      'packages/flutter3d_core/lib/src/engine/animation/graph/spring_bone_goal.dart',
+    ],
+  ),
 ];
