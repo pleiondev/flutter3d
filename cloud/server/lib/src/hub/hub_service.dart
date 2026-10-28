@@ -281,8 +281,9 @@ final class HubService {
       return _said(422, 'state is one of public, hidden and withdrawn.');
     }
     final record = await store.version(uuid, version);
-    if (record == null)
+    if (record == null) {
       return _said(404, 'there is no hub model $uuid@$version.');
+    }
     if (!caller.moderator &&
         (record.owner != caller.owner || state == HubVersionState.withdrawn)) {
       return _said(

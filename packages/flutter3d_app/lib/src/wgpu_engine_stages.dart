@@ -11,7 +11,8 @@
 library;
 
 import 'package:flutter3d_webgpu/engine_shaders.dart';
-import 'package:flutter3d_webgpu/flutter3d_webgpu.dart' show WebGpuSectionStages;
+import 'package:flutter3d_webgpu/flutter3d_webgpu.dart'
+    show WebGpuSectionStages;
 
 /// [webGpuEngineShaders], the stages the wgpu drawing device is opened
 /// over.

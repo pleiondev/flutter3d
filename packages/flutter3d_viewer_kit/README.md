@@ -26,7 +26,7 @@ if (point != null) tool.add(point); // a DistanceMeasurement on the second tap
 final shelf = BookmarkShelf()
   ..save(ViewBookmark.capture(
     name: 'engine, exploded',
-    orbit: orbit,
+    pose: orbit.pose,
     tree: tree,
     exploded: exploded,
   ));

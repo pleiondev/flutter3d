@@ -861,7 +861,8 @@ Future<List<PluginCheckOutcome>> checkPluginRender(
     if (probe.renderer.renderSteps.contributors.isNotEmpty)
       await guarded('render.contributors', (stage) async {
         final names = <String>[
-          for (final c in stage.renderer.renderSteps.contributors) c.contributorName,
+          for (final c in stage.renderer.renderSteps.contributors)
+            c.contributorName,
         ];
         final failures = <ContributorFailure>[
           for (var i = 0; i < 2; i++)

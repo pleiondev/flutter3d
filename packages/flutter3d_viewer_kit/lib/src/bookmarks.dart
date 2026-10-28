@@ -202,6 +202,7 @@ final class ViewBookmark {
   /// The keys of the bookmark's `orbit` this build did not read, as they
   /// were, written back by [toJson].
   final Map<String, Object?> orbitUnknown;
+
   /// Where the orbit stands for this view, as a value any orbit flies to:
   /// `OrbitCamera3DController.flyToPose(bookmark.pose)` puts a widget's or a
   /// product viewer's camera here, as [applyTo] puts an `OrbitController`.
