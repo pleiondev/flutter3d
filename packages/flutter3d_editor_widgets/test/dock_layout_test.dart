@@ -302,6 +302,26 @@ void main() {
       expect(DockArrangement.fromJson('not a map').collapsed, isEmpty);
     });
 
+    test('writes f3d.dockLayout and still reads the id rc.2 wrote', () {
+      // Mutation: drop the alias, and a layout saved by rc.2 opens at the
+      // defaults; write the old id, and the hyphen stays a permanent
+      // exception to the id rule.
+      expect(const DockArrangement().toJson()['format'], 'f3d.dockLayout');
+      final saved = DockArrangement.fromJson(<String, Object?>{
+        'format': 'f3d.dock-layout',
+        'version': 1,
+        'requires': <Object?>[],
+        'generator': 'flutter3d',
+        'collapsed': <Object?>['left'],
+      });
+      expect(saved.collapsed, <DockSide>{DockSide.left});
+      final other = DockArrangement.fromJson(<String, Object?>{
+        'format': 'f3d.level',
+        'collapsed': <Object?>['left'],
+      });
+      expect(other.collapsed, isEmpty, reason: 'another format is not read');
+    });
+
     test('a panel moved home again is no longer remembered as moved', () {
       final panel = _panels[0];
       final back = const DockArrangement()
