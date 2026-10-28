@@ -155,4 +155,27 @@ void main() {
     expect(result.exitCode, 2);
     expect(result.stderr, contains('NIGHTLY_WORKTREE'));
   });
+
+  test('run forgets the hook kernels and rebuilds the bundles first', () {
+    // The first night lost every suite to a hooks_runner kernel from another
+    // SDK ("Invalid SDK hash"), and structure to a bundle older than its
+    // sources: `git clean` keeps ignored files. Running the reset itself
+    // needs a worktree of its own, so this holds the order in the script:
+    // the cache goes and the bundles are built before the night is handed
+    // over. Mutation: drop either, or move it after the `exec`, and this
+    // fails.
+    final script = File('tool/nightly.sh').readAsStringSync();
+    final body = script.substring(script.indexOf('run() {'));
+    final handover = body.indexOf('exec env NIGHTLY_LOCKED=1');
+    for (final step in const <String>[
+      "-name hooks_runner -path '*/.dart_tool/*'",
+      'dart run bin/build_shader_bundle.dart',
+      './tool/build_shaders.sh',
+    ]) {
+      final at = body.indexOf(step);
+      expect(at, isNonNegative, reason: 'run() does not $step');
+      expect(at, lessThan(handover), reason: '$step comes after the night');
+      expect(at, greaterThan(body.indexOf('git clean')));
+    }
+  });
 }

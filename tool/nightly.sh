@@ -215,6 +215,19 @@ run() {
   lock
   git checkout -q --force --detach "$commit"
   git clean -fdq
+  # **The hook runners' kernels are forgotten every night.** `git clean`
+  # keeps ignored files, so `.dart_tool/hooks_runner` survives from whatever
+  # SDK last built here (or from the worktree this one was cloned from), and
+  # a kernel from another SDK fails every native-asset build with "Invalid
+  # SDK hash". The first night lost every suite to it.
+  find . -type d -name hooks_runner -path '*/.dart_tool/*' -prune -exec rm -rf {} +
+  # The compiled bundles are ignored files too, older than the commit just
+  # checked out, and ci.sh's structure step (which runs before its own
+  # shader steps) holds a bundle to be no older than its sources.
+  (cd packages/flutter3d_impeller && dart run bin/build_shader_bundle.dart >/dev/null) ||
+    die "the engine's shader bundle does not build at $commit"
+  (cd packages/flutter3d/example && ./tool/build_shaders.sh >/dev/null) ||
+    die "the example's shader bundles do not build at $commit"
   [[ -f tool/nightly.sh ]] || die "$branch has no tool/nightly.sh"
   # The lock passes to the night: the same pid, so `exec` keeps it held.
   trap - EXIT
