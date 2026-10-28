@@ -27,6 +27,7 @@ import 'fixed_step.dart';
 import 'flow_field.dart';
 import 'head_tracking.dart';
 import 'headless_run.dart';
+import 'lesson_assessment.dart';
 import 'level_format.dart';
 import 'level_mechanisms.dart';
 import 'light_fixtures.dart';
@@ -90,4 +91,5 @@ final Map<String, DemoBuilder> simAudioXrDemos = <String, DemoBuilder>{
   'sharing-ghosts': SharingGhostsDemo.new,
   'terrain-erosion': TerrainErosionDemo.new,
   'playtest-heatmaps': PlaytestHeatmapsDemo.new,
+  'lesson-assessment': LessonAssessmentDemo.new,
 };

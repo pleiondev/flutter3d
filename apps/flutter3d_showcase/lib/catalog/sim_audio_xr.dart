@@ -556,4 +556,23 @@ const List<Feature> simAudioXrFeatures = <Feature>[
       'packages/flutter3d_sim/lib/src/telemetry/heatmap.dart',
     ],
   ),
+  Feature(
+    id: 'lesson-assessment',
+    title: 'Rules and checked questions',
+    category: Category.simAudioXr,
+    summary:
+        'A lesson that watches and asks: a warning raised inside the step '
+        'when the water gets hot, acknowledged by the student, and questions '
+        'that remember their attempts.',
+    since: '1.0.0-rc.3',
+    evidence: 'A lesson asks its questions and remembers the answers.',
+    evidenceFile: 'packages/flutter3d_education/CHANGELOG.md',
+    packages: <String>['flutter3d_education', 'flutter3d_sim'],
+    engineFiles: <String>[
+      'packages/flutter3d_education/lib/src/experiment/check_session.dart',
+      'packages/flutter3d_education/lib/src/experiment/check_question.dart',
+      'packages/flutter3d_sim/lib/src/rules/rule.dart',
+      'packages/flutter3d_sim/lib/src/rules/rule_book.dart',
+    ],
+  ),
 ];
