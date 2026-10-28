@@ -9,6 +9,9 @@
 - **A debug overlay says what draws the frames.** `BackendReadout` is a
   `HudLine` with the backend a person knows it by and, with a
   `GameQuality`, the level drawn at and the preset that chose it.
+- **A spoken table keeps its captions' clock.** `SpokenEvents` with
+  `captions:` steps the log to each frame's step, so a line goes when its
+  hold is over without a call from the game.
 - **A reaction is felt in a pad.** `padMotorsOf` turns a `Reaction`'s
   haptic pulses and camera jolts into one `PadMotors` for the frame.
 - **A sign in the scene speaks the player's language.** `GameLabels`
