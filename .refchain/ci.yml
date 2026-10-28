@@ -50,6 +50,18 @@ jobs:
     steps:
       - tool/refchain_ci.sh goldens-web webgpu
     screenshots: [packages/flutter3d_webgpu/test/goldens/*.actual.png]
+  # The wgpu golden set drawn by Mesa's lavapipe, against references a Mac's
+  # GPU recorded through the same WGSL on Metal. By hand and holding nothing
+  # until a run says the two rasterisers agree; then it joins `check` beside
+  # goldens-cpu.
+  goldens-wgpu:
+    os: [linux]
+    required: false
+    when: manual
+    timeout: 150
+    steps:
+      - tool/refchain_ci.sh goldens-wgpu
+    screenshots: [packages/flutter3d_wgpu/test/goldens/*.actual.png]
 
   # The four below hold nothing, and the forge cannot say that of a job inside
   # a stage: every job of a stage is the stage's verdict, and a stage job

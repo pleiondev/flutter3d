@@ -9,6 +9,7 @@
 #   tool/golden.sh --update     record them instead
 #   tool/golden.sh shadow-teapot        just that one
 #   tool/golden.sh --cpu        draw them with the software backend instead
+#   tool/golden.sh --wgpu       draw them with the wgpu drawing device instead
 #   tool/golden.sh --no-build   reuse the application already built
 #
 # **One build for the whole suite, and the reason is disk rather than time.**
@@ -50,6 +51,16 @@
 # reference sets, in flutter3d_cpu/test/cross_backend_test.dart, and needs no
 # device at all.
 #
+# --wgpu draws them through the wgpu drawing device, wgpu-native over Metal
+# here and over Vulkan on a Linux runner (lavapipe, with
+# F3D_WGPU_BACKEND=vulkan F3D_WGPU_FALLBACK=1), against its own references in
+# packages/flutter3d_wgpu/test/goldens. Its own for the reason the software
+# set has its own: held to zero against itself it answers "did wgpu change",
+# and flutter3d_app/test/wgpu_cross_backend_test.dart answers "does it draw
+# Impeller's picture" from the two committed sets. Recorded on a Mac's GPU;
+# lavapipe is the same WGSL through another rasteriser, so a run there is
+# compared at the channel tolerance and reports what it cannot match.
+#
 # IMPORTANT: the shader bundle format is tied to the Flutter version, so
 # references recorded on one SDK will not match another. Re-record after an
 # upgrade, and read the diff rather than accepting it blindly — that difference
@@ -63,6 +74,7 @@ EXAMPLE_DIR="$PACKAGE_DIR/example"
 
 UPDATE=false
 CPU=false
+WGPU=false
 BUILD=true
 SCENES=()
 
@@ -70,6 +82,7 @@ for arg in "$@"; do
   case "$arg" in
     --update) UPDATE=true ;;
     --cpu) CPU=true ;;
+    --wgpu) WGPU=true ;;
     --no-build) BUILD=false ;;
     -*) echo "unknown option: $arg" >&2; exit 2 ;;
     *) SCENES+=("$arg") ;;
@@ -94,10 +107,19 @@ if [[ ${#SCENES[@]} -eq 0 ]]; then
   done
 fi
 
+if [[ "$CPU" == true && "$WGPU" == true ]]; then
+  echo "--cpu and --wgpu are two golden sets; ask for one" >&2
+  exit 2
+fi
+
 BACKEND_DEFINE=()
 if [[ "$CPU" == true ]]; then
   GOLDEN_DIR="$PACKAGE_DIR/../flutter3d_cpu/test/goldens"
   BACKEND_DEFINE=(--dart-define=cpuBackend=true)
+fi
+if [[ "$WGPU" == true ]]; then
+  GOLDEN_DIR="$PACKAGE_DIR/../flutter3d_wgpu/test/goldens"
+  BACKEND_DEFINE=(--dart-define=wgpuBackend=true)
 fi
 
 mkdir -p "$GOLDEN_DIR"

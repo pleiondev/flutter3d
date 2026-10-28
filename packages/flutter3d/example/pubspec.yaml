@@ -39,6 +39,11 @@ dependencies:
     path: ../../flutter3d_webgl
   flutter3d_webgpu:
     path: ../../flutter3d_webgpu
+  # The wgpu drawing device, for the fifth golden set: `tool/golden.sh
+  # --wgpu` builds with `wgpuBackend=true`, and only
+  # src/spike/backend_wgpu.dart names it.
+  flutter3d_wgpu:
+    path: ../../flutter3d_wgpu
   flutter3d:
     path: ../
   # The parity scene, the engine's own test fixture: not API since 1.0, so

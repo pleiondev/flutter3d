@@ -27,6 +27,9 @@
 #     tapes            the physics tapes' digest column (Linux and Windows)
 #     wgpu-lavapipe    the wgpu drawing device and its sidecar through the
 #                      contract suite on Vulkan, Mesa's lavapipe
+#     goldens-wgpu [SCENE…]
+#                      the golden scenes through the wgpu drawing device on
+#                      lavapipe, against the set a Mac's GPU recorded
 #     hook-matrix      the physics core's build hook for every target of
 #                      hook/targets.dart the runner has a compiler for (also
 #                      on Windows and macOS)
@@ -37,7 +40,7 @@
 #     windows-angle    the conformance harness through Impeller's OpenGL ES
 #                      on ANGLE, Direct3D 11 on WARP
 #   macOS, the only GPU
-#     gpu              the Impeller goldens, the conformance harness and the
+#     gpu              the Impeller and wgpu goldens, the conformance harness and the
 #                      sample plugin's checks on WebGL2, WebGPU and Impeller
 #     ios              the iOS demos, built without signing
 #     pacing           tool/pacing.sh through Impeller
@@ -79,7 +82,7 @@ ARG="${2:-}"
 # Scene names after it, for the golden kinds: `goldens-cpu cube-shadow`, or
 # `goldens-web webgl cube-shadow`. A job runs them all.
 case "$KIND" in
-  goldens-cpu) SCENES=("${@:2}") ;;
+  goldens-cpu | goldens-wgpu) SCENES=("${@:2}") ;;
   goldens-web) SCENES=("${@:3}") ;;
   *) SCENES=() ;;
 esac
@@ -199,7 +202,7 @@ linux_packages() {
       ;;
   esac
   case "$KIND" in
-    full | goldens-cpu | desktop-linux | tapes)
+    full | goldens-cpu | goldens-wgpu | desktop-linux | tapes)
       needs clang clang
       needs cmake cmake
       needs ninja ninja-build
@@ -209,7 +212,7 @@ linux_packages() {
       ;;
   esac
   case "$KIND" in
-    full | goldens-cpu)
+    full | goldens-cpu | goldens-wgpu)
       needs Xvfb xvfb
       ;;
   esac
@@ -220,7 +223,7 @@ linux_packages() {
     needs ffmpeg ffmpeg
     python3 -c 'import PIL' 2>/dev/null || MISSING+=(python3-pil)
   fi
-  if [[ "$KIND" == wgpu-lavapipe ]]; then
+  if [[ "$KIND" == wgpu-lavapipe || "$KIND" == goldens-wgpu ]]; then
     # wgpu-native loads the Vulkan loader, and the loader finds lavapipe by
     # its ICD manifest.
     [[ -e /usr/lib/x86_64-linux-gnu/libvulkan.so.1 ]] || MISSING+=(libvulkan1)
@@ -457,6 +460,17 @@ case "$KIND" in
     xvfb
     exec xvfb-run -a packages/flutter3d/tool/golden.sh --cpu ${SCENES[@]+"${SCENES[@]}"}
     ;;
+  goldens-wgpu)
+    # The fifth set on Linux: the same scenes through wgpu-native on Mesa's
+    # software Vulkan, asked for by name so that a missing ICD is a failure
+    # rather than another adapter's picture, against the references a Mac's
+    # GPU recorded through the same WGSL.
+    workspace
+    (cd packages/flutter3d/example && ./tool/build_shaders.sh)
+    xvfb
+    F3D_WGPU_BACKEND=vulkan F3D_WGPU_FALLBACK=1 \
+      exec xvfb-run -a packages/flutter3d/tool/golden.sh --wgpu ${SCENES[@]+"${SCENES[@]}"}
+    ;;
   goldens-app)
     [[ -n "$ARG" && -d "apps/$ARG" ]] || die "goldens-app needs an application: flutter3d_modeler or flutter3d_showcase"
     workspace
@@ -613,6 +627,8 @@ case "$KIND" in
     workspace
     (cd packages/flutter3d/example && ./tool/build_shaders.sh)
     packages/flutter3d/tool/golden.sh || STATUS=1
+    # The wgpu set on the GPU it was recorded on, Metal through wgpu-native.
+    packages/flutter3d/tool/golden.sh --wgpu || STATUS=1
     packages/flutter3d_impeller/tool/conformance.sh || STATUS=1
     (cd packages/flutter3d_plugin_runtime/example/gpu && tool/render_conformance.sh) || STATUS=1
     exit $STATUS

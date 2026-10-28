@@ -289,6 +289,38 @@ material Bumpy {
       expect(shaders.statuses['Glow'], contains('webGpuHost'));
     },
   );
+
+  test('the wgpu drawing device gets the section WebGPU does', () {
+    // Mutation: drop `wgpu` from the WGSL cases. The device answers
+    // `BackendId.wgpu`, and every material a plugin brought was refused
+    // there as a backend nothing compiles for.
+    String section(String backend) {
+      final bundle = runtimeMaterialBundle(
+        _glow,
+        backend: backend,
+        from: 'glow.f3dmat',
+        webGpuHost: _host,
+      );
+      expect(bundle.sections.keys, <String>[
+        ShaderBundle.webgpuSection,
+        ShaderBundle.materialSection,
+      ]);
+      final bytes = bundle.sections[ShaderBundle.webgpuSection]!;
+      return utf8.decode(
+        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+      );
+    }
+
+    expect(section(RuntimeBackends.wgpu), section(RuntimeBackends.webgpu));
+    expect(
+      () => runtimeMaterialBundle(
+        _glow,
+        backend: RuntimeBackends.wgpu,
+        from: 'glow.f3dmat',
+      ),
+      _refusal('webGpuHost'),
+    );
+  });
 }
 
 /// A uniform block member as the test expects it: name, offset and size.

@@ -18,6 +18,20 @@
   says whether a device is the drawing device. `WgpuDrawingDevice`, an
   extensible base the drawing device was matched by, is gone: its class is
   the package's own, and a presenter is keyed on the extension instead.
+- **The drawing device's depth is a float where the adapter has one, and
+  runs reversed.** `defaultDepthStencilFormat` is `d32FloatS8UInt` where
+  `depth32float-stencil8` was granted, and the device reports
+  `DeviceFeature.reversedDepth` exactly there, as WebGPU and Impeller on
+  Metal do. It drew the ordinary way round before, so its raw shadow atlas
+  was the other way round from theirs and its far plane had 24 bits.
+
+- **A plugin's material builds on the drawing device while the game
+  runs.** `wgslMaterialHostOf` and `wgslFullscreenUvLocationOf` read the
+  `Unlit` stage and the full-screen `v_uv` location off the stages the
+  device was opened over (`WgpuDrawing.stagesOf`), which is what
+  `RuntimeShaders` splices a material into, as on WebGPU; wgpu-native's
+  naga compiles the result when the pipeline is made.
+
 - **`DeviceFeature.fragmentDepth` is listed**: WGSL's
   `@builtin(frag_depth)` is core on every wgpu backend.
 - **A block both stages read links on the drawing device.** A stage pair

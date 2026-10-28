@@ -38,7 +38,8 @@ typedef RuntimeShadersBuild =
 ///   unreadable, [warn] says so first.
 /// * **WebGPU**: the engine's compiled stage a material is spliced into,
 ///   read off [device], the stages it was opened over, on the web
-///   ([build]).
+///   ([build]); and the same off the web for the wgpu drawing device,
+///   whose naga compiles the spliced WGSL (since 1.0.0-rc.3).
 /// * **Impeller**: the stage the build hook compiled for each material and
 ///   step, by its name (`pluginMaterialAssetFor`); one it did not compile is
 ///   off with its `MissingShaderStageException`.
