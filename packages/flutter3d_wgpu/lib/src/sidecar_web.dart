@@ -44,3 +44,6 @@ Future<GraphicsDevice> openDrawing({
 
 /// See `WgpuDrawing.adapterInfo`.
 WgpuAdapterInfo? drawingAdapterInfo(GraphicsDevice device) => null;
+
+/// See `WgpuDrawing.stagesOf`.
+WgslStages? drawingStages(GraphicsDevice device) => null;

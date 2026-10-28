@@ -210,6 +210,10 @@ final class WgpuDeviceExtension extends DeviceExtension {
   /// The adapter: its name, its backend, whether it is a software one.
   WgpuAdapterInfo get adapter => _device.adapterInfo;
 
+  /// The engine's stages the device was opened over: what a material
+  /// loaded while the game runs is spliced into (`wgslMaterialHostOf`).
+  WgslStages get stages => _device._stages;
+
   /// [texture]'s `id<MTLTexture>` as a [NativeHandle] on Metal; null
   /// elsewhere. Not an export: nothing imports it back yet.
   NativeHandle? metalTextureOf(TextureHandle texture) {
@@ -226,15 +230,17 @@ final class WgpuDeviceExtension extends DeviceExtension {
 final class WgpuDevice extends WgpuDrawingDevice {
   WgpuDevice._(
     this._gpu,
-    WgslStages stages,
+    this._stages,
     this.width,
     this.height,
     List<BackendPassedOver> passedOver,
   ) : _passedOver = List<BackendPassedOver>.unmodifiable(passedOver) {
-    _library = _WgpuLibrary(this, stages, engine: true);
+    _library = _WgpuLibrary(this, _stages, engine: true);
   }
 
   Pointer<w.F3dWgpu> _gpu;
+
+  final WgslStages _stages;
 
   /// The size the device was opened at: the size a frame is drawn at when
   /// a caller asks for no other.

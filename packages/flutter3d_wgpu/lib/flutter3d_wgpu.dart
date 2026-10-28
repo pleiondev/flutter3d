@@ -39,6 +39,10 @@ export 'src/wgpu_adapter.dart';
 /// The wgpu drawing device as a type, for a presenter added for it.
 export 'src/wgpu_drawing_device.dart';
 
+/// What a material loaded while the game runs is spliced into on the
+/// drawing device, as on WebGPU.
+export 'src/wgsl_material_host.dart';
+
 /// The drawing device's stages: WGSL beside its reflection, and the reader
 /// of a bundle's `webgpu` section.
 export 'src/wgsl_stages.dart';
@@ -125,6 +129,12 @@ abstract final class WgpuDrawing {
   /// wgpu drawing device.
   static WgpuAdapterInfo? adapterInfo(GraphicsDevice device) =>
       drawingAdapterInfo(device);
+
+  /// The engine's stages [device] was opened over, or null for a device
+  /// that is not the wgpu drawing device: what [wgslMaterialHostOf] and
+  /// [wgslFullscreenUvLocationOf] read for a material loaded while the game
+  /// runs.
+  static WgslStages? stagesOf(GraphicsDevice device) => drawingStages(device);
 }
 
 /// Adds the wgpu drawing device to [registry] under [BackendId.wgpu],

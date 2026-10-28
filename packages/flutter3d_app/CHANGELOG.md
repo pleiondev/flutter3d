@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **A view on the wgpu drawing device builds its plugins' materials.** The
+  view's run-time shaders read the host stage and the full-screen location
+  off the stages the wgpu device was opened over, as a browser's do off
+  WebGPU's, so a data plugin's materials and render steps draw on Linux
+  and Windows instead of being switched off.
+
 - **The fallback banner names the backend and speaks to a browser.** It
   named the drawing device by `runtimeType`, which a release web build
   minifies, so a WebGL2 page read "Drawing with minified:mz", and it told

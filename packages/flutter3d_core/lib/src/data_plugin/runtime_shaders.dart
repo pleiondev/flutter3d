@@ -79,6 +79,11 @@ abstract final class RuntimeBackends {
   /// [spliceMaterialWgsl].
   static const BackendId webgpu = BackendId.webgpu;
 
+  /// The wgpu drawing device: it reads the same WGSL, which wgpu-native's
+  /// naga compiles when a pipeline is made, so a material is built for it
+  /// exactly as for [webgpu] — since 1.0.0-rc.3.
+  static const BackendId wgpu = BackendId.wgpu;
+
   /// Impeller: runs what `impellerc` compiled ahead of time.
   static const BackendId impeller = BackendId.impeller;
 
@@ -131,6 +136,12 @@ const String runtimeShaderHeadersAsset =
 ///   build, do not ship with a game. A material with a `light` block, one
 ///   reading `instance`, or one sampling a map other than the base colour is
 ///   refused, with the reason, and is built from `assets_src/` instead.
+/// * **wgpu**: as **webgpu**, into the same `webgpu` section, with
+///   [webGpuHost] and [webGpuFullscreenUvLocation] read off the stages the
+///   wgpu drawing device was opened over (`flutter3d_wgpu`'s
+///   `wgslMaterialHostOf` and `wgslFullscreenUvLocationOf`). wgpu-native's
+///   naga compiles the WGSL when the pipeline is made. Since 1.0.0-rc.3;
+///   before, a material was always refused there.
 /// * **impeller**: refused, for good: its shaders are compiled ahead of time.
 ///
 /// **A backend's own compiler first** (D26): when [compilers] has one for
@@ -310,7 +321,7 @@ ShaderBundle runtimeMaterialBundle(
             'webGpuFullscreenUvLocation': ?webGpuFullscreenUvLocation,
             // What `WebGpuSectionCompiler` packs: the stages written as WGSL,
             // which only the language's own tree can write.
-            if (kind == RuntimeBackends.webgpu)
+            if (kind == RuntimeBackends.webgpu || kind == RuntimeBackends.wgpu)
               if (webGpuStage() case final stage?)
                 MaterialCompileRequest.webGpuStagesOption:
                     <String, PackedStage>{name: stage},
@@ -380,13 +391,14 @@ ShaderBundle runtimeMaterialBundle(
         ),
         ShaderBundle.materialSection: material,
       });
-    case RuntimeBackends.webgpu when fullscreen:
+    case RuntimeBackends.webgpu || RuntimeBackends.wgpu when fullscreen:
       if (webGpuFullscreenUvLocation == null) {
         throw RuntimeShadersException(
           '$from: a full-screen stage is written as WGSL at run time to meet '
           'the engine\'s full-screen vertex stage, and this engine was not '
           'told where it hands over the coordinates. Hand RuntimeShaders '
-          'flutter3d_webgpu\'s webGpuFullscreenUvLocation() as '
+          'flutter3d_webgpu\'s webGpuFullscreenUvLocation() (on wgpu, '
+          'flutter3d_wgpu\'s wgslFullscreenUvLocationOf) as '
           'webGpuFullscreenUvLocation',
         );
       }
@@ -408,13 +420,13 @@ ShaderBundle runtimeMaterialBundle(
         ).buffer.asByteData(),
         ShaderBundle.materialSection: material,
       });
-    case RuntimeBackends.webgpu:
+    case RuntimeBackends.webgpu || RuntimeBackends.wgpu:
       if (webGpuHost == null) {
         throw RuntimeShadersException(
           '$from: a material is built for WebGPU at run time inside the '
           'engine\'s own compiled stage, and this engine was given none. Hand '
-          'RuntimeShaders flutter3d_webgpu\'s webGpuMaterialHost() as '
-          'webGpuHost',
+          'RuntimeShaders flutter3d_webgpu\'s webGpuMaterialHost() (on wgpu, '
+          'flutter3d_wgpu\'s wgslMaterialHostOf) as webGpuHost',
         );
       }
       final spliced = webGpuStage()!;
@@ -451,8 +463,8 @@ ShaderBundle runtimeMaterialBundle(
     default:
       throw RuntimeShadersException(
         '$from: "$backend" is not a backend this engine can compile a shader '
-        'for at run time; ${RuntimeBackends.webgl}, ${RuntimeBackends.webgpu} '
-        'and ${RuntimeBackends.cpu} can',
+        'for at run time; ${RuntimeBackends.webgl}, ${RuntimeBackends.webgpu}, '
+        '${RuntimeBackends.wgpu} and ${RuntimeBackends.cpu} can',
       );
   }
 }

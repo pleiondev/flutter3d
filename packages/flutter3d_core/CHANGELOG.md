@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **Plugin run-time materials are no longer refused on wgpu.**
+  `runtimeMaterialBundle` and `RuntimeShaders` build for
+  `RuntimeBackends.wgpu` (`BackendId.wgpu`) what they build for WebGPU: the
+  material spliced into the host stage, or a full-screen stage written
+  whole, in a `webgpu` section the wgpu drawing device reads. Before, every
+  material and render step a data plugin brought was off there, on the
+  backend Linux draws with by default.
+
 - **A moving caster behind a static one no longer lifts its shadow on
   OpenGL ES.** On a device without `DeviceFeature.fragmentDepth` the
   directional shadow keeps no atlas of static casters to copy into each

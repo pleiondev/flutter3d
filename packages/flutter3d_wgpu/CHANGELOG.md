@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **A plugin's material builds on the drawing device while the game
+  runs.** `wgslMaterialHostOf` and `wgslFullscreenUvLocationOf` read the
+  `Unlit` stage and the full-screen `v_uv` location off the stages the
+  device was opened over (`WgpuDrawing.stagesOf`), which is what
+  `RuntimeShaders` splices a material into, as on WebGPU; wgpu-native's
+  naga compiles the result when the pipeline is made.
+
 - **`DeviceFeature.fragmentDepth` is listed**: WGSL's
   `@builtin(frag_depth)` is core on every wgpu backend.
 - **A block both stages read links on the drawing device.** A stage pair
