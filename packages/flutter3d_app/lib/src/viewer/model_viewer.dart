@@ -25,19 +25,19 @@ import 'viewer_environment.dart';
 /// configurator or a catalogue card shows.
 ///
 ///     ModelViewer3D(
-///       src: 'https://example.com/chair.glb',
-///       alt: 'An oak chair',
+///       source: 'https://example.com/chair.glb',
+///       semanticsLabel: 'An oak chair',
 ///       autoRotate: true,
 ///       hotspots: <Hotspot3D>[
 ///         Hotspot3D(
-///           position: Vector3(0.0, 0.45, 0.2),
+///           point: Vector3(0.0, 0.45, 0.2),
 ///           child: const Text('Oiled oak'),
 ///         ),
 ///       ],
 ///       ar: ViewerAr(usdz: Uri.parse('https://example.com/chair.usdz')),
 ///     )
 ///
-/// **[src] is read wherever it says.** An `http:` or `https:` URL is read
+/// **[source] is read wherever it says.** An `http:` or `https:` URL is read
 /// over the network by a [NetworkAssetSource] of the viewer's own, through
 /// [cache] (the [NetworkAssetCache.shared] one by default), with [headers];
 /// nothing has to be registered. A path whose scheme the view's
@@ -61,11 +61,11 @@ import 'viewer_environment.dart';
 /// the list moves; and a mouse wheel scrolls the page rather than zooming,
 /// unless [wheelZoom] says otherwise.
 ///
-/// **Says how far it has come.** [poster] stands over the view until the
-/// model is in the scene; a thin bar shows the bytes as they arrive and the
-/// stages after ([progressBuilder] draws another); a model that will not
-/// load shows [errorBuilder]'s widget or a line saying so, and tells
-/// [onError].
+/// **Says how far it has come.** [placeholder] stands over the view until
+/// the model is in the scene; a thin bar shows the bytes as they arrive
+/// and the stages after ([progressBuilder] draws another); a model that
+/// will not load shows [errorBuilder]'s widget or a line saying so, and
+/// tells [onError].
 ///
 /// **What a configurator needs**, as values on every build: [variant]
 /// dresses the model in one of the file's material variants, [parts] hides
@@ -75,18 +75,24 @@ import 'viewer_environment.dart';
 /// **Sleeps between touches**: by default the view draws on request
 /// ([FrameDemand.onRequest]), so a page of viewers at rest costs nothing.
 ///
-/// [alt] is what a screen reader says for the picture.
+/// [semanticsLabel] is what a screen reader says for the picture.
+///
+/// **The package's words, not the web's.** A page moving from the web's
+/// `<model-viewer>` element finds its attributes here under the names the
+/// other widgets use: `src` is [source], `alt` is [semanticsLabel],
+/// `poster` is [placeholder], `background-color` is [clearColor],
+/// `auto-rotate` is [autoRotate], `variant-name` is [variant].
 final class ModelViewer3D extends StatefulWidget {
-  /// A viewer of [src], framed when it loads, in the [ViewerEnvironment.neutral]
+  /// A viewer of [source], framed when it loads, in the [ViewerEnvironment.neutral]
   /// light on a transparent background, unless said otherwise.
   const ModelViewer3D({
     super.key,
-    required this.src,
-    this.alt,
+    required this.source,
+    this.semanticsLabel,
     this.controller,
     this.headers = const <String, String>{},
     this.cache,
-    this.poster,
+    this.placeholder,
     this.progressBuilder,
     this.errorBuilder,
     this.onProgress,
@@ -108,7 +114,7 @@ final class ModelViewer3D extends StatefulWidget {
     this.parts = const <String, Part3D>{},
     this.hotspots = const <Hotspot3D>[],
     this.environment = ViewerEnvironment.neutral,
-    this.background = const LinearColor(0.0, 0.0, 0.0, 0.0),
+    this.clearColor = const LinearColor(0.0, 0.0, 0.0, 0.0),
     this.showsEnvironment = false,
     this.ar,
     this.arButtonBuilder,
@@ -118,19 +124,19 @@ final class ModelViewer3D extends StatefulWidget {
   });
 
   /// Where the model is: a URL, a path with a registered scheme, or an
-  /// asset path. Another [src] is another model, loaded in place of this
-  /// one.
-  final String src;
+  /// asset path. Another [source] is another model, loaded in place of this
+  /// one. The web's `src`.
+  final String source;
 
   /// What a screen reader says for the picture: "An oak chair". Null says
-  /// nothing.
-  final String? alt;
+  /// nothing. The web's `alt`.
+  final String? semanticsLabel;
 
   /// What the application turns, frames and photographs the model with;
   /// null leaves it to the hand and the widget.
   final ModelViewer3DController? controller;
 
-  /// Sent with every request when [src] is read over the network by the
+  /// Sent with every request when [source] is read over the network by the
   /// viewer's own source: an `Authorization`, a CDN's token.
   final Map<String, String> headers;
 
@@ -139,8 +145,9 @@ final class ModelViewer3D extends StatefulWidget {
   final NetworkAssetCache? cache;
 
   /// What stands over the view until the model is in the scene: a picture
-  /// of it, so a page does not jump. Null shows the view's background.
-  final Widget? poster;
+  /// of it, so a page does not jump. Null shows the view's [clearColor].
+  /// The web's `poster`.
+  final Widget? placeholder;
 
   /// What shows the load's progress over the view while it runs; null
   /// draws a thin bar along the bottom edge.
@@ -222,11 +229,11 @@ final class ModelViewer3D extends StatefulWidget {
   final ViewerEnvironment environment;
 
   /// The colour behind the model, in linear light; transparent by default,
-  /// so the page shows through.
-  final LinearColor background;
+  /// so the page shows through. The web's `background-color`.
+  final LinearColor clearColor;
 
   /// Whether the [environment] the model is lit with stands behind it, in
-  /// place of [background]: the studio or the street, turned as its light
+  /// place of [clearColor]: the studio or the street, turned as its light
   /// is (`SkySettings.showsEnvironment`). False by default, the colour.
   final bool showsEnvironment;
 
@@ -261,7 +268,7 @@ final class ModelViewer3D extends StatefulWidget {
   final ViewSettings view;
 
   /// What the view's loop installs: plugins, and the registries a model is
-  /// read with — a [ModelDecoders] among them whose schemes [src] may name.
+  /// read with — a [ModelDecoders] among them whose schemes [source] may name.
   final PluginSettings plugins;
 
   @override
@@ -392,8 +399,8 @@ final class ModelViewerProgress {
 /// A Flutter widget pinned to a point of a [ModelViewer3D]'s model: a label
 /// on a part, a button over a feature.
 ///
-/// **[position] is in the model's own space**, as a tap on it answers
-/// ([ModelViewerTap.position]) and as the file's coordinates are; the
+/// **[point] is in the model's own space**, as a tap on it answers
+/// ([ModelViewerTap.point]) and as the file's coordinates are; the
 /// viewer never moves the model, so the point stays on it as the camera
 /// turns. With [normal], the surface's direction there, the anchor stands a
 /// hair off the surface so the surface does not hide it.
@@ -401,10 +408,10 @@ final class ModelViewerProgress {
 /// Hidden behind the model while [occlude], as [Anchored3D] is.
 @immutable
 final class Hotspot3D {
-  /// [child] at [position], centred on it, hidden when the model is in
+  /// [child] at [point], centred on it, hidden when the model is in
   /// front, unless said otherwise.
   const Hotspot3D({
-    required this.position,
+    required this.point,
     required this.child,
     this.normal,
     this.id,
@@ -415,9 +422,9 @@ final class Hotspot3D {
   });
 
   /// The point, in the model's space.
-  final Vector3 position;
+  final Vector3 point;
 
-  /// The surface's direction at [position], when known.
+  /// The surface's direction at [point], when known.
   final Vector3? normal;
 
   /// What tells this hotspot from the others across a rebuild; null uses
@@ -448,7 +455,7 @@ final class ModelViewerTap {
   final Tap3D tap;
 
   /// The point of the surface, in the model's space.
-  Vector3 get position => tap.hit.point.clone();
+  Vector3 get point => tap.hit.point.clone();
 
   /// The surface's direction there.
   Vector3 get normal => tap.hit.normal.clone();
@@ -458,7 +465,7 @@ final class ModelViewerTap {
 
   /// [child] pinned where the tap landed.
   Hotspot3D hotspot(Widget child, {Object? id}) => Hotspot3D(
-    position: position.clone(),
+    point: point.clone(),
     normal: normal.clone(),
     id: id,
     child: child,
@@ -475,7 +482,7 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
   Model3DFailure? _failure;
   ModelViewerProgress _progress = ModelViewerProgress.queued;
 
-  /// Bumped with each new [ModelViewer3D.src]: the model widget's key.
+  /// Bumped with each new [ModelViewer3D.source]: the model widget's key.
   int _generation = 0;
 
   /// Calls off the load of the generation it was made for.
@@ -534,11 +541,11 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
     if (oldWidget.autoRotate != widget.autoRotate) {
       _orbit.isAutoRotating = widget.autoRotate;
     }
-    if (oldWidget.src != widget.src) _restart();
+    if (oldWidget.source != widget.source) _restart();
     _applyEnvironment();
   }
 
-  /// A new [ModelViewer3D.src]: the old load called off, the model widget
+  /// A new [ModelViewer3D.source]: the old load called off, the model widget
   /// made again under a new key.
   void _restart() {
     _cancel.cancel();
@@ -572,12 +579,12 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
   /// Under a [Flutter3dScope], a source under `assets_src/` borrowed from
   /// the scope's cache, so a page of viewers decodes it once.
   void _shareFromScope() {
-    if (_shared != null || !widget.src.startsWith('assets_src/')) return;
+    if (_shared != null || !widget.source.startsWith('assets_src/')) return;
     final scope = Flutter3dScope.maybeOf(context);
     if (scope == null) return;
     final generation = _generation;
     _progress = const ModelViewerProgress(AssetLoadState.loading);
-    final asked = scope.assets.acquire(widget.src);
+    final asked = scope.assets.acquire(widget.source);
     unawaited(
       asked.then(
         (ResourceHandle<ModelAsset> handle) {
@@ -593,7 +600,7 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
               Model3DFailure(
                 error: error,
                 stackTrace: stack,
-                source: widget.src,
+                source: widget.source,
               ),
             );
           }
@@ -603,16 +610,16 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
   }
 
   bool get _fromScope =>
-      widget.src.startsWith('assets_src/') &&
+      widget.source.startsWith('assets_src/') &&
       Flutter3dScope.maybeOf(context) != null;
 
   /// What the model widget is handed to load: the file read as
-  /// [ModelViewer3D.src] says, decoded, and uploaded on [device].
+  /// [ModelViewer3D.source] says, decoded, and uploaded on [device].
   Future<ModelAsset> _load(GraphicsDevice device) async {
     final generation = _generation;
     final engine = _scene!.engine;
     final decoders = engine.decoders;
-    final src = widget.src;
+    final src = widget.source;
     _report(const ModelViewerProgress(AssetLoadState.loading));
     final read = AssetRead(
       onProgress: (AssetProgress bytes) {
@@ -789,13 +796,13 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
       width: width ?? math.max(1, (size.width * ratio).round()),
       height: height ?? math.max(1, (size.height * ratio).round()),
       settings: widget._view.settings,
-      clearColor: widget.background,
+      clearColor: widget.clearColor,
       alpha: alpha,
     );
   }
 
   Future<bool> _openAr() async =>
-      await widget.ar?.open(source: widget.src) ?? false;
+      await widget.ar?.open(source: widget.source) ?? false;
 
   @override
   void dispose() {
@@ -851,8 +858,8 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
   /// its normal when it has one.
   Vector3 _lifted(Hotspot3D spot) {
     final normal = spot.normal;
-    if (normal == null || normal.length2 == 0.0) return spot.position;
-    return spot.position + normal.normalized() * (_radius * 1e-3);
+    if (normal == null || normal.length2 == 0.0) return spot.point;
+    return spot.point + normal.normalized() * (_radius * 1e-3);
   }
 
   @override
@@ -864,7 +871,7 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
       device: widget.device.copyWith(onDeviceRestored: _restored),
       view: widget._view,
       plugins: widget.plugins,
-      clearColor: widget.background,
+      clearColor: widget.clearColor,
       onCreated: _created,
       children: <Widget>[
         OrbitCamera3D(
@@ -888,14 +895,18 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
     final failure = _failure;
     final ar = widget.ar;
     return Semantics(
-      label: widget.alt,
-      image: widget.alt != null,
+      label: widget.semanticsLabel,
+      image: widget.semanticsLabel != null,
       child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          ExcludeSemantics(excluding: widget.alt != null, child: scene),
+          ExcludeSemantics(
+            excluding: widget.semanticsLabel != null,
+            child: scene,
+          ),
           if (!_progress.isDone && failure == null)
-            if (widget.poster case final poster?) IgnorePointer(child: poster),
+            if (widget.placeholder case final placeholder?)
+              IgnorePointer(child: placeholder),
           if (failure != null)
             widget.errorBuilder?.call(context, failure) ??
                 _DidNotLoad(failure: failure)
@@ -907,7 +918,7 @@ class _ModelViewer3DState extends State<ModelViewer3D> {
             ),
           if (ar != null &&
               _progress.isDone &&
-              ar.isAvailable(source: widget.src))
+              ar.isAvailable(source: widget.source))
             Positioned(
               right: 12.0,
               bottom: 12.0,

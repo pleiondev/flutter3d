@@ -136,7 +136,7 @@ ModelViewer3D _viewer(
   ModelViewer3DController? controller,
   CpuDevice? device,
   List<ModelDecoders> decoders = const <ModelDecoders>[],
-  Widget? poster,
+  Widget? placeholder,
   List<Hotspot3D> hotspots = const <Hotspot3D>[],
   void Function(ModelViewerProgress)? onProgress,
   void Function(Model3DFailure)? onError,
@@ -146,12 +146,12 @@ ModelViewer3D _viewer(
   void Function(ModelViewerTap)? onTap,
   ViewSettings view = _view,
 }) => ModelViewer3D(
-  src: src,
+  source: src,
   controller: controller,
   device: DeviceSettings(device: device ?? _device(), presenter: _noPresenter),
   view: view,
   plugins: PluginSettings(registries: decoders),
-  poster: poster,
+  placeholder: placeholder,
   hotspots: hotspots,
   onProgress: onProgress,
   onError: onError,
@@ -228,7 +228,7 @@ void main() {
           _viewer(
             base.resolve('tri.gltf').toString(),
             controller: controller,
-            poster: const Text('poster'),
+            placeholder: const Text('poster'),
             onProgress: heard.add,
           ),
         ),
@@ -298,7 +298,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ModelViewer3D(
-          src: 'mem:tri.gltf',
+          source: 'mem:tri.gltf',
           controller: controller,
           device: DeviceSettings(device: _device(), presenter: _noPresenter),
           view: _view,
@@ -375,7 +375,7 @@ void main() {
           decoders: <ModelDecoders>[_withMemory()],
           hotspots: <Hotspot3D>[
             Hotspot3D(
-              position: Vector3(0.25, 0.25, 0.0),
+              point: Vector3(0.25, 0.25, 0.0),
               normal: Vector3(0.0, 0.0, 1.0),
               child: const Text('Seat'),
             ),
@@ -425,9 +425,9 @@ void main() {
     await tester.pump();
     expect(taps, hasLength(1));
     final spot = taps.single.hotspot(const Text('here'));
-    expect(spot.position.x, closeTo(0.25, 0.05));
-    expect(spot.position.y, closeTo(0.25, 0.05));
-    expect(spot.position.z, closeTo(0.0, 1e-4));
+    expect(spot.point.x, closeTo(0.25, 0.05));
+    expect(spot.point.y, closeTo(0.25, 0.05));
+    expect(spot.point.z, closeTo(0.0, 1e-4));
     expect(spot.normal!.z.abs(), closeTo(1.0, 1e-4));
     expect(taps.single.part?.name, 'Seat');
     await tester.pumpWidget(const SizedBox());
@@ -706,7 +706,7 @@ void main() {
                   width: 160,
                   height: 120,
                   child: ModelViewer3D(
-                    src: 'assets_src/tri.gltf',
+                    source: 'assets_src/tri.gltf',
                     controller: controller,
                     device: const DeviceSettings(presenter: _noPresenter),
                     view: _view,
@@ -777,7 +777,7 @@ void main() {
         await tester.pumpWidget(
           _app(
             ModelViewer3D(
-              src: 'mem:tri.gltf',
+              source: 'mem:tri.gltf',
               controller: controller,
               device: DeviceSettings(
                 device: _device(),

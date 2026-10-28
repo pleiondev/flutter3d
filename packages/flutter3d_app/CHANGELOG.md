@@ -95,7 +95,7 @@
   Without a renderer, or on WebGL2, frames convert on the host as before.
 - **A product viewer can show the studio it lights the model with.**
   `ModelViewer3D(showsEnvironment: true)` draws its `environment` behind
-  the model in place of `background`, turned as its light is, in the view
+  the model in place of `clearColor`, turned as its light is, in the view
   and in a still. Off by default.
 - **The collision world draws over the scene.** `CollisionOverlay(world,
   dynamics:)`, handed to `Renderer.addDebugLines`, draws every collider as
@@ -244,11 +244,12 @@
   answers what a stage takes, by `stage=` or a mesh `node=`; and
   `depthConflicts` names the pairs of nodes that fight in depth, seen from
   the scene's camera.
-- **A product page is one widget.** `ModelViewer3D(src:)` reads a URL with
-  nothing registered, a scheme the application registered, or an asset;
-  frames the model on the orbit's controller, with limits and a turntable;
-  shows a `poster` and its progress (`ModelViewerProgress`); pins
-  `Hotspot3D`s to surface points an `onTap` hands it; takes `variant`,
+- **A product page is one widget.** `ModelViewer3D(source:)` reads a URL
+  with nothing registered, a scheme the application registered, or an
+  asset; frames the model on the orbit's controller, with limits and a
+  turntable; shows a `placeholder` and its progress
+  (`ModelViewerProgress`); pins `Hotspot3D`s to surface points
+  (`ModelViewerTap.point`) an `onTap` hands it; takes `variant`,
   `parts` and a `ViewerEnvironment` preset; captures a still
   (`ModelViewer3DController.capture`); and opens Quick Look or Scene Viewer
   through `ViewerAr`, from an app or a web page, handing a launcher a
@@ -256,7 +257,10 @@
   naming its `ViewerArRoute`. In a list it yields: a
   vertical drag scrolls, the turntable holds while the page moves, and the
   wheel scrolls rather than zooms. Under a `Flutter3dScope` a page of
-  viewers reads a model once.
+  viewers reads a model once. It speaks the package's words, not the
+  web's: the `<model-viewer>` element's `src`, `alt`, `poster` and
+  `background-color` are `source`, `semanticsLabel`, `placeholder` and
+  `clearColor`, as on the other widgets.
 - **A model reads over the network.** `NetworkAssetSource`, registered under
   a scheme of the application's choosing (`NetworkAssetSource.sourceFactory`),
   reads a file and the files beside it with progress, byte ranges, a

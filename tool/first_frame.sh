@@ -200,8 +200,8 @@ void main() {
       debugShowCheckedModeBanner: false,
       home: Scaffold(
         body: ModelViewer3D(
-          src: Uri.base.resolve('model.glb').toString(),
-          alt: 'A test model',
+          source: Uri.base.resolve('model.glb').toString(),
+          semanticsLabel: 'A test model',
           view: ViewSettings(
             frames: FrameDemand.onRequest,
             warmUp: warmUpAsked,
