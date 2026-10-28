@@ -11,10 +11,27 @@ import 'package:test/test.dart';
 
 import '../tool/hook/rapier_build.dart';
 
+/// Every triple `rapierTriple` answers: the targets a build can ask for.
+const Set<String> _triples = <String>{
+  'aarch64-apple-darwin',
+  'x86_64-apple-darwin',
+  'aarch64-apple-ios',
+  'aarch64-apple-ios-sim',
+  'x86_64-apple-ios',
+  'aarch64-linux-android',
+  'armv7-linux-androideabi',
+  'x86_64-linux-android',
+  'i686-linux-android',
+  'aarch64-unknown-linux-gnu',
+  'x86_64-unknown-linux-gnu',
+  'aarch64-pc-windows-msvc',
+  'x86_64-pc-windows-msvc',
+};
+
 void main() {
-  test('the table names the Apple targets, each with a sha256', () {
-    // Mutation: empty the table again, and a published package is native
-    // only where a Rust toolchain is installed.
+  test('the table names the Mac\'s targets, each with a sha256', () {
+    // Mutation: drop the Android lines, and an Android app builds Rapier
+    // with cargo or goes without it.
     expect(
       rapierPrebuilt.keys,
       containsAll(<String>[
@@ -22,28 +39,37 @@ void main() {
         'x86_64-apple-darwin',
         'aarch64-apple-ios',
         'aarch64-apple-ios-sim',
+        'aarch64-linux-android',
+        'armv7-linux-androideabi',
+        'x86_64-linux-android',
       ]),
     );
-    const triples = <String>{
-      'aarch64-apple-darwin',
-      'x86_64-apple-darwin',
-      'aarch64-apple-ios',
-      'aarch64-apple-ios-sim',
-      'x86_64-apple-ios',
-      'aarch64-linux-android',
-      'armv7-linux-androideabi',
-      'x86_64-linux-android',
-      'i686-linux-android',
-      'aarch64-unknown-linux-gnu',
-      'x86_64-unknown-linux-gnu',
-      'aarch64-pc-windows-msvc',
-      'x86_64-pc-windows-msvc',
-    };
     for (final MapEntry(:key, :value) in rapierPrebuilt.entries) {
       // A key `rapierTriple` never answers is a file no build asks for.
-      expect(triples, contains(key));
+      expect(_triples, contains(key));
       expect(value, matches(RegExp(r'^[0-9a-f]{64}$')), reason: key);
     }
+  });
+
+  test('the workflow builds every target the table does not name, and no '
+      'other', () {
+    // Mutation: put Android's arm64 back in the workflow's matrix, and the
+    // release gets a second file under the name the table's sum checks.
+    final workflow = File(
+      '../../.github/workflows/rapier_prebuilt.yml',
+    ).readAsStringSync();
+    final built = <String>[
+      for (final match in RegExp(
+        r'^\s+triples:\s*(>-\n(?:\s{14}.*\n)+|.*)$',
+        multiLine: true,
+      ).allMatches(workflow))
+        if (match.group(1) case final list?)
+          ...list.replaceFirst('>-', '').trim().split(RegExp(r'\s+')),
+    ];
+    expect(built, isNotEmpty);
+    expect(built.toSet().intersection(rapierPrebuilt.keys.toSet()), isEmpty);
+    expect(built.toSet().length, built.length, reason: 'built twice');
+    expect(<String>{...built, ...rapierPrebuilt.keys}, _triples);
   });
 
   group('rapierPrebuiltLibrary', () {

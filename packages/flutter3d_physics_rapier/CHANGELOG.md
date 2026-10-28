@@ -15,8 +15,10 @@
 - **The library comes prebuilt or from cargo.** The build hook fetches the
   pinned release's binary for the target and checks its sha256, or builds
   `native/` with cargo where Rust is installed; with neither it builds
-  nothing and `RapierPhysics.isAvailable` is false. macOS and iOS (device
-  and Apple-silicon simulator) are prebuilt; a target with no prebuilt
+  nothing and `RapierPhysics.isAvailable` is false. macOS, iOS (device
+  and Apple-silicon simulator) and Android on arm64, armv7 and x86-64 are
+  prebuilt; Linux and Windows come from a release workflow whose sums are
+  added when it has run. A target with no prebuilt
   file, a failed download or a checksum that differs is named in the
   build's output before cargo runs.
 - **Rapier runs in the browser.** The crate as a WebAssembly module

@@ -31,11 +31,12 @@ final Uri rapierReleaseBase = Uri.parse(
 );
 
 /// Each target's prebuilt binary's sha256, keyed by its Rust triple, as
-/// `dart run tool/build_prebuilt.dart` prints it. The Apple ones are built
-/// on a Mac; the Linux, Windows and Android ones by
-/// `.github/workflows/rapier_prebuilt.yml`, whose summary prints the whole
-/// table with them, `--table` over every `SHA256SUMS`. A target missing
-/// here builds with cargo.
+/// `dart run tool/build_prebuilt.dart` prints it. The Apple ones and
+/// Android's arm64, armv7 and x86-64 are built on a Mac (Android's with the
+/// NDK, linked for API 21); the Linux and Windows ones, Android's i686 and
+/// the Intel iOS simulator by `.github/workflows/rapier_prebuilt.yml`,
+/// whose summary prints their lines, `--table` over every `SHA256SUMS`, to
+/// be pasted beside these. A target missing here builds with cargo.
 const Map<String, String> rapierPrebuilt = <String, String>{
   'aarch64-apple-darwin':
       'e22c76dfb12d0cffd75e4be26fc58e199e2a4f8912becdb61bba5b7958caf456',
@@ -43,8 +44,14 @@ const Map<String, String> rapierPrebuilt = <String, String>{
       '5dce52cd00b03e7a64833fec3e96ec8e060ea6fc91a6deb4ed20a43c4a1c39d9',
   'aarch64-apple-ios-sim':
       '053518e36be59b3b195515c739ca044378f81cd8b7b4c64d11c1ee871db4bf2e',
+  'aarch64-linux-android':
+      '1276820d0c2c50fa3cb59102e8404505c3f02efe5f211990585e89ae87e80b43',
+  'armv7-linux-androideabi':
+      'fac05eb5f99d2dabbbb431966d76df34d45a274a9221d1642f407e57800ffa57',
   'x86_64-apple-darwin':
       '3a2da98349d66f3354a50abf125519b150931edc16c3475860246ac84e0d0fb7',
+  'x86_64-linux-android':
+      '151d6727b65694448fac7d4cc95df9cc4a2181c15ecc75c84f1e5735238f916a',
 };
 
 /// The Rust triple of [config]'s target, or null for one Rapier is not
