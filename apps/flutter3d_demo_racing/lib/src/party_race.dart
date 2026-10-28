@@ -56,6 +56,10 @@ final class PartyRace {
 
   final RacingSimulation _sim;
 
+  /// The race as the rollback last left it, for a view to draw and label:
+  /// read only — the rollback is the one thing that steps it.
+  RacingSimulation get simulation => _sim;
+
   /// The party's connection: which slot this machine holds, and the line the
   /// frames and the report's pings travel on.
   final PeerWire wire;

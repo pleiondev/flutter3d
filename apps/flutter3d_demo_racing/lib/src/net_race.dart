@@ -90,6 +90,10 @@ final class NetRace {
 
   final RacingSimulation _sim;
 
+  /// The race as the rollback last left it, for a view to draw and label:
+  /// read only — the rollback is the one thing that steps it.
+  RacingSimulation get simulation => _sim;
+
   /// Which grid slot this device drives — see the class doc for why both
   /// devices in a race must agree on this rather than each assuming 0.
   final int localCarIndex;

@@ -10,6 +10,7 @@ import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 
 import 'net_race_session.dart';
+import 'net_race_view.dart';
 import 'party_race_session.dart';
 
 /// `net-03`'s own missing screen: "создать / войти по коду".
@@ -317,39 +318,74 @@ final class _NetRaceScreenState extends State<NetRaceScreen> {
         return Text('could not connect: $_error');
       case _Phase.racing:
         if (_party case final PartyRaceSession party) {
-          return Column(
+          return _drawn(
+            party.simulation,
+            party.localCarIndex,
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  'Party ${party.code} — car ${party.localCarIndex + 1} of '
+                  '${party.size}',
+                ),
+                const SizedBox(height: 8.0),
+                Text(
+                  _full
+                      ? 'Heard $_heard of ${party.size - 1} drivers'
+                      : 'Waiting for drivers to fill the grid…',
+                  key: const Key('party-heard'),
+                ),
+                const SizedBox(height: 24.0),
+                FilledButton(onPressed: _end, child: const Text('End race')),
+              ],
+            ),
+          );
+        }
+        final session = _session!;
+        return _drawn(
+          session.simulation,
+          session.localCarIndex,
+          Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(
-                'Party ${party.code} — car ${party.localCarIndex + 1} of '
-                '${party.size}',
-              ),
+              Text('Room ${session.roomCode} — car ${session.localCarIndex}'),
               const SizedBox(height: 8.0),
               Text(
-                _full
-                    ? 'Heard $_heard of ${party.size - 1} drivers'
-                    : 'Waiting for drivers to fill the grid…',
-                key: const Key('party-heard'),
+                _connected ? 'Opponent connected' : 'Waiting for opponent…',
+                key: const Key('ghost-indicator'),
               ),
               const SizedBox(height: 24.0),
               FilledButton(onPressed: _end, child: const Text('End race')),
             ],
-          );
-        }
-        final session = _session!;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text('Room ${session.roomCode} — car ${session.localCarIndex}'),
-            const SizedBox(height: 8.0),
-            Text(
-              _connected ? 'Opponent connected' : 'Waiting for opponent…',
-              key: const Key('ghost-indicator'),
-            ),
-            const SizedBox(height: 24.0),
-            FilledButton(onPressed: _end, child: const Text('End race')),
-          ],
+          ),
         );
     }
   }
+
+  /// The race drawn, opponents tagged, with [status] over its foot.
+  Widget _drawn(RacingSimulation simulation, int local, Widget status) => Stack(
+    fit: StackFit.expand,
+    children: <Widget>[
+      NetRaceView(simulation: simulation, local: local),
+      Align(
+        alignment: Alignment.bottomCenter,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xCC000000),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: DefaultTextStyle.merge(
+                style: const TextStyle(color: Colors.white),
+                child: status,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }
