@@ -181,6 +181,38 @@ final class HalContractViolation extends Error {
       '${user == null ? '' : ' by $user'}: $message';
 }
 
+/// What a [ValidatingDevice] offers beyond the HAL: its declared-use
+/// checks, reached as `device.extension<DeclaredUseChecks>()` through any
+/// wrapper around it — since 1.0.0-rc.3. A frame-graph node's `reads` and
+/// `writes` are pushed here around its work; a device that is not a
+/// validator, nor wraps one, answers null and nothing is checked.
+final class DeclaredUseChecks extends DeviceExtension {
+  const DeclaredUseChecks._(this._device);
+
+  final ValidatingDevice _device;
+
+  /// `hardware.declaredUse`: the HAL's own facility, under the prefix the
+  /// HAL keeps for itself.
+  @override
+  String get name => 'hardware.declaredUse';
+
+  /// See [ValidatingDevice.pushDeclared].
+  void pushDeclared(
+    String user, {
+    Iterable<Object> reads = const <Object>[],
+    Iterable<Object> writes = const <Object>[],
+    Iterable<Object>? governs,
+  }) => _device.pushDeclared(
+    user,
+    reads: reads,
+    writes: writes,
+    governs: governs,
+  );
+
+  /// See [ValidatingDevice.popDeclared].
+  void popDeclared() => _device.popDeclared();
+}
+
 /// One open [ValidatingDevice.pushDeclared].
 final class _Declared {
   _Declared(this.user, this.reads, this.writes, this.governs);
@@ -506,8 +538,22 @@ final class ValidatingDevice extends GraphicsDevice {
   @override
   PipelineRefusals get pipelineRefusals => inner.pipelineRefusals;
 
+  /// [declaredUse] first, then [inner]'s: a wrapper around this device
+  /// (a recorder, a mask) hands both on, so the declared-use checks are
+  /// reached through it as `extension<DeclaredUseChecks>()`.
   @override
-  Iterable<DeviceExtension> get extensions => inner.extensions;
+  Iterable<DeviceExtension> get extensions => <DeviceExtension>[
+    declaredUse,
+    ...inner.extensions,
+  ];
+
+  /// [pushDeclared] and [popDeclared] as a [DeviceExtension], for a caller
+  /// that holds a wrapper of this device rather than this device.
+  late final DeclaredUseChecks declaredUse = DeclaredUseChecks._(this);
+
+  /// [inner]'s, whose frame is the one shown.
+  @override
+  GraphicsDevice get presented => inner.presented;
 
   @override
   void setLabel(Object resource, String label) =>

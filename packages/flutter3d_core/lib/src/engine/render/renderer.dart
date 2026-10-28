@@ -6766,11 +6766,9 @@ final class Renderer with RenderServices {
         if (entry != null) resources.runningPlacedNode(entry.scope?.manifest);
         // On a device that checks the HAL's contract, the node is held to
         // its `reads` and `writes` among the frame's resources, which the
-        // graph otherwise only orders by.
-        final validating = switch (device) {
-          final ValidatingDevice checked => checked,
-          _ => null,
-        };
+        // graph otherwise only orders by. Asked as an extension, so a
+        // recorder or a mask around the validator still reaches it.
+        final validating = device.extension<DeclaredUseChecks>();
         if (validating != null) {
           final use = resources.declaredUseOf(i);
           validating.pushDeclared(

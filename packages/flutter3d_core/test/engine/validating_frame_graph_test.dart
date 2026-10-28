@@ -10,6 +10,7 @@ library;
 import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_hardware/testing.dart';
+import 'package:flutter3d_hardware/trace.dart' show RecordingDevice;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
     show RenderAnchor;
 import 'package:test/test.dart';
@@ -142,6 +143,29 @@ void main() {
     final named = violations.where(_aboutDeclarations).toList();
     expect(named, isNotEmpty);
     expect(named.first.rule, HalRule.undeclaredWrite);
+    expect(named.first.user, 'app.sneaky');
+  });
+
+  test('a recorder around the validator still holds a node to what it '
+      'declared', () {
+    // Mutation: ask `device is ValidatingDevice` again in `Renderer.render`,
+    // and the recorder hides the validator: no declaration, no violation.
+    final violations = <HalContractViolation>[];
+    final device = RecordingDevice(
+      ValidatingDevice(FakeBackend(), onViolation: violations.add),
+    );
+    expect(device.extension<DeclaredUseChecks>(), isNotNull);
+    final it = _stage(device);
+    it.renderer.renderSteps
+      ..addNode(_Marks(), at: RenderAnchor.afterScene)
+      ..addNode(
+        _DrawsOverWhatItReads(),
+        at: RenderAnchor.afterScene,
+        after: const <String>['app.marks'],
+      );
+    _draw(it);
+    final named = violations.where(_aboutDeclarations).toList();
+    expect(named, isNotEmpty);
     expect(named.first.user, 'app.sneaky');
   });
 }

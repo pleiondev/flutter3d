@@ -1289,6 +1289,14 @@ abstract base class GraphicsDevice with TextureAllocator {
   /// wrapper (a mask, a recorder, a validator) its inner device's.
   Iterable<DeviceExtension> get extensions => const <DeviceExtension>[];
 
+  /// The device whose frames a presenter shows when this one draws them:
+  /// this device, by default — since 1.0.0-rc.3. A wrapper that passes its
+  /// calls to another device (a mask, a recorder, a validator) answers that
+  /// device's, so `DeviceRegistry.presenterFor` finds the backend's
+  /// presenter for a wrapped device, and a caller asking which backend a
+  /// frame really came from asks here rather than casting.
+  GraphicsDevice get presented => this;
+
   /// The first of [extensions] that is a [T], or null where this device
   /// offers none — since 1.0.0-rc.3. Answers through a wrapper, where a
   /// cast to the backend's class would not.

@@ -287,7 +287,9 @@
   bound to, among everything the frame holds, so a node that draws into a
   resource it declared only as read, or touches one it never named, is
   reported as `undeclaredWrite` or `undeclaredRead` with the node's name.
-  On any other device nothing changes.
+  The validator is asked for as an extension (`DeclaredUseChecks`), so a
+  recorder or a mask around it does not hide it. On any other device
+  nothing changes.
 - **Breaking: three open lists grow.** `PhotoAlpha.values` gains `glow` at
   its end, `PipelineNode.keys` gains `when`, which a node now reads, and
   `LightingModel.values` gains `subsurface`, `cloth`, `hair`,

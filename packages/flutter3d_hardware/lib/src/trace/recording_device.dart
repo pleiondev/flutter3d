@@ -112,6 +112,10 @@ final class RecordingDevice extends GraphicsDevice
   @override
   Iterable<DeviceExtension> get extensions => inner.extensions;
 
+  /// [inner]'s, whose frame is the one shown.
+  @override
+  GraphicsDevice get presented => inner.presented;
+
   @override
   void releasePipeline(PipelineHandle pipeline) =>
       inner.releasePipeline(pipeline);

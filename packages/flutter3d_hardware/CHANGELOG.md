@@ -1,5 +1,23 @@
 ## 1.0.0-rc.3
 
+- **A wrapped device is shown by its backend's presenter.**
+  `GraphicsDevice.presented` (this device by default) is the device whose
+  frames a presenter shows; `ValidatingDevice`, `MaskedDevice` and
+  `RecordingDevice` answer their inner device's. `presenterFor` asks each
+  presenter about the device and then about `presented`, so a validator an
+  opener returned opens and is shown; a presenter that needs the backend's
+  class reads `device.presented`. `addPresenterWhere(accepts, presenter)`
+  keys a presenter on a test of the device, for a backend told by an
+  extension rather than an exported type.
+- **The declared-use checks are an extension.** `ValidatingDevice` lists
+  `DeclaredUseChecks` (`hardware.declaredUse`) ahead of its inner device's
+  extensions, so a caller holding a recorder or a mask around the
+  validator reaches `pushDeclared` and `popDeclared` with
+  `device.extension<DeclaredUseChecks>()`.
+- **`DeviceExtension` says how an extension is named and made.** A
+  backend extends it (it is `abstract base`, so `implements` does not
+  compile outside), and names it `<backend id>.<facility>` or, outside
+  the engine, `<package>.<facility>`; `hardware.` is the HAL's own.
 - **`DeviceFeature.fragmentDepth` says whether a fragment stage writes its
   own depth.** A shader-language feature, like `shaderF16`: no call is
   gated by it, and it tells a caller which of two ways to draw. Every

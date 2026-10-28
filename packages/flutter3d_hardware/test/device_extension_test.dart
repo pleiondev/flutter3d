@@ -61,4 +61,23 @@ void main() {
     expect(recorded.extension<_Adapter>()?.adapter, 'gpu 1');
     expect(recorded.extensions.map((e) => e.name), <String>['fake.adapter']);
   });
+
+  test('the HAL\'s own extensions are named under `hardware.`, and a '
+      'validator adds its checks ahead of what it hands on', () {
+    final validated = ValidatingDevice(
+      FakeBackend(extensions: const <DeviceExtension>[_Adapter('gpu 1')]),
+    );
+    expect(validated.extensions.map((e) => e.name), <String>[
+      'hardware.declaredUse',
+      'fake.adapter',
+    ]);
+    expect(
+      const AdaptersPassedOver(<BackendPassedOver>[]).name,
+      startsWith('hardware.'),
+    );
+    expect(
+      RecordingDevice(validated).extension<DeclaredUseChecks>(),
+      same(validated.declaredUse),
+    );
+  });
 }

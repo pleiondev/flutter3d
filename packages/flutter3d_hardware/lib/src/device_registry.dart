@@ -467,7 +467,9 @@ final class DeviceRegistry<P extends Object> {
   /// **Matched with `is`, not by exact runtime type, since 1.0**, so a
   /// presenter for a backend's device also shows a frame from a subclass of
   /// it, and a wrapper that extends the device it wraps is not left without
-  /// one.
+  /// one. Since 1.0.0-rc.3 a wrapper whose [GraphicsDevice.presented] is a
+  /// [T] matches too ([presenterFor]), so a presenter that needs the
+  /// backend's own class reads `device.presented`, not `device`.
   Registration addPresenter<T extends GraphicsDevice>(P presenter) {
     final entry = (
       accepts: (GraphicsDevice device) => device is T,
@@ -477,11 +479,36 @@ final class DeviceRegistry<P extends Object> {
     return Registration(() => _presenters.remove(entry));
   }
 
+  /// Adds [presenter] as what shows a frame from a device [accepts] says
+  /// yes to — since 1.0.0-rc.3, for a backend whose device is told by an
+  /// extension rather than by a type it exports
+  /// (`device.extension<WgpuAdapterExtension>()?.draws`). Matched as
+  /// [addPresenter]'s are, the latest addition first, until its
+  /// registration is cancelled.
+  Registration addPresenterWhere(
+    bool Function(GraphicsDevice device) accepts,
+    P presenter,
+  ) {
+    final entry = (accepts: accepts, presenter: presenter);
+    _presenters.add(entry);
+    return Registration(() => _presenters.remove(entry));
+  }
+
   /// What shows a frame from [device] — the latest presenter added for a
   /// type [device] is — or null when nothing was added for it (absent).
+  ///
+  /// **A wrapped device finds its backend's presenter**, since 1.0.0-rc.3:
+  /// each presenter is asked about [device] and then about
+  /// [GraphicsDevice.presented], the device a wrapper passes its calls to,
+  /// so a `ValidatingDevice` an opener returned is shown as the backend it
+  /// wraps.
   P? presenterFor(GraphicsDevice device) {
+    final presented = device.presented;
     for (final entry in _presenters.reversed) {
-      if (entry.accepts(device)) return entry.presenter;
+      if (entry.accepts(device) ||
+          (!identical(presented, device) && entry.accepts(presented))) {
+        return entry.presenter;
+      }
     }
     return null;
   }

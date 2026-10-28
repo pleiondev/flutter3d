@@ -241,7 +241,8 @@ adds the feature to `features` in the same change.
 | Readback (since 1.0.0-rc.3) | `readbackLevel(TextureCopyLocation, {width, height})` | the base level of a 2D texture through `readback` (swizzled back to BGRA for a BGRA texture); any other level or layer through a copy into a buffer, refusing `bufferTextureCopy` without it; a float format refuses `floatReadback`, a depth format `depthReadback` |
 | Timing | `Stream<GpuFrameTimings> get gpuTimings` | an empty stream ("nothing measured"); a slot, `onGpuTimings(listener)`, before 1.0.0-rc.2 |
 | Labels | `setLabel(Object resource, String label)`, `labelOf(Object resource)` | kept in an `Expando`, read back by `labelOf` |
-| Extensions (since 1.0.0-rc.3) | `Iterable<DeviceExtension> get extensions`, `T? extension<T extends DeviceExtension>()` | none; `extension` answers the first of `extensions` that is a `T`, so a backend overrides only the list, and a wrapper (mask, recorder, validator) hands its inner device's on |
+| Extensions (since 1.0.0-rc.3) | `Iterable<DeviceExtension> get extensions`, `T? extension<T extends DeviceExtension>()` | none; `extension` answers the first of `extensions` that is a `T`, so a backend overrides only the list, and a wrapper (mask, recorder, validator) hands its inner device's on. A backend extends `DeviceExtension` and names each `<backend id>.<facility>` (`<package>.<facility>` outside the engine); `hardware.` is the HAL's own |
+| Presented (since 1.0.0-rc.3) | `GraphicsDevice get presented` | this device; a wrapper answers its inner device's, so `presenterFor` finds the backend's presenter for a wrapped device, and a caller that needs the backend's class asks `presented` rather than casting the device it holds |
 
 A backend whose API carries labels passes `setLabel` on as well. The empty
 `lost` stream is a default to replace, not an answer: every backend owes a
@@ -1601,7 +1602,9 @@ carry the shape.
 6. **Write a `MaterialCompiler`** with your `backendId` and a section of
    your own, and register it beside the backend.
 7. **A presenter**, if the backend shows frames in a widget, added with
-   `registry.addPresenter<YourDevice>(…)`.
+   `registry.addPresenter<YourDevice>(…)`. It may be handed a wrapper of
+   your device (a `ValidatingDevice`, a recorder), so it reads
+   `device.presented` where it needs your class.
 8. **A golden set of your own** through `renderFrame(device:)` and
    `testReplay(device:)`.
 

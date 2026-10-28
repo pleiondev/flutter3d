@@ -36,7 +36,7 @@ Registration registerWebGlBackend(
       BoxFit fit = BoxFit.fill,
       FilterQuality quality = FilterQuality.none,
     }) => WebGlFramePresenter(
-      device: device as WebGlDevice,
+      device: device.presented as WebGlDevice,
       frame: frame,
       fit: fit,
       quality: quality,
