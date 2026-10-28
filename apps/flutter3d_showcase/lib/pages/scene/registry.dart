@@ -27,7 +27,9 @@ import 'package:flutter3d_showcase/pages/scene/render_textures.dart';
 import 'package:flutter3d_showcase/pages/scene/scene_graph.dart';
 import 'package:flutter3d_showcase/pages/scene/splat_budget.dart';
 import 'package:flutter3d_showcase/pages/scene/tangents.dart';
+import 'package:flutter3d_showcase/pages/scene/text_and_billboards.dart';
 import 'package:flutter3d_showcase/pages/scene/vertex_cache.dart';
+import 'package:flutter3d_showcase/pages/scene/video_on_surface.dart';
 import 'package:flutter3d_showcase/pages/scene/view_model.dart';
 import 'package:flutter3d_showcase/src/demo/demo.dart';
 
@@ -59,4 +61,6 @@ final Map<String, DemoBuilder> sceneDemos = <String, DemoBuilder>{
   'vertex-cache': VertexCacheDemo.new,
   'view-model': ViewModelDemo.new,
   'draw-control': DrawControlDemo.new,
+  'video-on-surface': VideoOnSurfaceDemo.new,
+  'text-and-billboards': TextAndBillboardsDemo.new,
 };
