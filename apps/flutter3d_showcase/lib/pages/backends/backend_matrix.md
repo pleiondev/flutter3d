@@ -28,7 +28,24 @@ once, as does `preferredSampleCount` for multisampling.
 > interface defines, which is the same rule every other page in this
 > showcase follows.
 
-## Step 3: It should not drift mid-frame
+## Step 3: Five backends, and why this one
+
+Since 1.0.0-rc.3 the engine draws on five backends: the software rasteriser,
+Impeller through Flutter GPU, WebGL2 and WebGPU in a browser, and wgpu-native
+on the desktop, each with its own set of reference pictures. `BackendId.values`
+lists their ids and `GraphicsDevice.backendId` says which one is open, so the
+page can mark it without reading a name. Two more questions joined the table
+in this release: whether a device draws both eyes of a headset in one pass
+(`DeviceFeature.multiview`), and whether a fragment stage may write its own
+depth (`DeviceFeature.fragmentDepth`).
+
+`BackendChoice.of` says why the open device is the one it is: the backends
+the registry tried before it and the reason each one gave for passing. That
+line is what a bug report from somebody else's machine wants.
+
+{{code five}}
+
+## Step 4: It should not drift mid-frame
 
 A capability is a property of the device, not of the frame that happened to
 run. Reading the same questions again after a frame has drawn has to give

@@ -47,11 +47,23 @@ final class StereoRigDemo extends ShowcaseDemo {
       renderer: context.renderer,
       scene: _scene,
       rig: _rig,
-      settings: () => const RenderSettings().forStereo(),
+      settings: () => _pair.forStereo(),
       onBeforeDraw: () {},
     );
     // #endregion surface
   }
+
+  // #region multiview
+  // Both eyes in one scene pass where the device has multiview; elsewhere
+  // the frame draws them a view at a time and says why.
+  static const RenderSettings _pair = RenderSettings(multiview: true);
+
+  @override
+  List<CameraView> views(DemoContext context) => _rig.views;
+
+  @override
+  RenderSettings settings(DemoContext context) => _pair.forStereo();
+  // #endregion multiview
 
   @override
   void verify(Scene scene, FrameResult frame) {
@@ -68,6 +80,19 @@ final class StereoRigDemo extends ShowcaseDemo {
         'the left view should fill the left half of the '
         'frame and the right view the right half',
       );
+    }
+    // #region eyes
+    // Each view says which eye it is, so a pipeline's `when: {eye: [...]}`
+    // holds for it without the application tagging the views itself.
+    final List<String?> eyes = <String?>[
+      for (final CameraView view in _rig.views) view.settings.eye,
+    ];
+    // #endregion eyes
+    if (eyes.first != 'left' || eyes.last != 'right') {
+      throw StateError('the views say they are the eyes $eyes');
+    }
+    if (frame.multiviewViews != 2 && frame.multiviewDeclined == null) {
+      throw StateError('the pair neither drew in one pass nor said why not');
     }
   }
 }

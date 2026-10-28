@@ -407,6 +407,15 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     evidence: 'places two eyes under a head under a stage',
     evidenceFile: 'packages/flutter3d_stereo/CHANGELOG.md',
     packages: <String>['flutter3d_stereo'],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'Each of the rig\'s views says which eye it is, and the pair can draw in one multiview pass; the page asks for both.',
+        evidence: 'Each eye of a `StereoRig` says which eye it is.',
+        evidenceFile: 'packages/flutter3d_stereo/CHANGELOG.md',
+      ),
+    ],
   ),
   Feature(
     id: 'viewer-profiles',
@@ -443,6 +452,15 @@ const List<Feature> simAudioXrFeatures = <Feature>[
     evidence: "points the head with the device's own rotation sensor",
     evidenceFile: 'packages/flutter3d_stereo/CHANGELOG.md',
     packages: <String>['flutter3d_stereo'],
+    changes: <Change>[
+      Change(
+        version: '1.0.0-rc.3',
+        note:
+            'A headset runs the engine through OpenXR and hands it the head\'s whole pose, position as well as turn; the page\'s stand-in leans the head too.',
+        evidence: 'A headset runs the engine through OpenXR.',
+        evidenceFile: 'packages/flutter3d_openxr/CHANGELOG.md',
+      ),
+    ],
   ),
   Feature(
     id: 'replay-tests',
