@@ -155,18 +155,18 @@ void main() {
 
   group('an extension the loader does not read', () {
     test('is named in one warning each', () async {
-      // Mutation: warn about nothing, and an instanced node loads as one
-      // copy in silence.
+      // Mutation: warn about nothing, and a file's structural metadata is
+      // dropped in silence.
       final asset = await GltfLoader().load(
         _using(<String>[
-          'EXT_mesh_gpu_instancing',
+          'EXT_structural_metadata',
           'KHR_materials_unlit',
           'ACME_wind',
-          'EXT_mesh_gpu_instancing',
+          'EXT_structural_metadata',
         ]),
       );
       expect(asset.warnings, hasLength(2));
-      expect(asset.warnings[0], contains('EXT_mesh_gpu_instancing'));
+      expect(asset.warnings[0], contains('EXT_structural_metadata'));
       expect(asset.warnings[1], contains('ACME_wind'));
       expect(asset.warnings, everyElement(contains('not read')));
     });

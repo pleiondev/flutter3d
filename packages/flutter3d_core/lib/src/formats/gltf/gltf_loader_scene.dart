@@ -61,7 +61,14 @@ extension _GltfSceneWalk on GltfLoader {
     // those are precisely the ones an animation moves.
     final modelNodes = <ModelNode>[
       for (var i = 0; i < nodes.length; i++)
-        _modelNodeFrom(nodes[i], i, lightCount, cameraCount, warnings),
+        _modelNodeFrom(
+          nodes[i],
+          i,
+          lightCount,
+          cameraCount,
+          warnings,
+          _instancesOf(nodes[i], i, reader, warnings),
+        ),
     ];
 
     void visit(int nodeIndex, Matrix4 parentTransform) {
@@ -275,6 +282,7 @@ extension _GltfSceneWalk on GltfLoader {
     int lightCount,
     int cameraCount,
     List<String> warnings,
+    List<Matrix4> instances,
   ) {
     final name = node['name'];
     final translation = Vector3.zero();
@@ -339,7 +347,106 @@ extension _GltfSceneWalk on GltfLoader {
       lightIndex: lightIndex,
       cameraIndex: cameraIndex,
       extensionData: _extensionDataOf(node),
+      instances: instances,
     );
+  }
+
+  /// The copies `EXT_mesh_gpu_instancing` draws [node]'s mesh as, each a
+  /// placement in the node's own space; empty for a node without the block,
+  /// and for one whose block a reader could not trust, after saying why.
+  ///
+  /// **One copy, said, rather than a guess.** The extension's accessors
+  /// must agree on how many copies there are; a file where they do not, or
+  /// one naming an accessor that is not there, loads the node once with a
+  /// warning, which is what a viewer without the extension would draw.
+  /// `TRANSLATION`, `ROTATION` and `SCALE` are read, each defaulting to the
+  /// identity where absent; an attribute of the file's own (`_ID`, `_COLOR`)
+  /// is named in a warning, and a writer does not write it back.
+  List<Matrix4> _instancesOf(
+    Map<String, Object?> node,
+    int nodeIndex,
+    GltfAccessorReader reader,
+    List<String> warnings,
+  ) {
+    const name = 'EXT_mesh_gpu_instancing';
+    final block = switch (node['extensions']) {
+      final Map<Object?, Object?> extensions => extensions[name],
+      _ => null,
+    };
+    if (block == null) return const <Matrix4>[];
+    final attributes = block is Map ? block['attributes'] : null;
+    if (attributes is! Map || attributes.isEmpty) {
+      warnings.add('Node $nodeIndex has an $name block with no attributes.');
+      return const <Matrix4>[];
+    }
+    if (node['mesh'] == null) {
+      warnings.add('Node $nodeIndex has $name but no mesh; nothing to copy.');
+      return const <Matrix4>[];
+    }
+    for (final key in attributes.keys) {
+      if (key is String && key.startsWith('_')) {
+        warnings.add(
+          'Node $nodeIndex: the instance attribute $key is not read; its '
+          'copies are placed without it.',
+        );
+      }
+    }
+    final read = <String, Float32List>{};
+    int? count;
+    for (final (key, width) in const <(String, int)>[
+      ('TRANSLATION', 3),
+      ('ROTATION', 4),
+      ('SCALE', 3),
+    ]) {
+      final accessor = _asInt(attributes[key]);
+      if (accessor == null) continue;
+      final Float32List floats;
+      try {
+        floats = reader.readAsFloats(accessor);
+      } on GltfFormatException catch (e) {
+        warnings.add(
+          'Node $nodeIndex: $name $key cannot be read ($e); one copy drawn.',
+        );
+        return const <Matrix4>[];
+      }
+      final copies = floats.length ~/ width;
+      if (floats.length != copies * width ||
+          (count != null && copies != count)) {
+        warnings.add(
+          'Node $nodeIndex: $name $key has ${floats.length} values, not '
+          '$width for each of ${count ?? copies} copies; one copy drawn.',
+        );
+        return const <Matrix4>[];
+      }
+      count = copies;
+      read[key] = floats;
+    }
+    if (count == null || count == 0) {
+      warnings.add('Node $nodeIndex: $name names no copies; one copy drawn.');
+      return const <Matrix4>[];
+    }
+    final t = read['TRANSLATION'];
+    final r = read['ROTATION'];
+    final s = read['SCALE'];
+    return <Matrix4>[
+      for (var i = 0; i < count; i++)
+        Matrix4.compose(
+          t == null
+              ? Vector3.zero()
+              : Vector3(t[i * 3], t[i * 3 + 1], t[i * 3 + 2]),
+          r == null
+              ? Quaternion.identity()
+              : Quaternion(
+                  r[i * 4],
+                  r[i * 4 + 1],
+                  r[i * 4 + 2],
+                  r[i * 4 + 3],
+                ).normalized(),
+          s == null
+              ? Vector3(1.0, 1.0, 1.0)
+              : Vector3(s[i * 3], s[i * 3 + 1], s[i * 3 + 2]),
+        ),
+    ];
   }
 
   /// Node-local transform: either an explicit matrix or a TRS triple, never

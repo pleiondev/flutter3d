@@ -29,10 +29,15 @@ import 'scene_node.dart';
 /// the file. A line's width is not written: glTF's lines are a pixel
 /// across, and a reader widens them as it likes.
 ///
+/// An [InstancedMeshNode] comes out as its mesh on a node whose
+/// [ModelNode.instances] are its drawn copies, which glTF writes as
+/// `EXT_mesh_gpu_instancing`.
+///
 /// **What it leaves out, and says so** in [ModelDocument.warnings]: a
-/// material's textures, a skinned mesh, an instanced mesh's copies, a
-/// `LineStripNode`'s band, a billboard's or impostor's card, and geometry
-/// uploaded without its source. Lights and cameras come out as plain nodes.
+/// material's textures, a skinned mesh, the tints of an instanced mesh's
+/// copies, a `LineStripNode`'s band, a billboard's or impostor's card, and
+/// geometry uploaded without its source. Lights and cameras come out as
+/// plain nodes.
 ModelDocument sceneToModelDocument(SceneNode root) {
   final order = <SceneNode>[];
   final indexOf = <SceneNode, int>{};
@@ -64,8 +69,6 @@ ModelDocument sceneToModelDocument(SceneNode root) {
         warnings.add('$label: a line strip is a band, not written');
       case BillboardNode() || ImpostorNode():
         warnings.add('$label: a card turned to the eye, not written');
-      case InstancedMeshNode():
-        warnings.add('$label: an instanced mesh, not written');
       case final MeshNode mesh:
         final source = mesh.mesh.source;
         if (source == null) {
@@ -108,6 +111,9 @@ ModelDocument sceneToModelDocument(SceneNode root) {
         scale: node.readScale(),
         children: <int>[for (final child in node.childrenView) indexOf[child]!],
         surfaces: own,
+        instances: node is InstancedMeshNode && own.isNotEmpty
+            ? _copiesOf(node, label, warnings)
+            : null,
       ),
     );
   }
@@ -119,6 +125,32 @@ ModelDocument sceneToModelDocument(SceneNode root) {
     lines: lines,
     warnings: warnings,
   );
+}
+
+/// [batch]'s drawn copies as placements in its own space, the
+/// [ModelNode.instances] a writer writes; [warnings] hears when a copy's
+/// tint is not white, since glTF's instancing has no word for it.
+List<Matrix4> _copiesOf(
+  InstancedMeshNode batch,
+  String label,
+  List<String> warnings,
+) {
+  final data = batch.instanceData;
+  final tinted = Iterable<int>.generate(batch.count).any((i) {
+    final at = i * InstancedMeshNode.floatsPerInstance + 12;
+    return data[at] != 1 ||
+        data[at + 1] != 1 ||
+        data[at + 2] != 1 ||
+        data[at + 3] != 1;
+  });
+  if (tinted) warnings.add('$label: its copies\' tints are not written');
+  Matrix4 copy(int i) {
+    final m = Matrix4.zero();
+    batch.readTransform(i, m);
+    return m;
+  }
+
+  return <Matrix4>[for (var i = 0; i < batch.count; i++) copy(i)];
 }
 
 /// [set]'s drawn primitives as the lines of node [node].

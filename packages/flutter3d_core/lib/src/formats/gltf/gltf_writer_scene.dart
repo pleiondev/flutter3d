@@ -137,6 +137,15 @@ extension _GltfWriterScene on GltfWriter {
         },
     ];
     for (final (i, node) in document.nodes.indexed) {
+      if (node.instances.isNotEmpty && nodes[i]['mesh'] != null) {
+        nodes[i]['extensions'] = <String, Object?>{
+          ...?nodes[i]['extensions'] as Map<String, Object?>?,
+          'EXT_mesh_gpu_instancing': <String, Object?>{
+            'attributes': _instanceAttributes(node.instances),
+          },
+        };
+        _extensionsUsed.add('EXT_mesh_gpu_instancing');
+      }
       _keepExtensions(nodes[i], node.extensionData);
     }
 
@@ -201,6 +210,50 @@ extension _GltfWriterScene on GltfWriter {
           ];
 
     return _WrittenScene(meshes, nodes, scenes);
+  }
+
+  /// [instances] as `EXT_mesh_gpu_instancing`'s attributes: each placement
+  /// taken apart into a translation, a rotation and a scale, one float
+  /// accessor each, and one left out where every copy has it at the
+  /// identity, as the extension allows.
+  ///
+  /// Not added to `extensionsRequired`: a viewer without the extension draws
+  /// the one copy at the node, the fallback the extension itself names.
+  Map<String, Object?> _instanceAttributes(List<Matrix4> instances) {
+    final count = instances.length;
+    final translations = Float32List(count * 3);
+    final rotations = Float32List(count * 4);
+    final scales = Float32List(count * 3);
+    final t = Vector3.zero();
+    final r = Quaternion.identity();
+    final s = Vector3.zero();
+    for (final (i, m) in instances.indexed) {
+      m.decompose(t, r, s);
+      translations.setAll(i * 3, <double>[t.x, t.y, t.z]);
+      rotations.setAll(i * 4, <double>[r.x, r.y, r.z, r.w]);
+      scales.setAll(i * 3, <double>[s.x, s.y, s.z]);
+    }
+    bool moves(Float32List values, List<double> identity) =>
+        values.indexed.any((e) => e.$2 != identity[e.$1 % identity.length]);
+    final rotated = moves(rotations, const <double>[0, 0, 0, 1]);
+    final scaled = moves(scales, const <double>[1, 1, 1]);
+    // Every copy at the node still writes its translations: the block must
+    // name one attribute, and the count lives on the accessor.
+    final translated =
+        moves(translations, const <double>[0, 0, 0]) || !(rotated || scaled);
+    int accessor(Float32List values, GltfAccessorType type) =>
+        _addAccessor(<String, Object?>{
+          'bufferView': _appendBufferView(values),
+          'componentType': GltfComponentType.float.code,
+          'type': type.name,
+          'count': count,
+        });
+    return <String, Object?>{
+      if (translated)
+        'TRANSLATION': accessor(translations, GltfAccessorType.vec3),
+      if (rotated) 'ROTATION': accessor(rotations, GltfAccessorType.vec4),
+      if (scaled) 'SCALE': accessor(scales, GltfAccessorType.vec3),
+    };
   }
 }
 
