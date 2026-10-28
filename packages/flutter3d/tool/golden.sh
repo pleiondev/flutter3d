@@ -89,7 +89,9 @@ for arg in "$@"; do
   esac
 done
 
+ASKED_BY_NAME=true
 if [[ ${#SCENES[@]} -eq 0 ]]; then
+  ASKED_BY_NAME=false
   # The list lives in golden_scenes.dart; this pulls the names out rather than
   # keeping a second copy that can fall out of step.
   # A while-read loop rather than `mapfile`, which macOS's system bash (3.2)
@@ -123,6 +125,25 @@ if [[ "$WGPU" == true ]]; then
 fi
 
 mkdir -p "$GOLDEN_DIR"
+
+# A scene a set refuses, by name with the reason after a tab, in
+# `refused.txt` beside its references: the structure rule that holds each set
+# to the scene list reads the same names from `_goldenSetGaps`. A whole pass
+# leaves them out and says so, since a reference that cannot be drawn would
+# fail every night; a scene asked for by name is drawn regardless, which is how
+# whoever fixes the refusal sees it draw.
+if [[ $ASKED_BY_NAME == false && -f "$GOLDEN_DIR/refused.txt" ]]; then
+  KEPT=()
+  for scene in "${SCENES[@]}"; do
+    reason="$(awk -F'\t' -v s="$scene" '$1 == s { print $2 }' "$GOLDEN_DIR/refused.txt")"
+    if [[ -n "$reason" ]]; then
+      echo "refused: $scene ($reason)"
+    else
+      KEPT+=("$scene")
+    fi
+  done
+  SCENES=(${KEPT[@]+"${KEPT[@]}"})
+fi
 
 # The bundle belongs to the backend package now: it is impellerc output, and
 # only flutter3d_impeller can read it. Still required under --cpu: the

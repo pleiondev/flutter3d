@@ -4049,6 +4049,34 @@ List<Finding> _goldenSetsAgree(Set<String> counted) {
         ),
       );
     }
+    // `golden.sh` leaves a refused scene out of a whole pass by the names in
+    // `refused.txt`; a gap it does not know fails the set every night, and a
+    // name it skips that no gap excuses hides a scene the set should draw.
+    final refusedFile = File('${goldens.path}/refused.txt');
+    final refused = refusedFile.existsSync()
+        ? <String>{
+            for (final line in refusedFile.readAsLinesSync())
+              if (line.trim().isNotEmpty) line.split('\t').first,
+          }
+        : const <String>{};
+    for (final name in gaps.keys.toSet().difference(refused)) {
+      found.add(
+        Finding(
+          '${set.value}/refused.txt',
+          'does not name "$name", which _goldenSetGaps excuses, so a whole '
+              '`golden.sh` pass draws it and fails',
+        ),
+      );
+    }
+    for (final name in refused.difference(gaps.keys.toSet())) {
+      found.add(
+        Finding(
+          '${set.value}/refused.txt',
+          'names "$name", which no _goldenSetGaps entry excuses: a whole '
+              '`golden.sh` pass skips a scene this set should draw',
+        ),
+      );
+    }
   }
   return found;
 }
