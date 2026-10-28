@@ -139,7 +139,9 @@ final Liquid _seawater = Liquid(
 final class ReefRun {
   /// The dive in [scene] and [elements], built on [device] with [looks]
   /// under [surface] and over [floor]. [input] is what the diver swims with;
-  /// a fresh one when it is null.
+  /// a fresh one when it is null. [softCoral], when given, is what the
+  /// fans, whips and sponges are drawn with instead of the floor's light: a
+  /// look, which no step reads.
   ReefRun({
     required GraphicsDevice device,
     required this.scene,
@@ -148,6 +150,7 @@ final class ReefRun {
     required this.floor,
     required this.looks,
     InputState? input,
+    RenderMaterial? softCoral,
   }) : _device = device,
        input = input ?? InputState() {
     _floor = floorGrid();
@@ -207,6 +210,7 @@ final class ReefRun {
         for (final piece in looks.wreck.pieces) (piece.data, piece.place),
       ]),
       light: light,
+      softCoral: softCoral,
     );
     boat = Boat(world, device, scene, 0.0);
     finds = Finds(world, device, scene, floor, looks);

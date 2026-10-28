@@ -49,6 +49,10 @@ dependencies:
   flutter3d_game_ui:
     path: ../../packages/flutter3d_game_ui
 
+  # `RuntimeRenderStep`: the showcase's caustics, a full-screen stage the
+  # view's run-time shaders build, reading its own last frame.
+  flutter3d_core: '>=1.0.0-rc.3 <1.1.0'
+
   # The plugin contract: the loop's phases, the bus and the host.
   flutter3d_plugin_api:
     path: ../../packages/flutter3d_plugin_api
