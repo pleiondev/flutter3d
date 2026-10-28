@@ -54,6 +54,7 @@ import 'src/reactions.dart';
 import 'src/roadside.dart';
 import 'src/sounds.dart';
 import 'src/staging.dart';
+import 'src/start_screen.dart';
 import 'src/title_card.dart';
 import 'src/track_effects.dart';
 
@@ -343,6 +344,13 @@ class _RaceScreenState extends State<_RaceScreen> {
   /// The frame's depth read back, which the gravel lands on; open while
   /// [_trackEffects] is.
   SceneDepthReading? _depth;
+
+  /// The screen over the start line, playing the race's own feed into a
+  /// video texture; up while [_trackEffects] is.
+  StartLineScreen? _startScreen;
+
+  /// The colours the cars are painted, by index, for the start screen.
+  List<LinearColor> _paints = const <LinearColor>[];
 
   /// Whether this is a phone, which draws less of the water and the fires.
   static bool get _handheld =>
@@ -945,6 +953,17 @@ class _RaceScreenState extends State<_RaceScreen> {
       _trailNodes.add(node);
     }
     _trackEffects = effects;
+    if (_track case final track?) {
+      _startScreen = StartLineScreen.add(
+        _scene,
+        track,
+        device: device,
+        renderer: renderer,
+      );
+      _paints = <LinearColor>[
+        for (var i = 0; i < _cars.length; i++) RaceLooks.carPaint(i),
+      ];
+    }
     // The gravel lands on what the camera saw.
     _depth = renderer.createSceneDepthReading();
     _particles.sceneDepth = _depth;
@@ -957,6 +976,8 @@ class _RaceScreenState extends State<_RaceScreen> {
       node.parent?.remove(node);
     }
     _trailNodes.clear();
+    _startScreen?.dispose();
+    _startScreen = null;
     _trackEffects?.clear();
     _trackEffects = null;
     _particles.sceneDepth = null;
@@ -1539,6 +1560,9 @@ class _RaceScreenState extends State<_RaceScreen> {
   /// placed with it — after `racing_app.place`, so a streak faces the camera
   /// it is drawn from.
   void _trailsFrame(LoopContext frame) {
+    if ((_startScreen, _race) case (final screen?, final race?)) {
+      screen.frame(frame.dt, race, _paints);
+    }
     if (_trailNodes.isEmpty) return;
     final eye = _stage.readScenePosition();
     for (final node in _trailNodes) {

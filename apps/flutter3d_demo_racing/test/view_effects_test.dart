@@ -60,6 +60,15 @@ void main() {
     // Mutation: the effects never put in the scene — the setting is saved
     // and nothing is drawn.
     expect(trailsIn(tester), 4 * 4);
+    // And the screen over the start line, wearing its video texture.
+    expect(
+      tester
+          .widget<Flutter3dView>(find.byType(Flutter3dView))
+          .scene!
+          .root
+          .findByName('start screen'),
+      isNotNull,
+    );
     await tester.pumpWidget(const SizedBox());
   });
 }
