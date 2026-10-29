@@ -9,12 +9,7 @@ import 'package:flutter3d_demo_strategy/src/hud.dart';
 import 'package:flutter3d_demo_strategy/src/hud_readout.dart';
 import 'package:flutter3d_demo_strategy/src/options.dart';
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show
-        Accommodations,
-        GameEffect,
-        GameQuality,
-        GameSettingKeys,
-        GameSettings;
+    show Accommodations, GameEffect, GameQuality, GameSettingKeys, GameSettings;
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 import 'package:flutter_test/flutter_test.dart';
 

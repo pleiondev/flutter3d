@@ -378,12 +378,8 @@ class _GameScreenState extends State<_GameScreen> {
 
   /// Whether the look of [effect]'s row is drawn, by the player's word or
   /// the quality's.
-  bool _lookOn(GameEffect effect) => flourishOn(
-    _config,
-    effect,
-    defaultTargetPlatform,
-    quality: _qualityNow,
-  );
+  bool _lookOn(GameEffect effect) =>
+      flourishOn(_config, effect, defaultTargetPlatform, quality: _qualityNow);
 
   /// The device, for whoever needs it before it exists.
   ///
@@ -1186,15 +1182,14 @@ class _GameScreenState extends State<_GameScreen> {
   /// on auto, and the effects that come and go with them. Made when first
   /// asked, from the settings read by then.
   GameQuality? _quality;
-  GameQuality get _qualityNow =>
-      _quality ??= GameQuality.of(
-        _config,
-        _system,
-        phone: _phone,
-        table: platformerQualityTable,
-        // A look given up for room, or back, leaves the level or returns.
-        onEffectsChanged: (_) => _applyLooks(),
-      );
+  GameQuality get _qualityNow => _quality ??= GameQuality.of(
+    _config,
+    _system,
+    phone: _phone,
+    table: platformerQualityTable,
+    // A look given up for room, or back, leaves the level or returns.
+    onEffectsChanged: (_) => _applyLooks(),
+  );
 
   /// Everything that has to happen before a settings panel is on screen.
   ///

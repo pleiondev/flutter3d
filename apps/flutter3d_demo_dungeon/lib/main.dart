@@ -1431,15 +1431,14 @@ class _GameScreenState extends State<_GameScreen> {
   /// on auto, and the effects that come and go with them. Made when first
   /// asked, from the settings read by then.
   GameQuality? _quality;
-  GameQuality get _qualityNow =>
-      _quality ??= GameQuality.of(
-        _config,
-        _system,
-        phone: _playing.touch,
-        table: CryptDressingSettings.qualityTable,
-        // A part given up for room, or back, comes off or goes on the crypt.
-        onEffectsChanged: (_) => _applyDressing(),
-      );
+  GameQuality get _qualityNow => _quality ??= GameQuality.of(
+    _config,
+    _system,
+    phone: _playing.touch,
+    table: CryptDressingSettings.qualityTable,
+    // A part given up for room, or back, comes off or goes on the crypt.
+    onEffectsChanged: (_) => _applyDressing(),
+  );
 
   @override
   void didChangeDependencies() {

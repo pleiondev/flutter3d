@@ -364,15 +364,14 @@ class _RaceScreenState extends State<_RaceScreen> {
   /// on auto, and the effects that come and go with them. Made when first
   /// asked, from the settings read by then.
   GameQuality? _quality;
-  GameQuality get _qualityNow =>
-      _quality ??= GameQuality.of(
-        _config,
-        _system,
-        phone: _handheld,
-        table: racingQualityTable,
-        // A row given up for room, or back, comes off or goes on the track.
-        onEffectsChanged: (_) => _applyEffects(),
-      );
+  GameQuality get _qualityNow => _quality ??= GameQuality.of(
+    _config,
+    _system,
+    phone: _handheld,
+    table: racingQualityTable,
+    // A row given up for room, or back, comes off or goes on the track.
+    onEffectsChanged: (_) => _applyEffects(),
+  );
 
   /// What [_spoken] says, shown as captions while the player has them on;
   /// the plugin takes each line down once its hold is over.

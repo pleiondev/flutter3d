@@ -289,9 +289,7 @@ final class CryptDressing {
       if (wants(GameEffect.fogVolumes)) _mist?.addTo(loaded.scene.root);
     }
     if (_turned(GameEffect.ribbonTrails, wants(GameEffect.ribbonTrails))) {
-      trails.enter(
-        wants(GameEffect.ribbonTrails) ? loaded.scene.root : null,
-      );
+      trails.enter(wants(GameEffect.ribbonTrails) ? loaded.scene.root : null);
     }
     if (wants(GameEffect.depthCollision)) {
       _depth ??= _renderer?.createSceneDepthReading();
