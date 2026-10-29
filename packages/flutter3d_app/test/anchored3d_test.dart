@@ -4,8 +4,9 @@
 ///     flutter test test/anchored3d_test.dart
 library;
 
+import 'package:flutter/rendering.dart' show SemanticsNode;
 import 'package:flutter/widgets.dart';
-import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d/flutter3d.dart' hide Matrix4;
 import 'package:flutter3d/flutter3d.dart' as engine show RenderMaterial;
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
@@ -79,6 +80,42 @@ Widget _square(List<int> taps) => GestureDetector(
   onTap: () => taps.add(1),
   child: const SizedBox(width: 10.0, height: 10.0),
 );
+
+/// A ten-pixel square that tells assistive technology its label.
+Widget _labelled(String label) => Semantics(
+  label: label,
+  container: true,
+  child: const SizedBox(width: 10.0, height: 10.0),
+);
+
+/// Every labelled node in the live semantics tree, with its rect in the
+/// window, walked from the root rather than read off a render object,
+/// which keeps its last node after it leaves the tree.
+Map<String, Rect> _semantics(WidgetTester tester) {
+  final found = <String, Rect>{};
+  void visit(SemanticsNode node, Matrix4 toWindow) {
+    final transform = node.transform == null
+        ? toWindow
+        : (toWindow.clone()..multiply(node.transform!));
+    if (node.label.isNotEmpty) {
+      found[node.label] = MatrixUtils.transformRect(transform, node.rect);
+    }
+    node.visitChildren((child) {
+      visit(child, transform);
+      return true;
+    });
+  }
+
+  final root = tester
+      .binding
+      .renderViews
+      .first
+      .owner!
+      .semanticsOwner!
+      .rootSemanticsNode!;
+  visit(root, Matrix4.identity());
+  return found;
+}
 
 /// The middle of the scene's box: the 160 by 120 scene sits in the middle
 /// of an 800 by 600 window.
@@ -249,6 +286,47 @@ void main() {
     expect(taps, isEmpty);
   });
 
+  testWidgets('a hidden child is absent from semantics, and comes back where '
+      'it shows', (tester) async {
+    // Mutation: visit every child for semantics, and the label behind the
+    // eye and the one off the view stay in the tree where they never show.
+    final device = _device();
+    Widget scene(WorldPosition moving) => _scene(device, <Widget>[
+      Anchored3D(position: WorldPosition.origin, child: _labelled('shown')),
+      Anchored3D(
+        key: const ValueKey<String>('moving'),
+        position: moving,
+        occlude: false,
+        child: _labelled('moving'),
+      ),
+      Anchored3D(
+        position: WorldPosition(50.0, 0.0, 0.0),
+        child: _labelled('off the view'),
+      ),
+    ]);
+    await tester.pumpWidget(scene(WorldPosition(1.0, 0.0, 0.0)));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    var labels = _semantics(tester);
+    expect(labels.keys, unorderedEquals(<String>['shown', 'moving']));
+    expect(labels['shown']!.center, _middle);
+    expect(labels['moving']!.center.dx, greaterThan(_middle.dx + 5.0));
+
+    // Behind the eye: gone from the tree, not left where it last was.
+    await tester.pumpWidget(scene(WorldPosition(0.0, 0.0, 9.0)));
+    await tester.pump();
+    await tester.pump();
+    expect(_semantics(tester).keys, <String>['shown']);
+
+    await tester.pumpWidget(scene(WorldPosition(-1.0, 0.0, 0.0)));
+    await tester.pump();
+    await tester.pump();
+    labels = _semantics(tester);
+    expect(labels.keys, unorderedEquals(<String>['shown', 'moving']));
+    expect(labels['moving']!.center.dx, lessThan(_middle.dx - 5.0));
+  });
+
   testWidgets('offset and alignment place the child from the point, and a '
       'leader is drawn to it', (tester) async {
     await _pump(tester, _device(), <Widget>[
@@ -330,6 +408,28 @@ void main() {
       await view.frame(tester);
       await tester.tapAt(_middle);
       expect(taps, hasLength(1), reason: 'the game says a wall is between');
+    });
+
+    testWidgets('an occluded child leaves semantics and comes back', (
+      tester,
+    ) async {
+      // Mutation: visit every child for semantics, and the label the game
+      // hides stays in the tree.
+      final view = _BareView(_device());
+      var hidden = true;
+      await view.pump(tester, <Widget>[
+        Anchored3D(position: WorldPosition.origin, child: _labelled('label')),
+      ], occluded: (_) => hidden);
+      expect(_semantics(tester), isEmpty);
+
+      hidden = false;
+      await view.frame(tester);
+      expect(_semantics(tester).keys, <String>['label']);
+      expect(_semantics(tester)['label']!.center, _middle);
+
+      hidden = true;
+      await view.frame(tester);
+      expect(_semantics(tester), isEmpty);
     });
   });
 }
