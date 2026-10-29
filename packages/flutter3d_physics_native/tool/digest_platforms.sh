@@ -36,7 +36,7 @@
 # every other is held to it line by line, and a difference fails. The table
 # is doc/parity/c-core.md.
 #
-#     tool/digest_platforms.sh versioned [vm] [dart2js] [dart2wasm]
+#     tool/digest_platforms.sh versioned [vm] [js] [dart2wasm]
 #
 # **The versioned tapes**: each simulation that came in behind a setting of
 # its own has a tape recorded under its own `SimulationVersion`, and each is
@@ -54,12 +54,15 @@
 # its application, which is where `flutter test` finds both the game and a
 # browser page to serve: the harness and the files it reads are copied into
 # the application's `test/tape_parity/` for the run and taken out again.
-# The targets are those of `tapes` without devices, with no target the
-# three, vm first: a browser target borrows the asset bundle the VM's run
-# built. `F3D_VERSIONED_TAPES` names a subset. One run at a time in a
-# checkout: two `flutter test`s wait on each other's hook locks. The lines are kept in
-# build/tape_parity/versioned-<target>.txt and held to the first target's;
-# the table is doc/parity/versioned-tapes.md.
+# The targets are vm, as for `tapes`; js, Chrome with the game compiled to
+# JavaScript, which `flutter test --platform chrome` does with the
+# development compiler (DDC), not dart2js, though with the same numbers:
+# every int a double; and dart2wasm, `--wasm`. With no target the three,
+# vm first: a browser target borrows the asset bundle the VM's run built.
+# `F3D_VERSIONED_TAPES` names a subset. One run at a time in a checkout:
+# two `flutter test`s wait on each other's hook locks. The lines are kept
+# in build/tape_parity/versioned-<target>.txt and held to the first
+# target's; the table is doc/parity/versioned-tapes.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -217,9 +220,9 @@ versioned_target() {
   log=build/tape_parity/versioned-$target.log
   case "$target" in
     vm) flags=() ;;
-    dart2js) flags=(--platform chrome) ;;
+    js) flags=(--platform chrome) ;;
     dart2wasm) flags=(--platform chrome --wasm) ;;
-    *) echo "no versioned target '$target': vm, dart2js or dart2wasm" >&2; return 2 ;;
+    *) echo "no versioned target '$target': vm, js or dart2wasm" >&2; return 2 ;;
   esac
   # shellcheck disable=SC2059
   dir=$(printf "$VERSIONED_HARNESS" "$app")
@@ -263,7 +266,7 @@ versioned_target() {
 
 versioned() {
   local targets=("$@") reference status=0 target entry tape app chosen
-  [ ${#targets[@]} -eq 0 ] && targets=(vm dart2js dart2wasm)
+  [ ${#targets[@]} -eq 0 ] && targets=(vm js dart2wasm)
   mkdir -p build/tape_parity
   chosen=" ${F3D_VERSIONED_TAPES:-racing_rapier hold_the_ridge drawbridges dive valley} "
   for target in "${targets[@]}"; do
