@@ -62,11 +62,27 @@ Each model becomes `<name>.png` and, with `--turntable`, a looping
 `<name>.turntable.png` animated PNG, drawn on the software rasteriser, so
 CI rebuilds the catalogue and gets the same bytes on every machine.
 
-## Step 6: What the page checks
+## Step 6: The catalogue's turn from code
+
+The command is a loop over `ModelStudio` from `flutter3d_model_core`,
+which a build script or a service can call itself. `ModelStudio.open`
+decodes and uploads a model once, on whatever device it is handed (here
+the software one, as the command does), and frames it so its bounding
+sphere fills the picture. `turntable` photographs it from evenly spaced
+angles, transparent behind it unless a `background` is given, and
+`encodeTurntable` writes the frames as one animated PNG that loops in an
+`<img>`. The page turns the textured box of the samples this way while it
+opens.
+
+{{code catalogue}}
+
+## Step 7: What the page checks
 
 The cut-out has to be clear in a corner where nothing was drawn and solid
 on the bottle in the middle. The still on a backdrop has to be solid
 everywhere. Every frame of the turn has to be a cut-out, and no two
-frames in a row can be the same view.
+frames in a row can be the same view. The catalogue's four frames have
+to be cut-outs of the box, and the animated PNG has to say it holds
+four.
 
 {{code check}}

@@ -87,6 +87,12 @@ dependencies:
   flutter3d_cpu:
     path: ../../packages/flutter3d_cpu
 
+  # The transparent-stills page's catalogue turn: `ModelStudio` on the
+  # software device and the animated PNG `encodeTurntable` writes, what
+  # `flutter3d render --turntable` makes of each model.
+  flutter3d_model_core:
+    path: ../../packages/flutter3d_model_core
+
   # The Flame bridge's own pages: a mechanism each, alongside every other
   # capability.
   flame: ^1.38.2

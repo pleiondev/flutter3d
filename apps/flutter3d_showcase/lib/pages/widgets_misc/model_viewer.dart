@@ -20,6 +20,10 @@ import 'package:flutter3d_showcase/src/demo/demo.dart';
 /// the picture from where it puts the camera) and the preset's light on
 /// the scene.
 final class ModelViewerDemo extends ShowcaseDemo {
+  /// The page, reading the robot over the network from beside [base] when
+  /// one is given; in a browser [base] is the page's own address.
+  ModelViewerDemo({Uri? base}) : base = base ?? (kIsWeb ? Uri.base : null);
+
   /// Which of `ViewerEnvironment.presets` lights the model.
   int light = 1;
 
@@ -41,12 +45,18 @@ final class ModelViewerDemo extends ShowcaseDemo {
       'packages/flutter3d_samples/assets/RobotExpressive.glb';
 
   // #region source
+  /// The address the page is served from: `Uri.base` in a browser, null
+  /// on the desktop.
+  final Uri? base;
+
   /// Where the model is. In a browser it is a URL beside the page, so the
   /// viewer reads it over the network with nothing registered and counts
   /// the bytes as they come; anywhere else the same file is an asset of
   /// the app.
-  static String get source =>
-      kIsWeb ? Uri.base.resolve('assets/$_asset464k').toString() : _asset464k;
+  String get source => switch (base) {
+    final Uri page => page.resolve('assets/$_asset464k').toString(),
+    null => _asset464k,
+  };
   // #endregion source
 
   // #region viewer

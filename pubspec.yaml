@@ -103,7 +103,6 @@ workspace:
   - apps/flutter3d_demo_racing
   - apps/flutter3d_demo_strategy
   - apps/flutter3d_demo_sandbox
-  - apps/flutter3d_demo_water
   - apps/flutter3d_demo_hollow
   - apps/flutter3d_demo_reef
   - apps/flutter3d_lesson_viewer
