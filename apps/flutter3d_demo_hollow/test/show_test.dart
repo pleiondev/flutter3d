@@ -14,7 +14,7 @@ import 'package:flutter3d_cpu/testing.dart';
 import 'package:flutter3d_demo_hollow/main.dart';
 import 'package:flutter3d_demo_hollow/src/show.dart';
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show GameQuality, QualityPreset;
+    show GameEffect, GameQuality, QualityPreset;
 import 'package:flutter3d_game_physics/contacts.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:flutter3d_post/flutter3d_post.dart'
@@ -66,6 +66,21 @@ void main() {
     expect(at(QualityPreset.high), <bool>[true, true, true]);
     expect(at(QualityPreset.medium), <bool>[true, true, true]);
     expect(at(QualityPreset.low), <bool>[false, false, false]);
+  });
+
+  test('each part is a row of its own, the rings given up first', () {
+    // Mutation: leave the valley on the standard table, and a warm device
+    // gives up a fog volume the valley never draws before its rings.
+    expect(HollowShowSettings.qualityTable.effects, <GameEffect>[
+      GameEffect.shockwave,
+      GameEffect.ribbonTrails,
+      HollowShowSettings.wheelSoundsEffect,
+    ]);
+    final quality = GameQuality(table: HollowShowSettings.qualityTable)
+      ..adaptive.recordFrame(12000, thermalPressure: 0.0)
+      ..adaptive.recordFrame(12000, thermalPressure: 1.0);
+    expect(quality.effectsShed, <GameEffect>[GameEffect.shockwave]);
+    expect(quality.allows(GameEffect.ribbonTrails), isTrue);
   });
 
   group('the rollers', () {

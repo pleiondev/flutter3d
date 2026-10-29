@@ -12,7 +12,7 @@ library;
 
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show GameEffect, GameQuality;
+    show GameEffect, GameQuality, GameQualityTable;
 import 'package:flutter3d_game_physics/contacts.dart';
 import 'package:flutter3d_particles/flutter3d_particles.dart'
     show RibbonTrail, RibbonTrailNode;
@@ -59,8 +59,24 @@ final class HollowShowSettings {
       );
 
   /// The rollers heard knocking, rumbling and grinding: a row of the
-  /// quality preset, from Medium.
-  static const GameEffect wheelSoundsEffect = GameEffect('hollow.wheelSounds');
+  /// quality preset, from Medium. Voices with no pass of their own, so the
+  /// last row auto gives up.
+  static const GameEffect wheelSoundsEffect = GameEffect(
+    'hollow.wheelSounds',
+    cost: 0.001,
+  );
+
+  /// The valley's quality table: a row for each part of the show, so on
+  /// auto a warm device gives up the rings, then the ribbons, then the
+  /// rollers' sounds, before the view lowers its row.
+  static final GameQualityTable qualityTable = GameQualityTable(
+    rows: GameQualityTable.standard.rows,
+    effects: const <GameEffect>[
+      GameEffect.shockwave,
+      GameEffect.ribbonTrails,
+      wheelSoundsEffect,
+    ],
+  );
 
   /// A ring across the picture as an eruption begins and with each bomb.
   final bool shockwaves;

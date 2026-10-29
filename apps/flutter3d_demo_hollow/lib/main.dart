@@ -291,6 +291,7 @@ class _HollowScreenState extends State<_HollowScreen> {
   /// preset, their colour vision, high contrast and captions.
   late final PlayerSettings _player = PlayerSettings(
     appName: 'flutter3d_demo_hollow',
+    table: HollowShowSettings.qualityTable,
     phone:
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS,
