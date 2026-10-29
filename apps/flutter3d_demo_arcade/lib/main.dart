@@ -43,7 +43,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show Accommodations, DemoFile;
+    show Accommodations, DemoFile, Storage;
 import 'package:flutter3d_game_ui/settings.dart' show PlayerSettings;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show preparePhysics;
@@ -56,25 +56,37 @@ Future<void> main() async {
   // The run's physics, chosen once: the core, which the browser fetches as
   // WebAssembly, or the reference where it will not start.
   await preparePhysics();
-  runApp(const _ArcadeApp());
+  runApp(const ArcadeApp());
 }
 
 /// The app around the one screen: a title and no debug banner.
-class _ArcadeApp extends StatelessWidget {
-  const _ArcadeApp();
+class ArcadeApp extends StatelessWidget {
+  /// The application; a test hands it a device in [existing] and the
+  /// player's settings in [storage].
+  const ArcadeApp({super.key, this.existing, this.storage});
+
+  /// A device and renderer the yard draws on instead of opening the
+  /// platform's own: what a test with no GPU hands in.
+  final BorrowedRenderer? existing;
+
+  /// Where the player's settings are kept; the platform's own when null.
+  final Storage? storage;
 
   @override
-  Widget build(BuildContext context) => const MaterialApp(
+  Widget build(BuildContext context) => MaterialApp(
     title: 'Meteor Yard',
     debugShowCheckedModeBanner: false,
-    home: _ArcadeScreen(),
+    home: _ArcadeScreen(existing: existing, storage: storage),
   );
 }
 
 /// The yard, the status line over it and, on a touch device, the stick:
 /// everything the game shows, in one screen.
 class _ArcadeScreen extends StatefulWidget {
-  const _ArcadeScreen();
+  const _ArcadeScreen({required this.existing, required this.storage});
+
+  final BorrowedRenderer? existing;
+  final Storage? storage;
 
   @override
   State<_ArcadeScreen> createState() => _ArcadeScreenState();
@@ -175,6 +187,7 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
   /// of the simulation, and every run is recorded with them.
   late final PlayerSettings _player = PlayerSettings(
     appName: 'flutter3d_demo_arcade',
+    storage: widget.storage,
     phone:
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS,
@@ -224,6 +237,7 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
         Flutter3dFlameWidget(
           game: _game,
           camera: _camera,
+          existing: widget.existing,
           settings: _drawn,
           // The same controller until the preset changes, which rebuilds
           // this with the new one.
