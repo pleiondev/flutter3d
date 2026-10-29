@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **Anchored widgets draw over a bare `Flutter3dView` too.**
+  `AnchorLayer3D(scene:, camera:, children:)` laid over the view gives
+  each `Anchored3D` in it the scene and camera a `Scene3D` would, and the
+  same projection, occlusion, clamping and leaders place it; until now an
+  anchored widget drew only under a `Scene3D`. `occluded:` takes an
+  `AnchorOcclusionProbe` (the eye, the point and the node followed, in the
+  scene's space) and answers in place of the ray, for a game whose walls
+  are its collision world rather than meshes a ray meets.
 - **A software device draws in a browser too.** The web registry
   `platformDevices()` presents a `CpuDevice` a page hands a view (a
   replay, a test, a fallback of its own); it threw "no presenter added for

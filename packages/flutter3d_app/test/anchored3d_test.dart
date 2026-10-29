@@ -263,4 +263,144 @@ void main() {
     final rect = tester.getRect(find.byKey(_label));
     expect(rect.bottomCenter, _middle - const Offset(0.0, 12.0));
   });
+
+  group('over a Flutter3dView, in an AnchorLayer3D', () {
+    testWidgets('follows a node a game moves and hides behind a wall', (
+      tester,
+    ) async {
+      // Mutation: drop the layer's scope from `Anchored3D`, and building
+      // one over a bare view throws; drop the occlusion test, and the
+      // label shows through the wall and takes the tap.
+      final device = _device();
+      final view = _BareView(device);
+      final taps = <int>[];
+      final pivot = SceneNode(name: 'pivot');
+      view.scene.add(pivot);
+      await view.pump(tester, <Widget>[
+        Anchored3D(node: pivot, child: _square(taps)),
+      ]);
+      expect(tester.getCenter(find.byKey(_label)), _middle);
+
+      pivot.setPosition(1.0, 0.0, 0.0);
+      await view.frame(tester);
+      final right = tester.getCenter(find.byKey(_label));
+      expect(right.dx, greaterThan(_middle.dx + 5.0));
+      expect(right.dy, closeTo(_middle.dy, 1e-6));
+      await tester.tapAt(right);
+      expect(taps, hasLength(1));
+
+      view.scene.add(
+        MeshNode(DeviceMesh.upload(device, CuboidShape().build()), _grey)
+          ..setPosition(1.0, 0.0, 2.0),
+      );
+      await view.frame(tester);
+      await tester.tapAt(right);
+      expect(taps, hasLength(1), reason: 'hidden behind the wall');
+    });
+
+    testWidgets('asks occluded in place of the ray', (tester) async {
+      // Mutation: cast the ray whatever the layer was given, and the wall
+      // hides the label the game's own test says is in sight.
+      final device = _device();
+      final view = _BareView(device);
+      view.scene.add(
+        MeshNode(DeviceMesh.upload(device, CuboidShape().build()), _grey)
+          ..setPosition(0.0, 0.0, 2.0),
+      );
+      final taps = <int>[];
+      final asked = <AnchorOcclusionProbe>[];
+      var hidden = false;
+      await view.pump(
+        tester,
+        <Widget>[
+          Anchored3D(position: WorldPosition.origin, child: _square(taps)),
+        ],
+        occluded: (probe) {
+          asked.add(probe);
+          return hidden;
+        },
+      );
+      await tester.tapAt(_middle);
+      expect(taps, hasLength(1), reason: 'the game says nothing is between');
+      expect(asked.last.eye.z, closeTo(5.0, 1e-6));
+      expect(asked.last.point.length, closeTo(0.0, 1e-6));
+      expect(asked.last.node, isNull);
+
+      hidden = true;
+      await view.frame(tester);
+      await tester.tapAt(_middle);
+      expect(taps, hasLength(1), reason: 'the game says a wall is between');
+    });
+  });
+}
+
+/// A scene drawn by a bare [Flutter3dView] through a camera five metres
+/// back, as a [Scene3D]'s default one, with an [AnchorLayer3D] over it.
+final class _BareView {
+  _BareView(this.device) {
+    scene.add(camera);
+  }
+
+  final CpuDevice device;
+  final Scene scene = Scene();
+  final CameraNode camera = CameraNode()
+    ..setPosition(0.0, 0.0, 5.0)
+    ..lookAt(Vector3.zero());
+  Flutter3dEngine? engine;
+
+  Future<void> pump(
+    WidgetTester tester,
+    List<Widget> anchors, {
+    bool Function(AnchorOcclusionProbe probe)? occluded,
+  }) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: _width,
+            height: _height,
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                Flutter3dView(
+                  scene: scene,
+                  camera: camera,
+                  device: DeviceSettings(
+                    device: device,
+                    presenter: _noPresenter,
+                  ),
+                  view: const ViewSettings(
+                    frames: FrameDemand.onRequest,
+                    warmUp: false,
+                    settings: RenderSettings(
+                      bloom: BloomSettings(enabled: false),
+                    ),
+                  ),
+                  onCreated: (created) => engine = created,
+                ),
+                AnchorLayer3D(
+                  scene: scene,
+                  camera: camera,
+                  occluded: occluded,
+                  children: anchors,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+  }
+
+  /// A frame drawn after the game moved something, and the layer painted
+  /// over it.
+  Future<void> frame(WidgetTester tester) async {
+    engine!.requestFrame();
+    await tester.pump();
+    await tester.pump();
+  }
 }
