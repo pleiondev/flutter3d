@@ -1,7 +1,12 @@
 // What a versioned tape's harness reads natively: a file the script staged
 // beside it, in the application's `test/tape_parity/`, from the
 // application's root the test runs in.
+// ignore_for_file: depend_on_referenced_packages
+library;
+
 import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
 
 /// Where the core's WebAssembly module is staged; unused natively, where
 /// the package's hook built the library.
@@ -20,3 +25,10 @@ Future<String> readStaged(String name) async {
   }
   return file.readAsString();
 }
+
+/// Nothing natively: the test binding answers `rootBundle` from the bundle
+/// `flutter test` built, as it does for every widget test.
+void serveStagedAssets() {}
+
+/// Nothing natively: the speakers open, or fail to, before the run ends.
+Future<void> letSpeakersSettle(WidgetTester tester) async {}

@@ -236,11 +236,12 @@ versioned_target() {
     tool/tape_parity/versioned/staged_web.dart "tool/tape_parity/versioned/${tape}_test.dart" \
     web/f3d_physics.wasm "$dir/"
   for file in "$@"; do cp "../../$file" "$dir/"; done
-  # In a browser `rootBundle` fetches `assets/<key>` from beside the test's
-  # page, which the runner serves from this directory, and the runner
-  # builds no bundle there; so the one `flutter test` built on this host
-  # for the VM target is put there for it. The valley and the dive load
-  # their textures and models through it.
+  # A browser test answers no platform message, `rootBundle`'s among them,
+  # and the runner builds no bundle; so the one `flutter test` built on
+  # this host for the VM target is put beside the harness, which the runner
+  # serves, and the harness answers `rootBundle` from it
+  # (`serveStagedAssets`). The valley and the dive load their textures and
+  # models through it.
   if [ "$target" != vm ]; then
     if [ ! -d "../../apps/$app/build/unit_test_assets" ]; then
       echo "$target: no apps/$app/build/unit_test_assets; play the vm target first" >&2

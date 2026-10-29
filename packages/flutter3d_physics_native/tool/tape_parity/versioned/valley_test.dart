@@ -34,6 +34,7 @@ void main() {
     });
     final demo = Demo.fromJson(jsonDecode(text!) as Map<String, Object?>);
     print('parity physics ${usePhysics().name}');
+    serveStagedAssets();
     tester.view.physicalSize = const Size(96, 54);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -97,5 +98,6 @@ void main() {
     expect(kept.divergence, isNull);
     expect(kept.eventDivergence, isNull);
     await tester.pumpWidget(const SizedBox());
+    await letSpeakersSettle(tester);
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
