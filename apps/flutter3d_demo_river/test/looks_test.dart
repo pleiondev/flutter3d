@@ -14,6 +14,7 @@ import 'package:flutter3d_demo_river/src/looks_section.dart';
 import 'package:flutter3d_demo_river/src/river_game.dart';
 import 'package:flutter3d_game/flutter3d_game.dart'
     show
+        GameEffect,
         GameQuality,
         GameSettings,
         GameSettingsController,
@@ -298,6 +299,30 @@ void main() {
       final looks = RiverLooks.forQuality(quality);
       expect(looks.mist, isFalse, reason: 'the fog volumes go first');
       expect(looks, isNot(RiverLooks.full));
+    });
+
+    test('give up the rings, the mist and the contrails, and only those, '
+        'before the picture shrinks', () {
+      final quality = GameQuality(
+        preset: QualityPreset.auto,
+        table: RiverLooks.qualityTable,
+      );
+      final full = quality.adaptive.row.setting;
+      // Mutation: hand the player the standard table, and the area shadows,
+      // the grass and the rest the river never draws go between the mist
+      // and the contrails.
+      var frames = 0;
+      while (RiverLooks.forQuality(quality).trails && frames < 200) {
+        quality.adaptive.recordFrame(66000, thermalPressure: 0.9);
+        frames++;
+      }
+      expect(RiverLooks.forQuality(quality), RiverLooks.none);
+      expect(quality.effectsShed, const <GameEffect>[
+        GameEffect.shockwave,
+        GameEffect.fogVolumes,
+        GameEffect.ribbonTrails,
+      ]);
+      expect(quality.adaptive.row.setting, full);
     });
   });
 

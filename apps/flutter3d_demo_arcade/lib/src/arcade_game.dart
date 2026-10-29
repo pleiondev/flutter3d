@@ -17,7 +17,7 @@ import 'package:flutter3d/flutter3d.dart' as engine show RenderMaterial;
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart' show Portable;
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show ActionMap, Bindings, InputSource;
+    show ActionMap, Bindings, GameEffect, GameQualityTable, InputSource;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
@@ -61,6 +61,15 @@ const double viewHeight = 22.0;
 /// so the edges are smooth whatever else the frame draws.
 const RenderSettings arcadeRenderSettings = RenderSettings(
   antiAlias: AntiAliasSettings(enabled: true, method: EdgeSmoothing.smaa),
+);
+
+/// The player's preset as the yard draws it: the standard rows and no
+/// effect of the engine's, none of which the yard draws, so auto steps the
+/// picture down on the first frames too slow for it rather than first
+/// giving up effects that cost the yard nothing.
+final GameQualityTable arcadeQualityTable = GameQualityTable(
+  rows: GameQualityTable.standard.rows,
+  effects: const <GameEffect>[],
 );
 
 /// The arcade's world: no gravity, as the yard is seen from straight above

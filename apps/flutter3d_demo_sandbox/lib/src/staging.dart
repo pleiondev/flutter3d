@@ -5,7 +5,13 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter3d_app/flutter3d_app.dart'
     show Storage, StorageException;
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show ActionMap, DesktopInput, InputSource, LevelWalk;
+    show
+        ActionMap,
+        DesktopInput,
+        GameEffect,
+        GameQualityTable,
+        InputSource,
+        LevelWalk;
 import 'package:flutter3d_game_kit/world.dart' show Daylight;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
@@ -15,6 +21,15 @@ import 'package:vector_math/vector_math.dart';
 
 import 'elements.dart';
 import 'palette.dart';
+
+/// The player's preset as the world draws it: the standard rows and no
+/// effect of the engine's, none of which the blocks and their elements are
+/// drawn with, so auto steps the picture down on the first frames too slow
+/// for it rather than first giving up effects that cost the world nothing.
+final GameQualityTable sandboxQualityTable = GameQualityTable(
+  rows: GameQualityTable.standard.rows,
+  effects: const <GameEffect>[],
+);
 
 /// The things this game does that no other does.
 abstract final class SandboxActions {

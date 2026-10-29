@@ -178,6 +178,7 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
     phone:
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS,
+    table: arcadeQualityTable,
     onChanged: () {
       if (mounted) setState(() {});
     },

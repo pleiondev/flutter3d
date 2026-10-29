@@ -11,6 +11,8 @@ import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_cpu/testing.dart';
 import 'package:flutter3d_demo_sandbox/src/chunk_meshes.dart';
 import 'package:flutter3d_demo_sandbox/src/staging.dart';
+import 'package:flutter3d_game/flutter3d_game.dart'
+    show GameQuality, QualityPreset;
 import 'package:flutter3d_game_kit/world.dart' show Daylight;
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_voxel/flutter3d_voxel.dart';
@@ -125,5 +127,23 @@ void main() {
     for (final node in before) {
       expect(node.parent, isNull);
     }
+  });
+
+  test('auto shrinks the picture on the first slow frames, with no effect '
+      'to give up first', () {
+    final quality = GameQuality(
+      preset: QualityPreset.auto,
+      table: sandboxQualityTable,
+    );
+    final full = quality.adaptive.row.setting;
+    var frames = 0;
+    while (quality.adaptive.row.setting == full && frames < 200) {
+      quality.adaptive.recordFrame(66000, thermalPressure: 0.9);
+      frames++;
+    }
+    // Mutation: the standard table, and the row waits while effects the
+    // world never draws are given up one by one.
+    expect(quality.adaptive.row.setting, isNot(full));
+    expect(quality.effectsShed, isEmpty);
   });
 }

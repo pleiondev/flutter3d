@@ -42,6 +42,7 @@ import 'package:flutter3d_game/flutter3d_game.dart'
         Bindings,
         GameEffect,
         GameQuality,
+        GameQualityTable,
         GameSettings,
         InputSource,
         SettingKey;

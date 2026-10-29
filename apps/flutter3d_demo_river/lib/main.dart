@@ -104,6 +104,7 @@ class _RiverScreenState extends State<RiverScreen> {
   late final PlayerSettings _player = PlayerSettings(
     appName: 'flutter3d_demo_river',
     phone: hasTouchControls(defaultTargetPlatform),
+    table: RiverLooks.qualityTable,
     onChanged: () {
       if (mounted) setState(() {});
     },

@@ -247,6 +247,7 @@ class _SandboxScreenState extends State<SandboxScreen> {
     phone:
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS,
+    table: sandboxQualityTable,
     onChanged: () {
       if (mounted) setState(() {});
     },

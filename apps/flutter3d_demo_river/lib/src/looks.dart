@@ -42,6 +42,19 @@ final class RiverLooks {
   factory RiverLooks.chosen(GameSettings settings, GameQuality quality) =>
       RiverLooks.forChoice(settings.valueOf(RiverSettingKeys.looks), quality);
 
+  /// The player's preset as the river draws it: the standard rows, and only
+  /// the three effects its looks are, so auto gives up the rings, then the
+  /// mist, then the contrails before it shrinks the picture, and spends no
+  /// late frames giving up effects the river never draws.
+  static final GameQualityTable qualityTable = GameQualityTable(
+    rows: GameQualityTable.standard.rows,
+    effects: const <GameEffect>[
+      GameEffect.shockwave,
+      GameEffect.fogVolumes,
+      GameEffect.ribbonTrails,
+    ],
+  );
+
   /// No look beyond the game's own.
   static const RiverLooks none = RiverLooks();
 
