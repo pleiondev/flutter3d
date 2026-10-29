@@ -135,8 +135,8 @@ class HollowApp extends StatelessWidget {
   /// built: what a test records a run from and plays one back into.
   final void Function(HollowRun run, EngineLoop loop)? onRun;
 
-  /// The show's parts; null for the platform's default
-  /// ([HollowShowSettings.defaultFor]).
+  /// The show's parts; null for what the player's quality preset allows
+  /// ([HollowShowSettings.forQuality]), read once their settings are.
   final HollowShowSettings? show;
 
   @override
@@ -147,13 +147,7 @@ class HollowApp extends StatelessWidget {
       device: device,
       onEngine: onEngine,
       onRun: onRun,
-      show:
-          show ??
-          HollowShowSettings.defaultFor(
-            phone:
-                defaultTargetPlatform == TargetPlatform.android ||
-                defaultTargetPlatform == TargetPlatform.iOS,
-          ),
+      show: show,
     ),
   );
 }
@@ -169,7 +163,7 @@ class _HollowScreen extends StatefulWidget {
 
   final GraphicsDevice? device;
   final void Function(Flutter3dEngine engine)? onEngine;
-  final HollowShowSettings show;
+  final HollowShowSettings? show;
   final void Function(HollowRun run, EngineLoop loop)? onRun;
 
   @override
@@ -196,11 +190,16 @@ class _HollowScreenState extends State<_HollowScreen> {
 
   final FocusNode _keyboard = FocusNode();
 
-  /// The rings across the picture, among the view's plugins, when the show
-  /// has them.
-  late final ShockwaveAddon? _shockwaves = widget.show.shockwaves
+  /// The rings across the picture, among the view's plugins, unless the show
+  /// was asked for without them; the preset decides each ring
+  /// (`ringsAllowed`).
+  late final ShockwaveAddon? _shockwaves = (widget.show?.shockwaves ?? true)
       ? ShockwaveAddon()
       : null;
+
+  /// The player's saved choices, read once; the show is made after them, so
+  /// its parts are the preset's rather than the defaults'.
+  late final Future<void> _settingsRead = _player.load();
 
   /// The show over the run, once the run is built.
   HollowShow? _show;
@@ -307,7 +306,7 @@ class _HollowScreenState extends State<_HollowScreen> {
     _keyboard.addListener(() {
       if (!_keyboard.hasFocus) _letGo();
     });
-    unawaited(_player.load());
+    unawaited(_settingsRead);
   }
 
   @override
@@ -379,8 +378,9 @@ class _HollowScreenState extends State<_HollowScreen> {
       run.install(loop);
       // The show reads the run as each step ends and each frame is drawn,
       // and writes nothing back.
+      await _settingsRead;
       final show = HollowShow(
-        settings: widget.show,
+        settings: widget.show ?? HollowShowSettings.forQuality(_player.quality),
         device: device,
         scene: _scene,
         shockwaves: _shockwaves,

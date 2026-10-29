@@ -18,6 +18,8 @@ import 'package:flutter3d_demo_reef/src/reef_life.dart';
 import 'package:flutter3d_demo_reef/src/showcase.dart';
 import 'package:flutter3d_demo_reef/src/terrain.dart';
 import 'package:flutter3d_demo_reef/src/wreck.dart';
+import 'package:flutter3d_game/flutter3d_game.dart'
+    show GameQuality, QualityPreset;
 import 'package:flutter_test/flutter_test.dart';
 
 /// The hull as the game draws her, read from the file it ships.
@@ -105,6 +107,19 @@ void main() {
       expect(at.x, inInclusiveRange(0.0, reefSize));
       expect(at.z, inInclusiveRange(0.0, reefSize));
     }
+  });
+
+  test('the looks are what the quality preset allows', () {
+    // Mutation: build the looks from the platform again, ignoring the preset,
+    // and a desktop at Low still draws the murk.
+    List<bool> at(QualityPreset preset) {
+      final looks = ReefShowcase.forQuality(GameQuality(preset: preset));
+      return <bool>[looks.murk, looks.softCoral, looks.caustics];
+    }
+
+    expect(at(QualityPreset.high), <bool>[true, true, true]);
+    expect(at(QualityPreset.medium), <bool>[false, false, false]);
+    expect(at(QualityPreset.low), <bool>[false, false, false]);
   });
 
   test('a phone draws none of it, everything else all of it', () {

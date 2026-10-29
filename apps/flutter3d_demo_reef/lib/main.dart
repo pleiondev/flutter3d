@@ -117,8 +117,9 @@ class ReefApp extends StatelessWidget {
   /// software one, in a test.
   final GraphicsDevice? device;
 
-  /// Which lighting looks the dive is drawn with; null for the platform's
-  /// default ([ReefShowcase.defaultFor]).
+  /// Which lighting looks the dive is drawn with; null for what the
+  /// player's quality preset allows ([ReefShowcase.forQuality]), read once
+  /// their settings are.
   final ReefShowcase? showcase;
 
   /// Told the engine once the view has made it, before the reef is laid.
@@ -134,13 +135,7 @@ class ReefApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     home: _ReefScreen(
       device: device,
-      showcase:
-          showcase ??
-          ReefShowcase.defaultFor(
-            phone:
-                defaultTargetPlatform == TargetPlatform.android ||
-                defaultTargetPlatform == TargetPlatform.iOS,
-          ),
+      showcase: showcase,
       onEngine: onEngine,
       onRun: onRun,
     ),
@@ -158,7 +153,7 @@ class _ReefScreen extends StatefulWidget {
   });
 
   final GraphicsDevice? device;
-  final ReefShowcase showcase;
+  final ReefShowcase? showcase;
   final void Function(Flutter3dEngine engine)? onEngine;
   final void Function(ReefRun run, EngineLoop loop)? onRun;
 
@@ -214,10 +209,18 @@ class _ReefScreenState extends State<_ReefScreen> {
     },
   );
 
+  /// The player's saved choices, read once; the reef is laid after them, so
+  /// its looks are the preset's rather than the defaults'.
+  late final Future<void> _settingsRead = _player.load();
+
+  /// The looks the dive is drawn with: as asked, or as the player's quality
+  /// preset allows when the reef is laid.
+  ReefShowcase _showcase = ReefShowcase.off;
+
   @override
   void initState() {
     super.initState();
-    unawaited(_player.load());
+    unawaited(_settingsRead);
   }
 
   @override
@@ -273,6 +276,8 @@ class _ReefScreenState extends State<_ReefScreen> {
 
   Future<void> _lay(Flutter3dEngine engine) async {
     try {
+      await _settingsRead;
+      _showcase = widget.showcase ?? ReefShowcase.forQuality(_player.quality);
       final device = engine.device;
       final renderer = engine.renderer;
       final scene = engine.scene;
@@ -337,7 +342,7 @@ class _ReefScreenState extends State<_ReefScreen> {
               color: _sunLight.toLinearColor(),
               illuminance: LightNode.legacyUnit,
             );
-      final showcase = widget.showcase;
+      final showcase = _showcase;
       final run = ReefRun(
         device: device,
         scene: scene,
@@ -612,7 +617,7 @@ class _ReefScreenState extends State<_ReefScreen> {
       color: LinearColor(0.45, 0.85, 0.95),
     ),
     // The showcase's murk, marched while the eye is under.
-    volumetricFog: widget.showcase.murk && _under
+    volumetricFog: _showcase.murk && _under
         ? murkFog
         : const VolumetricFogSettings(),
   );

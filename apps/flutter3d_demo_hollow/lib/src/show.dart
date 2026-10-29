@@ -11,6 +11,8 @@
 library;
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_game/flutter3d_game.dart'
+    show GameEffect, GameQuality;
 import 'package:flutter3d_game_physics/contacts.dart';
 import 'package:flutter3d_particles/flutter3d_particles.dart'
     show RibbonTrail, RibbonTrailNode;
@@ -45,6 +47,20 @@ final class HollowShowSettings {
   /// full-screen pass, and a ribbon a mesh rewritten every frame.
   static HollowShowSettings defaultFor({required bool phone}) =>
       phone ? off : const HollowShowSettings();
+
+  /// The parts [quality] allows: the rings as [GameEffect.shockwave], the
+  /// ribbons as [GameEffect.ribbonTrails], the rollers' sounds as
+  /// [wheelSoundsEffect].
+  static HollowShowSettings forQuality(GameQuality quality) =>
+      HollowShowSettings(
+        shockwaves: quality.allows(GameEffect.shockwave),
+        ribbons: quality.allows(GameEffect.ribbonTrails),
+        wheelSounds: quality.allows(wheelSoundsEffect),
+      );
+
+  /// The rollers heard knocking, rumbling and grinding: a row of the
+  /// quality preset, from Medium.
+  static const GameEffect wheelSoundsEffect = GameEffect('hollow.wheelSounds');
 
   /// A ring across the picture as an eruption begins and with each bomb.
   final bool shockwaves;

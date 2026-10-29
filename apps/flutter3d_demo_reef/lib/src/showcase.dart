@@ -8,8 +8,10 @@
 /// step that reads its own last frame. A dive recorded with the showcase on
 /// replays byte for byte with it off.
 ///
-/// **Off on phones.** Each costs a full-screen pass or a fog march, so a
-/// phone draws the dive as it always did ([ReefShowcase.defaultFor]).
+/// **As the player's quality allows.** Each costs a full-screen pass or a fog
+/// march, so the dive draws what the preset admits
+/// ([ReefShowcase.forQuality]): every look at High, none below it, which is
+/// what a phone gets unless its player picked High.
 library;
 
 import 'dart:typed_data';
@@ -18,6 +20,8 @@ import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_core/data_plugins.dart' show RuntimeRenderStep;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Portable, SinCos;
+import 'package:flutter3d_game/flutter3d_game.dart'
+    show GameEffect, GameQuality, QualityLevel;
 
 import 'terrain.dart';
 
@@ -41,6 +45,28 @@ final class ReefShowcase {
   /// Every look on a desktop or in a browser, none on a phone.
   static ReefShowcase defaultFor({required bool phone}) =>
       phone ? off : const ReefShowcase();
+
+  /// The looks [quality] allows: the murk as [GameEffect.fogVolumes], the
+  /// soft coral as [softCoralEffect], the caustics as [causticsEffect], all
+  /// three from High.
+  static ReefShowcase forQuality(GameQuality quality) => ReefShowcase(
+    murk: quality.allows(GameEffect.fogVolumes),
+    softCoral: quality.allows(softCoralEffect),
+    caustics: quality.allows(causticsEffect),
+  );
+
+  /// Light through the soft coral, a row of the quality preset.
+  static const GameEffect softCoralEffect = GameEffect(
+    'reef.softCoral',
+    from: QualityLevel.high,
+  );
+
+  /// The caustics over the picture, a full-screen pass that reads its last
+  /// frame: a row of the quality preset.
+  static const GameEffect causticsEffect = GameEffect(
+    'reef.caustics',
+    from: QualityLevel.high,
+  );
 
   /// Fog volumes over the sand and in the hold.
   final bool murk;

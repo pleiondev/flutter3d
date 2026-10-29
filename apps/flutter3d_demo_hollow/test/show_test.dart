@@ -13,6 +13,8 @@ import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_cpu/testing.dart';
 import 'package:flutter3d_demo_hollow/main.dart';
 import 'package:flutter3d_demo_hollow/src/show.dart';
+import 'package:flutter3d_game/flutter3d_game.dart'
+    show GameQuality, QualityPreset;
 import 'package:flutter3d_game_physics/contacts.dart';
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart';
 import 'package:flutter3d_post/flutter3d_post.dart'
@@ -53,6 +55,19 @@ GraphicsDevice _cpuDevice() => CpuDevice(
 );
 
 void main() {
+  test('the show is what the quality preset allows', () {
+    // Mutation: build the show from the platform again, ignoring the preset,
+    // and a desktop at Low still throws rings and trails ribbons.
+    List<bool> at(QualityPreset preset) {
+      final show = HollowShowSettings.forQuality(GameQuality(preset: preset));
+      return <bool>[show.shockwaves, show.ribbons, show.wheelSounds];
+    }
+
+    expect(at(QualityPreset.high), <bool>[true, true, true]);
+    expect(at(QualityPreset.medium), <bool>[true, true, true]);
+    expect(at(QualityPreset.low), <bool>[false, false, false]);
+  });
+
   group('the rollers', () {
     test('touch down once, then stay down, and are nothing in the air', () {
       // Mutation: call every touching roller a beginning — a roller
