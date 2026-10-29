@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **A software device draws in a browser too.** The web registry
+  `platformDevices()` presents a `CpuDevice` a page hands a view (a
+  replay, a test, a fallback of its own); it threw "no presenter added for
+  CpuDevice" there, and the reef's and the valley's replays never opened
+  in Chrome. The browser still never opens the software rasteriser itself.
 - **Breaking: `XrCapability.values` gains `hitTest`,** at the end, after
   `cylinderLayers`. Every capability before keeps its name and its place;
   `XrCapability` is an open set, so a `switch` over it has a default
