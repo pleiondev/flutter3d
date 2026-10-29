@@ -26,7 +26,7 @@ them, which a job cannot install for itself because it is not root.
 | `desktop-linux`, `desktop-windows` | linux, windows | six desktop applications | heads of main, 1.0.0 |
 | `android` | linux | four demos' debug APKs | heads of main, 1.0.0 |
 | `godot` | linux | the Godot import check | heads of main, 1.0.0 |
-| `tapes` | linux, windows | the physics tapes' digest column, clang and MSVC | heads of main, 1.0.0 |
+| `tapes` | linux, windows | the physics tapes' digest column and the versioned tapes' (`doc/parity/versioned-tapes.md`), clang and MSVC | heads of main, 1.0.0 |
 | `ios` | macos | four demos for iOS, unsigned | heads of main, 1.0.0 |
 | `pacing` | macos | frame pacing through Impeller | heads of main, 1.0.0, after the rest |
 | `goldens-webgl`, `goldens-webgpu` | linux | the browser golden sets on SwiftShader | by hand; hold nothing yet |
