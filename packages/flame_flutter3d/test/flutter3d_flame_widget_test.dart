@@ -12,7 +12,9 @@ import 'package:flame/game.dart';
 import 'package:flame_flutter3d/flame_flutter3d.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart';
-import 'package:flutter3d_app/flutter3d_app.dart' show SceneSurface;
+import 'package:flutter3d_app/flutter3d_app.dart'
+    show DeviceReading, DeviceReadings, SceneSurface, ThermalState;
+import 'package:flutter3d_app/testing.dart' show ScriptedDeviceReadings;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -266,6 +268,115 @@ void main() {
     game.redraw3d();
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
+
+  group('a quality controller', () {
+    late DeviceReadings platform;
+    late ScriptedDeviceReadings readings;
+
+    setUp(() {
+      platform = DeviceReadings.instance;
+      readings = ScriptedDeviceReadings();
+      DeviceReadings.instance = readings;
+    });
+
+    tearDown(() => DeviceReadings.instance = platform);
+
+    Widget host(AdaptiveQuality? quality) {
+      final device = CpuDevice(
+        width: 32,
+        height: 24,
+        shaders: CpuShaderLibrary(builtinCpuShaders()),
+      );
+      return MaterialApp(
+        home: Flutter3dFlameWidget(
+          game: FlameGame(),
+          camera: CameraNode(),
+          existing: BorrowedRenderer(
+            device: device,
+            renderer: Renderer.create(device: device),
+          ),
+          buildScene: (_) => Scene(),
+          quality: quality,
+        ),
+      );
+    }
+
+    Future<void> frames(WidgetTester tester, int count) async {
+      for (var i = 0; i < count; i++) {
+        await tester.pump(const Duration(microseconds: 16667));
+      }
+    }
+
+    testWidgets('hears every frame the 3D layer draws, with the device\'s '
+        'heat', (tester) async {
+      // The host timed no frames, so a Flame game's preset on auto stayed at
+      // its top row however slow the device. Mutation: leave
+      // `_recordQuality` out of `onFrameDrawn`, and the controller hears
+      // nothing.
+      final spy = _Spy();
+      final quality = AdaptiveQuality(
+        QualityTable.of(DeviceClass.phone),
+        settings: const AdaptiveQualitySettings(enabled: true),
+        policy: spy,
+      );
+      await tester.pumpWidget(host(quality));
+      await frames(tester, 4);
+      expect(spy.pressures, isNotEmpty);
+      expect(spy.pressures, everyElement(isNull));
+
+      readings.reading = const DeviceReading(thermal: ThermalState.serious);
+      await frames(tester, 3);
+      expect(spy.pressures.last, ThermalState.serious.headroom);
+      expect(spy.micros, everyElement(greaterThanOrEqualTo(0)));
+    });
+
+    testWidgets('draws each frame at the row it chose', (tester) async {
+      // Mutation: hand the surface `_settings` rather than
+      // `_drawnSettings`, and the choice changes nothing on the screen.
+      final table = QualityTable.of(DeviceClass.phone);
+      final small = table.rows.indexWhere(
+        (QualityRow row) => row.setting.renderScale <= 0.75,
+      );
+      expect(small, greaterThan(0));
+      final quality = AdaptiveQuality(
+        table,
+        settings: const AdaptiveQualitySettings(enabled: true),
+        policy: _Spy(pick: small),
+      );
+      await tester.pumpWidget(host(quality));
+      await frames(tester, 4);
+      expect(quality.index, small);
+      final surface = tester.widget<SceneSurface>(find.byType(SceneSurface));
+      expect(
+        surface.settings().renderScale,
+        closeTo(table.rows[small].setting.renderScale, 1e-9),
+      );
+    });
+
+    testWidgets('none given, the device is never read for one', (tester) async {
+      await tester.pumpWidget(host(null));
+      await frames(tester, 4);
+      final surface = tester.widget<SceneSurface>(find.byType(SceneSurface));
+      expect(surface.settings().renderScale, 1.0);
+      expect(readings.samples, 0);
+    });
+  });
 }
 
 final class _Owned extends FlameGame with HasFlutter3d {}
+
+/// A policy that writes down what it was told and answers [pick].
+final class _Spy extends QualityPolicy {
+  _Spy({this.pick});
+
+  final int? pick;
+  final List<double?> pressures = <double?>[];
+  final List<int> micros = <int>[];
+
+  @override
+  int? choose(QualityContext context) {
+    pressures.add(context.thermalPressure);
+    micros.add(context.micros);
+    return pick;
+  }
+}

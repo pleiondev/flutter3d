@@ -8,8 +8,10 @@ part of 'river_game.dart';
 /// and writes only to the picture; none decides anything the run does, so a
 /// game with every look on flies exactly as one with none.
 ///
-/// [none] is the default, and what a phone gets: each look costs a pass or a
-/// march a frame. [full] is a desktop's and a browser's.
+/// [none] is the default until the player's settings are read: each look
+/// costs a pass or a march a frame. Then [chosen] picks them, the player's
+/// switch ([RiverSettingKeys.looks]) or, on `auto`, their quality preset
+/// ([forQuality]).
 final class RiverLooks {
   /// The looks named on, the rest off.
   const RiverLooks({
@@ -17,6 +19,28 @@ final class RiverLooks {
     this.shockwaves = false,
     this.mist = false,
   });
+
+  /// The looks [quality] draws now: the contrails as
+  /// [GameEffect.ribbonTrails], the rings as [GameEffect.shockwave] (off
+  /// under reduced motion too) and the mist as [GameEffect.fogVolumes].
+  factory RiverLooks.forQuality(GameQuality quality) => RiverLooks(
+    trails: quality.allows(GameEffect.ribbonTrails),
+    shockwaves: quality.allows(GameEffect.shockwave),
+    mist: quality.allows(GameEffect.fogVolumes),
+  );
+
+  /// The looks for [choice]: `on` every one, `off` none, and anything else,
+  /// `auto`, what [quality] draws ([forQuality]).
+  factory RiverLooks.forChoice(String choice, GameQuality quality) =>
+      switch (choice) {
+        'on' => full,
+        'off' => none,
+        _ => RiverLooks.forQuality(quality),
+      };
+
+  /// The looks the player chose in [settings], at [quality] on `auto`.
+  factory RiverLooks.chosen(GameSettings settings, GameQuality quality) =>
+      RiverLooks.forChoice(settings.valueOf(RiverSettingKeys.looks), quality);
 
   /// No look beyond the game's own.
   static const RiverLooks none = RiverLooks();
@@ -48,6 +72,23 @@ final class RiverLooks {
 
   @override
   int get hashCode => Object.hash(trails, shockwaves, mist);
+
+  @override
+  String toString() =>
+      'RiverLooks(trails: $trails, shockwaves: $shockwaves, mist: $mist)';
+}
+
+/// The settings this game reads, under `river.`.
+abstract final class RiverSettingKeys {
+  /// Which heavier looks are drawn: `auto` (as the quality preset draws
+  /// them), `on` or `off`.
+  static const SettingKey<String> looks = SettingKey<String>(
+    'river.looks',
+    fallback: 'auto',
+  );
+
+  /// The choices [looks] takes, in the order the settings row offers them.
+  static const List<String> looksChoices = <String>['auto', 'on', 'off'];
 }
 
 /// One bank of mist, as the grid that streams them holds it.
@@ -163,26 +204,64 @@ extension RiverGameLooks on RiverGame {
   /// Builds the looks [RiverGame.looks] names: the contrails into the scene
   /// now, the mist round the jet as it flies.
   void _buildLooks(GraphicsDevice device, Scene scene) {
-    if (looks.trails) {
-      final material = RibbonTrail.material(additive: true, name: 'contrail');
-      for (final side in const <String>['left', 'right']) {
-        final node = RibbonTrailNode(
-          device: device,
-          trail: RibbonTrail(
-            capacity: 48,
-            lifetimeSeconds: trailLife,
-            width: 0.18,
-            spacing: 0.6,
-            color: const LinearColor(0.9, 0.95, 1.0, 0.55),
-          ),
-          material: material,
-          name: 'contrail $side',
-        );
-        trails.add(node);
-        scene.add(node);
-      }
+    if (looks.trails) _buildTrails(device, scene);
+  }
+
+  void _buildTrails(GraphicsDevice device, Scene scene) {
+    final material = RibbonTrail.material(additive: true, name: 'contrail');
+    for (final side in const <String>['left', 'right']) {
+      final node = RibbonTrailNode(
+        device: device,
+        trail: RibbonTrail(
+          capacity: 48,
+          lifetimeSeconds: trailLife,
+          width: 0.18,
+          spacing: 0.6,
+          color: const LinearColor(0.9, 0.95, 1.0, 0.55),
+        ),
+        material: material,
+        name: 'contrail $side',
+      );
+      trails.add(node);
+      scene.add(node);
     }
   }
+
+  /// The contrails out of the scene, their buffers let go after the frames
+  /// still drawing them.
+  void _dropTrails() {
+    for (final node in trails) {
+      node.removeFromParent();
+      _release(node.mesh as DeviceMesh);
+    }
+    trails.clear();
+  }
+
+  /// What [RiverGame.looks] changing from [was] does: the contrails built
+  /// or taken away, the rings' step installed the first time they are
+  /// wanted (and any running cleared when they are not), and the mist let
+  /// go when it is turned off. Before the river is built only the rings
+  /// are acted on; the build makes the rest.
+  void _changeLooks(RiverLooks was) {
+    if (built && looks.trails != was.trails) {
+      looks.trails ? _buildTrails(_device, _scene) : _dropTrails();
+    }
+    if (built && was.mist && !looks.mist) mist.clear();
+    final drawing = renderer;
+    if (looks.shockwaves && _shockwaves == null && drawing != null) {
+      _installShockwaves(drawing);
+    }
+    if (!looks.shockwaves) _shockwaves?.addon.clear();
+  }
+
+  /// Installs the rings' step into [drawing], making the rings the first
+  /// time.
+  void _installShockwaves(Renderer drawing) =>
+      (_shockwaves ??= RiverShockwaves()).install(
+        renderer: drawing,
+        device: device,
+        loop: engineLoop,
+      );
 
   /// What a frame of the looks does once the run has stepped: the contrails
   /// follow the wingtips while the jet flies, and the mist is streamed round
@@ -261,7 +340,7 @@ extension RiverGameLooks on RiverGame {
   /// while the preset turns rings off, or with [at] behind the camera.
   void _shockwaveAt(Vector3 at, {double strength = 0.03}) {
     final rings = shockwaves;
-    if (rings == null || !shockwavesAllowed()) return;
+    if (rings == null || !looks.shockwaves || !shockwavesAllowed()) return;
     final screen = projector.toScreen(at);
     if (screen == null) return;
     rings.spawn(screen, size, strength: strength);

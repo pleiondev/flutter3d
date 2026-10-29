@@ -8,6 +8,12 @@
   keeps its pieces by the game kit's open-world rule, so the edges are
   decided in one place; its API and its order of building and dropping
   are unchanged.
+- **The host times its frames for a quality controller.**
+  `Flutter3dFlameWidget(quality:)` takes an `AdaptiveQuality`, as
+  `ViewSettings(quality:)` does: each 3D frame is drawn at the row it
+  chose and fed back to it with the frame's time and the device's heat.
+  Without it the host timed nothing, and a Flame game's quality preset on
+  auto stayed at its top row on a device too slow for it.
 
 ## 1.0.0-rc.2
 

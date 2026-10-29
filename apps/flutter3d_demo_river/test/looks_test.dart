@@ -4,11 +4,24 @@
 library;
 
 import 'package:flame_test/flame_test.dart';
+import 'package:flutter/material.dart'
+    show ChoiceChip, Key, MaterialApp, Scaffold;
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/software.dart' show materialLanguageCompiler;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart'
     show CpuDevice, CpuShaderLibrary, builtinCpuShaders;
+import 'package:flutter3d_demo_river/src/looks_section.dart';
 import 'package:flutter3d_demo_river/src/river_game.dart';
+import 'package:flutter3d_game/flutter3d_game.dart'
+    show
+        GameQuality,
+        GameSettings,
+        GameSettingsController,
+        MemoryStorage,
+        QualityPreset,
+        SettingsFile;
+import 'package:flutter3d_game_ui/settings.dart'
+    show SettingsPanel, SettingsSection;
 import 'package:flutter3d_post/distortion.dart' show shockwaveStepName;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -151,4 +164,201 @@ void main() {
       expect(rings.addon.alive, 1);
     },
   );
+
+  test('the contrails come and go with the looks while the river runs, '
+      'and the mist starts and stops streaming', () async {
+    final (game, _) = await _newGame(RiverLooks.none);
+    await _takeOff(game);
+    // Mutation: build the contrails only in `build`, as before, and a
+    // preset read after the river opened never draws them.
+    game.looks = const RiverLooks(trails: true);
+    expect(game.trails, hasLength(2));
+    expect(game.trails.every((node) => node.parent != null), isTrue);
+    await _run(game, 20);
+    expect(game.trails.every((node) => node.trail.count >= 2), isTrue);
+
+    final dropped = game.trails.toList();
+    // Mutation: drop the `_dropTrails` call, and the contrails stay drawn
+    // after the player turned them off.
+    game.looks = RiverLooks.none;
+    expect(game.trails, isEmpty);
+    expect(dropped.every((node) => node.parent == null), isTrue);
+    await _run(game, 4);
+
+    game.looks = const RiverLooks(mist: true);
+    expect(game.renderSettings().volumetricFog.enabled, isTrue);
+    await _run(game, 4);
+    expect(_mistIn(game.scene), isNotEmpty);
+    // Mutation: drop the `mist.clear()` in `_changeLooks`, and the banks
+    // already built stay in the scene with nothing marching them.
+    game.looks = RiverLooks.none;
+    expect(game.mist.length, 0);
+    expect(_mistIn(game.scene), isEmpty);
+    expect(game.renderSettings().volumetricFog.enabled, isFalse);
+    await _run(game, 4);
+    expect(_mistIn(game.scene), isEmpty);
+  });
+
+  test('the shockwave step is installed the first time rings are wanted, '
+      'and rings stop when they are not', () async {
+    final (game, device) = await _newGame(RiverLooks.none);
+    final renderer = Renderer.create(device: device);
+    addTearDown(renderer.dispose);
+    game.attachRenderer(renderer);
+    expect(game.shockwaves, isNull);
+    expect(
+      renderer.renderSteps.nodesAt(RenderAnchor.beforePresent),
+      isNot(contains(shockwaveStepName)),
+    );
+
+    // Mutation: make the rings only at construction, and turning them on
+    // later installs nothing.
+    game.looks = const RiverLooks(shockwaves: true);
+    final rings = game.shockwaves!;
+    await rings.shaders!.settled;
+    expect(rings.status, isNull);
+    expect(
+      renderer.renderSteps.nodesAt(RenderAnchor.beforePresent),
+      contains(shockwaveStepName),
+    );
+
+    await _takeOff(game);
+    await _run(game, 2);
+    TargetComponent ahead() => game.targets.firstWhere(
+      (target) =>
+          !target.down && game.projector.toScreen(target.scenePosition) != null,
+    );
+    game.hitTarget(ahead());
+    expect(rings.addon.alive, 1);
+
+    // Mutation: drop the `looks.shockwaves` check in `_shockwaveAt`, and a
+    // hit still ripples the picture after the player turned rings off.
+    game.looks = RiverLooks.none;
+    expect(rings.addon.alive, 0);
+    game.hitTarget(ahead());
+    expect(rings.addon.alive, 0);
+    expect(game.shockwaves, same(rings));
+  });
+
+  group('the looks a player gets', () {
+    GameQuality at(QualityPreset preset, {double cameraMotion = 1.0}) =>
+        GameQuality(preset: preset, cameraMotion: cameraMotion);
+
+    test('follow the quality preset on auto', () {
+      // Mutation: read a different row for any one look.
+      expect(RiverLooks.forQuality(at(QualityPreset.high)), RiverLooks.full);
+      expect(
+        RiverLooks.forQuality(at(QualityPreset.medium)),
+        const RiverLooks(trails: true, shockwaves: true),
+      );
+      expect(RiverLooks.forQuality(at(QualityPreset.low)), RiverLooks.none);
+      // Reduced motion takes the rings away at any level.
+      expect(
+        RiverLooks.forQuality(at(QualityPreset.high, cameraMotion: 0.0)),
+        const RiverLooks(trails: true, mist: true),
+      );
+    });
+
+    test('are the switch\'s when the player sets it', () {
+      final low = at(QualityPreset.low);
+      final high = at(QualityPreset.high);
+      expect(RiverLooks.forChoice('on', low), RiverLooks.full);
+      expect(RiverLooks.forChoice('off', high), RiverLooks.none);
+      expect(RiverLooks.forChoice('auto', high), RiverLooks.full);
+      // A word this version does not know is auto.
+      expect(RiverLooks.forChoice('sometimes', low), RiverLooks.none);
+
+      const settings = GameSettings();
+      expect(RiverSettingKeys.looks.fallback, 'auto');
+      expect(RiverLooks.chosen(settings, high), RiverLooks.full);
+      expect(
+        RiverLooks.chosen(
+          settings.withValue(RiverSettingKeys.looks, 'off'),
+          high,
+        ),
+        RiverLooks.none,
+      );
+      expect(
+        RiverLooks.chosen(
+          settings.withValue(RiverSettingKeys.looks, 'on'),
+          low,
+        ),
+        RiverLooks.full,
+      );
+    });
+
+    test('come down with the preset on auto as slow frames are timed', () {
+      final quality = at(QualityPreset.auto);
+      expect(RiverLooks.forQuality(quality), RiverLooks.full);
+      // Four times the budget, frame after frame, on a warm device: what a
+      // phone too slow for the top row reports through the host.
+      for (var i = 0; i < 120; i++) {
+        quality.adaptive.recordFrame(66000, thermalPressure: 0.9);
+      }
+      final looks = RiverLooks.forQuality(quality);
+      expect(looks.mist, isFalse, reason: 'the fog volumes go first');
+      expect(looks, isNot(RiverLooks.full));
+    });
+  });
+
+  testWidgets('the settings row lights auto until the player chooses, and '
+      'writes the choice by name', (tester) async {
+    final settings = GameSettingsController(
+      settings: const GameSettings(),
+      file: SettingsFile(appName: 'river', storage: MemoryStorage()),
+      apply: (_) {},
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsPanel(
+            settings: settings,
+            sections: const <SettingsSection>[RiverLooksSection()],
+          ),
+        ),
+      ),
+    );
+    bool lit(String choice) => tester
+        .widget<ChoiceChip>(find.byKey(Key('river-looks-$choice')))
+        .selected;
+    expect(lit('auto'), isTrue);
+    expect(lit('off'), isFalse);
+
+    // Mutation: write the chip's label rather than its word, and the
+    // setting reads as auto.
+    await tester.tap(find.byKey(const Key('river-looks-off')));
+    await tester.pump();
+    expect(settings.settings.valueOf(RiverSettingKeys.looks), 'off');
+    expect(lit('off'), isTrue);
+    expect(lit('auto'), isFalse);
+    expect(
+      RiverLooks.chosen(
+        settings.settings,
+        GameQuality(preset: QualityPreset.high),
+      ),
+      RiverLooks.none,
+    );
+  });
+
+  test('the game asks for its looks every frame when told whom to ask, and '
+      'follows the answer', () async {
+    final (game, _) = await _newGame(RiverLooks.none);
+    var chosen = RiverLooks.none;
+    game.chooseLooks = () => chosen;
+    await _run(game, 2);
+    expect(game.trails, isEmpty);
+
+    // Mutation: drop the `chooseLooks` call in `update`, and the settings
+    // the player loads or changes never reach the river.
+    chosen = const RiverLooks(trails: true, mist: true);
+    await _run(game, 1);
+    expect(game.looks, chosen);
+    expect(game.trails, hasLength(2));
+    expect(game.renderSettings().volumetricFog.enabled, isTrue);
+
+    chosen = RiverLooks.none;
+    await _run(game, 1);
+    expect(game.trails, isEmpty);
+    expect(game.mist.length, 0);
+  });
 }

@@ -90,6 +90,7 @@ final class Flutter3dFlameWidget extends StatelessWidget {
     this.onTick,
     this.clearColor,
     this.settings,
+    this.quality,
     this.width = 1280,
     this.height = 720,
     this.overlayBuilderMap,
@@ -154,6 +155,22 @@ final class Flutter3dFlameWidget extends StatelessWidget {
   /// What the 3D layer's frame is drawn with. Re-read every frame, after
   /// [onTick] — the same contract `SceneSurface.settings` already has.
   final RenderSettings Function()? settings;
+
+  /// The controller that picks the quality row of every frame the 3D layer
+  /// draws, or null, the default, to draw [settings] as they are — since
+  /// 1.0.0-rc.3.
+  ///
+  /// **What `ViewSettings.quality` is to a view.** Given, each frame is
+  /// drawn at `AdaptiveQuality.apply` of the frame's settings, and each
+  /// frame drawn is fed back to `AdaptiveQuality.recordFrame`: its time
+  /// (the passes' GPU time where the device measured every one, else
+  /// `FrameResult.cpuMicros`), its passes, and the device's heat,
+  /// `DeviceReading.thermalPressure` from `DeviceReadings.instance`. Before,
+  /// this host timed no frames, so a game's quality preset on auto stayed
+  /// at its top row on a device too slow for it. Read from the widget each
+  /// frame, so a rebuild that hands in a new controller (a preset changed)
+  /// is drawn with it from the next frame.
+  final AdaptiveQuality? quality;
 
   /// Flame's overlays: Flutter widgets over the game, shown and hidden by
   /// name through `game.overlays`. Handed to the `GameWidget` as they are.
@@ -297,6 +314,28 @@ class _Flutter3dFlameHostState extends State<_Flutter3dFlameHost> {
       _config.settings ??
       _owner?.renderSettings ??
       () => const RenderSettings();
+
+  /// The frame's settings at the row [Flutter3dFlameWidget.quality] chose,
+  /// or as they are without a controller.
+  RenderSettings _drawnSettings() {
+    final settings = _settings();
+    return _config.quality?.apply(settings) ?? settings;
+  }
+
+  /// Feeds a drawn frame to [Flutter3dFlameWidget.quality] with the device's
+  /// heat. A held frame drew nothing and took no time, so it says nothing
+  /// about the row, and the device is not read without a controller.
+  void _recordQuality(FrameInfo frame) {
+    final quality = _config.quality;
+    final result = frame.result;
+    if (quality == null || result == null || result.held) return;
+    final passes = result.passes;
+    quality.recordFrame(
+      _frameMicros(result),
+      thermalPressure: DeviceReadings.instance.read().thermalPressure,
+      passes: passes.isEmpty ? null : passes,
+    );
+  }
 
   ({Renderer renderer, Scene scene})? _ready;
   Object? _error;
@@ -521,7 +560,8 @@ class _Flutter3dFlameHostState extends State<_Flutter3dFlameHost> {
                   scene: _owner?.has3d ?? false ? _owner!.scene : scene,
                   view: _view,
                   moreViews: _owner?.moreViews3d ?? const <CameraView>[],
-                  settings: _settings,
+                  settings: _drawnSettings,
+                  onFrameDrawn: _recordQuality,
                   // The game's part of the canvas, read each frame: a split
                   // screen opened or closed mid-game.
                   onBeforeDraw: () {
@@ -555,4 +595,15 @@ class _Flutter3dFlameHostState extends State<_Flutter3dFlameHost> {
       ),
     };
   }
+}
+
+/// What a frame of [result] took, for `AdaptiveQuality.recordFrame`: the
+/// passes' GPU time where the device measured every pass that ran, which is
+/// the cost the rows are tables of, and otherwise the renderer's own time on
+/// the thread. The same measure a `Flutter3dView` feeds its controller.
+int _frameMicros(FrameResult result) {
+  final ran = result.passes.where((FramePass pass) => pass.active).toList();
+  return ran.isNotEmpty && ran.every((FramePass pass) => pass.gpuMicros != null)
+      ? ran.fold(0, (int sum, FramePass pass) => sum + pass.gpuMicros!)
+      : result.cpuMicros;
 }
