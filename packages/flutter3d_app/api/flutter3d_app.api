@@ -4,12 +4,26 @@
 
 library package:flutter3d_app/flutter3d_app.dart
 
+final class AnchorLayer3D extends StatefulWidget
+  State<AnchorLayer3D> createState()
+  const AnchorLayer3D({super.key, required this.scene, required this.camera, this.children = const <Widget>[], this.occluded})
+  final CameraNode camera
+  final List<Widget> children
+  final Scene scene
+  final bool Function(AnchorOcclusionProbe probe)? occluded
+
 @immutable final class AnchorLeader3D
   bool operator ==(Object other)
   const AnchorLeader3D({this.color = const Color(0xFFFFFFFF), this.width = 1.0})
   final Color color
   final double width
   int get hashCode
+
+final class AnchorOcclusionProbe
+  final Scene scene
+  final SceneNode? node
+  final Vector3 eye
+  final Vector3 point
 
 final class Anchored3D extends StatefulWidget
   State<Anchored3D> createState()

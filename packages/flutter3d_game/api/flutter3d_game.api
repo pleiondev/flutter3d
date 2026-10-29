@@ -555,38 +555,49 @@ final class GameCloud
 final class GameEffect
   String toString()
   bool operator ==(Object other)
-  const GameEffect(this.id, {this.from = QualityLevel.medium, this.moves = false})
+  const GameEffect(this.id, {this.from = QualityLevel.medium, this.moves = false, this.cost = 0.0})
   final QualityLevel from
   final String id
   final bool moves
+  final double cost
   int get hashCode
   static GameEffect? byName(String id)
-  static const GameEffect areaShadows = GameEffect('flutter3d.areaShadows', from: QualityLevel.high)
-  static const GameEffect boxProbes = GameEffect('flutter3d.boxProbes', from: QualityLevel.high)
+  static const GameEffect areaShadows = GameEffect('flutter3d.areaShadows', from: QualityLevel.high, cost: 130.0)
+  static const GameEffect boxProbes = GameEffect('flutter3d.boxProbes', from: QualityLevel.high, cost: 1.0)
   static const GameEffect cameraShake = GameEffect('flutter3d.cameraShake', from: QualityLevel.low, moves: true)
-  static const GameEffect depthCollision = GameEffect('flutter3d.depthCollision', from: QualityLevel.high)
-  static const GameEffect fogVolumes = GameEffect('flutter3d.fogVolumes', from: QualityLevel.high)
-  static const GameEffect grass = GameEffect('flutter3d.grass')
-  static const GameEffect ribbonTrails = GameEffect('flutter3d.ribbonTrails')
-  static const GameEffect shockwave = GameEffect('flutter3d.shockwave', moves: true)
-  static const GameEffect subEmitters = GameEffect('flutter3d.subEmitters')
-  static const GameEffect videoSurfaces = GameEffect('flutter3d.videoSurfaces')
-  static const List<GameEffect> values = <GameEffect>[shockwave, cameraShake, ribbonTrails, subEmitters, depthCollision, grass, fogVolumes, areaShadows, boxProbes, videoSurfaces]
+  static const GameEffect depthCollision = GameEffect('flutter3d.depthCollision', from: QualityLevel.high, cost: 8.0)
+  static const GameEffect fogVolumes = GameEffect('flutter3d.fogVolumes', from: QualityLevel.high, cost: 266.0)
+  static const GameEffect grass = GameEffect('flutter3d.grass', cost: 54.0)
+  static const GameEffect ribbonTrails = GameEffect('flutter3d.ribbonTrails', cost: 2.0)
+  static const GameEffect shockwave = GameEffect('flutter3d.shockwave', moves: true, cost: 364.0)
+  static const GameEffect springBones = GameEffect('flutter3d.springBones', cost: 0.008)
+  static const GameEffect subEmitters = GameEffect('flutter3d.subEmitters', cost: 10.0)
+  static const GameEffect videoSurfaces = GameEffect('flutter3d.videoSurfaces', cost: 16.0)
+  static const List<GameEffect> values = <GameEffect>[shockwave, cameraShake, ribbonTrails, subEmitters, depthCollision, grass, fogVolumes, areaShadows, boxProbes, videoSurfaces, springBones]
+
+final class GameEffectsChange
+  String toString()
+  const GameEffectsChange({required this.effect, required this.shed, required this.effectsShed})
+  final GameEffect effect
+  final List<GameEffect> effectsShed
+  final bool shed
 
 final class GameQuality
   AdaptiveQuality get adaptive
-  GameQuality({GameQualityTable? table, QualityPreset this._preset = QualityPreset.auto, this.ceiling = QualityLevel.high, this.cameraMotion = 1.0, QualityTable? renderTable, this.adaptiveSettings = const AdaptiveQualitySettings(enabled: true)})
+  GameQuality({GameQualityTable? table, QualityPreset this._preset = QualityPreset.auto, this.ceiling = QualityLevel.high, this.cameraMotion = 1.0, QualityTable? renderTable, this.adaptiveSettings = const AdaptiveQualitySettings(enabled: true), this.onEffectsChanged})
   GameQualityRow get row
+  List<GameEffect> get effectsShed
   QualityLevel get level
   QualityPreset get preset
   bool allows(GameEffect effect)
   bool update(GameSettings settings, Accommodations system, {required bool phone})
   double cameraMotion
-  factory GameQuality.of(GameSettings settings, Accommodations system, {required bool phone, GameQualityTable? table, QualityTable? renderTable})
+  factory GameQuality.of(GameSettings settings, Accommodations system, {required bool phone, GameQualityTable? table, QualityTable? renderTable, void Function(GameEffectsChange change)? onEffectsChanged})
   final AdaptiveQualitySettings adaptiveSettings
   final GameQualityTable table
   final QualityLevel ceiling
   final QualityTable renderTable
+  final void Function(GameEffectsChange change)? onEffectsChanged
   set preset(QualityPreset value)
   static QualityPreset presetOf(GameSettings settings, {required bool phone})
   static double cameraMotionOf(GameSettings settings, Accommodations system)
@@ -601,10 +612,12 @@ final class GameQualityRow
 
 final class GameQualityTable
   GameQualityRow operator [](QualityLevel level)
-  GameQualityTable({required List<GameQualityRow> rows, Map<GameEffect, QualityLevel> from = const <GameEffect, QualityLevel>{}})
+  GameQualityTable({required List<GameQualityRow> rows, List<GameEffect> effects = GameEffect.values, Map<GameEffect, QualityLevel> from = const <GameEffect, QualityLevel>{}})
+  List<GameEffect> effectsAt(QualityLevel level)
   QualityLevel fromOf(GameEffect effect)
   QualityLevel levelAt(QualitySetting setting)
   bool allows(GameEffect effect, QualityLevel level)
+  final List<GameEffect> effects
   final List<GameQualityRow> rows
   static final GameQualityTable standard
 

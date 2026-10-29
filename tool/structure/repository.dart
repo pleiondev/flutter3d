@@ -3487,6 +3487,7 @@ const Map<String, String> hookContextTypes = <String, String>{
   'FrameSpan': _madeForCall,
   'FramingStep': _madeForCall,
   'FullscreenDraw': _madeForCall,
+  'GameEffectsChange': _madeEvent,
   'GiftAnnounce': _madeEvent,
   'GiftGrant': _madeEvent,
   'GizmoDrag': _madeForCall,
