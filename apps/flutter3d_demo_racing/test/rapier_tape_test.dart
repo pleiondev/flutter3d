@@ -107,6 +107,32 @@ void main() {
       expect(effectsOn(chosen, handheld: true), isTrue);
     });
 
+    test('each track effect is a row of its own, the board given up first', () {
+      // Mutation: put the effects back under one row, and a warm device
+      // takes the trails off with the board, or keeps the board with them.
+      expect(racingQualityTable.effects, <GameEffect>[
+        GameEffect.videoSurfaces,
+        GameEffect.depthCollision,
+        GameEffect.ribbonTrails,
+      ]);
+      final quality = GameQuality(table: racingQualityTable)
+        ..adaptive.recordFrame(12000, thermalPressure: 0.0)
+        ..adaptive.recordFrame(12000, thermalPressure: 1.0);
+      bool on(GameEffect effect) => trackEffectOn(
+        const GameSettings(),
+        effect,
+        handheld: false,
+        quality: quality,
+      );
+      expect(on(GameEffect.videoSurfaces), isFalse);
+      expect(on(GameEffect.depthCollision), isTrue);
+      expect(on(GameEffect.ribbonTrails), isTrue);
+      expect(
+        effectsOn(const GameSettings(), handheld: false, quality: quality),
+        isTrue,
+      );
+    });
+
     test('the effects follow the quality preset until the player says', () {
       // Mutation: ignore the quality and Low on a desktop still throws
       // gravel, High on a phone never does.
@@ -116,6 +142,7 @@ void main() {
         none.withValue(GameSettingKeys.qualityPreset, preset),
         system,
         phone: phone,
+        table: racingQualityTable,
       );
       expect(
         effectsOn(none, handheld: false, quality: at('low', phone: false)),
@@ -129,7 +156,12 @@ void main() {
         effectsOn(
           none,
           handheld: true,
-          quality: GameQuality.of(none, system, phone: true),
+          quality: GameQuality.of(
+            none,
+            system,
+            phone: true,
+            table: racingQualityTable,
+          ),
         ),
         isFalse,
       );

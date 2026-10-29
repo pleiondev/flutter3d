@@ -27,6 +27,7 @@ import 'package:flutter3d_demo_dungeon/src/staging.dart';
 import 'package:flutter3d_game/flutter3d_game.dart'
     show
         Accommodations,
+        GameEffect,
         GameQuality,
         GameSettingKeys,
         GameSettings,
@@ -635,6 +636,67 @@ void main() {
       expect(
         shown.map((Shown s) => s.effect),
         contains(same(Effects.landingSparks)),
+      );
+    });
+
+    test('a part given up comes off by itself, and goes back on', () async {
+      // Mutation: turn the dressing off whole when one row is given up, and
+      // a warm device loses the lamps' shapes with the mist.
+      final level = await _crypt();
+      final dressing = CryptDressing(
+        device: _device(),
+        particles: ParticleSystem(capacity: 8),
+      )..turn(on: true);
+      dressing.enter(level.loaded.level, level.loaded, levelFloor: 0.0);
+      dressing.use((part) => part != GameEffect.fogVolumes);
+      expect(dressing.mist!.volumes.first.parent, isNull);
+      expect(dressing.volumetricFog.enabled, isFalse);
+      expect(dressing.lamps!.isOn, isTrue);
+      expect(level.loaded.probes.first.box, isNotNull);
+      dressing.use((part) => part != GameEffect.areaShadows);
+      expect(dressing.mist!.volumes.first.parent, isNotNull);
+      expect(dressing.volumetricFog.enabled, isTrue);
+      expect(dressing.lamps!.isOn, isFalse);
+    });
+
+    test('each costly part is a row of its own, the rings given up first', () {
+      expect(CryptDressingSettings.qualityTable.effects, <GameEffect>[
+        GameEffect.shockwave,
+        GameEffect.fogVolumes,
+        GameEffect.areaShadows,
+        GameEffect.depthCollision,
+        GameEffect.ribbonTrails,
+        GameEffect.boxProbes,
+      ]);
+      final quality = GameQuality(table: CryptDressingSettings.qualityTable)
+        ..adaptive.recordFrame(12000, thermalPressure: 0.0)
+        ..adaptive.recordFrame(12000, thermalPressure: 1.0)
+        ..adaptive.recordFrame(12000, thermalPressure: 1.0);
+      const auto = GameSettings();
+      bool on(GameEffect part) => CryptDressingSettings.partOn(
+        auto,
+        part,
+        phone: false,
+        quality: quality,
+      );
+      expect(on(GameEffect.shockwave), isFalse);
+      expect(on(GameEffect.fogVolumes), isFalse);
+      expect(on(GameEffect.areaShadows), isTrue);
+      expect(
+        CryptDressingSettings.isOn(auto, phone: false, quality: quality),
+        isTrue,
+        reason: 'the dressing stays on with two of its parts given up',
+      );
+      final said = auto.withValue(CryptDressingSettings.dressing, 'on');
+      expect(
+        CryptDressingSettings.partOn(
+          said,
+          GameEffect.fogVolumes,
+          phone: false,
+          quality: quality,
+        ),
+        isTrue,
+        reason: 'the player said on',
       );
     });
   });

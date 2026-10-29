@@ -38,6 +38,7 @@ import 'package:flutter3d_game/flutter3d_game.dart'
         DemoRecording,
         DemoReplay,
         Accommodations,
+        GameEffect,
         InputSource,
         replayDemoOnLoop;
 import 'package:flutter3d_game_ui/settings.dart' show PlayerSettings;
@@ -201,6 +202,7 @@ class _ReefScreenState extends State<_ReefScreen> {
   /// preset, their colour vision, high contrast and captions.
   late final PlayerSettings _player = PlayerSettings(
     appName: 'flutter3d_demo_reef',
+    table: ReefShowcase.qualityTable,
     phone:
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS,
@@ -273,6 +275,11 @@ class _ReefScreenState extends State<_ReefScreen> {
     widget.onEngine?.call(engine);
     unawaited(_lay(engine));
   }
+
+  /// Whether auto has given [effect] up for room: a look laid by the preset
+  /// is left undrawn until it comes back.
+  bool _given(GameEffect effect) =>
+      _player.quality.effectsShed.contains(effect);
 
   Future<void> _lay(Flutter3dEngine engine) async {
     try {
@@ -361,7 +368,9 @@ class _ReefScreenState extends State<_ReefScreen> {
       if (showcase.murk) murkVolumes().forEach(scene.add);
       if (showcase.caustics) {
         _caustics = engine.runtimeShaders.addRenderStep(
-          causticsStep(under: () => _under),
+          causticsStep(
+            under: () => _under && !_given(ReefShowcase.causticsEffect),
+          ),
           engine.renderer.renderSteps,
         );
       }
@@ -617,7 +626,7 @@ class _ReefScreenState extends State<_ReefScreen> {
       color: LinearColor(0.45, 0.85, 0.95),
     ),
     // The showcase's murk, marched while the eye is under.
-    volumetricFog: _showcase.murk && _under
+    volumetricFog: _showcase.murk && _under && !_given(GameEffect.fogVolumes)
         ? murkFog
         : const VolumetricFogSettings(),
   );

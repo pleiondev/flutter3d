@@ -10,6 +10,15 @@
   motion turns off every effect that moves the picture, the shockwave and
   the camera's shake among them. A player who has not chosen draws what
   the device drew before: high on a desktop, medium on a phone.
+- **On auto, the costliest effect goes before the picture does.** Each
+  `GameEffect` carries its measured `cost`, a `GameQualityTable` holds one
+  row per effect costliest first (`effects`) and names the set each level
+  draws (`effectsAt`), and a late frame on `QualityPreset.auto` — the
+  device warm and its budget shrunk, or the scene heavier — gives up the
+  costliest effect still drawn before the view lowers its row, bringing
+  them back the other way round. `GameQuality.effectsShed` lists what went,
+  `onEffectsChanged` is told with a `GameEffectsChange`, and
+  `GameEffect.springBones` joins the engine's effects.
 - **A pad rumbles in the game's words.** `PadDevice.rumble` runs a pad's
   motors as `PadMotors` says, `PadInput.rumble` only for a pad it found
   and at the player's `GameSettingKeys.padRumble` strength, and

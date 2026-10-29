@@ -37,6 +37,26 @@ void main() {
     second.dispose();
   });
 
+  test('an effect given up for room is a change the game is told of', () {
+    // Mutation: leave `onEffectsChanged` unset, and a game that read
+    // `allows` when it built keeps drawing the effect auto gave up.
+    var changed = 0;
+    final player = PlayerSettings(
+      appName: 'valley',
+      storage: MemoryStorage(),
+      phone: false,
+      onChanged: () => changed++,
+    );
+    addTearDown(player.dispose);
+    player.panel.setValue(GameSettingKeys.qualityPreset, 'auto');
+    final told = changed;
+    player.quality.adaptive
+      ..recordFrame(12000, thermalPressure: 0.0)
+      ..recordFrame(12000, thermalPressure: 1.0);
+    expect(player.quality.effectsShed, isNotEmpty);
+    expect(changed, told + player.quality.effectsShed.length);
+  });
+
   test('a frame gets the high contrast the system asked for, before a '
       'device and after', () {
     final player = PlayerSettings(

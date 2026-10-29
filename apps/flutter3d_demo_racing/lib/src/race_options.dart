@@ -68,25 +68,48 @@ abstract final class RaceSettingKeys {
 RacePhysics physicsOf(GameSettings settings) =>
     RacePhysics.of(settings.valueOf(RaceSettingKeys.physics));
 
-/// The track effects as a row of the game's quality table: drawn at High,
-/// since the gravel lands on the depth buffer and the start-line board is a
-/// video.
-const GameEffect trackEffectsRow = GameEffect(
-  'racing.trackEffects',
-  from: QualityLevel.high,
+/// The racing quality table: one row for each costly track effect — the
+/// start-line board's video, the gravel landing on the depth buffer, the
+/// tyre marks and light trails — all from High, so on auto a warm device
+/// gives up the board first and the trails last, before the view lowers
+/// its row.
+final GameQualityTable racingQualityTable = GameQualityTable(
+  rows: GameQualityTable.standard.rows,
+  effects: const <GameEffect>[
+    GameEffect.videoSurfaces,
+    GameEffect.depthCollision,
+    GameEffect.ribbonTrails,
+  ],
+  from: <GameEffect, QualityLevel>{
+    GameEffect.videoSurfaces: QualityLevel.high,
+    GameEffect.ribbonTrails: QualityLevel.high,
+  },
 );
 
-/// Whether the track effects are drawn under [settings]: the player's answer,
-/// else as [quality] draws [trackEffectsRow], else on unless the game runs on
-/// a phone ([handheld]).
-bool effectsOn(
-  GameSettings settings, {
+/// Whether the track effect [effect] is drawn under [settings]: the
+/// player's answer for all of them, else as [quality] draws [effect], else
+/// on unless the game runs on a phone ([handheld]).
+bool trackEffectOn(
+  GameSettings settings,
+  GameEffect effect, {
   required bool handheld,
   GameQuality? quality,
 }) =>
     settings.chosenValueOf(RaceSettingKeys.effects) ??
-    quality?.allows(trackEffectsRow) ??
+    quality?.allows(effect) ??
     !handheld;
+
+/// Whether any track effect is drawn under [settings]: the player's answer,
+/// else as [quality] draws a row of [racingQualityTable], else on unless the
+/// game runs on a phone ([handheld]).
+bool effectsOn(
+  GameSettings settings, {
+  required bool handheld,
+  GameQuality? quality,
+}) => racingQualityTable.effects.any(
+  (effect) =>
+      trackEffectOn(settings, effect, handheld: handheld, quality: quality),
+);
 
 /// The racing simulation stepped on Rapier: the genre's own rules, with
 /// Rapier named as the solver that sweeps the cars, so a run of either is

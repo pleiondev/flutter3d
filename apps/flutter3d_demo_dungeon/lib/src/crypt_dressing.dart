@@ -36,7 +36,13 @@ import 'package:flutter3d_app/flutter3d_app.dart'
 import 'package:flutter3d_audio_core/flutter3d_audio_core.dart'
     show AudioScene, SoundDef;
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show GameEffect, GameQuality, GameSettings, QualityLevel, SettingKey;
+    show
+        GameEffect,
+        GameQuality,
+        GameQualityTable,
+        GameSettings,
+        QualityLevel,
+        SettingKey;
 import 'package:flutter3d_game_physics/contacts.dart'
     show ContactSoundTable, ContactSounds, ContactVoice;
 import 'package:flutter3d_game_shooter/flutter3d_game_shooter.dart'
@@ -62,12 +68,44 @@ abstract final class CryptDressingSettings {
     fallback: 'auto',
   );
 
-  /// The dressing as a row of the quality table: fog volumes, area shadows
-  /// and boxed probes are all High's, so the dressing is too.
+  /// The dressing as a whole, on from High where the preset draws it; each
+  /// costly part of it is a row of [qualityTable] of its own, and comes off
+  /// by itself on auto ([partOn]). Never given up for room as a whole.
   static const GameEffect effect = GameEffect(
     'crypt.dressing',
     from: QualityLevel.high,
   );
+
+  /// The crypt's quality table: one row for each costly part of the
+  /// dressing — the rings, the mist, the lamps' area shadows, the sparks
+  /// landing on the depth, the rockets' streaks and the rooms' boxed
+  /// probes — so on auto a warm device gives up the rings first and the
+  /// probes' boxes last, before the view lowers its row.
+  static final GameQualityTable qualityTable = GameQualityTable(
+    rows: GameQualityTable.standard.rows,
+    effects: const <GameEffect>[
+      GameEffect.shockwave,
+      GameEffect.fogVolumes,
+      GameEffect.areaShadows,
+      GameEffect.depthCollision,
+      GameEffect.ribbonTrails,
+      GameEffect.boxProbes,
+    ],
+  );
+
+  /// Whether [settings] draw the dressing's [part] while it is on: all of
+  /// them when the player said `on`, else as [quality] draws [part], or
+  /// without one, everywhere but a handset ([phone]).
+  static bool partOn(
+    GameSettings settings,
+    GameEffect part, {
+    required bool phone,
+    GameQuality? quality,
+  }) => switch (settings.valueOf(dressing)) {
+    'on' => true,
+    'off' => false,
+    _ => quality?.allows(part) ?? !phone,
+  };
 
   /// Whether [settings] dress the crypt: on `auto`, as [quality] draws
   /// [effect], or without one, everywhere but a handset ([phone]).
@@ -139,6 +177,15 @@ final class CryptDressing {
   bool get isOn => _on;
   bool _on = false;
 
+  // Which parts' quality rows are drawn while the dressing is on; every one
+  // until [use] says.
+  bool Function(GameEffect effect) _allows = _every;
+  static bool _every(GameEffect effect) => true;
+  // The mist and the streaks as they are now, each put on or taken off by
+  // itself.
+  final Set<GameEffect> _drawn = <GameEffect>{};
+  Renderer? _renderer;
+
   LoadedLevel? _loaded;
   CryptLamps? _lamps;
   List<CryptRoom> _rooms = const <CryptRoom>[];
@@ -184,19 +231,32 @@ final class CryptDressing {
       color: level.fogColor,
       levelFloor: levelFloor,
     );
-    trails.enter(_on ? loaded.scene.root : null);
     contacts.silence();
     if (_on) _dress();
   }
 
+  /// Draws, while the dressing is on, the parts whose rows [allows]: the
+  /// mist as [GameEffect.fogVolumes], the lamps' shapes and shadows as
+  /// [GameEffect.areaShadows], the rooms' boxes as [GameEffect.boxProbes],
+  /// the sparks landing as [GameEffect.depthCollision] and the streaks as
+  /// [GameEffect.ribbonTrails]; the others come off until it allows them
+  /// again. The rings are the game's to ask before each one.
+  void use(bool Function(GameEffect effect) allows) {
+    _allows = allows;
+    if (_on) _apply();
+  }
+
+  /// Whether the sparks land: the dressing on, and its
+  /// [GameEffect.depthCollision] row drawn.
+  bool get lands => _on && _allows(GameEffect.depthCollision);
+
   /// The dressing put on or taken off; [renderer] is where the sparks read
   /// the depth from.
   void turn({required bool on, Renderer? renderer}) {
+    _renderer = renderer ?? _renderer;
     if (on == _on) return;
     _on = on;
     if (on) {
-      _depth ??= renderer?.createSceneDepthReading();
-      particles.sceneDepth = _depth;
       _dress();
     } else {
       particles.sceneDepth = null;
@@ -209,16 +269,42 @@ final class CryptDressing {
   void _dress() {
     final loaded = _loaded;
     if (loaded == null) return;
-    _lamps?.dress(on: true);
-    boxProbes(loaded.probes, _rooms, on: true);
-    _mist?.addTo(loaded.scene.root);
-    trails.enter(loaded.scene.root);
+    _apply();
     if (_signs case final signs?) {
       signs.addTo(loaded.scene.root);
     } else {
       unawaited(_drawSigns(loaded));
     }
   }
+
+  /// Each costly part on or off by its row, the dressing being on.
+  void _apply() {
+    final loaded = _loaded;
+    if (loaded == null) return;
+    bool wants(GameEffect part) => _on && _allows(part);
+    _lamps?.dress(on: wants(GameEffect.areaShadows));
+    boxProbes(loaded.probes, _rooms, on: wants(GameEffect.boxProbes));
+    if (_turned(GameEffect.fogVolumes, wants(GameEffect.fogVolumes))) {
+      _mist?.remove();
+      if (wants(GameEffect.fogVolumes)) _mist?.addTo(loaded.scene.root);
+    }
+    if (_turned(GameEffect.ribbonTrails, wants(GameEffect.ribbonTrails))) {
+      trails.enter(
+        wants(GameEffect.ribbonTrails) ? loaded.scene.root : null,
+      );
+    }
+    if (wants(GameEffect.depthCollision)) {
+      _depth ??= _renderer?.createSceneDepthReading();
+    } else {
+      _depth?.close();
+      _depth = null;
+    }
+    particles.sceneDepth = _depth;
+  }
+
+  // Whether [part] changed to [on], noting it.
+  bool _turned(GameEffect part, bool on) =>
+      on ? _drawn.add(part) : _drawn.remove(part);
 
   void _undress() {
     final loaded = _loaded;
@@ -228,6 +314,7 @@ final class CryptDressing {
     _signs?.remove();
     trails.enter(null);
     contacts.silence();
+    _drawn.clear();
   }
 
   /// The signs of the level up drawn once, in the app's language, and
@@ -263,7 +350,8 @@ final class CryptDressing {
   /// The air the mist is marched through: on, and with no fog of its own,
   /// so the volumes are the only volumetric fog there is; off while the
   /// dressing is.
-  VolumetricFogSettings get volumetricFog => _on
+  VolumetricFogSettings get volumetricFog =>
+      _on && _drawn.contains(GameEffect.fogVolumes)
       ? VolumetricFogSettings(
           enabled: true,
           density: 0.0,
@@ -308,14 +396,16 @@ final class CryptDressing {
     required AudioScene audio,
   }) {
     if (!_on) return;
-    trails.follow(
-      projectiles == null
-          ? const Iterable<(Object?, Vector3)>.empty()
-          : rocketsIn(projectiles),
-      dt,
-      eye,
-    );
-    _mist?.nearest(eye);
+    if (_drawn.contains(GameEffect.ribbonTrails)) {
+      trails.follow(
+        projectiles == null
+            ? const Iterable<(Object?, Vector3)>.empty()
+            : rocketsIn(projectiles),
+        dt,
+        eye,
+      );
+    }
+    if (_drawn.contains(GameEffect.fogVolumes)) _mist?.nearest(eye);
     contacts.play(audio);
   }
 

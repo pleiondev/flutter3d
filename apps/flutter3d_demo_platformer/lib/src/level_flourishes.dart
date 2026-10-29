@@ -11,6 +11,7 @@ library;
 
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_game/flutter3d_game.dart' show GameEffect;
 import 'package:flutter3d_game_ui/flutter3d_game_ui.dart' show GameStrings;
 import 'package:flutter3d_particles/flutter3d_particles.dart'
     show RibbonTrailNode;
@@ -54,6 +55,33 @@ final class LevelFlourishes {
 
   bool _down = false;
 
+  // Which looks' quality rows are drawn; every one until [use] says.
+  bool Function(GameEffect effect) _allows = _every;
+  static bool _every(GameEffect effect) => true;
+
+  /// Draws the looks whose rows [allows] — the grass as
+  /// [GameEffect.grass], the dash trail as [GameEffect.ribbonTrails], the
+  /// scarf as [GameEffect.springBones] — and takes the others out of the
+  /// scene until it allows them again.
+  void use(bool Function(GameEffect effect) allows) {
+    _allows = allows;
+    _show(<SceneNode>[
+      for (final meadow in meadows) ...meadow.nodes,
+    ], allows(GameEffect.grass));
+    _show(<SceneNode>[?_dashNode], allows(GameEffect.ribbonTrails));
+    _show(kept, allows(GameEffect.springBones));
+  }
+
+  void _show(List<SceneNode> nodes, bool on) {
+    for (final node in nodes) {
+      if (on && node.parent == null) {
+        scene.add(node);
+      } else if (!on && node.parent != null) {
+        node.removeFromParent();
+      }
+    }
+  }
+
   /// Puts the meadows and the dash trail up at once, and the signs once
   /// [atlas] has drawn them in [locale] through [strings].
   Future<void> stage({
@@ -67,6 +95,7 @@ final class LevelFlourishes {
       look.nodes.forEach(scene.add);
     }
     _dashNode = scene.add(dash.nodeOn(device));
+    use(_allows);
     final drawn = await CheckpointSigns.build(
       level: level,
       atlas: atlas,
@@ -97,6 +126,7 @@ final class LevelFlourishes {
     );
     scarf = tied;
     tied.stripsOn(device).forEach(scene.add);
+    use(_allows);
   }
 
   /// One step's [events]: a dash opens the trail.
@@ -111,12 +141,18 @@ final class LevelFlourishes {
     required Vector3 eye,
     required double time,
   }) {
-    for (final meadow in meadows) {
-      meadow.update(eye, time);
+    if (_allows(GameEffect.grass)) {
+      for (final meadow in meadows) {
+        meadow.update(eye, time);
+      }
     }
-    dash.follow(middle, dt);
-    _dashNode?.refresh(eye);
-    scarf?.advance(dt, runner.sceneMatrix);
+    if (_allows(GameEffect.ribbonTrails)) {
+      dash.follow(middle, dt);
+      _dashNode?.refresh(eye);
+    }
+    if (_allows(GameEffect.springBones)) {
+      scarf?.advance(dt, runner.sceneMatrix);
+    }
   }
 
   /// The runner was put down somewhere new: a respawn.

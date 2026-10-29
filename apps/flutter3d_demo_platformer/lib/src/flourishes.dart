@@ -6,10 +6,11 @@
 /// them on and the same run with them off step to the same bytes, which is
 /// why they need no simulation version of their own.
 ///
-/// **A row of the quality preset unless the player says.** They cost draws
-/// and fill a handset has less of, so until the player chooses they come
-/// with [flourishesEffect], a High row: on a desktop and in a browser, off
-/// on a phone, and following the preset when the player picks one. The
+/// **Rows of the quality preset unless the player says.** They cost draws
+/// and fill a handset has less of, so until the player chooses each comes
+/// with its row of [platformerQualityTable], all High: on a desktop and in
+/// a browser, off on a phone, and following the preset when the player
+/// picks one. The
 /// switch is a row of the settings panel ([FlourishesSection]), applied the
 /// moment it moves, and the player's answer there beats the preset.
 library;
@@ -28,23 +29,56 @@ const SettingKey<bool> flourishesKey = SettingKey<bool>(
 bool isPhone(TargetPlatform platform) =>
     platform == TargetPlatform.android || platform == TargetPlatform.iOS;
 
-/// The looks as a row of the game's quality table: drawn at High.
-const GameEffect flourishesEffect = GameEffect(
-  'platformer.flourishes',
-  from: QualityLevel.high,
+/// The game's quality table: one row for each costly look — the grass, the
+/// pickups' sub-emitter bursts, the dash trail and the scarf's spring
+/// bones — all from High, so on auto a warm device gives up the grass first
+/// and the scarf last, before the view lowers its row. The signs cost
+/// nothing worth a row.
+final GameQualityTable platformerQualityTable = GameQualityTable(
+  rows: GameQualityTable.standard.rows,
+  effects: const <GameEffect>[
+    GameEffect.grass,
+    GameEffect.subEmitters,
+    GameEffect.ribbonTrails,
+    GameEffect.springBones,
+  ],
+  from: <GameEffect, QualityLevel>{
+    GameEffect.grass: QualityLevel.high,
+    GameEffect.subEmitters: QualityLevel.high,
+    GameEffect.ribbonTrails: QualityLevel.high,
+    GameEffect.springBones: QualityLevel.high,
+  },
 );
 
-/// Whether [settings] has the looks on, on [platform]: the player's own
-/// answer when they gave one, else as [quality] draws [flourishesEffect],
-/// else on everywhere but a phone.
+/// Whether [settings] draws the look [effect], on [platform]: the player's
+/// own answer for all the looks when they gave one, else as [quality] draws
+/// [effect], else on everywhere but a phone.
+bool flourishOn(
+  GameSettings settings,
+  GameEffect effect,
+  TargetPlatform platform, {
+  GameQuality? quality,
+}) =>
+    settings.chosenValueOf(flourishesKey) ??
+    quality?.allows(effect) ??
+    !isPhone(platform);
+
+/// Whether [settings] has the looks up, on [platform]: the player's own
+/// answer when they gave one, else whether [quality]'s level draws a row of
+/// [platformerQualityTable], else on everywhere but a phone. A row auto has
+/// given up for room leaves the looks up, that one look out
+/// ([flourishOn]).
 bool flourishesOn(
   GameSettings settings,
   TargetPlatform platform, {
   GameQuality? quality,
 }) =>
     settings.chosenValueOf(flourishesKey) ??
-    quality?.allows(flourishesEffect) ??
-    !isPhone(platform);
+    (quality == null
+        ? !isPhone(platform)
+        : platformerQualityTable.effects.any(
+            (effect) => quality.table.allows(effect, quality.level),
+          ));
 
 /// The settings row that turns the looks on and off.
 final class FlourishesSection extends SettingsSection {

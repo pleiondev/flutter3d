@@ -365,7 +365,14 @@ class _RaceScreenState extends State<_RaceScreen> {
   /// asked, from the settings read by then.
   GameQuality? _quality;
   GameQuality get _qualityNow =>
-      _quality ??= GameQuality.of(_config, _system, phone: _handheld);
+      _quality ??= GameQuality.of(
+        _config,
+        _system,
+        phone: _handheld,
+        table: racingQualityTable,
+        // A row given up for room, or back, comes off or goes on the track.
+        onEffectsChanged: (_) => _applyEffects(),
+      );
 
   /// What [_spoken] says, shown as captions while the player has them on;
   /// the plugin takes each line down once its hold is over.
@@ -945,57 +952,76 @@ class _RaceScreenState extends State<_RaceScreen> {
   }
 
   /// Puts the track effects on the circuit or takes them off it, as the
-  /// settings say. Nothing they do reaches the race, so this may happen in
-  /// the middle of a lap.
+  /// settings say, each of [racingQualityTable]'s rows on its own: the
+  /// trails, the start-line board and the depth the gravel lands on. Nothing
+  /// they do reaches the race, so this may happen in the middle of a lap.
   void _applyEffects() {
-    final wanted = effectsOn(
-      _config,
-      handheld: _handheld,
-      quality: _qualityNow,
-    );
+    final quality = _qualityNow;
+    bool on(GameEffect effect) =>
+        trackEffectOn(_config, effect, handheld: _handheld, quality: quality);
     final device = _device;
     final renderer = _renderer;
-    if (!wanted || _race == null || device == null || renderer == null) {
+    if (!effectsOn(_config, handheld: _handheld, quality: quality) ||
+        _race == null ||
+        device == null ||
+        renderer == null) {
       _takeEffectsDown();
       return;
     }
-    if (_trackEffects != null) return;
-    final effects = TrackEffects(cars: _cars.length);
-    for (final trail in effects.all) {
-      final node = RibbonTrailNode(
-        device: device,
-        trail: trail,
-        // The tail lights add light; the marks lie over the road.
-        material: RibbonTrail.material(additive: trail.normal == null),
-        name: 'trail',
-      );
-      _scene.add(node);
-      _trailNodes.add(node);
+    final effects = _trackEffects ??= TrackEffects(cars: _cars.length);
+    if (!on(GameEffect.ribbonTrails)) {
+      _takeTrailsDown();
+    } else if (_trailNodes.isEmpty) {
+      for (final trail in effects.all) {
+        final node = RibbonTrailNode(
+          device: device,
+          trail: trail,
+          // The tail lights add light; the marks lie over the road.
+          material: RibbonTrail.material(additive: trail.normal == null),
+          name: 'trail',
+        );
+        _scene.add(node);
+        _trailNodes.add(node);
+      }
     }
-    _trackEffects = effects;
-    if (_track case final track?) {
-      _startScreen = StartLineScreen.add(
-        _scene,
-        track,
-        device: device,
-        renderer: renderer,
-      );
-      _paints = <LinearColor>[
-        for (var i = 0; i < _cars.length; i++) RaceLooks.carPaint(i),
-      ];
+    if (!on(GameEffect.videoSurfaces)) {
+      _startScreen?.dispose();
+      _startScreen = null;
+    } else if (_startScreen == null) {
+      if (_track case final track?) {
+        _startScreen = StartLineScreen.add(
+          _scene,
+          track,
+          device: device,
+          renderer: renderer,
+        );
+        _paints = <LinearColor>[
+          for (var i = 0; i < _cars.length; i++) RaceLooks.carPaint(i),
+        ];
+      }
     }
-    // The gravel lands on what the camera saw.
-    _depth = renderer.createSceneDepthReading();
-    _particles.sceneDepth = _depth;
+    if (!on(GameEffect.depthCollision)) {
+      _particles.sceneDepth = null;
+      _depth?.close();
+      _depth = null;
+    } else if (_depth == null) {
+      // The gravel lands on what the camera saw.
+      _depth = renderer.createSceneDepthReading();
+      _particles.sceneDepth = _depth;
+    }
+  }
+
+  void _takeTrailsDown() {
+    for (final node in _trailNodes) {
+      node.parent?.remove(node);
+    }
+    _trailNodes.clear();
   }
 
   /// Takes the track effects off the circuit: the trails out of the scene,
   /// the scrapes silenced, the depth no longer read.
   void _takeEffectsDown() {
-    for (final node in _trailNodes) {
-      node.parent?.remove(node);
-    }
-    _trailNodes.clear();
+    _takeTrailsDown();
     _startScreen?.dispose();
     _startScreen = null;
     _trackEffects?.clear();

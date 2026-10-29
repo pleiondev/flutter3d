@@ -51,6 +51,7 @@ void main() {
         none.withValue(GameSettingKeys.qualityPreset, preset),
         system,
         phone: phone,
+        table: platformerQualityTable,
       );
       expect(
         flourishesOn(
@@ -72,7 +73,12 @@ void main() {
         flourishesOn(
           none,
           TargetPlatform.android,
-          quality: GameQuality.of(none, system, phone: true),
+          quality: GameQuality.of(
+            none,
+            system,
+            phone: true,
+            table: platformerQualityTable,
+          ),
         ),
         isFalse,
       );
@@ -85,6 +91,51 @@ void main() {
         ),
         isFalse,
       );
+    });
+  });
+
+  group('the rows', () {
+    test('each look is a row of its own, the grass given up first', () {
+      // Mutation: put the looks back under one row, and a warm device takes
+      // the scarf off with the grass, or keeps the grass with the scarf.
+      expect(platformerQualityTable.effects, <GameEffect>[
+        GameEffect.grass,
+        GameEffect.subEmitters,
+        GameEffect.ribbonTrails,
+        GameEffect.springBones,
+      ]);
+      final quality = GameQuality(table: platformerQualityTable)
+        ..adaptive.recordFrame(12000, thermalPressure: 0.0)
+        ..adaptive.recordFrame(12000, thermalPressure: 1.0);
+      const none = GameSettings();
+      bool on(GameEffect effect) =>
+          flourishOn(none, effect, TargetPlatform.macOS, quality: quality);
+      expect(on(GameEffect.grass), isFalse);
+      expect(on(GameEffect.subEmitters), isTrue);
+      expect(on(GameEffect.springBones), isTrue);
+      expect(
+        flourishesOn(none, TargetPlatform.macOS, quality: quality),
+        isTrue,
+        reason: 'the looks stay up with one of them given up',
+      );
+    });
+
+    test('a look given up leaves the scene, and comes back to it', () {
+      // Mutation: let `use` only skip the look's updates, and the scarf
+      // hangs in the picture, frozen, while auto has given it up.
+      final scene = Scene();
+      final looks = LevelFlourishes(
+        level: _level('ascent'),
+        device: _device(),
+        scene: scene,
+      )..dressRunner(floor: -0.5, top: 0.5, width: 0.6);
+      final strips = looks.kept;
+      expect(strips, isNotEmpty);
+      expect(strips.every((s) => s.parent != null), isTrue);
+      looks.use((effect) => effect != GameEffect.springBones);
+      expect(strips.every((s) => s.parent == null), isTrue);
+      looks.use((_) => true);
+      expect(strips.every((s) => s.parent != null), isTrue);
     });
   });
 

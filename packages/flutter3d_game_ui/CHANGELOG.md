@@ -25,7 +25,9 @@
   the `GameQuality` the view draws with, the colour-vision and
   high-contrast looks on every frame (`drawn`) and the captions log, and
   `overlays` puts the captions and the gear with the accessibility rows
-  and the quality preset over the game.
+  and the quality preset over the game. Its `onChanged` is told too when
+  the quality gives an effect up for room on auto or brings one back, so
+  the game builds again without it.
 - **A spoken table keeps its captions' clock.** `SpokenEvents` with
   `captions:` steps the log to each frame's step, so a line goes when its
   hold is over without a call from the game.

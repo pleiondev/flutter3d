@@ -89,22 +89,30 @@ void main() {
     expect(quality.level, QualityLevel.low);
   });
 
-  test('auto comes down with slow frames, and the effects with it', () {
+  test('auto gives its effects up, then comes down with slow frames', () {
     final quality = GameQuality(renderTable: _table());
     expect(quality.level, QualityLevel.high);
     expect(quality.allows(GameEffect.fogVolumes), isTrue);
 
     final slow = quality.adaptive.settings.budget.inMicroseconds * 4;
-    for (var i = 0; i < 10; i++) {
+    for (var i = 0; i < 30; i++) {
       quality.adaptive.recordFrame(slow);
     }
 
+    expect(
+      quality.effectsShed,
+      GameQualityTable.standard
+          .effectsAt(QualityLevel.high)
+          .where((e) => e.cost > 0.0),
+      reason: 'every effect with a cost goes before the picture does',
+    );
     expect(quality.level, isNot(QualityLevel.high));
     expect(
       quality.allows(GameEffect.fogVolumes),
       isFalse,
       reason: 'a fog volume is a high-level effect',
     );
+    expect(quality.allows(GameEffect.cameraShake), isTrue);
   });
 
   test('auto never climbs past the ceiling', () {
@@ -148,8 +156,8 @@ void main() {
       for (final effect in GameEffect.values) {
         expect(GameEffect.byName(effect.id), same(effect));
       }
-      expect(GameEffect.values, hasLength(10));
-      expect(GameEffect.values.map((e) => e.id).toSet(), hasLength(10));
+      expect(GameEffect.values, hasLength(11));
+      expect(GameEffect.values.map((e) => e.id).toSet(), hasLength(11));
       expect(GameEffect.byName('crypt.dressing'), isNull);
     },
   );
@@ -201,6 +209,149 @@ void main() {
       isTrue,
     );
     expect(quality.preset, QualityPreset.auto);
+  });
+
+  group('the effect rows', () {
+    test('are kept costliest first, each once', () {
+      // Mutation: keep them in the order listed, and heat gives up camera
+      // shake's nothing before a fog volume's march.
+      final effects = GameQualityTable.standard.effects;
+      for (var i = 1; i < effects.length; i++) {
+        expect(
+          effects[i - 1].cost,
+          greaterThanOrEqualTo(effects[i].cost),
+          reason: '${effects[i - 1]} before ${effects[i]}',
+        );
+      }
+      expect(effects.first, GameEffect.shockwave);
+      expect(effects.last, GameEffect.cameraShake);
+      expect(
+        () => GameQualityTable(
+          rows: GameQualityTable.standard.rows,
+          effects: const <GameEffect>[GameEffect.grass, GameEffect.grass],
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('low, medium and high are the documented sets', () {
+      // Mutation: move an engine effect's start, and a preset draws a set
+      // its documentation does not name.
+      final table = GameQualityTable.standard;
+      expect(table.effectsAt(QualityLevel.low), <GameEffect>[
+        GameEffect.cameraShake,
+      ]);
+      expect(table.effectsAt(QualityLevel.medium).toSet(), <GameEffect>{
+        GameEffect.cameraShake,
+        GameEffect.shockwave,
+        GameEffect.grass,
+        GameEffect.ribbonTrails,
+        GameEffect.videoSurfaces,
+        GameEffect.subEmitters,
+        GameEffect.springBones,
+      });
+      expect(table.effectsAt(QualityLevel.high).toSet(), <GameEffect>{
+        ...table.effectsAt(QualityLevel.medium),
+        GameEffect.fogVolumes,
+        GameEffect.areaShadows,
+        GameEffect.boxProbes,
+        GameEffect.depthCollision,
+      });
+      // A held preset draws its set, and gives nothing up for room.
+      for (final preset in <QualityPreset>[
+        QualityPreset.low,
+        QualityPreset.medium,
+        QualityPreset.high,
+      ]) {
+        final quality = GameQuality(preset: preset, renderTable: _table());
+        for (var i = 0; i < 10; i++) {
+          quality.adaptive.recordFrame(
+            quality.adaptive.settings.budget.inMicroseconds * 3,
+            thermalPressure: 1.0,
+          );
+        }
+        expect(quality.effectsShed, isEmpty, reason: '$preset');
+        expect(
+          <GameEffect>[
+            for (final effect in table.effects)
+              if (quality.allows(effect)) effect,
+          ],
+          table.effectsAt(preset.level!),
+          reason: '$preset',
+        );
+      }
+    });
+
+    test('a warm device gives up the costliest effect first, and keeps the '
+        'picture', () {
+      // Mutation: leave the shedding policy off auto, and the warm frame
+      // lowers the view's row with every effect of the level still drawn.
+      final changes = <GameEffectsChange>[];
+      final quality = GameQuality(
+        renderTable: _table(),
+        onEffectsChanged: changes.add,
+      );
+      // Twelve milliseconds fit a cool device's 16.7 with room.
+      const frame = 12000;
+      for (var i = 0; i < 5; i++) {
+        quality.adaptive.recordFrame(frame, thermalPressure: 0.0);
+      }
+      expect(quality.effectsShed, isEmpty);
+      expect(changes, isEmpty);
+
+      // Hot, the budget is six tenths of it, and the same frame is late.
+      quality.adaptive.recordFrame(frame, thermalPressure: 1.0);
+      expect(quality.effectsShed, <GameEffect>[GameEffect.shockwave]);
+      expect(quality.allows(GameEffect.shockwave), isFalse);
+      expect(quality.allows(GameEffect.fogVolumes), isTrue);
+      expect(quality.adaptive.row.setting, QualitySetting.full);
+      expect(quality.level, QualityLevel.high);
+      expect(changes.single.effect, GameEffect.shockwave);
+      expect(changes.single.shed, isTrue);
+
+      // Still late: the next costliest, in the measured order.
+      quality.adaptive.recordFrame(frame, thermalPressure: 1.0);
+      quality.adaptive.recordFrame(frame, thermalPressure: 1.0);
+      expect(quality.effectsShed, <GameEffect>[
+        GameEffect.shockwave,
+        GameEffect.fogVolumes,
+        GameEffect.areaShadows,
+      ]);
+      expect(quality.adaptive.row.setting, QualitySetting.full);
+    });
+
+    test('they come back, last gone first, once the frames have room', () {
+      // Mutation: never bring one back, and a phone that cooled down draws
+      // without its fog for the rest of the session.
+      final quality = GameQuality(renderTable: _table());
+      quality.adaptive.recordFrame(12000, thermalPressure: 0.0);
+      quality.adaptive.recordFrame(12000, thermalPressure: 1.0);
+      quality.adaptive.recordFrame(12000, thermalPressure: 1.0);
+      expect(quality.effectsShed, <GameEffect>[
+        GameEffect.shockwave,
+        GameEffect.fogVolumes,
+      ]);
+      final settings = quality.adaptive.settings;
+      for (var i = 0; i < settings.climbFrames; i++) {
+        quality.adaptive.recordFrame(5000, thermalPressure: 0.0);
+      }
+      expect(quality.effectsShed, <GameEffect>[GameEffect.shockwave]);
+      for (var i = 0; i < settings.climbFrames; i++) {
+        quality.adaptive.recordFrame(5000, thermalPressure: 0.0);
+      }
+      expect(quality.effectsShed, isEmpty);
+      expect(quality.allows(GameEffect.shockwave), isTrue);
+    });
+
+    test('a new preset starts with every effect of its level', () {
+      final quality = GameQuality(renderTable: _table());
+      quality.adaptive.recordFrame(12000, thermalPressure: 0.0);
+      quality.adaptive.recordFrame(12000, thermalPressure: 1.0);
+      expect(quality.effectsShed, isNotEmpty);
+      quality.preset = QualityPreset.high;
+      expect(quality.effectsShed, isEmpty);
+      expect(quality.allows(GameEffect.shockwave), isTrue);
+    });
   });
 
   test('a level maps from the row auto stands at', () {

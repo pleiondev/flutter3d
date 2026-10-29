@@ -376,6 +376,15 @@ class _GameScreenState extends State<_GameScreen> {
   bool get _looksOn =>
       flourishesOn(_config, defaultTargetPlatform, quality: _qualityNow);
 
+  /// Whether the look of [effect]'s row is drawn, by the player's word or
+  /// the quality's.
+  bool _lookOn(GameEffect effect) => flourishOn(
+    _config,
+    effect,
+    defaultTargetPlatform,
+    quality: _qualityNow,
+  );
+
   /// The device, for whoever needs it before it exists.
   ///
   /// **A level used to be dropped on the floor if it got here first.**
@@ -1002,7 +1011,9 @@ class _GameScreenState extends State<_GameScreen> {
   /// Puts the looks up in the level being played, or takes them down, as
   /// the setting now says.
   void _applyLooks() {
-    _reactions.pickups = _looksOn ? _pickupBursts : null;
+    _reactions.pickups = _looksOn && _lookOn(GameEffect.subEmitters)
+        ? _pickupBursts
+        : null;
     final level = _level;
     final device = _engine?.device;
     if (!_looksOn || level == null || device == null) {
@@ -1010,13 +1021,16 @@ class _GameScreenState extends State<_GameScreen> {
       _flourishes = null;
       return;
     }
-    if (_flourishes?.scene == level.scene) return;
+    if (_flourishes?.scene == level.scene) {
+      _flourishes?.use(_lookOn);
+      return;
+    }
     _flourishes?.takeDown();
     final looks = _flourishes = LevelFlourishes(
       level: level.loaded.level,
       device: device,
       scene: level.scene,
-    );
+    )..use(_lookOn);
     final atlas = _signAtlas;
     if (atlas != null) {
       unawaited(
@@ -1173,7 +1187,14 @@ class _GameScreenState extends State<_GameScreen> {
   /// asked, from the settings read by then.
   GameQuality? _quality;
   GameQuality get _qualityNow =>
-      _quality ??= GameQuality.of(_config, _system, phone: _phone);
+      _quality ??= GameQuality.of(
+        _config,
+        _system,
+        phone: _phone,
+        table: platformerQualityTable,
+        // A look given up for room, or back, leaves the level or returns.
+        onEffectsChanged: (_) => _applyLooks(),
+      );
 
   /// Everything that has to happen before a settings panel is on screen.
   ///

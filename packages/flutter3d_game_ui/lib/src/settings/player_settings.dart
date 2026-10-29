@@ -37,8 +37,9 @@ final class PlayerSettings {
   /// The settings of [appName], kept in [storage] (the platform's own when
   /// null), for a game on a [phone] or not, its effects placed by [table]
   /// (the standard one when null); [onChanged] is told after every change
-  /// the player makes, which is when the game builds again, and [onIssue]
-  /// what the file could not read (printed when null).
+  /// the player makes and every effect [quality] gives up for room or
+  /// brings back, which is when the game builds again, and [onIssue] what
+  /// the file could not read (printed when null).
   PlayerSettings({
     required String appName,
     Storage? storage,
@@ -56,6 +57,7 @@ final class PlayerSettings {
          const Accommodations(),
          phone: phone,
          table: table,
+         onEffectsChanged: (_) => onChanged?.call(),
        ) {
     _panel = GameSettingsController(
       settings: _settings,
