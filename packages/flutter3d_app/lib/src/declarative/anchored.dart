@@ -20,15 +20,22 @@ part of 'scene_widgets.dart';
 /// camera drawn through, so the child follows a model turned by the orbit
 /// or a node a game moves.
 ///
+/// **Or a child of an [AnchorLayer3D]**, over a picture a [Flutter3dView]
+/// or a `SceneSurface` draws without a [Scene3D]: the layer gives it the
+/// scene and the camera a [Scene3D] would, and everything below holds
+/// there as it does here.
+///
 /// **What it follows**: [position], a place in the world, when given; else
 /// [node]'s origin; else the origin of the 3D widget it is built under (the
-/// world's origin at the root of the scene). Positions are [WorldPosition]s,
+/// world's origin at the root of the scene, and under an [AnchorLayer3D],
+/// which has no 3D widgets). Positions are [WorldPosition]s,
 /// as every place in the world is; the point is taken into the scene's own
 /// space, float32 relative to the floating origin, when it is drawn.
 ///
 /// **Hidden when it should not show**: behind the camera, on a node that is
 /// not drawn, and — while [occlude] — behind a surface of the scene, found
-/// by a ray from the eye. The followed node's own meshes do not hide it, so
+/// by a ray from the eye (or by [AnchorLayer3D.occluded], where the layer
+/// is given one). The followed node's own meshes do not hide it, so
 /// a label on a model's origin is not hidden by the model. A hidden child is
 /// neither painted nor hit. With [clamp] it is kept inside the view rather
 /// than leaving it, for a marker at the edge of a HUD.
@@ -119,10 +126,25 @@ class _Anchored3DState extends State<Anchored3D> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final scope = _Scene3DScope.of(context);
-    _parent = scope.parent;
-    _scene = scope.host.scene;
-    final board = scope.host.anchors;
+    final _AnchorBoard? board;
+    if (context.dependOnInheritedWidgetOfExactType<_AnchorLayerScope>()
+        case final layer?) {
+      _parent = layer.scene.root;
+      _scene = layer.scene;
+      board = layer.board;
+    } else {
+      final scope = context.dependOnInheritedWidgetOfExactType<_Scene3DScope>();
+      if (scope == null) {
+        throw FlutterError(
+          'An Anchored3D was built outside a Scene3D and an AnchorLayer3D. '
+          'It belongs in Scene3D.children or below one, or in the children '
+          'of an AnchorLayer3D over a Flutter3dView.',
+        );
+      }
+      _parent = scope.parent;
+      _scene = scope.host.scene;
+      board = scope.host.anchors;
+    }
     if (!identical(board, _board)) {
       _board?.leave(this);
       _board = board?..join(this);
@@ -157,8 +179,20 @@ class _Anchored3DState extends State<Anchored3D> {
   }
 
   /// Whether a surface of the scene stands between [eye] and [point], the
-  /// followed node's own meshes aside.
+  /// followed node's own meshes aside: the layer's own test where it has
+  /// one, else a ray through [scene].
   bool _occluded(Scene scene, Vector3 eye, Vector3 point) {
+    if (_board?.occluded case final ask?) {
+      final followed = _followed;
+      return ask(
+        AnchorOcclusionProbe._(
+          scene: scene,
+          eye: eye,
+          point: point.clone(),
+          node: identical(followed, scene.root) ? null : followed,
+        ),
+      );
+    }
     final toPoint = point - eye;
     final distance = toPoint.length;
     if (distance < 1e-6) return false;
@@ -221,6 +255,145 @@ class _Anchored3DState extends State<Anchored3D> {
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
+/// [Anchored3D]s over a picture drawn without a [Scene3D]: a
+/// [Flutter3dView] a game drives itself, or a `SceneSurface`.
+///
+///     Stack(fit: StackFit.expand, children: <Widget>[
+///       Flutter3dView(scene: scene, camera: camera),
+///       AnchorLayer3D(
+///         scene: scene,
+///         camera: camera,
+///         children: <Widget>[
+///           Anchored3D(node: door, child: const Text('Locked')),
+///         ],
+///       ),
+///     ])
+///
+/// **Laid over the picture, at the picture's size.** It fills the box it is
+/// given and projects every point through [camera] at that box's aspect,
+/// so it belongs over the view in the same [Stack], or in a box the view's
+/// size. The children it draws take their own taps, as under a [Scene3D];
+/// a tap beside them goes on to what is under the layer.
+///
+/// **The anchoring is [Anchored3D]'s**, not a second one: what a child
+/// follows, when it hides, how it is clamped and how its leader is drawn
+/// are as [Anchored3D] says, and so are the widgets made of it (a game's
+/// HUD over its actors). One given neither a node nor a position follows
+/// the world's origin, since there are no 3D widgets here to be built
+/// under; a 3D widget (a `Node3D`, a `Mesh3D`) in [children] is an error,
+/// as it is anywhere outside a [Scene3D].
+///
+/// **What hides a point** is a ray through [scene], as under a [Scene3D],
+/// unless [occluded] is given: a game whose walls are its collision world,
+/// or whose level is one mesh without the CPU-side triangles a ray meets,
+/// answers there instead.
+final class AnchorLayer3D extends StatefulWidget {
+  /// [children] over the picture of [scene] seen through [camera], hidden
+  /// by a ray through [scene] unless [occluded] says otherwise.
+  const AnchorLayer3D({
+    super.key,
+    required this.scene,
+    required this.camera,
+    this.children = const <Widget>[],
+    this.occluded,
+  });
+
+  /// The scene drawn under the layer: what positions are taken into and
+  /// what the occlusion ray is cast through.
+  final Scene scene;
+
+  /// The camera the picture under the layer is drawn through, read on
+  /// every frame the layer paints.
+  final CameraNode camera;
+
+  /// The [Anchored3D]s, and widgets made of them, drawn over the picture.
+  final List<Widget> children;
+
+  /// Whether something stands between the eye and an anchored point, in
+  /// place of the ray through [scene]; asked once per frame for each child
+  /// whose `occlude` is on and whose point is in front of the eye. Null
+  /// casts the ray.
+  final bool Function(AnchorOcclusionProbe probe)? occluded;
+
+  @override
+  State<AnchorLayer3D> createState() => _AnchorLayer3DState();
+}
+
+/// What [AnchorLayer3D.occluded] is asked about: one anchored point seen
+/// from the eye, this frame.
+///
+/// Positions are in the scene's own space, metres, float32 relative to
+/// `Scene.origin`, as the scene's nodes hold them; `Scene.toWorld` takes
+/// one into the world. They are copies, the hook's to use.
+final class AnchorOcclusionProbe {
+  AnchorOcclusionProbe._({
+    required this.scene,
+    required this.eye,
+    required this.point,
+    required this.node,
+  });
+
+  /// The scene the point is in.
+  final Scene scene;
+
+  /// Where the camera is, in the scene's space, metres.
+  final Vector3 eye;
+
+  /// The point the anchored child follows, in the scene's space, metres.
+  final Vector3 point;
+
+  /// The node the child follows, whose own meshes do not hide it; null
+  /// when it follows a position or the world's origin.
+  final SceneNode? node;
+}
+
+class _AnchorLayer3DState extends State<AnchorLayer3D> {
+  late final _AnchorBoard _board = _AnchorBoard(() => widget.camera);
+
+  @override
+  void dispose() {
+    _board.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _board.occluded = widget.occluded;
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        // The anchored widgets build nothing where they stand: their
+        // children are built over the picture, by the board's overlay.
+        Offstage(
+          child: _AnchorLayerScope(
+            scene: widget.scene,
+            board: _board,
+            child: _Children(widget.children),
+          ),
+        ),
+        _AnchorOverlay(_board),
+      ],
+    );
+  }
+}
+
+/// What an [Anchored3D] under an [AnchorLayer3D] reads in place of a
+/// [Scene3D]'s scope: the scene and the board.
+class _AnchorLayerScope extends InheritedWidget {
+  const _AnchorLayerScope({
+    required this.scene,
+    required this.board,
+    required super.child,
+  });
+
+  final Scene scene;
+  final _AnchorBoard board;
+
+  @override
+  bool updateShouldNotify(_AnchorLayerScope oldWidget) =>
+      !identical(scene, oldWidget.scene) || !identical(board, oldWidget.board);
+}
+
 /// Where one anchored child went this frame: the projected point, the
 /// child's top-left corner and where a leader meets it.
 final class _AnchorPlace {
@@ -241,6 +414,10 @@ final class _AnchorBoard extends ChangeNotifier {
   _AnchorBoard(this._camera);
 
   final CameraNode Function() _camera;
+
+  /// What decides that a point is hidden, in place of the ray: an
+  /// [AnchorLayer3D.occluded]; null under a [Scene3D].
+  bool Function(AnchorOcclusionProbe probe)? occluded;
 
   final List<_Anchored3DState> _members = <_Anchored3DState>[];
 

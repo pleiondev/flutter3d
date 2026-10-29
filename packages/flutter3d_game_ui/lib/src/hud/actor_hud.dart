@@ -10,7 +10,8 @@ import '../theme/game_ui_theme.dart';
 /// A HUD widget over an actor: its name, a marker, its health.
 ///
 /// **The game's skin over `Anchored3D`**, not a second way of pinning a
-/// widget to the scene: a child of a `Scene3D`, following [node] (or
+/// widget to the scene: a child of a `Scene3D`, or of an `AnchorLayer3D`
+/// over a `Flutter3dView` a game drives itself, following [node] (or
 /// [position], or the 3D widget it is built under) as `Anchored3D` does,
 /// with the defaults a HUD wants — stood on the point and lifted [lift]
 /// pixels above it, kept inside the view at the nearest edge while the
@@ -20,6 +21,11 @@ import '../theme/game_ui_theme.dart';
 /// ```dart
 /// Node3D(position: monster.position, children: <Widget>[
 ///   ActorHud(child: Text(monster.name)),
+/// ])
+///
+/// // Over a game's own view:
+/// AnchorLayer3D(scene: scene, camera: camera, children: <Widget>[
+///   ActorHud(node: monster.node, child: Text(monster.name)),
 /// ])
 /// ```
 final class ActorHud extends StatelessWidget {

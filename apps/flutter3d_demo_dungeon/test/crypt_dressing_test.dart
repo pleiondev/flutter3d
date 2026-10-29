@@ -7,8 +7,8 @@ library;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui' show Locale, Size;
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/flutter3d_app.dart';
 import 'package:flutter3d_audio_core/flutter3d_audio_core.dart';
@@ -426,26 +426,84 @@ void main() {
       final camera = CameraNode()
         ..setPositionFrom(body.position + Vector3(0.0, 0.5, 4.0))
         ..lookAt(body.position);
-      List<MonsterBar> bars() => monsterBarsIn(
-        <Actor>[monster],
-        camera,
-        const Size(800, 450),
-        blocked: (_, _) => false,
-      );
+      List<MonsterBar> bars() =>
+          monsterBarsIn(<Actor>[monster], camera.readScenePosition());
       expect(bars(), isEmpty);
       monster.health!.damage(monster.health!.maximum * 0.5);
       expect(bars(), hasLength(1));
       expect(bars().single.fraction, closeTo(0.5, 1e-9));
       expect(
-        monsterBarsIn(
-          <Actor>[monster],
-          camera,
-          const Size(800, 450),
-          blocked: (_, _) => true,
-        ),
+        monsterBarsIn(<Actor>[monster], camera.readScenePosition(), reach: 2.0),
         isEmpty,
-        reason: 'a bar through a wall',
+        reason: 'a bar out of reach',
       );
+    });
+
+    testWidgets('a hurt monster wears an ActorHealthBar over the view, and '
+        'a wall of the level hides it', (tester) async {
+      // Mutation: hand the layer no `occluded`, and the bar is hidden or
+      // shown by a ray through meshes the crypt does not have here, not by
+      // the level's walls; place it by hand, and it stands nowhere near
+      // the monster.
+      final level = await tester.runAsync(_crypt);
+      final monster = level!.staged.actors.actors.first;
+      final body = monster.body!;
+      monster.health!.damage(monster.health!.maximum * 0.5);
+      final camera = CameraNode()
+        ..setPositionFrom(body.position + Vector3(0.0, 0.5, 4.0))
+        ..lookAt(body.position);
+      final scene = Scene();
+      final asked = <Vector3>[];
+      var wall = false;
+      Widget bars() => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: 800.0,
+            height: 450.0,
+            child: MonsterBars(
+              scene: scene,
+              camera: camera,
+              bars: monsterBarsIn(<Actor>[monster], camera.readScenePosition()),
+              blocked: (eye, at) {
+                asked.add(at);
+                return wall;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(bars());
+      await tester.pump();
+      final top = monsterBarsIn(<Actor>[
+        monster,
+      ], camera.readScenePosition()).single.top;
+      expect(asked.last.distanceTo(top), lessThan(1e-6));
+      final seen = projectPoint(
+        camera.viewProjection(800.0 / 450.0),
+        top,
+        width: 800.0,
+        height: 450.0,
+      )!;
+      // The bar's track, where the layer paints it over the view.
+      final track = tester.getRect(
+        find
+            .ancestor(
+              of: find.byType(FractionallySizedBox),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      // The 800 by 450 box sits in the middle of the 800 by 600 window.
+      expect(track.bottomCenter.dx, closeTo(seen.x, 1e-6));
+      expect(track.bottom, closeTo(seen.y + 75.0 - 8.0, 1e-6));
+      final layer = find.byType(AnchorLayer3D);
+      expect(layer, paints..rrect());
+
+      wall = true;
+      await tester.pumpWidget(bars());
+      await tester.pump();
+      expect(layer, isNot(paints..rrect()));
     });
 
     test('bodies meeting are heard, a corpse with no material too', () {
