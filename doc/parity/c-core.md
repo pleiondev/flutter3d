@@ -35,6 +35,13 @@ earlier. The
 reference column is this Mac (Apple clang, ARM64, the library the package's
 hook builds); a cell that agrees with it reads "=".
 
+Played again on 2026-10-29 at `8942418fc`, the tree of 1.0.0-rc.3 with the
+games' new looks and settings in: the same command gave the same 22
+digests on all three columns, every one equal to this table, so neither the
+VM's library nor the two browser builds moved. The tapes recorded since
+under simulation versions of their own have their table in
+[versioned-tapes.md](versioned-tapes.md).
+
 | Tape, step | macOS clang/ARM64 | clang/ARM64 Android | clang/ARM64 iOS | clang/x64 Linux | MSVC/x64 | dart2js | dart2wasm |
 |---|---|---|---|---|---|---|---|
 | racing, start | `dcb02509` | to measure | to measure | to measure | to measure | = | = |

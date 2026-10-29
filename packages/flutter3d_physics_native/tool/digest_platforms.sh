@@ -35,6 +35,34 @@
 # in build/tape_parity/<target>.txt; the first target is the reference and
 # every other is held to it line by line, and a difference fails. The table
 # is doc/parity/c-core.md.
+#
+#     tool/digest_platforms.sh versioned [vm] [js] [dart2wasm]
+#
+# **The versioned tapes**: each simulation that came in behind a setting of
+# its own has a tape recorded under its own `SimulationVersion`, and each is
+# played here through its game, the world's digest every hundred steps and
+# at the tape's end (tool/tape_parity/versioned/):
+#
+#   racing_rapier   the ring circuit on Rapier, natively the hook's library
+#                   and in a browser the crate compiled to WebAssembly;
+#   hold_the_ridge  the strategy match with the ridge to hold;
+#   drawbridges     the arcade yard with motorised drawbridges;
+#   dive            the reef's wreck;
+#   valley          Cobble Hollow,
+#
+# the last four on the core. A tape's harness is a Flutter test, run from
+# its application, which is where `flutter test` finds both the game and a
+# browser page to serve: the harness and the files it reads are copied into
+# the application's `test/tape_parity/` for the run and taken out again.
+# The targets are vm, as for `tapes`; js, Chrome with the game compiled to
+# JavaScript, which `flutter test --platform chrome` does with the
+# development compiler (DDC), not dart2js, though with the same numbers:
+# every int a double; and dart2wasm, `--wasm`. With no target the three,
+# vm first: a browser target borrows the asset bundle the VM's run built.
+# `F3D_VERSIONED_TAPES` names a subset. One run at a time in a checkout:
+# two `flutter test`s wait on each other's hook locks. The lines are kept
+# in build/tape_parity/versioned-<target>.txt and held to the first
+# target's; the table is doc/parity/versioned-tapes.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -43,7 +71,16 @@ FLAGS='-std=c11 -O2 -w -ffp-contract=off -fno-fast-math -Icsrc/include -Icsrc/sr
 SCRATCH=$(mktemp -d)
 # Where a device target's harness is copied for its run (see tape_target).
 DEVICE_HARNESS=../../apps/flutter3d_demo_racing/integration_test/tape_parity
-trap 'rm -rf "$SCRATCH" "$DEVICE_HARNESS"' EXIT
+# Where a versioned tape's harness is copied for its run (see
+# versioned_target); its application's name is filled in.
+VERSIONED_HARNESS=../../apps/%s/test/tape_parity
+VERSIONED_STAGED=()
+cleanup() {
+  rm -rf "$SCRATCH" "$DEVICE_HARNESS"
+  local dir
+  for dir in ${VERSIONED_STAGED[@]+"${VERSIONED_STAGED[@]}"}; do rm -rf "$dir"; done
+}
+trap cleanup EXIT
 failed=0
 
 # One line per build: where, which compiler and precision, and the result.
@@ -165,9 +202,118 @@ tapes() {
   return $status
 }
 
+# The versioned tapes, one a line: the tape's name in the lines, its
+# application, and the files its harness reads, from the repository's root.
+VERSIONED=(
+  "racing_rapier flutter3d_demo_racing apps/flutter3d_demo_racing/test/tapes/racing_rapier.f3drun apps/flutter3d_demo_racing/assets/tracks/ring.json packages/flutter3d_physics_rapier/web/f3d_rapier.wasm"
+  "hold_the_ridge flutter3d_demo_strategy apps/flutter3d_demo_strategy/test/tapes/hold_the_ridge.match.f3drun apps/flutter3d_demo_strategy/assets/levels/map_a.json"
+  "drawbridges flutter3d_demo_arcade apps/flutter3d_demo_arcade/test/tapes/drawbridges.f3drun"
+  "dive flutter3d_demo_reef apps/flutter3d_demo_reef/test/tapes/dive.f3drun"
+  "valley flutter3d_demo_hollow apps/flutter3d_demo_hollow/test/tapes/valley.f3drun"
+)
+
+# One versioned tape on one target: its lines appended to
+# build/tape_parity/versioned-<target>.txt, its log to the .log beside it.
+versioned_target() {
+  local target=$1 tape=$2 app=$3 dir file log flags status=0
+  shift 3
+  log=build/tape_parity/versioned-$target.log
+  case "$target" in
+    vm) flags=() ;;
+    js) flags=(--platform chrome) ;;
+    dart2wasm) flags=(--platform chrome --wasm) ;;
+    *) echo "no versioned target '$target': vm, js or dart2wasm" >&2; return 2 ;;
+  esac
+  # shellcheck disable=SC2059
+  dir=$(printf "$VERSIONED_HARNESS" "$app")
+  if [ -e "$dir" ]; then
+    echo "$dir is there already; the run copies into it and takes it out" >&2
+    return 2
+  fi
+  VERSIONED_STAGED+=("$dir")
+  mkdir -p "$dir"
+  cp tool/tape_parity/versioned/digests.dart tool/tape_parity/versioned/staged_io.dart \
+    tool/tape_parity/versioned/staged_web.dart "tool/tape_parity/versioned/${tape}_test.dart" \
+    web/f3d_physics.wasm "$dir/"
+  for file in "$@"; do cp "../../$file" "$dir/"; done
+  # In a browser `rootBundle` fetches `assets/<key>` from beside the test's
+  # page, which the runner serves from this directory, and the runner
+  # builds no bundle there; so the one `flutter test` built on this host
+  # for the VM target is put there for it. The valley and the dive load
+  # their textures and models through it.
+  if [ "$target" != vm ]; then
+    if [ ! -d "../../apps/$app/build/unit_test_assets" ]; then
+      echo "$target: no apps/$app/build/unit_test_assets; play the vm target first" >&2
+      rm -rf "$dir"
+      return 1
+    fi
+    cp -R "../../apps/$app/build/unit_test_assets" "$dir/assets"
+  fi
+  echo "== $tape on $target" >>"$log"
+  (cd "../../apps/$app" && flutter test ${flags[@]+"${flags[@]}"} "test/tape_parity/${tape}_test.dart" -r expanded) \
+    >>"$log" 2>&1 || status=$?
+  rm -rf "$dir"
+  # The log holds every tape of the target, each once, so the tape's name
+  # picks its lines out.
+  grep -Eo "parity $tape (start|[0-9]+) [0-9a-f]{8}" "$log" >>"build/tape_parity/versioned-$target.txt" || true
+  # The harness also holds the tape to the checkpoints it was recorded
+  # with; a target that played to the end and parted from them fails here.
+  if [ "$status" -ne 0 ]; then
+    echo "$target: $tape failed (exit $status); see $log" >&2
+    return 1
+  fi
+}
+
+versioned() {
+  local targets=("$@") reference status=0 target entry tape app chosen
+  [ ${#targets[@]} -eq 0 ] && targets=(vm js dart2wasm)
+  mkdir -p build/tape_parity
+  chosen=" ${F3D_VERSIONED_TAPES:-racing_rapier hold_the_ridge drawbridges dive valley} "
+  for target in "${targets[@]}"; do
+    : >"build/tape_parity/versioned-$target.txt"
+    : >"build/tape_parity/versioned-$target.log"
+    for entry in "${VERSIONED[@]}"; do
+      # shellcheck disable=SC2086
+      set -- $entry
+      tape=$1 app=$2
+      shift 2
+      case "$chosen" in *" $tape "*) ;; *) continue ;; esac
+      versioned_target "$target" "$tape" "$app" "$@" || status=1
+    done
+    echo "$target: $(wc -l <"build/tape_parity/versioned-$target.txt" | tr -d ' ') digests (log build/tape_parity/versioned-$target.log)"
+  done
+  reference=build/tape_parity/versioned-${targets[0]}.txt
+  # The reference must have played every tape asked for: a tape missing
+  # from every target would otherwise compare equal.
+  for entry in "${VERSIONED[@]}"; do
+    tape=${entry%% *}
+    case "$chosen" in *" $tape "*) ;; *) continue ;; esac
+    if ! grep -q "^parity $tape start " "$reference"; then
+      echo "${targets[0]} did not play $tape; see build/tape_parity/versioned-${targets[0]}.log" >&2
+      status=1
+    fi
+  done
+  for target in "${targets[@]:1}"; do
+    if diff -q "$reference" "build/tape_parity/versioned-$target.txt" >/dev/null; then
+      echo "$target: every digest equals ${targets[0]}'s"
+    else
+      echo "$target: differs from ${targets[0]}:"
+      diff "$reference" "build/tape_parity/versioned-$target.txt" | sed -n '1,12p'
+      status=1
+    fi
+  done
+  return $status
+}
+
 if [ "${1:-}" = tapes ]; then
   shift
   tapes "$@"
+  exit $?
+fi
+
+if [ "${1:-}" = versioned ]; then
+  shift
+  versioned "$@"
   exit $?
 fi
 

@@ -22,19 +22,29 @@
 # those two columns of the table get filled.
 set -euo pipefail
 
-[ $# -eq 2 ] || { echo "usage: tool/tape_parity_column.sh <digests> <column>" >&2; exit 2; }
+#
+#   tool/tape_parity_column.sh <digests> <column> doc/parity/versioned-tapes.md
+#
+# holds another table's reference column instead: the versioned tapes',
+# whose digests `digest_platforms.sh versioned` keeps in
+# `build/tape_parity/versioned-<target>.txt`. Any tape a row names is read;
+# c-core.md names the racing and shooter tapes and nothing else.
+[ $# -eq 2 ] || [ $# -eq 3 ] || { echo "usage: tool/tape_parity_column.sh <digests> <column> [<table>]" >&2; exit 2; }
 [ -f "$1" ] || { echo "no such file: $1" >&2; exit 2; }
+[ $# -eq 2 ] || [ -f "$3" ] || { echo "no such table: $3" >&2; exit 2; }
 digests="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+table=${3:+"$(cd "$(dirname "$3")" && pwd)/$(basename "$3")"}
 cd "$(dirname "$0")/.."
+table=${table:-doc/parity/c-core.md}
 
 # The table's rows are `| racing, 1 000 | \`de0f4cdf\` | ...`: the tape and
 # the step in the first cell, with a space in the thousands, and the Mac's
 # digest in the second. A carriage return is dropped wherever it comes from:
 # a Windows checkout can hand either file over with one.
-awk -F'|' -v column="$2" '
+awk -F'|' -v column="$2" -v table="$table" '
   function trim(s) { gsub(/^[ \t]+|[ \t\r]+$/, "", s); return s }
   FNR == NR {
-    if (NF >= 4 && $2 ~ /^ (racing|shooter), / && $3 ~ /`[0-9a-f]+`/) {
+    if (NF >= 4 && $2 ~ /^ [a-z][a-z_]*, / && $3 ~ /`[0-9a-f]+`/) {
       cell = trim($2)
       tape = substr(cell, 1, index(cell, ",") - 1)
       step = substr(cell, index(cell, ",") + 1)
@@ -50,14 +60,14 @@ awk -F'|' -v column="$2" '
   {
     sub(/\r$/, "")
     split($0, word, " ")
-    if (word[1] == "parity" && (word[2] == "racing" || word[2] == "shooter")) {
+    if (word[1] == "parity" && word[4] ~ /^[0-9a-f]+$/) {
       got[word[2] " " word[3]] = word[4]
       unread[word[2] " " word[3]] = 1
     }
   }
   END {
     if (count == 0) {
-      print "doc/parity/c-core.md has no reference column to compare with" > "/dev/stderr"
+      print table " has no reference column to compare with" > "/dev/stderr"
       exit 2
     }
     print "| Tape, step | macOS clang/ARM64 | " column " |"
@@ -79,4 +89,4 @@ awk -F'|' -v column="$2" '
     else printf "%s: all %d digests equal the reference column\n", column, count > "/dev/stderr"
     exit bad ? 1 : 0
   }
-' doc/parity/c-core.md "$digests"
+' "$table" "$digests"

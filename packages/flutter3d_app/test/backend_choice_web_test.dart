@@ -25,6 +25,11 @@ library;
 
 import 'package:flutter3d/flutter3d.dart' show DeviceUnavailableException;
 import 'package:flutter3d_app/flutter3d_app.dart';
+import 'package:flutter3d_app/src/cpu_frame_presenter.dart';
+import 'package:flutter3d_cpu/flutter3d_cpu.dart'
+    show CpuDevice, CpuShaderLibrary, builtinCpuShaders;
+import 'package:flutter3d_hardware/flutter3d_hardware.dart'
+    show RenderTargetDescriptor, TextureFormat;
 import 'package:flutter3d_webgl/flutter3d_webgl.dart';
 import 'package:flutter3d_webgpu/flutter3d_webgpu_web.dart' show WebGpuDevice;
 import 'package:flutter_test/flutter_test.dart';
@@ -80,5 +85,27 @@ void main() {
     // its drawing buffer when it is resized, so the frame is drawn at one size
     // and stretched to the layout by CSS.
     expect(fixedResolution, isTrue);
+  });
+
+  test('a software device a page made itself is presented there too', () {
+    // A browser build never opens the software rasteriser, but a page can
+    // hand a view one (a replay, a test, a fallback of its own), and the view
+    // then asks for its presenter. Mutation: take the CpuDevice presenter out
+    // of the web registry, and this throws "no presenter added for
+    // CpuDevice", as the reef's and the valley's replays did in Chrome.
+    final device = CpuDevice(
+      width: 8,
+      height: 4,
+      shaders: CpuShaderLibrary(builtinCpuShaders()),
+    );
+    addTearDown(device.dispose);
+    final frame = device.createTexture(
+      const RenderTargetDescriptor(
+        width: 8,
+        height: 4,
+        format: TextureFormat.r16g16b16a16Float,
+      ),
+    );
+    expect(presentFrame(device, frame), isA<CpuFrame>());
   });
 }

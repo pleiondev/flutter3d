@@ -14,6 +14,14 @@
 # differing digests in it, which is the table's next edit or the core's next
 # bug, and the log says which.
 #
+# **The versioned tapes too** (`digest_platforms.sh versioned vm`): the
+# racing tape on Rapier, the ridge match, the drawbridges, the dive and the
+# valley, each recorded under a simulation version of its own and played
+# through its game with `flutter test`, held to
+# `doc/parity/versioned-tapes.md` the same way and kept in the same
+# artefact. On Windows the four on the core are on the library MSVC builds,
+# and the Rapier tape on the library cargo builds there.
+#
 # Not part of ci.yml: the digests move whenever the physics does, by design,
 # and the table follows only once the Mac has played the tapes again, so a
 # pull request that changes a step would be red for a reason its author
@@ -46,7 +54,7 @@ jobs:
             column: MSVC/x64
             artefact: tape-parity-windows-msvc-x64
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -86,7 +94,22 @@ jobs:
         working-directory: packages/flutter3d_physics_native
         run: tool/digest_platforms.sh tapes vm
 
-      - name: the column
+      # The versioned tapes are played through their applications, which
+      # load the shader bundle with their assets; it is built rather than
+      # committed, by impellerc from the engine artifacts.
+      - name: the shader bundle
+        if: success() || failure()
+        run: |
+          flutter precache --${{ runner.os == 'Windows' && 'windows' || 'linux' }}
+          cd packages/flutter3d_impeller && dart run bin/build_shader_bundle.dart
+
+      # Played whatever the first tapes did: the two tables are two answers.
+      - name: play the versioned tapes
+        if: success() || failure()
+        working-directory: packages/flutter3d_physics_native
+        run: tool/digest_platforms.sh versioned vm
+
+      - name: the columns
         if: success() || failure()
         env:
           COLUMN: ${{ matrix.column }}
@@ -94,10 +117,16 @@ jobs:
           out=packages/flutter3d_physics_native/build/tape_parity
           status=0
           tool/tape_parity_column.sh "$out/vm.txt" "$COLUMN" > "$out/column.md" || status=$?
+          tool/tape_parity_column.sh "$out/versioned-vm.txt" "$COLUMN" \
+            doc/parity/versioned-tapes.md > "$out/column-versioned.md" || status=$?
           {
             echo "### $COLUMN at \`${GITHUB_SHA::9}\`"
             echo
             cat "$out/column.md"
+            echo
+            echo "#### The versioned tapes"
+            echo
+            cat "$out/column-versioned.md"
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
@@ -109,5 +138,8 @@ jobs:
             packages/flutter3d_physics_native/build/tape_parity/column.md
             packages/flutter3d_physics_native/build/tape_parity/vm.txt
             packages/flutter3d_physics_native/build/tape_parity/vm.log
+            packages/flutter3d_physics_native/build/tape_parity/column-versioned.md
+            packages/flutter3d_physics_native/build/tape_parity/versioned-vm.txt
+            packages/flutter3d_physics_native/build/tape_parity/versioned-vm.log
           retention-days: 90
           if-no-files-found: warn

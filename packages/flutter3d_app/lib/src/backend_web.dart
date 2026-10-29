@@ -14,11 +14,13 @@
 library;
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter3d_cpu/flutter3d_cpu.dart' show CpuDevice, CpuTexture;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_webgl/flutter3d_webgl.dart';
 import 'package:flutter3d_webgpu/flutter3d_webgpu_web.dart';
 
 import 'backend_report.dart';
+import 'cpu_frame_presenter.dart';
 import 'surface/scene_surface.dart';
 import 'webgpu_define.dart';
 
@@ -98,6 +100,22 @@ const bool _tryWebGpu = webGpuInThisBuild;
 DeviceRegistry<FramePresenter> platformDevices() {
   final registry = DeviceRegistry<FramePresenter>();
   registerWebGlBackend(registry);
+  // The software rasteriser is never opened here, but a page may hand a view
+  // one it made itself (a test, a replay, a fallback of its own), and its
+  // frame is pixels a `dart:ui` image shows in a browser as anywhere else.
+  // Without this the view threw "no presenter added for CpuDevice" there.
+  registry.addPresenter<CpuDevice>(
+    (
+      GraphicsDevice device,
+      TextureHandle frame, {
+      BoxFit fit = BoxFit.fill,
+      FilterQuality quality = FilterQuality.none,
+    }) => CpuFrame(
+      texture: frame.backend as CpuTexture,
+      fit: fit,
+      quality: quality,
+    ),
+  );
   if (_tryWebGpu) {
     registry
       ..addBackend(

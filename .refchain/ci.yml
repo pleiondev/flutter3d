@@ -219,7 +219,9 @@ pipeline:
           steps: [tool/refchain_ci.sh godot]
         tapes:
           os: [linux, windows]
-          timeout: 60
+          # The racing and shooter tapes in a few minutes, then the five
+          # versioned tapes through their applications' builds.
+          timeout: 90
           steps: [tool/refchain_ci.sh tapes]
           artifacts: [packages/flutter3d_physics_native/build/tape_parity/*]
           expire_days: 90

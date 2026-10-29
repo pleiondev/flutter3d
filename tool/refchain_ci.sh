@@ -575,11 +575,19 @@ case "$KIND" in
       clang --version | head -n 1
       column="clang/x64 Linux"
     fi
-    flutter pub get
+    # The shader bundle too: the versioned tapes play through applications
+    # that load it.
+    workspace
     out=packages/flutter3d_physics_native/build/tape_parity
     (cd packages/flutter3d_physics_native && tool/digest_platforms.sh tapes vm) || STATUS=1
     tool/tape_parity_column.sh "$out/vm.txt" "$column" >"$out/column.md" || STATUS=1
     cat "$out/column.md"
+    # The tapes recorded under simulation versions of their own, through
+    # their games, held to their own table.
+    (cd packages/flutter3d_physics_native && tool/digest_platforms.sh versioned vm) || STATUS=1
+    tool/tape_parity_column.sh "$out/versioned-vm.txt" "$column" \
+      doc/parity/versioned-tapes.md >"$out/column-versioned.md" || STATUS=1
+    cat "$out/column-versioned.md"
     exit $STATUS
     ;;
   hook-matrix)
