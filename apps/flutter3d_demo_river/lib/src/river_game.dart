@@ -37,7 +37,14 @@ import 'package:flutter3d/flutter3d.dart' as engine show RenderMaterial;
 import 'package:flutter3d_audio/flutter3d_audio.dart';
 import 'package:flutter3d_core/data_plugins.dart' show RuntimeShaders;
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show ActionMap, Bindings, InputSource;
+    show
+        ActionMap,
+        Bindings,
+        GameEffect,
+        GameQuality,
+        GameSettings,
+        InputSource,
+        SettingKey;
 import 'package:flutter3d_game_kit/world.dart'
     show ChunkCell, ChunkGrid, ChunkGridBuild, ChunkGridDrop;
 import 'package:flutter3d_game_physics/wrecks.dart';
@@ -124,14 +131,14 @@ final class RiverGame extends FlameGame
   /// [worldProperties] is what the river is in: Earth's air and gravity unless told,
   /// and what everything thrown in it falls by.
   ///
-  /// [looks] says which heavier looks are drawn ([RiverLooks]): none unless
-  /// told, as on a phone.
+  /// [looks] says which heavier looks are drawn first ([RiverLooks]): none
+  /// unless told, as on a phone. The player's settings change them later.
   RiverGame({
     int seed = defaultSeed,
     this.models = false,
     this.billboards = false,
     this.speakers,
-    this.looks = RiverLooks.none,
+    this._looks = RiverLooks.none,
     WorldProperties? worldProperties,
   }) : course = Course(seed: seed),
        worldProperties = worldProperties ?? WorldProperties.standard {
@@ -147,7 +154,22 @@ final class RiverGame extends FlameGame
   final bool models;
 
   /// Which of the heavier looks are drawn: contrails, shockwaves, mist.
-  final RiverLooks looks;
+  ///
+  /// **Changed while the river runs.** The player's quality preset is read
+  /// from the settings file after the game is made, and on auto it moves
+  /// with what the frames cost, so the looks follow it rather than being
+  /// fixed when the game is: setting them adds or takes away the contrails
+  /// now, installs the shockwave's step the first time rings are wanted,
+  /// and starts or stops streaming the mist. None of it reaches the run.
+  RiverLooks get looks => _looks;
+  RiverLooks _looks;
+
+  set looks(RiverLooks value) {
+    if (value == _looks) return;
+    final was = _looks;
+    _looks = value;
+    _changeLooks(was);
+  }
 
   /// The jet's two contrails, left wingtip first; none without
   /// [RiverLooks.trails].
@@ -161,10 +183,10 @@ final class RiverGame extends FlameGame
   );
 
   /// The rings a hit sends across the picture, installed on the renderer
-  /// once there is one; null without [RiverLooks.shockwaves].
-  late final RiverShockwaves? shockwaves = looks.shockwaves
-      ? RiverShockwaves()
-      : null;
+  /// the first time [RiverLooks.shockwaves] is on while there is one; null
+  /// until then. Turned off again, it stays installed and spawns nothing.
+  RiverShockwaves? get shockwaves => _shockwaves;
+  RiverShockwaves? _shockwaves;
 
   /// Asked before each ring: the player's quality preset, which turns rings
   /// off under reduced motion. Every ring is allowed until the app says.
@@ -422,7 +444,9 @@ final class RiverGame extends FlameGame
   void onRenderer3d(Renderer drawing) {
     blasts.drawWith(drawing, _kit.shard);
     soot.drawWith(drawing, _kit.puff, blend: MeshParticleContributor.darkening);
-    shockwaves?.install(renderer: drawing, device: device, loop: engineLoop);
+    // Installed again on a new renderer once there are rings; the first
+    // time only when they are wanted.
+    if (_shockwaves != null || looks.shockwaves) _installShockwaves(drawing);
   }
 
   /// What the run's hits leave burning on the river, from when the river's
