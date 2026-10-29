@@ -110,7 +110,6 @@ const List<String> applications = <String>[
   'flutter3d_demo_river',
   'flutter3d_demo_sandbox',
   'flutter3d_demo_strategy',
-  'flutter3d_demo_water',
   'flutter3d_demo_hollow',
   'flutter3d_demo_reef',
   'flutter3d_editor',
@@ -1361,10 +1360,6 @@ portableStepExempt = <String, Map<String, String>>{
         'the map\'s water, fire and thrown stones drawn and heard from a '
         'world the match has already stepped; it never writes to it',
   },
-  'flutter3d_demo_water': <String, String>{
-    'lib/main.dart': _drawn,
-    'lib/reel_main.dart': _drawn,
-  },
   'flutter3d_lab_pendulum': <String, String>{
     'lib/main.dart':
         'places the drawn bob where the lab\'s angle says; the angle is '
@@ -1774,6 +1769,14 @@ const Map<String, VersionedFormat> versionedFormats = <String, VersionedFormat>{
     fixture: 'packages/flutter3d_core/test/fixtures/v<N>/rim_glow.f3dmat',
     since: 1,
   ),
+  // `EditMesh.toBytes`, the bytes a `.f3dproj` carries its meshes in, held
+  // apart so a bump of the mesh's own number needs a file of its own.
+  'edit mesh': (
+    reader: 'packages/flutter3d_mesh/lib/src/edit_mesh.dart',
+    constant: '_version',
+    fixture: 'packages/flutter3d_mesh/test/fixtures/v<N>/cube.f3dmesh',
+    since: 1,
+  ),
   '.f3dsplat': (
     reader: 'packages/flutter3d_core/lib/src/formats/splat/splat_octree.dart',
     constant: 'splatOctreeVersion',
@@ -1998,6 +2001,18 @@ const Map<String, String> readsSimulationWorld = <String, String>{
 /// Version constants that number something other than a file a reader opens,
 /// by `path#constant`, with the reason.
 const Map<String, String> notAVersionedFormat = <String, String>{
+  'packages/flutter3d_game_strategy/lib/src/simulation_version.dart#version':
+      'a part of the strategy game\'s `SimulationVersion`, the number a '
+      'recorded match is checked against, and no file: the match tape '
+      '(`strategy match .f3drun`) is the file, with its own fixtures',
+  'packages/flutter3d_build/lib/src/plugin_author_server.dart#_reportVersion':
+      'the newest `f3d.conformance` report this server reads; the format is '
+      'declared, with its fixtures, by flutter3d_conformance\'s '
+      '`conformanceReportFormat`',
+  'packages/flutter3d_physics_native/lib/src/liquid_lanes_native.dart#'
+          '_expectedVersion':
+      'the version of the C the binding is written against, matched exactly '
+      'as an ABI number is; no file a reader opens',
   'packages/flutter3d_foundation/lib/src/expressions/expression_ast.dart#expressionLanguageVersion':
       'the expression language, which is text inside other formats (an '
       '`f3d.rule`, a physical law, a data plugin, an experiment) and no file '

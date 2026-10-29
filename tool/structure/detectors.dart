@@ -2027,23 +2027,50 @@ List<DeclaredFormat> formatSpecsIn(String source) {
   return found;
 }
 
-/// An `int` constant that numbers a file format's version: `formatVersion`,
-/// `sectionVersion`, `fileVersion`, or a top-level `k…Version`. The net
-/// under [formatSpecsIn]: a constant like this that no `FormatSpec` names
-/// and no table lists is a format nobody declared.
-final RegExp _formatVersionConstant = RegExp(
-  r'\bconst\s+int\s+(formatVersion|sectionVersion|fileVersion|'
-  r'(?!\w*Abi|abi|api|engine|genre|base|\w*Schema)[a-z]\w*[a-z0-9]Version)\s*=\s*'
-  r'(\d+)\s*;',
+/// A constant whose name says it numbers a version, by the shape of its
+/// declaration rather than a list of spellings: `const` or `static const`,
+/// typed `int` or not, named `version` or anything ending in `Version`,
+/// private or public. Its value is a number or another constant.
+///
+/// **The net under [formatSpecsIn], so a new format cannot slip under
+/// it.** The net used to be a pattern of names (`formatVersion`,
+/// `sectionVersion`, `fileVersion`, a public `…Version` typed `int`), and
+/// a format numbered by a private `_version`, or a `version` with no type,
+/// was a format no rule had heard of: the edit mesh's bytes were one. Only
+/// the names that are by design not a file's version are left out: an ABI
+/// matched exactly, an API's or the engine's version, a genre's, a base and
+/// a schema's.
+final RegExp _versionConstant = RegExp(
+  r'\bconst\s+(?:int\s+)?(\w*[vV]ersion)\s*=\s*([^;]+?)\s*;',
 );
 
-/// Every format version constant [source] declares, by name, with its value.
+/// A version constant's name, without a leading `_`, that is not a file's.
+final RegExp _notAFileVersion = RegExp(
+  r'^(?:\w*Abi|abi|api|engine|genre|base|\w*Schema)',
+);
+
+Iterable<RegExpMatch> _versionConstants(String source) => _versionConstant
+    .allMatches(codeOf(source))
+    .where(
+      (m) => !_notAFileVersion.hasMatch(m[1]!.replaceFirst(RegExp('^_+'), '')),
+    );
+
+/// Every format version constant [source] declares with a number, by name,
+/// with its value.
 ///
 /// Read from the code alone, so a comment that quotes the old number while
 /// explaining a bump is not taken for the constant.
 Map<String, int> formatVersionsIn(String source) => <String, int>{
-  for (final match in _formatVersionConstant.allMatches(codeOf(source)))
-    match.group(1)!: int.parse(match.group(2)!),
+  for (final match in _versionConstants(source))
+    if (int.tryParse(match[2]!) case final int value) match[1]!: value,
+};
+
+/// Every version constant [source] declares, whatever its value is written
+/// as: [formatVersionsIn]'s names and those of a constant defined by
+/// another (`sectionVersion = section.sectionVersion`), which number a
+/// version as surely.
+Set<String> versionConstantsIn(String source) => <String>{
+  for (final match in _versionConstants(source)) match[1]!,
 };
 
 /// A version read from a file, compared for equality with the version this
@@ -5026,6 +5053,25 @@ List<Finding> proveDetectorsWork() {
     !versions.containsKey('fmatVersion'),
     'a doc comment quoting an old constant',
     'prose about a bump must not be read as the constant',
+  );
+  final spelled = versionConstantsIn(
+    '  static const int _version = 1;\n'
+    '  static const version = 2;\n'
+    'const int sectionVersion = section.sectionVersion;\n'
+    "const String toolVersion = '1.0';\n"
+    'const int _abiVersion = 4;\n',
+  );
+  fires(
+    'format versions',
+    spelled.containsAll(<String>['_version', 'version', 'sectionVersion']) &&
+        formatVersionsIn('  static const int _version = 1;\n')['_version'] == 1,
+    'a private `_version`, an untyped `version` and one defined by another',
+  );
+  quiet(
+    'format versions',
+    !spelled.contains('toolVersion') && !spelled.contains('_abiVersion'),
+    'a version written as text, and a private ABI number',
+    'a string is no number a reader checks, and an ABI is matched exactly',
   );
   final specs = formatSpecsIn(
     '  static const int formatVersion = 3;\n'

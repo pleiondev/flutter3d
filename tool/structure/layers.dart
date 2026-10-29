@@ -507,6 +507,11 @@ const Map<String, String> runtimeToolDependencyAllowed = <String, String>{
       'with the build tool\'s baker (`package:flutter3d_build/lightmap.dart`); '
       'the showcase is the engine\'s tour, and that page is the tour of a '
       'build step',
+  'flutter3d_showcase -> flutter3d_model_core':
+      'the showcase\'s transparent-stills page turns a sample model in a '
+      '`ModelStudio` on the software device and writes it with '
+      '`encodeTurntable`, what `flutter3d render --turntable` does for a '
+      'catalogue; that page is the tour of the render command',
 };
 
 /// **Rule 7 of `tasks/1.0-boundaries.md`: the runtime is not a tool.** The

@@ -8671,8 +8671,10 @@ List<Finding> _fixtureContent(
 /// **The registry is read from the code.** `formatSpecsIn` finds each
 /// `FormatSpec(...)` the way the engine's `FormatRegistry` is filled, so a
 /// format is checked because it says it is one, whatever its constant is
-/// called; the name pattern stays only as the net for a version constant
-/// nobody declared.
+/// called. Under it is the net for a version constant nobody declared,
+/// which goes by the declaration's shape (`versionConstantsIn`): any
+/// `const` named `version` or `…Version`, private or not, typed or not, so
+/// a new format numbered `_version` is found as surely as `formatVersion`.
 ///
 /// **A 1.x engine reads every 1.x file** (decision 8 of
 /// `tasks/1.0-stability.md`). The test that proves it reads a file minted at
@@ -8683,8 +8685,9 @@ List<Finding> _fixtureContent(
 /// version refuses every file the previous release wrote.
 ///
 /// Mutation: bump `f3dVersion` to 2 without `v2/box.f3d`, add a
-/// `static const int formatVersion` to any published reader without listing
-/// it, or write `if (version != formatVersion)` in one, and this names it.
+/// `static const int formatVersion` or a `static const _version` to any
+/// published reader without listing it, or write
+/// `if (version != formatVersion)` in one, and this names it.
 List<Finding> _formatFixtures() {
   _testSources.clear();
   final found = <Finding>[];
@@ -8822,7 +8825,7 @@ List<Finding> _formatFixtures() {
     for (final file in dartFilesIn(Directory('${package.path}/lib'))) {
       final where = _inRepository(file);
       final source = file.readAsStringSync();
-      for (final constant in formatVersionsIn(source).keys) {
+      for (final constant in versionConstantsIn(source)) {
         final key = '$where#$constant';
         if (!listed.contains(key) && !notAVersionedFormat.containsKey(key)) {
           found.add(
