@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **An effect given up inside a frame is told after it.** Auto quality
+  gives an effect up while a frame is drawn, inside layout where a host
+  builds, and `PlayerSettings` called the game's `onChanged` there, whose
+  rebuild Flutter refuses ("setState() called during build"). A change
+  that arrives during the frame's callbacks is now told once the frame is
+  done.
 - **The HUD over actors works over a game's own view.** `ActorHud` and
   `ActorHealthBar` are drawn in an `AnchorLayer3D` over a `Flutter3dView`
   as they are among a `Scene3D`'s children, following their actor and

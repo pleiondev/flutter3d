@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/widgets.dart';
 import 'package:flutter3d_game/flutter3d_game.dart';
 
@@ -57,7 +58,7 @@ final class PlayerSettings {
          const Accommodations(),
          phone: phone,
          table: table,
-         onEffectsChanged: (_) => onChanged?.call(),
+         onEffectsChanged: (_) => _tellAfterFrame(onChanged),
        ) {
     _panel = GameSettingsController(
       settings: _settings,
@@ -85,6 +86,23 @@ final class PlayerSettings {
 
   /// Told after every change the player makes.
   final void Function()? onChanged;
+
+  /// [told], now or after the frame being drawn.
+  ///
+  /// An effect is given up for room in the middle of a frame: the view
+  /// times the frame it just drew and the host's build runs inside layout.
+  /// A game's [onChanged] builds again, and asking for a build there is
+  /// refused ("setState() called during build"), so a change that arrives
+  /// while the frame's callbacks run is told once the frame is done.
+  static void _tellAfterFrame(void Function()? told) {
+    if (told == null) return;
+    final binding = SchedulerBinding.instance;
+    if (binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      binding.addPostFrameCallback((_) => told());
+    } else {
+      told();
+    }
+  }
 
   GameSettings _settings = const GameSettings();
   Accommodations _system = const Accommodations();

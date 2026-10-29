@@ -57,6 +57,48 @@ void main() {
     expect(changed, told + player.quality.effectsShed.length);
   });
 
+  testWidgets('an effect given up inside a frame is told after it', (
+    WidgetTester tester,
+  ) async {
+    // A host times its frame and builds inside layout, so auto gives an
+    // effect up in the middle of a frame; the game's `onChanged` asks for a
+    // build. Mutation: call `onChanged` at once again, and this throws
+    // "setState() or markNeedsBuild() called during build", as the river's
+    // screen did on a slow device.
+    void Function()? rebuild;
+    final player = PlayerSettings(
+      appName: 'valley',
+      storage: MemoryStorage(),
+      phone: false,
+      onChanged: () => rebuild?.call(),
+    );
+    addTearDown(player.dispose);
+    player.panel.setValue(GameSettingKeys.qualityPreset, 'auto');
+    var builds = 0;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) {
+          rebuild = () => setState(() {});
+          builds++;
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              if (builds == 1) {
+                player.quality.adaptive
+                  ..recordFrame(12000, thermalPressure: 0.0)
+                  ..recordFrame(12000, thermalPressure: 1.0);
+              }
+              return const SizedBox();
+            },
+          );
+        },
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(player.quality.effectsShed, isNotEmpty);
+    await tester.pump();
+    expect(builds, greaterThan(1), reason: 'the game built again after');
+  });
+
   test('a frame gets the high contrast the system asked for, before a '
       'device and after', () {
     final player = PlayerSettings(
