@@ -591,6 +591,9 @@ class _RenderAnchors extends RenderBox
       final place = member == null || !member.mounted
           ? null
           : member._place(size, child.size, camera);
+      // Semantics follow what is painted: a child that hid, showed or
+      // moved is placed again in the tree after this paint.
+      if (place?.topLeft != data.place?.topLeft) markNeedsSemanticsUpdate();
       data.place = place;
       if (place == null) continue;
       // Where the default paint transform reads it, for a child's own
@@ -606,6 +609,17 @@ class _RenderAnchors extends RenderBox
         );
       }
       context.paintChild(child, offset + place.topLeft);
+    }
+  }
+
+  /// Only the children painted this frame: one behind the eye, behind a
+  /// wall or off the view is not left in the semantics tree where it was.
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      if ((child.parentData! as _AnchorParentData).place != null) {
+        visitor(child);
+      }
     }
   }
 

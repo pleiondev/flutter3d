@@ -28,7 +28,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart' show RenderSettings, Renderer;
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show Accommodations, GameEffect;
+    show Accommodations, GameEffect, Storage;
 import 'package:flutter3d_game_ui/settings.dart'
     show PlayerSettings, SettingsSection;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
@@ -67,8 +67,16 @@ class RiverApp extends StatelessWidget {
 /// The game's one screen: the river in a Flame widget, the craft models and
 /// the sprites loaded.
 class RiverScreen extends StatefulWidget {
-  /// The screen; it takes nothing, and makes its own [RiverGame].
-  const RiverScreen({super.key});
+  /// The screen, which makes its own [RiverGame]; a test hands it a device
+  /// in [existing] and the player's settings in [storage].
+  const RiverScreen({super.key, this.existing, this.storage});
+
+  /// A device and renderer the game draws on instead of opening the
+  /// platform's own: what a test with no GPU hands in.
+  final BorrowedRenderer? existing;
+
+  /// Where the player's settings are kept; the platform's own when null.
+  final Storage? storage;
 
   @override
   State<RiverScreen> createState() => _RiverScreenState();
@@ -103,6 +111,7 @@ class _RiverScreenState extends State<RiverScreen> {
   /// controller, so auto steps down on a device too slow for the top row.
   late final PlayerSettings _player = PlayerSettings(
     appName: 'flutter3d_demo_river',
+    storage: widget.storage,
     phone: hasTouchControls(defaultTargetPlatform),
     table: RiverLooks.qualityTable,
     onChanged: () {
@@ -155,6 +164,7 @@ class _RiverScreenState extends State<RiverScreen> {
       children: <Widget>[
         Flutter3dFlameWidget(
           game: _game,
+          existing: widget.existing,
           settings: _drawn,
           // The same controller until the preset changes, which rebuilds
           // this with the new one.

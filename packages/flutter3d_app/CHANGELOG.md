@@ -8,6 +8,12 @@
   `AnchorOcclusionProbe` (the eye, the point and the node followed, in the
   scene's space) and answers in place of the ray, for a game whose walls
   are its collision world rather than meshes a ray meets.
+- **A hidden anchored widget leaves the semantics tree.** An `Anchored3D`
+  child behind the camera, behind a wall or off the view was neither
+  painted nor hit, but a screen reader still found it where it last
+  showed; under a `Scene3D` and an `AnchorLayer3D` alike, only the
+  children painted this frame are in the tree now, at the place they
+  were painted.
 - **A software device draws in a browser too.** The web registry
   `platformDevices()` presents a `CpuDevice` a page hands a view (a
   replay, a test, a fallback of its own); it threw "no presenter added for

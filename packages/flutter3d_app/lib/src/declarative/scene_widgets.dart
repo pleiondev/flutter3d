@@ -73,6 +73,7 @@ import 'package:flutter/rendering.dart'
         PaintingContext,
         PipelineOwner,
         RenderBoxContainerDefaultsMixin,
+        RenderObjectVisitor,
         RenderPositionedBox;
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:flutter/widgets.dart';
