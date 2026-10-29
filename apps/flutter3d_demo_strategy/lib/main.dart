@@ -394,6 +394,7 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
   late final PlayerSettings _player = PlayerSettings(
     appName: 'flutter3d_demo_strategy',
     storage: widget.storage,
+    table: strategyQualityTable,
     phone:
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS,
@@ -574,7 +575,12 @@ class _MapState extends State<_Map> with SingleTickerProviderStateMixin {
       settings,
       platform: defaultTargetPlatform,
       // Only the preset is read here: no look of the map moves the picture.
-      quality: GameQuality.of(settings, const Accommodations(), phone: phone),
+      quality: GameQuality.of(
+        settings,
+        const Accommodations(),
+        phone: phone,
+        table: strategyQualityTable,
+      ),
     );
   }
 

@@ -18,7 +18,13 @@ library;
 
 import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show GameEffect, GameQuality, GameSettings, QualityLevel, SettingKey;
+    show
+        GameEffect,
+        GameQuality,
+        GameQualityTable,
+        GameSettings,
+        QualityLevel,
+        SettingKey;
 
 /// The settings this game reads, under `strategy.`.
 abstract final class StrategySettingKeys {
@@ -37,11 +43,25 @@ abstract final class StrategySettingKeys {
   );
 }
 
-/// The layered ground and its grass as a row of the game's quality table:
-/// drawn at High.
+/// The layered ground as a row of the game's quality table: drawn at High,
+/// and never given up for room, its cost not measured.
 const GameEffect strategyGroundRow = GameEffect(
   'strategy.ground',
   from: QualityLevel.high,
+);
+
+/// The game's quality table: one row for each look the map draws — the
+/// grass (from High here, where the crowd already spends a phone's frame),
+/// the valley's mist and the layered ground — so auto gives up the mist,
+/// then the grass, before the view lowers its row.
+final GameQualityTable strategyQualityTable = GameQualityTable(
+  rows: GameQualityTable.standard.rows,
+  effects: const <GameEffect>[
+    GameEffect.fogVolumes,
+    GameEffect.grass,
+    strategyGroundRow,
+  ],
+  from: <GameEffect, QualityLevel>{GameEffect.grass: QualityLevel.high},
 );
 
 /// The looks the map is drawn with, each on or off. None of them reads or
@@ -59,7 +79,8 @@ final class StrategyLooks {
 
   /// The looks for [choice] — `on`, `off`, or anything else for `auto` — on
   /// [platform]: `auto` draws what [quality] allows, the ground and grass
-  /// as [strategyGroundRow] and the mist as [GameEffect.fogVolumes], both High;
+  /// as [strategyGroundRow], the grass as [GameEffect.grass] and the mist
+  /// as [GameEffect.fogVolumes], all High in [strategyQualityTable];
   /// without a quality, every look except on a phone, whose frame budget
   /// the crowd already spends.
   factory StrategyLooks.forPlatform(
@@ -71,7 +92,7 @@ final class StrategyLooks {
     'off' => const StrategyLooks(),
     _ when quality != null => StrategyLooks(
       terrainLayers: quality.allows(strategyGroundRow),
-      grass: quality.allows(strategyGroundRow),
+      grass: quality.allows(GameEffect.grass),
       mist: quality.allows(GameEffect.fogVolumes),
     ),
     _ => switch (platform) {

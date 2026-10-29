@@ -9,7 +9,12 @@ import 'package:flutter3d_demo_strategy/src/hud.dart';
 import 'package:flutter3d_demo_strategy/src/hud_readout.dart';
 import 'package:flutter3d_demo_strategy/src/options.dart';
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show Accommodations, GameQuality, GameSettingKeys, GameSettings;
+    show
+        Accommodations,
+        GameEffect,
+        GameQuality,
+        GameSettingKeys,
+        GameSettings;
 import 'package:flutter3d_game_strategy/flutter3d_game_strategy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,6 +50,7 @@ void main() {
       none.withValue(GameSettingKeys.qualityPreset, preset),
       system,
       phone: phone,
+      table: strategyQualityTable,
     );
     final low = StrategyOptions.from(
       none,
@@ -63,7 +69,12 @@ void main() {
     final phoneDefault = StrategyOptions.from(
       none,
       platform: TargetPlatform.android,
-      quality: GameQuality.of(none, system, phone: true),
+      quality: GameQuality.of(
+        none,
+        system,
+        phone: true,
+        table: strategyQualityTable,
+      ),
     );
     expect(phoneDefault.looks.any, isFalse);
     // The player's word beats the preset.
@@ -75,6 +86,27 @@ void main() {
       ).looks.any,
       isTrue,
     );
+  });
+
+  test('each look is a row of its own, the costliest given up first', () {
+    // Mutation: put the looks back under one row, and a warm device gives
+    // up all three at once or none of them.
+    expect(strategyQualityTable.effects, <GameEffect>[
+      GameEffect.fogVolumes,
+      GameEffect.grass,
+      strategyGroundRow,
+    ]);
+    final quality = GameQuality(table: strategyQualityTable)
+      ..adaptive.recordFrame(12000, thermalPressure: 0.0)
+      ..adaptive.recordFrame(12000, thermalPressure: 1.0);
+    final looks = StrategyOptions.from(
+      const GameSettings(),
+      platform: TargetPlatform.macOS,
+      quality: quality,
+    ).looks;
+    expect(looks.mist, isFalse, reason: 'the mist is the costliest');
+    expect(looks.grass, isTrue);
+    expect(looks.terrainLayers, isTrue);
   });
 
   test('the settings file chooses the ridge, and the looks either way', () {
