@@ -37,6 +37,18 @@ void main() {
     tester.view.devicePixelRatio = 0.12;
     addTearDown(tester.view.reset);
     ({ReefRun run, EngineLoop loop})? opened;
+    // The first errors, kept whole: a browser run reports only their count.
+    final firstErrors = <String>[];
+    final reported = FlutterError.onError;
+    FlutterError.onError = (FlutterErrorDetails details) {
+      if (firstErrors.length < 2) {
+        firstErrors.add(
+          '${details.exceptionAsString()}\n'
+          '${details.stack.toString().split('\n').take(12).join('\n')}',
+        );
+      }
+      reported?.call(details);
+    };
     await tester.pumpWidget(
       ReefApp(
         device: CpuDevice(
@@ -49,9 +61,13 @@ void main() {
         onRun: (run, loop) => opened = (run: run, loop: loop),
       ),
     );
-    for (var round = 0; round < 300 && opened == null; round++) {
+    // Real time, not the test clock, is what laying the reef waits on: the
+    // looks and the elements load and compile on the software rasteriser,
+    // which under a browser's debug compiler takes far longer than on the
+    // VM. Up to two and a half minutes of it, then the reason is printed.
+    for (var round = 0; round < 600 && opened == null; round++) {
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        () => Future<void>.delayed(const Duration(milliseconds: 250)),
       );
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -64,6 +80,10 @@ void main() {
           .map((text) => text.data)
           .join(' | ');
       print('parity dive never opened: ${tester.takeException()}; $shown');
+    }
+    FlutterError.onError = reported;
+    for (final error in firstErrors) {
+      print('parity dive error: $error');
     }
     expect(opened, isNotNull, reason: 'the reef was never laid');
     final (:run, :loop) = opened!;

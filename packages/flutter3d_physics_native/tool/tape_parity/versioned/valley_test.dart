@@ -53,9 +53,11 @@ void main() {
         onRun: (run, loop) => opened = (run: run, loop: loop),
       ),
     );
-    for (var round = 0; round < 300 && opened == null; round++) {
+    // Real time, not the test clock, is what laying the valley waits on: see
+    // dive_test.dart. Up to two and a half minutes of it.
+    for (var round = 0; round < 600 && opened == null; round++) {
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        () => Future<void>.delayed(const Duration(milliseconds: 250)),
       );
       await tester.pump(const Duration(milliseconds: 100));
     }
