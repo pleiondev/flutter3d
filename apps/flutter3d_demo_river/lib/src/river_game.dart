@@ -171,6 +171,12 @@ final class RiverGame extends FlameGame
     _changeLooks(was);
   }
 
+  /// Asked once a frame for [looks], when given: the player's settings, read
+  /// after the game is made and changed while it runs, and their preset on
+  /// auto, which moves with what the frames cost. Null leaves [looks] as
+  /// last set.
+  RiverLooks Function()? chooseLooks;
+
   /// The jet's two contrails, left wingtip first; none without
   /// [RiverLooks.trails].
   final List<RibbonTrailNode> trails = <RibbonTrailNode>[];
@@ -936,6 +942,8 @@ final class RiverGame extends FlameGame
 
   @override
   void update(double dt) {
+    final chosen = chooseLooks?.call();
+    if (chosen != null) looks = chosen;
     if (!built) {
       super.update(dt);
       return;

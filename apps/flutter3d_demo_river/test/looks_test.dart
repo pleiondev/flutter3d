@@ -4,13 +4,24 @@
 library;
 
 import 'package:flame_test/flame_test.dart';
+import 'package:flutter/material.dart'
+    show ChoiceChip, Key, MaterialApp, Scaffold;
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_app/software.dart' show materialLanguageCompiler;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart'
     show CpuDevice, CpuShaderLibrary, builtinCpuShaders;
+import 'package:flutter3d_demo_river/src/looks_section.dart';
 import 'package:flutter3d_demo_river/src/river_game.dart';
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show GameQuality, GameSettings, QualityPreset;
+    show
+        GameQuality,
+        GameSettings,
+        GameSettingsController,
+        MemoryStorage,
+        QualityPreset,
+        SettingsFile;
+import 'package:flutter3d_game_ui/settings.dart'
+    show SettingsPanel, SettingsSection;
 import 'package:flutter3d_post/distortion.dart' show shockwaveStepName;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -275,5 +286,79 @@ void main() {
         RiverLooks.full,
       );
     });
+
+    test('come down with the preset on auto as slow frames are timed', () {
+      final quality = at(QualityPreset.auto);
+      expect(RiverLooks.forQuality(quality), RiverLooks.full);
+      // Four times the budget, frame after frame, on a warm device: what a
+      // phone too slow for the top row reports through the host.
+      for (var i = 0; i < 120; i++) {
+        quality.adaptive.recordFrame(66000, thermalPressure: 0.9);
+      }
+      final looks = RiverLooks.forQuality(quality);
+      expect(looks.mist, isFalse, reason: 'the fog volumes go first');
+      expect(looks, isNot(RiverLooks.full));
+    });
+  });
+
+  testWidgets('the settings row lights auto until the player chooses, and '
+      'writes the choice by name', (tester) async {
+    final settings = GameSettingsController(
+      settings: const GameSettings(),
+      file: SettingsFile(appName: 'river', storage: MemoryStorage()),
+      apply: (_) {},
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsPanel(
+            settings: settings,
+            sections: const <SettingsSection>[RiverLooksSection()],
+          ),
+        ),
+      ),
+    );
+    bool lit(String choice) => tester
+        .widget<ChoiceChip>(find.byKey(Key('river-looks-$choice')))
+        .selected;
+    expect(lit('auto'), isTrue);
+    expect(lit('off'), isFalse);
+
+    // Mutation: write the chip's label rather than its word, and the
+    // setting reads as auto.
+    await tester.tap(find.byKey(const Key('river-looks-off')));
+    await tester.pump();
+    expect(settings.settings.valueOf(RiverSettingKeys.looks), 'off');
+    expect(lit('off'), isTrue);
+    expect(lit('auto'), isFalse);
+    expect(
+      RiverLooks.chosen(
+        settings.settings,
+        GameQuality(preset: QualityPreset.high),
+      ),
+      RiverLooks.none,
+    );
+  });
+
+  test('the game asks for its looks every frame when told whom to ask, and '
+      'follows the answer', () async {
+    final (game, _) = await _newGame(RiverLooks.none);
+    var chosen = RiverLooks.none;
+    game.chooseLooks = () => chosen;
+    await _run(game, 2);
+    expect(game.trails, isEmpty);
+
+    // Mutation: drop the `chooseLooks` call in `update`, and the settings
+    // the player loads or changes never reach the river.
+    chosen = const RiverLooks(trails: true, mist: true);
+    await _run(game, 1);
+    expect(game.looks, chosen);
+    expect(game.trails, hasLength(2));
+    expect(game.renderSettings().volumetricFog.enabled, isTrue);
+
+    chosen = RiverLooks.none;
+    await _run(game, 1);
+    expect(game.trails, isEmpty);
+    expect(game.mist.length, 0);
   });
 }

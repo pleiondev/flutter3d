@@ -29,10 +29,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter3d/flutter3d.dart' show RenderSettings, Renderer;
 import 'package:flutter3d_game/flutter3d_game.dart'
     show Accommodations, GameEffect;
-import 'package:flutter3d_game_ui/settings.dart' show PlayerSettings;
+import 'package:flutter3d_game_ui/settings.dart'
+    show PlayerSettings, SettingsSection;
 import 'package:flutter3d_physics_native/flutter3d_physics_native.dart'
     show preparePhysics;
 
+import 'src/looks_section.dart';
 import 'src/river_game.dart';
 import 'src/river_water.dart';
 
@@ -76,18 +78,15 @@ class _RiverScreenState extends State<RiverScreen> {
   /// Starts on the level `--dart-define=RIVER_LEVEL=n` names, counting from
   /// one, so a later level can be looked at without flying up to it.
   ///
-  /// The heavier looks (contrails, shockwaves, canyon mist) on a desktop
-  /// and in a browser, and off on a phone, where each costs a pass a frame.
-  final RiverGame _game =
-      RiverGame(
-        models: true,
-        billboards: true,
-        looks: hasTouchControls(defaultTargetPlatform)
-            ? RiverLooks.none
-            : RiverLooks.full,
-      )..startOnLevel(
-        const int.fromEnvironment('RIVER_LEVEL', defaultValue: 1) - 1,
-      );
+  /// The heavier looks (contrails, shockwaves, canyon mist) are the
+  /// player's: [RiverLooks.chosen] from their settings, asked every frame,
+  /// so they follow the settings once read, every change in the panel, and
+  /// the preset on auto as the frames bring it down.
+  late final RiverGame _game = RiverGame(models: true, billboards: true)
+    ..startOnLevel(
+      const int.fromEnvironment('RIVER_LEVEL', defaultValue: 1) - 1,
+    )
+    ..chooseLooks = () => RiverLooks.chosen(_player.settings, _player.quality);
 
   /// The river's own water, drawn over the game's plane once there is a
   /// renderer: running down the valley, parting round the hulls, and
@@ -99,9 +98,9 @@ class _RiverScreenState extends State<RiverScreen> {
 
   /// A phone or a tablet has no keys, so it gets Flame's stick and trigger.
   /// What the player chose, and the panel they choose it in: the quality
-  /// preset, their colour vision, high contrast and captions. The Flame host
-  /// times no frames, so the preset's row is drawn as it is, and auto stays
-  /// at the top.
+  /// preset, their colour vision, high contrast and captions, and the
+  /// river's looks. The Flame host times the frames for the preset's
+  /// controller, so auto steps down on a device too slow for the top row.
   late final PlayerSettings _player = PlayerSettings(
     appName: 'flutter3d_demo_river',
     phone: hasTouchControls(defaultTargetPlatform),
@@ -110,9 +109,9 @@ class _RiverScreenState extends State<RiverScreen> {
     },
   );
 
-  /// The river as this player sees it, at their preset's row.
-  RenderSettings _drawn() =>
-      _player.quality.row.setting.apply(_player.drawn(_game.renderSettings()));
+  /// The river as this player sees it; the host draws it at the row their
+  /// preset's controller chose.
+  RenderSettings _drawn() => _player.drawn(_game.renderSettings());
 
   @override
   void didChangeDependencies() {
@@ -156,9 +155,14 @@ class _RiverScreenState extends State<RiverScreen> {
         Flutter3dFlameWidget(
           game: _game,
           settings: _drawn,
+          // The same controller until the preset changes, which rebuilds
+          // this with the new one.
+          quality: _player.quality.adaptive,
           onCreated: (Renderer renderer) => _player.useDevice(renderer.device),
         ),
-        ..._player.overlays(),
+        ..._player.overlays(
+          extra: const <SettingsSection>[RiverLooksSection()],
+        ),
       ],
     ),
   );
