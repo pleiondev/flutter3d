@@ -11,7 +11,15 @@ import 'package:flutter3d_core/flutter3d_core.dart'
     as engine
     show RenderMaterial;
 import 'package:flutter3d_core/flutter3d_core.dart'
-    show BloomSettings, CuboidShape, RenderSettings;
+    show
+        BloomSettings,
+        CameraNode,
+        CuboidShape,
+        DeviceMesh,
+        MeshNode,
+        RenderSettings,
+        Scene,
+        SceneNode;
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show LinearColor, WorldPosition;
@@ -159,6 +167,80 @@ void main() {
     final rect = tester.getRect(find.byKey(_bar));
     // The scene's box runs from 320 to 480 across.
     expect(rect.right, closeTo(480.0, 1e-6));
+  });
+
+  testWidgets('over a bare Flutter3dView, a bar follows its actor and '
+      'hides behind a wall', (tester) async {
+    // Mutation: an anchor that reads only a Scene3D's scope throws here;
+    // one that does not occlude under the layer shows the bar through the
+    // wall.
+    final device = _device();
+    final scene = Scene();
+    final camera = CameraNode()
+      ..setPosition(0.0, 0.0, 5.0)
+      ..lookAt(Vector3.zero());
+    final actor = SceneNode(name: 'actor');
+    scene
+      ..add(camera)
+      ..add(actor);
+    Flutter3dEngine? engine;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: _width,
+            height: _height,
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                Flutter3dView(
+                  scene: scene,
+                  camera: camera,
+                  device: DeviceSettings(
+                    device: device,
+                    presenter: _noPresenter,
+                  ),
+                  view: const ViewSettings(
+                    frames: FrameDemand.onRequest,
+                    warmUp: false,
+                    settings: RenderSettings(
+                      bloom: BloomSettings(enabled: false),
+                    ),
+                  ),
+                  onCreated: (created) => engine = created,
+                ),
+                AnchorLayer3D(
+                  scene: scene,
+                  camera: camera,
+                  children: <Widget>[
+                    ActorHealthBar(node: actor, fraction: 0.25, lift: 6.0),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    final over = tester.getRect(_track);
+    expect(over.bottomCenter.dx, closeTo(_middle.dx, 1e-6));
+    expect(over.bottom, closeTo(_middle.dy - 6.0, 1e-6));
+
+    actor.setPosition(1.0, 0.0, 0.0);
+    engine!.requestFrame();
+    await _settle(tester);
+    expect(tester.getRect(_track).center.dx, greaterThan(_middle.dx + 5.0));
+    expect(_track.hitTestable(), findsOneWidget);
+
+    scene.add(
+      MeshNode(DeviceMesh.upload(device, CuboidShape().build()), _grey)
+        ..setPosition(1.0, 0.0, 2.0),
+    );
+    engine!.requestFrame();
+    await _settle(tester);
+    expect(_track.hitTestable(), findsNothing);
   });
 
   testWidgets('the bar says how much health is left', (tester) async {

@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **The HUD over actors works over a game's own view.** `ActorHud` and
+  `ActorHealthBar` are drawn in an `AnchorLayer3D` over a `Flutter3dView`
+  as they are among a `Scene3D`'s children, following their actor and
+  hiding behind a wall there too; a game that drives its view itself no
+  longer places its bars by hand.
 - **A label added after `applyLater` is said through the late atlas.**
   `GameLabels` remembers that the locale was last applied through
   `applyLater`, and a label added afterwards, or re-read when a level's
