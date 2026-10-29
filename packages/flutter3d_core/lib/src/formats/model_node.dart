@@ -295,7 +295,11 @@ final class ModelNode {
     this.cameraIndex,
     List<ModelLod>? lods,
     this.extensionData = const <String, Object?>{},
-  }) : translation = translation ?? Vector3.zero(),
+    List<Matrix4>? instances,
+  }) : instances = List<Matrix4>.unmodifiable(<Matrix4>[
+         for (final m in instances ?? const <Matrix4>[]) m.clone(),
+       ]),
+       translation = translation ?? Vector3.zero(),
        rotation = rotation ?? Quaternion.identity(),
        scale = scale ?? Vector3(1.0, 1.0, 1.0),
        children = children ?? <int>[],
@@ -363,6 +367,18 @@ final class ModelNode {
   /// `ModelDocument.sceneExtensionData` and `rootExtensions`.
   final Map<String, Object?> extensionData;
 
+  /// The copies [surfaces] are drawn as, each a placement in the node's own
+  /// space; empty for the ordinary node, which draws them once.
+  ///
+  /// **glTF's `EXT_mesh_gpu_instancing`.** A forest of one tree is one mesh
+  /// and a list of where each tree stands, and the file says it that way so
+  /// a viewer draws it in one call. A model instantiated in a scene draws
+  /// such a node's surfaces as `InstancedMeshNode`s, one copy per entry, and
+  /// the glTF writer writes the list back as the extension's `TRANSLATION`,
+  /// `ROTATION` and `SCALE`, which is why a placement here is kept to what
+  /// those three say: a shear does not survive the trip. Since 1.0.0-rc.3.
+  final List<Matrix4> instances;
+
   /// Returns a new matrix composing [translation], [rotation] and [scale],
   /// scale applied first.
   Matrix4 toMatrix() => Matrix4.compose(translation, rotation, scale);
@@ -370,7 +386,8 @@ final class ModelNode {
   @override
   String toString() =>
       'ModelNode(${name ?? 'unnamed'}, '
-      '${children.length} children, ${surfaces.length} surfaces)';
+      '${children.length} children, ${surfaces.length} surfaces'
+      '${instances.isEmpty ? '' : ', ${instances.length} instances'})';
 }
 
 /// A skeleton: which nodes are joints, and how each undoes the bind pose.

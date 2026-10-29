@@ -325,6 +325,7 @@ final class GltfExtensionReaders extends PluginRegistry {
 /// back from `extensionData`, and no `GltfExtensionReader` may claim one.
 const Set<String> builtInGltfExtensions = <String>{
   'EXT_lights_image_based',
+  'EXT_mesh_gpu_instancing',
   'EXT_meshopt_compression',
   'EXT_texture_webp',
   'KHR_animation_pointer',

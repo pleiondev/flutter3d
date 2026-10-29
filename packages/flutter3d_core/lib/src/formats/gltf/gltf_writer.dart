@@ -5,6 +5,7 @@ import 'package:flutter3d_core/geometry.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart' show LightType;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart'
     show SamplerAddressMode;
+import 'package:vector_math/vector_math.dart' show Matrix4, Quaternion, Vector3;
 
 import '../animation/animation_track.dart';
 import '../image_sniff.dart';

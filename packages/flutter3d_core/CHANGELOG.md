@@ -1,5 +1,15 @@
 ## 1.0.0-rc.3
 
+- **A glTF node drawn as many copies loads as many copies.** `GltfLoader`
+  reads `EXT_mesh_gpu_instancing` into `ModelNode.instances`, one
+  placement in the node's space per copy from the extension's
+  `TRANSLATION`, `ROTATION` and `SCALE`; a block whose accessors disagree
+  on the count loads one copy with a warning, and an attribute of the
+  file's own (`_ID`) is named in one. `GltfWriter` writes the list back as
+  the extension, leaving out an attribute no copy moves, and
+  `sceneToModelDocument` takes an `InstancedMeshNode`'s drawn copies into
+  it instead of leaving the batch out. The extension joins
+  `builtInGltfExtensions`.
 - **A render step built while the game runs can read its own last
   frame.** `RuntimeRenderStep(history: true)` lets a stage in the material
   language sample what the step drew the frame before through

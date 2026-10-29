@@ -454,11 +454,15 @@ extension ModelAssetInstantiate on ModelAsset {
       MeshNode? addSurface(int surfaceIndex, String slot) {
         if (surfaceIndex < 0 || surfaceIndex >= parts.length) return null;
         final part = parts[surfaceIndex];
-        final mesh = MeshNode(
-          part.mesh,
-          materialFor(part.material),
-          name: part.name,
-        );
+        // `EXT_mesh_gpu_instancing`: the node's copies in one draw, placed
+        // in the node's space as the file placed them. A skinned surface
+        // has no instanced vertex stage and stays one copy.
+        final copies = part.skinIndex == null
+            ? model.instances
+            : const <Matrix4>[];
+        final mesh = copies.isEmpty
+            ? MeshNode(part.mesh, materialFor(part.material), name: part.name)
+            : _instanced(part, materialFor(part.material), copies);
         meshNodes.add(mesh);
         if (_slotKey(model.name, slot) case final String key) {
           slots.putIfAbsent(key, () => drawn.length);
@@ -635,6 +639,22 @@ extension ModelAssetInstantiate on ModelAsset {
   };
 
   static RenderMaterial _copyMaterial(RenderMaterial source) => source.copy();
+
+  /// [part] drawn once at each of [copies], in one batch.
+  static InstancedMeshNode _instanced(
+    ModelPart part,
+    RenderMaterial material,
+    List<Matrix4> copies,
+  ) {
+    final batch = InstancedMeshNode(
+      part.mesh,
+      material,
+      capacity: copies.length,
+      name: part.name,
+    );
+    copies.forEach(batch.addInstance);
+    return batch;
+  }
 
   /// The part each slot of this asset draws, keyed as [instantiate] keys
   /// them, for [ModelInstance.adopt] to match against.
