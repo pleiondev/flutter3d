@@ -168,8 +168,11 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
   /// stick. A desktop and a browser keep the keys and a clean screen.
   /// What the player chose, and the panel they choose it in: the quality
   /// preset, their colour vision, high contrast and captions. The Flame host
-  /// times no frames, so the preset's row is drawn as it is, and auto stays
-  /// at the top.
+  /// times the frames for the preset's controller, so auto steps down on a
+  /// device too slow for the top row.
+  ///
+  /// The yard has no looks of its own to switch: its drawbridges are part
+  /// of the simulation, and every run is recorded with them.
   late final PlayerSettings _player = PlayerSettings(
     appName: 'flutter3d_demo_arcade',
     phone:
@@ -180,9 +183,9 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
     },
   );
 
-  /// The yard as this player sees it, at their preset's row.
-  RenderSettings _drawn() =>
-      _player.quality.row.setting.apply(_player.drawn(arcadeRenderSettings));
+  /// The yard as this player sees it; the host draws it at the row their
+  /// preset's controller chose.
+  RenderSettings _drawn() => _player.drawn(arcadeRenderSettings);
 
   @override
   void didChangeDependencies() {
@@ -221,6 +224,9 @@ class _ArcadeScreenState extends State<_ArcadeScreen> {
           game: _game,
           camera: _camera,
           settings: _drawn,
+          // The same controller until the preset changes, which rebuilds
+          // this with the new one.
+          quality: _player.quality.adaptive,
           buildScene: (GraphicsDevice device) {
             _player.useDevice(device);
             final scene = Scene();
