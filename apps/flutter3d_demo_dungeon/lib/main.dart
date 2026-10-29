@@ -1380,18 +1380,32 @@ class _GameScreenState extends State<_GameScreen> {
     _player
       ?..lookSensitivity = _lookSensitivity * scale
       ..invertLook = inverted;
-    // The dressing, where the quality preset draws it (High) unless the
-    // player says; the sparks land only while it is on, since the depth
-    // they land on is its.
+    _applyDressing();
+    _captionsOn = config.valueOf(GameSettingKeys.captions);
+    if (!_captionsOn) _captions.clear();
+  }
+
+  /// The dressing, where the quality preset draws it (High) unless the
+  /// player says, each costly part by its own row; the sparks land only
+  /// while its depth is read.
+  void _applyDressing() {
+    final config = _config;
     final dressed = CryptDressingSettings.isOn(
       config,
       phone: _playing.touch,
       quality: _qualityNow,
     );
-    _dressing?.turn(on: dressed, renderer: _renderer);
-    _reactions.landing = _dressing?.isOn ?? false;
-    _captionsOn = config.valueOf(GameSettingKeys.captions);
-    if (!_captionsOn) _captions.clear();
+    _dressing
+      ?..turn(on: dressed, renderer: _renderer)
+      ..use(
+        (part) => CryptDressingSettings.partOn(
+          config,
+          part,
+          phone: _playing.touch,
+          quality: _qualityNow,
+        ),
+      );
+    _reactions.landing = _dressing?.lands ?? false;
   }
 
   /// The player's own sensitivity is set when a level is staged, and a level
@@ -1418,7 +1432,14 @@ class _GameScreenState extends State<_GameScreen> {
   /// asked, from the settings read by then.
   GameQuality? _quality;
   GameQuality get _qualityNow =>
-      _quality ??= GameQuality.of(_config, _system, phone: _playing.touch);
+      _quality ??= GameQuality.of(
+        _config,
+        _system,
+        phone: _playing.touch,
+        table: CryptDressingSettings.qualityTable,
+        // A part given up for room, or back, comes off or goes on the crypt.
+        onEffectsChanged: (_) => _applyDressing(),
+      );
 
   @override
   void didChangeDependencies() {
