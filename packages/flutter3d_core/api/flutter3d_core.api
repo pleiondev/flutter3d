@@ -4111,8 +4111,9 @@ final class ModelLod
 
 final class ModelNode
   Matrix4 toMatrix()
-  ModelNode({this.name, Vector3? translation, Quaternion? rotation, Vector3? scale, List<int>? children, List<int>? surfaces, this.extras, this.lightIndex, this.cameraIndex, List<ModelLod>? lods, this.extensionData = const <String, Object?>{}})
+  ModelNode({this.name, Vector3? translation, Quaternion? rotation, Vector3? scale, List<int>? children, List<int>? surfaces, this.extras, this.lightIndex, this.cameraIndex, List<ModelLod>? lods, this.extensionData = const <String, Object?>{}, List<Matrix4>? instances})
   String toString()
+  final List<Matrix4> instances
   final List<ModelLod> lods
   final List<int> children
   final List<int> surfaces
@@ -7302,7 +7303,7 @@ SplatOctree buildSplatOctree(SplatCloud cloud, {int leafCapacity = 512, int grid
 
 bool buildsMipChain(GraphicsDevice device, TextureSampling sampling, int width, int height)
 
-const Set<String> builtInGltfExtensions = … (25 elements, 9805a696)
+const Set<String> builtInGltfExtensions = … (26 elements, 018caba9)
 
 final Map<String, MaterialHint> builtInMaterialHints
 
@@ -9212,8 +9213,9 @@ final class ModelLod
 
 final class ModelNode
   Matrix4 toMatrix()
-  ModelNode({this.name, Vector3? translation, Quaternion? rotation, Vector3? scale, List<int>? children, List<int>? surfaces, this.extras, this.lightIndex, this.cameraIndex, List<ModelLod>? lods, this.extensionData = const <String, Object?>{}})
+  ModelNode({this.name, Vector3? translation, Quaternion? rotation, Vector3? scale, List<int>? children, List<int>? surfaces, this.extras, this.lightIndex, this.cameraIndex, List<ModelLod>? lods, this.extensionData = const <String, Object?>{}, List<Matrix4>? instances})
   String toString()
+  final List<Matrix4> instances
   final List<ModelLod> lods
   final List<int> children
   final List<int> surfaces
@@ -9820,7 +9822,7 @@ List<Rgba8Image> buildMipChain(Rgba8Image base, {bool srgb = false, bool isNorma
 
 SplatOctree buildSplatOctree(SplatCloud cloud, {int leafCapacity = 512, int grid = 8})
 
-const Set<String> builtInGltfExtensions = … (25 elements, 9805a696)
+const Set<String> builtInGltfExtensions = … (26 elements, 018caba9)
 
 final Map<String, MaterialHint> builtInMaterialHints
 
