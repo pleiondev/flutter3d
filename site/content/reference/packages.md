@@ -4,7 +4,7 @@ description: Every package in the workspace, what it owns, what it depends on, a
 
 # Package index
 
-65 packages and 18 applications, resolved as one [pub workspace](https://dart.dev/tools/pub/workspaces), so a single `flutter pub get` covers everything against one lock file. Every package but `flutter3d_demo_content`, the demos' own content, is published, which makes 64 of them on pub.dev. All 64 packages go out together as the release candidate 1.0.0-rc.3, and any `^1.0.0-rc.3` on one of them resolves against every other and admits 1.0.0 when it follows. From 1.0.0 they follow strict semver, and the candidate already does, and [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) says which platforms, backends and releases are supported. `flame_multiplayer_dashwire`, `flutter3d_lints`, `flutter3d_editor_play` and `flutter3d_education_lti` carry the engine's number outside the 1.0 promise, because their signatures carry types of packages before 1.0 (dashwire) or that take a major a year (the analyzer, `vm_service`, pointycastle). Four names pub.dev still lists at 0.6.0 are no longer packages here: `flutter3d_backend`, `flutter3d_screens`, `flutter3d_session` and `flutter3d_bridge` were folded into `flutter3d_app` and `flutter3d_game`, and pub.dev marks each of them discontinued in favour of the package that took it in.
+65 packages and 17 applications, resolved as one [pub workspace](https://dart.dev/tools/pub/workspaces), so a single `flutter pub get` covers everything against one lock file. Every package but `flutter3d_demo_content`, the demos' own content, is published, which makes 64 of them on pub.dev. All 64 packages go out together as the release candidate 1.0.0-rc.3, and any `^1.0.0-rc.3` on one of them resolves against every other and admits 1.0.0 when it follows. From 1.0.0 they follow strict semver, and the candidate already does, and [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) says which platforms, backends and releases are supported. `flame_multiplayer_dashwire`, `flutter3d_lints`, `flutter3d_editor_play` and `flutter3d_education_lti` carry the engine's number outside the 1.0 promise, because their signatures carry types of packages before 1.0 (dashwire) or that take a major a year (the analyzer, `vm_service`, pointycastle). Four names pub.dev still lists at 0.6.0 are no longer packages here: `flutter3d_backend`, `flutter3d_screens`, `flutter3d_session` and `flutter3d_bridge` were folded into `flutter3d_app` and `flutter3d_game`, and pub.dev marks each of them discontinued in favour of the package that took it in.
 
 ## Engine
 
@@ -397,9 +397,6 @@ A map, two sides and a match played to a finish: a camera over the ground, a box
 
 ### `apps/flutter3d_demo_sandbox`
 A first-person sandbox on `flutter3d_voxel`: walk the hills, dig a block out, put one back from a hotbar of four, and find the world as you left it on the next launch, because what is saved is the edits against the seed.
-
-### `apps/flutter3d_demo_water`
-A valley on the physics core's water: a spring, a stream down a plateau, a waterfall that falls as a sheet and drags air into the pond below, stones and a log to throw in, and a bonfire on the bank that burns and spreads by the core's heat. macOS.
 
 ### `apps/flutter3d_demo_hollow`
 *Cobble Hollow*, a stone-age valley: a car on stone rollers, a long-necked crane at the quarry, a river over a waterfall into a lagoon with rafts on it, and a volcano whose red-hot bombs lodge in the thatch and set the village alight.

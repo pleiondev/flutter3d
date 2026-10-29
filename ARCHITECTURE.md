@@ -213,7 +213,7 @@ copy, and is the bridge into the widget tree.
 
 ## 3. The package map
 
-65 packages and 18 applications in one pub workspace, with the
+65 packages and 17 applications in one pub workspace, with the
 packages' examples beside them — one `flutter pub get` for the repository.
 
 ### 3.1 The layering rule
@@ -304,11 +304,11 @@ point of §3.3.
 Applications: the games `apps/flutter3d_demo_dungeon` (shooter),
 `flutter3d_demo_platformer`, `flutter3d_demo_racing`, `flutter3d_demo_strategy`,
 `flutter3d_demo_arcade` and `flutter3d_demo_river` (both on Flame),
-`flutter3d_demo_hollow`, `flutter3d_demo_reef`, `flutter3d_demo_sandbox` and
-`flutter3d_demo_water`; the tools `flutter3d_editor` (level editor),
+`flutter3d_demo_hollow`, `flutter3d_demo_reef` and `flutter3d_demo_sandbox`;
+the tools `flutter3d_editor` (level editor),
 `flutter3d_modeler` (the modeller) and `flutter3d_showcase`; and the lessons
 `flutter3d_lesson_viewer`, `flutter3d_stereo_lesson_viewer`,
-`flutter3d_lab_pendulum` and `flutter3d_lab_incident` — seventeen
+`flutter3d_lab_pendulum` and `flutter3d_lab_incident` — sixteen
 applications, the workspace's list. A new project starts from a package's example rather than an application of
 its own: `packages/flutter3d_app/example` is an application on the engine and
 nothing else, `packages/flutter3d_game/example` is a level to walk around and is
@@ -3715,7 +3715,7 @@ storage.
 |---|---|
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
-| Unit tests | **17468 tests** across 65 packages and 18 applications |
+| Unit tests | **17480 tests** across 65 packages and 17 applications |
 | Structure rules | 174, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 
