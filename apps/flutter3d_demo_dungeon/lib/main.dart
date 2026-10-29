@@ -2247,14 +2247,16 @@ class _GameScreenState extends State<_GameScreen> {
         // Over the monsters the player has hurt, under the HUD's own
         // crosshair and counts.
         if (!_photo.isActive && (_dressing?.isOn ?? false))
-          MonsterBars(
-            bars: monsterBarsIn(
-              _actors?.actors ?? const <Actor>[],
-              _camera,
-              MediaQuery.sizeOf(context),
+          if (_loaded case final loaded?)
+            MonsterBars(
+              scene: loaded.scene,
+              camera: _camera,
+              bars: monsterBarsIn(
+                _actors?.actors ?? const <Actor>[],
+                _camera.readScenePosition(),
+              ),
               blocked: _wallBetween,
             ),
-          ),
         if (!_photo.isActive && _captionsOn)
           IgnorePointer(
             child: GameplayCaptions(
