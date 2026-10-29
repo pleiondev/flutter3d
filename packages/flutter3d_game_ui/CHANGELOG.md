@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **A label added after `applyLater` is said through the late atlas.**
+  `GameLabels` remembers that the locale was last applied through
+  `applyLater`, and a label added afterwards, or re-read when a level's
+  words are laid over the game's, is set with `TextNode.setText` there; it
+  set the text at once, which an atlas whose rasteriser answers later
+  refuses with a `StateError`.
 - **The settings offer quality presets.** `QualitySection` is a row of
   Low, Medium, High and Auto, showing the device's default until the
   player picks one, written under `GameSettingKeys.qualityPreset` for

@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/widgets.dart';
@@ -25,6 +26,12 @@ final class GameLabels {
   final Map<TextNode, String> _keys = <TextNode, String>{};
   Locale? _locale;
 
+  /// Whether the locale was last applied through [applyLater]: the atlas's
+  /// rasteriser answers later, so a label added or re-read afterwards is
+  /// set with `TextNode.setText` too. Setting its text at once there asks
+  /// the atlas for a run it does not have yet, which it refuses.
+  bool _answersLater = false;
+
   /// The table every label is read through.
   GameStrings get strings => _strings;
 
@@ -32,7 +39,9 @@ final class GameLabels {
   /// the locale last applied: a level's own words laid over the game's.
   set strings(GameStrings table) {
     _strings = table;
-    if (_locale case final locale?) apply(locale);
+    if (_locale case final locale?) {
+      _answersLater ? unawaited(applyLater(locale)) : apply(locale);
+    }
   }
 
   /// The locale last applied, or null before the first [apply].
@@ -46,7 +55,8 @@ final class GameLabels {
   void add(TextNode node, String keyOrText) {
     _keys[node] = keyOrText;
     if (_locale case final locale?) {
-      node.text = _strings.resolve(keyOrText, locale);
+      final words = _strings.resolve(keyOrText, locale);
+      _answersLater ? unawaited(node.setText(words)) : node.text = words;
     }
   }
 
@@ -60,6 +70,7 @@ final class GameLabels {
   /// test's. Flutter's text engine answers later; use [applyLater] there.
   void apply(Locale locale) {
     _locale = locale;
+    _answersLater = false;
     for (final MapEntry(key: node, value: keyOrText) in _keys.entries) {
       node.text = _strings.resolve(keyOrText, locale);
     }
@@ -69,6 +80,7 @@ final class GameLabels {
   /// its old words until the new ones are drawn.
   Future<void> applyLater(Locale locale) async {
     _locale = locale;
+    _answersLater = true;
     await Future.wait(<Future<void>>[
       for (final MapEntry(key: node, value: keyOrText) in _keys.entries)
         node.setText(_strings.resolve(keyOrText, locale)),

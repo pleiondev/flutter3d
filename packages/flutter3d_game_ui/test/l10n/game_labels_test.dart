@@ -92,4 +92,30 @@ void main() {
     expect(sign.text, 'Добро пожаловать');
     expect(labels.locale, const Locale('ru'));
   });
+
+  test(
+    'a label added after applyLater is said through the late atlas too',
+    () async {
+      // The atlas answers later, so a label's text cannot be set at once: the
+      // atlas refuses a run it has not drawn. Mutation: set the text at once
+      // in `add` again, and the second sign throws a StateError there, as
+      // the dungeon's door signs did once the language was applied.
+      final atlas = _atlas(_Later());
+      final labels = GameLabels(_strings);
+      await labels.applyLater(const Locale('ru'));
+      final door = await TextNode.load(atlas: atlas, text: '');
+      labels.add(door, 'sign.welcome');
+      await pumpEventQueue();
+      expect(door.text, 'Добро пожаловать');
+
+      // And a level's words laid over the game's are re-read the same way.
+      labels.strings = _strings.merged(
+        GameStrings(<String, Map<String, String>>{
+          'ru': <String, String>{'sign.welcome': 'Привет'},
+        }),
+      );
+      await pumpEventQueue();
+      expect(door.text, 'Привет');
+    },
+  );
 }
