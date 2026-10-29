@@ -21,7 +21,7 @@ import 'package:flutter3d_core/data_plugins.dart' show RuntimeRenderStep;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show Portable, SinCos;
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show GameEffect, GameQuality, QualityLevel;
+    show GameEffect, GameQuality, GameQualityTable, QualityLevel;
 
 import 'terrain.dart';
 
@@ -55,17 +55,32 @@ final class ReefShowcase {
     caustics: quality.allows(causticsEffect),
   );
 
-  /// Light through the soft coral, a row of the quality preset.
+  /// Light through the soft coral, a row of the quality preset: 45 ms of
+  /// `GameQualityTable`'s reference frame with every surface drawn so.
   static const GameEffect softCoralEffect = GameEffect(
     'reef.softCoral',
     from: QualityLevel.high,
+    cost: 45.0,
   );
 
   /// The caustics over the picture, a full-screen pass that reads its last
-  /// frame: a row of the quality preset.
+  /// frame: a row of the quality preset, 150 ms of the reference frame.
   static const GameEffect causticsEffect = GameEffect(
     'reef.caustics',
     from: QualityLevel.high,
+    cost: 150.0,
+  );
+
+  /// The reef's quality table: a row for each of its looks, so on auto a
+  /// warm device gives up the murk, then the caustics, then the soft coral,
+  /// before the view lowers its row.
+  static final GameQualityTable qualityTable = GameQualityTable(
+    rows: GameQualityTable.standard.rows,
+    effects: const <GameEffect>[
+      GameEffect.fogVolumes,
+      causticsEffect,
+      softCoralEffect,
+    ],
   );
 
   /// Fog volumes over the sand and in the hold.

@@ -19,7 +19,7 @@ import 'package:flutter3d_demo_reef/src/showcase.dart';
 import 'package:flutter3d_demo_reef/src/terrain.dart';
 import 'package:flutter3d_demo_reef/src/wreck.dart';
 import 'package:flutter3d_game/flutter3d_game.dart'
-    show GameQuality, QualityPreset;
+    show GameEffect, GameQuality, QualityPreset;
 import 'package:flutter_test/flutter_test.dart';
 
 /// The hull as the game draws her, read from the file it ships.
@@ -120,6 +120,21 @@ void main() {
     expect(at(QualityPreset.high), <bool>[true, true, true]);
     expect(at(QualityPreset.medium), <bool>[false, false, false]);
     expect(at(QualityPreset.low), <bool>[false, false, false]);
+  });
+
+  test('each look is a row of its own, the murk given up first', () {
+    // Mutation: leave the reef on the standard table, and a warm device
+    // gives up a shockwave the reef never draws before its murk.
+    expect(ReefShowcase.qualityTable.effects, <GameEffect>[
+      GameEffect.fogVolumes,
+      ReefShowcase.causticsEffect,
+      ReefShowcase.softCoralEffect,
+    ]);
+    final quality = GameQuality(table: ReefShowcase.qualityTable)
+      ..adaptive.recordFrame(12000, thermalPressure: 0.0)
+      ..adaptive.recordFrame(12000, thermalPressure: 1.0);
+    expect(quality.effectsShed, <GameEffect>[GameEffect.fogVolumes]);
+    expect(quality.allows(ReefShowcase.causticsEffect), isTrue);
   });
 
   test('a phone draws none of it, everything else all of it', () {
