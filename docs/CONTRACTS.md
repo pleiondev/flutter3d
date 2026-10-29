@@ -1649,9 +1649,12 @@ what it shows, and what two of them may share.
 - **A `Model3D` handed an `asset` never disposes it**, and an
   `Anchored3D`'s position is a `WorldPosition`, narrowed to the scene's
   float32 space only when drawn. `Anchored3D`, and `ActorHud` and
-  `ActorHealthBar` built on it, draw only under a `Scene3D`; a game on a
-  bare `Flutter3dView` projects its own markers (`projectPoint`), as the
-  dungeon's health bars do. Hover never reaches `onTap`: a pointer
+  `ActorHealthBar` built on it, draw under a `Scene3D` or in an
+  `AnchorLayer3D` laid over a bare `Flutter3dView` or `SceneSurface`,
+  which hands them the scene and camera and places them with the same
+  projection, occlusion and clamping; `AnchorLayer3D.occluded` answers in
+  place of the occlusion ray, as the dungeon's health bars ask the level's
+  collision world. Hover never reaches `onTap`: a pointer
   hovering a `Mesh3D` or `Model3D` is told enter, move and exit per widget
   through `onHover`, and a long press goes to `onLongPress`.
 - **A `Flutter3dView` with no `RuntimeShaders` among its registries builds
