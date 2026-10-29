@@ -63,22 +63,39 @@ double _smooth(double a, double b, double x) {
 /// Value noise of two octaves on a fixed lattice: the floor's ripples and
 /// hummocks, the same every run.
 double _noise(double x, double z) {
-  double lattice(int i, int j) {
-    var h = (i * 374761393 + j * 668265263) & 0x7fffffff;
-    h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff;
-    return (h & 0xffff) / 0xffff;
-  }
-
   double octave(double x, double z) {
     final i = x.floor(), j = z.floor();
     final fx = x - i, fz = z - j;
     final sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
-    final a = lattice(i, j), b = lattice(i + 1, j);
-    final c = lattice(i, j + 1), d = lattice(i + 1, j + 1);
+    final a = latticeAt(i, j), b = latticeAt(i + 1, j);
+    final c = latticeAt(i, j + 1), d = latticeAt(i + 1, j + 1);
     return a + (b - a) * sx + (c - a) * sz + (a - b - c + d) * sx * sz;
   }
 
   return 0.6 * octave(x / 5, z / 5) + 0.25 * octave(x / 1.7, z / 1.7);
+}
+
+/// The noise's number in nought to one at lattice point (i, j).
+///
+/// The second multiply wants 62 bits, and on the web an `int` is a double
+/// that keeps 53: the bits kept here came out otherwise there, and the
+/// floor stood at other depths in a browser than in the dive the VM
+/// recorded. So it is done by [_lowWordProduct], whose answer is the VM's.
+double latticeAt(int i, int j) {
+  final int seeded = (i * 374761393 + j * 668265263) & 0x7fffffff;
+  final int mixed =
+      _lowWordProduct(seeded ^ (seeded >> 13), 1274126177) & 0x7fffffff;
+  return (mixed & 0xffff) / 0xffff;
+}
+
+/// The low 32 bits of `a * b` for [a] and [b] under 2^32, every
+/// intermediate under 2^53, where the VM and a browser are both exact: [a]
+/// in sixteen-bit halves, the high half's product cut to the bits that land
+/// under 2^32 before it is moved up there.
+int _lowWordProduct(int a, int b) {
+  final int low = (a & 0xffff) * b;
+  final int high = (((a >> 16) * b) & 0xffff) * 0x10000;
+  return (low + high) & 0xffffffff;
 }
 
 /// The coral heads standing out of the wall and the flat's edge: where,

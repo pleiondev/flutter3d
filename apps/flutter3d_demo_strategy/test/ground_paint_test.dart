@@ -49,4 +49,32 @@ void main() {
     expect(painted.height, 8);
     expect(painted.pixels.any((byte) => byte != 0), isTrue);
   });
+
+  test('the lattice hash is the VM\'s number in a browser too', () {
+    // Where the map's trees stand comes from this hash, and the trees are
+    // bodies in the world a match's save holds. Exact arithmetic is the
+    // reference: BigInt is exact on every platform. Mutation: multiply the
+    // mixed word by the constant in one step, as it was — the Chrome run of
+    // this file fails, at most lattice points.
+    final BigInt word = BigInt.from(0xffffffff);
+    double exact(int x, int z) {
+      final BigInt seeded =
+          (BigInt.from(x) * BigInt.from(374761393) +
+              BigInt.from(z) * BigInt.from(668265263)) &
+          word;
+      final BigInt mixed =
+          ((seeded ^ (seeded >> 13)) * BigInt.from(1274126177)) & word;
+      return ((mixed ^ (mixed >> 16)) & BigInt.from(0xffff)).toInt() / 65535.0;
+    }
+
+    final points = <(int, int)>[
+      for (var i = -60; i <= 120; i += 7)
+        for (var j = -60; j <= 120; j += 11) (i, j),
+    ];
+    final differ = <(int, int)>[
+      for (final (x, z) in points)
+        if (latticeHash(x, z) != exact(x, z)) (x, z),
+    ];
+    expect(differ, isEmpty, reason: '${differ.length} of ${points.length}');
+  });
 }

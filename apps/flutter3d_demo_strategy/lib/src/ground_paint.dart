@@ -505,9 +505,23 @@ double valueNoise(double x, double z) {
 /// A number in nought to one that depends only on the lattice point
 /// `(x, z)` — what [valueNoise] blends between, and what scatters anything
 /// else that has to land in the same place on every run.
+///
+/// The second multiply wants 62 bits, and on the web an `int` is a double
+/// that keeps 53: the low bits kept here came out otherwise there, and the
+/// map's trees stood elsewhere in a browser than in the match the VM
+/// recorded. So it is done by [_lowWordProduct], whose answer is the VM's.
 double latticeHash(int x, int z) {
-  var h = (x * 374761393 + z * 668265263) & 0xffffffff;
-  h = ((h ^ (h >> 13)) * 1274126177) & 0xffffffff;
-  h ^= h >> 16;
-  return (h & 0xffff) / 65535.0;
+  final int seeded = (x * 374761393 + z * 668265263) & 0xffffffff;
+  final int mixed = _lowWordProduct(seeded ^ (seeded >> 13), 1274126177);
+  return ((mixed ^ (mixed >> 16)) & 0xffff) / 65535.0;
+}
+
+/// The low 32 bits of `a * b` for [a] and [b] under 2^32, every
+/// intermediate under 2^53, where the VM and a browser are both exact: [a]
+/// in sixteen-bit halves, the high half's product cut to the bits that land
+/// under 2^32 before it is moved up there.
+int _lowWordProduct(int a, int b) {
+  final int low = (a & 0xffff) * b;
+  final int high = (((a >> 16) * b) & 0xffff) * 0x10000;
+  return (low + high) & 0xffffffff;
 }

@@ -627,6 +627,11 @@ step "test flutter3d_game_ui (browser)" in_dir packages/flutter3d_game_ui flutte
 # one; it went to `Isolate.run`, which a browser has not, and the site's map
 # never loaded.
 step "test flutter3d_demo_strategy (browser)" in_dir apps/flutter3d_demo_strategy flutter test --platform chrome test/ground_paint_test.dart
+# The valley's and the reef's ground come from a lattice hash whose multiply
+# a browser rounded, so their heightfields stood elsewhere there than in the
+# runs the VM recorded; the same hash places the strategy map's trees.
+step "test flutter3d_demo_hollow (browser)" in_dir apps/flutter3d_demo_hollow flutter test --platform chrome test/terrain_lattice_test.dart
+step "test flutter3d_demo_reef (browser)" in_dir apps/flutter3d_demo_reef flutter test --platform chrome test/terrain_lattice_test.dart
 
 # An example with tests, which until `packages/pad_input/example` there was none of.
 # Its tests are the only ones that mount the tool the gamepad's manual acceptance
