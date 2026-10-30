@@ -45,5 +45,8 @@
 # rather than discovered again by whoever next runs `flutter build apk`. 21
 # because it is the current LTS and AGP supports it; 17 also works.
 [tools]
-flutter = "3.47.0"
+# The newest 3.47 patch: 3.47.1 is the least a Linux or Windows release
+# build with Flutter GPU needs (flutter/flutter#190684), and the later
+# patches carry fixes CI should run with. SUPPORT.md says both.
+flutter = "3.47.9"
 java = "temurin-21"

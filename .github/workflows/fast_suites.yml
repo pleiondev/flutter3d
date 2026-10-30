@@ -1,5 +1,5 @@
 # **Analysis and the plain-Dart suites on a Flutter other than the one CI
-# pins.** `ci.yml`'s jobs run Flutter 3.47.0, and SUPPORT promises the
+# pins.** `ci.yml`'s jobs run Flutter 3.47.9, and SUPPORT promises the
 # packages from 3.44.0: a floor nothing ran was a floor nobody could vouch
 # for. Called from two places, so the steps exist once:
 #

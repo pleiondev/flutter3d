@@ -135,8 +135,8 @@ final class GpuCommandEncoder extends PassEncoder with CommandEncoder {
   /// **Fixed upstream, and this note is kept because what it says was true.**
   /// Until recently `flutter_gpu`'s native setter ignored its argument and
   /// wrote the literal `true`, so the call could only ever switch depth writes
-  /// *on*. As of the SDK this repository builds with (3.47.0, pinned in
-  /// `mise.toml`) it passes the flag through:
+  /// *on*. As of the SDK this repository builds with (3.47, pinned in
+  /// `.mise.toml`) it passes the flag through:
   ///
   /// ```cpp
   /// // bin/cache/pkg/flutter_gpu/render_pass.cc:560

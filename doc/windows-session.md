@@ -19,9 +19,10 @@ for.
 
 **Install:**
 
-- Flutter **3.47.0**, stable. It is the version every workflow pins
-  (`flutter-version: '3.47.0'`); a different one makes the report about
-  another Flutter.
+- Flutter **3.47.9**, stable. It is the version every workflow pins
+  (`flutter-version: '3.47.9'`); a different one makes the report about
+  another Flutter. 3.47.1 is the least a release build with Flutter GPU
+  needs on Windows (flutter/flutter#190684).
 - Visual Studio with the "Desktop development with C++" workload. Flutter's
   Windows build needs it, and so do the native assets hooks, which build the
   physics core with MSVC.
@@ -183,7 +184,7 @@ Played by: ________
 - CPU: ________
 - GPU: ________ (driver ________)
 - Second GPU, if any, and which one Windows gave the app: ________
-- Flutter: 3.47.0 (`flutter --version`: ________)
+- Flutter: 3.47.9 (`flutter --version`: ________)
 - Visual Studio: ________
 - Chrome: ________  `chrome://gpu` saved: yes / no
 
