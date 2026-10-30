@@ -1377,11 +1377,22 @@ final class _SsaoNode extends RenderNode with _NeedsSurfaceBuffer {
     // darkness out of stale pixels, and that is the kind of wrong that survives
     // review. Fully lit is the honest answer to "no geometry described".
     if (surface == null) return;
+    // 1.0.0-rc.3: the depth chain, drawn here for the horizon method only,
+    // so a frame that asks for none reports and draws what it always did.
+    final options = _settings.ambientOcclusion;
+    final depthMips =
+        options.depthMips && options.method == AmbientOcclusionMethod.gtao
+        ? _renderer._encodeAoDepthMips(
+            surface: surface,
+            resources: frame.resources,
+          )
+        : null;
     _renderer._encodeSsao(
       target: frame.resources.texture(FrameResourceIds.ao),
       surface: surface,
-      options: _settings.ambientOcclusion,
+      options: options,
       view: _view,
+      depthMips: depthMips,
       scene: _indirect
           ? frame.resources.tryTexture(FrameResourceIds.hdrColor)
           : null,

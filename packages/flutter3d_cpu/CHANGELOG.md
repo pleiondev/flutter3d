@@ -111,6 +111,9 @@
   as `smaa_weights.frag` does.
 - **`SsaoShader` finds the bent normal and the specular occlusion**
   (`SsaoInfo.camera.w`), as `ssao.frag` does.
+- **`AoDepthMipShader`** draws the occlusion's depth chain, and
+  `SsaoShader` reads it for the horizon method's far taps
+  (`SsaoInfo.forward.w`).
 
 ## 1.0.0-rc.2
 

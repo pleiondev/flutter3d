@@ -284,6 +284,7 @@ Map<String, CpuStage> builtinCpuShaders() {
     'Splat': const CpuStage.fragment(SplatShader()),
     'SplatHashed': const CpuStage.fragment(SplatHashedShader()),
     'Reflections': const CpuStage.fragment(ReflectionsShader()),
+    'AoDepthMip': const CpuStage.fragment(AoDepthMipShader()),
     'FogSky': const CpuStage.fragment(FogSkyShader()),
     'Ssao': const CpuStage.fragment(SsaoShader()),
     'ContactShadow': const CpuStage.fragment(ContactShadowShader()),

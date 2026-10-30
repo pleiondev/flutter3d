@@ -442,6 +442,7 @@ final class AmbientOcclusionSettings {
     this.method = AmbientOcclusionMethod.ssao,
     this.thickness = 0.3,
     this.specularOcclusion = false,
+    this.depthMips = false,
   });
 
   /// Whether the occlusion pass runs. Off by default.
@@ -484,6 +485,25 @@ final class AmbientOcclusionSettings {
   /// the diffuse its albedo gives back (the albedo buffer's, or a neutral
   /// grey on a device without one).
   final bool specularOcclusion;
+
+  /// Whether the horizon method reads its far taps from a chain of the
+  /// surface buffer's depths halved again and again, rather than every tap
+  /// from the full buffer — since 1.0.0-rc.3. Off by default; read by
+  /// [AmbientOcclusionMethod.gtao]. The indirect method reads each tap's
+  /// normal as well as its depth, which a chain of depths cannot give it,
+  /// and the kernel's taps all fall within its radius of the point.
+  ///
+  /// A tap half the radius out stands for a patch of the depth buffer as
+  /// wide as the gap to the next one, and reading one texel of the full
+  /// buffer for it lets a single thin thing — a railing, a leaf — decide a
+  /// whole patch, so the occlusion flickers as the thing moves a pixel. The
+  /// chain holds each patch's nearest depth (XeGTAO's prefiltered depths),
+  /// so a far tap reads the level whose texel is about the step it stands
+  /// for: the same answer for the same patch, frame after frame. A tap
+  /// within four of the occlusion's pixels still reads the full buffer.
+  /// Three small passes before the occlusion's, each half the last: the
+  /// first the occlusion's own size, the last an eighth of the scene's.
+  final bool depthMips;
 
   /// How far, in world metres, a surface looks for things blocking its sky.
   ///
@@ -552,6 +572,7 @@ final class AmbientOcclusionSettings {
     AmbientOcclusionMethod? method,
     double? thickness,
     bool? specularOcclusion,
+    bool? depthMips,
   }) => AmbientOcclusionSettings(
     enabled: enabled ?? this.enabled,
     radius: radius ?? this.radius,
@@ -563,6 +584,7 @@ final class AmbientOcclusionSettings {
     method: method ?? this.method,
     thickness: thickness ?? this.thickness,
     specularOcclusion: specularOcclusion ?? this.specularOcclusion,
+    depthMips: depthMips ?? this.depthMips,
   );
 
   @override
@@ -578,7 +600,8 @@ final class AmbientOcclusionSettings {
           other.blurTaps == blurTaps &&
           other.blurDepthFalloff == blurDepthFalloff &&
           other.bias == bias &&
-          other.specularOcclusion == specularOcclusion;
+          other.specularOcclusion == specularOcclusion &&
+          other.depthMips == depthMips;
 
   @override
   int get hashCode => Object.hash(
@@ -592,6 +615,7 @@ final class AmbientOcclusionSettings {
     blurDepthFalloff,
     bias,
     specularOcclusion,
+    depthMips,
   );
 }
 

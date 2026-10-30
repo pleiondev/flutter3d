@@ -129,7 +129,7 @@ final class SsaoShader extends CpuFragmentShader {
           final au = u + s * dx * pixelRadius * t;
           final av = w + s * dy * pixelRadius * t;
           if (au < 0.0 || au > 1.0 || av < 0.0 || av > 1.0) continue;
-          final d = surfaceMap.sample(au, av).w;
+          final d = _tapDepth(b, surfaceMap, au, av, pixelRadius * t);
           if (d <= 0.0) continue;
           final toSample = worldFrom(au, av, d) - point;
           final distance = toSample.length;
@@ -157,6 +157,25 @@ final class SsaoShader extends CpuFragmentShader {
     }
     bent.setFrom(bentSum.length2 > 1e-12 ? bentSum.normalized() : normal);
     return slices > 0.0 ? (visibility / slices).clamp(0.0, 1.0) : 1.0;
+  }
+
+  /// `TapDepth` from `ssao.frag` — 1.0.0-rc.3: the full buffer's depth
+  /// within four pixels, past that the level of the chain whose texel is
+  /// about the gap the tap stands for, while the chain is on.
+  static double _tapDepth(
+    ShaderBindings b,
+    BoundTexture surfaceMap,
+    double u,
+    double w,
+    double reach,
+  ) {
+    if (b.vec4('SsaoInfo', 'forward', Vector4.zero()).w < 0.5 || reach < 4.0) {
+      return surfaceMap.sample(u, w).w;
+    }
+    final level = reach < 8.0
+        ? 'depth_mip1_texture'
+        : (reach < 16.0 ? 'depth_mip2_texture' : 'depth_mip3_texture');
+    return (b.textures[level] ?? surfaceMap).sample(u, w).w;
   }
 
   /// `SpecularOcclusion` from `ssao.frag` — 1.0.0-rc.3: the share of the
@@ -626,5 +645,33 @@ final class SsaoBlurShader extends CpuFragmentShader {
     }
 
     return total..scale(1.0 / weightSum);
+  }
+}
+
+/// `ao_depth_mip.frag`: one level of the occlusion's depth chain, each
+/// texel the nearest drawn depth of the two by two under it — 1.0.0-rc.3.
+final class AoDepthMipShader extends CpuFragmentShader {
+  /// Keeps no state; `builtinCpuShaders` files it under `AoDepthMip`.
+  const AoDepthMipShader();
+
+  static double _nearer(double a, double b) {
+    if (a <= 0.0) return b;
+    if (b <= 0.0) return a;
+    return math.min(a, b);
+  }
+
+  @override
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {
+    final source = b.textures['source_texture'];
+    if (source == null) return Vector4.zero();
+    final params = b.vec4('AoDepthInfo', 'params', Vector4.zero());
+    final hx = params.x * 0.5;
+    final hy = params.y * 0.5;
+    final a = source.sample(v[0] - hx, v[1] - hy).w;
+    final bb = source.sample(v[0] + hx, v[1] - hy).w;
+    final cc = source.sample(v[0] - hx, v[1] + hy).w;
+    final d = source.sample(v[0] + hx, v[1] + hy).w;
+    final nearest = _nearer(_nearer(a, bb), _nearer(cc, d));
+    return Vector4(nearest, nearest, nearest, nearest);
   }
 }

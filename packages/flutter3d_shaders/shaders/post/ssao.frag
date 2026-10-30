@@ -66,7 +66,9 @@ uniform SsaoInfo {
   vec4 camera;
 
   /// xyz: the direction the camera looks, a unit vector in world space.
-  /// w unused. The normal of the planes the stored depth measures against.
+  /// The normal of the planes the stored depth measures against. w: one
+  /// when the horizon method reads its far taps from the depth chain
+  /// (1.0.0-rc.3, see [TapDepth]), nought otherwise.
   vec4 forward;
 }
 ssao_info;
@@ -228,6 +230,29 @@ float PixelRadius(vec3 point, vec3 view, float radius) {
                 ssao_info.screen.xy);
 }
 
+/// The surface buffer's depth halved one, two and three times, each texel
+/// the nearest drawn depth under it — 1.0.0-rc.3,
+/// `AmbientOcclusionSettings.depthMips`. Bound to the surface buffer
+/// itself when the chain is off, for the rule every declared sampler here
+/// keeps.
+uniform sampler2D depth_mip1_texture;
+uniform sampler2D depth_mip2_texture;
+uniform sampler2D depth_mip3_texture;
+
+/// The depth a horizon tap [reach] pixels of this target out reads at
+/// [at]: the full buffer's within four pixels, and past that the level of
+/// the chain whose texel is about the gap the tap stands for — XeGTAO's
+/// prefiltered depths. With the chain off, the full buffer everywhere, as
+/// the method always read.
+float TapDepth(vec2 at, float reach) {
+  if (ssao_info.forward.w < 0.5 || reach < 4.0) {
+    return textureLod(surface_texture, at, 0.0).a;
+  }
+  if (reach < 8.0) return textureLod(depth_mip1_texture, at, 0.0).a;
+  if (reach < 16.0) return textureLod(depth_mip2_texture, at, 0.0).a;
+  return textureLod(depth_mip3_texture, at, 0.0).a;
+}
+
 /// Ground-truth ambient occlusion (Jimenez et al. 2016) — `L5`.
 ///
 /// Two slices through the point, turned by the pixel's noise; along each,
@@ -293,7 +318,7 @@ float GtaoVisibility(vec2 uv, vec3 point, vec3 normal, out vec3 bent) {
         float t = (float(i) + 0.5 + 0.5 * noise) / float(steps);
         vec2 at = uv + s * direction * pixelRadius * t;
         if (at.x < 0.0 || at.x > 1.0 || at.y < 0.0 || at.y > 1.0) continue;
-        float d = textureLod(surface_texture, at, 0.0).a;
+        float d = TapDepth(at, pixelRadius * t);
         if (d <= 0.0) continue;
         vec3 toSample = WorldAtDepth(at, d) - point;
         float distance = length(toSample);

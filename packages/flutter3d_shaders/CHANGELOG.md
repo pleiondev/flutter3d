@@ -203,6 +203,10 @@
 - **`SsaoInfo.camera.w` asks `ssao.frag` for the specular occlusion** from
   the bent normal, mixed into the one multiplier the composite applies. No
   member moves.
+- **A new stage, `AoDepthMip`** (`post/ao_depth_mip.frag`), and three
+  samplers on `Ssao` (`depth_mip1_texture` to `depth_mip3_texture`) that
+  the horizon method reads while `SsaoInfo.forward.w` asks; bound to the
+  surface buffer otherwise. No member moves.
 
 ## 1.0.0-rc.2
 

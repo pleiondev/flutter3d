@@ -780,6 +780,12 @@
   floor loses the reflection that looks into a wall and keeps the one that
   looks at the sky. Kernel SSAO reads the albedo buffer for it when the
   device has one.
+- **The horizon method reads far taps from a depth chain.**
+  `AmbientOcclusionSettings.depthMips`, off by default, halves the surface
+  buffer's depth three times, each texel the nearest drawn depth under it,
+  and a horizon tap past four of the occlusion's pixels reads the level
+  whose texel is about the gap it stands for; the near taps read the full
+  buffer as before.
 
 ## 1.0.0-rc.2
 
