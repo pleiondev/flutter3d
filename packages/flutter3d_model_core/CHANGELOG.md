@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `RenderProjectView.values` grows.** `viewer` joins its
+  end, and the seven before keep their order. A switch that named every
+  view adds `viewer` or a wildcard.
 - **A picture from the view a product viewer opens on.**
   `RenderProjectView.viewer` is `ModelViewer3D`'s opening framing, number
   for number: 0.6 radians round, 0.3 up, a lens of a quarter of pi, a

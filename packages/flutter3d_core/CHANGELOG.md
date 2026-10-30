@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `RenderStep.values` and `RenderSettings.passOrder` grow by
+  the eye-dome lighting.** `RenderStep.eyeDome` joins after
+  `sceneColorCopy`, in the order the frame meets it, and `'eye dome'`
+  joins the pass order after `'outline mask'`; every step and pass before
+  keeps its name. A switch that named every step adds `eyeDome` or a
+  wildcard, and code holding a copy of the pass order adds the name.
 - **Eye-dome lighting per pixel, so a mesh shades the cloud behind it.**
   `RenderSettings.eyeDome` takes the `EyeDomeLighting` a cloud's
   contributor takes, off by default, and shades the whole picture by the
