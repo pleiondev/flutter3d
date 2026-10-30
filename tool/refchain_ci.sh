@@ -430,13 +430,13 @@ case "$KIND" in
   floor)
     # `fast` on FLUTTER_VERSION from the job's env, with the members whose
     # own floor is above it out of the workspace (`flutter3d_impeller` and
-    # its dependents on 3.44), and the two files that takes put back after,
-    # since a runner's checkout outlives the job.
+    # its dependents on 3.44), and the checkout put back after, since a
+    # runner's checkout outlives the job.
     shader_tools
     tool/floor_workspace.sh || exit 1
     tool/ci.sh --fast
     floor_status=$?
-    git checkout -- pubspec.yaml analysis_options.yaml
+    tool/floor_workspace.sh --restore
     exit "$floor_status"
     ;;
   full)

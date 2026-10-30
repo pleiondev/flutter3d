@@ -5,6 +5,7 @@
 #   tool/floor_workspace.sh --dry-run  say what would go, change nothing
 #   tool/floor_workspace.sh --flutter 3.44.0
 #                                      as if that Flutter were running
+#   tool/floor_workspace.sh --restore  put the checkout back as it was
 #
 # **Why the floor job needs it.** Every package names Flutter `>=3.44.0`,
 # except `flutter3d_impeller`, which needs `>=3.47.0`: it calls flutter_gpu
@@ -18,14 +19,17 @@
 # member whose own Flutter floor is above the running one, and every member
 # that depends on one of those, directly or not (dev dependencies too: the
 # workspace resolves them). Each dropped directory is added to the root
-# `analysis_options.yaml`'s excludes, as `cloud/**` is, and `tool/ci.sh`
-# skips a step whose directory left the workspace. What is left is what a
-# user on that Flutter can depend on, and the job holds it to the floor.
+# `analysis_options.yaml`'s excludes, as `cloud/**` is, and its own
+# `pubspec.yaml` is moved aside to `pubspec.yaml.floor`: `flutter pub get`
+# resolves a member's `example/` on its own when the example is not a
+# member, and a dropped example would fail that resolve exactly as it would
+# have failed the workspace's. `tool/ci.sh` skips a step in a directory
+# whose pubspec is moved aside. What is left is what a user on that Flutter
+# can depend on, and the job holds it to the floor.
 #
-# It edits two committed files in place. CI runs it on a throwaway checkout;
-# `git checkout -- pubspec.yaml analysis_options.yaml` undoes it anywhere
-# else. With nothing above the running Flutter it changes nothing, so the
-# weekly beta canary, which calls the same job, can run it too.
+# It edits committed files in place; `--restore` puts them back. With
+# nothing above the running Flutter it changes nothing, so the weekly beta
+# canary, which calls the same job, can run it too.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -35,6 +39,13 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) DRY_RUN=true; shift ;;
     --flutter) FLUTTER="$2"; shift 2 ;;
+    --restore)
+      git ls-files -z -- ':(glob)**/pubspec.yaml' | while IFS= read -r -d '' pubspec; do
+        if [[ -f "$pubspec.floor" ]]; then mv "$pubspec.floor" "$pubspec"; fi
+      done
+      git checkout -- pubspec.yaml analysis_options.yaml
+      exit $?
+      ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -132,4 +143,8 @@ options.write_text(text.replace(
     marker + '    # Out of the workspace on this Flutter (tool/floor_workspace.sh).\n' + added,
     1,
 ))
+
+for member in dropped:
+    pubspec = pathlib.Path(member) / 'pubspec.yaml'
+    pubspec.rename(pubspec.with_name('pubspec.yaml.floor'))
 PY
