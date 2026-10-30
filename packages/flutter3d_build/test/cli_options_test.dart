@@ -80,6 +80,7 @@ void main() {
     'visibility': <(String, String)>[
       ('visibility_command.dart', 'int runVisibility('),
     ],
+    'cells': <(String, String)>[('cells_command.dart', 'int runCells(')],
     'pipeline': <(String, String)>[
       ('pipeline_command.dart', 'int runPipeline('),
     ],

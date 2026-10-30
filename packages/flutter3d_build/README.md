@@ -33,7 +33,7 @@ flutter3d help
 One command for every tool here: `convert`, `create` (`create project <dir>`
 with `--kind scene`, `viewer` or `arcade`, or `create plugin`), `init`,
 `plugins`, `shaders`, `migrate`, `lights`, `lightmap`, `visibility`,
-`render`, `decode-worker` and `doctor`. Each also runs as
+`cells`, `render`, `decode-worker` and `doctor`. Each also runs as
 `dart run flutter3d_build:<name>` (`decode_worker`), the same code.
 `flutter3d doctor` checks Dart and Flutter against the versions in
 SUPPORT.md and looks for the optional programs: impellerc, glslangValidator
@@ -53,8 +53,8 @@ gains keys. `api/flutter3d_build.cli` is the whole surface as
 fails when the two differ.
 
 **Subcommands:** `convert`, `create`, `init`, `plugins`, `shaders`,
-`migrate`, `lights`, `lightmap`, `visibility`, `render`, `decode-worker`,
-`doctor`, `help`. Each also runs as `dart run flutter3d_build:<name>`, with
+`migrate`, `lights`, `lightmap`, `visibility`, `cells`, `render`,
+`decode-worker`, `doctor`, `help`. Each also runs as `dart run flutter3d_build:<name>`, with
 `decode_worker` for `decode-worker`. `flutter3d --version` prints the
 package's version.
 
@@ -72,6 +72,7 @@ its usage to stdout and exits 0; an option not listed exits 2.
 | `lights` | `--optimize <level.json>`, `--poses <file>`, `--state <file>`, `-o`/`--out <path>`, `--preview <dir>`, `--dry-run`, `--classes <names>` |
 | `lightmap <level.json...>` | `--density <n>`, `--bounces <n>`, `--samples <n>`, `--direct` |
 | `visibility <level.json...>` | `--cell <metres>` |
+| `cells <level.json...>` | `--cell <metres>`, `--layered`, `--ground`, `-o`/`--output <dir>` |
 | `render <model...>` | `-o`/`--output <dir>`, `--size <n>\|<w>x<h>`, `--yaw <degrees>`, `--pitch <degrees>`, `--turntable[=<frames>]`, `--frames`, `--frame-ms <ms>`, `--background <colour>`, `--shadows`, `--json` |
 | `decode-worker [<output>]` | none |
 | `doctor` | `--json` |
