@@ -25,9 +25,11 @@
 # with `git refchain pipeline run --ref <branch>`; a night is green when both
 # are.
 jobs:
+  # 83 minutes on the Linux runner at rc.2; rc.3's suites ran past 90 and the
+  # job was killed mid-test, so the ceiling has room above today's figure.
   fast:
     os: [linux]
-    timeout: 90
+    timeout: 150
     steps:
       - tool/refchain_ci.sh fast
 
