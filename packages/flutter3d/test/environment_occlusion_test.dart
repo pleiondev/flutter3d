@@ -44,6 +44,7 @@ const int _height = 16;
 /// given) with [depth] uploaded, and with the occlusion node or without it.
 Future<Uint8List> _frame({
   EnvironmentDepth? depth,
+  List<EnvironmentDepth> depths = const <EnvironmentDepth>[],
   bool occlude = true,
   double feather = 0.05,
   int views = 1,
@@ -55,7 +56,9 @@ Future<Uint8List> _frame({
   );
   final renderer = Renderer.create(device: device);
   final world = _wall(device);
-  final environment = EnvironmentDepthNode()..depth = depth;
+  final environment = EnvironmentDepthNode()
+    ..depth = depth
+    ..depths = depths;
   renderer.renderSteps.addNode(environment);
   if (occlude) {
     renderer.renderSteps.addNode(
@@ -194,5 +197,32 @@ void main() {
     final pixels = await _frame(depth: _halves(1.0, 1.0, view: 1), views: 2);
     expect(_red(pixels, 8, 8), greaterThan(200), reason: 'the first view');
     expect(_red(pixels, 24, 8), lessThan(8), reason: 'the second view');
+  });
+
+  test('each eye is hidden by its own depth', () async {
+    // Two eyes, each measured: the left eye's room near on its left half,
+    // the right eye's near on its right half. Mutation: hide by the first
+    // depth alone, and the right eye shows the wall all across.
+    final pixels = await _frame(
+      depths: <EnvironmentDepth>[
+        _halves(1.0, double.infinity),
+        _halves(double.infinity, 1.0, view: 1),
+      ],
+      views: 2,
+    );
+    expect(_red(pixels, 3, 8), lessThan(8), reason: "left eye's left");
+    expect(_red(pixels, 12, 8), greaterThan(200), reason: "left eye's right");
+    expect(_red(pixels, 19, 8), greaterThan(200), reason: "right eye's left");
+    expect(_red(pixels, 28, 8), lessThan(8), reason: "right eye's right");
+
+    // The per-eye list stands in for the single depth when both are set.
+    // Mutation: read `depth` first, and the left eye is hidden all across.
+    final both = await _frame(
+      depth: _halves(1.0, 1.0),
+      depths: <EnvironmentDepth>[_halves(double.infinity, 1.0)],
+      views: 2,
+    );
+    expect(_red(both, 3, 8), greaterThan(200));
+    expect(_red(both, 12, 8), lessThan(8));
   });
 }
