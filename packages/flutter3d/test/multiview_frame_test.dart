@@ -205,6 +205,7 @@ void main() {
     }) {
       final world = _world();
       final device = FakeBackend(
+        maxMultiviewViews: 2,
         extraFeatures: <DeviceFeature>[
           DeviceFeature.multiview,
           DeviceFeature.textureArrays,
