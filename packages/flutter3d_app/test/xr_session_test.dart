@@ -94,6 +94,27 @@ SimulationSetup _sensing(Object? arguments) {
   return SimulationSetup(loop: loop, applyInput: (_) {});
 }
 
+/// What an isolate builds for a game held by a headset: the right trigger
+/// bound to `use`, and whether it was held each step, asked for by name.
+SimulationSetup _triggerable(Object? arguments) {
+  final input = InputState();
+  final loop = EngineLoop(input: input);
+  final held = <bool>[];
+  loop.addSystem(
+    'test.use',
+    LoopPhase.rules,
+    (context) => held.add(input.held(GameAction.use)),
+  );
+  loop.queries.add('test.held', (_) => List<bool>.of(held));
+  return SimulationSetup(
+    loop: loop,
+    applyInput: (_) {},
+    xrActions: <String, InputAction<Object>>{
+      XrActionSource.sourceId(XrHand.right, XrControl.trigger): GameAction.use,
+    },
+  );
+}
+
 /// Lets real time pass for an isolate's messages, and the test's clock catch
 /// up, by turns, until [done] or [tries] turns are over.
 Future<void> _settle(
@@ -238,6 +259,38 @@ void main() {
     unawaited(engine!.simulation.ask('test.sources').then((s) => sources = s));
     await _settle(tester, () => sources != null);
     expect(sources, contains(XrPoseSources.head));
+    await tester.pumpWidget(const SizedBox());
+    await _settle(tester, () => false, tries: 5);
+  });
+
+  testWidgets('a trigger reaches a game whose world is in an isolate', (
+    tester,
+  ) async {
+    // Mutation: hand the isolate the frame's poses alone. The trigger is
+    // written into the view's own loop, which steps no game, and the world
+    // that steps never sees it held.
+    final session = FakeXrSession(frameAt: _triggered);
+    Flutter3dEngine? engine;
+    await tester.pumpWidget(
+      _view(
+        xr: XrSettings(
+          session: session,
+          swapchain: const XrSwapchainRequest(width: 16, height: 16),
+        ),
+        device: _device(),
+        loop: const LoopSettings(
+          simulation: SimulationPlacement.isolate(_triggerable),
+        ),
+        onCreated: (e) => engine = e,
+      ),
+    );
+    await _settle(tester, () => session.ended.length >= 8);
+    expect(engine!.simulation, isA<IsolateSimulation>());
+    Object? held;
+    unawaited(engine!.simulation.ask('test.held').then((h) => held = h));
+    await _settle(tester, () => held != null);
+    expect(held, contains(true));
+    expect((held! as List<Object?>).first, isFalse);
     await tester.pumpWidget(const SizedBox());
     await _settle(tester, () => false, tries: 5);
   });

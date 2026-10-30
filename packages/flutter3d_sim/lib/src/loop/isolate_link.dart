@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 
+import '../input/xr_input.dart' show XrControlReading;
 import 'simulation_handle.dart';
 
 /// The words of the link: every message is a list whose first entry is one
@@ -21,6 +22,12 @@ abstract final class LinkWords {
   /// To the simulation: `[external, ExternalStateInput.toJson()]`, fed to
   /// its loop's input for the next step.
   static const String external = 'external';
+
+  /// To the simulation: `[controls, readings]`, one frame's XR controls by
+  /// source id as [encodeXrControls] writes them, applied to its loop's
+  /// input through its setup's `xrActions`; `[controls, null]` lets every
+  /// one go.
+  static const String controls = 'controls';
 
   /// To the simulation: `[ask, id, name, arguments]`.
   static const String ask = 'ask';
@@ -47,6 +54,39 @@ abstract final class LinkWords {
   /// From the link itself: `[exited, sentence]`, the isolate is gone.
   static const String exited = 'exited';
 }
+
+/// [readings] as plain values that cross an isolate: each source id to
+/// `[pressed, touched, value, x, y]`. Not exported.
+Map<String, List<Object>> encodeXrControls(
+  Map<String, XrControlReading> readings,
+) => <String, List<Object>>{
+  for (final MapEntry(key: id, value: r) in readings.entries)
+    id: <Object>[r.pressed, r.touched, r.value, r.x, r.y],
+};
+
+/// What [encodeXrControls] wrote, read back; an entry of another shape is
+/// passed over. Not exported.
+Map<String, XrControlReading> decodeXrControls(Map<Object?, Object?> wire) =>
+    <String, XrControlReading>{
+      for (final MapEntry(:key, :value) in wire.entries)
+        if ((key, value) case (
+          final String id,
+          [
+            final bool pressed,
+            final bool touched,
+            final num v,
+            final num x,
+            final num y,
+          ],
+        ))
+          id: XrControlReading(
+            pressed: pressed,
+            touched: touched,
+            value: v.toDouble(),
+            x: x.toDouble(),
+            y: y.toDouble(),
+          ),
+    };
 
 /// What a simulation says first over the link: its version and the state it
 /// published first. Not exported.

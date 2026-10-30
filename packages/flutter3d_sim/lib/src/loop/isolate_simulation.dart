@@ -5,6 +5,8 @@ import 'dart:async';
 
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 
+import '../input/game_action.dart' show InputAction;
+import '../input/xr_input.dart' show XrControlReading;
 import 'engine_loop.dart';
 import 'isolate_link.dart';
 import 'isolate_link_native.dart'
@@ -25,7 +27,21 @@ final class SimulationSetup {
     required this.loop,
     required this.applyInput,
     this.history = 0,
-  });
+    Map<String, InputAction<Object>> xrActions =
+        const <String, InputAction<Object>>{},
+  }) : xrActions = Map<String, InputAction<Object>>.unmodifiable(xrActions);
+
+  /// Which action each XR control drives in [loop]'s input, by
+  /// `XrActionSource.sourceId` — since 1.0.0-rc.3.
+  ///
+  /// **The controls' half of a headset reaching a world placed apart.** The
+  /// view reads the controllers each frame and hands the readings across
+  /// (`IsolateSimulation.feedXrControls`); here they are written into the
+  /// loop's input as presses, magnitudes and axes, where the world that
+  /// steps reads them and the tape keeps them, as an action map does in the
+  /// view's own loop. Empty, the default, writes nothing: a game that takes
+  /// its controls another way is left alone.
+  final Map<String, InputAction<Object>> xrActions;
 
   /// The loop, with the game's plugins installed and its level loaded.
   final EngineLoop loop;
@@ -174,6 +190,23 @@ final class IsolateSimulation extends SimulationHandle {
   void feedExternal(ExternalStateInput input) {
     if (_disposed) return;
     _link.send(<Object?>[LinkWords.external, input.toJson()]);
+  }
+
+  /// Hands [readings], one frame's XR controls by `XrActionSource.sourceId`,
+  /// to the isolate, where the setup's `SimulationSetup.xrActions` write
+  /// them into its loop's input for the next step — since 1.0.0-rc.3. Sent
+  /// before the [update] whose step should see them, as [feedExternal] is;
+  /// a setup that binds no control passes them over.
+  void feedXrControls(Map<String, XrControlReading> readings) {
+    if (_disposed || readings.isEmpty) return;
+    _link.send(<Object?>[LinkWords.controls, encodeXrControls(readings)]);
+  }
+
+  /// Lets go of every XR control the isolate holds down: a session that
+  /// ended, a controller put down — since 1.0.0-rc.3.
+  void letGoXrControls() {
+    if (_disposed) return;
+    _link.send(const <Object?>[LinkWords.controls, null]);
   }
 
   /// Runs one frame of [seconds] real seconds in the isolate: what a view

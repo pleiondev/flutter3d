@@ -74,6 +74,29 @@ SimulationSetup _counting(Object? arguments) {
   );
 }
 
+/// What the isolate builds for a headset's controls: the right trigger
+/// bound to `use`, the left stick to `move`, and each step's reading of
+/// both kept and asked for by name.
+SimulationSetup _controlled(Object? arguments) {
+  final input = InputState();
+  final loop = EngineLoop(input: input);
+  final held = <String>[];
+  loop.addSystem('test.held', LoopPhase.rules, (context) {
+    final move = input.dualAxis(DualAxisAction.move);
+    held.add('${input.held(GameAction.use)} ${move.x} ${move.y}');
+  });
+  loop.queries.add('test.held', (_) => List<String>.of(held));
+  return SimulationSetup(
+    loop: loop,
+    applyInput: (_) {},
+    xrActions: <String, InputAction<Object>>{
+      XrActionSource.sourceId(XrHand.right, XrControl.trigger): GameAction.use,
+      XrActionSource.sourceId(XrHand.left, XrControl.thumbstick):
+          DualAxisAction.move,
+    },
+  );
+}
+
 /// A factory that cannot build anything.
 SimulationSetup _broken(Object? _) => throw StateError('no level here');
 
@@ -173,6 +196,46 @@ void main() {
     expect(await handle.ask('test.readings'), <String>[
       '0 xr.head [1.0, 2.0, 3.0, 0.0, 0.0, 0.0, 1.0]',
     ]);
+  });
+
+  test('a headset\'s controls drive the actions the isolate binds', () async {
+    // Mutation: drop the `controls` message on the floor — the world that
+    // steps never sees the trigger pulled or the stick pushed, and the
+    // view's own loop, which does, steps nothing.
+    final handle = await IsolateSimulation.open(_controlled, ownsClock: false);
+    opened.add(handle);
+    final trigger = XrActionSource.sourceId(XrHand.right, XrControl.trigger);
+    final stick = XrActionSource.sourceId(XrHand.left, XrControl.thumbstick);
+    handle
+      ..update(_oneStep)
+      ..feedXrControls(<String, XrControlReading>{
+        trigger: const XrControlReading(pressed: true, value: 1.0),
+        stick: const XrControlReading(x: 0.5, y: -0.25),
+      })
+      ..update(_oneStep)
+      ..letGoXrControls()
+      ..update(_oneStep);
+    await _reach(handle, 3);
+    // Mutation: skip `letGo` there — the trigger stays held after the
+    // session that pulled it has ended.
+    expect(await handle.ask('test.held'), <String>[
+      'false 0.0 0.0',
+      'true 0.5 -0.25',
+      'false 0.0 0.0',
+    ]);
+  });
+
+  test('a setup binding no control passes the readings over', () async {
+    final handle = await open();
+    handle
+      ..feedXrControls(<String, XrControlReading>{
+        XrActionSource.sourceId(XrHand.right, XrControl.trigger):
+            const XrControlReading(pressed: true),
+      })
+      ..update(_oneStep);
+    final state = await _reach(handle, 1);
+    expect(state.read(_Count.codec, _counter)?.value, 1);
+    expect(_controlled(null).xrActions, hasLength(2), reason: 'kept as given');
   });
 
   test(
