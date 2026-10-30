@@ -14,18 +14,35 @@ evidence.
 
 ## Pull requests
 
+*Rechecked 2026-10-30 with `gh pr list --author @me --state all`.*
+
 | # | Title | State | Opened | Review |
 |---|---|---|---|---|
+| 194166 | [Flutter GPU] defaultColorFormat stays usable with wide gamut on Metal | draft | 2026-10-11 | required |
+| 194165 | [Flutter GPU] Validate render targets, buffer binds and scissors in Dart | draft | 2026-10-11 | required |
+| 194164 | [Flutter GPU] Build pipelines with each color attachment's own format | draft | 2026-10-11 | required |
+| 194163 | [Flutter GPU] draw() before bindPipeline throws instead of crashing | draft | 2026-10-11 | required |
+| 194162 | [Flutter GPU] DeviceBuffer.flush() with defaults flushes the whole buffer | draft | 2026-10-11 | required |
+| 194161 | [engine] Replace fml::Status and fml::StatusOr with absl | **merged** | 2026-10-11 | — |
+| 194160 | [Impeller] Read back wrapped GL textures instead of the default framebuffer | draft | 2026-10-11 | required |
+| 193769 | [Flutter GPU] Shader bundle records compute workgroup size and storage buffer bindings | closed | — | — |
 | 192539 | [Impeller] Key the Vulkan framebuffer cache on the whole attachment set | open | 2026-09-10 | required |
-| 192536 | [Impeller] Refuse a Vulkan render target with no color attachment | open | 2026-09-10 | required |
-| 192475 | [Impeller] Let a render pass set the blend constant | open | 2026-09-09 | required |
-| 192423 | [engine_tool] Allow a dot in GN target names | open | 2026-09-08 | **changes requested** |
-| 192398 | [Flutter GPU] Reuse HostBuffer blocks after a block boundary, and view only the write | open | 2026-09-07 | required |
+| 192536 | [Impeller] Refuse a Vulkan render target with no color attachment | draft | 2026-09-10 | required |
+| 192475 | [Impeller] Let a render pass set the blend constant | draft | 2026-09-09 | required |
+| 192423 | [engine_tool] Allow a dot in GN target names | **merged** 2026-09-18 | 2026-09-08 | — |
+| 192398 | [Flutter GPU] Reuse HostBuffer blocks after a block boundary, and view only the write | draft | 2026-09-07 | required |
 
-Four are awaiting a first reviewer. One has been reviewed and has changes
-requested — which matters, because it is the only evidence that the path is
-not simply dead, and an earlier summary of this table said "zero reviewers
-assigned" across all five. That was wrong.
+Two have merged: `#192423` after its changes were made, and `#194161`. Of the
+ten still open, nine are drafts, and Flutter's triage does not review drafts;
+only `#192539` is out of draft, and it has had no reviewer since 2026-10-10.
+Every open one rebases onto master of 2026-10-30; six needed a conflict
+resolved, five of them mechanical (test lists, fixture lists, fields beside
+`RenderPass.end()`), and `#192475` had to move its OpenGL ES half into the
+blend-state cache master introduced.
+
+`#194160`'s issue (`#194150`) was closed upstream as hypothetical until it
+has a reproduction that does not go through the HAL directly; the interop
+toolkit's wrapped GL texture is the path that would give one.
 
 There is no `CODEOWNERS` entry for `engine/src/flutter/lib/gpu`, so nobody is
 auto-assigned.
@@ -34,11 +51,21 @@ auto-assigned.
 
 | # | Title | State | Comments |
 |---|---|---|---|
-| 192538 | [Impeller/flutter_gpu] The Vulkan framebuffer cache is keyed on the color attachment alone | open | 4 |
+| 194171 | [Flutter GPU] A render target with two color attachments aborts the process on OpenGL ES | open | — |
+| 194156 | [Flutter GPU] `GpuContext.defaultColorFormat` returns `PixelFormat.unknown` with wide gamut on Metal | open | — |
+| 194155 | [Flutter GPU] `RenderPass` accepts invalid attachments, buffer ranges and scissors without an error | open | — |
+| 194154 | [Flutter GPU] Every color attachment of a pipeline gets attachment 0's format | open | — |
+| 194153 | [Flutter GPU] `RenderPass.draw()` before `bindPipeline()` crashes the process | open | — |
+| 194152 | [Flutter GPU] `DeviceBuffer.flush()` with default arguments flushes a range of `SIZE_MAX` bytes | open | — |
+| 194151 | [fml] `fml::Status` keeps a `std::string_view`, so a status built from a runtime string dangles | closed | — |
+| 194150 | [Impeller] GLES: copying a wrapped texture to a buffer reads the default framebuffer | closed (hypothetical) | 2 |
+| 194149 | [Flutter GPU] `FlutterGpuCommandBufferTest` aborts in debug builds | open | — |
+| 194142 | [Flutter GPU] Read textures created by another graphics API without a copy | closed | — |
+| 192538 | [Impeller/flutter_gpu] The Vulkan framebuffer cache is keyed on the color attachment alone | open | 5 |
 | 192535 | [Impeller/flutter_gpu] A render target with only a depth attachment crashes | open | 1 |
 | 192449 | [Flutter GPU] No way to sample a depth texture | open | 0 |
-| 192422 | [engine_tool] `et` rejects every Dart test target because their names contain a dot | open | 1 |
-| 192397 | [Flutter GPU] `BlendFactor.blendColor` and the three factors beside it silently do nothing | open | 3 |
+| 192422 | [engine_tool] `et` rejects every Dart test target because their names contain a dot | closed (fixed by #192423) | 2 |
+| 192397 | [Flutter GPU] `BlendFactor.blendColor` and the three factors beside it silently do nothing | open | 4 |
 | 192396 | [Flutter GPU] Uniform and texture bindings survive `bindPipeline` | open | 1 |
 | 192392 | [Flutter GPU] `HostBuffer` never reuses a block after a boundary crossing | open | 1 |
 
