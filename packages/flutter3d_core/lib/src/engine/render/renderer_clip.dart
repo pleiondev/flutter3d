@@ -69,11 +69,11 @@ extension _RendererClip on Renderer {
 
   /// Draws the caps of [settings]' cut (`ClippingSettings.caps`) over the
   /// opaque half just drawn: each capped node of the render list's [opaque]
-  /// entries again, its back
-  /// faces only, in the caps' flat colour, cut as the node was, and tested
-  /// `lessEqual` against the depth the half left — so a back face shows only
-  /// where the cut took the front faces before it away. Nothing is drawn,
-  /// not one state set, while the caps are off or nothing is cut.
+  /// entries again, its back faces only, in the caps' flat colour, cut as
+  /// the node was, and tested `lessEqual` against the depth the half left —
+  /// so a back face shows only where the cut took the front faces before it
+  /// away. Nothing is drawn, not one state set, while the caps are off or
+  /// nothing is cut.
   void _encodeSectionCaps({
     required PassEncoder encoder,
     required List<int> opaque,
@@ -141,10 +141,13 @@ bool _stageKeepsClip(ShaderHandle? stage) {
 /// Whether all of [node]'s bounds are on the kept side of every plane of
 /// [cut], so no cut opens it and its caps need no draw. Only for planes, and
 /// only for a node whose triangles are where its bounds say: under a box, and
-/// for a skinned or a morphing node, the caps are drawn and left to the
-/// depth test.
+/// for a skinned, a morphing or an instanced node, the caps are drawn and
+/// left to the depth test.
 bool _wholeInFront(MeshNode node, ClipUniforms cut) {
-  if (cut.params[1] != 0.0 || node.skeleton != null || node.morph != null) {
+  if (cut.params[1] != 0.0 ||
+      node.skeleton != null ||
+      node.morph != null ||
+      node is InstancedMeshNode) {
     return false;
   }
   final bounds = node.sceneBounds;
