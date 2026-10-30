@@ -110,6 +110,7 @@ import 'render_node.dart';
 import 'render_settings.dart';
 import 'render_view.dart';
 import 'scene_color_chain.dart';
+import 'shadow_map_input.dart';
 import 'shadow_slots.dart';
 import 'sky_settings.dart';
 import 'static_bake_key.dart';
@@ -305,7 +306,7 @@ ShaderHandle? _rendererStage(
 ///
 /// One [GraphicsDevice], injected, is the whole of what it knows about a
 /// backend — see [device].
-final class Renderer with RenderServices {
+final class Renderer with RenderServices implements ShadowMapInputSource {
   Renderer._({
     required this.device,
     required DeviceResource<ShaderHandle> Function(String name) require,
@@ -5239,6 +5240,42 @@ final class Renderer with RenderServices {
       return;
     }
     _frameOverflows.add(overflow);
+  }
+
+  /// The sun's cascades as a stage of an application's own reads them —
+  /// `FullscreenEffect.readsShadowMap`. The same matrices, splits, biases
+  /// and storage the shafts are handed, and the eye of [frame]'s view
+  /// through the origin-adjusted matrix the engine's own passes take.
+  @override
+  void writeShadowMapInput(RenderFrame frame, ShadowMapInputBlock block) {
+    block.shadowMatrix.setAll(0, _shadowMatrix.storage);
+    block.shadowMatrixFar.setAll(0, _shadowMatrixFar.storage);
+    block.shadowMatrixFarthest.setAll(0, _shadowMatrixFarthest.storage);
+    block.cascades
+      ..[0] = _shadowCascades[0]
+      ..[1] = _shadowCascades[1]
+      ..[2] = _shadowCascades[2];
+    block.bias.setAll(0, _shadowCascadeBias);
+    block.bias[3] = _shadowStorage;
+    final view = frame.view;
+    if (view == null) return;
+    final aspect = frame.height == 0 ? 1.0 : frame.width / frame.height;
+    final inverse = toFramebufferOrigin(
+      _finiteViewProjection(view.camera, aspect),
+      device.framebufferOrigin,
+    )..invert();
+    block.inverseViewProjection.setAll(0, inverse.storage);
+    final at = vm.Vector3.zero();
+    view.camera.readViewOrigin(at);
+    block.camera
+      ..[0] = at.x
+      ..[1] = at.y
+      ..[2] = at.z;
+    view.camera.readForward(at);
+    block.forward
+      ..[0] = at.x
+      ..[1] = at.y
+      ..[2] = at.z;
   }
 
   @override

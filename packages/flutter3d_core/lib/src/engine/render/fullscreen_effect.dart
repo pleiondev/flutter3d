@@ -39,6 +39,7 @@ import 'frame_graph.dart';
 import 'frame_plan.dart';
 import 'pass_contributor.dart';
 import 'render_node.dart';
+import 'shadow_map_input.dart';
 
 /// One full-screen shader over the picture, as a graph node.
 ///
@@ -66,6 +67,7 @@ final class FullscreenEffect extends RenderNode {
     this.history = false,
     this.historySlot = defaultHistorySlot,
     this.readsNodeMask = false,
+    this.readsShadowMap = false,
   }) : defaultAnchor = RenderAnchor.afterScene,
        _target = FrameResourceIds.hdrColor;
 
@@ -88,6 +90,7 @@ final class FullscreenEffect extends RenderNode {
     this.history = false,
     this.historySlot = defaultHistorySlot,
     this.readsNodeMask = false,
+    this.readsShadowMap = false,
   }) : defaultAnchor = RenderAnchor.beforePresent,
        _target = FrameResourceIds.frame;
 
@@ -120,6 +123,7 @@ final class FullscreenEffect extends RenderNode {
     SamplerDescriptor sampler = SamplerDescriptor.linearClamp,
     bool history = false,
     bool readsNodeMask = false,
+    bool readsShadowMap = false,
   }) {
     final bindings = materials.stages[stage];
     if (bindings == null || bindings.kind != MaterialStageKind.fullscreen) {
@@ -136,6 +140,7 @@ final class FullscreenEffect extends RenderNode {
         if (binding != 'scene_texture' &&
             !(history && binding == defaultHistorySlot) &&
             !(readsNodeMask && binding == nodeMaskSlot) &&
+            !(readsShadowMap && binding == shadowMapSlot) &&
             !textures.containsKey(binding))
           binding,
     ];
@@ -159,6 +164,7 @@ final class FullscreenEffect extends RenderNode {
             parameters: values,
             history: history,
             readsNodeMask: readsNodeMask,
+            readsShadowMap: readsShadowMap,
           )
         : FullscreenEffect.overlay(
             name: name,
@@ -170,6 +176,7 @@ final class FullscreenEffect extends RenderNode {
             parameters: values,
             history: history,
             readsNodeMask: readsNodeMask,
+            readsShadowMap: readsShadowMap,
           );
   }
 
@@ -297,6 +304,41 @@ final class FullscreenEffect extends RenderNode {
   /// on.
   static const String nodeMaskSlot = 'node_mask_texture';
 
+  /// Whether the stage reads the directional light's shadow map, bound as
+  /// [shadowMapSlot] and nearest-sampled, with its cascades in the block
+  /// [shadowMapBlock] — since 1.0.0-rc.3. Off by default.
+  ///
+  /// What a stage of an application's own needs to ask whether a point is
+  /// in the sun: a scanner sweep that lights only what the sun reaches, a
+  /// caustic laid on lit water, a stylised shadow tint. The block is the
+  /// one `lib/shadow_map_input.glsl` in `flutter3d_shaders` declares, with
+  /// `ShadowMapLit(world, viewDistance)` beside it; a stage that declares
+  /// the block itself keeps its order: the inverse view-projection, the
+  /// three cascade matrices, then `camera` (xyz the eye, w one while a map
+  /// is bound), `forward`, `cascades` (the two splits and the count) and
+  /// `bias` (each cascade's bias, and the storage mode in w).
+  ///
+  /// **A read the pass runs without**: on a frame that drew no map — no
+  /// caster, shadows off, or a shadow pass that gave up — a texel at the
+  /// far plane is bound, `camera.w` and the cascade count are nought, and
+  /// every point reads as lit. A map from an earlier frame is never bound:
+  /// its matrices were that frame's, and its pixels would land elsewhere.
+  final bool readsShadowMap;
+
+  /// The sampler slot the shadow map is bound to while [readsShadowMap] is
+  /// on.
+  static const String shadowMapSlot = 'shadow_map_texture';
+
+  /// The uniform block the cascades are bound as while [readsShadowMap] is
+  /// on.
+  static const String shadowMapBlock = 'ShadowMapInfo';
+
+  final ShadowMapInputBlock _shadowInput = ShadowMapInputBlock();
+
+  // A texel at the far plane, for a frame that drew no map.
+  TextureHandle? _blankShadow;
+  GraphicsDevice? _blankShadowDevice;
+
   // A transparent texel, for a frame whose node mask was not drawn.
   TextureHandle? _blankMask;
   GraphicsDevice? _blankMaskDevice;
@@ -324,6 +366,7 @@ final class FullscreenEffect extends RenderNode {
   @override
   List<ResourceId> get optionalReads => <ResourceId>[
     if (readsNodeMask) FrameResourceIds.nodeMask,
+    if (readsShadowMap) FrameResourceIds.shadowMap,
   ];
 
   @override
@@ -347,6 +390,14 @@ final class FullscreenEffect extends RenderNode {
     final copies =
         history && frame.device.features.has(DeviceFeature.textureCopy);
     final previous = history ? _historyFor(frame.device, source) : null;
+    final shadow = readsShadowMap ? _shadowFor(frame) : null;
+    final ownUniforms = switch (parameters) {
+      null => uniforms,
+      final own => <String, Map<String, Float32List>>{
+        ...uniforms,
+        materialParametersBlock: own.uniforms,
+      },
+    };
     FullscreenDraw drawInto(TextureHandle into) => FullscreenDraw(
       target: into,
       fragment: shader,
@@ -360,21 +411,24 @@ final class FullscreenEffect extends RenderNode {
           nodeMaskSlot:
               frame.resources.tryTexture(FrameResourceIds.nodeMask) ??
               _blankMaskFor(frame.device),
+        shadowMapSlot: ?shadow,
         ...textures,
         historySlot: ?previous,
       },
-      uniforms: switch (parameters) {
-        null => uniforms,
-        final own => <String, Map<String, Float32List>>{
-          ...uniforms,
-          materialParametersBlock: own.uniforms,
-        },
-      },
+      uniforms: shadow == null
+          ? ownUniforms
+          : <String, Map<String, Float32List>>{
+              shadowMapBlock: _shadowInput.members,
+              ...ownUniforms,
+            },
       sampler: sampler,
       samplers: <String, SamplerDescriptor>{
         // A mask is read texel for texel: a filtered edge would be a
         // colour no node was given.
         if (readsNodeMask) nodeMaskSlot: SamplerDescriptor.nearestClamp,
+        // A depth is compared, never blended: a filtered texel at a
+        // caster's edge is a depth nothing stood at.
+        if (readsShadowMap) shadowMapSlot: SamplerDescriptor.nearestClamp,
       },
     );
 
@@ -436,6 +490,37 @@ final class FullscreenEffect extends RenderNode {
     return _historyFrames > 0 ? _history! : source;
   }
 
+  /// What the stage reads as the shadow map this frame, with [_shadowInput]
+  /// filled for it: the map this frame drew, or a texel at the far plane
+  /// and a block that says there is none.
+  TextureHandle _shadowFor(RenderFrame frame) {
+    final services = frame.services;
+    final source = services is ShadowMapInputSource
+        ? services as ShadowMapInputSource
+        : null;
+    source?.writeShadowMapInput(frame, _shadowInput);
+    final drawn = SceneShadows.from(frame).directional;
+    if (drawn != null && source != null) {
+      _shadowInput.camera[3] = 1.0;
+      return drawn;
+    }
+    _shadowInput.camera[3] = 0.0;
+    _shadowInput.cascades[2] = 0.0;
+    final kept = _blankShadow;
+    if (kept != null && identical(frame.device, _blankShadowDevice)) {
+      return kept;
+    }
+    _blankShadowDevice = frame.device;
+    // One in every channel: the far plane the ordinary way round, which a
+    // stage told the count is nought never compares against anyway.
+    return _blankShadow = frame.device.createTextureFromPixels(
+      width: 1,
+      height: 1,
+      format: TextureFormat.r8g8b8a8UNormInt,
+      pixels: ByteData(4)..setUint32(0, 0xffffffff),
+    );
+  }
+
   TextureHandle _blankMaskFor(GraphicsDevice device) {
     final kept = _blankMask;
     if (kept != null && identical(device, _blankMaskDevice)) return kept;
@@ -470,5 +555,7 @@ final class FullscreenEffect extends RenderNode {
     _historyFrames = 0;
     _blankMask = null;
     _blankMaskDevice = null;
+    _blankShadow = null;
+    _blankShadowDevice = null;
   }
 }

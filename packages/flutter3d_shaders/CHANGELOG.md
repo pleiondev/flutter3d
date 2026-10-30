@@ -190,6 +190,10 @@
   light the shadow maps take away as coverage, in the base colour.
 - **`SkyBackdrop`**: a picture behind the scene, read through the cube
   sky's vertex stage with its coordinates where the ray was.
+- **`lib/shadow_map_input.glsl`** declares the `ShadowMapInfo` block and
+  `shadow_map_texture` a full-screen stage of an application's own reads
+  under `FullscreenEffect(readsShadowMap: true)`, with `ShadowMapLit` and
+  `ShadowMapWorldAt` beside them.
 
 ## 1.0.0-rc.2
 

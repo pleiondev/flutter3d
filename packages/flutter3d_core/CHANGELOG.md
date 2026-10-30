@@ -754,6 +754,12 @@
 - **The frame graph snapshot is a declared format.**
   `FrameGraphSnapshot.spec` is the `FormatSpec` of `f3d.frameGraph`, with a
   fixture minted at version 1 that a test reads back byte for byte.
+- **A custom pass can read the sun's shadow map.**
+  `FullscreenEffect(readsShadowMap: true)`, off by default, binds the map
+  this frame drew as `shadow_map_texture` (nearest) and its cascades,
+  biases, storage mode and eye as the `ShadowMapInfo` block; a frame that
+  drew no map binds a texel at the far plane and says so in `camera.w`, so
+  every point reads as lit.
 
 ## 1.0.0-rc.2
 

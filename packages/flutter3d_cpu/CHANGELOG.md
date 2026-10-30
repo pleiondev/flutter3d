@@ -101,6 +101,10 @@
   half-float face.
 - **`ShadowCatcher`**, the shadow catcher's stage, read as the GPU's.
 - **`SkyBackdrop`**, the backdrop's stage.
+- **`shadowMapLit` and `shadowMapWorldAt`** are `lib/shadow_map_input.glsl`
+  for a stage written in Dart: whether a point is in the sun, through the
+  block `FullscreenEffect(readsShadowMap: true)` binds, and the point the
+  surface buffer's depth names.
 
 ## 1.0.0-rc.2
 
