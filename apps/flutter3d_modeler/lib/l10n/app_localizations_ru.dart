@@ -1591,6 +1591,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get galleryNoCredit => 'Указание авторства не требуется';
 
   @override
+  String get galleryPreview => 'Посмотреть в 3D';
+
+  @override
+  String get galleryInsert => 'Вставить';
+
+  @override
+  String get galleryNoPreview =>
+      'Этот файл здесь не показать: его прочтёт вставка.';
+
+  @override
   String get previewBudgets => 'Бюджеты';
 
   @override

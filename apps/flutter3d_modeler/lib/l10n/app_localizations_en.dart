@@ -1584,6 +1584,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get galleryNoCredit => 'No credit needed';
 
   @override
+  String get galleryPreview => 'Preview in 3D';
+
+  @override
+  String get galleryInsert => 'Insert';
+
+  @override
+  String get galleryNoPreview =>
+      'This file is not shown here; inserting it reads it.';
+
+  @override
   String get previewBudgets => 'Budgets';
 
   @override
