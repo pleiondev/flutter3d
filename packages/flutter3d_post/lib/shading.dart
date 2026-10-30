@@ -1,14 +1,15 @@
-/// The shading family of post-processing: screen-space ambient occlusion and
-/// contact shadows.
+/// The shading family of post-processing: screen-space ambient occlusion,
+/// contact shadows and eye-dome lighting.
 ///
-/// Each effect is a plugin — [AmbientOcclusionAddon] and
-/// [ContactShadowsAddon], both in [shadingAddons] — and each is the switch
-/// of its own render step. The settings an application configures the
+/// Each effect is a plugin — [AmbientOcclusionAddon],
+/// [ContactShadowsAddon] and [EyeDomeAddon], all in [shadingAddons] — and
+/// each is the switch of its own render step. The settings an application configures the
 /// family with are `flutter3d_core`'s, which `flutter3d` re-exports by
 /// name; this library does not.
 ///
 /// **Each plugin adds the slots of the settings its steps read** —
-/// `SettingsSlot.ambientOcclusion` and the rest — so
+/// `SettingsSlot.ambientOcclusion` and the rest; the eye-dome lighting's
+/// setting is a nullable field with no slot, and adds none — so
 /// `renderer.renderSteps.settings` lists the family's while it is
 /// installed, and `settings.extension(SettingsSlot.ambientOcclusion)` reads
 /// them the way a third-party addon's own are read. The types themselves

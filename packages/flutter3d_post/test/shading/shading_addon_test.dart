@@ -32,6 +32,7 @@ void main() {
     expect(const ContactShadowsAddon().provides, <RenderStep>[
       RenderStep.contactShadows,
     ]);
+    expect(const EyeDomeAddon().provides, <RenderStep>[RenderStep.eyeDome]);
   });
 
   test('installed, the frame does not move', () {
@@ -67,5 +68,18 @@ void main() {
       ..enable(const AmbientOcclusionAddon().id)
       ..applyPending(2);
     expect(stage.plan(everything), FrameStage().plan(everything));
+  });
+
+  test('switched off, the eye-dome lighting is withdrawn and reported', () {
+    // Mutation: provide another step from the addon — the pass stays.
+    const lit = RenderSettings(eyeDome: EyeDomeLighting());
+    final stage = FrameStage();
+    final host = stage.install(shadingAddons);
+    expect(stage.passes(lit), contains('eye dome'));
+    host
+      ..disable(const EyeDomeAddon().id)
+      ..applyPending(1);
+    expect(stage.passes(lit), isNot(contains('eye dome')));
+    expect(stage.skips(lit), contains('eye dome: switched off'));
   });
 }
