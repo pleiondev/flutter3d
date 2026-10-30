@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **`DeviceFeature.bindingSets` is reserved**: a material's uniform
+  ranges and textures made once into one set and bound with one call,
+  named before the freeze so the minor that adds the calls gates them by
+  it. Impeller reports it in `upstreamFeatures` where the running Flutter
+  has flutter_gpu's binding sets.
 - **HAL.md's backend skeleton takes a dotted id**, `my_vulkan.vulkan`,
   as an outside backend must: an undotted id is the engine's.
 - **`FakeBackend` answers none for `TextureFormat.unknown`**, as every

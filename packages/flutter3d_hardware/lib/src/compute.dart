@@ -6,9 +6,10 @@
 /// a caret range, so what grows arrives with a default body. WebGPU, the wgpu
 /// sidecar and the software rasteriser run it; WebGL2 and Impeller leave
 /// `DeviceFeature.compute` out of their features and refuse the creators with
-/// `UnsupportedCapabilityException`. Impeller follows when flutter_gpu exposes compute
-/// pipelines (flutter/flutter#188480), and the shape follows its proposal
-/// (#188474) so that becomes a mapping rather than a redesign.
+/// `UnsupportedCapabilityException`. Impeller follows when the supported
+/// Flutter carries flutter_gpu's compute pipelines (flutter/flutter#193805,
+/// merged for 3.53), and the shape follows that change so it becomes a
+/// mapping rather than a redesign.
 ///
 /// **What a pass promises.** Storage writes of one dispatch are visible to the
 /// next in the same pass, and passes are ordered by submission. A pass runs

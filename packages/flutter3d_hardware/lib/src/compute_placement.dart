@@ -49,7 +49,7 @@ final class ComputePlacement {
   const ComputePlacement._(this.name);
 
   /// The compute of the device the frame is drawn on: WebGPU's now, and
-  /// Impeller's when flutter_gpu has compute (flutter/flutter#188474). The
+  /// Impeller's when flutter_gpu has compute (flutter/flutter#193805). The
   /// software rasteriser's, when it is the device that draws.
   static const ComputePlacement device = ComputePlacement._('device');
 
