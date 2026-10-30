@@ -43,8 +43,8 @@ const List<RenderProjectView> renderSheetViews = <RenderProjectView>[
 ];
 
 /// [project], as PNG bytes of [views] in two rows, left to right then top to
-/// bottom — a 2×2 grid for the default four, 4×2 with one empty tile for all
-/// seven of [RenderProjectView.values].
+/// bottom — a 2×2 grid for the default four, 4×2 with one empty tile for
+/// the six axis views and the iso view.
 ///
 /// **[views] exists for `AssetAudit`'s own sheet**, which wants the back,
 /// the left and the bottom as well: a generated asset is exactly the thing

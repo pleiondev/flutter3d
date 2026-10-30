@@ -1614,6 +1614,28 @@ final List<GoldenScene> kGoldenScenes = <GoldenScene>[
     configure: GoldenEffects.sectionClipSettings,
   ),
 
+  // 5B. The same cut drawn single-sided, each opening filled by a cap.
+  const GoldenScene(
+    name: 'section-caps',
+    source: 'Cube',
+    lights: <String>{'none'},
+    ground: false,
+    stage: GoldenEffects.sectionCaps,
+    configure: GoldenEffects.sectionCapsSettings,
+  ),
+
+  // 5B. Clouds and a box shaded by eye-dome lighting per pixel, unlit.
+  const GoldenScene(
+    name: 'eye-dome',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenEffects.eyeDome,
+    configure: GoldenEffects.eyeDomeSettings,
+  ),
+
   // F15. A box of red haze and a ball of blue steam in air of no density of
   // its own. See `GoldenLooks` for these four, each a look off by default.
   const GoldenScene(

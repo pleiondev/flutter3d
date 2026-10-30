@@ -1,5 +1,5 @@
 /// `render`: `mcp-06n`'s own tool — a picture of the project, from one of
-/// seven named views, as real MCP image content rather than a base64 string
+/// eight named views, as real MCP image content rather than a base64 string
 /// inside a text block. Built on `renderProject` (`mcp-05n`,
 /// `flutter3d_model_core`) and `flutter3d_cpu`'s own `CpuDevice`.
 ///
@@ -110,15 +110,30 @@ int? _jointNamed(Object? value) => value is int ? value : null;
 Schema _modeSchema(String about) =>
     UntitledSingleSelectEnumSchema(description: about, values: renderModes);
 
+/// The seven views an audit's sheet draws: the six axes and the iso view,
+/// named rather than read off [RenderProjectView.values], so a view added
+/// there (the viewer's) leaves the sheet's eighth tile empty as it was.
+const List<RenderProjectView> _auditViews = <RenderProjectView>[
+  RenderProjectView.front,
+  RenderProjectView.back,
+  RenderProjectView.left,
+  RenderProjectView.right,
+  RenderProjectView.top,
+  RenderProjectView.bottom,
+  RenderProjectView.iso,
+];
+
 /// A picture of the project as it stands.
 final ModelPictureTool renderTool = _tool(
   mcpTool(
     name: 'render',
     description:
-        'A picture of the project as it stands, from one of seven views — '
-        'front, back, left, right, top, bottom, or the three-quarter iso '
-        'view (the default). Framed to fit whatever is in the project. An '
-        'empty project refuses rather than handing back a blank picture.',
+        'A picture of the project as it stands, from one of eight views — '
+        'front, back, left, right, top, bottom, the three-quarter iso view '
+        '(the default), or viewer: the view a ModelViewer3D product viewer '
+        'opens on, so the picture is what a product page or the share page '
+        'shows first. Framed to fit whatever is in the project. An empty '
+        'project refuses rather than handing back a blank picture.',
     inputSchema: ObjectSchema(
       properties: <String, Schema>{
         'view': UntitledSingleSelectEnumSchema(
@@ -304,7 +319,7 @@ final ModelPictureTool auditTool = _tool(
       project: session.history.project,
       width: 1024,
       height: 512,
-      views: RenderProjectView.values,
+      views: _auditViews,
       deviceFactory: _cpuDevice,
     );
     return Answer(
@@ -335,7 +350,7 @@ final ModelPictureTool renderSnapshotTool = _tool(
         'A full-quality picture of the project at a size you choose, '
         'rendered one tile at a time and stitched — `pro-rn-04`. Framed on '
         'the project the same way `render` frames it, with the camera taken '
-        'from one of the seven named views. ssaa 2 renders at twice the '
+        'from one of the eight named views. ssaa 2 renders at twice the '
         'side and resolves back down, which is four times the work and the '
         'difference between a picture to look at and one to keep. An empty '
         'project refuses rather than handing back a blank frame.',
@@ -461,7 +476,7 @@ SnapshotCamera _framedOn(ModelProject project, RenderProjectView view) {
   const double fieldOfView = math.pi / 4;
 
   /// How far back the camera stands to fit [radius], in metres.
-  final double distance = radius / math.sin(fieldOfView / 2) * 1.2;
+  final double distance = radius / math.sin(fieldOfView / 2) * view.fit;
 
   /// The pitch's cosine, a unitless ratio.
   final double cosPitch = math.cos(view.pitch);

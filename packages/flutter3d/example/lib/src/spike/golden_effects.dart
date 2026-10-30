@@ -354,4 +354,106 @@ abstract final class GoldenEffects {
           ),
         ),
       );
+
+  /// `section-caps`: `section-clip`'s ball and cube drawn single-sided,
+  /// as closed solids are, so the cut shows each one's cap instead of its
+  /// inside; the plane's cap and the box's notch alike, on a whole floor.
+  static Future<GoldenStaged> sectionCaps(GoldenStage stage) async {
+    final staged = await sectionClip(stage);
+    for (final node in staged.nodes) {
+      if (node is MeshNode && node.clippable) {
+        node.material.doubleSided = false;
+      }
+    }
+    return staged;
+  }
+
+  /// `section-caps`' cuts: `section-clip`'s, capped in a warm ochre.
+  static RenderSettings sectionCapsSettings(RenderSettings settings) {
+    final cut = sectionClipSettings(settings).clipping;
+    return settings.copyWith(
+      clipping: cut.copyWith(
+        caps: const SectionCaps(color: LinearColor(0.8, 0.55, 0.12)),
+      ),
+    );
+  }
+
+  /// `eye-dome`: a rolling field of flat-grey points with no normals, a
+  /// grey box standing on it and a second, smaller cloud floating in front,
+  /// all unlit, so the only shading in the picture is the eye-dome
+  /// lighting's: the field's hills, the box's outline on the field and the
+  /// near cloud's edge over the far one.
+  static Future<GoldenStaged> eyeDome(GoldenStage stage) async {
+    final device = stage.device;
+    stage.sun.isVisible = false;
+    const n = 140;
+    final field = Float32List(n * n * 3);
+    for (var j = 0; j < n; j++) {
+      for (var i = 0; i < n; i++) {
+        final x = (i / (n - 1) - 0.5) * 6.0;
+        final z = (j / (n - 1) - 0.5) * 6.0;
+        final k = (j * n + i) * 3;
+        field
+          ..[k] = x
+          ..[k + 1] =
+              0.25 * math.sin(x * 1.7) * math.cos(z * 1.3) +
+              0.12 * math.sin(x * 4.1 + z * 2.3)
+          ..[k + 2] = z;
+      }
+    }
+    const m = 900;
+    final puff = Float32List(m * 3);
+    // A Fibonacci lattice over a sphere, so it needs no seed.
+    const golden = 2.399963229728653;
+    for (var i = 0; i < m; i++) {
+      final y = 1.0 - 2.0 * (i + 0.5) / m;
+      final r = math.sqrt(1.0 - y * y);
+      final a = golden * i;
+      puff
+        ..[i * 3] = -1.1 + math.cos(a) * r * 0.45
+        ..[i * 3 + 1] = 0.9 + y * 0.45
+        ..[i * 3 + 2] = 1.2 + math.sin(a) * r * 0.45;
+    }
+    final ground = PointCloudNode(
+      PointCloud(positions: field),
+      pointSize: 0.06,
+      sizing: PointSizing.scene,
+      defaultColor: const <int>[190, 190, 185, 255],
+    );
+    final cloud = PointCloudNode(
+      PointCloud(positions: puff),
+      pointSize: 0.05,
+      sizing: PointSizing.scene,
+      defaultColor: const <int>[120, 170, 220, 255],
+    );
+    stage.renderer.renderSteps
+      ..addContributor(PointCloudContributor(ground))
+      ..addContributor(PointCloudContributor(cloud));
+    return GoldenStaged(
+      nodes: <SceneNode>[
+        ground,
+        cloud,
+        MeshNode(
+          DeviceMesh.upload(device, CuboidShape(size: Vector3.all(0.9)).build()),
+          RenderMaterial(
+            lighting: LightingModel.unlit,
+            baseColor: LinearColor.fromSrgb(0.62, 0.6, 0.58, 1.0),
+          ),
+        )..setPosition(0.9, 0.5, -0.4),
+      ],
+      everyFrame: (_, _) => stage.camera
+        ..projection = PerspectiveProjection(
+          fieldOfView: math.pi / 4,
+          near: 0.1,
+          far: 50.0,
+        )
+        ..setPosition(0.4, 3.2, 5.6)
+        ..lookAt(Vector3(0.0, 0.3, 0.0)),
+    );
+  }
+
+  /// `eye-dome`'s settings: the shading per pixel, a little stronger than
+  /// the default so its steps read at the reference's size.
+  static RenderSettings eyeDomeSettings(RenderSettings settings) => settings
+      .copyWith(eyeDome: const EyeDomeLighting(strength: 0.6, radius: 1.5));
 }
