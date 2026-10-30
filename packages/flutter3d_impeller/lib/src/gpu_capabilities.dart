@@ -133,6 +133,11 @@ DeviceFeatures impellerFeatures({required bool cubesWork}) {
     DeviceFeature.multiDraw,
     // `RenderPass.bindUniform` takes a buffer view of laid-out bytes.
     DeviceFeature.uniformBytes,
+    // Since 1.0.0-rc.3: the same `bindUniform` takes a view of any
+    // `DeviceBuffer`, not only the per-frame HostBuffer's, so a buffer made
+    // with `BufferUsage.uniform` binds as the block in place — see
+    // `GpuCommandEncoder.bindUniformBuffer`.
+    DeviceFeature.uniformBuffers,
     // Since 1.0.0-rc.1, named for what every flutter_gpu path already
     // drew: strips, points, and `uint32` indices. Strips only where a strip
     // restarts at an all-ones index, which the contract promises: Metal and

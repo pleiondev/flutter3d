@@ -311,13 +311,17 @@ otherwise; `askedBy` answers `` `GraphicsDevice.features` ``. Each carries a
   `asyncCompute`, `bindlessResources`, `conservativeRasterization`,
   `depthBounds`, `depthResolve`, `immediateData`, `meshShaders`,
   `presenterColorSpaces`, `rayQuery`, `samplerFeedback`, `shaderInt64`,
-  `variableRateShading`, `workGraphs`, `floatReadback`, `depthReadback`.
+  `variableRateShading`, `workGraphs`, `floatReadback`, `depthReadback`,
+  `bindingSets`.
   `samplerFeedback` and `workGraphs` are Direct3D 12's, which the other
   three standards lack (since 1.0.0-rc.1): named before the freeze so a
   minor can give each its calls. `floatReadback` and `depthReadback` (since
   1.0.0-rc.2) gate the float and depth formats of `readbackLevel` (since
   1.0.0-rc.3), which refuses them on every backend until one lists the
   feature; `readback` itself stays RGBA8.
+  `bindingSets` (since 1.0.0-rc.3) gates binding a material's resources
+  as one prebuilt set; Impeller reports it in `upstreamFeatures` where the
+  running Flutter has flutter_gpu's binding sets (3.50).
 
 Compare features by identity or by `name`. `DeviceFeature.values` lists all
 of them; `byName` reads a name a report wrote.
@@ -748,7 +752,7 @@ Members with a body, and the feature their default refuses with:
 | `executeBundles(List<RenderBundle>)` | `renderBundles` |
 | `bindStorageBuffer`, `bindStorageTexture` | `renderStageStorage` |
 | `bindUniformBytes(ShaderHandle, String, ByteData)` | `uniformBytes` |
-| `bindUniformBuffer(ShaderHandle shader, String blockName, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})` | `uniformBuffers`; a null size is the rest of the buffer, and the range covers at least the block's declared size, rounded up by the backend where its API needs it; WebGPU binds the buffer with the offset as the block's dynamic offset (a material's own blocks packed into one binding are refused there, filled by `bindUniformBytes` instead), WebGL2 by `bindBufferRange` |
+| `bindUniformBuffer(ShaderHandle shader, String blockName, StorageBuffer buffer, {int offsetInBytes = 0, int? sizeInBytes})` | `uniformBuffers`; a null size is the rest of the buffer, and the range covers at least the block's declared size, rounded up by the backend where its API needs it; WebGPU binds the buffer with the offset as the block's dynamic offset (a material's own blocks packed into one binding are refused there, filled by `bindUniformBytes` instead), WebGL2 by `bindBufferRange`, Impeller (since 1.0.0-rc.3) by flutter_gpu's `bindUniform` over a view of the buffer's own `DeviceBuffer` |
 | `setBlendColor(LinearColor)` | `blendConstant` (the alpha pair the constant feeds is `blendConstantAlpha`) |
 | `setColorWriteMask(ColorWriteMask, {attachment})` | `colorWriteMask` |
 | `setDepthBias(DepthBias)` | `depthBias` |
@@ -1330,7 +1334,7 @@ What each reports, at this commit. "if …" is decided when the device opens;
 | `textureCopy` | yes | yes | yes | no | no |
 | `textureWrites` | yes | yes | yes | yes | no |
 | `timestampQuery` | yes | if the timer extension counts timestamps | if adapter | no | no |
-| `uniformBuffers` | no | yes | yes | no | no |
+| `uniformBuffers` | no | yes | yes | yes | no |
 | `uniformBytes` | no | yes | yes | yes | no |
 | `viewportBeyondTarget` | yes | yes | no | no | no |
 | `wireframe` | no | no | no | on Metal and Vulkan, not OpenGL ES | no |
@@ -1525,6 +1529,7 @@ the backend's and the shape is unchanged: an Agility SDK build exports
 | `samplerFeedback` (reserved) | `OPTIONS7.SamplerFeedbackTier`, `WriteSamplerFeedback` into a MinMip or MipRegionUsed map |
 | `floatReadback` (reserved) | always: `CopyTextureRegion` of a float texture into a readback heap, rows at 256-byte pitch |
 | `depthReadback` (reserved) | always: `CopyTextureRegion` of the depth plane of a typeless depth resource into a readback heap |
+| `bindingSets` (reserved) | always: a descriptor table per material in a shader-visible heap, set with `SetGraphicsRootDescriptorTable` |
 
 ## Coverage and growth
 
@@ -1544,7 +1549,7 @@ declaration.
 | Samplers | filters, address modes, anisotropy (clamped), comparison, level clamps, a border colour per axis (`clampToBorder`) | a level-of-detail bias, a min or max reduction, a mirrored clamp: `SamplerDescriptor` fields with defaults, `SamplerAddressMode` constants, features; a sampler bound apart from its texture: an encoder member with a default and a `StageBindings` field | none |
 | Pipeline state | a stage pair and a vertex layout per pipeline; raster, depth, stencil and blend state set on the pass; `PassState`, with a field for every setter, for a backend that builds state objects | a sample mask, a provoking vertex: setters with defaults and `PassState` fields | none: the colour write mask, depth bias, depth clamp and alpha to coverage joined `PassState` before the freeze |
 | Pipeline compilation | `createPipelineFrom` and `createComputePipelineFrom` with their descriptors, the async twins, `pipelineRefusals` | a pipeline cache to save and load, a warm-up hint of the pass state: `PipelineDescriptor` fields with defaults, and members with defaults where the cache is the device's | none |
-| Specialisation and constants | uniform blocks by member name, uniform bytes (`uniformBytes`), a buffer range bound as a block (`bindUniformBuffer`, `uniformBuffers`, on WebGPU and WebGL2) | specialisation constants: a `PipelineDescriptor` field whose default body refuses a non-empty set by a feature; dynamic offsets: a `bindUniformBuffer` override; immediate data (`immediateData` is reserved) with `maxImmediateDataSize` already in `DeviceLimits` | none |
+| Specialisation and constants | uniform blocks by member name, uniform bytes (`uniformBytes`), a buffer range bound as a block (`bindUniformBuffer`, `uniformBuffers`, on WebGPU, WebGL2 and Impeller) | specialisation constants: a `PipelineDescriptor` field whose default body refuses a non-empty set by a feature; dynamic offsets: a `bindUniformBuffer` override; immediate data (`immediateData` is reserved) with `maxImmediateDataSize` already in `DeviceLimits` | none |
 | Binding model | by name per stage (`bindTexture`, `bindUniformBlock`, `bindStorageBuffer`, `bindStorageTexture`), reflected in `StageBindings` and `UniformMemberLayout` | bindless resources (`bindlessResources` is reserved) and binding kinds: `StageBindings` fields and encoder members with defaults | none |
 | Render passes | load and store actions, several colour targets, a depth-stencil target, read-only depth, rendering into a face, level or layer, multiview by `viewMask` with a fallback, render bundles; a viewport in doubles with a depth range (`PassViewport`); a clear colour of float, unsigned or signed integers (`ClearColor`) | variable rate shading (reserved), depth bounds (reserved) | none: the viewport and the clear colour took their shapes before the freeze |
 | Compute | dispatch, indirect dispatch, storage buffers and textures, workgroup limits, `subgroups`, `shaderF16`, three placements | a second queue (`asyncCompute` is reserved) as a `ComputePlacement` | none |
