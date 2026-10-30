@@ -71,6 +71,13 @@ jobs:
           command -v naga || cargo install naga-cli --version 30.0.1 --locked
           naga --version
 
+      # The members whose own Flutter floor is above this one leave the
+      # workspace first, with everything that depends on them: on 3.44 that
+      # is `flutter3d_impeller`, whose floor is 3.47 under SUPPORT's patch
+      # exception, and its dependents. On a Flutter every member admits it
+      # changes nothing.
+      - run: tool/floor_workspace.sh
+
       # `pub get` here resolves against the committed lock file where it can
       # and moves a package only where this SDK refuses the locked version,
       # which is what a user on this Flutter gets.

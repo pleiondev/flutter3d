@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **This package's Flutter floor is 3.47.0**, where every other package
+  keeps 3.44.0: the one exception SUPPORT.md's "Flutter GPU" section
+  allows. The backend calls flutter_gpu API that exists only from 3.47
+  (`drawIndexed`'s instance count, `ShaderLibrary.fromBytes`,
+  `Texture.fromImage`, `maxSamplerAnisotropy`, `copyBufferToTexture`,
+  `VertexLayout`), so the 3.44 it declared never compiled it. pub now says
+  so at resolution instead of the compiler saying it later. Packages that
+  depend on this one resolve only where it does.
 - **`DeviceFeature.uniformBuffers`: a buffer binds as a uniform block.**
   flutter_gpu's `bindUniform` takes a view of any `DeviceBuffer`, not only
   of the per-frame HostBuffer, so `bindUniformBuffer` binds a range of a

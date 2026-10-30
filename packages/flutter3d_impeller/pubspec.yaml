@@ -15,9 +15,16 @@ resolution: workspace
 # `flutter3d`. That is what makes it a backend rather than a part of the engine,
 # and it is the property a second backend needs: writing one means implementing
 # `flutter3d_hardware`, not understanding the renderer.
+#
+# **Flutter 3.47, where every other package says 3.44**: the one exception
+# SUPPORT.md's "Flutter GPU" section allows. This backend calls flutter_gpu
+# API that exists only from 3.47 (`drawIndexed`'s instance count,
+# `ShaderLibrary.fromBytes`, `Texture.fromImage`, `maxSamplerAnisotropy`,
+# `copyBufferToTexture`, `VertexLayout`), so 3.44 never compiled it. The
+# floor job leaves it and its dependents out (`tool/floor_workspace.sh`).
 environment:
   sdk: ">=3.12.0 <4.0.0"
-  flutter: '>=3.44.0'
+  flutter: '>=3.47.0'
 
 # Declared rather than left to pub.dev's detector, because the answer is a
 # design fact: Flutter GPU is Metal and Vulkan, so this backend runs on every

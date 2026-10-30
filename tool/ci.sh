@@ -137,8 +137,18 @@ fast_step() {
   FAST_SUITE=false
 }
 
+# A step in a workspace member that `tool/floor_workspace.sh` took out of
+# the workspace, which the floor job does for the packages whose own
+# Flutter floor is above the one it runs (`flutter3d_impeller` and what
+# depends on it, on 3.44), is skipped and says so: nothing in it resolves.
+# Everywhere else every member is listed and this skips nothing.
 in_dir() {
-  local dir="$1"; shift
+  local dir="${1%/}"; shift
+  if grep -qx 'resolution: workspace' "$dir/pubspec.yaml" 2>/dev/null &&
+     ! grep -qx "  - $dir" pubspec.yaml; then
+    echo "   (skipped: $dir is out of the workspace on this Flutter, see tool/floor_workspace.sh)"
+    return 0
+  fi
   ( cd "$dir" && "$@" )
 }
 
