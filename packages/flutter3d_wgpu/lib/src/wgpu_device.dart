@@ -15,6 +15,13 @@
 /// buffers come from a pool the device keeps, and a kernel keeps the bind
 /// groups it made for the resources it was last handed. `readBufferSync`
 /// still waits, for a test or a tool.
+///
+/// **Float images, since 1.0.0-rc.3.** A kernel's texture or image may be
+/// `rgba16float`, `rgba32float` or `r32float` as well as RGBA8 (kernel
+/// language 3): the sidecar makes 2D textures of those four formats, takes
+/// their texels as they are in `createTextureFromPixels`, and hands them
+/// back converted to RGBA8 through `readback`. A kernel that loads one reads
+/// its exact values, which is how a float image reaches a buffer.
 library;
 
 import 'dart:async';
@@ -33,6 +40,8 @@ import 'package:flutter3d_shaders/kernel.dart';
 import 'wgpu_adapter.dart';
 import 'wgpu_adapter_extension.dart';
 import 'wgpu_bindings.dart' as w;
+import 'wgpu_formats.dart' show wgpuTextureFormat, wgpuToRgba8;
+import 'wgpu_kernels.dart';
 import 'wgpu_open.dart';
 
 export 'wgpu_open.dart' show wgpuPowerCode;
@@ -47,18 +56,13 @@ final class _Buffer {
 }
 
 final class _Texture {
-  _Texture(this.pointer, this.width, this.height);
+  _Texture(this.pointer, this.width, this.height, this.format);
   Pointer<w.F3dWgpuTexture> pointer;
   final int width;
   final int height;
-}
+  final TextureFormat format;
 
-/// A loaded kernel: its compiled pipeline, replaced under the handle on a
-/// reload.
-final class _Kernel {
-  _Kernel(this.kernel, this.pointer);
-  ComputeKernel kernel;
-  Pointer<w.F3dWgpuKernel> pointer;
+  int get bytesPerTexel => format.bytesPerTexel;
 }
 
 /// Opens the sidecar on [backend] (the platform's own, in order, when null)
@@ -89,7 +93,8 @@ WgpuComputeDevice openWgpuComputeDevice({
 
 /// The sidecar: compute only, over wgpu-native.
 final class WgpuComputeDevice extends GraphicsDevice
-    with SynchronousBufferReadback {
+    with SynchronousBufferReadback
+    implements WgpuKernelHost {
   WgpuComputeDevice._(this._gpu, List<BackendPassedOver> passedOver)
     : _passedOver = List<BackendPassedOver>.unmodifiable(passedOver);
 
@@ -148,7 +153,7 @@ final class WgpuComputeDevice extends GraphicsDevice
 
   final Set<_Buffer> _buffers = <_Buffer>{};
   final Set<_Texture> _textures = <_Texture>{};
-  final Set<_Kernel> _kernels = <_Kernel>{};
+  final Set<WgpuKernel> _kernels = <WgpuKernel>{};
 
   /// How many turns of the event loop [readBuffer] polls on before it
   /// polls a millisecond apart: a few milliseconds of turns, which is where
@@ -185,15 +190,25 @@ final class WgpuComputeDevice extends GraphicsDevice
     maxInterStageShaderVariables: 0,
   );
 
+  /// RGBA8, and since 1.0.0-rc.3 the three float formats a kernel's image
+  /// may have: each a texture a kernel loads and a storage image it writes.
+  /// A 32-bit float is loaded unfiltered, as webgpu.h binds it.
   @override
   TextureFormatSupport textureFormatSupport(TextureFormat format) =>
-      format == TextureFormat.r8g8b8a8UNormInt
-      ? const TextureFormatSupport(
+      switch (format) {
+        TextureFormat.r8g8b8a8UNormInt ||
+        TextureFormat.r16g16b16a16Float => const TextureFormatSupport(
           sampled: true,
           filterable: true,
           storage: true,
-        )
-      : TextureFormatSupport.none;
+        ),
+        TextureFormat.r32g32b32a32Float ||
+        TextureFormat.r32Float => const TextureFormatSupport(
+          sampled: true,
+          storage: true,
+        ),
+        _ => TextureFormatSupport.none,
+      };
 
   @override
   TextureFormat get defaultColorFormat => TextureFormat.r8g8b8a8UNormInt;
@@ -359,20 +374,27 @@ final class WgpuComputeDevice extends GraphicsDevice
 
   // --------------------------------------------------------------- textures
 
-  _Texture _make(int width, int height, {required bool storage}) {
-    final pointer = w.f3d_wgpu_texture_create(
+  _Texture _make(
+    int width,
+    int height,
+    TextureFormat format, {
+    required bool storage,
+  }) {
+    final pointer = w.f3d_wgpu_texture_create_as(
       _live,
       width,
       height,
       storage ? 1 : 0,
+      wgpuTextureFormat(format)!,
+      format.bytesPerTexel,
     );
     if (pointer == nullptr) {
       throw refuseResource(
         'createTexture',
-        'wgpu made no $width × $height texture',
+        'wgpu made no $width × $height ${format.name} texture',
       );
     }
-    return _Texture(pointer, width, height);
+    return _Texture(pointer, width, height, format);
   }
 
   void _refuseShape(TextureDescriptor d, String call) {
@@ -387,16 +409,16 @@ final class WgpuComputeDevice extends GraphicsDevice
       _ => null,
     };
     if (feature != null) {
-      throw refuse(feature, reason: 'the sidecar makes 2D RGBA8 textures');
+      throw refuse(feature, reason: 'the sidecar makes 2D textures');
     }
-    if (d.format != TextureFormat.r8g8b8a8UNormInt ||
+    if (!wgpuKernelImageFormats.contains(d.format) ||
         d.dimension != TextureDimension.d2 ||
         d.depthOrArrayLayers != 1 ||
         d.mipLevelCount != 1) {
       throw refuseResource(
         call,
-        'the sidecar makes 2D RGBA8 textures of one level and one sample; '
-        '$d is not one',
+        'the sidecar makes 2D textures of one level and one sample, RGBA8, '
+        'rgba16float, rgba32float or r32float; $d is not one',
       );
     }
   }
@@ -407,6 +429,7 @@ final class WgpuComputeDevice extends GraphicsDevice
     final texture = _make(
       descriptor.width,
       descriptor.height,
+      descriptor.format,
       storage: descriptor.usage.contains(TextureUsage.storage),
     );
     _textures.add(texture);
@@ -436,10 +459,11 @@ final class WgpuComputeDevice extends GraphicsDevice
         mipLevelCount: 1 + (mipLevels?.length ?? 0),
       ),
     );
-    if (pixels.lengthInBytes != width * height * 4) {
+    if (pixels.lengthInBytes != width * height * format.bytesPerTexel) {
       throw refuseResource(
         'createTextureFromPixels',
-        '${pixels.lengthInBytes} bytes are not $width × $height RGBA8 texels',
+        '${pixels.lengthInBytes} bytes are not $width × $height '
+            '${format.name} texels',
       );
     }
     _upload(handle.backend as _Texture, pixels);
@@ -460,7 +484,7 @@ final class WgpuComputeDevice extends GraphicsDevice
   }
 
   ByteData _download(_Texture texture) {
-    final n = texture.width * texture.height * 4;
+    final n = texture.width * texture.height * texture.bytesPerTexel;
     final out = calloc<Uint8>(n);
     try {
       if (w.f3d_wgpu_texture_read(_live, texture.pointer, out.cast()) == 0) {
@@ -481,6 +505,13 @@ final class WgpuComputeDevice extends GraphicsDevice
   }) async {
     debugCheckLive(target, 'overwriteTexture');
     final texture = target.backend as _Texture;
+    if (texture.format != TextureFormat.r8g8b8a8UNormInt) {
+      throw refuseResource(
+        'overwriteTexture',
+        'overwriteTexture writes RGBA8, and this texture is '
+            '${texture.format.name}: make it with createTextureFromPixels',
+      );
+    }
     final rect = region ?? ScreenRect.of(target);
     if (mipLevel != 0) {
       throw refuseResource(
@@ -509,8 +540,15 @@ final class WgpuComputeDevice extends GraphicsDevice
   @override
   Future<ByteData> readback(TextureHandle texture, {ScreenRect? region}) async {
     debugCheckLive(texture, 'readback');
-    final rect = readbackRegionOf(texture, region);
     final source = texture.backend as _Texture;
+    if (readbackConverts(texture, region: region)) {
+      return wgpuToRgba8(
+        _download(source),
+        source.format,
+        source.width * source.height,
+      );
+    }
+    final rect = readbackRegionOf(texture, region);
     final whole = _download(source);
     if (rect.width == source.width && rect.height == source.height) {
       return whole;
@@ -708,7 +746,7 @@ final class WgpuComputeDevice extends GraphicsDevice
   Future<LoadedShaderLibrary> loadShaders(ByteData bytes) async {
     final bundle = ShaderBundle.decode(bytes);
     final library = _WgpuKernelLibrary(this, bundle.name);
-    library._take(_compileAll(bundle, const <String, _Kernel>{}));
+    library._take(_compileAll(bundle, const <String, WgpuKernel>{}));
     return library;
   }
 
@@ -716,9 +754,9 @@ final class WgpuComputeDevice extends GraphicsDevice
   /// source did not change — or a refusal naming the bundle. A stage the
   /// bundle claims that is not a kernel is refused by name: the sidecar runs
   /// kernels and nothing else.
-  Map<String, _Kernel> _compileAll(
+  Map<String, WgpuKernel> _compileAll(
     ShaderBundle bundle,
-    Map<String, _Kernel> kept,
+    Map<String, WgpuKernel> kept,
   ) {
     final kernels = kernelsOf(bundle);
     final others = bundle.names.where((n) => !kernels.containsKey(n)).toList();
@@ -731,14 +769,14 @@ final class WgpuComputeDevice extends GraphicsDevice
             'one. Load drawing stages on the device that draws.',
       );
     }
-    final compiled = <String, _Kernel>{};
+    final compiled = <String, WgpuKernel>{};
     try {
       for (final MapEntry(key: name, value: kernel) in kernels.entries) {
         final previous = kept[name];
         compiled[name] =
             previous != null && previous.kernel.source == kernel.source
             ? previous
-            : _Kernel(kernel, _compile(bundle.name, kernel));
+            : WgpuKernel(kernel, _compile(bundle.name, kernel));
       }
     } on Object {
       for (final made in compiled.values) {
@@ -750,88 +788,13 @@ final class WgpuComputeDevice extends GraphicsDevice
     return compiled;
   }
 
-  Pointer<w.F3dWgpuKernel> _compile(String bundle, ComputeKernel kernel) {
-    final wgsl = kernel.toWgsl();
-    final source = _cString(wgsl.code);
-    final entry = _cString(wgsl.entryPoint);
-    final kinds = calloc<Uint32>(
-      wgsl.bindings.isEmpty ? 1 : wgsl.bindings.length,
-    );
-    final error = calloc<Uint8>(1024);
-    try {
-      for (final b in wgsl.bindings) {
-        // The sidecar makes RGBA8 textures only; an image of another format
-        // is refused at the load, where a placement can pass it over.
-        if (b.kind == KernelBindingKind.image &&
-            b.textureFormat != TextureFormat.r8g8b8a8UNormInt) {
-          throw ShaderBundleException(
-            name: bundle,
-            reason:
-                'the kernel "${kernel.name}" writes the image "${b.name}" as '
-                '${b.element}, and this sidecar\'s images are rgba8',
-          );
-        }
-        kinds[b.index] = switch (b.kind) {
-          KernelBindingKind.buffer =>
-            b.writable ? w.wgpuStorage : w.wgpuReadOnly,
-          KernelBindingKind.texture => w.wgpuTexture,
-          KernelBindingKind.image => w.wgpuImage,
-          KernelBindingKind.uniform => w.wgpuUniform,
-          _ => throw ShaderBundleException(
-            name: bundle,
-            reason:
-                'the kernel "${kernel.name}" binds a ${b.kind.name}, '
-                'which this sidecar does not know',
-          ),
-        };
-      }
-      final made = w.f3d_wgpu_kernel_create(
-        _live,
-        source,
-        entry,
-        kinds,
-        wgsl.bindings.length,
-        error,
-        1024,
-      );
-      if (made == nullptr) {
-        final message = _cRead(error);
-        throw ShaderBundleException(
-          name: bundle,
-          reason:
-              'wgpu would not compile the kernel "${kernel.name}": $message',
-        );
-      }
-      return made;
-    } finally {
-      calloc
-        ..free(source)
-        ..free(entry)
-        ..free(kinds)
-        ..free(error);
-    }
-  }
-
-  static Pointer<Uint8> _cString(String text) {
-    final bytes = utf8.encode(text);
-    final out = calloc<Uint8>(bytes.length + 1);
-    out.asTypedList(bytes.length).setAll(0, bytes);
-    out[bytes.length] = 0;
-    return out;
-  }
-
-  static String _cRead(Pointer<Uint8> text) {
-    var n = 0;
-    while (n < 1023 && text[n] != 0) {
-      n += 1;
-    }
-    return utf8.decode(text.asTypedList(n), allowMalformed: true);
-  }
+  Pointer<w.F3dWgpuKernel> _compile(String bundle, ComputeKernel kernel) =>
+      compileWgpuKernel(_live, bundle, kernel, device: 'this sidecar');
 
   @override
   ComputePipelineHandle createComputePipeline(ShaderHandle shader) {
     debugCheckLive(shader, 'createComputePipeline');
-    if (shader.backend is! _Kernel) {
+    if (shader.backend is! WgpuKernel) {
       throw ArgumentError.value(
         shader.name,
         'shader',
@@ -856,11 +819,27 @@ final class WgpuComputeDevice extends GraphicsDevice
         backend: wgpuBackendName,
       );
     }
-    return _WgpuComputeEncoder(this);
+    return WgpuComputeEncoder(this);
   }
 
+  @override
+  GraphicsDevice get device => this;
+
+  @override
+  StorageBuffer uniformBlock(ByteData packed, int sizeInBytes) => createBuffer(
+    BufferDescriptor(
+      lengthInBytes: sizeInBytes,
+      usage: BufferUsage.standardStorage,
+    ),
+    contents: packed,
+  );
+
   /// Runs [dispatches] as one pass, or throws with what wgpu said.
-  void _submit(List<_Dispatch> dispatches) {
+  @override
+  void submitDispatches(
+    List<WgpuDispatch> dispatches,
+    PassTimestampWrites? timestampWrites,
+  ) {
     if (dispatches.isEmpty) return;
     final pass = w.f3d_wgpu_pass_begin(_live);
     var ok = true;
@@ -1004,7 +983,7 @@ final class _EngineKernels with ShaderLibrary {
     final kernel = engineKernels[name];
     if (kernel == null) return null;
     return _handles.putIfAbsent(name, () {
-      final made = _Kernel(
+      final made = WgpuKernel(
         kernel,
         _device._compile('flutter3d.engine_kernels', kernel),
       );
@@ -1024,10 +1003,10 @@ final class _WgpuKernelLibrary with ShaderLibrary, LoadedShaderLibrary {
 
   final WgpuComputeDevice _device;
   String _name;
-  final Map<String, _Kernel> _kernels = <String, _Kernel>{};
+  final Map<String, WgpuKernel> _kernels = <String, WgpuKernel>{};
   final Map<String, ShaderHandle> _handles = <String, ShaderHandle>{};
 
-  void _take(Map<String, _Kernel> kernels) => _kernels.addAll(kernels);
+  void _take(Map<String, WgpuKernel> kernels) => _kernels.addAll(kernels);
 
   @override
   String get name => _name;
@@ -1075,173 +1054,5 @@ final class _WgpuKernelLibrary with ShaderLibrary, LoadedShaderLibrary {
       }
     }
     _name = bundle.name;
-  }
-}
-
-/// One binding of a dispatch: a buffer with its range, or a texture.
-final class _Bound {
-  const _Bound(this.target, {this.offset = 0, this.size = 0});
-  final Object? target;
-  final int offset;
-  final int size;
-}
-
-final class _Dispatch {
-  const _Dispatch(this.kernel, this.resources, this.x, this.y, this.z);
-  final _Kernel kernel;
-  final List<_Bound> resources;
-  final int x;
-  final int y;
-  final int z;
-}
-
-/// A compute pass on the sidecar: bindings by the kernel's names, each
-/// dispatch kept with what was bound for it, and the whole pass run on
-/// [submit].
-final class _WgpuComputeEncoder extends ComputeEncoder {
-  _WgpuComputeEncoder(this._device);
-
-  final WgpuComputeDevice _device;
-  _Kernel? _kernel;
-  List<_Bound> _bound = const <_Bound>[];
-  final List<_Dispatch> _dispatches = <_Dispatch>[];
-
-  @override
-  void bindPipeline(ComputePipelineHandle pipeline) {
-    final kernel = pipeline.backend as _Kernel;
-    _kernel = kernel;
-    _bound = List<_Bound>.filled(
-      kernel.kernel.bindings.length,
-      const _Bound(null),
-    );
-  }
-
-  KernelBinding? _binding(String name, KernelBindingKind kind) {
-    final binding = _kernel?.kernel.binding(name);
-    return binding != null && binding.kind == kind ? binding : null;
-  }
-
-  @override
-  bool bindStorageBuffer(
-    ShaderHandle shader,
-    String name,
-    StorageBuffer buffer, {
-    int offsetInBytes = 0,
-    int? sizeInBytes,
-  }) {
-    debugCheckLive(buffer, 'bindStorageBuffer');
-    final size = checkStorageBinding(
-      buffer,
-      _device.limits,
-      offsetInBytes: offsetInBytes,
-      sizeInBytes: sizeInBytes,
-    );
-    final binding = _binding(name, KernelBindingKind.buffer);
-    if (binding == null) return false;
-    _bound[binding.index] = _Bound(
-      buffer.backend,
-      offset: offsetInBytes,
-      size: sizeInBytes == null ? 0 : size,
-    );
-    return true;
-  }
-
-  @override
-  bool bindTexture(
-    ShaderHandle shader,
-    String slot,
-    TextureHandle texture, {
-    SamplerDescriptor? sampler,
-  }) {
-    debugCheckLive(texture, 'bindTexture');
-    // A kernel loads texels and samples nothing, but a sampler naming state
-    // this device has no feature for is refused by it, as on every backend.
-    sampler?.checkFeatures(_device.features, backend: _device.backendName);
-    final binding = _binding(slot, KernelBindingKind.texture);
-    if (binding == null) return false;
-    _bound[binding.index] = _Bound(texture.backend);
-    return true;
-  }
-
-  @override
-  bool bindStorageTexture(
-    ShaderHandle shader,
-    String name,
-    TextureHandle texture, {
-    int mipLevel = 0,
-    StorageTextureAccess access = StorageTextureAccess.writeOnly,
-  }) {
-    debugCheckLive(texture, 'bindStorageTexture');
-    if (!texture.usage.contains(TextureUsage.storage)) {
-      throw ArgumentError.value(
-        texture.usage,
-        'texture',
-        'a storage texture is made with TextureUsage.storage',
-      );
-    }
-    final binding = _binding(name, KernelBindingKind.image);
-    if (binding == null) return false;
-    _bound[binding.index] = _Bound(texture.backend);
-    return true;
-  }
-
-  /// Uniform blocks this pass wrote, released once it is submitted.
-  final List<StorageBuffer> _blocks = <StorageBuffer>[];
-
-  /// A kernel's uniform block (kernel language 3), packed by its own
-  /// layout into a buffer of its own for this dispatch; false for a name
-  /// the kernel declares no block under.
-  @override
-  bool bindUniformBlock(
-    ShaderHandle shader,
-    String blockName,
-    Map<String, Float32List> members,
-  ) {
-    final binding = _binding(blockName, KernelBindingKind.uniform);
-    final block = binding?.block;
-    if (binding == null || block == null) return false;
-    final buffer = _device.createBuffer(
-      BufferDescriptor(
-        lengthInBytes: block.sizeInBytes,
-        usage: BufferUsage.standardStorage,
-      ),
-      contents: block.pack(members),
-    );
-    _blocks.add(buffer);
-    _bound[binding.index] = _Bound(buffer.backend, size: block.sizeInBytes);
-    return true;
-  }
-
-  @override
-  void dispatch(int x, [int y = 1, int z = 1]) {
-    final kernel = _kernel;
-    if (kernel == null) {
-      throw StateError('dispatch before any compute pipeline was bound');
-    }
-    checkDispatch(_device.limits, x, y, z);
-    for (final b in kernel.kernel.bindings) {
-      if (_bound[b.index].target == null) {
-        throw StateError(
-          'dispatch of "${kernel.kernel.name}" with its ${b.kind.name} '
-          '"${b.name}" unbound',
-        );
-      }
-    }
-    _dispatches.add(_Dispatch(kernel, List<_Bound>.of(_bound), x, y, z));
-  }
-
-  @override
-  void submit() {
-    final dispatches = List<_Dispatch>.of(_dispatches);
-    _dispatches.clear();
-    try {
-      _device._submit(dispatches);
-    } finally {
-      // The queue holds what it was handed; the blocks' buffers go back.
-      for (final block in _blocks) {
-        _device.releaseStorageBuffer(block);
-      }
-      _blocks.clear();
-    }
   }
 }

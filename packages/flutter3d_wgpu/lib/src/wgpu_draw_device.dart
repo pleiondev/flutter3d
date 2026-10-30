@@ -16,14 +16,20 @@
 ///
 /// **Where it is for.** A desktop with no Impeller — Linux, where Flutter
 /// GPU is off — draws through it on Vulkan instead of the software
-/// rasteriser; a Windows build gets Direct3D 12. It does not compute: a
-/// frame's compute steps go to the sidecar or the CPU as on every device
-/// without `DeviceFeature.compute`.
+/// rasteriser; a Windows build gets Direct3D 12.
+///
+/// **It computes, too.** A bundle's kernels load beside its stages and run
+/// in compute passes (`WgpuComputeEncoder`, shared with the sidecar), over
+/// storage buffers and storage textures, so a frame drawn here places its
+/// compute steps on the device that draws it and nothing crosses to a
+/// sidecar. A pass of either kind writes its start and end times where the
+/// adapter has timestamp queries, and a batch of indexed draws reads its
+/// arguments, and its count, from buffers (multi-draw-indirect).
 ///
 /// **Four samples, and what is not here yet.** A render target of four
 /// samples resolves through its pass or `resolveTexture`, as on the
 /// browser's WebGPU, and an indexed draw reads its counts from a buffer.
-/// Storage in render stages, multi-draw-indirect, queries and render
+/// Storage in render stages, occlusion and statistics queries and render
 /// bundles are refused by name, as the base class does for a device without
 /// them; each is a feature a later release can list.
 ///
@@ -49,6 +55,8 @@ import 'package:flutter3d_hardware/backend.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_shaders/backend.dart'
     show stageBindings, uniformBlocks;
+import 'package:flutter3d_shaders/kernel.dart'
+    show ComputeKernel, engineKernels, kernelsOf;
 import 'package:flutter3d_shaders/translate.dart';
 
 import 'wgpu_adapter.dart';
@@ -56,6 +64,7 @@ import 'wgpu_adapter_extension.dart';
 import 'wgpu_bindings.dart' as w;
 import 'wgpu_draw_bindings.dart' as d;
 import 'wgpu_formats.dart';
+import 'wgpu_kernels.dart';
 import 'wgpu_open.dart';
 import 'wgpu_static_bindings.dart';
 import 'wgsl_material_blocks.dart';
@@ -83,6 +92,10 @@ final class _Image {
   /// One level of the first layers as the attachment of a multiview pass,
   /// by `level << 16 | layers`.
   final Map<int, Pointer<Void>> layered = <int, Pointer<Void>>{};
+
+  /// One level of the first layer as a kernel binds it — a 2D view — by
+  /// level.
+  final Map<int, Pointer<Void>> kernelViews = <int, Pointer<Void>>{};
 
   bool get isDepth => descriptor.format.isDepthOrStencil;
 
@@ -220,8 +233,17 @@ WgpuDevice openWgpuDevice({
   return WgpuDevice._(gpu, stages, request.width, request.height, passedOver);
 }
 
+/// A query set of the device's: wgpu's, and what it counts.
+final class _Queries {
+  _Queries(this.pointer, this.type, this.count);
+
+  Pointer<w.F3dWgpuQuerySet> pointer;
+  final QueryType type;
+  final int count;
+}
+
 /// The wgpu device that draws; see the library comment.
-final class WgpuDevice extends GraphicsDevice {
+final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
   WgpuDevice._(
     this._gpu,
     WebGpuSectionStages stages,
@@ -324,6 +346,13 @@ final class WgpuDevice extends GraphicsDevice {
     DeviceFeature.offscreenMultisample,
     DeviceFeature.alphaToCoverage,
     DeviceFeature.indirectDraw,
+    // Since 1.0.0-rc.3: kernels, the storage they write, and batches of
+    // indirect draws — a count buffer read on the GPU where the adapter
+    // has the native feature, before the pass where it does not.
+    DeviceFeature.compute,
+    DeviceFeature.storageTextures,
+    DeviceFeature.multiDrawIndirect,
+    if (_has(WgpuFeature.timestampQuery)) DeviceFeature.timestampQuery,
     if (_has(WgpuFeature.float32Filterable)) DeviceFeature.float32Filterable,
     if (_has(WgpuFeature.float32Blendable)) DeviceFeature.float32Blendable,
     if (_has(WgpuFeature.rg11b10UfloatRenderable))
@@ -382,13 +411,12 @@ final class WgpuDevice extends GraphicsDevice {
         maxColorAttachmentBytesPerSample: at(20, 32),
         // Four: the only count above one webgpu.h promises.
         maxSampleCount: 4,
-        // No compute on this device: the sidecar computes.
-        maxComputeWorkgroupStorageSize: 0,
-        maxComputeInvocationsPerWorkgroup: 0,
-        maxComputeWorkgroupSizeX: 0,
-        maxComputeWorkgroupSizeY: 0,
-        maxComputeWorkgroupSizeZ: 0,
-        maxComputeWorkgroupsPerDimension: 0,
+        maxComputeWorkgroupStorageSize: at(21, 16384),
+        maxComputeInvocationsPerWorkgroup: at(22, 256),
+        maxComputeWorkgroupSizeX: at(23, 256),
+        maxComputeWorkgroupSizeY: at(24, 256),
+        maxComputeWorkgroupSizeZ: at(25, 64),
+        maxComputeWorkgroupsPerDimension: at(26, 65535),
         maxMultiviewViews: _multiviewViews > 1 ? _multiviewViews : 0,
       );
     } finally {
@@ -622,10 +650,10 @@ final class WgpuDevice extends GraphicsDevice {
         '${descriptor.format.name} is not renderable on this device',
       );
     }
-    if (descriptor.usage.contains(TextureUsage.storage)) {
-      throw refuse(
-        DeviceFeature.storageTextures,
-        reason: 'the wgpu device has no storage textures yet',
+    if (descriptor.usage.contains(TextureUsage.storage) && !support.storage) {
+      throw refuseResource(
+        call,
+        '${descriptor.format.name} is not a storage format on this device',
       );
     }
     final maxDimension = switch (descriptor.dimension) {
@@ -706,11 +734,13 @@ final class WgpuDevice extends GraphicsDevice {
     for (final view in <Pointer<Void>>[
       ...image.attachments.values,
       ...image.layered.values,
+      ...image.kernelViews.values,
     ]) {
       d.f3d_wgpu_view_release(view);
     }
     image.attachments.clear();
     image.layered.clear();
+    image.kernelViews.clear();
     d.f3d_wgpu_image_release(image.pointer);
     image.pointer = nullptr;
   }
@@ -750,6 +780,24 @@ final class WgpuDevice extends GraphicsDevice {
     );
     if (view == nullptr) throw refuseResource('an attachment', _takeError());
     return image.attachments[key] = view;
+  }
+
+  /// Level [level] of the first layer of [image] as a kernel binds it: the
+  /// texture it loads, or the image it writes.
+  Pointer<Void> _kernelView(_Image image, int level) {
+    final kept = image.kernelViews[level];
+    if (kept != null) return kept;
+    final view = d.f3d_wgpu_image_view(
+      image.pointer,
+      WgpuViewDimension.d2,
+      WgpuAspect.all,
+      level,
+      1,
+      0,
+      1,
+    );
+    if (view == nullptr) throw refuseResource('a kernel\'s view', _takeError());
+    return image.kernelViews[level] = view;
   }
 
   /// Level [level] of the first [layers] layers of [image], drawn into by a
@@ -1165,138 +1213,29 @@ final class WgpuDevice extends GraphicsDevice {
   }
 
   /// A whole float (or other) texture, converted to eight-bit RGBA on the
-  /// host: each channel clamped to `[0, 1]` and rounded, a missing channel
-  /// nought and a missing alpha one.
+  /// host ([wgpuToRgba8]).
   ByteData _converted(_Image image) {
     final descriptor = image.descriptor;
     final format = descriptor.format;
-    final channels = _channelReader(format);
-    if (channels == null) {
+    if (wgpuChannelReader(format) == null) {
       throw refuseResource(
         'readback',
         'the wgpu device has no conversion from ${format.name}',
       );
     }
-    final raw = _read(
-      image,
-      level: 0,
-      layer: 0,
-      x: 0,
-      y: 0,
-      width: descriptor.width,
-      height: descriptor.height,
+    return wgpuToRgba8(
+      _read(
+        image,
+        level: 0,
+        layer: 0,
+        x: 0,
+        y: 0,
+        width: descriptor.width,
+        height: descriptor.height,
+      ),
+      format,
+      descriptor.width * descriptor.height,
     );
-    final count = descriptor.width * descriptor.height;
-    final out = Uint8List(count * 4);
-    final texel = format.bytesPerTexel;
-    for (var i = 0; i < count; i++) {
-      final values = channels(raw, i * texel);
-      for (var c = 0; c < 4; c++) {
-        final v = values[c].isNaN ? 0.0 : values[c].clamp(0.0, 1.0);
-        out[i * 4 + c] = (v * 255).round();
-      }
-    }
-    return ByteData.sublistView(out);
-  }
-
-  static List<double> Function(ByteData, int)? _channelReader(
-    TextureFormat format,
-  ) {
-    double half(ByteData b, int at) =>
-        _halfToDouble(b.getUint16(at, Endian.little));
-    double single(ByteData b, int at) => b.getFloat32(at, Endian.little);
-    double unorm(ByteData b, int at) => b.getUint8(at) / 255;
-    return switch (format) {
-      TextureFormat.r16g16b16a16Float => (ByteData b, int at) => <double>[
-        half(b, at),
-        half(b, at + 2),
-        half(b, at + 4),
-        half(b, at + 6),
-      ],
-      TextureFormat.r16g16Float => (ByteData b, int at) => <double>[
-        half(b, at),
-        half(b, at + 2),
-        0,
-        1,
-      ],
-      TextureFormat.r16Float => (ByteData b, int at) => <double>[
-        half(b, at),
-        0,
-        0,
-        1,
-      ],
-      TextureFormat.r32g32b32a32Float => (ByteData b, int at) => <double>[
-        single(b, at),
-        single(b, at + 4),
-        single(b, at + 8),
-        single(b, at + 12),
-      ],
-      TextureFormat.r32g32Float => (ByteData b, int at) => <double>[
-        single(b, at),
-        single(b, at + 4),
-        0,
-        1,
-      ],
-      TextureFormat.r32Float => (ByteData b, int at) => <double>[
-        single(b, at),
-        0,
-        0,
-        1,
-      ],
-      // Eleven, eleven and ten bits of unsigned float: five of exponent
-      // each, and six, six and five of mantissa.
-      TextureFormat.r11g11b10UFloat => (ByteData b, int at) {
-        final bits = b.getUint32(at, Endian.little);
-        double small(int value, int mantissaBits) {
-          final exponent = value >> mantissaBits;
-          final mantissa = value & ((1 << mantissaBits) - 1);
-          final scale = 1 << mantissaBits;
-          if (exponent == 0) return mantissa / scale * math.pow(2, -14);
-          if (exponent == 31) return mantissa == 0 ? double.infinity : 0;
-          return (1 + mantissa / scale) * math.pow(2, exponent - 15);
-        }
-
-        return <double>[
-          small(bits & 0x7FF, 6),
-          small((bits >> 11) & 0x7FF, 6),
-          small((bits >> 22) & 0x3FF, 5),
-          1,
-        ];
-      },
-      TextureFormat.r10g10b10a2UNormInt => (ByteData b, int at) {
-        final bits = b.getUint32(at, Endian.little);
-        return <double>[
-          (bits & 0x3FF) / 1023,
-          ((bits >> 10) & 0x3FF) / 1023,
-          ((bits >> 20) & 0x3FF) / 1023,
-          ((bits >> 30) & 0x3) / 3,
-        ];
-      },
-      TextureFormat.r8UNormInt => (ByteData b, int at) => <double>[
-        unorm(b, at),
-        0,
-        0,
-        1,
-      ],
-      TextureFormat.r8g8UNormInt => (ByteData b, int at) => <double>[
-        unorm(b, at),
-        unorm(b, at + 1),
-        0,
-        1,
-      ],
-      _ => null,
-    };
-  }
-
-  static double _halfToDouble(int bits) {
-    final sign = (bits & 0x8000) != 0 ? -1.0 : 1.0;
-    final exponent = (bits >> 10) & 0x1F;
-    final mantissa = bits & 0x3FF;
-    if (exponent == 0) return sign * mantissa * math.pow(2, -24);
-    if (exponent == 31) {
-      return mantissa == 0 ? sign * double.infinity : double.nan;
-    }
-    return sign * (1 + mantissa / 1024) * math.pow(2, exponent - 15);
   }
 
   @override
@@ -1491,11 +1430,279 @@ final class WgpuDevice extends GraphicsDevice {
 
   // -------------------------------------------------------------- shaders
 
+  /// A bundle's stages (its `webgpu` section) and, since 1.0.0-rc.3, its
+  /// kernels: a bundle of kernels alone needs no stages.
   @override
   Future<LoadedShaderLibrary> loadShaders(ByteData bytes) async {
     final bundle = ShaderBundle.decode(bytes);
-    return _WgpuLibrary(this, webGpuStagesOf(bundle), engine: false)
+    final kernels = kernelsOf(bundle);
+    final stages =
+        kernels.isNotEmpty && bundle.section(ShaderBundle.webgpuSection) == null
+        ? const WebGpuSectionStages()
+        : webGpuStagesOf(bundle);
+    final library = _WgpuLibrary(this, stages, engine: false)
       .._name = bundle.name;
+    library._kernels.addAll(_compileKernels(bundle.name, kernels, const {}));
+    return library;
+  }
+
+  // --------------------------------------------------------------- compute
+
+  final Set<WgpuKernel> _liveKernels = <WgpuKernel>{};
+
+  /// [kernels] compiled, [kept] reused where the source did not change.
+  Map<String, WgpuKernel> _compileKernels(
+    String bundle,
+    Map<String, ComputeKernel> kernels,
+    Map<String, WgpuKernel> kept,
+  ) {
+    final compiled = <String, WgpuKernel>{};
+    try {
+      for (final MapEntry(key: name, value: kernel) in kernels.entries) {
+        final previous = kept[name];
+        compiled[name] =
+            previous != null && previous.kernel.source == kernel.source
+            ? previous
+            : WgpuKernel(
+                kernel,
+                compileWgpuKernel(
+                  _live,
+                  bundle,
+                  kernel,
+                  device: 'the wgpu device',
+                ),
+              );
+      }
+    } on Object {
+      for (final made in compiled.values) {
+        if (!kept.containsValue(made)) w.f3d_wgpu_kernel_release(made.pointer);
+      }
+      rethrow;
+    }
+    _liveKernels.addAll(compiled.values);
+    return compiled;
+  }
+
+  @override
+  ComputePipelineHandle createComputePipeline(ShaderHandle shader) {
+    debugCheckLive(shader, 'createComputePipeline');
+    if (shader.backend is! WgpuKernel) {
+      throw ArgumentError.value(
+        shader.name,
+        'shader',
+        'is not a kernel this device loaded',
+      );
+    }
+    return wrapComputePipeline(
+      backend: shader.backend,
+      shader: shader,
+      owner: this,
+    );
+  }
+
+  @override
+  void releaseComputePipeline(ComputePipelineHandle pipeline) {}
+
+  @override
+  ComputeEncoder beginComputePass({
+    String? label,
+    PassTimestampWrites? timestampWrites,
+  }) {
+    if (timestampWrites != null) _checkTimestamps(timestampWrites);
+    return WgpuComputeEncoder(this, timestampWrites);
+  }
+
+  @override
+  GraphicsDevice get device => this;
+
+  /// A buffer of its own a dispatch reads the block from, bound as a
+  /// uniform buffer, where the sidecar's are storage that binds as either.
+  @override
+  StorageBuffer uniformBlock(ByteData packed, int sizeInBytes) => createBuffer(
+    BufferDescriptor(
+      lengthInBytes: sizeInBytes,
+      usage: BufferUsage.uniform | BufferUsage.copyDestination,
+    ),
+    contents: packed,
+  );
+
+  /// Runs [dispatches] as one pass over views of the device's images, or
+  /// throws with what wgpu said.
+  @override
+  void submitDispatches(
+    List<WgpuDispatch> dispatches,
+    PassTimestampWrites? timestampWrites,
+  ) {
+    final writes = timestampWrites;
+    final pass = writes == null
+        ? w.f3d_wgpu_pass_begin(_live)
+        : w.f3d_wgpu_pass_begin_timed(
+            _live,
+            (writes.querySet.backend as _Queries).pointer,
+            writes.beginningOfPassIndex ?? 0xFFFFFFFF,
+            writes.endOfPassIndex ?? 0xFFFFFFFF,
+          );
+    var ok = true;
+    for (final dispatch in dispatches) {
+      final n = dispatch.resources.length;
+      final resources = calloc<Pointer<Void>>(n < 1 ? 1 : n);
+      final offsets = calloc<Uint64>(n < 1 ? 1 : n);
+      final sizes = calloc<Uint64>(n < 1 ? 1 : n);
+      try {
+        for (var i = 0; i < n; i++) {
+          final r = dispatch.resources[i];
+          resources[i] = switch (r.target) {
+            final _Buffer b => b.pointer.cast(),
+            final _Image image => _kernelView(image, r.level),
+            _ => nullptr,
+          };
+          offsets[i] = r.offset;
+          sizes[i] = r.size;
+        }
+        ok &=
+            w.f3d_wgpu_pass_dispatch_views(
+              pass,
+              dispatch.kernel.pointer,
+              resources,
+              offsets,
+              sizes,
+              n,
+              dispatch.x,
+              dispatch.y,
+              dispatch.z,
+            ) !=
+            0;
+      } finally {
+        calloc
+          ..free(resources)
+          ..free(offsets)
+          ..free(sizes);
+      }
+    }
+    final submitted = w.f3d_wgpu_pass_submit(pass) != 0;
+    if (!ok || !submitted) {
+      _hearLoss();
+      throw refuseResource('submit', 'wgpu refused the pass: ${_takeError()}');
+    }
+  }
+
+  // --------------------------------------------------------------- queries
+
+  final Set<_Queries> _queries = <_Queries>{};
+
+  /// A set of timestamps — since 1.0.0-rc.3, where the adapter has
+  /// `timestamp-query`. Occlusion and statistics are refused by their
+  /// features.
+  @override
+  QuerySet createQuerySet(QueryType type, int count) {
+    if (type != QueryType.timestamp) throw refuse(type.feature);
+    features.require(DeviceFeature.timestampQuery, backend: backendName);
+    if (count < 1 || count > 4096) {
+      throw ArgumentError.value(count, 'count', 'is outside 1..4096');
+    }
+    final pointer = d.f3d_wgpu_query_set_create(
+      _live,
+      d.wgpuQueryTimestamp,
+      count,
+    );
+    if (pointer == nullptr) throw refuseResource('a query set', _takeError());
+    final queries = _Queries(pointer, type, count);
+    _queries.add(queries);
+    return wrapQuerySet(
+      backend: queries,
+      type: type,
+      count: count,
+      owner: this,
+    );
+  }
+
+  void _checkTimestamps(PassTimestampWrites writes) {
+    features.require(DeviceFeature.timestampQuery, backend: backendName);
+    final set = writes.querySet;
+    debugCheckLive(set, 'timestampWrites');
+    if (set.type != QueryType.timestamp) {
+      throw ArgumentError.value(
+        set,
+        'timestampWrites',
+        'is not a timestamp set',
+      );
+    }
+    for (final index in <int?>[
+      writes.beginningOfPassIndex,
+      writes.endOfPassIndex,
+    ]) {
+      if (index != null && (index < 0 || index >= set.count)) {
+        throw RangeError.range(index, 0, set.count - 1, 'timestampWrites');
+      }
+    }
+  }
+
+  /// The nanoseconds each query holds, once every pass submitted before is
+  /// done; a query no pass wrote reads nought.
+  @override
+  Future<List<int>> readQueryResults(
+    QuerySet querySet, {
+    int first = 0,
+    int? count,
+  }) async {
+    debugCheckLive(querySet, 'readQueryResults');
+    final queries = querySet.backend as _Queries;
+    final n = count ?? queries.count - first;
+    if (first < 0 || n < 0 || first + n > queries.count) {
+      throw RangeError(
+        '$n queries from $first leave a set of ${queries.count}',
+      );
+    }
+    if (n == 0) return const <int>[];
+    final out = calloc<Uint64>(n);
+    try {
+      if (d.f3d_wgpu_query_read(queries.pointer, first, n, out) == 0) {
+        _hearLoss();
+        throw refuseResource('readQueryResults', _takeError());
+      }
+      return List<int>.unmodifiable(<int>[for (var i = 0; i < n; i++) out[i]]);
+    } finally {
+      calloc.free(out);
+    }
+  }
+
+  @override
+  void releaseQuerySet(QuerySet querySet) {
+    final queries = querySet.backend;
+    if (queries is! _Queries || !_queries.remove(queries)) return;
+    d.f3d_wgpu_query_set_release(queries.pointer);
+    queries.pointer = nullptr;
+  }
+
+  /// Whether a count buffer is read on the GPU
+  /// (`WGPUNativeFeature_MultiDrawIndirectCount`), rather than before the
+  /// pass that draws.
+  late final bool _gpuDrawCount = _has(_multiDrawIndirectCount);
+
+  static const int _multiDrawIndirectCount = 0x00030004;
+
+  /// The 32-bit count at [offset] of [buffer] as every pass submitted before
+  /// left it: what a batch of draws without the native count reads.
+  int _readCount(_Buffer buffer, int offset) {
+    final out = calloc<Uint32>();
+    try {
+      if (w.f3d_wgpu_buffer_read(
+            _live,
+            buffer.pointer,
+            offset,
+            out.cast(),
+            4,
+          ) ==
+          0) {
+        throw refuseResource(
+          'multiDrawIndirect',
+          'wgpu would not map the count',
+        );
+      }
+      return out.value;
+    } finally {
+      calloc.free(out);
+    }
   }
 
   /// Compiles [stage]'s module, or records why it would not.
@@ -1950,6 +2157,9 @@ final class WgpuDevice extends GraphicsDevice {
     descriptor
       ..checkFeatures(features, backend: backendName)
       ..checkAttachmentLimit(limits.maxColorAttachments, backend: backendName);
+    if (descriptor.timestampWrites case final writes?) {
+      _checkTimestamps(writes);
+    }
     return _WgpuPass(this, descriptor);
   }
 
@@ -1967,6 +2177,14 @@ final class WgpuDevice extends GraphicsDevice {
     }
     _samplers.clear();
     _library._release();
+    for (final kernel in _liveKernels) {
+      w.f3d_wgpu_kernel_release(kernel.pointer);
+    }
+    _liveKernels.clear();
+    for (final queries in _queries) {
+      d.f3d_wgpu_query_set_release(queries.pointer);
+    }
+    _queries.clear();
     for (final image in _images.toList()) {
       _freeImage(image);
     }
@@ -2045,6 +2263,22 @@ final class _WgpuLibrary with ShaderLibrary, LoadedShaderLibrary {
   final Map<String, _Stage> _stages = <String, _Stage>{};
   final Map<String, ShaderHandle> _handles = <String, ShaderHandle>{};
 
+  /// The bundle's kernels, compiled at the load; the engine's own
+  /// (`engineKernels`) compiled the first time each is asked for.
+  final Map<String, WgpuKernel> _kernels = <String, WgpuKernel>{};
+
+  WgpuKernel? _kernelNamed(String name) {
+    final kept = _kernels[name];
+    if (kept != null || !_engine) return kept;
+    final kernel = engineKernels[name];
+    if (kernel == null) return null;
+    return _kernels[name] = _device._compileKernels(
+      'flutter3d.engine_kernels',
+      <String, ComputeKernel>{name: kernel},
+      const <String, WgpuKernel>{},
+    )[name]!;
+  }
+
   void _take(WebGpuSectionStages stages) {
     for (final MapEntry(:key, :value) in stages.vertex.entries) {
       _stages[key] = _Stage(key, value, isVertex: true);
@@ -2060,7 +2294,18 @@ final class _WgpuLibrary with ShaderLibrary, LoadedShaderLibrary {
   @override
   ShaderHandle? operator [](String name) {
     final stage = _stages[name];
-    if (stage == null) return null;
+    if (stage == null) {
+      final kernel = _kernelNamed(name);
+      if (kernel == null) return null;
+      return _handles.putIfAbsent(
+        name,
+        () => wrapShader(
+          backend: kernel,
+          name: name,
+          release: (ShaderHandle h) => forgetShader(_handles, h),
+        ),
+      );
+    }
     return _handles.putIfAbsent(
       name,
       () => wrapShader(
@@ -2076,8 +2321,28 @@ final class _WgpuLibrary with ShaderLibrary, LoadedShaderLibrary {
   @override
   void refresh(ByteData bytes) {
     final bundle = ShaderBundle.decode(bytes);
-    final stages = webGpuStagesOf(bundle);
-    final dropped = _handles.keys.where((n) => !stages.names.contains(n));
+    final kernels = kernelsOf(bundle);
+    final stages =
+        kernels.isNotEmpty && bundle.section(ShaderBundle.webgpuSection) == null
+        ? const WebGpuSectionStages()
+        : webGpuStagesOf(bundle);
+    final compiled = _device._compileKernels(bundle.name, kernels, _kernels);
+    for (final MapEntry(key: name, value: fresh) in compiled.entries) {
+      final existing = _kernels[name];
+      if (existing == null) {
+        _kernels[name] = fresh;
+      } else if (!identical(existing, fresh)) {
+        // The handle keeps its kernel object; what runs under it moves.
+        w.f3d_wgpu_kernel_release(existing.pointer);
+        _device._liveKernels.remove(fresh);
+        existing
+          ..kernel = fresh.kernel
+          ..pointer = fresh.pointer;
+      }
+    }
+    final dropped = _handles.keys.where(
+      (n) => !stages.names.contains(n) && !compiled.containsKey(n),
+    );
     if (dropped.isNotEmpty) {
       throw ShaderBundleException(
         name: bundle.name,

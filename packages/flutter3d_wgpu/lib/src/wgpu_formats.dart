@@ -11,6 +11,9 @@
 /// they answer it the same way, because it is one API.
 library;
 
+import 'dart:math' as math;
+import 'dart:typed_data';
+
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show UnsupportedCapabilityException;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
@@ -718,3 +721,123 @@ int wgpuStoreOp(StoreAction action) =>
         action == StoreAction.storeAndMultisampleResolve
     ? WgpuOp.store
     : WgpuOp.discard;
+
+/// How one texel of [format] reads as red, green, blue and alpha, at a byte
+/// offset of the texels it is handed; null for a format with no conversion.
+/// A missing channel is nought and a missing alpha one.
+List<double> Function(ByteData, int)? wgpuChannelReader(
+  TextureFormat format,
+) {
+  double half(ByteData b, int at) =>
+      _halfToDouble(b.getUint16(at, Endian.little));
+  double single(ByteData b, int at) => b.getFloat32(at, Endian.little);
+  double unorm(ByteData b, int at) => b.getUint8(at) / 255;
+  return switch (format) {
+    TextureFormat.r16g16b16a16Float => (ByteData b, int at) => <double>[
+      half(b, at),
+      half(b, at + 2),
+      half(b, at + 4),
+      half(b, at + 6),
+    ],
+    TextureFormat.r16g16Float => (ByteData b, int at) => <double>[
+      half(b, at),
+      half(b, at + 2),
+      0,
+      1,
+    ],
+    TextureFormat.r16Float => (ByteData b, int at) => <double>[
+      half(b, at),
+      0,
+      0,
+      1,
+    ],
+    TextureFormat.r32g32b32a32Float => (ByteData b, int at) => <double>[
+      single(b, at),
+      single(b, at + 4),
+      single(b, at + 8),
+      single(b, at + 12),
+    ],
+    TextureFormat.r32g32Float => (ByteData b, int at) => <double>[
+      single(b, at),
+      single(b, at + 4),
+      0,
+      1,
+    ],
+    TextureFormat.r32Float => (ByteData b, int at) => <double>[
+      single(b, at),
+      0,
+      0,
+      1,
+    ],
+    // Eleven, eleven and ten bits of unsigned float: five of exponent
+    // each, and six, six and five of mantissa.
+    TextureFormat.r11g11b10UFloat => (ByteData b, int at) {
+      final bits = b.getUint32(at, Endian.little);
+      double small(int value, int mantissaBits) {
+        final exponent = value >> mantissaBits;
+        final mantissa = value & ((1 << mantissaBits) - 1);
+        final scale = 1 << mantissaBits;
+        if (exponent == 0) return mantissa / scale * math.pow(2, -14);
+        if (exponent == 31) return mantissa == 0 ? double.infinity : 0;
+        return (1 + mantissa / scale) * math.pow(2, exponent - 15);
+      }
+
+      return <double>[
+        small(bits & 0x7FF, 6),
+        small((bits >> 11) & 0x7FF, 6),
+        small((bits >> 22) & 0x3FF, 5),
+        1,
+      ];
+    },
+    TextureFormat.r10g10b10a2UNormInt => (ByteData b, int at) {
+      final bits = b.getUint32(at, Endian.little);
+      return <double>[
+        (bits & 0x3FF) / 1023,
+        ((bits >> 10) & 0x3FF) / 1023,
+        ((bits >> 20) & 0x3FF) / 1023,
+        ((bits >> 30) & 0x3) / 3,
+      ];
+    },
+    TextureFormat.r8UNormInt => (ByteData b, int at) => <double>[
+      unorm(b, at),
+      0,
+      0,
+      1,
+    ],
+    TextureFormat.r8g8UNormInt => (ByteData b, int at) => <double>[
+      unorm(b, at),
+      unorm(b, at + 1),
+      0,
+      1,
+    ],
+    _ => null,
+  };
+}
+
+double _halfToDouble(int bits) {
+  final sign = (bits & 0x8000) != 0 ? -1.0 : 1.0;
+  final exponent = (bits >> 10) & 0x1F;
+  final mantissa = bits & 0x3FF;
+  if (exponent == 0) return sign * mantissa * math.pow(2, -24);
+  if (exponent == 31) {
+    return mantissa == 0 ? sign * double.infinity : double.nan;
+  }
+  return sign * (1 + mantissa / 1024) * math.pow(2, exponent - 15);
+}
+
+/// [count] texels of [format] in [raw] as eight-bit RGBA: each channel
+/// clamped to `[0, 1]` and rounded, NaN as nought — what `readback` hands
+/// back for a format outside `readbackFormats`, on both wgpu devices.
+ByteData wgpuToRgba8(ByteData raw, TextureFormat format, int count) {
+  final channels = wgpuChannelReader(format)!;
+  final out = Uint8List(count * 4);
+  final texel = format.bytesPerTexel;
+  for (var i = 0; i < count; i++) {
+    final values = channels(raw, i * texel);
+    for (var c = 0; c < 4; c++) {
+      final v = values[c].isNaN ? 0.0 : values[c].clamp(0.0, 1.0);
+      out[i * 4 + c] = (v * 255).round();
+    }
+  }
+  return ByteData.sublistView(out);
+}

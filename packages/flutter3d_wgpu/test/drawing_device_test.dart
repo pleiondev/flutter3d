@@ -9,13 +9,18 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter3d_conformance/flutter3d_conformance.dart'
-    show capabilityChecks;
+    show ConformanceDeclinedException, capabilityChecks, computeChecks;
+import 'package:flutter3d_foundation/flutter3d_foundation.dart'
+    show UnsupportedCapabilityException;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_hardware/testing.dart' show MaskedDevice;
+import 'package:flutter3d_shaders/kernel.dart';
 import 'package:flutter3d_shaders/translate.dart' show WebGpuSectionStages;
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart';
 import 'package:flutter3d_wgpu/src/wgpu_draw_device.dart' show WgpuDevice;
 import 'package:test/test.dart';
+
+import 'float_images.dart';
 
 /// A full-screen triangle filled with the colour in `Tint`.
 const String _vertex = '''
@@ -458,4 +463,203 @@ void main() {
       device.dispose();
     },
   );
+
+  // Since 1.0.0-rc.3 the device that draws computes as well.
+  for (final check in computeChecks) {
+    test('it computes: ${check.name}', () async {
+      // Mutation: leave compute out of the features, and every check
+      // declines; bind an image through a view of the wrong level, and the
+      // blur's bytes differ.
+      final device = await _open();
+      if (device == null) return;
+      try {
+        await check.run(device);
+      } on ConformanceDeclinedException catch (declined) {
+        fail('the wgpu device declined: ${declined.reason}');
+      } finally {
+        device.dispose();
+      }
+    });
+  }
+
+  test('a kernel\'s float images keep their exact values here too', () async {
+    // Mutation: hand a kernel the image itself instead of a view of it, and
+    // the dispatch is refused; leave the format off the kind, and the load
+    // is.
+    final device = await _open();
+    if (device == null) return;
+    try {
+      await checkFloatImages(device);
+    } finally {
+      device.dispose();
+    }
+  });
+
+  test('a bundle of kernels alone loads, with no stages to draw', () async {
+    // Mutation: read the webgpu section of every bundle, and one of kernels
+    // alone is refused for having no WGSL.
+    final device = await _open();
+    if (device == null) return;
+    try {
+      final library = await device.loadShaders(
+        kernelBundle(
+          'float images',
+          ComputeKernel.parseAll(floatImageKernels),
+        ).encode(),
+      );
+      expect(library['Write'], isNotNull);
+      expect(library['FillVertex'], isNull);
+      expect(device.features.has(DeviceFeature.compute), isTrue);
+      expect(device.limits.maxComputeInvocationsPerWorkgroup, greaterThan(0));
+    } finally {
+      device.dispose();
+    }
+  });
+
+  test('a compute pass and a render pass write their times', () async {
+    // Mutation: drop the timestamp writes from either pass's descriptor,
+    // and its two queries read nought.
+    final device = await _open();
+    if (device == null) return;
+    try {
+      if (!device.features.has(DeviceFeature.timestampQuery)) {
+        expect(
+          () => device.createQuerySet(QueryType.timestamp, 4),
+          throwsA(isA<UnsupportedCapabilityException>()),
+        );
+        markTestSkipped('the adapter has no timestamp queries');
+        return;
+      }
+      final times = device.createQuerySet(QueryType.timestamp, 4);
+      final library = await device.loadShaders(_bundle());
+      final target = device.createTexture(
+        const RenderTargetDescriptor(
+          width: 8,
+          height: 8,
+          format: TextureFormat.r8g8b8a8UNormInt,
+        ),
+      );
+      device.beginRenderPass(
+          RenderPassDescriptor(
+            colors: <ColorTarget>[ColorTarget(texture: target)],
+            timestampWrites: PassTimestampWrites(
+              querySet: times,
+              beginningOfPassIndex: 0,
+              endOfPassIndex: 1,
+            ),
+          ),
+        )
+        ..bindPipeline(
+          device.createPipeline(library['FillVertex']!, library['Fill']!),
+        )
+        ..drawNonIndexed(vertexCount: 3)
+        ..submit();
+      // A pass with work in it: Metal runs no encoder that has none.
+      final kernels = await device.loadShaders(
+        kernelBundle(
+          'scan',
+          ComputeKernel.parseAll('''
+compute Fill {
+  workgroup 64;
+  buffer out: u32[] read_write;
+  kernel { if id.x < len(out) { out[id.x] = id.x; } }
+}
+'''),
+        ).encode(),
+      );
+      final fill = kernels['Fill']!;
+      final out = device.createBuffer(
+        const BufferDescriptor(
+          lengthInBytes: 256,
+          usage: BufferUsage.standardStorage,
+        ),
+      );
+      final compute = device.beginComputePass(
+        timestampWrites: PassTimestampWrites(
+          querySet: times,
+          beginningOfPassIndex: 2,
+          endOfPassIndex: 3,
+        ),
+      )..bindPipeline(device.createComputePipeline(fill));
+      expect(compute.bindStorageBuffer(fill, 'out', out), isTrue);
+      compute
+        ..dispatch(1)
+        ..submit();
+      final read = await device.readQueryResults(times);
+      expect(read, hasLength(4));
+      // Each pass's end is written, and not before its start.
+      expect(read[1], greaterThan(0));
+      expect(read[1], greaterThanOrEqualTo(read[0]));
+      expect(read[3], greaterThan(0));
+      expect(read[3], greaterThanOrEqualTo(read[2]));
+      expect(
+        () => device.createQuerySet(QueryType.occlusion, 1),
+        throwsA(isA<UnsupportedCapabilityException>()),
+      );
+      times.dispose();
+    } finally {
+      device.dispose();
+    }
+  });
+
+  test('a batch of indirect draws draws as many as its count says', () async {
+    // Mutation: ignore the count buffer, and the batch counted to one draws
+    // its second record too; read the count where the adapter counts on the
+    // GPU, or not at all where it does not, and one of the two is wrong.
+    final device = await _open();
+    if (device == null) return;
+    try {
+      expect(device.features.has(DeviceFeature.multiDrawIndirect), isTrue);
+      final library = await device.loadShaders(_bundle(vertex: _halfVertex));
+      final pipeline = device.createPipeline(
+        library['FillVertex']!,
+        library['Fill']!,
+      );
+      // The first record draws nothing, the second the lower-left half.
+      final records = device.createBuffer(
+        const BufferDescriptor(lengthInBytes: 40, usage: BufferUsage.indirect),
+        contents: ByteData(40)
+          ..setUint32(20, 3, Endian.little)
+          ..setUint32(24, 1, Endian.little),
+      );
+      StorageBuffer count(int n) => device.createBuffer(
+        const BufferDescriptor(lengthInBytes: 4, usage: BufferUsage.indirect),
+        contents: ByteData(4)..setUint32(0, n, Endian.little),
+      );
+      Future<List<int>> draw(StorageBuffer? counted) async {
+        final target = device.createTexture(
+          const RenderTargetDescriptor(
+            width: 8,
+            height: 8,
+            format: TextureFormat.r8g8b8a8UNormInt,
+          ),
+        );
+        final pass = device.beginRenderPass(
+          RenderPassDescriptor(
+            colors: <ColorTarget>[ColorTarget(texture: target)],
+          ),
+        )..bindPipeline(pipeline);
+        pass
+          ..bindUniformBlock(library['Fill']!, 'Tint', <String, Float32List>{
+            'colour': Float32List.fromList(<double>[0, 1, 0, 1]),
+          })
+          ..bindIndexData(
+            ByteData.sublistView(Uint32List.fromList(<int>[0, 1, 2])),
+            IndexType.int32,
+            3,
+          )
+          ..multiDrawIndirect(records, 2, countBuffer: counted)
+          ..submit();
+        final pixels = Uint8List.sublistView(await device.readback(target));
+        // The texel at (1, 6), well inside the lower-left half.
+        return pixels.sublist(4 * (6 * 8 + 1), 4 * (6 * 8 + 1) + 4);
+      }
+
+      expect(await draw(null), <int>[0, 255, 0, 255]);
+      expect(await draw(count(2)), <int>[0, 255, 0, 255]);
+      expect(await draw(count(1)), <int>[0, 0, 0, 0]);
+    } finally {
+      device.dispose();
+    }
+  });
 }

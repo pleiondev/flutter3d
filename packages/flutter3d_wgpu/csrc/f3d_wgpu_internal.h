@@ -62,6 +62,16 @@ struct F3dWgpuTexture {
   uint32_t width;
   uint32_t height;
   uint64_t id;
+  /* The WGPUTextureFormat, and its bytes a texel (ABI 7). */
+  uint32_t format;
+  uint32_t texel;
+};
+
+struct F3dWgpuQuerySet {
+  F3dWgpu *gpu;
+  WGPUQuerySet set;
+  uint32_t type;
+  uint32_t count;
 };
 
 typedef struct Scope {

@@ -31,8 +31,11 @@ extern "C" {
  * 5: a kernel binds a uniform block (F3D_WGPU_UNIFORM), and drawing —
  * the second half of this file, after the compute half. 6: multiview
  * (f3d_wgpu_multiview_views, and a view mask after a pass's and a
- * pipeline's words). */
-#define F3D_WGPU_ABI_VERSION 6
+ * pipeline's words). 7: images of a kernel in float formats (a format in
+ * a kind's upper bits, f3d_wgpu_texture_create_as), dispatches over the
+ * drawing half's views (f3d_wgpu_pass_dispatch_views), query sets and the
+ * passes that write timestamps into them, and multi-draw-indirect. */
+#define F3D_WGPU_ABI_VERSION 7
 
 typedef struct F3dWgpu F3dWgpu;
 typedef struct F3dWgpuBuffer F3dWgpuBuffer;
@@ -41,14 +44,18 @@ typedef struct F3dWgpuKernel F3dWgpuKernel;
 typedef struct F3dWgpuPass F3dWgpuPass;
 typedef struct F3dWgpuRead F3dWgpuRead;
 
-/* What a kernel binding is, in binding order, group zero. */
+/* What a kernel binding is, in binding order, group zero: the kind in the
+ * low byte. A TEXTURE or an IMAGE names its texel format above it (ABI 7),
+ * F3D_WGPU_KIND(F3D_WGPU_IMAGE, WGPUTextureFormat_RGBA16Float); nought
+ * there is rgba8unorm, as every kind was before. */
 enum {
   F3D_WGPU_STORAGE = 0,      /* var<storage, read_write> */
   F3D_WGPU_READ_ONLY = 1,    /* var<storage, read> */
   F3D_WGPU_TEXTURE = 2,      /* texture_2d<f32> */
-  F3D_WGPU_IMAGE = 3,        /* texture_storage_2d<rgba8unorm, write> */
+  F3D_WGPU_IMAGE = 3,        /* texture_storage_2d<format, write> */
   F3D_WGPU_UNIFORM = 4,      /* var<uniform>, bound from a buffer */
 };
+#define F3D_WGPU_KIND(kind, format) ((uint32_t)(kind) | ((uint32_t)(format) << 8))
 
 F3D_WGPU_EXPORT uint32_t f3d_wgpu_abi_version(void);
 
@@ -141,10 +148,17 @@ F3D_WGPU_EXPORT void f3d_wgpu_buffer_release(F3dWgpuBuffer *buffer);
  * [storage] is set. */
 F3D_WGPU_EXPORT F3dWgpuTexture *f3d_wgpu_texture_create(F3dWgpu *gpu, uint32_t width,
                                                         uint32_t height, int storage);
-/* Writes width × height × 4 tightly packed bytes. */
+/* The same in [format], a WGPUTextureFormat of [bytes_per_texel] bytes a
+ * texel (ABI 7): rgba16float, rgba32float or r32float beside rgba8unorm. */
+F3D_WGPU_EXPORT F3dWgpuTexture *f3d_wgpu_texture_create_as(F3dWgpu *gpu, uint32_t width,
+                                                           uint32_t height, int storage,
+                                                           uint32_t format,
+                                                           uint32_t bytes_per_texel);
+/* Writes width × height texels, tightly packed (four bytes each for
+ * f3d_wgpu_texture_create's). */
 F3D_WGPU_EXPORT void f3d_wgpu_texture_write(F3dWgpu *gpu, F3dWgpuTexture *texture,
                                             const void *rgba);
-/* Reads width × height × 4 tightly packed bytes; 1 on success. */
+/* Reads width × height texels, tightly packed; 1 on success. */
 F3D_WGPU_EXPORT int f3d_wgpu_texture_read(F3dWgpu *gpu, F3dWgpuTexture *texture, void *rgba);
 /* The texture's id<MTLTexture> where the backend is Metal, else NULL. */
 F3D_WGPU_EXPORT void *f3d_wgpu_texture_native_metal(F3dWgpuTexture *texture);
@@ -170,6 +184,24 @@ F3D_WGPU_EXPORT int f3d_wgpu_pass_dispatch(F3dWgpuPass *pass, F3dWgpuKernel *ker
                                            uint32_t y, uint32_t z);
 /* Submits the pass and frees it; 1 when nothing in it failed validation. */
 F3D_WGPU_EXPORT int f3d_wgpu_pass_submit(F3dWgpuPass *pass);
+
+/* A compute pass that writes its start into query [begin] and its end into
+ * query [end] of [query_set] (0xFFFFFFFF for either: none), a set of
+ * F3D_WGPU_QUERY_TIMESTAMP; f3d_wgpu_pass_begin when [query_set] is NULL
+ * (ABI 7). */
+typedef struct F3dWgpuQuerySet F3dWgpuQuerySet;
+F3D_WGPU_EXPORT F3dWgpuPass *f3d_wgpu_pass_begin_timed(F3dWgpu *gpu, F3dWgpuQuerySet *query_set,
+                                                       uint32_t begin, uint32_t end);
+
+/* f3d_wgpu_pass_dispatch for the drawing half (ABI 7): a TEXTURE or IMAGE
+ * resource is a view of an image (f3d_wgpu_image_view), not an
+ * F3dWgpuTexture, and the bind group is made for this dispatch alone and
+ * let go when the pass is submitted. */
+F3D_WGPU_EXPORT int f3d_wgpu_pass_dispatch_views(F3dWgpuPass *pass, F3dWgpuKernel *kernel,
+                                                 void *const *resources,
+                                                 const uint64_t *offsets,
+                                                 const uint64_t *sizes, uint32_t count,
+                                                 uint32_t x, uint32_t y, uint32_t z);
 
 /* Waits for everything submitted. */
 F3D_WGPU_EXPORT void f3d_wgpu_finish(F3dWgpu *gpu);
@@ -332,6 +364,46 @@ F3D_WGPU_EXPORT void f3d_wgpu_render_draw_indirect(F3dWgpuRender *pass, F3dWgpuB
 /* Ends and submits the pass, and frees it; 1 when nothing in it failed
  * validation, the reason kept for f3d_wgpu_take_error otherwise. */
 F3D_WGPU_EXPORT int f3d_wgpu_render_end(F3dWgpuRender *pass);
+
+/* ------------------------------------------------------------------------
+ * Queries and batches of draws (ABI 7).
+ * ---------------------------------------------------------------------- */
+
+/* What a query set counts. */
+enum {
+  F3D_WGPU_QUERY_OCCLUSION = 1,
+  F3D_WGPU_QUERY_TIMESTAMP = 2,
+};
+
+/* A set of [count] queries of [type], an F3D_WGPU_QUERY_*; NULL with the
+ * reason kept for f3d_wgpu_take_error (a timestamp set on a device without
+ * WGPUFeatureName_TimestampQuery among them). */
+F3D_WGPU_EXPORT F3dWgpuQuerySet *f3d_wgpu_query_set_create(F3dWgpu *gpu, uint32_t type,
+                                                           uint32_t count);
+F3D_WGPU_EXPORT void f3d_wgpu_query_set_release(F3dWgpuQuerySet *query_set);
+
+/* The results of [count] queries from [first] into [out], once every pass
+ * submitted before is done: timestamps in nanoseconds (the queue's period
+ * applied), sample counts for occlusion; 1 on success. */
+F3D_WGPU_EXPORT int f3d_wgpu_query_read(F3dWgpuQuerySet *query_set, uint32_t first,
+                                        uint32_t count, uint64_t *out);
+
+/* f3d_wgpu_render_begin, writing the pass's start and end into queries
+ * [begin] and [end] of [query_set] (0xFFFFFFFF: none). */
+F3D_WGPU_EXPORT F3dWgpuRender *f3d_wgpu_render_begin_timed(F3dWgpu *gpu, const uint32_t *words,
+                                                           uint32_t count, void *const *views,
+                                                           uint32_t view_count,
+                                                           F3dWgpuQuerySet *query_set,
+                                                           uint32_t begin, uint32_t end);
+
+/* [count] indexed indirect draws, twenty bytes each from [offset] of
+ * [buffer]; with [count_buffer], at most as many as the 32-bit value at
+ * [count_offset] of it, which needs WGPUNativeFeature_MultiDrawIndirectCount. */
+F3D_WGPU_EXPORT void f3d_wgpu_render_multi_draw_indirect(F3dWgpuRender *pass,
+                                                         F3dWgpuBuffer *buffer, uint64_t offset,
+                                                         uint32_t count,
+                                                         F3dWgpuBuffer *count_buffer,
+                                                         uint64_t count_offset);
 
 /* Copies, recorded in order and submitted together. A location is five
  * words: the level, x, y, z (or layer) and the aspect (WGPUTextureAspect). */

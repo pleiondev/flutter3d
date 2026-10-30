@@ -194,14 +194,26 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
       for (var i = 0; i < views.length; i++) {
         viewArray[i] = views[i];
       }
+      final writes = descriptor.timestampWrites;
       _pass = words.native(
-        (Pointer<Uint32> at, int count) => d.f3d_wgpu_render_begin(
-          _device._live,
-          at,
-          count,
-          viewArray,
-          views.length,
-        ),
+        (Pointer<Uint32> at, int count) => writes == null
+            ? d.f3d_wgpu_render_begin(
+                _device._live,
+                at,
+                count,
+                viewArray,
+                views.length,
+              )
+            : d.f3d_wgpu_render_begin_timed(
+                _device._live,
+                at,
+                count,
+                viewArray,
+                views.length,
+                (writes.querySet.backend as _Queries).pointer,
+                writes.beginningOfPassIndex ?? 0xFFFFFFFF,
+                writes.endOfPassIndex ?? 0xFFFFFFFF,
+              ),
       );
     } finally {
       calloc.free(viewArray);
@@ -824,6 +836,76 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
       (arguments.backend as _Buffer).pointer,
       offsetInBytes,
       1,
+    );
+  }
+
+  /// [drawCount] indexed draws of twenty bytes each from [offsetInBytes] of
+  /// [arguments], in one call — since 1.0.0-rc.3. A [countBuffer] is read by
+  /// the GPU where the adapter has the native count (Direct3D 12, Vulkan
+  /// 1.2); elsewhere (Metal) its value is read when the call is recorded,
+  /// which is what it holds when the pass runs, since nothing in a render
+  /// pass on this device writes a buffer.
+  @override
+  void multiDrawIndirect(
+    StorageBuffer arguments,
+    int drawCount, {
+    int offsetInBytes = 0,
+    StorageBuffer? countBuffer,
+    int countOffsetInBytes = 0,
+  }) {
+    _open();
+    _features.require(DeviceFeature.multiDrawIndirect, backend: _backend);
+    void check(StorageBuffer buffer, int offset, int length, String what) {
+      debugCheckLive(buffer, 'multiDrawIndirect');
+      if (!buffer.usage.contains(BufferUsage.indirect)) {
+        throw ArgumentError.value(
+          buffer.usage,
+          what,
+          'an indirect buffer is made with BufferUsage.indirect',
+        );
+      }
+      if (offset % 4 != 0 ||
+          offset < 0 ||
+          offset + length > buffer.lengthInBytes) {
+        throw RangeError(
+          '$length bytes of $what from $offset, a multiple of 4, do not lie '
+          'inside a ${buffer.lengthInBytes}-byte buffer',
+        );
+      }
+    }
+
+    if (drawCount < 0) {
+      throw ArgumentError.value(drawCount, 'drawCount', 'is negative');
+    }
+    check(arguments, offsetInBytes, drawCount * 20, 'arguments');
+    if (countBuffer != null) {
+      check(countBuffer, countOffsetInBytes, 4, 'countBuffer');
+    }
+    final indices = _indexBuffer;
+    if (indices == null) {
+      throw StateError(
+        'an indirect draw is indexed, and no index buffer is bound',
+      );
+    }
+    final counted = countBuffer?.backend as _Buffer?;
+    final draws = counted == null || _device._gpuDrawCount
+        ? drawCount
+        : math.min(drawCount, _device._readCount(counted, countOffsetInBytes));
+    if (draws == 0 || !_prepare()) return;
+    d.f3d_wgpu_render_index_buffer(
+      _pass,
+      indices.buffer.pointer,
+      wgpuIndexFormat(_indexType),
+      indices.offset,
+      indices.length - indices.length % wgpuIndexSize(_indexType),
+    );
+    d.f3d_wgpu_render_multi_draw_indirect(
+      _pass,
+      (arguments.backend as _Buffer).pointer,
+      offsetInBytes,
+      draws,
+      counted != null && _device._gpuDrawCount ? counted.pointer : nullptr,
+      countOffsetInBytes,
     );
   }
 

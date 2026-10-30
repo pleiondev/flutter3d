@@ -586,3 +586,79 @@ external void f3d_wgpu_encoder_copy_image_to_buffer(
 /// failed validation.
 @Native<Int32 Function(Pointer<F3dWgpuEncoder>)>()
 external int f3d_wgpu_encoder_submit(Pointer<F3dWgpuEncoder> encoder);
+
+/// `F3D_WGPU_QUERY_OCCLUSION`: a query set of sample counts — ABI 7.
+const int wgpuQueryOcclusion = 1;
+
+/// `F3D_WGPU_QUERY_TIMESTAMP`: a query set of GPU times — ABI 7.
+const int wgpuQueryTimestamp = 2;
+
+/// A set of [count] queries of [type], a `wgpuQuery*`; `nullptr` with the
+/// reason kept for `f3d_wgpu_take_error`.
+@Native<Pointer<F3dWgpuQuerySet> Function(Pointer<F3dWgpu>, Uint32, Uint32)>()
+external Pointer<F3dWgpuQuerySet> f3d_wgpu_query_set_create(
+  Pointer<F3dWgpu> gpu,
+  int type,
+  int count,
+);
+
+/// Lets go of [querySet]; `nullptr` is ignored.
+@Native<Void Function(Pointer<F3dWgpuQuerySet>)>()
+external void f3d_wgpu_query_set_release(Pointer<F3dWgpuQuerySet> querySet);
+
+/// [count] results from [first] into [out] once every pass submitted
+/// before is done — timestamps in nanoseconds; one on success.
+@Native<Int32 Function(Pointer<F3dWgpuQuerySet>, Uint32, Uint32, Pointer<Uint64>)>()
+external int f3d_wgpu_query_read(
+  Pointer<F3dWgpuQuerySet> querySet,
+  int first,
+  int count,
+  Pointer<Uint64> out,
+);
+
+/// [f3d_wgpu_render_begin], writing the pass's start and end into queries
+/// [begin] and [end] of [querySet] (`0xFFFFFFFF`: none).
+@Native<
+  Pointer<F3dWgpuRender> Function(
+    Pointer<F3dWgpu>,
+    Pointer<Uint32>,
+    Uint32,
+    Pointer<Pointer<Void>>,
+    Uint32,
+    Pointer<F3dWgpuQuerySet>,
+    Uint32,
+    Uint32,
+  )
+>()
+external Pointer<F3dWgpuRender> f3d_wgpu_render_begin_timed(
+  Pointer<F3dWgpu> gpu,
+  Pointer<Uint32> words,
+  int count,
+  Pointer<Pointer<Void>> views,
+  int viewCount,
+  Pointer<F3dWgpuQuerySet> querySet,
+  int begin,
+  int end,
+);
+
+/// [count] indexed indirect draws from [offset] of [buffer]; with
+/// [countBuffer], at most the 32-bit value at [countOffset] of it, which
+/// needs `WGPUNativeFeature_MultiDrawIndirectCount`.
+@Native<
+  Void Function(
+    Pointer<F3dWgpuRender>,
+    Pointer<F3dWgpuBuffer>,
+    Uint64,
+    Uint32,
+    Pointer<F3dWgpuBuffer>,
+    Uint64,
+  )
+>(isLeaf: true)
+external void f3d_wgpu_render_multi_draw_indirect(
+  Pointer<F3dWgpuRender> pass,
+  Pointer<F3dWgpuBuffer> buffer,
+  int offset,
+  int count,
+  Pointer<F3dWgpuBuffer> countBuffer,
+  int countOffset,
+);
