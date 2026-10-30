@@ -283,6 +283,7 @@ extension _PostPasses on Renderer {
       ..[2] = settings.threshold.clamp(0.0, 1.0)
       ..[3] = math.max(settings.localContrast, 1.0);
     _smaaInfo.search[0] = settings.searchSteps.clamp(1, 64).toDouble();
+    _smaaInfo.search[1] = settings.diagonalSteps.clamp(0, 16).toDouble();
     final uniforms = <String, Map<String, Float32List>>{
       _smaaInfo.name: _smaaInfo.members,
     };

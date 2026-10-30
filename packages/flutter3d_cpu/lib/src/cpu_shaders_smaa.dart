@@ -10,8 +10,11 @@
 /// The third moves each pixel that far towards its neighbour across the
 /// edge.
 ///
-/// Orthogonal edges only. The diagonal search and the corner rounding of
-/// the paper are not here, on either side of the backend boundary.
+/// The diagonal search, since 1.0.0-rc.3 and only while
+/// `SmaaSettings.diagonalSteps` asks: an edge in a run of one-pixel steps
+/// takes the shares the line through the run cuts off, in closed form
+/// where the paper samples a second table. The corner rounding of the
+/// paper is not here, on either side of the backend boundary.
 library;
 
 import 'dart:math' as math;
@@ -25,6 +28,10 @@ import 'cpu_shader.dart';
 /// the frame does not say: `MaxSearch` in the GLSL reads nought as this.
 /// `SmaaSettings.searchSteps` says otherwise, one to sixty-four.
 const int kSmaaMaxSearch = 32;
+
+/// `kSmaaDiagonalBound` in the GLSL: the most steps the diagonal search
+/// walks either way, whatever `SmaaSettings.diagonalSteps` asks.
+const int kSmaaDiagonalBound = 16;
 
 /// `Luma` in `smaa_edges.frag`: Rec. 709 weights on the encoded picture.
 double _luma(Vector4 c) => 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z;
@@ -97,7 +104,84 @@ final class SmaaWeightsShader extends CpuFragmentShader {
     final here = e(0, 0);
     final weights = Vector4.zero();
 
-    if (here.y > 0.5) {
+    // `DiagonalSteps`, `StairEdge`, `StairJog` and `StairShares` in the
+    // GLSL — 1.0.0-rc.3.
+    final diagonalAsked = b.vec4('SmaaInfo', 'search', Vector4.zero()).y;
+    final diagonal = diagonalAsked < 0.5
+        ? 0
+        : (diagonalAsked + 0.5).floor().clamp(1, kSmaaDiagonalBound);
+    // Where edge [s] of a stair from (bx, by) is: the falling stair's step
+    // m has its left edge at (m, m) and its top edge below that; the rising
+    // stair's has both on (m, −m).
+    (int, int) stairAt(int bx, int by, bool falling, int s) {
+      final m = (s / 2).floor();
+      final top = s - 2 * m == 1;
+      return (bx + m, falling ? by + (top ? m + 1 : m) : by - m);
+    }
+
+    bool edgeAt(int x, int y, bool top) {
+      final edge = e(x, y);
+      return top ? edge.y > 0.5 : edge.x > 0.5;
+    }
+
+    bool stairEdge(int bx, int by, bool falling, int s) {
+      final (x, y) = stairAt(bx, by, falling, s);
+      return edgeAt(x, y, s.isOdd);
+    }
+
+    // How the stair goes on past its end edge [s], walking [way]: one for
+    // a riser two pixels tall (a slope steeper than the stair's), minus one
+    // for a tread two pixels long (shallower), nought for neither.
+    int stairJog(int bx, int by, bool falling, int s, int way) {
+      final (x, y) = stairAt(bx, by, falling, s);
+      if (s.isEven) {
+        final riser = falling ? way : -way;
+        return edgeAt(x, y + riser, false) ? 1 : 0;
+      }
+      return edgeAt(x + way, y, true) ? -1 : 0;
+    }
+
+    // The two shares across edge [s0] of the stair from (bx, by): the near
+    // one for the pixel the edge is the left or top side of, the far one
+    // for its neighbour; null where the edge is not in a run of four.
+    Vector2? stairShares(int bx, int by, bool falling, int s0) {
+      var forward = 0;
+      for (var k = 1; k <= 2 * diagonal; k++) {
+        if (!stairEdge(bx, by, falling, s0 + k)) break;
+        forward++;
+      }
+      var backward = 0;
+      for (var k = 1; k <= 2 * diagonal; k++) {
+        if (!stairEdge(bx, by, falling, s0 - k)) break;
+        backward++;
+      }
+      final count = forward + backward + 1;
+      if (count < 4) return null;
+      final ahead = stairJog(bx, by, falling, s0 + forward, 1);
+      final behind = stairJog(bx, by, falling, s0 - backward, -1);
+      final sweep = ahead == behind ? (falling ? ahead : -ahead) : 0;
+      final t = (backward + 0.5) / count;
+      final cut = sweep == 0 ? 0.5 : (sweep > 0 ? t : 1.0 - t);
+      final over = 0.5 * (1.0 - cut) * (1.0 - cut);
+      final under = 0.5 * cut * cut;
+      // Rising, a left edge's sides trade places: its pixel is the
+      // stair's lower one.
+      return falling || s0.isOdd
+          ? Vector2(s0.isOdd ? under : over, s0.isOdd ? over : under)
+          : Vector2(under, over);
+    }
+
+    final topShares = diagonal > 0 && here.y > 0.5
+        ? stairShares(0, -1, true, 1) ?? stairShares(0, 0, false, 1)
+        : null;
+    final leftShares = diagonal > 0 && here.x > 0.5
+        ? stairShares(0, 0, true, 0) ?? stairShares(0, 0, false, 0)
+        : null;
+    if (topShares != null) {
+      weights
+        ..x = topShares.x
+        ..y = topShares.y;
+    } else if (here.y > 0.5) {
       // Along a top edge, to the left: an end where this pixel's own left
       // side is crossed, or where the next one has no top edge.
       var first = maxSearch;
@@ -129,7 +213,11 @@ final class SmaaWeightsShader extends CpuFragmentShader {
         ..y = share.y;
     }
 
-    if (here.x > 0.5) {
+    if (leftShares != null) {
+      weights
+        ..z = leftShares.x
+        ..w = leftShares.y;
+    } else if (here.x > 0.5) {
       // Along a left edge, upwards and then down.
       var first = maxSearch;
       for (var i = 0; i < maxSearch; i++) {

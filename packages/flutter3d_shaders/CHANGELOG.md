@@ -198,6 +198,8 @@
   exponential fog, read by `ApplyFog` and `FogTransmittance`; a new stage,
   `FogSky` (`post/fog_sky.frag`), lays the fog's colour over the sky. No
   member moves.
+- **`SmaaInfo.search.y` is the diagonal search's reach**, one to sixteen
+  steps, nought for none; `smaa_weights.frag` reads it. No member moves.
 
 ## 1.0.0-rc.2
 

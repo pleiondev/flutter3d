@@ -13,7 +13,18 @@
 //
 // Red and green: the top edge's two shares, this pixel's and the one
 // above's. Blue and alpha: the left edge's, this pixel's and the one to the
-// left's. Orthogonal edges only; no diagonal search, no corner rounding.
+// left's. No corner rounding.
+//
+// **The diagonal search — 1.0.0-rc.3, off unless `search.y` asks.** A 45°
+// edge is a staircase of one-pixel steps, a left edge and a top edge in
+// turn along the diagonal, and the orthogonal search reads each step as a
+// run one pixel long between two crossings: the shape the table smooths
+// least. With the search on, an edge in a run of two or more such steps —
+// four edges, left and top in turn, walked up to `search.y` steps each way
+// along either slant — takes the shares the line through that run cuts off
+// the pixels either side of it, in place of the table's: see
+// [StairShares]. Analytic rather than the reference's second area table:
+// a line's triangle across a step is a closed form.
 //
 // `flutter3d_cpu`'s `SmaaWeightsShader` is this, line for line.
 //
@@ -39,10 +50,99 @@ uniform SmaaInfo {
   /// x, y: one texel. z, w: the first pass's, unread here.
   vec4 params;
   /// x: the most pixels the second pass's search walks either way, one to
-  /// sixty-four, nought for thirty-two. yzw: unclaimed.
+  /// sixty-four, nought for thirty-two. y: the most steps the diagonal
+  /// search walks either way, one to sixteen, nought for none — 1.0.0-rc.3.
+  /// zw: unclaimed.
   vec4 search;
 }
 smaa_info;
+
+/// The most steps the diagonal search may walk either way: the loop's
+/// constant bound, which `search.y` stops short of.
+const int kSmaaDiagonalBound = 16;
+
+/// How many steps this frame's diagonal search walks either way: nought,
+/// the default, for none.
+int DiagonalSteps() {
+  float steps = smaa_info.search.y;
+  return steps < 0.5 ? 0 : F3D_CLAMP_TRUNC(steps + 0.5, 1, kSmaaDiagonalBound);
+}
+
+/// Where edge [s] of a one-pixel staircase from [base] is. [falling] is
+/// the slant that runs down to the right, otherwise up; an even [s] is a
+/// left edge and an odd one a top edge, edge nought the left edge of
+/// [base]. The falling stair's step m has its left edge at base + (m, m)
+/// and its top edge below that; the rising stair's has both on
+/// base + (m, −m).
+vec2 StairAt(vec2 base, bool falling, float s) {
+  float m = floor(s * 0.5);
+  bool top = s - 2.0 * m > 0.5;
+  return base + (falling ? vec2(m, top ? m + 1.0 : m) : vec2(m, -m));
+}
+
+bool EdgeAt(vec2 at, bool top) {
+  vec4 e = textureLod(edges_texture, v_uv + at * smaa_info.params.xy, 0.0);
+  return top ? e.g > 0.5 : e.r > 0.5;
+}
+
+bool StairEdge(vec2 base, bool falling, float s) {
+  return EdgeAt(StairAt(base, falling, s), s - 2.0 * floor(s * 0.5) > 0.5);
+}
+
+/// How the stair goes on past its end edge [s], walking [way]: one for a
+/// riser two pixels tall (a slope steeper than the stair's), minus one for
+/// a tread two pixels long (shallower), nought for neither.
+float StairJog(vec2 base, bool falling, float s, float way) {
+  vec2 at = StairAt(base, falling, s);
+  if (s - 2.0 * floor(s * 0.5) < 0.5) {
+    float riser = falling ? way : -way;
+    return EdgeAt(at + vec2(0.0, riser), false) ? 1.0 : 0.0;
+  }
+  return EdgeAt(at + vec2(way, 0.0), true) ? -1.0 : 0.0;
+}
+
+/// The two shares across edge [s0] of the stair from [base], the near one
+/// for the pixel the edge is the left or top side of and the far one for
+/// its neighbour, in xy; z one where the edge is in a run of four or more
+/// — two whole steps — walking [steps] steps each way, nought where it is
+/// not. Three is the corner every step of a shallower slope makes, a tread,
+/// the riser and the next tread, and is left to the orthogonal search.
+///
+/// Along a run the true line drifts from one side of the steps to the
+/// other, which is what the jogs at its two ends say: both risers, a slope
+/// steeper than 45°; both treads, shallower; anything else, a line through
+/// the steps' midpoints. The share each side is the triangle the line
+/// cuts off a pixel, `(1 − c)²/2` and `c²/2` for the line's place c across
+/// the step, a straight 45° line's eighth at the middle.
+vec3 StairShares(vec2 base, bool falling, float s0, int steps) {
+  float forward = 0.0;
+  for (int k = 1; k <= 2 * kSmaaDiagonalBound; k++) {
+    if (k > 2 * steps) break;
+    if (!StairEdge(base, falling, s0 + float(k))) break;
+    forward += 1.0;
+  }
+  float backward = 0.0;
+  for (int k = 1; k <= 2 * kSmaaDiagonalBound; k++) {
+    if (k > 2 * steps) break;
+    if (!StairEdge(base, falling, s0 - float(k))) break;
+    backward += 1.0;
+  }
+  float count = forward + backward + 1.0;
+  if (count < 3.5) return vec3(0.0);
+  float ahead = StairJog(base, falling, s0 + forward, 1.0);
+  float behind = StairJog(base, falling, s0 - backward, -1.0);
+  float sweep = ahead == behind ? (falling ? ahead : -ahead) : 0.0;
+  float t = (backward + 0.5) / count;
+  float cut = sweep == 0.0 ? 0.5 : (sweep > 0.0 ? t : 1.0 - t);
+  float over = 0.5 * (1.0 - cut) * (1.0 - cut);
+  float under = 0.5 * cut * cut;
+  bool top = s0 - 2.0 * floor(s0 * 0.5) > 0.5;
+  // Rising, a left edge's sides trade places: its pixel is the stair's
+  // lower one.
+  vec2 shares = top ? vec2(under, over)
+                    : (falling ? vec2(over, under) : vec2(under, over));
+  return vec3(shares, 1.0);
+}
 
 /// The most pixels a search may walk from the one it starts at, either way:
 /// the loops' constant bound, which `search.x` stops short of.
@@ -71,8 +171,27 @@ void main() {
   vec4 here = Edges(vec2(0.0));
   vec4 weights = vec4(0.0);
   int maxSearch = MaxSearch();
+  int diagonal = DiagonalSteps();
+  // The top edge is edge one of the falling stair whose left edge is the
+  // pixel above's, and of the rising stair whose left edge is this one's.
+  vec3 topStair = vec3(0.0);
+  if (diagonal > 0 && here.g > 0.5) {
+    topStair = StairShares(vec2(0.0, -1.0), true, 1.0, diagonal);
+    if (topStair.z < 0.5) {
+      topStair = StairShares(vec2(0.0), false, 1.0, diagonal);
+    }
+  }
+  vec3 leftStair = vec3(0.0);
+  if (diagonal > 0 && here.r > 0.5) {
+    leftStair = StairShares(vec2(0.0), true, 0.0, diagonal);
+    if (leftStair.z < 0.5) {
+      leftStair = StairShares(vec2(0.0), false, 0.0, diagonal);
+    }
+  }
 
-  if (here.g > 0.5) {
+  if (topStair.z > 0.5) {
+    weights.rg = topStair.xy;
+  } else if (here.g > 0.5) {
     // Along a top edge, to the left: an end where this pixel's own left
     // side is crossed, or where the next one has no top edge.
     int first = maxSearch;
@@ -108,7 +227,9 @@ void main() {
     weights.rg = Area(f, l, codeFirst, codeLast);
   }
 
-  if (here.r > 0.5) {
+  if (leftStair.z > 0.5) {
+    weights.ba = leftStair.xy;
+  } else if (here.r > 0.5) {
     // Along a left edge, upwards and then down.
     int first = maxSearch;
     for (int i = 0; i < kSmaaSearchBound; i++) {

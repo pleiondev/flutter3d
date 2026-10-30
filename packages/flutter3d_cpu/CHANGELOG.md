@@ -107,6 +107,8 @@
   surface buffer's depth names.
 - **The software stages take the linear fog** (`FogInfo.projection.yz`)
   and draw `FogSky`, as the GLSL does.
+- **`SmaaWeightsShader` takes the diagonal search** (`SmaaInfo.search.y`),
+  as `smaa_weights.frag` does.
 
 ## 1.0.0-rc.2
 

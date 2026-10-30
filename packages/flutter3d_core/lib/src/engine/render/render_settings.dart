@@ -4237,6 +4237,7 @@ final class SmaaSettings {
     this.threshold = 0.1,
     this.localContrast = 2.0,
     this.searchSteps = 32,
+    this.diagonalSteps = 0,
   });
 
   /// A luma step of 0.15, searched four pixels each way.
@@ -4266,16 +4267,34 @@ final class SmaaSettings {
   /// ended there.
   final int searchSteps;
 
+  /// How many steps of a 45° staircase the diagonal search walks either
+  /// way, one to sixteen; nought, the default and every preset's, for no
+  /// diagonal search — since 1.0.0-rc.3.
+  ///
+  /// The orthogonal search reads an edge near 45° as a row of runs one
+  /// pixel long between crossings, so it cannot tell where along the
+  /// steps the true line lies, and the edge stays stepped. With this on,
+  /// an edge in a run of two or more one-pixel steps takes the share of
+  /// each pixel the line through that run covers — drifting across the
+  /// steps from one end to the other, as the double step at each end says
+  /// — and the diagonal comes out as one: about a third of the error the
+  /// orthogonal search leaves at 40° to 48°. Eight is the method's own for
+  /// its high preset, sixteen for ultra. A slope far from 45° has longer
+  /// runs and is the orthogonal search's, as before.
+  final int diagonalSteps;
+
   /// Returns a copy with the given fields replaced; null leaves a field as
   /// it is.
   SmaaSettings copyWith({
     double? threshold,
     double? localContrast,
     int? searchSteps,
+    int? diagonalSteps,
   }) => SmaaSettings(
     threshold: threshold ?? this.threshold,
     localContrast: localContrast ?? this.localContrast,
     searchSteps: searchSteps ?? this.searchSteps,
+    diagonalSteps: diagonalSteps ?? this.diagonalSteps,
   );
 
   @override
@@ -4284,10 +4303,12 @@ final class SmaaSettings {
       other is SmaaSettings &&
           other.threshold == threshold &&
           other.localContrast == localContrast &&
-          other.searchSteps == searchSteps;
+          other.searchSteps == searchSteps &&
+          other.diagonalSteps == diagonalSteps;
 
   @override
-  int get hashCode => Object.hash(threshold, localContrast, searchSteps);
+  int get hashCode =>
+      Object.hash(threshold, localContrast, searchSteps, diagonalSteps);
 }
 
 /// How [AntiAliasSettings] finds and smooths an edge — `P1`.
@@ -4310,7 +4331,8 @@ final class EdgeSmoothing {
   /// ends are crossed on, and each pixel blended by the area that line
   /// covers of it. Sharper than FXAA on text and fine texture, which it
   /// leaves alone, and truer on long shallow edges; a little more work.
-  /// Orthogonal edges only: no diagonal search and no corner rounding.
+  /// No corner rounding; the diagonal search is `SmaaSettings.diagonalSteps`,
+  /// off by default.
   static const EdgeSmoothing smaa = EdgeSmoothing._('smaa');
 
   /// Every value this version names, in declaration order. A later

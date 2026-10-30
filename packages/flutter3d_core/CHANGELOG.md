@@ -767,6 +767,11 @@
   the horizon in a pass of its own, `fog sky`, registered only on a frame
   that asks. Both off by default. `FogSettings.writeFogInfo` fills the
   `FogInfo` block the way every stage reads it.
+- **SMAA searches along diagonals.** `SmaaSettings.diagonalSteps`, nought
+  in every preset, walks a run of one-pixel steps either slant and gives
+  each edge in it the share the line through the run covers, drifting
+  across the steps as the double step at each end says: about a third of
+  the error the orthogonal search left at 40° to 48°.
 
 ## 1.0.0-rc.2
 
