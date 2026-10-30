@@ -43,9 +43,10 @@
 ///   of the same frame, which it then holds for `draw` to open.
 /// * `parity` — the game's frame drawn again on the software reference
 ///   rasteriser and compared, as a bug-report bundle under `bundle`
-///   (`parity_probe.dart`). Only with `parityFrame` given, which says what
-///   the game draws; `capture=true` adds the frame's capture, `notes` free
-///   text, `channel` the threshold.
+///   (`parity_probe.dart`). The frame is the one `parityFrame` says, or,
+///   without it, the one a `Flutter3dView` or a `Scene3D` drawing through
+///   the renderer last laid out; `capture=true` adds the frame's capture,
+///   `notes` free text, `channel` the threshold.
 ///
 /// Every answer carries `frame`, a count of captures this game has taken, so
 /// a caller can see whether two answers are about the same frame.
@@ -64,6 +65,7 @@ import 'package:flutter3d_cpu/flutter3d_cpu.dart' show CpuDevice;
 import 'package:flutter3d_plugin_api/internal.dart'
     show registerFlutter3dExtension;
 
+import 'drawn_frames.dart' show drawnFrameOf, noteRenderRegistration;
 import 'parity_probe.dart';
 import 'render_inspection.dart';
 import 'scene_extensions.dart';
@@ -85,18 +87,25 @@ import 'scene_extensions.dart';
 /// [parityFrame], when given, answers what the game draws — its scene,
 /// views, size and settings — for `parity`, which draws that frame on the
 /// game's renderer and on the software reference and compares them. The
-/// renderer keeps none of them between frames, so without it `parity`
-/// refuses and says so.
+/// renderer keeps none of them between frames, so without it `parity` asks
+/// the `Flutter3dView` drawing through the renderer for the frame it lays
+/// out, and refuses, saying so, for a renderer no view draws through.
+///
+/// A `Flutter3dView`, and so a `Scene3D`, registers them itself when its
+/// engine opens, with its own renderer and scene, until the game calls
+/// this: from then on what the game names stays, whichever views open.
 void registerRenderExtensions(
   Renderer? Function() renderer, {
   Duration timeout = const Duration(seconds: 2),
   Scene? Function()? scene,
   ParityFrame? Function()? parityFrame,
 }) {
+  noteRenderRegistration();
   _inspector.renderer = renderer;
   _inspector.timeout = timeout;
   _inspector.scene = scene ?? () => null;
-  _inspector.parityFrame = parityFrame ?? () => null;
+  _inspector.parityFrame =
+      parityFrame ?? () => drawnFrameOf(_inspector.renderer());
   // The scene a game hands over here is the one its inspector reads too.
   if (scene != null) registerSceneExtensions(scene);
   if (_registered) return;

@@ -42,7 +42,6 @@ import 'src/high_contrast_rings.dart';
 import 'src/hud.dart';
 import 'src/layers.dart';
 import 'src/monster_bars.dart';
-import 'src/parity.dart';
 import 'src/photo_mode.dart';
 import 'src/reactions.dart';
 import 'src/run_cubit.dart';
@@ -609,16 +608,9 @@ class _GameScreenState extends State<_GameScreen> {
         );
     }
     // `P12`: the frame this game draws, pass by pass and draw by draw, for
-    // whichever renderer is open when somebody asks.
-    registerRenderExtensions(
-      () => _renderer,
-      parityFrame: () => parityFrameOf(
-        scene: _loaded?.scene,
-        view: _engine?.view,
-        pixels: _windowPixels(),
-        settings: _frameSettings?.call(),
-      ),
-    );
+    // whichever renderer is open when somebody asks; the view says which
+    // frame `parity` draws again.
+    registerRenderExtensions(() => _renderer);
 
     _settings = GameSettingsController(
       settings: _config,
