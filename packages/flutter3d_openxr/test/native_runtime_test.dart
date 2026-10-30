@@ -6,6 +6,7 @@ library;
 
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter3d_openxr/flutter3d_openxr.dart';
@@ -26,6 +27,46 @@ void main() {
     expect(sizeOf<F3dXrFrame>(), 2520);
     expect(sizeOf<F3dXrSystem>(), 536);
     expect(sizeOf<F3dXrLayer>(), 168);
+    expect(sizeOf<F3dXrDepth>(), 116);
+  });
+
+  test("the room's depth is read out of the shim layer by layer", () {
+    final depth = calloc<F3dXrDepth>();
+    try {
+      final d = depth.ref
+        ..width = 2
+        ..height = 1
+        ..view_count = 2
+        ..near_z = 0.1
+        ..far_z = double.infinity;
+      for (var i = 0; i < 2; i++) {
+        d.view_poses[i]
+          ..px = i == 0 ? -0.03 : 0.03
+          ..qw = 1
+          ..valid = 1;
+        d.view_fovs[i]
+          ..left = -1.0
+          ..right = 0.9
+          ..up = 0.8
+          ..down = -1.1;
+      }
+      // Mutation: cut both layers from the start of the buffer, and the
+      // right eye is hidden by the left eye's room.
+      final image = NativeOpenXrRuntime.depthOf(
+        depth.ref,
+        Uint16List.fromList(<int>[1, 2, 3, 4]),
+      );
+      expect(image.views.map((v) => v.texels), <List<int>>[
+        <int>[1, 2],
+        <int>[3, 4],
+      ]);
+      expect(image.farZ, double.infinity);
+      expect(image.nearZ, closeTo(0.1, 1e-7));
+      expect(image.views[1].pose.position.x, closeTo(0.03, 1e-7));
+      expect(image.views[0].fieldOfView.down, closeTo(-1.1, 1e-6));
+    } finally {
+      calloc.free(depth);
+    }
   });
 
   test('a frame is read out of the shim in the engine types', () {

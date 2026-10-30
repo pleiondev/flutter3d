@@ -2,9 +2,12 @@
 /// OpenXR's own lifecycle, in the engine's types.
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter3d_app/flutter3d_app.dart' show XrSpace, XrView;
+import 'package:flutter3d_app/flutter3d_app.dart'
+    show XrFieldOfView, XrSpace, XrView;
+import 'package:flutter3d_core/flutter3d_core.dart' show EnvironmentDepth;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show CapabilityException, RigidPose;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart' show NativeHandle;
@@ -130,6 +133,7 @@ final class OpenXrSystemInfo {
     required Set<String> swapchainFormats,
     this.runtimeVersion = '',
     this.handTracking = false,
+    this.environmentDepth = false,
     Set<XrSpace>? spaces,
     List<double> refreshRates = const <double>[],
   }) : extensions = Set<String>.unmodifiable(extensions),
@@ -174,6 +178,11 @@ final class OpenXrSystemInfo {
   /// Whether the system tracks hands (`XrSystemHandTrackingPropertiesEXT`).
   final bool handTracking;
 
+  /// Whether the system measures the room's depth
+  /// (`XrSystemEnvironmentDepthPropertiesMETA.supportsEnvironmentDepth`,
+  /// asked where `XR_META_environment_depth` is enabled).
+  final bool environmentDepth;
+
   /// The reference spaces it makes (`xrEnumerateReferenceSpaces`).
   final Set<XrSpace> spaces;
 
@@ -192,7 +201,13 @@ final class OpenXrSessionCreate {
     this.hands = false,
     this.passthrough = false,
     this.refreshRate,
+    this.environmentDepth = false,
   });
+
+  /// Whether to start the room's depth (`XR_META_environment_depth`: its
+  /// provider and swapchain), so each frame carries the latest image
+  /// ([OpenXrFrameData.depth]).
+  final bool environmentDepth;
 
   /// The reference space the frames are located in.
   final XrSpace space;
@@ -363,6 +378,7 @@ final class OpenXrFrameData {
     this.shouldRender = true,
     this.head,
     Map<XrHand, OpenXrHandData> hands = const <XrHand, OpenXrHandData>{},
+    this.depth,
   }) : views = List<XrView>.unmodifiable(views),
        hands = Map<XrHand, OpenXrHandData>.unmodifiable(hands);
 
@@ -384,6 +400,144 @@ final class OpenXrFrameData {
 
   /// The left and right hands, where anything of them was found.
   final Map<XrHand, OpenXrHandData> hands;
+
+  /// The room's depth acquired for this frame
+  /// (`xrAcquireEnvironmentDepthImageMETA`), or null where the session did
+  /// not start it or no newer image was ready: the runtime measures at its
+  /// own rate, slower than the display's.
+  final OpenXrDepthImage? depth;
+}
+
+/// One view of an [OpenXrDepthImage]: where the depth camera stood, how
+/// wide it saw, and what it measured.
+final class OpenXrDepthView {
+  /// [texels] seen from [pose] through [fieldOfView].
+  OpenXrDepthView({
+    required this.pose,
+    required this.fieldOfView,
+    required this.texels,
+  });
+
+  /// `XrEnvironmentDepthImageViewMETA.pose`, in the session's space.
+  final RigidPose pose;
+
+  /// `XrEnvironmentDepthImageViewMETA.fov`.
+  final XrFieldOfView fieldOfView;
+
+  /// The layer's depths as the runtime stores them: unsigned 16-bit
+  /// normalised window depths of a projection through [fieldOfView]
+  /// between the image's near and far planes, row-major.
+  final Uint16List texels;
+}
+
+/// The room's depth as an OpenXR runtime hands it out
+/// (`XrEnvironmentDepthImageMETA`): one 16-bit layer per eye, the planes of
+/// the projection that wrote them, and each layer's view.
+///
+/// **What the occlusion pass reads is made here** ([toEnvironmentDepths]):
+/// each texel back to metres along its view's axis, and each layer placed
+/// on its eye by the angles of both, so the runtime's own projection never
+/// reaches the renderer.
+final class OpenXrDepthImage {
+  /// [views], each [width] × [height], written between [nearZ] and [farZ]
+  /// metres.
+  OpenXrDepthImage({
+    required this.width,
+    required this.height,
+    required this.nearZ,
+    required this.farZ,
+    required List<OpenXrDepthView> views,
+    this.rowsFromTop = false,
+  }) : views = List<OpenXrDepthView>.unmodifiable(views) {
+    for (final view in this.views) {
+      if (view.texels.length != width * height) {
+        throw ArgumentError(
+          'a depth layer of ${width}x$height holds ${width * height} texels, '
+          'not ${view.texels.length}',
+        );
+      }
+    }
+  }
+
+  /// Texels across a layer.
+  final int width;
+
+  /// Texels down a layer.
+  final int height;
+
+  /// The near plane, metres.
+  final double nearZ;
+
+  /// The far plane, metres; infinity for a projection with none, which is
+  /// what Meta's runtime hands out.
+  final double farZ;
+
+  /// One per eye, the left first.
+  final List<OpenXrDepthView> views;
+
+  /// Whether the first row is the top of the view. False by default: the
+  /// extension defines the image through OpenGL's projection, whose first
+  /// row is the bottom.
+  final bool rowsFromTop;
+
+  /// The metres along the view axis a stored [texel] stands for: infinity
+  /// for the far plane (nothing measured nearer), as `EnvironmentDepth`
+  /// says nothing there occludes.
+  double metresOf(int texel) {
+    final window = texel / 65535.0;
+    if (window >= 1.0) return double.infinity;
+    final ndc = window * 2.0 - 1.0;
+    if (farZ.isInfinite) return 2.0 * nearZ / (1.0 - ndc);
+    return 2.0 * nearZ * farZ / (farZ + nearZ - ndc * (farZ - nearZ));
+  }
+
+  /// Each layer as the depth the occlusion pass hides [eyes] by, one per
+  /// eye: in metres, for the view of the same index, placed on it by the
+  /// two fields of view (`EnvironmentDepth.fromView`).
+  ///
+  /// **The angles alone place it.** The depth camera's pose is the eye's
+  /// within millimetres and a frame or two, so a layer is taken as seen
+  /// from its eye, and only a field wider or narrower than the eye's, or
+  /// off its axis, moves where a pixel reads. A layer with no eye of its
+  /// index is left out.
+  List<EnvironmentDepth> toEnvironmentDepths(List<XrView> eyes) =>
+      <EnvironmentDepth>[
+        for (final (i, layer) in views.indexed)
+          if (i < eyes.length)
+            EnvironmentDepth(
+              width: width,
+              height: height,
+              view: eyes[i].index,
+              distances: Float32List.fromList(<double>[
+                for (final texel in layer.texels) metresOf(texel),
+              ]),
+              fromView: _placement(eyes[i].fieldOfView, layer.fieldOfView),
+            ),
+      ];
+
+  /// The two affine rows taking [eye]'s u and v, nought to one from its top
+  /// left, to the layer's of [depth]: through the tangents of both fields.
+  Float32List _placement(XrFieldOfView eye, XrFieldOfView depth) {
+    final eL = math.tan(eye.left);
+    final eR = math.tan(eye.right);
+    final eU = math.tan(eye.up);
+    final eD = math.tan(eye.down);
+    final dL = math.tan(depth.left);
+    final dR = math.tan(depth.right);
+    final dU = math.tan(depth.up);
+    final dD = math.tan(depth.down);
+    final a = (eR - eL) / (dR - dL);
+    final c = (eL - dL) / (dR - dL);
+    final e = (eU - eD) / (dU - dD);
+    final f = (dU - eU) / (dU - dD);
+    return Float32List.fromList(<double>[
+      a,
+      0.0,
+      c,
+      0.0,
+      if (rowsFromTop) ...<double>[e, f] else ...<double>[-e, 1.0 - f],
+    ]);
+  }
 }
 
 /// What `xrCreateSwapchain` is asked for.

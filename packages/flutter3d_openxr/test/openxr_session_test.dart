@@ -7,6 +7,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d_app/flutter3d_app.dart';
@@ -642,6 +643,192 @@ void main() {
           offered,
         ),
         isNull,
+      );
+    });
+  });
+
+  group("the room's depth", () {
+    /// A 2 × 2 image a layer, each eye's from its own camera at the eye's
+    /// angles: the left all at the near plane, the right with its top row at
+    /// the far plane, stored bottom row first.
+    OpenXrDepthImage image({double far = double.infinity}) {
+      final views = FakeOpenXrRuntime.standardFrame(0).views;
+      return OpenXrDepthImage(
+        width: 2,
+        height: 2,
+        nearZ: 0.1,
+        farZ: far,
+        views: <OpenXrDepthView>[
+          for (final (i, eye) in views.indexed)
+            OpenXrDepthView(
+              pose: eye.pose,
+              fieldOfView: eye.fieldOfView,
+              texels: Uint16List.fromList(
+                i == 0
+                    ? const <int>[0, 0, 0, 0]
+                    : const <int>[32768, 32768, 65535, 65535],
+              ),
+            ),
+        ],
+      );
+    }
+
+    test('is a capability where the extension and the system have it', () {
+      final measuring = _session(
+        FakeOpenXrRuntime(
+          system: FakeOpenXrRuntime.quest(environmentDepth: true),
+        ),
+      );
+      expect(measuring.capabilities, contains(XrCapability.depthOcclusion));
+      // Mutation: report it for the extension alone, and a headset whose
+      // system measures nothing starts a session asked for occlusion.
+      final blind = _session(
+        FakeOpenXrRuntime(
+          system: OpenXrSystemInfo(
+            runtimeName: 'blind',
+            systemName: 'blind',
+            extensions: <String>{
+              OpenXrExtensions.vulkan,
+              OpenXrExtensions.environmentDepth,
+            },
+            views: FakeOpenXrRuntime.quest().views,
+            blendModes: const <OpenXrBlendMode>{OpenXrBlendMode.opaque},
+            swapchainFormats: FakeOpenXrRuntime.quest().swapchainFormats,
+          ),
+        ),
+      );
+      expect(blind.capabilities, isNot(contains(XrCapability.depthOcclusion)));
+      expect(
+        OpenXrExtensions.requested,
+        contains(OpenXrExtensions.environmentDepth),
+      );
+    });
+
+    test('reaches each eye in metres, and stays between images', () async {
+      final runtime = FakeOpenXrRuntime(
+        system: FakeOpenXrRuntime.quest(environmentDepth: true),
+        // A new image every third frame, as a runtime measuring at 30 Hz
+        // under a 90 Hz display.
+        depthAt: (index) => index % 3 == 0 ? image() : null,
+      );
+      final session = _session(runtime);
+      await session.start(
+        const XrSessionRequest(
+          mode: XrCapability.immersiveAr,
+          optional: <XrCapability>{XrCapability.depthOcclusion},
+        ),
+      );
+      // Mutation: start the session without the depth, and the runtime's
+      // provider never runs.
+      expect(runtime.created!.environmentDepth, isTrue);
+      final first = await session.waitFrame();
+      expect(first.depths, hasLength(2));
+      expect(first.depths.map((d) => d.view), <int>[0, 1]);
+      expect(first.depth, same(first.depths.first));
+      // The left layer is all at the near plane.
+      expect(first.depths[0].distances, everyElement(closeTo(0.1, 1e-6)));
+      // The right: half way through the window depth of a projection with
+      // no far plane is twice the near plane; the far plane is nothing.
+      final right = first.depths[1].distances;
+      expect(right[0], closeTo(0.2, 1e-4));
+      expect(right[2], double.infinity);
+      // Mutation: hand only the frames with a new image their depth, and the
+      // occlusion blinks out two frames in three.
+      final between = await session.waitFrame();
+      expect(between.depths, hasLength(2));
+      expect(between.depths.first, same(first.depths.first));
+      expect(between.depths.last, same(first.depths.last));
+      expect(
+        runtime.calls.where((c) => c == 'xrAcquireEnvironmentDepthImageMETA'),
+        hasLength(1),
+      );
+      await session.end();
+    });
+
+    test('is not started for a session that does not ask', () async {
+      final runtime = FakeOpenXrRuntime(
+        system: FakeOpenXrRuntime.quest(environmentDepth: true),
+        depthAt: (_) => image(),
+      );
+      final session = _session(runtime);
+      await session.start(const XrSessionRequest());
+      expect(runtime.created!.environmentDepth, isFalse);
+      expect((await session.waitFrame()).depths, isEmpty);
+      await session.end();
+    });
+
+    test('a finite far plane, and a layer placed on its eye', () {
+      // Mutation: read the window depth as linear and a texel half way is
+      // half the far plane, not near the near one.
+      final finite = image(far: 10.0);
+      expect(finite.metresOf(0), closeTo(0.1, 1e-9));
+      expect(finite.metresOf(32768), closeTo(0.198, 1e-3));
+      expect(finite.metresOf(65535), double.infinity);
+
+      // The same angles: the identity across, and down turned over because
+      // the first row is the bottom.
+      final eyes = FakeOpenXrRuntime.standardFrame(0).views;
+      final same = finite.toEnvironmentDepths(eyes).first.fromView;
+      expect(same, <Matcher>[
+        closeTo(1, 1e-6),
+        closeTo(0, 1e-6),
+        closeTo(0, 1e-6),
+        closeTo(0, 1e-6),
+        closeTo(-1, 1e-6),
+        closeTo(1, 1e-6),
+      ]);
+
+      // A depth camera seeing twice as wide (in tangents) as a symmetric
+      // eye: the eye's middle reads the image's middle and its edges a
+      // quarter in. Mutation: place by the angles rather than their
+      // tangents, and the edges land elsewhere.
+      const eye = XrFieldOfView(left: -0.5, right: 0.5, up: 0.5, down: -0.5);
+      final wide = XrFieldOfView(
+        left: -math.atan(2 * math.tan(0.5)),
+        right: math.atan(2 * math.tan(0.5)),
+        up: math.atan(2 * math.tan(0.5)),
+        down: -math.atan(2 * math.tan(0.5)),
+      );
+      final placed =
+          OpenXrDepthImage(
+                width: 1,
+                height: 1,
+                nearZ: 0.1,
+                farZ: double.infinity,
+                rowsFromTop: true,
+                views: <OpenXrDepthView>[
+                  OpenXrDepthView(
+                    pose: RigidPose.identity(),
+                    fieldOfView: wide,
+                    texels: Uint16List(1),
+                  ),
+                ],
+              )
+              .toEnvironmentDepths(<XrView>[
+                XrView(index: 0, pose: RigidPose.identity(), fieldOfView: eye),
+              ])
+              .single
+              .fromView;
+      double u(double x, double y) => placed[0] * x + placed[1] * y + placed[2];
+      double v(double x, double y) => placed[3] * x + placed[4] * y + placed[5];
+      expect(u(0.5, 0.5), closeTo(0.5, 1e-6));
+      expect(u(0.0, 0.5), closeTo(0.25, 1e-6));
+      expect(v(0.5, 1.0), closeTo(0.75, 1e-6));
+      expect(
+        () => OpenXrDepthImage(
+          width: 2,
+          height: 2,
+          nearZ: 0.1,
+          farZ: 1.0,
+          views: <OpenXrDepthView>[
+            OpenXrDepthView(
+              pose: RigidPose.identity(),
+              fieldOfView: eye,
+              texels: Uint16List(3),
+            ),
+          ],
+        ),
+        throwsArgumentError,
       );
     });
   });

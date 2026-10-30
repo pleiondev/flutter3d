@@ -76,8 +76,15 @@ final class FakeOpenXrRuntime extends OpenXrRuntime {
     OpenXrFrameData Function(int index)? frameAt,
     this.zeroCopyImages = false,
     this.failOpen,
+    this.depthAt,
   }) : system = system ?? quest(),
        frameAt = frameAt ?? standardFrame;
+
+  /// The room's depth acquired for frame `index`, or null for a frame with
+  /// no newer image: handed in the frame only to a session that started
+  /// the depth (`OpenXrSessionCreate.environmentDepth`), as a runtime
+  /// whose provider never started has none.
+  final OpenXrDepthImage? Function(int index)? depthAt;
 
   /// What [create] answers.
   final OpenXrSystemInfo system;
@@ -143,6 +150,7 @@ final class FakeOpenXrRuntime extends OpenXrRuntime {
       blendModes: system.blendModes,
       swapchainFormats: system.swapchainFormats,
       handTracking: system.handTracking,
+      environmentDepth: system.environmentDepth,
       spaces: system.spaces,
       refreshRates: system.refreshRates,
     );
@@ -197,7 +205,22 @@ final class FakeOpenXrRuntime extends OpenXrRuntime {
   Future<OpenXrFrameData> waitFrame() async {
     if (!_begun) throw StateError('xrWaitFrame before xrBeginSession');
     calls.add('xrWaitFrame');
-    return frameAt(_frames++);
+    final index = _frames++;
+    final frame = frameAt(index);
+    final depth = created?.environmentDepth == true
+        ? depthAt?.call(index)
+        : null;
+    if (depth == null) return frame;
+    calls.add('xrAcquireEnvironmentDepthImageMETA');
+    return OpenXrFrameData(
+      displayTimeNanos: frame.displayTimeNanos,
+      periodNanos: frame.periodNanos,
+      views: frame.views,
+      shouldRender: frame.shouldRender,
+      head: frame.head,
+      hands: frame.hands,
+      depth: depth,
+    );
   }
 
   @override
@@ -294,13 +317,16 @@ final class FakeOpenXrRuntime extends OpenXrRuntime {
   }
 
   /// A standalone headset of the Quest 3 class: two views of 1680 × 1760,
-  /// opaque, hands, passthrough by its layer, cylinders, 72 to 120 Hz.
+  /// opaque, hands, passthrough by its layer, cylinders, 72 to 120 Hz; with
+  /// [environmentDepth], the room's depth too (its extension enabled and
+  /// the system measuring).
   static OpenXrSystemInfo quest({
     Set<OpenXrBlendMode> blendModes = const <OpenXrBlendMode>{
       OpenXrBlendMode.opaque,
     },
     Set<String>? extensions,
     Set<XrSpace>? spaces,
+    bool environmentDepth = false,
   }) => OpenXrSystemInfo(
     runtimeName: 'Fake Oculus',
     runtimeVersion: '1.0.0',
@@ -315,6 +341,7 @@ final class FakeOpenXrRuntime extends OpenXrRuntime {
           OpenXrExtensions.cylinderLayer,
           OpenXrExtensions.localFloor,
           OpenXrExtensions.refreshRate,
+          if (environmentDepth) OpenXrExtensions.environmentDepth,
         },
     views: const <OpenXrViewSize>[
       OpenXrViewSize(recommendedWidth: 1680, recommendedHeight: 1760),
@@ -328,6 +355,7 @@ final class FakeOpenXrRuntime extends OpenXrRuntime {
       TextureFormat.b8g8r8a8UNormInt.name,
     },
     handTracking: true,
+    environmentDepth: environmentDepth,
     spaces: spaces,
     refreshRates: const <double>[72, 90, 120],
   );

@@ -198,6 +198,21 @@ struct F3dXr {
 
   F3dSwapchain swapchains[F3D_MAX_SWAPCHAINS];
 
+  /* The room's depth (`XR_META_environment_depth`): the provider, its
+   * swapchain of two-layer 16-bit images, and the host memory a layer pair
+   * is read back into. */
+  int32_t depth_supported;
+  XrEnvironmentDepthProviderMETA depth_provider;
+  XrEnvironmentDepthSwapchainMETA depth_swapchain;
+  int32_t depth_running;
+  uint32_t depth_width, depth_height, depth_image_count;
+  VkImage depth_images[F3D_MAX_IMAGES];
+  VkBuffer depth_staging;
+  VkDeviceMemory depth_memory;
+  void *depth_mapped;
+  VkDeviceSize depth_size;
+  PFN_vkCmdCopyImageToBuffer vkCmdCopyImageToBuffer;
+
   /* The frame thread. */
   XrFrameState frame_state;
   F3dXrFrameReady ready;
@@ -425,6 +440,7 @@ static int32_t f3d_make_vulkan(F3dXr *xr) {
   F3D_VK_DEVICE_FN(xr, vkResetCommandBuffer);
   F3D_VK_DEVICE_FN(xr, vkCmdPipelineBarrier);
   F3D_VK_DEVICE_FN(xr, vkCmdCopyBufferToImage);
+  F3D_VK_DEVICE_FN(xr, vkCmdCopyImageToBuffer);
   F3D_VK_DEVICE_FN(xr, vkQueueSubmit);
   F3D_VK_DEVICE_FN(xr, vkCreateFence);
   F3D_VK_DEVICE_FN(xr, vkDestroyFence);
@@ -569,8 +585,14 @@ int32_t f3d_xr_open(F3dXr *xr, const char *app_name, uint32_t app_version,
   XrSystemProperties system = {XR_TYPE_SYSTEM_PROPERTIES};
   XrSystemHandTrackingPropertiesEXT hands = {
       XR_TYPE_SYSTEM_HAND_TRACKING_PROPERTIES_EXT};
+  XrSystemEnvironmentDepthPropertiesMETA depth = {
+      XR_TYPE_SYSTEM_ENVIRONMENT_DEPTH_PROPERTIES_META};
   if (f3d_xr_extension_enabled(xr, XR_EXT_HAND_TRACKING_EXTENSION_NAME)) {
     system.next = &hands;
+  }
+  if (f3d_xr_extension_enabled(xr, XR_META_ENVIRONMENT_DEPTH_EXTENSION_NAME)) {
+    depth.next = system.next;
+    system.next = &depth;
   }
   F3D_CALL(xr, "xrGetSystemProperties",
            F3D_XR_FN(xr, PFN_xrGetSystemProperties, "xrGetSystemProperties")(
@@ -578,6 +600,7 @@ int32_t f3d_xr_open(F3dXr *xr, const char *app_name, uint32_t app_version,
   snprintf(out->system_name, sizeof(out->system_name), "%s",
            system.systemName);
   out->hand_tracking = hands.supportsHandTracking ? 1 : 0;
+  xr->depth_supported = depth.supportsEnvironmentDepth ? 1 : 0;
 
   uint32_t views = 0;
   PFN_xrEnumerateViewConfigurationViews view_sizes = F3D_XR_FN(
@@ -1654,6 +1677,253 @@ int32_t f3d_xr_vibrate(F3dXr *xr, int32_t hand, float amplitude,
   return XR_SUCCESS;
 }
 
+/* ------------------------------------------------------------------------
+ * The room's depth (`XR_META_environment_depth`), read back to host memory.
+ * ---------------------------------------------------------------------- */
+
+int32_t f3d_xr_depth_supported(F3dXr *xr) {
+  return xr != NULL && xr->depth_supported &&
+                 f3d_xr_extension_enabled(
+                     xr, XR_META_ENVIRONMENT_DEPTH_EXTENSION_NAME)
+             ? 1
+             : 0;
+}
+
+int32_t f3d_xr_depth_start(F3dXr *xr, int32_t *width, int32_t *height) {
+  if (!f3d_xr_depth_supported(xr) || xr->session == XR_NULL_HANDLE) {
+    xr->last_call = "XR_META_environment_depth";
+    return XR_ERROR_FEATURE_UNSUPPORTED;
+  }
+  PFN_xrCreateEnvironmentDepthProviderMETA create_provider =
+      F3D_XR_FN(xr, PFN_xrCreateEnvironmentDepthProviderMETA,
+                "xrCreateEnvironmentDepthProviderMETA");
+  PFN_xrCreateEnvironmentDepthSwapchainMETA create_swapchain =
+      F3D_XR_FN(xr, PFN_xrCreateEnvironmentDepthSwapchainMETA,
+                "xrCreateEnvironmentDepthSwapchainMETA");
+  PFN_xrGetEnvironmentDepthSwapchainStateMETA get_state =
+      F3D_XR_FN(xr, PFN_xrGetEnvironmentDepthSwapchainStateMETA,
+                "xrGetEnvironmentDepthSwapchainStateMETA");
+  PFN_xrEnumerateEnvironmentDepthSwapchainImagesMETA enumerate =
+      F3D_XR_FN(xr, PFN_xrEnumerateEnvironmentDepthSwapchainImagesMETA,
+                "xrEnumerateEnvironmentDepthSwapchainImagesMETA");
+  PFN_xrStartEnvironmentDepthProviderMETA start =
+      F3D_XR_FN(xr, PFN_xrStartEnvironmentDepthProviderMETA,
+                "xrStartEnvironmentDepthProviderMETA");
+  if (create_provider == NULL || create_swapchain == NULL ||
+      get_state == NULL || enumerate == NULL || start == NULL) {
+    xr->last_call = "xrGetInstanceProcAddr (environment depth)";
+    return XR_ERROR_FUNCTION_UNSUPPORTED;
+  }
+  XrEnvironmentDepthProviderCreateInfoMETA provider = {
+      XR_TYPE_ENVIRONMENT_DEPTH_PROVIDER_CREATE_INFO_META};
+  F3D_CALL(xr, "xrCreateEnvironmentDepthProviderMETA",
+           create_provider(xr->session, &provider, &xr->depth_provider));
+  XrEnvironmentDepthSwapchainCreateInfoMETA swapchain = {
+      XR_TYPE_ENVIRONMENT_DEPTH_SWAPCHAIN_CREATE_INFO_META};
+  F3D_CALL(xr, "xrCreateEnvironmentDepthSwapchainMETA",
+           create_swapchain(xr->depth_provider, &swapchain,
+                            &xr->depth_swapchain));
+  XrEnvironmentDepthSwapchainStateMETA state = {
+      XR_TYPE_ENVIRONMENT_DEPTH_SWAPCHAIN_STATE_META};
+  F3D_CALL(xr, "xrGetEnvironmentDepthSwapchainStateMETA",
+           get_state(xr->depth_swapchain, &state));
+  XrSwapchainImageVulkan2KHR images[F3D_MAX_IMAGES];
+  for (int i = 0; i < F3D_MAX_IMAGES; i++) {
+    memset(&images[i], 0, sizeof(images[i]));
+    images[i].type = XR_TYPE_SWAPCHAIN_IMAGE_VULKAN2_KHR;
+  }
+  uint32_t count = 0;
+  F3D_CALL(xr, "xrEnumerateEnvironmentDepthSwapchainImagesMETA",
+           enumerate(xr->depth_swapchain, F3D_MAX_IMAGES, &count,
+                     (XrSwapchainImageBaseHeader *)images));
+  for (uint32_t i = 0; i < count; i++) xr->depth_images[i] = images[i].image;
+  xr->depth_image_count = count;
+  xr->depth_width = state.width;
+  xr->depth_height = state.height;
+
+  /* Both layers, two bytes a texel, read back after each acquire. */
+  xr->depth_size = (VkDeviceSize)state.width * state.height * 2 * 2;
+  VkBufferCreateInfo buffer = {VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
+  buffer.size = xr->depth_size;
+  buffer.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+  buffer.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+  if (xr->vkCreateBuffer(xr->vk_device, &buffer, NULL, &xr->depth_staging) !=
+      VK_SUCCESS) {
+    xr->last_call = "vkCreateBuffer (environment depth)";
+    return XR_ERROR_RUNTIME_FAILURE;
+  }
+  VkMemoryRequirements needs;
+  xr->vkGetBufferMemoryRequirements(xr->vk_device, xr->depth_staging, &needs);
+  const int32_t type = f3d_memory_type(
+      xr, needs.memoryTypeBits,
+      VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+          VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+  VkMemoryAllocateInfo allocate = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+  allocate.allocationSize = needs.size;
+  allocate.memoryTypeIndex = (uint32_t)type;
+  if (type < 0 ||
+      xr->vkAllocateMemory(xr->vk_device, &allocate, NULL,
+                           &xr->depth_memory) != VK_SUCCESS ||
+      xr->vkBindBufferMemory(xr->vk_device, xr->depth_staging,
+                             xr->depth_memory, 0) != VK_SUCCESS ||
+      xr->vkMapMemory(xr->vk_device, xr->depth_memory, 0, xr->depth_size, 0,
+                      &xr->depth_mapped) != VK_SUCCESS) {
+    xr->last_call = "vkAllocateMemory (environment depth)";
+    return XR_ERROR_RUNTIME_FAILURE;
+  }
+  F3D_CALL(xr, "xrStartEnvironmentDepthProviderMETA",
+           start(xr->depth_provider));
+  xr->depth_running = 1;
+  *width = (int32_t)state.width;
+  *height = (int32_t)state.height;
+  return XR_SUCCESS;
+}
+
+int32_t f3d_xr_depth_acquire(F3dXr *xr, int64_t display_time, F3dXrDepth *out,
+                             uint16_t *texels, int64_t capacity) {
+  memset(out, 0, sizeof(*out));
+  if (!xr->depth_running) {
+    xr->last_call = "f3d_xr_depth_acquire (not started)";
+    return XR_ERROR_HANDLE_INVALID;
+  }
+  const int64_t needed = (int64_t)xr->depth_width * xr->depth_height * 2;
+  if (capacity < needed) {
+    xr->last_call = "f3d_xr_depth_acquire (buffer too small)";
+    return XR_ERROR_SIZE_INSUFFICIENT;
+  }
+  PFN_xrAcquireEnvironmentDepthImageMETA acquire =
+      F3D_XR_FN(xr, PFN_xrAcquireEnvironmentDepthImageMETA,
+                "xrAcquireEnvironmentDepthImageMETA");
+  if (acquire == NULL) {
+    xr->last_call = "xrAcquireEnvironmentDepthImageMETA";
+    return XR_ERROR_FUNCTION_UNSUPPORTED;
+  }
+  XrEnvironmentDepthImageAcquireInfoMETA info = {
+      XR_TYPE_ENVIRONMENT_DEPTH_IMAGE_ACQUIRE_INFO_META};
+  info.space = xr->space;
+  info.displayTime = (XrTime)display_time;
+  XrEnvironmentDepthImageMETA image = {XR_TYPE_ENVIRONMENT_DEPTH_IMAGE_META};
+  image.views[0].type = XR_TYPE_ENVIRONMENT_DEPTH_IMAGE_VIEW_META;
+  image.views[1].type = XR_TYPE_ENVIRONMENT_DEPTH_IMAGE_VIEW_META;
+  const XrResult acquired = acquire(xr->depth_provider, &info, &image);
+  if (acquired == XR_ENVIRONMENT_DEPTH_NOT_AVAILABLE_META) return 0;
+  if (XR_FAILED(acquired)) {
+    xr->last_call = "xrAcquireEnvironmentDepthImageMETA";
+    return acquired;
+  }
+  if (image.swapchainIndex >= xr->depth_image_count) {
+    xr->last_call = "xrAcquireEnvironmentDepthImageMETA (index)";
+    return XR_ERROR_VALIDATION_FAILURE;
+  }
+  out->width = (int32_t)xr->depth_width;
+  out->height = (int32_t)xr->depth_height;
+  out->view_count = F3D_XR_MAX_VIEWS;
+  out->near_z = image.nearZ;
+  out->far_z = image.farZ;
+  for (int i = 0; i < F3D_XR_MAX_VIEWS; i++) {
+    f3d_pose_out(&image.views[i].pose, 1, &out->view_poses[i]);
+    out->view_fovs[i].left = image.views[i].fov.angleLeft;
+    out->view_fovs[i].right = image.views[i].fov.angleRight;
+    out->view_fovs[i].up = image.views[i].fov.angleUp;
+    out->view_fovs[i].down = image.views[i].fov.angleDown;
+  }
+
+  /* The image is the runtime's to sample: moved to a copy source, read
+   * into the staging buffer layer after layer, and handed back as it was. */
+  const VkImage source = xr->depth_images[image.swapchainIndex];
+  xr->vkResetCommandBuffer(xr->vk_commands, 0);
+  VkCommandBufferBeginInfo begin = {
+      VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+  begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+  xr->vkBeginCommandBuffer(xr->vk_commands, &begin);
+  VkImageMemoryBarrier barrier = {VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+  barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  barrier.image = source;
+  barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
+  barrier.subresourceRange.levelCount = 1;
+  barrier.subresourceRange.baseArrayLayer = 0;
+  barrier.subresourceRange.layerCount = F3D_XR_MAX_VIEWS;
+  barrier.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+  barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+  barrier.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
+  barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+  xr->vkCmdPipelineBarrier(xr->vk_commands,
+                           VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+                           VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, NULL, 0, NULL,
+                           1, &barrier);
+  VkBufferImageCopy region;
+  memset(&region, 0, sizeof(region));
+  region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
+  region.imageSubresource.baseArrayLayer = 0;
+  region.imageSubresource.layerCount = F3D_XR_MAX_VIEWS;
+  region.imageExtent.width = xr->depth_width;
+  region.imageExtent.height = xr->depth_height;
+  region.imageExtent.depth = 1;
+  xr->vkCmdCopyImageToBuffer(xr->vk_commands, source,
+                             VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                             xr->depth_staging, 1, &region);
+  barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+  barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+  barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+  barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+  xr->vkCmdPipelineBarrier(xr->vk_commands, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                           VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, NULL, 0,
+                           NULL, 1, &barrier);
+  xr->vkEndCommandBuffer(xr->vk_commands);
+  VkSubmitInfo submit = {VK_STRUCTURE_TYPE_SUBMIT_INFO};
+  submit.commandBufferCount = 1;
+  submit.pCommandBuffers = &xr->vk_commands;
+  xr->vkResetFences(xr->vk_device, 1, &xr->vk_fence);
+  if (xr->vkQueueSubmit(xr->vk_queue, 1, &submit, xr->vk_fence) !=
+      VK_SUCCESS) {
+    xr->last_call = "vkQueueSubmit (environment depth)";
+    return XR_ERROR_RUNTIME_FAILURE;
+  }
+  xr->vkWaitForFences(xr->vk_device, 1, &xr->vk_fence, VK_TRUE, UINT64_MAX);
+  memcpy(texels, xr->depth_mapped, (size_t)needed * 2);
+  return 1;
+}
+
+/* Stops the depth and lets its provider, swapchain and memory go. */
+static void f3d_depth_stop(F3dXr *xr) {
+  if (xr->depth_running && xr->depth_provider != XR_NULL_HANDLE) {
+    PFN_xrStopEnvironmentDepthProviderMETA stop =
+        F3D_XR_FN(xr, PFN_xrStopEnvironmentDepthProviderMETA,
+                  "xrStopEnvironmentDepthProviderMETA");
+    if (stop != NULL) stop(xr->depth_provider);
+  }
+  xr->depth_running = 0;
+  if (xr->depth_swapchain != XR_NULL_HANDLE) {
+    PFN_xrDestroyEnvironmentDepthSwapchainMETA destroy =
+        F3D_XR_FN(xr, PFN_xrDestroyEnvironmentDepthSwapchainMETA,
+                  "xrDestroyEnvironmentDepthSwapchainMETA");
+    if (destroy != NULL) destroy(xr->depth_swapchain);
+    xr->depth_swapchain = XR_NULL_HANDLE;
+  }
+  if (xr->depth_provider != XR_NULL_HANDLE) {
+    PFN_xrDestroyEnvironmentDepthProviderMETA destroy =
+        F3D_XR_FN(xr, PFN_xrDestroyEnvironmentDepthProviderMETA,
+                  "xrDestroyEnvironmentDepthProviderMETA");
+    if (destroy != NULL) destroy(xr->depth_provider);
+    xr->depth_provider = XR_NULL_HANDLE;
+  }
+  if (xr->vk_device != VK_NULL_HANDLE) {
+    if (xr->depth_mapped != NULL) {
+      xr->vkUnmapMemory(xr->vk_device, xr->depth_memory);
+    }
+    if (xr->depth_staging != VK_NULL_HANDLE) {
+      xr->vkDestroyBuffer(xr->vk_device, xr->depth_staging, NULL);
+    }
+    if (xr->depth_memory != VK_NULL_HANDLE) {
+      xr->vkFreeMemory(xr->vk_device, xr->depth_memory, NULL);
+    }
+  }
+  xr->depth_mapped = NULL;
+  xr->depth_staging = VK_NULL_HANDLE;
+  xr->depth_memory = VK_NULL_HANDLE;
+}
+
 void f3d_xr_destroy(F3dXr *xr) {
   if (xr == NULL) return;
   if (xr->thread_live) {
@@ -1676,6 +1946,7 @@ void f3d_xr_destroy(F3dXr *xr) {
   for (int32_t i = 0; i < F3D_MAX_SWAPCHAINS; i++) {
     f3d_xr_destroy_swapchain(xr, i);
   }
+  if (xr->instance != XR_NULL_HANDLE) f3d_depth_stop(xr);
   if (xr->instance != XR_NULL_HANDLE) {
     if (xr->passthrough_layer != XR_NULL_HANDLE) {
       F3D_XR_FN(xr, PFN_xrDestroyPassthroughLayerFB,
