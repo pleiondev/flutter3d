@@ -1871,11 +1871,6 @@ extension GpuRenderBackendInternals on GpuRenderBackend {
     extraBundles: extraBundles,
   );
 
-  /// Everything the probe found: [GpuRenderBackend.upstreamFeatures], and
-  /// beside them the cached uniform slots of flutter/flutter#189820, which
-  /// change what a bind costs and not what can be drawn.
-  FlutterGpuReach get upstreamReach => _reach;
-
   /// See [GpuRenderBackend._emplace].
   gpu.BufferView emplace(ByteData bytes) => _emplace(bytes);
 
