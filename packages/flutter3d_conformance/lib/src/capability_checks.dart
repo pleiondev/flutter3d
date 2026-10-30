@@ -79,6 +79,11 @@ const Map<String, String> unprobedFeatures = <String, String>{
       'and the renderer draws every shadow caster into a redrawn tile '
       'instead of copying the static ones in; held with pixels by '
       '"a fragment stage writes the depth it is stored at"',
+  'multiview-multisample':
+      'its probe needs a multisampled array texture, which a device without '
+      'it may not make at all; the refusal is `checkFeatures`, the same on '
+      'every backend, and the renderer asks before it makes one; held by '
+      'multiview_frame_test.dart in flutter3d',
 };
 
 final ByteData _sixteen = ByteData.sublistView(

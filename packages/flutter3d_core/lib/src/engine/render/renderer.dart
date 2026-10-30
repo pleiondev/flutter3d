@@ -1328,6 +1328,12 @@ final class Renderer with RenderServices {
   TextureHandle? _multiviewColor;
   TextureHandle? _multiviewDepth;
 
+  /// The multisampled layered colour a multiview pass draws into and
+  /// resolves into [_multiviewColor], where the device multisamples a
+  /// multiview pass (`DeviceFeature.multiviewMultisample`, since
+  /// 1.0.0-rc.3); [_multiviewDepth] is multisampled with it then.
+  TextureHandle? _multiviewColorMsaa;
+
   /// Weighted blended transparency's targets — `R8`: the accumulation, the
   /// revealage, and a one-sample depth the scene pass stores for the
   /// transparent passes to load. Made the first time a frame asks, released
@@ -2700,6 +2706,7 @@ final class Renderer with RenderServices {
       _depthStencilSingle,
       _multiviewColor,
       _multiviewDepth,
+      _multiviewColorMsaa,
       _wboitAccumulation,
       _wboitRevealage,
       _wboitDepth,
@@ -2735,6 +2742,7 @@ final class Renderer with RenderServices {
     _depthStencilSingle = null;
     _multiviewColor = null;
     _multiviewDepth = null;
+    _multiviewColorMsaa = null;
     _wboitAccumulation = null;
     _wboitRevealage = null;
     _wboitDepth = null;
@@ -2934,6 +2942,7 @@ final class Renderer with RenderServices {
     _depthStencilSingle = null;
     _multiviewColor = null;
     _multiviewDepth = null;
+    _multiviewColorMsaa = null;
     _wboitAccumulation = null;
     _wboitRevealage = null;
     _wboitDepth = null;
@@ -3692,8 +3701,10 @@ final class Renderer with RenderServices {
     // `multiview`'s, made on demand like `R8`'s below.
     _destroyAfterFrame(_multiviewColor);
     _destroyAfterFrame(_multiviewDepth);
+    _destroyAfterFrame(_multiviewColorMsaa);
     _multiviewColor = null;
     _multiviewDepth = null;
+    _multiviewColorMsaa = null;
     // `R8`'s, which are made on demand rather than here: dropped, and the
     // next frame that asks makes them at the new size.
     _destroyAfterFrame(_wboitAccumulation);

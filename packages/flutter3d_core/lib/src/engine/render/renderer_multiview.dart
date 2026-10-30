@@ -24,13 +24,21 @@ final class _MultiviewFrame {
     required this.drawMatrices,
     required this.transforms,
     required this.frustum,
+    this.colorMsaa,
   });
 
-  /// The layered colour target, a layer per view, in the scene's format.
+  /// The layered colour target, a layer per view, in the scene's format:
+  /// what the layers are copied out of.
   final TextureHandle color;
 
-  /// Its depth, a layer per view.
+  /// Its depth, a layer per view; multisampled as [colorMsaa] is, where
+  /// there is one.
   final TextureHandle depth;
+
+  /// The multisampled layered colour the pass draws into and resolves into
+  /// [color], or null where the pass draws one sample a pixel — since
+  /// 1.0.0-rc.3, on a device with `DeviceFeature.multiviewMultisample`.
+  final TextureHandle? colorMsaa;
 
   /// One layer's rectangle: every view draws through it.
   final ScreenRect rect;
@@ -86,6 +94,11 @@ extension _Multiview on Renderer {
   /// answers: a pass that attaches the surface buffer or keeps its depth
   /// for a pass after it draws a viewport at a time, since the passes after
   /// it read those per view from the scene target's rectangles.
+  ///
+  /// [samples] is what the frame multisamples with, one for none: above
+  /// one, on a device that multisamples a multiview pass, the layers are
+  /// drawn with as many and resolved; elsewhere the pass draws one sample a
+  /// pixel, as it did before 1.0.0-rc.3.
   ({_MultiviewFrame? frame, String? declined}) _multiviewFor({
     required Scene scene,
     required List<CameraView> ordered,
@@ -95,6 +108,7 @@ extension _Multiview on Renderer {
     required bool surfaceIsRead,
     required bool keeps,
     required bool reversed,
+    int samples = 1,
   }) {
     if (!settings.multiview) return (frame: null, declined: null);
     String? why() {
@@ -180,12 +194,19 @@ extension _Multiview on Renderer {
     }
     final views = ordered.length;
     final hdrFormat = _hdrColor!.format;
-    TextureHandle layered(TextureHandle? kept, TextureFormat format) {
+    final multisampled =
+        samples > 1 && device.features.has(DeviceFeature.multiviewMultisample);
+    TextureHandle layered(
+      TextureHandle? kept,
+      TextureFormat format, {
+      int sampleCount = 1,
+    }) {
       if (kept != null &&
           kept.width == rect.width &&
           kept.height == rect.height &&
           kept.depthOrArrayLayers == views &&
-          kept.format == format) {
+          kept.format == format &&
+          kept.sampleCount == sampleCount) {
         return kept;
       }
       _destroyAfterFrame(kept);
@@ -196,20 +217,42 @@ extension _Multiview on Renderer {
           format: format,
           dimension: TextureDimension.d2Array,
           depthOrArrayLayers: views,
-          label: 'scene views',
+          sampleCount: sampleCount,
+          usage: sampleCount > 1
+              ? TextureUsage.renderTarget
+              : TextureUsage.standard,
+          storageMode: sampleCount > 1
+              ? StorageMode.deviceTransient
+              : StorageMode.devicePrivate,
+          label: sampleCount > 1 ? 'scene views, multisampled' : 'scene views',
         ),
       );
     }
 
     final color = _multiviewColor = layered(_multiviewColor, hdrFormat);
+    final depthSamples = multisampled ? samples : 1;
     final depth = _multiviewDepth = layered(
       _multiviewDepth,
       device.defaultDepthStencilFormat,
+      sampleCount: depthSamples,
     );
+    final TextureHandle? colorMsaa;
+    if (multisampled) {
+      colorMsaa = _multiviewColorMsaa = layered(
+        _multiviewColorMsaa,
+        hdrFormat,
+        sampleCount: samples,
+      );
+    } else {
+      colorMsaa = null;
+      _destroyAfterFrame(_multiviewColorMsaa);
+      _multiviewColorMsaa = null;
+    }
     return (
       frame: _MultiviewFrame(
         color: color,
         depth: depth,
+        colorMsaa: colorMsaa,
         rect: rect,
         targets: <ScreenRect>[
           for (final view in ordered)

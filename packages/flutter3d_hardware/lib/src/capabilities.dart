@@ -862,6 +862,24 @@ final class DeviceFeature extends Capability {
     FeatureStability.reserved,
   );
 
+  /// A [multiview] pass draws into multisampled attachments and resolves
+  /// them, every layer into its layer — since 1.0.0-rc.3: a
+  /// `RenderPassDescriptor.viewMask` pass whose colour attachment is a
+  /// multisampled 2D array texture with a single-sampled one of as many
+  /// layers as its `ColorTarget.resolveTexture`.
+  ///
+  /// **What a headset's scene pass needs to keep its edges.** Without it a
+  /// renderer drawing the views in one pass draws them with one sample a
+  /// pixel, or goes back to a pass per view to multisample. Vulkan, Metal
+  /// and Direct3D 12 can; wgpu draws it where the adapter allows
+  /// multisampled array textures (`MULTISAMPLE_ARRAY`). WebGL2's
+  /// `OVR_multiview2` has no multisampled form, and `OCULUS_multiview`,
+  /// which has, is a browser's on Quest alone.
+  static const multiviewMultisample = DeviceFeature._(
+    'multiview-multisample',
+    FeatureStability.stable,
+  );
+
   /// Every feature this version of the contract names, in declaration order.
   ///
   /// What a capability report lists and what the conformance honesty check
@@ -955,6 +973,7 @@ final class DeviceFeature extends Capability {
     floatReadback,
     depthReadback,
     fragmentDepth,
+    multiviewMultisample,
   ];
 
   /// The feature called [name], or null for a name this version does not

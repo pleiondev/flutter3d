@@ -183,14 +183,20 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
          missing: missingShaders,
          stageBindings: stageBindings,
        ),
+       // Since 1.0.0-rc.3, four views where `multiview` is named, as the
+       // software rasteriser draws: the limit the contract pairs with it.
        limits = compute
            ? DeviceLimits(
                maxSamplerAnisotropy: maxAnisotropy,
                maxColorAttachments: maxColorAttachments,
+               maxMultiviewViews:
+                   extraFeatures.contains(DeviceFeature.multiview) ? 4 : 0,
              )
            : DeviceLimits(
                maxSamplerAnisotropy: maxAnisotropy,
                maxColorAttachments: maxColorAttachments,
+               maxMultiviewViews:
+                   extraFeatures.contains(DeviceFeature.multiview) ? 4 : 0,
                maxComputeWorkgroupStorageSize: 0,
                maxComputeInvocationsPerWorkgroup: 0,
                maxComputeWorkgroupSizeX: 0,

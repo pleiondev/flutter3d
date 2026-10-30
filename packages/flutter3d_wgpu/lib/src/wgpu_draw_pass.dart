@@ -107,7 +107,14 @@ final class _WgpuPass extends PassEncoder with CommandEncoder {
             'multisampled attachment\'s format and size',
           );
         }
-        views.add(_device._attachmentView(resolve.backend as _Image, 0, 0));
+        // A multiview pass resolves every view into its layer: the resolve
+        // target is attached as the same run of layers as the samples.
+        if (layers > 0) checkLayers(resolve);
+        views.add(
+          layers > 0
+              ? _device._layersView(resolve.backend as _Image, 0, layers)
+              : _device._attachmentView(resolve.backend as _Image, 0, 0),
+        );
         resolveAt = views.length - 1;
       }
       _colorFormats.add(image.wgpuFormat);
