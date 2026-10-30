@@ -427,8 +427,11 @@ final class XrFrame {
     List<String> lostPlanes = const <String>[],
     List<XrSceneMesh> meshes = const <XrSceneMesh>[],
     this.light,
-    this.depth,
-  }) : views = List<XrView>.unmodifiable(views),
+    EnvironmentDepth? depth,
+    List<EnvironmentDepth> depths = const <EnvironmentDepth>[],
+  }) : depth = depth ?? (depths.isEmpty ? null : depths.first),
+       depths = List<EnvironmentDepth>.unmodifiable(depths),
+       views = List<XrView>.unmodifiable(views),
        poses = Map<String, RigidPose>.unmodifiable(poses),
        inputs = List<XrInputSource>.unmodifiable(inputs),
        planes = List<XrPlane>.unmodifiable(planes),
@@ -475,8 +478,15 @@ final class XrFrame {
   /// The room's light, when the runtime measured it this frame.
   final XrLightEstimate? light;
 
-  /// How far the real world is, when the runtime measured it this frame.
+  /// How far the real world is, when the runtime measured it this frame:
+  /// the one view's depth, or the first of [depths].
   final EnvironmentDepth? depth;
+
+  /// How far the real world is from each view, where the runtime measures
+  /// every eye (OpenXR's environment depth hands one image a view); empty
+  /// where it measures one view or none — since 1.0.0-rc.3. Each says its
+  /// view (`EnvironmentDepth.view`), and each eye is hidden by its own.
+  final List<EnvironmentDepth> depths;
 
   /// This frame as the simulation's input for the step that takes it:
   /// every pose, plane and mesh, with the display time as their source

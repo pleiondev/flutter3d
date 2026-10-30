@@ -514,6 +514,62 @@ void main() {
       );
     });
 
+    test('a depth for each eye reaches the frame, each for its view', () async {
+      EnvironmentDepth eye(int view) => EnvironmentDepth(
+        width: 1,
+        height: 1,
+        distances: Float32List.fromList(<double>[1.0 + view]),
+        view: view,
+      );
+      final eyes = <EnvironmentDepth>[eye(0), eye(1)];
+      final frame = XrFrame(
+        index: 0,
+        predictedDisplaySeconds: 1.0,
+        space: XrSpace.local,
+        views: const <XrView>[],
+        depths: eyes,
+      );
+      // The single depth a reader of one image takes is the first eye's.
+      expect(frame.depth, same(eyes.first));
+      expect(() => frame.depths.add(eye(2)), throwsUnsupportedError);
+      final device = _device();
+      final origin = SceneNode(name: 'stage');
+      Scene().add(origin);
+      final driver = XrDriver(
+        settings: XrSettings(
+          session: FakeXrSession(
+            frameAt: (session, index) {
+              final standard = FakeXrSession.standardFrame(session, index);
+              return XrFrame(
+                index: index,
+                predictedDisplaySeconds: standard.predictedDisplaySeconds,
+                space: standard.space,
+                views: standard.views,
+                depths: eyes,
+              );
+            },
+          ),
+          request: const XrSessionRequest(
+            mode: XrCapability.immersiveAr,
+            optional: <XrCapability>{XrCapability.depthOcclusion},
+          ),
+          swapchain: const XrSwapchainRequest(width: 16, height: 16),
+        ),
+        renderer: Renderer.create(device: device),
+        origin: origin,
+      );
+      final input = InputState();
+      await driver.start(input: input);
+      await settle();
+      driver.beginFrame(input);
+      // Mutation: hand the node the frame's single depth alone, and the
+      // right eye is drawn as if nothing of the room were in front of it.
+      expect(driver.environmentDepth.depths, eyes);
+      expect(driver.environmentDepth.depth, same(eyes.first));
+      await driver.endFrame();
+      await driver.close();
+    });
+
     test('a panel is sent only as a layer kind the session composes', () async {
       final device = _device();
       final origin = SceneNode(name: 'stage');
