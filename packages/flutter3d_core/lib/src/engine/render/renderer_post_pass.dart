@@ -754,6 +754,13 @@ extension _PostPasses on Renderer {
     _ssaoCameraData[0] = _ssaoCamera.x;
     _ssaoCameraData[1] = _ssaoCamera.y;
     _ssaoCameraData[2] = _ssaoCamera.z;
+    // 1.0.0-rc.3: whether the bent normal's specular occlusion joins the
+    // multiplier. The indirect method keeps its light in rgb and leaves it.
+    _ssaoCameraData[3] =
+        options.specularOcclusion &&
+            options.method != AmbientOcclusionMethod.ssil
+        ? 1.0
+        : 0.0;
     view.camera.readForward(_ssaoForward);
     _ssaoForwardData[0] = _ssaoForward.x;
     _ssaoForwardData[1] = _ssaoForward.y;

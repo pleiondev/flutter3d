@@ -772,6 +772,14 @@
   each edge in it the share the line through the run covers, drifting
   across the steps as the double step at each end says: about a third of
   the error the orthogonal search left at 40° to 48°.
+- **The occlusion knows which way is open, and what the reflection sees.**
+  `AmbientOcclusionSettings.specularOcclusion`, off by default, has the
+  kernel and the horizon method find the bent normal — the mean open
+  direction above each point — and take the reflection's share of the
+  light by how much of its cone the open cone round it covers, so a glossy
+  floor loses the reflection that looks into a wall and keeps the one that
+  looks at the sky. Kernel SSAO reads the albedo buffer for it when the
+  device has one.
 
 ## 1.0.0-rc.2
 

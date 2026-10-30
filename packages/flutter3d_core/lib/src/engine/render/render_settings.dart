@@ -441,6 +441,7 @@ final class AmbientOcclusionSettings {
     this.blurDepthFalloff = 0.02,
     this.method = AmbientOcclusionMethod.ssao,
     this.thickness = 0.3,
+    this.specularOcclusion = false,
   });
 
   /// Whether the occlusion pass runs. Off by default.
@@ -458,6 +459,31 @@ final class AmbientOcclusionSettings {
   /// only what is behind it, so a pole a few centimetres across shades the
   /// wall behind it and lets the light past on either side.
   final double thickness;
+
+  /// Whether the occlusion also takes the reflection's share of the light
+  /// by how much of it the open sky lets through — since 1.0.0-rc.3. Off by
+  /// default. Read by [AmbientOcclusionMethod.ssao] and
+  /// [AmbientOcclusionMethod.gtao]; the indirect method keeps its light in
+  /// the colour and leaves it.
+  ///
+  /// **The bent normal is what makes it more than the occlusion again.**
+  /// The pass finds the mean open direction above each point — the bent
+  /// normal: half way between each slice's horizons for the horizon
+  /// method, the open taps' mean for the kernel — and takes the open sky
+  /// as a cone round it as wide as the visibility. The reflection is a cone
+  /// round the mirror direction as wide as the roughness spreads it, and
+  /// the share of it the open cone covers is how much reflection reaches
+  /// the eye (Jimenez et al. 2016). So a glossy floor beside a wall keeps
+  /// its reflection where it looks away from the wall and loses it where
+  /// it looks into it, which one number for the whole hemisphere cannot
+  /// say.
+  ///
+  /// The composite multiplies the whole of the light by one number, so the
+  /// two visibilities are mixed into it by the share the reflection is of
+  /// the light at that angle: a dielectric's environment reflectance against
+  /// the diffuse its albedo gives back (the albedo buffer's, or a neutral
+  /// grey on a device without one).
+  final bool specularOcclusion;
 
   /// How far, in world metres, a surface looks for things blocking its sky.
   ///
@@ -525,6 +551,7 @@ final class AmbientOcclusionSettings {
     double? blurDepthFalloff,
     AmbientOcclusionMethod? method,
     double? thickness,
+    bool? specularOcclusion,
   }) => AmbientOcclusionSettings(
     enabled: enabled ?? this.enabled,
     radius: radius ?? this.radius,
@@ -535,6 +562,7 @@ final class AmbientOcclusionSettings {
     blurDepthFalloff: blurDepthFalloff ?? this.blurDepthFalloff,
     method: method ?? this.method,
     thickness: thickness ?? this.thickness,
+    specularOcclusion: specularOcclusion ?? this.specularOcclusion,
   );
 
   @override
@@ -549,7 +577,8 @@ final class AmbientOcclusionSettings {
           other.strength == strength &&
           other.blurTaps == blurTaps &&
           other.blurDepthFalloff == blurDepthFalloff &&
-          other.bias == bias;
+          other.bias == bias &&
+          other.specularOcclusion == specularOcclusion;
 
   @override
   int get hashCode => Object.hash(
@@ -562,6 +591,7 @@ final class AmbientOcclusionSettings {
     blurTaps,
     blurDepthFalloff,
     bias,
+    specularOcclusion,
   );
 }
 

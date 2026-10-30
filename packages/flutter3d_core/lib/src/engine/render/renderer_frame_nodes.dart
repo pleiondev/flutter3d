@@ -1353,14 +1353,18 @@ final class _SsaoNode extends RenderNode with _NeedsSurfaceBuffer {
         ]
       : const <ResourceId>[FrameResourceIds.surfaceBuffer];
 
-  // And the albedo buffer, for the indirect light and for the horizon
-  // method's bounces. A device with two attachments cannot give it: there
-  // the one takes a neutral grey and the other no bounces.
+  // And the albedo buffer, for the indirect light, for the horizon
+  // method's bounces and for what the specular occlusion weighs against. A
+  // device with two attachments cannot give it: there the one takes a
+  // neutral grey and the other no bounces.
+  bool get _readsAlbedo =>
+      _settings.ambientOcclusion.method != AmbientOcclusionMethod.ssao ||
+      _settings.ambientOcclusion.specularOcclusion;
+
   @override
-  List<ResourceId> get optionalReads =>
-      _settings.ambientOcclusion.method == AmbientOcclusionMethod.ssao
-      ? const <ResourceId>[]
-      : const <ResourceId>[FrameResourceIds.albedoBuffer];
+  List<ResourceId> get optionalReads => _readsAlbedo
+      ? const <ResourceId>[FrameResourceIds.albedoBuffer]
+      : const <ResourceId>[];
 
   @override
   List<ResourceId> get writes => const <ResourceId>[FrameResourceIds.ao];
@@ -1381,9 +1385,9 @@ final class _SsaoNode extends RenderNode with _NeedsSurfaceBuffer {
       scene: _indirect
           ? frame.resources.tryTexture(FrameResourceIds.hdrColor)
           : null,
-      albedo: _settings.ambientOcclusion.method == AmbientOcclusionMethod.ssao
-          ? null
-          : frame.resources.tryTexture(FrameResourceIds.albedoBuffer),
+      albedo: _readsAlbedo
+          ? frame.resources.tryTexture(FrameResourceIds.albedoBuffer)
+          : null,
     );
   }
 }

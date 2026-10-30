@@ -69,7 +69,8 @@ final class SsaoShader extends CpuFragmentShader {
     return Vector2(reach.x / screen.x, reach.y / screen.y).length;
   }
 
-  /// `GtaoVisibility` from `ssao.frag` — `L5`.
+  /// `GtaoVisibility` from `ssao.frag` — `L5`: the visibility, and the
+  /// bent normal into [bent] (1.0.0-rc.3).
   static double _gtao(
     ShaderBindings b,
     BoundTexture surfaceMap,
@@ -79,6 +80,7 @@ final class SsaoShader extends CpuFragmentShader {
     Vector3 normal,
     double depth,
     Vector3 Function(double, double, double) worldFrom,
+    Vector3 bent,
   ) {
     final params = b.vec4('SsaoInfo', 'params', Vector4.zero());
     final screen = b.vec4('SsaoInfo', 'screen', Vector4.zero());
@@ -100,6 +102,7 @@ final class SsaoShader extends CpuFragmentShader {
 
     var visibility = 0.0;
     var slices = 0.0;
+    final bentSum = Vector3.zero();
     for (var slice = 0; slice < 2; slice++) {
       final phi = (slice + noise) * 1.5707963;
       final dx = math.cos(phi) * screen.x;
@@ -145,9 +148,80 @@ final class SsaoShader extends CpuFragmentShader {
       double arc(double h) =>
           -math.cos(2.0 * h - n) + math.cos(n) + 2.0 * h * math.sin(n);
       visibility += projectedLength * 0.25 * (arc(h1) + arc(h2));
+      // The slice's open direction, half way between its horizons.
+      final middle = 0.5 * (h1 + h2);
+      bentSum
+        ..addScaled(view, math.cos(middle) * projectedLength)
+        ..addScaled(tangent, math.sin(middle) * projectedLength);
       slices += 1.0;
     }
+    bent.setFrom(bentSum.length2 > 1e-12 ? bentSum.normalized() : normal);
     return slices > 0.0 ? (visibility / slices).clamp(0.0, 1.0) : 1.0;
+  }
+
+  /// `SpecularOcclusion` from `ssao.frag` — 1.0.0-rc.3: the share of the
+  /// reflection's cone the open cone round [bent] covers.
+  static double _specularOcclusion(
+    Vector3 bent,
+    double visible,
+    Vector3 normal,
+    Vector3 view,
+    double roughness,
+  ) {
+    final mirror = -view - normal * (2.0 * normal.dot(-view));
+    final open = math.acos(
+      math.sqrt(math.max(1.0 - visible, 0.0)).clamp(0.0, 1.0),
+    );
+    final alpha = roughness * roughness;
+    final lobe = math.atan(alpha).clamp(0.05, 1.5707963);
+    final apart = math.acos(bent.dot(mirror).clamp(-1.0, 1.0));
+    final narrow = 1.0 - math.cos(math.min(open, lobe));
+    final low = (open - lobe).abs();
+    final high = open + lobe;
+    final overlap = apart <= low
+        ? narrow
+        : (apart >= high
+              ? 0.0
+              : narrow *
+                    smoothstep(0.0, 1.0, 1.0 - (apart - low) / (high - low)));
+    return (overlap / math.max(1.0 - math.cos(lobe), 1e-4)).clamp(0.0, 1.0);
+  }
+
+  /// `OcclusionWithSpecular` from `ssao.frag` — 1.0.0-rc.3.
+  static double _withSpecular(
+    double visible,
+    double specular,
+    Vector3 normal,
+    Vector3 view,
+    double roughness,
+    Vector3 albedo,
+  ) {
+    final facing = normal.dot(view).clamp(0.0, 1.0);
+    final rx = roughness * -1.0 + 1.0;
+    final ry = roughness * -0.0275 + 0.0425;
+    final rz = roughness * -0.572 + 1.04;
+    final rw = roughness * 0.022 - 0.04;
+    final a004 =
+        math.min(rx * rx, math.pow(2.0, -9.28 * facing).toDouble()) * rx + ry;
+    final abX = -1.04 * a004 + rz;
+    final abY = 1.04 * a004 + rw;
+    final reflected = (0.04 * abX + abY).clamp(0.0, 1.0);
+    final diffuse =
+        (1.0 - reflected) *
+        (0.2126 * albedo.x + 0.7152 * albedo.y + 0.0722 * albedo.z);
+    final share = reflected / math.max(reflected + diffuse, 1e-4);
+    return visible + (specular - visible) * share;
+  }
+
+  /// `OcclusionAlbedo` from `ssao.frag`.
+  static Vector3 _occlusionAlbedo(ShaderBindings b, double u, double w) {
+    final albedoMap = b.textures['albedo_texture'];
+    if (b.vec4('SsaoInfo', 'params', Vector4.zero()).z > 0.5 &&
+        albedoMap != null) {
+      final srgb = albedoMap.sample(u, w);
+      return Vector3(_linear(srgb.x), _linear(srgb.y), _linear(srgb.z));
+    }
+    return Vector3.all(0.5);
   }
 
   /// `SrgbToLinearAlbedo` from `ssao.frag`, one channel.
@@ -346,7 +420,11 @@ final class SsaoShader extends CpuFragmentShader {
     }
 
     // `L5`: the horizon search, as `GtaoVisibility`.
+    final specularAsked = eye4.w > 0.5;
+    Vector3 eyeWard() => -pixelRay(inverse, u, w).along;
+
     if (screen.z > 0.5) {
+      final bent = Vector3.zero();
       final visible = _gtao(
         b,
         surfaceMap,
@@ -356,12 +434,31 @@ final class SsaoShader extends CpuFragmentShader {
         normal,
         surface.w,
         worldFrom,
+        bent,
       );
       // With the albedo buffer, the bounces too, as `MultiBounce`.
       final albedoMap = b.textures['albedo_texture'];
-      final shaded = params.z > 0.5 && albedoMap != null
+      var shaded = params.z > 0.5 && albedoMap != null
           ? _multiBounce(visible, albedoMap.sample(u, w))
           : visible;
+      if (specularAsked) {
+        final view = eyeWard();
+        final specular = _specularOcclusion(
+          bent,
+          visible,
+          normal,
+          view,
+          surface.z,
+        );
+        shaded = _withSpecular(
+          shaded,
+          specular,
+          normal,
+          view,
+          surface.z,
+          _occlusionAlbedo(b, u, w),
+        );
+      }
       return Vector4(shaded, shaded, shaded, shaded);
     }
 
@@ -396,6 +493,8 @@ final class SsaoShader extends CpuFragmentShader {
     }
 
     var occluded = 0.0;
+    // The open taps' directions, each by how open it is — 1.0.0-rc.3.
+    final bentSum = Vector3.zero();
     for (var i = 0; i < samples; i++) {
       final tap = ssaoKernel[i];
       var spun = Vector3(
@@ -409,36 +508,64 @@ final class SsaoShader extends CpuFragmentShader {
       if (spun.dot(normal) < 0.0) spun = -spun;
 
       final at = origin + spun * radius;
+      final way = spun.normalized();
       final Vector4 clip = projection * Vector4(at.x, at.y, at.z, 1.0);
-      if (clip.w <= 0.0) continue;
+      if (clip.w <= 0.0) {
+        bentSum.add(way);
+        continue;
+      }
       final ndcX = clip.x / clip.w;
       final ndcY = clip.y / clip.w;
-      if (ndcX.abs() > 1.0 || ndcY.abs() > 1.0) continue;
+      if (ndcX.abs() > 1.0 || ndcY.abs() > 1.0) {
+        bentSum.add(way);
+        continue;
+      }
 
       final su = ndcX * 0.5 + 0.5;
       final sv = vFromNdc(ndcY);
       final there = surfaceMap.sample(su, sv);
       // The sky occludes nothing: a tap that lands on it is looking out of the
       // scene, which is the opposite of being enclosed.
-      if (there.w <= 0.0) continue;
+      if (there.w <= 0.0) {
+        bentSum.add(way);
+        continue;
+      }
       // Nearer to the eye than the point sampled towards means something stands
       // between them, compared in the metres the buffer holds.
-      if (there.w >= depthOf(at)) continue;
+      if (there.w >= depthOf(at)) {
+        bentSum.add(way);
+        continue;
+      }
 
       // The range check, without which every silhouette gains a dark outline:
       // a wall four metres behind a railing is nearer to the camera than the
       // taps around the railing and would occlude all of them.
       final seen = worldFrom(su, sv, there.w);
-      occluded += smoothstep(
+      final hidden = smoothstep(
         0.0,
         1.0,
         radius / math.max(seen.distanceTo(origin), 1e-4),
       );
+      occluded += hidden;
+      bentSum.addScaled(way, 1.0 - hidden);
     }
 
     // Raw, with no strength: the strength belongs to the composite, which is
     // the pass that has to make "off" mean a multiplier of exactly one.
-    final ao = (1.0 - occluded / samples).clamp(0.0, 1.0);
+    var ao = (1.0 - occluded / samples).clamp(0.0, 1.0);
+    if (specularAsked) {
+      final bent = bentSum.length2 > 1e-12 ? bentSum.normalized() : normal;
+      final view = eyeWard();
+      final specular = _specularOcclusion(bent, ao, normal, view, surface.z);
+      ao = _withSpecular(
+        ao,
+        specular,
+        normal,
+        view,
+        surface.z,
+        _occlusionAlbedo(b, u, w),
+      );
+    }
     return Vector4(ao, ao, ao, ao);
   }
 }

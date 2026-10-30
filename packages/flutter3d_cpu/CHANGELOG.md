@@ -109,6 +109,8 @@
   and draw `FogSky`, as the GLSL does.
 - **`SmaaWeightsShader` takes the diagonal search** (`SmaaInfo.search.y`),
   as `smaa_weights.frag` does.
+- **`SsaoShader` finds the bent normal and the specular occlusion**
+  (`SsaoInfo.camera.w`), as `ssao.frag` does.
 
 ## 1.0.0-rc.2
 

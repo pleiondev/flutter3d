@@ -200,6 +200,9 @@
   member moves.
 - **`SmaaInfo.search.y` is the diagonal search's reach**, one to sixteen
   steps, nought for none; `smaa_weights.frag` reads it. No member moves.
+- **`SsaoInfo.camera.w` asks `ssao.frag` for the specular occlusion** from
+  the bent normal, mixed into the one multiplier the composite applies. No
+  member moves.
 
 ## 1.0.0-rc.2
 
