@@ -3,19 +3,22 @@
 ///
 /// **One floor, read at run time.** flutter_gpu ships inside the Flutter
 /// SDK, so the API this package can name is the one on the oldest Flutter
-/// it supports. Two facilities this backend's HAL room was shaped for have
-/// since merged upstream: the compute pass and binding sets
-/// (flutter/flutter#193805, merged 2026-10-26) and 2D texture arrays
-/// (flutter/flutter#190036, merged 2026-09-24). Neither is on the supported
-/// Flutter stable yet, and naming either here would raise the floor for
-/// every app. So the backend asks the running SDK instead: by the enum
-/// value and the context getter each one added, never by a type it cannot
-/// import. What it finds is reported as [DeviceFeature]s in
+/// it supports. Four facilities this backend's HAL room was shaped for have
+/// since merged upstream: the compute pass (flutter/flutter#193805, merged
+/// 2026-10-26, on no stable before 3.53), 2D texture arrays
+/// (flutter/flutter#190036), binding sets (flutter/flutter#190400) and
+/// uniform slots that cache their reflection index
+/// (flutter/flutter#189820), the last three in Flutter 3.50. None is on the
+/// supported Flutter stable yet, and naming any here would raise the floor
+/// for every app. So the backend asks the running SDK instead: by the enum
+/// value, the context member or the behaviour each one added, never by a
+/// type it cannot import. What it finds is reported as [DeviceFeature]s in
 /// `GpuRenderBackend.upstreamFeatures` and in the words of every refusal;
 /// what the backend drives stays in `GpuRenderBackend.features`, which on
-/// the floor has neither. When the floor reaches a Flutter that carries
-/// both, `ComputeEncoder` maps onto the merged `ComputePass` and binding
-/// sets with no HAL change, and the two features move into `features`.
+/// the floor has none of them. When the floor reaches a Flutter that
+/// carries them, texture arrays and binding sets move into `features`
+/// (3.50), and `ComputeEncoder` maps onto the merged `ComputePass` (3.53),
+/// with no HAL change.
 library;
 
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
@@ -26,29 +29,55 @@ const String flutterGpuComputePr = 'flutter/flutter#193805';
 /// The upstream change that gives flutter_gpu 2D texture arrays.
 const String flutterGpuTextureArraysPr = 'flutter/flutter#190036';
 
+/// The upstream change that gives flutter_gpu binding sets.
+const String flutterGpuBindingSetsPr = 'flutter/flutter#190400';
+
+/// The upstream change that makes a flutter_gpu uniform slot cache its
+/// reflection index.
+const String flutterGpuCachedSlotsPr = 'flutter/flutter#189820';
+
 /// What the running flutter_gpu has beyond the floor: each answer is the
 /// SDK's own, asked by name at run time.
 final class FlutterGpuReach {
   /// The answers given.
-  const FlutterGpuReach({this.computePass = false, this.textureArrays = false});
+  const FlutterGpuReach({
+    this.computePass = false,
+    this.textureArrays = false,
+    this.bindingSets = false,
+    this.cachedSlots = false,
+  });
 
-  /// Asks [context], a `gpu.GpuContext`, and the names of flutter_gpu's
-  /// `TextureType` values: a compute pass where the context answers
+  /// Asks [context], a `gpu.GpuContext`, the names of flutter_gpu's
+  /// `TextureType` values and, where one is handed in, [shader], a
+  /// `gpu.Shader`: a compute pass where the context answers
   /// `supportsCompute` true, texture arrays where `TextureType` has
   /// `texture2DArray` and the context answers `doesSupportTextureArrays`
-  /// true. A getter the SDK does not have is an answer of no.
+  /// true, binding sets where the context has `createBindingSet`, and cached
+  /// slots where the shader hands out the same `UniformSlot` twice for one
+  /// name. A member the SDK does not have is an answer of no, and so is a
+  /// missing [shader].
   factory FlutterGpuReach.probe(
     Object context, {
     required Iterable<String> textureTypes,
+    Object? shader,
   }) => FlutterGpuReach(
-    // Dynamic on purpose: the floor's GpuContext has neither getter, so a
-    // typed call would not compile there, and a missing one is the answer.
+    // Dynamic on purpose: the floor's GpuContext has none of these members,
+    // so a typed call would not compile there, and a missing one is the
+    // answer.
     // ignore: avoid_dynamic_calls
     computePass: _answers(context, (dynamic c) => c.supportsCompute),
     textureArrays:
         textureTypes.contains('texture2DArray') &&
         // ignore: avoid_dynamic_calls
         _answers(context, (dynamic c) => c.doesSupportTextureArrays),
+    // The tear-off, never the call: making a set needs slots and buffers,
+    // and having the method is the whole question.
+    // ignore: avoid_dynamic_calls
+    bindingSets: _has(context, (dynamic c) => c.createBindingSet),
+    // 3.50 memoizes the slot per name so its cached index survives from one
+    // draw to the next; the floor makes a new slot at every call. Neither
+    // call reaches the native side.
+    cachedSlots: shader != null && _answers(shader, _slotsMemoized),
   );
 
   /// The floor's answer: nothing past it.
@@ -60,12 +89,24 @@ final class FlutterGpuReach {
   /// flutter_gpu here has 2D texture arrays and the context can make one.
   final bool textureArrays;
 
+  /// flutter_gpu here makes binding sets: a material's uniforms and textures
+  /// resolved once and bound with one call.
+  final bool bindingSets;
+
+  /// flutter_gpu here keeps one uniform slot per name, with its reflection
+  /// index cached after the first bind, so the per-stage slot cache of
+  /// `gpu_uniform_layout.dart` stops saving anything. Not a [DeviceFeature]:
+  /// it changes what a bind costs, not what a device can draw, so it is in
+  /// [toString] and not in [features].
+  final bool cachedSlots;
+
   /// What this flutter_gpu has, as the features the backend would list for
   /// it.
   Set<DeviceFeature> get features =>
       Set<DeviceFeature>.unmodifiable(<DeviceFeature>[
         if (computePass) DeviceFeature.compute,
         if (textureArrays) DeviceFeature.textureArrays,
+        if (bindingSets) DeviceFeature.bindingSets,
       ]);
 
   /// Why the backend refuses compute, in words that say what this Flutter
@@ -94,22 +135,49 @@ final class FlutterGpuReach {
   bool operator ==(Object other) =>
       other is FlutterGpuReach &&
       other.computePass == computePass &&
-      other.textureArrays == textureArrays;
+      other.textureArrays == textureArrays &&
+      other.bindingSets == bindingSets &&
+      other.cachedSlots == cachedSlots;
 
   @override
-  int get hashCode => Object.hash(computePass, textureArrays);
+  int get hashCode =>
+      Object.hash(computePass, textureArrays, bindingSets, cachedSlots);
 
   @override
   String toString() =>
       'FlutterGpuReach(computePass: $computePass, '
-      'textureArrays: $textureArrays)';
+      'textureArrays: $textureArrays, bindingSets: $bindingSets, '
+      'cachedSlots: $cachedSlots)';
 }
 
-/// Whether [ask] of [context] answers true, false where the getter does not
+/// The name the cached-slot probe asks for. A slot is made for any name,
+/// declared or not, and nothing is resolved until it is bound.
+const String _probeSlot = 'Flutter3dReachProbe';
+
+/// Whether [ask] of [target] answers true, false where the member does not
 /// exist on this SDK.
-bool _answers(Object context, Object? Function(dynamic context) ask) {
+bool _answers(Object target, Object? Function(dynamic target) ask) {
   try {
-    return ask(context) == true;
+    return ask(target) == true;
+  } on NoSuchMethodError {
+    return false;
+  }
+}
+
+/// Whether [shader] hands out one slot object for one name twice running.
+bool _slotsMemoized(dynamic shader) {
+  // ignore: avoid_dynamic_calls
+  final Object? first = shader.getUniformSlot(_probeSlot);
+  // ignore: avoid_dynamic_calls
+  return identical(first, shader.getUniformSlot(_probeSlot));
+}
+
+/// Whether [target] has the member [tearOff] reads: the tear-off is an
+/// object where the member exists and a [NoSuchMethodError] where it does
+/// not.
+bool _has(Object target, Object? Function(dynamic target) tearOff) {
+  try {
+    return tearOff(target) != null;
   } on NoSuchMethodError {
     return false;
   }

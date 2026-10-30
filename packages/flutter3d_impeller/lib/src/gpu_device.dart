@@ -295,14 +295,18 @@ final class GpuRenderBackend extends GraphicsDevice
   late final FlutterGpuReach _reach = FlutterGpuReach.probe(
     gpu.gpuContext,
     textureTypes: gpu.TextureType.values.map((gpu.TextureType t) => t.name),
+    // Any stage of the engine's: the probe makes two slots on it and binds
+    // neither.
+    shader: _library['DebugLine']?.backend,
   );
 
   /// The features the running Flutter's flutter_gpu has and this backend
   /// does not drive yet, found at run time: [DeviceFeature.compute] where it
-  /// has the compute pass of flutter/flutter#193805, and
+  /// has the compute pass of flutter/flutter#193805,
   /// [DeviceFeature.textureArrays] where it has the 2D texture arrays of
-  /// flutter/flutter#190036. Empty on the supported Flutter stable, which
-  /// has neither.
+  /// flutter/flutter#190036, and [DeviceFeature.bindingSets] where it has
+  /// the binding sets of flutter/flutter#190400. Empty on the supported
+  /// Flutter stable, which has none of them; Flutter 3.50 has the last two.
   ///
   /// None of these is in [features], and a call gated by one is refused
   /// with words that say this Flutter has it and when it lights up: the
@@ -1840,6 +1844,11 @@ extension GpuRenderBackendInternals on GpuRenderBackend {
     bundleAsset: bundleAsset,
     extraBundles: extraBundles,
   );
+
+  /// Everything the probe found: [GpuRenderBackend.upstreamFeatures], and
+  /// beside them the cached uniform slots of flutter/flutter#189820, which
+  /// change what a bind costs and not what can be drawn.
+  FlutterGpuReach get upstreamReach => _reach;
 
   /// See [GpuRenderBackend._emplace].
   gpu.BufferView emplace(ByteData bytes) => _emplace(bytes);
