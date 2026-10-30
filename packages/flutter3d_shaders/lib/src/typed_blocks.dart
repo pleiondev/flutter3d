@@ -517,6 +517,25 @@ final class EvsmFilterInfoBlock extends UniformBlock {
   };
 }
 
+/// `EyeDomeInfo`.
+final class EyeDomeInfoBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `EyeDomeInfo`.
+  EyeDomeInfoBlock() : super('EyeDomeInfo');
+
+  /// `params`: Vector4, at byte 0.
+  final Float32List params = Float32List(4);
+
+  /// `screen`: Vector4, at byte 16.
+  final Float32List screen = Float32List(4);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'params': params,
+    'screen': screen,
+  };
+}
+
 /// `FieldDecayInfo`.
 final class FieldDecayInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name

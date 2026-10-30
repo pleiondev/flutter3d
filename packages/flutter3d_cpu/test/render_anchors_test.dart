@@ -92,6 +92,7 @@ const RenderSettings _everything = RenderSettings(
   occlusion: OcclusionMode.hiZ,
   decals: DecalSettings(enabled: true),
   planarReflections: PlanarReflectionSettings(enabled: true),
+  eyeDome: EyeDomeLighting(),
 );
 
 final class _Stage {

@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **Two stages: `EyeDome` and `Point`.** `post/eye_dome.frag` shades the
+  light by the surface buffer's depth for `RenderSettings.eyeDome`;
+  `lighting/point.frag` draws a cloud's point in the splat's colour and
+  writes the surface buffer beside it. Both are in `requiredShaders`.
 - **The `webgpu` section has one reader, beside its writer.**
   `decodeWebGpuSection`, `webGpuStagesOf` and the reflection model
   (`WebGpuSectionStages`, `WebGpuStage`, `WebGpuBlock`,

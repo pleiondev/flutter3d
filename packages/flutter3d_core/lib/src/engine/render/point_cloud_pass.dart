@@ -6,9 +6,10 @@
 /// every other API; two triangles a point are the same everywhere. They are
 /// built here rather than in a vertex stage for the reason `particle.vert`
 /// gives — flutter_gpu has no geometry stage — and drawn through that stage
-/// and the splat's fragment stage with every texture coordinate at the
-/// centre, where the splat's falloff is one: an opaque square of the
-/// point's colour, depth written, fogged as the splats are.
+/// and `point.frag`: an opaque square of the point's colour, depth written,
+/// fogged as the splats are, and written into the surface buffer as a
+/// surface facing the eye, so the passes that read the buffer (eye-dome
+/// lighting per pixel among them) see the cloud.
 ///
 /// **Rebuilt only when something moved**: the camera, the node, the points
 /// or the cut. A still view of a still cloud costs one draw.
@@ -62,7 +63,8 @@ const int _floatsPerVertex = 9;
 /// **A point is compared with the points of its own cloud**, at its centre:
 /// a mesh in front of the cloud, or a second cloud, casts no shade on it,
 /// and a square is one shade across. That is the price of doing it on the
-/// host; a per-pixel pass reading the scene's depth is a later addition.
+/// host; `RenderSettings.eyeDome` takes the same value and shades every
+/// pixel by the scene's depth instead, at the cost of a full-screen pass.
 final class EyeDomeLighting {
   /// Shading of [strength] (nought draws flat) over [radius] pixels.
   const EyeDomeLighting({this.strength = 0.4, this.radius = 2.0})
@@ -266,7 +268,10 @@ final class PointCloudContributor extends PassContributor {
     final view = frame.view;
     if (viewProjection == null || view == null) return;
     final vertexShader = frame.device.shaders['ParticleVertex'];
-    final fragmentShader = frame.device.shaders['Splat'];
+    // The point stage, which writes the surface buffer as well; the
+    // splat's, the same colour without it, on a device built before it.
+    final fragmentShader =
+        frame.device.shaders['Point'] ?? frame.device.shaders['Splat'];
     if (vertexShader == null || fragmentShader == null) return;
 
     final camera = view.camera;

@@ -1,5 +1,17 @@
 ## 1.0.0-rc.3
 
+- **Eye-dome lighting per pixel, so a mesh shades the cloud behind it.**
+  `RenderSettings.eyeDome` takes the `EyeDomeLighting` a cloud's
+  contributor takes, off by default, and shades the whole picture by the
+  surface buffer's depth: each pixel darkened by the steps by which it
+  sits behind the pixels `radius` away, on the host's curve. Every surface
+  takes part, where `PointCloudContributor.eyeDome` compares a point only
+  with its own cloud. `RenderStep.eyeDome` switches it, and its pass is
+  `eye dome`, after the transparent half. A point of a `PointCloudNode` is
+  now drawn through `Point`, which writes the splat's colour and, in the
+  surface buffer, a surface facing the eye, so the passes that read the
+  buffer see the cloud; a device whose bundle has no `Point` draws through
+  `Splat` as before.
 - **A cut solid reads as solid.** `ClippingSettings.caps` takes a
   `SectionCaps(color, layerMask)`, off by default: where a plane or the
   section box opens a closed mesh, the opening is filled in one flat,

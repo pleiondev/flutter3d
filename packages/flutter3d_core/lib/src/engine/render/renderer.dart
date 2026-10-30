@@ -4721,6 +4721,10 @@ final class Renderer with RenderServices {
       ..stage(RenderAnchor.afterTransparent, <FrameGraphNode>[
         objectIds,
         _OutlineMaskNode(this, s, composite._scene, composite._views),
+        // Eye-dome lighting: over the light the whole scene left, the glass
+        // included, before the reflections, the meter and the occlusion
+        // read it. Registered whether or not it is on, and culled when off.
+        _EyeDomeNode(this, s),
         if (_placedNodeReads(FrameResourceIds.nodeMask))
           _NodeMaskNode(this, s, composite._scene, composite._views),
       ]);

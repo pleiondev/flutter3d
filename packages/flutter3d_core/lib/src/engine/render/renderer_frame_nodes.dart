@@ -2230,6 +2230,95 @@ final class _NodeMaskNode extends RenderNode with _NeedsSurfaceBuffer {
   }
 }
 
+/// Eye-dome lighting over the whole picture — `RenderSettings.eyeDome` —
+/// as a link in the light's chain: `post/eye_dome.frag` over `hdr_color`,
+/// reading the surface buffer's depth.
+///
+/// **A hard reader of the surface buffer**, since the depth is all it
+/// reads: on a device that cannot attach the buffer, or one whose shaders
+/// carry no `EyeDome` stage, it is skipped as unsupported and the picture
+/// goes on unshaded. Active only while the setting is on with a strength
+/// above nought, so a frame without it registers the name and costs
+/// nothing.
+final class _EyeDomeNode extends RenderNode with _NeedsSurfaceBuffer {
+  _EyeDomeNode(this._renderer, this._settings);
+
+  @override
+  Renderer get owner => _renderer;
+
+  final Renderer _renderer;
+  final RenderSettings _settings;
+
+  /// The info block's two members, kept between frames.
+  final Float32List _params = Float32List(4);
+  final Float32List _screen = Float32List(4);
+
+  @override
+  String get name => 'eye dome';
+
+  @override
+  bool get isSupported =>
+      super.isSupported && _renderer.shaders['EyeDome'] != null;
+
+  @override
+  bool get isActive => (_settings.eyeDome?.strength ?? 0.0) > 0.0;
+
+  @override
+  ViewRuns get viewRuns => ViewRuns.once;
+
+  @override
+  List<ResourceId> get reads => const <ResourceId>[
+    FrameResourceIds.hdrColor,
+    FrameResourceIds.surfaceBuffer,
+  ];
+
+  @override
+  List<ResourceId> get writes => const <ResourceId>[FrameResourceIds.hdrColor];
+
+  @override
+  void execute(RenderFrame frame) {
+    final dome = _settings.eyeDome!;
+    final scene = frame.resources.texture(FrameResourceIds.hdrColor);
+    final target = frame.resources.transient(
+      RenderTargetDescriptor(
+        width: scene.width,
+        height: scene.height,
+        format: scene.format,
+      ),
+    );
+    // The host's curve: `exp(-300 × strength × response / 8)`.
+    _params
+      ..[0] = 300.0 * dome.strength / 8.0
+      ..[1] = dome.radius;
+    _screen
+      ..[0] = scene.width == 0 ? 0.0 : 1.0 / scene.width
+      ..[1] = scene.height == 0 ? 0.0 : 1.0 / scene.height;
+    _renderer.drawFullscreen(
+      FullscreenDraw(
+        target: target,
+        fragment: _renderer.shaders['EyeDome']!,
+        textures: <String, TextureHandle>{
+          'scene_texture': scene,
+          'surface_texture': frame.resources.texture(
+            FrameResourceIds.surfaceBuffer,
+          ),
+        },
+        uniforms: <String, Map<String, Float32List>>{
+          'EyeDomeInfo': <String, Float32List>{
+            'params': _params,
+            'screen': _screen,
+          },
+        },
+        // Nearest on both: a depth averaged across a silhouette is a depth
+        // belonging to neither side, and a step measured against it would
+        // draw a second edge.
+        sampler: SamplerDescriptor.nearestClamp,
+      ),
+    );
+    frame.resources.provide(FrameResourceIds.hdrColor, target);
+  }
+}
+
 /// `N9`'s marks: every node with a `MeshNode.outlineColor`, drawn in that
 /// colour where the scene shows it, for the high-contrast look to ring.
 ///

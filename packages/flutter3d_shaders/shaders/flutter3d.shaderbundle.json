@@ -263,6 +263,10 @@
     "type": "fragment",
     "file": "shaders/lighting/splat.frag"
   },
+  "Point": {
+    "type": "fragment",
+    "file": "shaders/lighting/point.frag"
+  },
   "SplatHashed": {
     "type": "fragment",
     "file": "shaders/lighting/splat_hashed.frag"
@@ -362,6 +366,10 @@
   "HighContrast": {
     "type": "fragment",
     "file": "shaders/post/high_contrast.frag"
+  },
+  "EyeDome": {
+    "type": "fragment",
+    "file": "shaders/post/eye_dome.frag"
   },
   "Decal": {
     "type": "fragment",

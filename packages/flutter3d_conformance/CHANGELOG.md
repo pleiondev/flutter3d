@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **The linking check takes the two new stages.** `EyeDome` through the
+  full-screen stage, and `Point`, a cloud's point with its surface
+  buffer output, through `ParticleVertex`.
 - **"every format answer is honest" asks about `TextureFormat.unknown`.**
   A device answers none for no format, and refuses a texture of it.
 - **Multiview is held by a draw, not a clear.** A new check draws one

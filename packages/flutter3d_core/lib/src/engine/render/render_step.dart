@@ -346,6 +346,15 @@ final class RenderStep {
     needs: <RenderStep>{transparent},
   );
 
+  /// Eye-dome lighting over the whole picture — `RenderSettings.eyeDome`.
+  /// Off clears the setting.
+  static const RenderStep eyeDome = RenderStep._(
+    'f3d.eye_dome',
+    _eyeDomeOff,
+    _eyeDomeOn,
+    passes: <String>{'eye dome'},
+  );
+
   /// The distance and height fog the lit stages mix in. Off is a density of
   /// nought; arithmetic inside the scene pass, so no pass of its own.
   static const RenderStep fog = RenderStep._('f3d.fog', _fogOff, _fogOn);
@@ -606,6 +615,7 @@ final class RenderStep {
     decals,
     transparent,
     sceneColorCopy,
+    eyeDome,
     fog,
     hiZOcclusion,
     reflections,
@@ -942,6 +952,10 @@ bool _sharpenOn(RenderSettings s) =>
     s.antiAlias.sharpen > 0.0 ||
     s.antiAlias.temporal.sharpen > 0.0 ||
     s.spatialUpscale.sharpen > 0.0;
+
+RenderSettings _eyeDomeOff(RenderSettings s) =>
+    s.copyWith(clearEyeDome: true);
+bool _eyeDomeOn(RenderSettings s) => (s.eyeDome?.strength ?? 0.0) > 0.0;
 
 RenderSettings _contrastOff(RenderSettings s) =>
     s.copyWith(highContrast: s.highContrast.copyWith(enabled: false));

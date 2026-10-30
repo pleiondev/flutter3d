@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **The engine table carries `EyeDome` and `Point`**, regenerated from
+  the bundle.
 - **`DeviceFeature.fragmentDepth` is listed**: GLSL ES 3.00 writes
   `gl_FragDepth` in core.
 - **The device opens over the project's `webgl` bundle alone.** It loads

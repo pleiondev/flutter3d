@@ -242,6 +242,10 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     blocks: <String>{'EvsmFilterInfo'},
     samplers: <String>{'evsm_source'},
   ),
+  'EyeDome': StageBindings(
+    blocks: <String>{'EyeDomeInfo'},
+    samplers: <String>{'scene_texture', 'surface_texture'},
+  ),
   'FieldDecay': StageBindings(
     blocks: <String>{'FieldDecayInfo'},
     samplers: <String>{'field_texture'},
@@ -875,6 +879,7 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     blocks: <String>{'FogInfo', 'PlanarReflectionInfo'},
     samplers: <String>{'reflection_texture'},
   ),
+  'Point': StageBindings(blocks: <String>{'FogInfo'}, samplers: <String>{}),
   'PolylinePatterned': StageBindings(
     blocks: <String>{'FogInfo', 'FragInfo', 'MaterialParams'},
     samplers: <String>{'base_color_texture'},

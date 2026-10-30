@@ -16,6 +16,7 @@ import 'debug_view.dart';
 import 'frame_graph.dart' show PassSkip;
 import 'frame_plan.dart' show FramePassNames;
 import 'physical_camera.dart';
+import 'point_cloud_pass.dart' show EyeDomeLighting;
 import 'render_step.dart';
 import 'render_view.dart' show RenderLayers;
 import 'shadow_settings.dart';
@@ -2346,6 +2347,7 @@ final class RenderSettings {
     this.extensions = const SettingsExtensions(),
     this.telemetry = TelemetryLevel.timings,
     this.clipping = const ClippingSettings(),
+    this.eyeDome,
   }) : assert(anisotropy >= 1, 'anisotropy is a count of taps, one or more'),
        assert(lightFadeBand >= 0.0, 'a fade band is a width, not a direction');
 
@@ -2893,6 +2895,18 @@ final class RenderSettings {
   /// nothing and draws every frame as it was; see [ClippingSettings].
   final ClippingSettings clipping;
 
+  /// Eye-dome lighting over the whole picture, or null — the default — for
+  /// none: every pixel darkened by how far, in powers of two of its
+  /// distance, it sits behind what is drawn [EyeDomeLighting.radius] pixels
+  /// round it, as `PointCloudContributor.eyeDome` shades a point by its own
+  /// cloud. Read off the surface buffer's depth, so every surface takes
+  /// part: a mesh in front of a cloud shades the points behind its edge, and
+  /// a cloud with no normals shows its shape beside a lit model. A frame
+  /// with it on attaches the surface buffer, and a device that cannot
+  /// attach one draws the picture unshaded and says so in
+  /// `FrameResult.skipped`.
+  final EyeDomeLighting? eyeDome;
+
   /// The value of [slot]: its field for a built-in slot, what
   /// [withExtension] wrote for any other, and [SettingsSlot.defaults] when
   /// nothing was.
@@ -3037,7 +3051,7 @@ final class RenderSettings {
   /// `test/render_settings_test.dart` round-trips every field through an
   /// argument-less call, which is what catches the next one somebody adds.
   /// [camera] is reset to null, the frame exposed at [exposure] again, by
-  /// passing [clearCamera].
+  /// passing [clearCamera]; [eyeDome] is turned off by [clearEyeDome].
   RenderSettings copyWith({
     double? specular,
     double? exposure,
@@ -3102,6 +3116,8 @@ final class RenderSettings {
     TelemetryLevel? telemetry,
     ClippingSettings? clipping,
     bool clearCamera = false,
+    EyeDomeLighting? eyeDome,
+    bool clearEyeDome = false,
   }) => RenderSettings(
     specular: specular ?? this.specular,
     exposure: exposure ?? this.exposure,
@@ -3165,6 +3181,7 @@ final class RenderSettings {
     extensions: extensions ?? this.extensions,
     telemetry: telemetry ?? this.telemetry,
     clipping: clipping ?? this.clipping,
+    eyeDome: clearEyeDome ? null : eyeDome ?? this.eyeDome,
   );
 
   /// These settings with the effects a stereo pair cannot have taken out.
@@ -3254,6 +3271,9 @@ final class RenderSettings {
     'object ids',
     // `N9`: the colours the high-contrast look rings marked nodes in.
     'outline mask',
+    // Eye-dome lighting, over everything the scene drew, before anything
+    // reads the light it shaded.
+    'eye dome',
     'reflections',
     'luminance',
     // `C3`: the surface buffer reduced for the occlusion readback.
@@ -3475,6 +3495,7 @@ final class RenderSettings {
           other.extensions == extensions &&
           other.telemetry == telemetry &&
           other.clipping == clipping &&
+          other.eyeDome == eyeDome &&
           other.edges == edges &&
           other.showShadowMap == showShadowMap &&
           other.showStaticShadowMap == showStaticShadowMap &&
@@ -3540,6 +3561,7 @@ final class RenderSettings {
     extensions,
     telemetry,
     clipping,
+    eyeDome,
     edges,
     showShadowMap,
     showStaticShadowMap,
