@@ -354,6 +354,7 @@ final class OpenXrSession extends XrSession {
       views: data.views,
       poses: posesOf(data),
       inputs: inputsOf(data),
+      depth: _depths.isEmpty ? null : _depths.first,
       depths: _depths,
     );
   }

@@ -657,6 +657,7 @@ final class WebXrSession extends XrSession {
     final period = last == null || seconds <= last ? 1 / 60 : seconds - last;
     _viewCount = views.length;
     final (planes, lost) = _planes(frame, space);
+    final depths = _depths(frame, session, views);
     final read = XrFrame(
       index: _index++,
       predictedDisplaySeconds: seconds,
@@ -674,7 +675,8 @@ final class WebXrSession extends XrSession {
       inputs: _inputs(),
       planes: planes,
       lostPlanes: lost,
-      depths: _depths(frame, session, views),
+      depth: depths.isEmpty ? null : depths.first,
+      depths: depths,
     );
     final waiting = _waiting;
     if (waiting != null) {

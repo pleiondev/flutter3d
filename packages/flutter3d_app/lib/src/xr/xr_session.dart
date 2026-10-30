@@ -427,10 +427,9 @@ final class XrFrame {
     List<String> lostPlanes = const <String>[],
     List<XrSceneMesh> meshes = const <XrSceneMesh>[],
     this.light,
-    EnvironmentDepth? depth,
+    this.depth,
     List<EnvironmentDepth> depths = const <EnvironmentDepth>[],
-  }) : depth = depth ?? (depths.isEmpty ? null : depths.first),
-       depths = List<EnvironmentDepth>.unmodifiable(depths),
+  }) : depths = List<EnvironmentDepth>.unmodifiable(depths),
        views = List<XrView>.unmodifiable(views),
        poses = Map<String, RigidPose>.unmodifiable(poses),
        inputs = List<XrInputSource>.unmodifiable(inputs),
@@ -479,7 +478,9 @@ final class XrFrame {
   final XrLightEstimate? light;
 
   /// How far the real world is, when the runtime measured it this frame:
-  /// the one view's depth, or the first of [depths].
+  /// one view's depth. A runtime that hands [depths] sets this to the first
+  /// of them, for a reader of one image; where [depths] is not empty, the
+  /// occlusion pass reads it instead.
   final EnvironmentDepth? depth;
 
   /// How far the real world is from each view, where the runtime measures

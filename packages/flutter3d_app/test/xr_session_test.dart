@@ -582,8 +582,7 @@ void main() {
         views: const <XrView>[],
         depths: eyes,
       );
-      // The single depth a reader of one image takes is the first eye's.
-      expect(frame.depth, same(eyes.first));
+      expect(frame.depths, eyes);
       expect(() => frame.depths.add(eye(2)), throwsUnsupportedError);
       final device = _device();
       final origin = SceneNode(name: 'stage');
@@ -618,7 +617,6 @@ void main() {
       // Mutation: hand the node the frame's single depth alone, and the
       // right eye is drawn as if nothing of the room were in front of it.
       expect(driver.environmentDepth.depths, eyes);
-      expect(driver.environmentDepth.depth, same(eyes.first));
       await driver.endFrame();
       await driver.close();
     });
