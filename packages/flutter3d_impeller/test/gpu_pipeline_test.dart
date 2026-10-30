@@ -14,6 +14,7 @@ library;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:flutter3d_impeller/src/gpu_pipeline.dart';
+import 'package:flutter3d_shaders/backend.dart' show stageBindings;
 import 'package:flutter_test/flutter_test.dart';
 
 /// A handle to report against; the fake's, since a handle cannot be made
@@ -153,5 +154,36 @@ void main() {
     expect(pipeline.linked(handle, refusals, deviceLost: false), isNull);
     expect(builds, 1);
     expect(refusals.drain(), isEmpty, reason: 'a release is not a refusal');
+  });
+
+  group('the OpenGL ES texture units of Flutter 3.47', () {
+    test('a pair past sixteen across both stages is refused, by name', () {
+      // Mutation: count the fragment stage alone, as Impeller's 3.47 check
+      // did, and the layered PBR stage with a morphing vertex stage passes
+      // here and aborts its render pass on ANGLE (flutter/flutter#189332).
+      final problem = glesTextureUnitProblem(
+        'MeshVertex+PbrLayered',
+        stageBindings['MeshVertex'],
+        stageBindings['PbrLayered'],
+      );
+      expect(problem, isNotNull);
+      expect(problem, contains('17 textures'));
+      expect(problem, contains('#189332'));
+    });
+
+    test('a pair within sixteen, or a stage nobody knows, is not', () {
+      expect(
+        glesTextureUnitProblem(
+          'MeshSkinnedVertex+Pbr',
+          stageBindings['MeshSkinnedVertex'],
+          stageBindings['Pbr'],
+        ),
+        isNull,
+      );
+      expect(
+        glesTextureUnitProblem('Mine+PbrLayered', null, stageBindings['Pbr']),
+        isNull,
+      );
+    });
   });
 }
