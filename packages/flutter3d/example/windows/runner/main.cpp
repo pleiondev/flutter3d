@@ -23,6 +23,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
       GetCommandLineArguments();
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
+  // As on Linux: without it a release build has no Flutter GPU and the
+  // Impeller backend cannot start. Flutter 3.47.1 and later
+  // (flutter/flutter#190684); SUPPORT.md names that patch.
+  project.set_enable_flutter_gpu(true);
 
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);

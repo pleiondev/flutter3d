@@ -57,6 +57,11 @@ static void my_application_activate(GApplication* application) {
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);
+  // The Linux embedder keeps Flutter GPU off, and a release build reads no
+  // engine switch from the environment, so this is what lets the Impeller
+  // backend start there at all. Flutter 3.47.1 and later
+  // (flutter/flutter#190684); SUPPORT.md names that patch.
+  fl_dart_project_set_enable_flutter_gpu(project, TRUE);
 
   FlView* view = fl_view_new(project);
   GdkRGBA background_color;
