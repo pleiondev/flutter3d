@@ -108,6 +108,7 @@ void main() {
 for arg in "$@"; do
   case "$arg" in
     --sl=*) printf '%s' 'stub impellerc output' > "${arg#--sl=}" ;;
+    --reflection-json=*) printf '%s' '{}' > "${arg#--reflection-json=}" ;;
   esac
 done
 ''');

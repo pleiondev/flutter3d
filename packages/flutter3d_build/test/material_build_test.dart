@@ -83,11 +83,12 @@ void main() {
       ..parent.createSync(recursive: true)
       ..writeAsStringSync('''
 #!/usr/bin/env bash
-printf '%s\\n' "\$@" > "\$(dirname "\$0")/arguments.txt"
+printf '%s\\n' "\$@" >> "\$(dirname "\$0")/arguments.txt"
 ${refusal == null ? '' : 'echo "$refusal" >&2; exit 1'}
 for arg in "\$@"; do
   case "\$arg" in
     --sl=*) printf '%s' '$_impellerBytes' > "\${arg#--sl=}" ;;
+    --reflection-json=*) printf '%s' '{}' > "\${arg#--reflection-json=}" ;;
   esac
 done
 ''');
@@ -423,7 +424,8 @@ material Bad {
     final script = File('${project.path}/impellerc')
       ..writeAsStringSync(
         '#!/usr/bin/env bash\n'
-        'for a in "\$@"; do case "\$a" in --sl=*) : > "\${a#--sl=}";; esac; '
+        'for a in "\$@"; do case "\$a" in --sl=*) : > "\${a#--sl=}";; '
+        '--reflection-json=*) echo {} > "\${a#--reflection-json=}";; esac; '
         'done\n',
       );
     Process.runSync('chmod', <String>['+x', script.path]);

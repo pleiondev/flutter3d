@@ -62,6 +62,7 @@ for arg in "\$@"; do
   case "\$arg" in
     --shader-bundle=*) printf '%s' "\${arg#--shader-bundle=}" > "\$(dirname "\$0")/manifest.json" ;;
     --sl=*) printf '%s' '$_impellerBytes' > "\${arg#--sl=}" ;;
+    --reflection-json=*) printf '%s' '{}' > "\${arg#--reflection-json=}" ;;
   esac
 done
 ''');
