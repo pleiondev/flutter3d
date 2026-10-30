@@ -28,17 +28,19 @@ uniform FogSkyInfo {
 }
 fog_sky_info;
 
+// No early return: a fragment stage that samples and returns before the end
+// of `main` crashes ANGLE over Direct3D 11, so the surface's pixels take a
+// blend of nought instead. A `step` rather than a select of two constants,
+// which impellerc's SPIR-V to Metal step aborts on. A drawn depth is at
+// least the near plane, far above the threshold.
 void main() {
   vec4 scene = textureLod(scene_texture, v_uv, 0.0);
-  if (textureLod(surface_texture, v_uv, 0.0).a > 0.0) {
-    frag_color = scene;
-    return;
-  }
+  float sky = 1.0 - step(1e-6, textureLod(surface_texture, v_uv, 0.0).a);
   vec2 xy = vec2(v_uv.x * 2.0 - 1.0, 1.0 - v_uv.y * 2.0);
   vec4 nearH = fog_sky_info.inverse_view_projection * vec4(xy, 0.0, 1.0);
   vec4 farH = fog_sky_info.inverse_view_projection * vec4(xy, 1.0, 1.0);
   vec3 along = normalize(farH.xyz / farH.w - nearH.xyz / nearH.w);
   float above = 1.0 - clamp(along.y, 0.0, 1.0);
-  float blend = clamp(fog_sky_info.fog.w, 0.0, 1.0) * above * above;
+  float blend = sky * clamp(fog_sky_info.fog.w, 0.0, 1.0) * above * above;
   frag_color = vec4(mix(scene.rgb, fog_sky_info.fog.rgb, blend), scene.a);
 }

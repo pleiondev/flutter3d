@@ -20,7 +20,9 @@ final class FogSkyShader extends CpuFragmentShader {
     final scene =
         b.textures['scene_texture']?.sample(v[0], v[1]) ?? Vector4.zero();
     final surface = b.textures['surface_texture'];
-    if (surface == null || surface.sample(v[0], v[1]).w > 0.0) return scene;
+    if (surface == null) return scene;
+    // `1.0 - step(1e-6, depth)`: one on the sky, nought on a surface.
+    final sky = surface.sample(v[0], v[1]).w >= 1e-6 ? 0.0 : 1.0;
     final along = pixelRay(
       b.mat4('FogSkyInfo', 'inverse_view_projection'),
       v[0],
@@ -28,7 +30,7 @@ final class FogSkyShader extends CpuFragmentShader {
     ).along;
     final fog = b.vec4('FogSkyInfo', 'fog', Vector4.zero());
     final above = 1.0 - along.y.clamp(0.0, 1.0);
-    final blend = fog.w.clamp(0.0, 1.0) * above * above;
+    final blend = sky * fog.w.clamp(0.0, 1.0) * above * above;
     return Vector4(
       scene.x * (1.0 - blend) + fog.x * blend,
       scene.y * (1.0 - blend) + fog.y * blend,

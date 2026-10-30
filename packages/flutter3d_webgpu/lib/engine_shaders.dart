@@ -138553,12 +138553,13 @@ var<private> v_uv_1: vec2<f32>;
 var surface_texture_tex: texture_2d<f32>;
 @group(1) @binding(4) 
 var surface_texture_smp: sampler;
-var<private> frag_color: vec4<f32>;
 @group(1) @binding(0) 
 var<uniform> fog_sky_info: FogSkyInfo;
+var<private> frag_color: vec4<f32>;
 
 fn main_1() {
     var scene: vec4<f32>;
+    var sky: f32;
     var xy: vec2<f32>;
     var nearH: vec4<f32>;
     var farH: vec4<f32>;
@@ -138566,42 +138567,39 @@ fn main_1() {
     var above: f32;
     var blend: f32;
 
-    let _e22 = v_uv_1;
-    let _e23 = textureSampleLevel(scene_texture_tex, scene_texture_smp, _e22, 0f);
-    scene = _e23;
     let _e24 = v_uv_1;
-    let _e25 = textureSampleLevel(surface_texture_tex, surface_texture_smp, _e24, 0f);
-    if (_e25.w > 0f) {
-        let _e28 = scene;
-        frag_color = _e28;
-        return;
-    }
-    let _e30 = v_uv_1[0u];
-    let _e34 = v_uv_1[1u];
-    xy = vec2<f32>(((_e30 * 2f) - 1f), (1f - (_e34 * 2f)));
-    let _e39 = fog_sky_info.inverse_view_projection;
-    let _e40 = xy;
-    nearH = (_e39 * vec4<f32>(_e40.x, _e40.y, 0f, 1f));
-    let _e46 = fog_sky_info.inverse_view_projection;
-    let _e47 = xy;
-    farH = (_e46 * vec4<f32>(_e47.x, _e47.y, 1f, 1f));
-    let _e52 = farH;
-    let _e55 = farH[3u];
-    let _e58 = nearH;
-    let _e61 = nearH[3u];
-    along = normalize(((_e52.xyz / vec3(_e55)) - (_e58.xyz / vec3(_e61))));
-    let _e67 = along[1u];
-    above = (1f - clamp(_e67, 0f, 1f));
-    let _e72 = fog_sky_info.fog[3u];
-    let _e74 = above;
-    let _e76 = above;
-    blend = ((clamp(_e72, 0f, 1f) * _e74) * _e76);
-    let _e78 = scene;
-    let _e81 = fog_sky_info.fog;
-    let _e83 = blend;
-    let _e85 = mix(_e78.xyz, _e81.xyz, vec3(_e83));
-    let _e87 = scene[3u];
-    frag_color = vec4<f32>(_e85.x, _e85.y, _e85.z, _e87);
+    let _e25 = textureSampleLevel(scene_texture_tex, scene_texture_smp, _e24, 0f);
+    scene = _e25;
+    let _e26 = v_uv_1;
+    let _e27 = textureSampleLevel(surface_texture_tex, surface_texture_smp, _e26, 0f);
+    sky = (1f - step(0.000001f, _e27.w));
+    let _e32 = v_uv_1[0u];
+    let _e36 = v_uv_1[1u];
+    xy = vec2<f32>(((_e32 * 2f) - 1f), (1f - (_e36 * 2f)));
+    let _e41 = fog_sky_info.inverse_view_projection;
+    let _e42 = xy;
+    nearH = (_e41 * vec4<f32>(_e42.x, _e42.y, 0f, 1f));
+    let _e48 = fog_sky_info.inverse_view_projection;
+    let _e49 = xy;
+    farH = (_e48 * vec4<f32>(_e49.x, _e49.y, 1f, 1f));
+    let _e54 = farH;
+    let _e57 = farH[3u];
+    let _e60 = nearH;
+    let _e63 = nearH[3u];
+    along = normalize(((_e54.xyz / vec3(_e57)) - (_e60.xyz / vec3(_e63))));
+    let _e69 = along[1u];
+    above = (1f - clamp(_e69, 0f, 1f));
+    let _e72 = sky;
+    let _e75 = fog_sky_info.fog[3u];
+    let _e78 = above;
+    let _e80 = above;
+    blend = (((_e72 * clamp(_e75, 0f, 1f)) * _e78) * _e80);
+    let _e82 = scene;
+    let _e85 = fog_sky_info.fog;
+    let _e87 = blend;
+    let _e89 = mix(_e82.xyz, _e85.xyz, vec3(_e87));
+    let _e91 = scene[3u];
+    frag_color = vec4<f32>(_e89.x, _e89.y, _e89.z, _e91);
     return;
 }
 
