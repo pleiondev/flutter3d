@@ -1,7 +1,12 @@
 ## 1.0.0-rc.3
 
-**Nothing in this package changed since 1.0.0-rc.2.** This version
-goes up with the rest of the engine.
+- **A material that declares a block or a texture its stages never read
+  fails its build.** Flutter 3.47 crashes inside the Metal driver when
+  flutter_gpu binds a resource the compiler dropped
+  (flutter/flutter#190040, fixed in 3.50), and the renderer binds what a
+  material declares. `compileMaterial` compiles each stage once more for
+  Metal with impellerc's reflection and refuses, by name, a block or texture
+  of the material's own that has no Metal index.
 
 ## 1.0.0-rc.2
 

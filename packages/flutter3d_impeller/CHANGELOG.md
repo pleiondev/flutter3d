@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **On OpenGL ES a pipeline past sixteen textures is refused, not
+  drawn.** Flutter 3.47's GLES backend checks the vertex and fragment
+  stages' texture units together against the per-stage limit, and a draw
+  over sixteen aborted its whole render pass (flutter/flutter#189332,
+  fixed in 3.50). `createPipeline` counts what the two engine stages keep
+  and leaves such a pair refused in `pipelineRefusals`, so only its own
+  draws are skipped.
 - **This package's Flutter floor is 3.47.0**, where every other package
   keeps 3.44.0: the one exception SUPPORT.md's "Flutter GPU" section
   allows. The backend calls flutter_gpu API that exists only from 3.47

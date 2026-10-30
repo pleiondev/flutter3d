@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`flutterTested` is 3.47.9**, the Flutter CI now runs, so `doctor`
+  notes an older 3.47 patch as outside what is tested.
 - **A project's build step is `<package>.<name>`.** The four bare
   built-ins of 1.0 are frozen and a later engine step is `f3d.<name>`;
   `BuildStep.nameNote` says when a project's step is bare or under `f3d.`,
