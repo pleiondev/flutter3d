@@ -194,6 +194,10 @@
   `shadow_map_texture` a full-screen stage of an application's own reads
   under `FullscreenEffect(readsShadowMap: true)`, with `ShadowMapLit` and
   `ShadowMapWorldAt` beside them.
+- **`FogInfo.projection.yz` carry a linear fog's range**, nought for the
+  exponential fog, read by `ApplyFog` and `FogTransmittance`; a new stage,
+  `FogSky` (`post/fog_sky.frag`), lays the fog's colour over the sky. No
+  member moves.
 
 ## 1.0.0-rc.2
 

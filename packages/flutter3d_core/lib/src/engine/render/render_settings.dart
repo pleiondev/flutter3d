@@ -1998,6 +1998,15 @@ final class EdgeSettings {
 /// say. **On by default**: [heightFalloff] is [defaultHeightFalloff] unless a
 /// caller says otherwise, and the fog is [density] thick at height nought.
 /// Nought, asked for, is the flat fog and the same numbers to the bit.
+///
+/// **Linear fog, and the sky under it — since 1.0.0-rc.3.** With
+/// [linearEnd] past [linearStart] the fog is a ramp instead: none nearer
+/// than the start, all of it past the end, straight between, which is what
+/// a level ported from an older engine was tuned against and what hides a
+/// far clip plane exactly where it is. [skyBlend] lays the fog's colour
+/// over the sky towards the horizon, so the far end of the ground and the
+/// sky behind it meet in one colour rather than at a line. Both off by
+/// default.
 final class FogSettings {
   /// Fog of [density] per metre at [baseHeight], thinning upwards by
   /// [heightFalloff]. The default density of nought is no fog.
@@ -2006,7 +2015,49 @@ final class FogSettings {
     this.density = 0.0,
     this.heightFalloff = defaultHeightFalloff,
     this.baseHeight = 0.0,
+    this.linearStart = 0.0,
+    this.linearEnd = 0.0,
+    this.skyBlend = 0.0,
   });
+
+  /// A linear fog from [start] to [end] metres from the eye, with
+  /// [skyBlend] of its colour over the sky at the horizon. [density] and the
+  /// height falloff are not read under a ramp.
+  const FogSettings.linear({
+    this.color,
+    required double start,
+    required double end,
+    this.skyBlend = 0.0,
+  }) : density = 0.0,
+       heightFalloff = 0.0,
+       baseHeight = 0.0,
+       linearStart = start,
+       linearEnd = end;
+
+  /// Where a linear fog begins, in metres from the eye (along the view axis
+  /// through an orthographic camera, as the exponential fog measures).
+  /// Read only while [isLinear].
+  final double linearStart;
+
+  /// Where a linear fog has taken everything, in metres. Nought, the
+  /// default, is the exponential fog; past [linearStart] is the ramp.
+  final double linearEnd;
+
+  /// Whether the fog is the linear ramp: [linearEnd] past [linearStart] and
+  /// past nought. [density], [heightFalloff] and [baseHeight] are then not
+  /// read.
+  bool get isLinear => linearEnd > linearStart && linearEnd > 0.0;
+
+  /// How much of the fog's colour lies over the sky at the horizon, nought
+  /// to one, thinning as `(1 − elevation)²` to none at the zenith and
+  /// whole below the horizon. Nought by default, which leaves the sky as it
+  /// is drawn. Under a frame with no fog at all it lays nothing.
+  ///
+  /// A pass of its own over the sky's pixels, which reads the surface
+  /// buffer to tell sky from surface, so on a frame that otherwise asked
+  /// for no screen-space effect it costs that buffer, and multisampling
+  /// with it, as every reader of the buffer does.
+  final double skyBlend;
 
   /// Linear, not sRGB: it is mixed with scene light before the display
   /// transform, and an sRGB value here reads as a fog too bright at the near
@@ -2025,8 +2076,9 @@ final class FogSettings {
   /// Per metre. Zero is no fog, and costs a compare in the shader.
   final double density;
 
-  /// Whether any fog is drawn: true when [density] is above nought.
-  bool get enabled => density > 0.0;
+  /// Whether any fog is drawn: true when [density] is above nought, or the
+  /// fog is [isLinear].
+  bool get enabled => density > 0.0 || isLinear;
 
   /// How fast the fog thins with height, per metre. Nought is the same fog at
   /// every height; 0.1 halves it every seven metres, a mist in a valley; 0.01
@@ -2068,6 +2120,41 @@ final class FogSettings {
   /// [heightFalloff] held at nought or above, per metre.
   double get resolvedHeightFalloff => heightFalloff > 0.0 ? heightFalloff : 0.0;
 
+  /// Writes the fog as the `FogInfo` block carries it into [fog], [eye]'s
+  /// w and [projection]'s y and z, for an eye at height [eyeY]: the
+  /// colour and the density there, the falloff, and the linear range. A
+  /// linear fog writes a density of one, which every stage reads as "fog
+  /// here", and its range, which tells them it is a ramp; the exponential
+  /// fog writes nought for the range, the numbers it always wrote.
+  ///
+  /// What every stage that binds the block calls, so the lit draws, the
+  /// particles, the splats and the points fog alike.
+  void writeFogInfo({
+    required Float32List fog,
+    required Float32List eye,
+    required Float32List projection,
+    required double eyeY,
+  }) {
+    final colour = resolvedColor;
+    fog
+      ..[0] = colour.r
+      ..[1] = colour.g
+      ..[2] = colour.b;
+    if (isLinear) {
+      fog[3] = 1.0;
+      eye[3] = 0.0;
+      projection
+        ..[1] = math.max(linearStart, 0.0)
+        ..[2] = linearEnd;
+    } else {
+      fog[3] = densityAt(eyeY);
+      eye[3] = resolvedHeightFalloff;
+      projection
+        ..[1] = 0.0
+        ..[2] = 0.0;
+    }
+  }
+
   /// A copy with the given fields replaced. A `clear…` flag resets that
   /// nullable field to null, which passing null cannot say.
   FogSettings copyWith({
@@ -2075,12 +2162,18 @@ final class FogSettings {
     double? density,
     double? heightFalloff,
     double? baseHeight,
+    double? linearStart,
+    double? linearEnd,
+    double? skyBlend,
     bool clearColor = false,
   }) => FogSettings(
     color: clearColor ? null : (color ?? this.color),
     density: density ?? this.density,
     heightFalloff: heightFalloff ?? this.heightFalloff,
     baseHeight: baseHeight ?? this.baseHeight,
+    linearStart: linearStart ?? this.linearStart,
+    linearEnd: linearEnd ?? this.linearEnd,
+    skyBlend: skyBlend ?? this.skyBlend,
   );
 
   static const LinearColor _defaultColor = LinearColor(0.05, 0.05, 0.05);
@@ -2092,10 +2185,21 @@ final class FogSettings {
           other.color == color &&
           other.density == density &&
           other.heightFalloff == heightFalloff &&
-          other.baseHeight == baseHeight;
+          other.baseHeight == baseHeight &&
+          other.linearStart == linearStart &&
+          other.linearEnd == linearEnd &&
+          other.skyBlend == skyBlend;
 
   @override
-  int get hashCode => Object.hash(color, density, heightFalloff, baseHeight);
+  int get hashCode => Object.hash(
+    color,
+    density,
+    heightFalloff,
+    baseHeight,
+    linearStart,
+    linearEnd,
+    skyBlend,
+  );
 }
 
 /// Silhouettes of what the walls hide.

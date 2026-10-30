@@ -279,6 +279,10 @@
     "type": "fragment",
     "file": "shaders/post/reflections.frag"
   },
+  "FogSky": {
+    "type": "fragment",
+    "file": "shaders/post/fog_sky.frag"
+  },
   "Ssao": {
     "type": "fragment",
     "file": "shaders/post/ssao.frag"

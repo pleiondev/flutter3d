@@ -1046,6 +1046,10 @@ final class Renderer with RenderServices implements ShadowMapInputSource {
   final ShaftInfoBlock _shaftInfo = ShaftInfoBlock();
   final VolumeFogInfoBlock _volumeFogInfo = VolumeFogInfoBlock();
 
+  /// `FogSkyInfo`'s two members — `FogSettings.skyBlend`, 1.0.0-rc.3.
+  final Float32List _fogSkyMatrix = Float32List(16);
+  final Float32List _fogSkyColour = Float32List(4);
+
   /// Whether the fog's march reads [volume] — `F15`: shown, and with some
   /// density to add.
   static bool _drawsFogVolume(FogVolumeNode volume) =>
@@ -4823,6 +4827,10 @@ final class Renderer with RenderServices implements ShadowMapInputSource {
     // After the accumulate nodes, so it reads the versions they left.
     schedule
       ..stage(RenderAnchor.beforeVolumetricFog, <FrameGraphNode>[
+        // 1.0.0-rc.3: the fog's colour over the sky, before the air is
+        // marched over both. Registered only on a frame that asks for it,
+        // so every other frame reports the passes it always did.
+        if (s.fog.enabled && s.fog.skyBlend > 0.0) _FogSkyNode(this, view, s),
         _VolumetricFogNode(
           this,
           view,

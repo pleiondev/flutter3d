@@ -309,4 +309,63 @@ extension _FogPass on Renderer {
     }
     return written;
   }
+
+  /// Lays [fog]'s colour over the sky's pixels of [scene] by its
+  /// `FogSettings.skyBlend` — `post/fog_sky.frag` — and returns the result,
+  /// or null where the bundle predates the stage.
+  TextureHandle? _encodeFogSky({
+    required TextureHandle scene,
+    required TextureHandle surface,
+    required FogSettings fog,
+    required CameraView view,
+    required FrameResources resources,
+    required int width,
+    required int height,
+  }) {
+    final fragment = shaders['FogSky'];
+    if (fragment == null) return null;
+    final target = resources.transient(
+      RenderTargetDescriptor(
+        width: scene.width,
+        height: scene.height,
+        format: scene.format,
+      ),
+    );
+    final aspect = height == 0 ? 1.0 : width / height;
+    // Origin-adjusted, as every pass that turns a pixel into a ray takes it.
+    final inverse = toFramebufferOrigin(
+      _finiteViewProjection(view.camera, aspect),
+      device.framebufferOrigin,
+    )..invert();
+    _fogSkyMatrix.setAll(0, inverse.storage);
+    final colour = fog.resolvedColor;
+    _fogSkyColour
+      ..[0] = colour.r
+      ..[1] = colour.g
+      ..[2] = colour.b
+      ..[3] = fog.skyBlend.clamp(0.0, 1.0);
+    drawFullscreen(
+      FullscreenDraw(
+        target: target,
+        fragment: fragment,
+        textures: <String, TextureHandle>{
+          'scene_texture': scene,
+          'surface_texture': surface,
+        },
+        uniforms: <String, Map<String, Float32List>>{
+          'FogSkyInfo': <String, Float32List>{
+            'inverse_view_projection': _fogSkyMatrix,
+            'fog': _fogSkyColour,
+          },
+        },
+        // Nearest on the surface buffer, as every reader of it takes: a
+        // filtered depth at a silhouette is neither sky nor surface.
+        samplers: const <String, SamplerDescriptor>{
+          'surface_texture': SamplerDescriptor.nearestClamp,
+        },
+      ),
+    );
+    return target;
+  }
+
 }

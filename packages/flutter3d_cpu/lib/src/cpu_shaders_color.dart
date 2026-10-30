@@ -249,6 +249,21 @@ Vector3 applyFog(Vector3 color, Float32List v, ShaderBindings b) {
   var density = fog.w;
   if (density <= 0.0) return color;
 
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`, as the GLSL takes it.
+  final range = b.vec4('FogInfo', 'projection', Vector4.zero());
+  if (range.z > range.y) {
+    final ramp = ((eyeDistance(v, b) - range.y) / (range.z - range.y)).clamp(
+      0.0,
+      1.0,
+    );
+    return Vector3(
+      color.x + (fog.x - color.x) * ramp,
+      color.y + (fog.y - color.y) * ramp,
+      color.z + (fog.z - color.z) * ramp,
+    );
+  }
+
   final falloff = b.vec4('FogInfo', 'eye', Vector4.zero()).w;
   if (falloff > 0.0) {
     final eyeY = b.vec4('FogInfo', 'eye', Vector4.zero()).y;

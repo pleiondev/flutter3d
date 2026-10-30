@@ -1892,6 +1892,53 @@ final class _VolumetricFogNode extends RenderNode with _NeedsSurfaceBuffer {
   }
 }
 
+/// The fog's colour over the sky — `FogSettings.skyBlend`, 1.0.0-rc.3: a
+/// link in the lit-colour chain that rewrites only the sky's pixels, which
+/// the surface buffer's cleared depth tells from surfaces.
+final class _FogSkyNode extends RenderNode with _NeedsSurfaceBuffer {
+  _FogSkyNode(this._renderer, this._view, this._settings);
+
+  @override
+  Renderer get owner => _renderer;
+
+  final Renderer _renderer;
+  final CameraView _view;
+  final RenderSettings _settings;
+
+  @override
+  String get name => 'fog sky';
+
+  @override
+  bool get isActive => _settings.fog.enabled && _settings.fog.skyBlend > 0.0;
+
+  @override
+  List<ResourceId> get reads => const <ResourceId>[
+    FrameResourceIds.hdrColor,
+    FrameResourceIds.surfaceBuffer,
+  ];
+
+  @override
+  List<ResourceId> get writes => const <ResourceId>[FrameResourceIds.hdrColor];
+
+  @override
+  void execute(RenderFrame frame) {
+    final surface = frame.resources.tryTexture(FrameResourceIds.surfaceBuffer);
+    if (surface == null) return;
+    final fogged = _renderer._encodeFogSky(
+      scene: frame.resources.texture(FrameResourceIds.hdrColor),
+      surface: surface,
+      fog: _settings.fog,
+      view: _view,
+      resources: frame.resources,
+      width: frame.width,
+      height: frame.height,
+    );
+    if (fogged != null) {
+      frame.resources.provide(FrameResourceIds.hdrColor, fogged);
+    }
+  }
+}
+
 /// `gfx-33n`'s volumetric shafts, as a link in the lit-colour chain.
 ///
 /// **Reads the shadow map optionally, which is the whole of how it declines.**

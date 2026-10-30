@@ -105,6 +105,8 @@
   for a stage written in Dart: whether a point is in the sun, through the
   block `FullscreenEffect(readsShadowMap: true)` binds, and the point the
   surface buffer's depth names.
+- **The software stages take the linear fog** (`FogInfo.projection.yz`)
+  and draw `FogSky`, as the GLSL does.
 
 ## 1.0.0-rc.2
 

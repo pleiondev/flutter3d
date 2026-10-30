@@ -760,6 +760,13 @@
   biases, storage mode and eye as the `ShadowMapInfo` block; a frame that
   drew no map binds a texel at the far plane and says so in `camera.w`, so
   every point reads as lit.
+- **Linear fog, and the fog over the sky.** `FogSettings.linear(start:,
+  end:)` (or `linearStart` and `linearEnd`) is a ramp from none to all of
+  the fog, for the lit stages, the particles, the splats and the points
+  alike; `FogSettings.skyBlend` lays the fog's colour over the sky towards
+  the horizon in a pass of its own, `fog sky`, registered only on a frame
+  that asks. Both off by default. `FogSettings.writeFogInfo` fills the
+  `FogInfo` block the way every stage reads it.
 
 ## 1.0.0-rc.2
 

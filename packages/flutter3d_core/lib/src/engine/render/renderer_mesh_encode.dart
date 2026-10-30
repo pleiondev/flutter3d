@@ -1227,15 +1227,17 @@ extension _MeshEncode on Renderer {
       final fog = (override?.fogged ?? material.fogged)
           ? settings.fog
           : const FogSettings();
-      _fogData[0] = fog.resolvedColor.r;
-      _fogData[1] = fog.resolvedColor.g;
-      _fogData[2] = fog.resolvedColor.b;
       _fogInfo.eye.setAll(0, _cameraData);
       // `P5`: the density at the eye, and the falloff in the eye's spare lane,
       // which is all `ApplyFog` needs to integrate a height fog along the ray.
-      // A flat fog writes its density and nought, as it always did.
-      _fogData[3] = fog.densityAt(_cameraData[1]);
-      _fogInfo.eye[3] = fog.resolvedHeightFalloff;
+      // A flat fog writes its density and nought, as it always did; a linear
+      // one its range in the projection's spare lanes.
+      fog.writeFogInfo(
+        fog: _fogData,
+        eye: _fogInfo.eye,
+        projection: _fogInfo.projection,
+        eyeY: _cameraData[1],
+      );
       encoder.bindBlock(fragmentShader, _fogInfo);
     }
 
