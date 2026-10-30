@@ -75,6 +75,7 @@ import 'src/pass_coverage_checks.dart';
 import 'src/picking_checks.dart';
 import 'src/pipeline_checks.dart';
 import 'src/polyline_checks.dart';
+import 'src/post_parity_checks.dart';
 import 'src/refusal_checks.dart';
 import 'src/render_target_checks.dart';
 import 'src/sampling_checks.dart';
@@ -582,6 +583,19 @@ List<ConformanceCheck> get shaderChecks => <ConformanceCheck>[
   ConformanceCheck(
     name: 'the depth of field leaves a NaN or an infinite pixel out',
     run: checkDepthOfFieldLeavesNonFiniteOut,
+  ),
+  // Since 1.0.0-rc.3: the post stages brought back from 1.1, each alone.
+  ConformanceCheck(
+    name: 'the occlusion depth chain keeps the nearest drawn depth',
+    run: checkAoDepthMipKeepsNearest,
+  ),
+  ConformanceCheck(
+    name: 'the fog over the sky leaves every surface alone',
+    run: checkFogSkyTakesOnlyTheSky,
+  ),
+  ConformanceCheck(
+    name: 'the SMAA diagonal search gives a stair edge its share',
+    run: checkSmaaDiagonalTakesTheStair,
   ),
 ];
 
