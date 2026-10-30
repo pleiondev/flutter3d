@@ -68,11 +68,14 @@ final class ShadowMapInputBlock {
   };
 }
 
-/// Something that can fill a [ShadowMapInputBlock] for a frame: the
-/// renderer, which owns the cascades. Services that are not a renderer fill
-/// nothing, and a stage then reads every point as lit.
-abstract interface class ShadowMapInputSource {
-  /// Writes [frame]'s cascades, eye and storage into [block]; `camera.w`
-  /// says whether [frame] drew a directional map at all.
-  void writeShadowMapInput(RenderFrame frame, ShadowMapInputBlock block);
-}
+/// Fills a [ShadowMapInputBlock] with a frame's cascades, eye and storage:
+/// the renderer's, which owns them.
+typedef ShadowMapInputWriter =
+    void Function(RenderFrame frame, ShadowMapInputBlock block);
+
+/// The writer each renderer registers for itself, by the services it lends
+/// its nodes. Held beside the renderer rather than as a member of it, so the
+/// block's type stays out of the renderer's API. Services that are not a
+/// renderer have none, and a stage then reads every point as lit.
+final Expando<ShadowMapInputWriter> shadowMapInputWriters =
+    Expando<ShadowMapInputWriter>('shadow map input');

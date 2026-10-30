@@ -494,13 +494,10 @@ final class FullscreenEffect extends RenderNode {
   /// filled for it: the map this frame drew, or a texel at the far plane
   /// and a block that says there is none.
   TextureHandle _shadowFor(RenderFrame frame) {
-    final services = frame.services;
-    final source = services is ShadowMapInputSource
-        ? services as ShadowMapInputSource
-        : null;
-    source?.writeShadowMapInput(frame, _shadowInput);
+    final writer = shadowMapInputWriters[frame.services];
+    writer?.call(frame, _shadowInput);
     final drawn = SceneShadows.from(frame).directional;
-    if (drawn != null && source != null) {
+    if (drawn != null && writer != null) {
       _shadowInput.camera[3] = 1.0;
       return drawn;
     }

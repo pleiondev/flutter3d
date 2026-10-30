@@ -306,7 +306,7 @@ ShaderHandle? _rendererStage(
 ///
 /// One [GraphicsDevice], injected, is the whole of what it knows about a
 /// backend — see [device].
-final class Renderer with RenderServices implements ShadowMapInputSource {
+final class Renderer with RenderServices {
   Renderer._({
     required this.device,
     required DeviceResource<ShaderHandle> Function(String name) require,
@@ -467,6 +467,7 @@ final class Renderer with RenderServices implements ShadowMapInputSource {
         const SolidColorTexture.texel(0.0, 0.0, 0.0).upload,
         onMade: (TextureHandle made) => renderer._fallbackBlack = made,
       );
+    shadowMapInputWriters[renderer] = renderer._writeShadowMapInput;
     renderer
       .._baseShaders = library
       .._shaders = library
@@ -5254,8 +5255,7 @@ final class Renderer with RenderServices implements ShadowMapInputSource {
   /// `FullscreenEffect.readsShadowMap`. The same matrices, splits, biases
   /// and storage the shafts are handed, and the eye of [frame]'s view
   /// through the origin-adjusted matrix the engine's own passes take.
-  @override
-  void writeShadowMapInput(RenderFrame frame, ShadowMapInputBlock block) {
+  void _writeShadowMapInput(RenderFrame frame, ShadowMapInputBlock block) {
     block.shadowMatrix.setAll(0, _shadowMatrix.storage);
     block.shadowMatrixFar.setAll(0, _shadowMatrixFar.storage);
     block.shadowMatrixFarthest.setAll(0, _shadowMatrixFarthest.storage);
