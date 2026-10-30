@@ -126,6 +126,7 @@ import '../ui/clip_tracks_bar.dart';
 import '../ui/command_palette.dart';
 import '../ui/console_panel.dart';
 import '../ui/dock_layout.dart';
+import '../ui/document_viewer.dart';
 import '../ui/export_anyway_dialog.dart';
 import '../ui/export_screen.dart';
 import '../ui/gallery_screen.dart';
@@ -310,6 +311,14 @@ class _ModelerScreenState extends State<ModelerScreen>
   /// after `_open()` sets it, so this is the one latch a second
   /// [_installOpened] needs.
   bool _cabinetPreviewCaptured = false;
+
+  /// What the view-only build turns, frames and photographs the document
+  /// with: its `ModelViewer3D`'s own controller. See `viewer_parts.dart`.
+  final ModelViewer3DController _documentViewer = ModelViewer3DController();
+
+  /// The preview capture the view-only build owes once its viewer has the
+  /// document in its scene: the capture's arguments, or null for none.
+  ({int modelId, String sourceSha, String csrf})? _previewOwed;
 
   /// What the last file operation said, shown beside the buttons.
 
@@ -854,6 +863,7 @@ class _ModelerScreenState extends State<ModelerScreen>
     _frame.dispose();
     _viewportFrames.dispose();
     _frameCost.dispose();
+    _documentViewer.dispose();
     if ((widget.mcpPort ?? kMcpPort) >= 0) unawaited(stopMcpServer());
     _cubit.close();
     super.dispose();

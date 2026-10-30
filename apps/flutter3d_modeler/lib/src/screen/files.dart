@@ -86,6 +86,13 @@ extension _FileHandling on _ModelerScreenState {
     final int modelId = link.id!;
     final String sourceSha = link.sourceSha!;
     final String csrf = link.csrf;
+    // The view-only build draws through a `ModelViewer3D`, which reads the
+    // document on an isolate: the picture is owed until it is in the scene
+    // (`_documentLoaded`), not taken of an empty canvas a frame from now.
+    if (kViewerOnly) {
+      _previewOwed = (modelId: modelId, sourceSha: sourceSha, csrf: csrf);
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(
         _sendPreviewCapture(modelId: modelId, sourceSha: sourceSha, csrf: csrf),
