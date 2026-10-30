@@ -17,7 +17,7 @@
 /// **Shadows are not cut.** The cut model keeps the shadow it had whole,
 /// which is what a section view of a part on a table wants and what a cut
 /// through a building does not; a shadow that follows the cut is a later
-/// addition, with the caps below.
+/// addition.
 ///
 /// **Caps, when asked for** ([ClippingSettings.caps], off by default). Cut
 /// open, a solid shows its inside: the back faces of its far wall. Where a
