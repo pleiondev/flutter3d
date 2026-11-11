@@ -36,10 +36,10 @@
 #     pacing           tool/pacing.sh through Impeller
 #
 # **The runner's sandbox writes only two places**: the checkout and
-# CARGO_TARGET_DIR, a directory per repository that outlives the job (and on
+# REFCHAIN_TARGET_DIR, a directory per repository that outlives the job (and on
 # Windows the step user's own home). The home directory is read only or not
 # there at all, the runner's PATH has no Flutter, and `.git` is read only. So
-# the SDK is cloned into CARGO_TARGET_DIR at the version `.mise.toml` pins,
+# the SDK is cloned into that directory at the version `.mise.toml` pins,
 # once per version, and HOME, PUB_CACHE, TMPDIR and XDG_CONFIG_HOME live
 # beside it. The last one matters on its own: the Mac runner's sandbox points
 # XDG_CONFIG_HOME at a directory the step cannot write, and Flutter keeps its
@@ -49,7 +49,7 @@
 #
 # **The tools the jobs need come the same way**: Chrome for Testing, glslang,
 # naga, DXC, the glTF validator, Godot, a JDK and the Android SDK are
-# downloaded into CARGO_TARGET_DIR at pinned versions and held to a SHA-256
+# downloaded into that directory at pinned versions and held to a SHA-256
 # every time they are used, and dart_apitool is activated from pub at a
 # pinned version into the job's own pub cache. What cannot be had without
 # root (Xvfb, the GTK headers, the C toolchain, Chrome's shared libraries;
@@ -73,7 +73,10 @@ case "$KIND" in
   goldens-web) SCENES=("${@:3}") ;;
   *) SCENES=() ;;
 esac
-STATE="${CARGO_TARGET_DIR:?the refchain runner sets CARGO_TARGET_DIR}"
+# The runner names that directory REFCHAIN_TARGET_DIR (and links the
+# checkout's target/ to it); on Windows it is still CARGO_TARGET_DIR. Either
+# will do, and a developer's own run passes CARGO_TARGET_DIR.
+STATE="${CARGO_TARGET_DIR:-${REFCHAIN_TARGET_DIR:?the refchain runner sets REFCHAIN_TARGET_DIR (CARGO_TARGET_DIR on Windows)}}"
 
 die() {
   echo "refchain_ci: $*" >&2
