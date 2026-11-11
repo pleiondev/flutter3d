@@ -14,7 +14,7 @@ them, which a job cannot install for itself because it is not root.
 | `full-packages` | linux | `--part packages`: every package's suite | heads of main, 1.0.0, 4.3Z |
 | `full-browsers-apps` | linux | `--part browsers,apps`: the browser suites in Chrome, the examples, the applications, the web build | heads of main, 1.0.0, 4.3Z |
 | `full-corpus-apps`, `full-corpus-site` | linux | `--part corpus-apps`, `--part corpus-site`: the 0.8.5 migration corpus, its applications and examples, and its guide pages | heads of main, 1.0.0, 4.3Z |
-| `benchmarks` | linux | the `benchmark` tag (wall-clock thresholds among it) and the frame's allocation count, alone on a runner that takes one job at a time | heads of main, 1.0.0, 4.3Z |
+| `benchmarks` | linux | the `benchmark` tag (wall-clock thresholds among it) and the frame's allocation count, alone on a runner that takes one job at a time | heads of main, 1.0.0, 4.3Z, after the rest |
 | `goldens-cpu` | linux | the golden scenes through the software backend, under Xvfb | heads of main, 1.0.0, 4.3Z |
 | `windows-native` | windows | the native physics suite under MSVC, the wgpu sidecar on WARP | heads of main, 1.0.0, 4.3Z |
 | `gpu` | macos | the Impeller goldens, the conformance harness, the sample plugin on WebGL2, WebGPU and Impeller | heads of main, 1.0.0, 4.3Z |
@@ -74,7 +74,7 @@ replay-video test and the icon check. A job that finds one missing names it
 before it builds anything.
 
 The machine runs one job at a time (`parallel = 1`), for this repository and
-for the others it serves: the `release` stage is hours of it. Seven
+for the others it serves: the `test-platforms` stage is hours of it. Seven
 gigabytes are why: Flutter tests two files at a time on four cores, dart2js
 wants two or three, and the Android job caps Gradle at 3 GB in its own Gradle
 home, since the applications ask for 8.

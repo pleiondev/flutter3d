@@ -11,13 +11,15 @@
 #            Metal, iOS
 #
 # **When.** `fast` runs on every push and is the check a merge request waits
-# for. The rest is the pipeline, after it: `check` on the heads of main,
-# 1.0.0 and the integration branch, `release` and `watch` on main and 1.0.0
-# only. The integration branch moves many times a day, and the whole of
-# `release` is hours on one Linux machine; `check` is the part that says
-# whether the tree is sound, and that is the question worth asking of every
-# merge into it. A stage that does not apply says "skipped" in the forge
-# rather than passing.
+# for. The rest is the pipeline, after it: `test` and `benchmarks` on the
+# heads of main, 1.0.0 and the integration branch, `test-platforms` and
+# `watch` on main and 1.0.0 only. The integration branch moves many times a
+# day, and the whole of `test-platforms` is hours on one Linux machine;
+# `test` is the part that says whether the tree is sound, and that is the
+# question worth asking of every merge into it. A stage that does not apply
+# says "skipped" in the forge rather than passing. None of them publishes
+# anything: `test-platforms` is every platform's build and the
+# applications' goldens, which only a release needs to be sure of.
 jobs:
   fast:
     os: [linux]
@@ -50,7 +52,7 @@ pipeline:
     - name: fast
       jobs: [fast]
 
-    - name: check
+    - name: test
       when: { branch: [main, 1.0.0, 4.3Z] }
       jobs:
         # tool/ci.sh --no-benchmarks, in the parts its header lists. The
@@ -83,21 +85,6 @@ pipeline:
           os: [linux]
           timeout: 180
           steps: ["tool/refchain_ci.sh full corpus-site"]
-        # The `benchmark` tag, out of the `full-*` jobs: some of it holds
-        # wall-clock thresholds, and the Linux runner takes one job at a time.
-        # Those thresholds are the product's acceptance numbers on the
-        # reference machine, and this runner is two and a half to three times
-        # slower (4K at 2x supersampling took 494 s against 180), so here the
-        # job records the numbers and holds nothing; the reference machine's
-        # run is what holds them.
-        benchmarks:
-          os: [linux]
-          required: false
-          timeout: 90
-          env: { FLUTTER3D_BENCH_OUT: build/bench }
-          steps: [tool/refchain_ci.sh benchmarks]
-          artifacts: [build/bench/*.txt]
-          expire_days: 90
         goldens-cpu:
           os: [linux]
           timeout: 360
@@ -113,7 +100,7 @@ pipeline:
           steps: [tool/refchain_ci.sh gpu]
           screenshots: ["packages/*/test/goldens/*.actual.png"]
 
-    - name: release
+    - name: test-platforms
       when: { branch: [main, 1.0.0] }
       jobs:
         goldens-modeler:
@@ -166,7 +153,7 @@ pipeline:
           timeout: 90
           steps: [tool/refchain_ci.sh ios]
 
-    # Frame pacing through Impeller on the Mac, after everything else: a
+    # Frame pacing through Impeller on the Mac, after the builds: a
     # shared desk machine's timings are evidence, not a gate, so nothing
     # waits on this stage and a red one says so in the inbox.
     - name: watch
@@ -177,6 +164,27 @@ pipeline:
           timeout: 60
           steps: [tool/refchain_ci.sh pacing]
           artifacts: [doc/pacing/macos-ci.md]
+          expire_days: 90
+
+    # The `benchmark` tag, out of the `full-*` jobs: some of it holds
+    # wall-clock thresholds, so it runs once everything else in the run is
+    # done. Those thresholds are the product's acceptance numbers on the
+    # reference machine, and this runner is two and a half to three times
+    # slower (4K at 2x supersampling took 494 s against 180), so here the
+    # job records the numbers and holds nothing; the reference machine's
+    # run is what holds them. Holding nothing is why it is the last stage:
+    # a job of a stage cannot be `required: false` (the forge refuses the
+    # whole file, and then nothing runs at all), and a red stage skips the
+    # ones after it, so anywhere earlier it would hold them.
+    - name: benchmarks
+      when: { branch: [main, 1.0.0, 4.3Z] }
+      jobs:
+        benchmarks:
+          os: [linux]
+          timeout: 90
+          env: { FLUTTER3D_BENCH_OUT: build/bench }
+          steps: [tool/refchain_ci.sh benchmarks]
+          artifacts: [build/bench/*.txt]
           expire_days: 90
 
   post:
