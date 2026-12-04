@@ -86,7 +86,7 @@ dependencies:
   # `doc/tooling-plan.md`. Not a plugin: this package speaks the VM service
   # protocol over a plain WebSocket, which this application already has
   # through `dart:io` on every platform it ships to.
-  vm_service: ^15.3.0
+  vm_service: ^15.4.0
 
   # State management — see the note in `packages/flutter3d_game/pubspec.yaml`.
   # What goes through it is the screen: which document is open, why one is
@@ -94,7 +94,7 @@ dependencies:
   # camera, the scene and the gizmos the render loop reads every frame; a
   # state object per frame is an allocation and a rebuild sixty times a
   # second, which is the whole reason `EditorCubit` stops where it does.
-  flutter_bloc: ^9.1.1
+  flutter_bloc: ^9.1.2
 
 dev_dependencies:
   flutter_test:
