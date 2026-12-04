@@ -38,7 +38,7 @@ dependencies:
   # spread across `setState` calls. See `RunSession`'s doc comment in
   # `flutter3d_game` for where the line between this and the render loop
   # is drawn.
-  flutter_bloc: ^9.1.1
+  flutter_bloc: ^9.1.2
 
 dev_dependencies:
   flutter_test:
