@@ -16,6 +16,7 @@ import 'dart:isolate';
 import 'package:flutter3d_build_hooks/flutter3d_build_hooks.dart'
     show MaterialBuildException;
 
+import 'cells_command.dart' show runCells;
 import 'cli_contract.dart';
 import 'convert/command.dart' show runConvertCommand;
 import 'decode_worker_command.dart' show runDecodeWorker;
@@ -66,6 +67,8 @@ Future<int> runFlutter3d(List<String> arguments) async {
       return runLightmap(rest);
     case 'visibility':
       return runVisibility(rest);
+    case 'cells':
+      return runCells(rest);
     case 'pipeline':
       return runPipeline(rest);
     case 'render':

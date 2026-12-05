@@ -111,6 +111,7 @@ const List<String> cliCommands = <String>[
   'lights',
   'lightmap',
   'visibility',
+  'cells',
   'pipeline',
   'render',
   'decode-worker',
@@ -216,6 +217,10 @@ const Map<String, CliOptionSet> cliOptions = <String, CliOptionSet>{
     valued: <String>{'--density', '--bounces', '--samples'},
   ),
   'visibility': CliOptionSet(valued: <String>{'--cell'}),
+  'cells': CliOptionSet(
+    flags: <String>{'--layered', '--ground'},
+    valued: <String>{'--cell', '-o', '--output'},
+  ),
   'pipeline': CliOptionSet(
     flags: <String>{'--json'},
     valued: <String>{'--backend', '--tier', '--view', '--eye', '--format'},
@@ -263,6 +268,7 @@ Commands:
   lightmap  Bake the light a level's walls throw on each other, beside it.
   visibility
             Bake which cells of a level see which, beside it.
+  cells     Cut a level into the files a streamed world loads cell by cell.
   pipeline  Check a pipeline document against each backend, compare two,
             or draw one (check, diff, graph).
   render    A model's thumbnail and turntable, drawn with no GPU.
@@ -441,6 +447,29 @@ bake is a level nobody re-baked.
   --cell <metres>   the side of a cell; default 3
 
 Exit codes: 0 every level baked; 1 one could not be read; 2 usage.
+''';
+
+/// What `flutter3d help cells` prints.
+const String cellsUsage = '''
+usage: dart run flutter3d_build:cells [--cell <metres>] [--layered] [--ground]
+           [-o <dir>] <level.json> ...
+
+Cuts each level along a grid into the files a streamed world loads cell by
+cell, named by the level's own name: <level>.json for what every cell
+shares, <level>@<cell>.json for each cell, and the manifest
+<level>.cells.json, written last. Each file is written whole or not at all,
+and a cell file of an earlier cut that the new manifest does not name is
+deleted. Deterministic: two cuts of one level are the same bytes, so a
+committed set that differs from a fresh cut is a level nobody cut again.
+
+  --cell <metres>     the side of a cell; default 16
+  --layered           cut in height too, into cubes instead of columns
+  --ground            cut the heightfield along the grid as well, instead
+                      of keeping it whole in the shared part
+  -o, --output <dir>  where to write; default: cells/ beside each level
+
+Exit codes: 0 every level cut; 1 one could not be read, or its shared part
+would be written over it; 2 usage.
 ''';
 
 /// What `flutter3d help pipeline` prints.
@@ -626,6 +655,7 @@ String cliSurface() {
     'lights': lightsUsage,
     'lightmap': lightmapUsage,
     'visibility': visibilityUsage,
+    'cells': cellsUsage,
     'pipeline': pipelineUsage,
     'render': renderUsage,
     'decode-worker': decodeWorkerUsage,

@@ -23,7 +23,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart'
-    show kDebugMode, ValueListenable, ValueNotifier;
+    show kDebugMode, kReleaseMode, ValueListenable, ValueNotifier;
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kPrimaryButton;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -47,6 +47,9 @@ import '../backend_native.dart'
     show nativeApiOf, platformDevices, presentFrame, presentsInOneWidget;
 import '../declarative/scene_widgets.dart' show Tap3D;
 import '../device/device_readings.dart' show DeviceReadings;
+import '../diagnostics/drawn_frames.dart'
+    show noteDrawnFrame, registerViewRenderExtensions;
+import '../diagnostics/parity_probe.dart' show ParityFrame;
 import '../l10n/app_localizations.dart';
 import '../surface/scene_surface.dart';
 import '../widget_surface/widget_texture.dart';
@@ -932,6 +935,16 @@ class _Flutter3dViewState extends State<Flutter3dView>
         ownsRenderer: borrowedRenderer == null,
       );
       setState(() => _engine = engine);
+      // `ext.flutter3d.render.*` and `scene.*` on this view's own renderer
+      // and scene unless the game registered its own, and `parity` drawing
+      // the frame this view lays out either way.
+      noteDrawnFrame(renderer, () => _drawnFrame(engine));
+      if (!kReleaseMode) {
+        registerViewRenderExtensions(
+          () => identical(_engine, engine) ? engine.renderer : null,
+          () => identical(_engine, engine) ? engine.scene : null,
+        );
+      }
       _loadPluginMaterials(engine);
       _guarded('onCreated', () => widget.onCreated?.call(engine));
       if (_hasPendingRestore) {
@@ -1354,6 +1367,37 @@ class _Flutter3dViewState extends State<Flutter3dView>
   RenderSettings _atQuality(RenderSettings settings) =>
       widget.view.quality?.apply(settings) ?? settings;
 
+  /// The settings a frame is drawn with: the view's, for a stereo pair
+  /// when [eyes] are two or more, at the quality row, with the material
+  /// clock.
+  RenderSettings _frameSettings(List<CameraView> eyes) => _atQuality(
+    eyes.length > 1 ? widget.view.settings.forStereo() : widget.view.settings,
+  ).withExtension(MaterialTime.slot, _materialTime);
+
+  /// What the picture was last laid out at, in device pixels.
+  (int, int) _drawnPixels = (0, 0);
+
+  /// The frame this view draws through [engine], as
+  /// `ext.flutter3d.render.parity` draws it again: the scene through the
+  /// views and at the size of the last layout, with the frame's settings.
+  /// Null before a layout with pixels, and once [engine] is not the view's.
+  ParityFrame? _drawnFrame(Flutter3dEngine engine) {
+    final (width, height) = _drawnPixels;
+    if (!mounted || !identical(_engine, engine) || width <= 0 || height <= 0) {
+      return null;
+    }
+    final eyes = _xr?.views ?? const <CameraView>[];
+    return ParityFrame(
+      scene: engine.scene,
+      views: eyes.isNotEmpty
+          ? eyes
+          : widget.view.views ?? <CameraView>[engine.view],
+      width: width,
+      height: height,
+      settings: _frameSettings(eyes),
+    );
+  }
+
   /// Feeds a drawn frame to [ViewSettings.quality] with the device's heat.
   /// A held frame drew nothing and took no time, so it says nothing about
   /// the row, and the device is not read for a view without a controller.
@@ -1640,6 +1684,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
               final canvas = widget.device.canvasSize;
               final width = canvas.width ?? (size.width * ratio).round();
               final height = canvas.height ?? (size.height * ratio).round();
+              _drawnPixels = (width, height);
               if (!_laidOut && width > 0 && height > 0) {
                 _laidOut = true;
                 if (warmUpWaitsForPresent) {
@@ -1664,11 +1709,7 @@ class _Flutter3dViewState extends State<Flutter3dView>
                 scene: engine.scene,
                 view: views?.first ?? engine.view,
                 moreViews: views?.skip(1).toList() ?? const <CameraView>[],
-                settings: () => _atQuality(
-                  eyes.length > 1
-                      ? widget.view.settings.forStereo()
-                      : widget.view.settings,
-                ).withExtension(MaterialTime.slot, _materialTime),
+                settings: () => _frameSettings(eyes),
                 onBeforeDraw: () {},
                 onFrameDrawn: (FrameInfo frame) {
                   _drawn = frame.result;

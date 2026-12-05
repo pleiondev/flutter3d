@@ -26,6 +26,7 @@ void main() {
   test('bin holds the command and one file per alias', () {
     // `plugin_mcp` is a server, not a command: it speaks MCP over stdio.
     expect(aliases, <String>[
+      'cells',
       'convert',
       'create',
       'decode_worker',

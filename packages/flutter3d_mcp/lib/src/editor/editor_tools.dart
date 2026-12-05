@@ -378,8 +378,9 @@ List<EditorTool> get _renderTools {
             'differ and by how much, what the software frame could not copy, '
             'and a picture of where they part (red). With path, writes the '
             'bug-report bundle there: both frames, the difference and, with '
-            'capture, the frame pass by pass. The game must pass parityFrame '
-            'to registerRenderExtensions.',
+            'capture, the frame pass by pass. The frame is the one the '
+            'game\'s Flutter3dView or Scene3D lays out, or the parityFrame '
+            'the game passes to registerRenderExtensions.',
         inputSchema: ObjectSchema(
           properties: <String, Schema>{
             'vmService': vmService,

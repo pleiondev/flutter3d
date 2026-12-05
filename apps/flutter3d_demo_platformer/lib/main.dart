@@ -51,7 +51,6 @@ import 'src/ghost.dart';
 import 'src/hud.dart';
 import 'src/lens.dart';
 import 'src/level_flourishes.dart';
-import 'src/parity.dart';
 import 'src/photo_mode.dart';
 import 'src/photo_studio.dart';
 import 'src/reactions.dart';
@@ -816,16 +815,9 @@ class _GameScreenState extends State<_GameScreen> {
     _applyConfig(_config);
     _demos = DemoFile(appName: 'platformer', onIssue: printIssue);
     // `P12`: the frame this game draws, pass by pass and draw by draw, for
-    // whichever renderer is open when somebody asks.
-    registerRenderExtensions(
-      () => _renderer,
-      parityFrame: () => parityFrameOf(
-        scene: _level?.scene,
-        view: _engine?.view,
-        pixels: _windowPixels(),
-        settings: _renderSettings(),
-      ),
-    );
+    // whichever renderer is open when somebody asks; the view says which
+    // frame `parity` draws again.
+    registerRenderExtensions(() => _renderer);
   }
 
   /// [_bindings] as an action map over [PlatformerActions.set], with the
@@ -1629,12 +1621,6 @@ class _GameScreenState extends State<_GameScreen> {
       _photo.said = 'Shot: ${_studio.shot.label} (B for the next)';
     });
   }
-
-  /// The window's size in physical pixels, the frame the view draws; none
-  /// once the screen has gone.
-  Size _windowPixels() => mounted
-      ? MediaQuery.sizeOf(context) * MediaQuery.devicePixelRatioOf(context)
-      : Size.zero;
 
   /// Draws the photo at [scale] times the window and saves it.
   Future<void> _takePhoto(int scale) async {
