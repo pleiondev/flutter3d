@@ -421,12 +421,23 @@ DESKTOP_APPS=(flutter3d_demo_dungeon flutter3d_demo_platformer flutter3d_demo_ra
 MOBILE_DEMOS=(dungeon platformer racing strategy)
 
 case "$KIND" in
-  fast | floor)
-    # `floor` differs only in the SDK: FLUTTER_VERSION from the job's env.
+  fast)
     # The shader tools because the sample plugin's bundle step fails without
     # a WebGPU section, which glslang and naga write.
     shader_tools
     exec tool/ci.sh --fast
+    ;;
+  floor)
+    # `fast` on FLUTTER_VERSION from the job's env, with the members whose
+    # own floor is above it out of the workspace (`flutter3d_impeller` and
+    # its dependents on 3.44), and the checkout put back after, since a
+    # runner's checkout outlives the job.
+    shader_tools
+    tool/floor_workspace.sh || exit 1
+    tool/ci.sh --fast
+    floor_status=$?
+    tool/floor_workspace.sh --restore
+    exit "$floor_status"
     ;;
   full)
     # In parts on the runner: the whole is more than its six hours. Each

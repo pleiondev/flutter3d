@@ -380,6 +380,17 @@ ShaderBundle compileMaterial(
   // D21: the material's own blocks and textures, numbered after the
   // engine's on WebGPU in the order its slot table lists them.
   final table = MaterialSlotTable.of(program);
+  _checkMetalBindings(
+    stages,
+    generated,
+    engine,
+    compilers,
+    refused,
+    own: <String>{
+      for (final block in table.blocks) block.name,
+      for (final texture in table.textures) texture.binding,
+    },
+  );
   final webgpu = switch (compilers.wgsl) {
     null => null,
     final compile => _webgpu(
@@ -514,6 +525,109 @@ ByteData _impeller(
   final bytes = out.readAsBytesSync();
   out.deleteSync();
   return bytes.buffer.asByteData();
+}
+
+/// Refuses the build when a stage declares one of the material's [own]
+/// uniform blocks or textures and the Metal compile dropped it.
+///
+/// **Flutter 3.47 crashes binding one** (flutter/flutter#190040, fixed in
+/// 3.50). Reflection still lists a resource the compiler eliminated, with
+/// its Metal index left at 0xFFFFFFFF, and flutter_gpu hands that index to
+/// `setFragmentTexture:atIndex:`, which ends the process inside Apple's
+/// driver. The engine's own stages carry the table of what each keeps
+/// (`stageBindings`), and the backend refuses a bind it names as dropped; a
+/// material's stages have no such table, so the renderer binds what its
+/// lighting model declares, and a declared resource the stage never reads
+/// would be that crash on the first frame on a Mac or an iPhone and on
+/// nothing else. Each stage is compiled once more for Metal with its
+/// reflection, here, where the author can still read the material.
+///
+/// **The material's own, not the engine's.** The renderer binds a block or a
+/// texture of the material because the material declares it; the engine's
+/// headers declare their resources for every lighting model, and the
+/// renderer binds each one only where the model asks for it (`LightingModel
+/// .usesMetallicRoughnessMap`), so a lit stage that drops the metallic map
+/// is no crash. The engine's own stages are held to theirs by
+/// `metal_bindings_test.dart` in `flutter3d_impeller`.
+// TODO(impeller): drop with the Flutter 3.50 floor, which skips such a
+// binding itself.
+void _checkMetalBindings(
+  List<_Stage> stages,
+  Map<String, File> generated,
+  ShaderSet engine,
+  MaterialCompilers compilers,
+  Never Function(String, String) refused, {
+  required Set<String> own,
+}) {
+  for (final stage in stages) {
+    final source = generated[stage.name]!;
+    final base = '${source.parent.path}/${stage.name}.metal';
+    final reflection = File('$base.json');
+    final ProcessResult result;
+    try {
+      result = Process.runSync(compilers.impellerc, <String>[
+        '--metal-desktop',
+        '--input=${source.path}',
+        '--sl=$base.metal',
+        '--spirv=$base.spv',
+        '--reflection-json=${reflection.path}',
+        '--input-type=${stage.fragment ? 'frag' : 'vert'}',
+        '--include=${engine.root}',
+        for (final include in compilers.impellerIncludes) '--include=$include',
+      ], workingDirectory: source.parent.path);
+    } on ProcessException catch (error) {
+      refused(
+        'impellerc',
+        'could not run ${compilers.impellerc}: ${error.message}',
+      );
+    }
+    if (result.exitCode != 0 || !reflection.existsSync()) {
+      refused(
+        'impellerc',
+        'refused the Metal compile of ${stage.name}, kept at ${source.path} '
+            '(exit ${result.exitCode}):\n${result.stdout}${result.stderr}',
+      );
+    }
+    final dropped = _metalDroppedResources(
+      reflection.readAsStringSync(),
+    ).where(own.contains).toList();
+    for (final suffix in const <String>['.metal', '.spv', '.json']) {
+      final file = File('$base$suffix');
+      if (file.existsSync()) file.deleteSync();
+    }
+    if (dropped.isNotEmpty) {
+      refused(
+        'the Metal bindings of ${stage.name}',
+        'it declares ${dropped.map((String n) => '"$n"').join(', ')} and '
+            'never reads ${dropped.length == 1 ? 'it' : 'them'}, so the '
+            'Metal compile dropped ${dropped.length == 1 ? 'it' : 'them'} '
+            'while reflection still lists ${dropped.length == 1 ? 'it' : 'them'}. '
+            'Flutter 3.47 crashes inside the Metal driver binding such a '
+            'resource (flutter/flutter#190040). Read it in the stage, or '
+            'take it out of the material',
+      );
+    }
+  }
+}
+
+/// The uniform blocks and samplers impellerc's Metal [reflectionJson]
+/// lists without a Metal index: declared, eliminated by the compiler, and
+/// still reflected. Sorted, so a refusal reads the same every build.
+List<String> _metalDroppedResources(String reflectionJson) {
+  // What a Metal index reads when the compiler assigned none.
+  const unassigned = 0xFFFFFFFF;
+  final decoded = jsonDecode(reflectionJson);
+  if (decoded is! Map<String, Object?>) return const <String>[];
+  return <String>[
+    for (final kind in const <String>['buffers', 'sampled_images'])
+      if (decoded[kind] case final List<Object?> resources)
+        for (final resource in resources)
+          if (resource case {
+            'name': final String name,
+            'ext_res_0': final int index,
+          } when index == unassigned)
+            name,
+  ]..sort();
 }
 
 /// The WebGPU section, and the stages it packs by name.

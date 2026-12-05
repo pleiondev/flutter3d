@@ -705,9 +705,9 @@ final Map<DeviceFeature, _Probe> _probes = <DeviceFeature, _Probe>{
           p.setViewport(const PassViewport(x: 0.5, width: 2.5, height: 3)),
     ),
   ),
-  // No backend binds a buffer range as a block yet; the default refuses,
-  // and a backend that overrides it is held to its refusal until it lists
-  // the feature.
+  // A device that lists it is held to `checkUniformBufferReachesTheStage`,
+  // which draws through a block bound from a buffer; one that does not, to
+  // the default's refusal, here.
   DeviceFeature.uniformBuffers: _Probe(
     needs: const <DeviceFeature>[DeviceFeature.buffers],
     refusalOnly: true,

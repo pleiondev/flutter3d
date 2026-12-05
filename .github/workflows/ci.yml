@@ -45,7 +45,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.0'
+          flutter-version: '3.47.9'
           channel: stable
           cache: true
 
@@ -246,7 +246,7 @@ jobs:
       - run: tool/flat_dart_check.sh
 
   # **The floor SUPPORT states, which every pubspec declares and the jobs
-  # here never ran.** Every other job pins 3.47.0, so a package that reached
+  # here never ran.** Every other job pins 3.47.9, so a package that reached
   # for something newer than 3.44 would be green here and broken for a user
   # on the oldest Flutter it says it supports. Analysis and the plain-Dart
   # suites, in `fast_suites.yml`, which the weekly beta canary calls too.
@@ -323,7 +323,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.0'
+          flutter-version: '3.47.9'
           channel: stable
           cache: true
 
@@ -384,7 +384,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.0'
+          flutter-version: '3.47.9'
           channel: stable
           cache: true
 
@@ -461,7 +461,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.0'
+          flutter-version: '3.47.9'
           channel: stable
           cache: true
 
@@ -503,7 +503,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.0'
+          flutter-version: '3.47.9'
           channel: stable
           cache: true
 
@@ -529,7 +529,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.0'
+          flutter-version: '3.47.9'
           channel: stable
           cache: true
 
@@ -548,7 +548,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.0'
+          flutter-version: '3.47.9'
           channel: stable
           cache: true
       - run: flutter pub get
@@ -614,7 +614,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.0'
+          flutter-version: '3.47.9'
           channel: stable
           cache: true
 
@@ -697,7 +697,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.0'
+          flutter-version: '3.47.9'
           channel: stable
           cache: true
 
@@ -762,7 +762,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.0'
+          flutter-version: '3.47.9'
           channel: stable
           cache: true
 
@@ -881,7 +881,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.0'
+          flutter-version: '3.47.9'
           channel: stable
           cache: true
 

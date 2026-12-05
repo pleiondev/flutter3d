@@ -15,11 +15,13 @@ import 'package:flutter3d_hardware/backend.dart' show debugCheckLive;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter_gpu/gpu.dart' as gpu;
 
+import 'gpu_buffer.dart';
 import 'gpu_device.dart';
 import 'gpu_formats.dart';
 import 'gpu_frame.dart';
 import 'gpu_pipeline.dart';
 import 'gpu_texture.dart';
+import 'gpu_uniform_buffer.dart';
 import 'gpu_vertex_index.dart' show pipelineIndexStreams;
 
 /// [CommandEncoder] over one flutter_gpu command buffer with its one open
@@ -133,8 +135,8 @@ final class GpuCommandEncoder extends PassEncoder with CommandEncoder {
   /// **Fixed upstream, and this note is kept because what it says was true.**
   /// Until recently `flutter_gpu`'s native setter ignored its argument and
   /// wrote the literal `true`, so the call could only ever switch depth writes
-  /// *on*. As of the SDK this repository builds with (3.47.0, pinned in
-  /// `mise.toml`) it passes the flag through:
+  /// *on*. As of the SDK this repository builds with (3.47, pinned in
+  /// `.mise.toml`) it passes the flag through:
   ///
   /// ```cpp
   /// // bin/cache/pkg/flutter_gpu/render_pass.cc:560
@@ -824,6 +826,56 @@ final class GpuCommandEncoder extends PassEncoder with CommandEncoder {
       block.setUint8(i, bytes.getUint8(i));
     }
     _pass.bindUniform(slot, _emplace(block));
+    return true;
+  }
+
+  /// [sizeInBytes] bytes of [buffer] from [offsetInBytes] as the block:
+  /// flutter_gpu's `bindUniform` over a view of the buffer's own
+  /// `DeviceBuffer`, with no emplace and no copy, so a block written once
+  /// with `writeBuffer` is bound every frame as it stands. The range is held
+  /// to the contract first ([impellerUniformRange]); a stage that dropped
+  /// the block answers false, as [bindUniformBlock] does.
+  @override
+  bool bindUniformBuffer(
+    ShaderHandle shader,
+    String blockName,
+    StorageBuffer buffer, {
+    int offsetInBytes = 0,
+    int? sizeInBytes,
+  }) {
+    _features.require(
+      DeviceFeature.uniformBuffers,
+      backend: impellerBackendName,
+    );
+    debugCheckLive(buffer, 'bindUniformBuffer');
+    final length = impellerUniformRange(
+      usage: buffer.usage,
+      bufferLength: buffer.lengthInBytes,
+      offsetInBytes: offsetInBytes,
+      sizeInBytes: sizeInBytes,
+      alignment: _backend.limits.minUniformBufferOffsetAlignment,
+    );
+    // `gfx-92n`, as the member path: a dropped block is a native crash on
+    // Metal if it reaches the driver.
+    if (!shader.mayBindBlock(blockName)) return false;
+    final slot = (shader.backend as gpu.Shader).getUniformSlot(blockName);
+    final size = slot.sizeInBytes;
+    if (size == null || size == 0) return false;
+    if (length < size) {
+      throw ArgumentError.value(
+        length,
+        'sizeInBytes',
+        'does not cover the $size-byte block "$blockName"',
+      );
+    }
+    _pass.bindUniform(
+      slot,
+      gpu.BufferView(
+        (buffer.backend as GpuBuffer).device,
+        offsetInBytes: offsetInBytes,
+        lengthInBytes: length,
+      ),
+    );
     return true;
   }
 

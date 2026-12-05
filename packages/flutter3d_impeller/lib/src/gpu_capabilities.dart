@@ -133,6 +133,11 @@ DeviceFeatures impellerFeatures({required bool cubesWork}) {
     DeviceFeature.multiDraw,
     // `RenderPass.bindUniform` takes a buffer view of laid-out bytes.
     DeviceFeature.uniformBytes,
+    // Since 1.0.0-rc.3: the same `bindUniform` takes a view of any
+    // `DeviceBuffer`, not only the per-frame HostBuffer's, so a buffer made
+    // with `BufferUsage.uniform` binds as the block in place — see
+    // `GpuCommandEncoder.bindUniformBuffer`.
+    DeviceFeature.uniformBuffers,
     // Since 1.0.0-rc.1, named for what every flutter_gpu path already
     // drew: strips, points, and `uint32` indices. Strips only where a strip
     // restarts at an all-ones index, which the contract promises: Metal and
@@ -374,6 +379,15 @@ const Set<TextureFormat> metalHasNoFormatFor = <TextureFormat>{
 /// allocates at the first write and is answered by [glesHasNoFormatFor],
 /// and Metal's validation layer aborts on a format it lacks instead of
 /// refusing it, so Metal is answered by [metalHasNoFormatFor].
+///
+/// **A compressed format is never probed, on purpose.** On Flutter 3.47
+/// Impeller's Vulkan context never enables the drivers' compression
+/// features, so flutter_gpu answers no for ETC2, ASTC and BC on Vulkan
+/// (flutter/flutter#189303, fixed in 3.50), and an allocation might still
+/// succeed for a format the sampler then cannot read. Keeping the family's
+/// no is what sends a universal-block KTX2 to RGBA8 there
+/// (`chooseUniversalTarget`): more memory, and a texture that samples. On
+/// 3.50 the same answer turns to yes and the blocks are kept.
 bool probesByAllocation({
   required bool compressed,
   required bool renderToMip,

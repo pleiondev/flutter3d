@@ -862,6 +862,21 @@ final class DeviceFeature extends Capability {
     FeatureStability.reserved,
   );
 
+  // 1.0.0-rc.3: named before the freeze, so the minor that binds a
+  // material's resources as one object gates it by this name.
+
+  /// A material's uniform ranges and textures made once into one immutable
+  /// set and bound with one call per draw: Vulkan's descriptor sets, Metal's
+  /// argument buffers, WebGPU's bind groups, flutter_gpu's `BindingSet`
+  /// (flutter/flutter#190400, in Flutter 3.50). Today every backend binds
+  /// each block and texture by name per draw, which is what this saves.
+  /// `GpuRenderBackend.upstreamFeatures` on Impeller says whether the
+  /// running Flutter has the sets before the floor carries them.
+  static const bindingSets = DeviceFeature._(
+    'binding-sets',
+    FeatureStability.reserved,
+  );
+
   /// Every feature this version of the contract names, in declaration order.
   ///
   /// What a capability report lists and what the conformance honesty check
@@ -955,6 +970,7 @@ final class DeviceFeature extends Capability {
     floatReadback,
     depthReadback,
     fragmentDepth,
+    bindingSets,
   ];
 
   /// The feature called [name], or null for a name this version does not

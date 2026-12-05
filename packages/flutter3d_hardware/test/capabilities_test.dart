@@ -44,6 +44,8 @@ void main() {
           // The readback formats past RGBA8, named before the freeze.
           'float-readback',
           'depth-readback',
+          // Binding sets, which flutter_gpu has from 3.50.
+          'binding-sets',
         ]),
       );
     });

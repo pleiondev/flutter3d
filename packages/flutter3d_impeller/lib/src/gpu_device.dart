@@ -295,14 +295,18 @@ final class GpuRenderBackend extends GraphicsDevice
   late final FlutterGpuReach _reach = FlutterGpuReach.probe(
     gpu.gpuContext,
     textureTypes: gpu.TextureType.values.map((gpu.TextureType t) => t.name),
+    // Any stage of the engine's: the probe makes two slots on it and binds
+    // neither.
+    shader: _library['DebugLine']?.backend,
   );
 
   /// The features the running Flutter's flutter_gpu has and this backend
   /// does not drive yet, found at run time: [DeviceFeature.compute] where it
-  /// has the compute pass of flutter/flutter#193805, and
+  /// has the compute pass of flutter/flutter#193805,
   /// [DeviceFeature.textureArrays] where it has the 2D texture arrays of
-  /// flutter/flutter#190036. Empty on the supported Flutter stable, which
-  /// has neither.
+  /// flutter/flutter#190036, and [DeviceFeature.bindingSets] where it has
+  /// the binding sets of flutter/flutter#190400. Empty on the supported
+  /// Flutter stable, which has none of them; Flutter 3.50 has the last two.
   ///
   /// None of these is in [features], and a call gated by one is refused
   /// with words that say this Flutter has it and when it lights up: the
@@ -771,6 +775,32 @@ final class GpuRenderBackend extends GraphicsDevice
       backend: pipeline,
       name: pipeline.name,
     );
+    // The OpenGL ES path, told as `impellerLimits` tells it. A pair past the
+    // units Flutter 3.47's GLES backend allows is left refused before it is
+    // linked: no rebuild changes how many textures it samples.
+    final units = features.has(DeviceFeature.renderToMipLevel)
+        ? null
+        : glesTextureUnitProblem(pipeline.name, vertex.kept, fragment.kept);
+    if (units != null) {
+      pipelineRefusals.report(
+        handle,
+        PipelineRefusedException(
+          pipeline: pipeline.name,
+          backend: impellerBackendName,
+          reason: PipelineRefusalReason.other,
+          detail: units,
+        ),
+        retry: false,
+      );
+      return handle;
+    }
+    // Linked when it is made, not at its first draw: on Flutter 3.47
+    // flutter_gpu looks pipelines and samplers up on the UI thread while
+    // Impeller's raster thread inserts into the same unlocked maps, which is
+    // a crash when the two meet (flutter/flutter#193722 and #193738, fixed
+    // in 3.50). With `Renderer.warmUp` making and drawing every pipeline and
+    // sampler a scene uses while it loads, the maps have stopped growing
+    // before its frames run.
     pipeline.linked(handle, pipelineRefusals, deviceLost: isLost);
     return handle;
   }

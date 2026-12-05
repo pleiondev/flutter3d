@@ -1,5 +1,5 @@
 # **Analysis and the plain-Dart suites on a Flutter other than the one CI
-# pins.** `ci.yml`'s jobs run Flutter 3.47.0, and SUPPORT promises the
+# pins.** `ci.yml`'s jobs run Flutter 3.47.9, and SUPPORT promises the
 # packages from 3.44.0: a floor nothing ran was a floor nobody could vouch
 # for. Called from two places, so the steps exist once:
 #
@@ -70,6 +70,13 @@ jobs:
         run: |
           command -v naga || cargo install naga-cli --version 30.0.1 --locked
           naga --version
+
+      # The members whose own Flutter floor is above this one leave the
+      # workspace first, with everything that depends on them: on 3.44 that
+      # is `flutter3d_impeller`, whose floor is 3.47 under SUPPORT's patch
+      # exception, and its dependents. On a Flutter every member admits it
+      # changes nothing.
+      - run: tool/floor_workspace.sh
 
       # `pub get` here resolves against the committed lock file where it can
       # and moves a package only where this SDK refuses the locked version,

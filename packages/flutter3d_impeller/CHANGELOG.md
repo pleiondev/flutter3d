@@ -1,5 +1,33 @@
 ## 1.0.0-rc.3
 
+- **On OpenGL ES a pipeline past sixteen textures is refused, not
+  drawn.** Flutter 3.47's GLES backend checks the vertex and fragment
+  stages' texture units together against the per-stage limit, and a draw
+  over sixteen aborted its whole render pass (flutter/flutter#189332,
+  fixed in 3.50). `createPipeline` counts what the two engine stages keep
+  and leaves such a pair refused in `pipelineRefusals`, so only its own
+  draws are skipped.
+- **This package's Flutter floor is 3.47.0**, where every other package
+  keeps 3.44.0: the one exception SUPPORT.md's "Flutter GPU" section
+  allows. The backend calls flutter_gpu API that exists only from 3.47
+  (`drawIndexed`'s instance count, `ShaderLibrary.fromBytes`,
+  `Texture.fromImage`, `maxSamplerAnisotropy`, `copyBufferToTexture`,
+  `VertexLayout`), so the 3.44 it declared never compiled it. pub now says
+  so at resolution instead of the compiler saying it later. Packages that
+  depend on this one resolve only where it does.
+- **`DeviceFeature.uniformBuffers`: a buffer binds as a uniform block.**
+  flutter_gpu's `bindUniform` takes a view of any `DeviceBuffer`, not only
+  of the per-frame HostBuffer, so `bindUniformBuffer` binds a range of a
+  buffer made with `BufferUsage.uniform` in place, with no copy: a
+  material's or a light's block written once and bound every frame. The
+  usage, the range and the offset's alignment to
+  `minimumUniformByteAlignment` are checked before flutter_gpu sees them,
+  and the conformance draw through a bound buffer now runs here.
+- **`upstreamFeatures` finds Flutter 3.50's binding sets too**
+  (flutter/flutter#190400), reported as the reserved
+  `DeviceFeature.bindingSets`, and the probe notes whether uniform slots
+  keep their reflection index (flutter/flutter#189820). Neither is used
+  until the floor carries 3.50.
 - **`TextureFormat.unknown` answers none on every path**, where the
   Metal and Vulkan paths left it to the allocation probe.
 - **The backend finds a newer flutter_gpu at run time, with the floor
@@ -295,7 +323,7 @@ Of the new surface this backend lists what flutter_gpu really offers —
 `multiDraw`, `uniformBytes` and the compression families flutter_gpu
 reports — and refuses the rest with `UnsupportedCapabilityException`, each refusal
 carrying a `TODO(impeller)` that names what flutter_gpu lacks. Compute still
-waits on flutter/flutter#188480.
+waits on flutter/flutter#193805.
 
 **The nineteen new texture formats, the second-source blend factors and
 min/max are refused by name**, because flutter_gpu has no value for any of
