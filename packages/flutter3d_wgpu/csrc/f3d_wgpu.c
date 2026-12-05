@@ -53,7 +53,28 @@ struct F3dWgpuPass {
   WGPUCommandEncoder encoder;
   WGPUComputePassEncoder pass;
   int failed;
+  /* The bind groups f3d_wgpu_pass_dispatch_views made for one dispatch
+   * each, let go once the pass is submitted (ABI 7). */
+  WGPUBindGroup *groups;
+  uint32_t group_count;
+  uint32_t group_capacity;
 };
+
+/* A kind's own number, without the format above it (ABI 7). */
+static uint32_t kind_of(uint32_t kind) { return kind & 0xFFu; }
+
+/* The texel format a TEXTURE or IMAGE kind names; rgba8unorm for none. */
+static WGPUTextureFormat format_of(uint32_t kind) {
+  const uint32_t format = kind >> 8;
+  return format == 0 ? WGPUTextureFormat_RGBA8Unorm : (WGPUTextureFormat)format;
+}
+
+/* Whether a kernel loads [format] unfiltered: the 32-bit floats, which
+ * filter only where the device has float32-filterable. */
+static int unfilterable(WGPUTextureFormat format) {
+  return format == WGPUTextureFormat_R32Float || format == WGPUTextureFormat_RG32Float ||
+         format == WGPUTextureFormat_RGBA32Float;
+}
 
 static WGPUStringView view_of(const char *s) {
   WGPUStringView v;
@@ -238,7 +259,10 @@ F3dWgpu *f3d_wgpu_open_with(uint32_t backend, int fallback, uint32_t power, int 
       WGPUFeatureName_RG11B10UfloatRenderable, WGPUFeatureName_Depth32FloatStencil8,
       WGPUFeatureName_TextureCompressionBC,   WGPUFeatureName_TextureCompressionETC2,
       WGPUFeatureName_TextureCompressionASTC, WGPUFeatureName_DepthClipControl,
-      WGPUFeatureName_IndirectFirstInstance,
+      WGPUFeatureName_IndirectFirstInstance,  WGPUFeatureName_TimestampQuery,
+      /* A count read on the GPU by a batch of indirect draws (ABI 7):
+       * Direct3D 12 and Vulkan 1.2 have it, Metal does not. */
+      (WGPUFeatureName)WGPUNativeFeature_MultiDrawIndirectCount,
   };
   WGPUFeatureName granted[sizeof wanted / sizeof wanted[0] + 1];
   size_t granted_count = 0;
@@ -617,6 +641,12 @@ void f3d_wgpu_buffer_release(F3dWgpuBuffer *buffer) {
 
 F3dWgpuTexture *f3d_wgpu_texture_create(F3dWgpu *gpu, uint32_t width, uint32_t height,
                                         int storage) {
+  return f3d_wgpu_texture_create_as(gpu, width, height, storage, WGPUTextureFormat_RGBA8Unorm, 4u);
+}
+
+F3dWgpuTexture *f3d_wgpu_texture_create_as(F3dWgpu *gpu, uint32_t width, uint32_t height,
+                                           int storage, uint32_t format,
+                                           uint32_t bytes_per_texel) {
   F3dWgpuTexture *t = (F3dWgpuTexture *)calloc(1, sizeof(F3dWgpuTexture));
   if (t == NULL) return NULL;
   WGPUTextureDescriptor d;
@@ -627,13 +657,17 @@ F3dWgpuTexture *f3d_wgpu_texture_create(F3dWgpu *gpu, uint32_t width, uint32_t h
   d.size.width = width;
   d.size.height = height;
   d.size.depthOrArrayLayers = 1;
-  d.format = WGPUTextureFormat_RGBA8Unorm;
+  d.format = (WGPUTextureFormat)format;
   d.mipLevelCount = 1;
   d.sampleCount = 1;
   t->gpu = gpu;
   t->width = width;
   t->height = height;
+  t->format = format;
+  t->texel = bytes_per_texel;
   t->id = ++gpu->next_id;
+  /* Unscoped, as it always was: a refusal reaches the uncaptured callback,
+   * where an error scope of the caller's catches it. */
   t->texture = wgpuDeviceCreateTexture(gpu->device, &d);
   if (t->texture == NULL) {
     free(t);
@@ -650,16 +684,17 @@ void f3d_wgpu_texture_write(F3dWgpu *gpu, F3dWgpuTexture *texture, const void *r
   destination.aspect = WGPUTextureAspect_All;
   WGPUTexelCopyBufferLayout layout;
   memset(&layout, 0, sizeof layout);
-  layout.bytesPerRow = texture->width * 4u;
+  layout.bytesPerRow = texture->width * texture->texel;
   layout.rowsPerImage = texture->height;
   WGPUExtent3D size = {texture->width, texture->height, 1};
   wgpuQueueWriteTexture(gpu->queue, &destination, rgba,
-                        (size_t)texture->width * texture->height * 4u, &layout, &size);
+                        (size_t)texture->width * texture->height * texture->texel, &layout,
+                        &size);
 }
 
 int f3d_wgpu_texture_read(F3dWgpu *gpu, F3dWgpuTexture *texture, void *rgba) {
   /* A copy to a buffer takes rows 256 bytes apart. */
-  const uint32_t row = texture->width * 4u;
+  const uint32_t row = texture->width * texture->texel;
   const uint32_t stride = (row + 255u) & ~255u;
   const uint64_t span = (uint64_t)stride * texture->height;
   WGPUBufferDescriptor d;
@@ -761,7 +796,8 @@ F3dWgpuKernel *f3d_wgpu_kernel_create(F3dWgpu *gpu, const char *wgsl, const char
     k->kinds[i] = kinds[i];
     entries[i].binding = i;
     entries[i].visibility = WGPUShaderStage_Compute;
-    switch (kinds[i]) {
+    const WGPUTextureFormat format = format_of(kinds[i]);
+    switch (kind_of(kinds[i])) {
       case F3D_WGPU_STORAGE:
         entries[i].buffer.type = WGPUBufferBindingType_Storage;
         break;
@@ -772,12 +808,15 @@ F3dWgpuKernel *f3d_wgpu_kernel_create(F3dWgpu *gpu, const char *wgsl, const char
         entries[i].buffer.type = WGPUBufferBindingType_Uniform;
         break;
       case F3D_WGPU_TEXTURE:
-        entries[i].texture.sampleType = WGPUTextureSampleType_Float;
+        /* Loaded, never sampled: a 32-bit float binds unfiltered. */
+        entries[i].texture.sampleType = unfilterable(format)
+                                            ? WGPUTextureSampleType_UnfilterableFloat
+                                            : WGPUTextureSampleType_Float;
         entries[i].texture.viewDimension = WGPUTextureViewDimension_2D;
         break;
       default:
         entries[i].storageTexture.access = WGPUStorageTextureAccess_WriteOnly;
-        entries[i].storageTexture.format = WGPUTextureFormat_RGBA8Unorm;
+        entries[i].storageTexture.format = format;
         entries[i].storageTexture.viewDimension = WGPUTextureViewDimension_2D;
         break;
     }
@@ -819,12 +858,27 @@ void f3d_wgpu_kernel_release(F3dWgpuKernel *kernel) {
 }
 
 F3dWgpuPass *f3d_wgpu_pass_begin(F3dWgpu *gpu) {
+  return f3d_wgpu_pass_begin_timed(gpu, NULL, 0xFFFFFFFFu, 0xFFFFFFFFu);
+}
+
+F3dWgpuPass *f3d_wgpu_pass_begin_timed(F3dWgpu *gpu, F3dWgpuQuerySet *query_set, uint32_t begin,
+                                       uint32_t end) {
   F3dWgpuPass *p = (F3dWgpuPass *)calloc(1, sizeof(F3dWgpuPass));
   if (p == NULL) return NULL;
   p->gpu = gpu;
   push_scope(gpu);
   p->encoder = wgpuDeviceCreateCommandEncoder(gpu->device, NULL);
-  p->pass = wgpuCommandEncoderBeginComputePass(p->encoder, NULL);
+  WGPUPassTimestampWrites writes;
+  memset(&writes, 0, sizeof writes);
+  WGPUComputePassDescriptor d;
+  memset(&d, 0, sizeof d);
+  if (query_set != NULL) {
+    writes.querySet = query_set->set;
+    writes.beginningOfPassWriteIndex = begin == 0xFFFFFFFFu ? WGPU_QUERY_SET_INDEX_UNDEFINED : begin;
+    writes.endOfPassWriteIndex = end == 0xFFFFFFFFu ? WGPU_QUERY_SET_INDEX_UNDEFINED : end;
+    d.timestampWrites = &writes;
+  }
+  p->pass = wgpuCommandEncoderBeginComputePass(p->encoder, &d);
   return p;
 }
 
@@ -842,8 +896,8 @@ int f3d_wgpu_pass_dispatch(F3dWgpuPass *pass, F3dWgpuKernel *kernel, void *const
   memset(entries, 0, sizeof entries);
   for (uint32_t i = 0; i < count; i++) {
     entries[i].binding = i;
-    if (kernel->kinds[i] == F3D_WGPU_STORAGE || kernel->kinds[i] == F3D_WGPU_READ_ONLY ||
-        kernel->kinds[i] == F3D_WGPU_UNIFORM) {
+    const uint32_t kind = kind_of(kernel->kinds[i]);
+    if (kind == F3D_WGPU_STORAGE || kind == F3D_WGPU_READ_ONLY || kind == F3D_WGPU_UNIFORM) {
       const F3dWgpuBuffer *b = (const F3dWgpuBuffer *)resources[i];
       entries[i].buffer = b->buffer;
       entries[i].offset = offsets[i];
@@ -900,6 +954,56 @@ int f3d_wgpu_pass_dispatch(F3dWgpuPass *pass, F3dWgpuKernel *kernel, void *const
   return 1;
 }
 
+int f3d_wgpu_pass_dispatch_views(F3dWgpuPass *pass, F3dWgpuKernel *kernel,
+                                 void *const *resources, const uint64_t *offsets,
+                                 const uint64_t *sizes, uint32_t count, uint32_t x, uint32_t y,
+                                 uint32_t z) {
+  if (count != kernel->count) {
+    pass->failed = 1;
+    return 0;
+  }
+  WGPUBindGroupEntry entries[F3D_WGPU_MAX_BINDINGS];
+  memset(entries, 0, sizeof entries);
+  for (uint32_t i = 0; i < count; i++) {
+    entries[i].binding = i;
+    const uint32_t kind = kind_of(kernel->kinds[i]);
+    if (kind == F3D_WGPU_STORAGE || kind == F3D_WGPU_READ_ONLY || kind == F3D_WGPU_UNIFORM) {
+      const F3dWgpuBuffer *b = (const F3dWgpuBuffer *)resources[i];
+      entries[i].buffer = b->buffer;
+      entries[i].offset = offsets[i];
+      entries[i].size = sizes[i] == 0 ? padded(b->size) - offsets[i] : sizes[i];
+    } else {
+      entries[i].textureView = (WGPUTextureView)resources[i];
+    }
+  }
+  if (pass->group_count == pass->group_capacity) {
+    const uint32_t capacity = pass->group_capacity == 0 ? 8u : pass->group_capacity * 2u;
+    WGPUBindGroup *grown =
+        (WGPUBindGroup *)realloc(pass->groups, capacity * sizeof(WGPUBindGroup));
+    if (grown == NULL) {
+      pass->failed = 1;
+      return 0;
+    }
+    pass->groups = grown;
+    pass->group_capacity = capacity;
+  }
+  WGPUBindGroupDescriptor bd;
+  memset(&bd, 0, sizeof bd);
+  bd.layout = kernel->layout;
+  bd.entryCount = count;
+  bd.entries = entries;
+  WGPUBindGroup group = wgpuDeviceCreateBindGroup(pass->gpu->device, &bd);
+  if (group == NULL) {
+    pass->failed = 1;
+    return 0;
+  }
+  pass->groups[pass->group_count++] = group;
+  wgpuComputePassEncoderSetPipeline(pass->pass, kernel->pipeline);
+  wgpuComputePassEncoderSetBindGroup(pass->pass, 0, group, 0, NULL);
+  wgpuComputePassEncoderDispatchWorkgroups(pass->pass, x, y, z);
+  return 1;
+}
+
 int f3d_wgpu_pass_submit(F3dWgpuPass *pass) {
   F3dWgpu *gpu = pass->gpu;
   wgpuComputePassEncoderEnd(pass->pass);
@@ -909,6 +1013,9 @@ int f3d_wgpu_pass_submit(F3dWgpuPass *pass) {
   if (failed && scope.message[0] != '\0') {
     snprintf(gpu->error, sizeof gpu->error, "%s", scope.message);
   }
+  /* The queue holds what it was handed; the groups go back. */
+  for (uint32_t i = 0; i < pass->group_count; i++) wgpuBindGroupRelease(pass->groups[i]);
+  free(pass->groups);
   free(pass);
   return !failed;
 }

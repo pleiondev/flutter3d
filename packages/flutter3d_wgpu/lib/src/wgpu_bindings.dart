@@ -12,7 +12,7 @@ import 'dart:ffi';
 
 /// `F3D_WGPU_ABI_VERSION` this file and `wgpu_draw_bindings.dart` were
 /// written against.
-const int wgpuAbiVersion = 6;
+const int wgpuAbiVersion = 7;
 
 /// Power preferences, as `f3d_wgpu.h` numbers them. `F3D_WGPU_POWER_NONE`:
 /// the API's default.
@@ -53,12 +53,17 @@ const int wgpuReadOnly = 1;
 /// `F3D_WGPU_TEXTURE`: a sampled `texture_2d<f32>`.
 const int wgpuTexture = 2;
 
-/// `F3D_WGPU_IMAGE`: a `texture_storage_2d<rgba8unorm, write>`.
+/// `F3D_WGPU_IMAGE`: a `texture_storage_2d<format, write>`, rgba8unorm
+/// unless [wgpuKind] names another format.
 const int wgpuImage = 3;
 
 /// `F3D_WGPU_UNIFORM`: a `var<uniform>` block, bound from a buffer — ABI 5,
 /// kernel language 3.
 const int wgpuUniform = 4;
+
+/// `F3D_WGPU_KIND`: [kind] with the texel [format] (a `WGPUTextureFormat`)
+/// of a texture or an image above it — ABI 7; nought is rgba8unorm.
+int wgpuKind(int kind, int format) => kind | format << 8;
 
 /// The C `F3dWgpu`: an adapter, its device and queue, and the readback
 /// staging pool.
@@ -80,6 +85,9 @@ final class F3dWgpuPass extends Opaque {}
 
 /// The C `F3dWgpuRead`: a readback in flight, polled until done.
 final class F3dWgpuRead extends Opaque {}
+
+/// The C `F3dWgpuQuerySet`: a set of timestamp or occlusion queries — ABI 7.
+final class F3dWgpuQuerySet extends Opaque {}
 
 /// The `F3D_WGPU_ABI_VERSION` the library was built with, to compare with
 /// [wgpuAbiVersion].
@@ -248,8 +256,28 @@ external Pointer<F3dWgpuTexture> f3d_wgpu_texture_create(
   int storage,
 );
 
-/// Writes width × height × 4 tightly packed bytes from [rgba] into
-/// [texture].
+/// [f3d_wgpu_texture_create] in [format], a `WGPUTextureFormat` of
+/// [bytesPerTexel] bytes a texel — ABI 7.
+@Native<
+  Pointer<F3dWgpuTexture> Function(
+    Pointer<F3dWgpu>,
+    Uint32,
+    Uint32,
+    Int32,
+    Uint32,
+    Uint32,
+  )
+>()
+external Pointer<F3dWgpuTexture> f3d_wgpu_texture_create_as(
+  Pointer<F3dWgpu> gpu,
+  int width,
+  int height,
+  int storage,
+  int format,
+  int bytesPerTexel,
+);
+
+/// Writes width × height tightly packed texels from [rgba] into [texture].
 @Native<
   Void Function(Pointer<F3dWgpu>, Pointer<F3dWgpuTexture>, Pointer<Void>)
 >()
@@ -259,7 +287,7 @@ external void f3d_wgpu_texture_write(
   Pointer<Void> rgba,
 );
 
-/// Reads width × height × 4 tightly packed bytes of [texture] into [rgba];
+/// Reads width × height tightly packed texels of [texture] into [rgba];
 /// one on success.
 @Native<
   Int32 Function(Pointer<F3dWgpu>, Pointer<F3dWgpuTexture>, Pointer<Void>)
@@ -334,6 +362,51 @@ external Pointer<F3dWgpuPass> f3d_wgpu_pass_begin(Pointer<F3dWgpu> gpu);
   )
 >()
 external int f3d_wgpu_pass_dispatch(
+  Pointer<F3dWgpuPass> pass,
+  Pointer<F3dWgpuKernel> kernel,
+  Pointer<Pointer<Void>> resources,
+  Pointer<Uint64> offsets,
+  Pointer<Uint64> sizes,
+  int count,
+  int x,
+  int y,
+  int z,
+);
+
+/// [f3d_wgpu_pass_begin], writing the pass's start into query [begin] and
+/// its end into query [end] of [querySet] (`0xFFFFFFFF`: none) — ABI 7.
+@Native<
+  Pointer<F3dWgpuPass> Function(
+    Pointer<F3dWgpu>,
+    Pointer<F3dWgpuQuerySet>,
+    Uint32,
+    Uint32,
+  )
+>()
+external Pointer<F3dWgpuPass> f3d_wgpu_pass_begin_timed(
+  Pointer<F3dWgpu> gpu,
+  Pointer<F3dWgpuQuerySet> querySet,
+  int begin,
+  int end,
+);
+
+/// [f3d_wgpu_pass_dispatch] for the drawing device — ABI 7: a texture or
+/// image resource is a view of an `F3dWgpuImage`, and the bind group is
+/// made for this dispatch alone.
+@Native<
+  Int32 Function(
+    Pointer<F3dWgpuPass>,
+    Pointer<F3dWgpuKernel>,
+    Pointer<Pointer<Void>>,
+    Pointer<Uint64>,
+    Pointer<Uint64>,
+    Uint32,
+    Uint32,
+    Uint32,
+    Uint32,
+  )
+>()
+external int f3d_wgpu_pass_dispatch_views(
   Pointer<F3dWgpuPass> pass,
   Pointer<F3dWgpuKernel> kernel,
   Pointer<Pointer<Void>> resources,

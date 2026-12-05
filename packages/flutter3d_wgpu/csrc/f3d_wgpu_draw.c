@@ -769,6 +769,14 @@ static double double_of(Words *w) {
  */
 F3dWgpuRender *f3d_wgpu_render_begin(F3dWgpu *gpu, const uint32_t *words, uint32_t count,
                                      void *const *views, uint32_t view_count) {
+  return f3d_wgpu_render_begin_timed(gpu, words, count, views, view_count, NULL, 0xFFFFFFFFu,
+                                     0xFFFFFFFFu);
+}
+
+F3dWgpuRender *f3d_wgpu_render_begin_timed(F3dWgpu *gpu, const uint32_t *words, uint32_t count,
+                                           void *const *views, uint32_t view_count,
+                                           F3dWgpuQuerySet *query_set, uint32_t begin,
+                                           uint32_t end) {
   Words w = {words, count, 0, 0};
   WGPURenderPassColorAttachment colors[F3D_WGPU_MAX_TARGETS];
   memset(colors, 0, sizeof colors);
@@ -823,6 +831,14 @@ F3dWgpuRender *f3d_wgpu_render_begin(F3dWgpu *gpu, const uint32_t *words, uint32
   d.colorAttachmentCount = color_count;
   d.colorAttachments = colors;
   d.depthStencilAttachment = has_depth ? &depth : NULL;
+  WGPUPassTimestampWrites writes;
+  memset(&writes, 0, sizeof writes);
+  if (query_set != NULL) {
+    writes.querySet = query_set->set;
+    writes.beginningOfPassWriteIndex = begin == 0xFFFFFFFFu ? WGPU_QUERY_SET_INDEX_UNDEFINED : begin;
+    writes.endOfPassWriteIndex = end == 0xFFFFFFFFu ? WGPU_QUERY_SET_INDEX_UNDEFINED : end;
+    d.timestampWrites = &writes;
+  }
 #if defined(F3D_WGPU_MULTIVIEW)
   WGPUMultiviewF3D multiview;
   memset(&multiview, 0, sizeof multiview);
@@ -903,6 +919,17 @@ void f3d_wgpu_render_draw_indirect(F3dWgpuRender *pass, F3dWgpuBuffer *buffer, u
   }
 }
 
+void f3d_wgpu_render_multi_draw_indirect(F3dWgpuRender *pass, F3dWgpuBuffer *buffer,
+                                         uint64_t offset, uint32_t count,
+                                         F3dWgpuBuffer *count_buffer, uint64_t count_offset) {
+  if (count_buffer == NULL) {
+    wgpuRenderPassEncoderMultiDrawIndexedIndirect(pass->pass, buffer->buffer, offset, count);
+  } else {
+    wgpuRenderPassEncoderMultiDrawIndexedIndirectCount(pass->pass, buffer->buffer, offset,
+                                                       count_buffer->buffer, count_offset, count);
+  }
+}
+
 int f3d_wgpu_render_end(F3dWgpuRender *pass) {
   F3dWgpu *gpu = pass->gpu;
   wgpuRenderPassEncoderEnd(pass->pass);
@@ -912,6 +939,82 @@ int f3d_wgpu_render_end(F3dWgpuRender *pass) {
   if (failed) keep_error(gpu, &scope, "wgpu refused the pass");
   free(pass);
   return !failed;
+}
+
+/* ------------------------------------------------------------ queries */
+
+F3dWgpuQuerySet *f3d_wgpu_query_set_create(F3dWgpu *gpu, uint32_t type, uint32_t count) {
+  F3dWgpuQuerySet *q = (F3dWgpuQuerySet *)calloc(1, sizeof(F3dWgpuQuerySet));
+  if (q == NULL) return NULL;
+  WGPUQuerySetDescriptor d;
+  memset(&d, 0, sizeof d);
+  d.type = type == F3D_WGPU_QUERY_TIMESTAMP ? WGPUQueryType_Timestamp : WGPUQueryType_Occlusion;
+  d.count = count;
+  f3d_wgpu_push_scope(gpu);
+  q->set = wgpuDeviceCreateQuerySet(gpu->device, &d);
+  Scope scope;
+  if (f3d_wgpu_pop_failed(gpu, &scope) || q->set == NULL) {
+    keep_error(gpu, &scope, "wgpu made no query set");
+    if (q->set != NULL) wgpuQuerySetRelease(q->set);
+    free(q);
+    return NULL;
+  }
+  q->gpu = gpu;
+  q->type = type;
+  q->count = count;
+  return q;
+}
+
+void f3d_wgpu_query_set_release(F3dWgpuQuerySet *query_set) {
+  if (query_set == NULL) return;
+  if (query_set->set != NULL) wgpuQuerySetRelease(query_set->set);
+  free(query_set);
+}
+
+int f3d_wgpu_query_read(F3dWgpuQuerySet *query_set, uint32_t first, uint32_t count,
+                        uint64_t *out) {
+  if (count == 0) return 1;
+  F3dWgpu *gpu = query_set->gpu;
+  const uint64_t span = (uint64_t)count * 8u;
+  /* Resolved into a buffer of its own, at an offset of nought (webgpu.h
+   * asks 256-byte alignment of it), then copied out to be mapped. */
+  WGPUBufferDescriptor rd;
+  memset(&rd, 0, sizeof rd);
+  rd.usage = WGPUBufferUsage_QueryResolve | WGPUBufferUsage_CopySrc;
+  rd.size = span;
+  WGPUBufferDescriptor sd;
+  memset(&sd, 0, sizeof sd);
+  sd.usage = WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst;
+  sd.size = span;
+  f3d_wgpu_push_scope(gpu);
+  WGPUBuffer resolved = wgpuDeviceCreateBuffer(gpu->device, &rd);
+  WGPUBuffer staging = wgpuDeviceCreateBuffer(gpu->device, &sd);
+  WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(gpu->device, NULL);
+  wgpuCommandEncoderResolveQuerySet(encoder, query_set->set, first, count, resolved, 0);
+  wgpuCommandEncoderCopyBufferToBuffer(encoder, resolved, 0, staging, 0, span);
+  Scope scope;
+  int ok = f3d_wgpu_submit_scoped(gpu, encoder, &scope);
+  if (!ok) keep_error(gpu, &scope, "wgpu would not resolve the queries");
+  if (ok) ok = f3d_wgpu_map_wait(gpu, staging, span);
+  if (ok) {
+    const uint64_t *data =
+        (const uint64_t *)wgpuBufferGetConstMappedRange(staging, 0, (size_t)span);
+    if (data == NULL) {
+      ok = 0;
+    } else {
+      /* Ticks of the queue's period, nanoseconds each only where it is one. */
+      const double period = query_set->type == F3D_WGPU_QUERY_TIMESTAMP
+                                ? (double)wgpuQueueGetTimestampPeriod(gpu->queue)
+                                : 1.0;
+      for (uint32_t i = 0; i < count; i++) {
+        out[i] = period == 1.0 ? data[i] : (uint64_t)((double)data[i] * period + 0.5);
+      }
+    }
+    wgpuBufferUnmap(staging);
+  }
+  if (resolved != NULL) wgpuBufferRelease(resolved);
+  if (staging != NULL) wgpuBufferRelease(staging);
+  return ok;
 }
 
 /* ------------------------------------------------------------- copies */

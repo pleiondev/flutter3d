@@ -23,6 +23,8 @@ import 'package:flutter3d_wgpu/src/wgpu_device.dart'
     show WgpuComputeDevice, wgpuPowerCode;
 import 'package:test/test.dart';
 
+import 'float_images.dart';
+
 /// The backend a run asks for, by `F3D_WGPU_BACKEND` (`dx12`, `vulkan`,
 /// `metal`, `gl`); the platform's own when it is unset. CI's Windows job
 /// sets `dx12` and `F3D_WGPU_FALLBACK=1`, so every check below runs on
@@ -245,34 +247,19 @@ void main() {
     },
   );
 
-  test('a kernel whose image is not RGBA8 is refused by name', () async {
-    // The sidecar makes RGBA8 textures only. Mutation: load it anyway, and
-    // the kernel fails at its first bind instead of at the load, where the
-    // placement can pass the sidecar over.
+  test('a kernel\'s float images keep their exact values', () async {
+    // Since 1.0.0-rc.3 the sidecar makes rgba16float, rgba32float and
+    // r32float images beside RGBA8. Mutation: bind every image as
+    // rgba8unorm again (no format above the kind), and the load is refused;
+    // load the 32-bit floats as filterable, and the layout is.
     final device = await _open();
     if (device == null) return;
     try {
-      final bundle = kernelBundle(
-        'floats',
-        ComputeKernel.parseAll('''
-kernel 3
-compute Floats {
-  workgroup 1;
-  image target: rgba32float;
-  kernel { store(target, 0, 0, vec4(1.0)); }
-}
-'''),
+      expect(
+        device.textureFormatSupport(TextureFormat.r32Float).storage,
+        isTrue,
       );
-      await expectLater(
-        device.loadShaders(bundle.encode()),
-        throwsA(
-          isA<ShaderBundleException>().having(
-            (e) => e.reason,
-            'reason',
-            allOf(contains('"target"'), contains('rgba32float')),
-          ),
-        ),
-      );
+      await checkFloatImages(device);
     } finally {
       device.dispose();
     }
