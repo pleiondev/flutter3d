@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **A level cuts into cells from the command line.** `flutter3d cells
+  <level.json>` writes the files a streamed world loads cell by cell: the
+  shared part, one file a cell and a manifest written last, each file whole
+  or not at all, and the same bytes for the same level. `--cell`, `--layered`
+  and `--ground` choose the grid. The command, its usage and its option set
+  are additions to the published surface; no existing command or flag
+  changes.
 - **A project's build step is `<package>.<name>`.** The four bare
   built-ins of 1.0 are frozen and a later engine step is `f3d.<name>`;
   `BuildStep.nameNote` says when a project's step is bare or under `f3d.`,

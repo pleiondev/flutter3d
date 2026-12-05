@@ -185,9 +185,11 @@ final class VendorResult
 
 const ExternalTool blender = … (d552e7f1)
 
+const String cellsUsage = … (199f61ad)
+
 PipelineCheck checkPipeline(PipelineDocument document, PipelineProfile profile, {int tier = 0, Set<String> tags = const <String>{}, String? eye})
 
-const List<String> cliCommands = … (14 elements, 7fbb32c8)
+const List<String> cliCommands = … (15 elements, 5a0ab917)
 
 Map<String, Object?> cliJson(String command, Map<String, Object?> body)
 
@@ -195,7 +197,7 @@ const Map<String, String> cliJsonBodies = … (7 elements, ee4e1384)
 
 const int cliJsonVersion = 1
 
-const Map<String, CliOptionSet> cliOptions = … (17 elements, 2fefc37f)
+const Map<String, CliOptionSet> cliOptions = … (18 elements, c8d1949c)
 
 String cliSurface()
 
@@ -233,7 +235,7 @@ const List<ExternalTool> externalTools = <ExternalTool>[fbx2gltf, blender, usdca
 
 const ExternalTool fbx2gltf = … (5ddec689)
 
-const String flutter3dUsage = … (f05e887b)
+const String flutter3dUsage = … (c248c31b)
 
 const String flutterFloor = '3.44.0'
 

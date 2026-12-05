@@ -1165,6 +1165,10 @@ portableStepExempt = <String, Map<String, String>>{
         'the drawing device\'s mip arithmetic and its readback\'s colour '
         'conversion: what a frame looks like, which no snapshot or tape '
         'holds; the sidecar\'s compute half is in other files',
+    'lib/src/wgpu_formats.dart':
+        'reads a half-float readback back into numbers, with powers of two '
+        'only: an image a test compares with a tolerance, which no snapshot '
+        'or tape holds',
   },
   // The modeller's server was excused whole while it was a package of its
   // own (`notARepeatableStep` said "a server that answers a host"); in
