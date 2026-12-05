@@ -152,6 +152,17 @@ night() {
             branch: $b, commit: $c, local: null, forge: null}] + . | .[:60]' \
     --arg at "$(iso "$started")" --arg b "$branch" --arg c "$commit"
 
+  # **The night waits for a quiet Mac.** Its suites carry minute-long
+  # timeouts and its benchmarks and pacing a budget in milliseconds, and the
+  # Mac is shared with every other session's builds: the 17 November night
+  # failed nine tests on timeouts and every pacing pass on 50 ms spikes with
+  # nothing wrong in the code. Opt-in (`NIGHTLY_HOSTSCORE_GATE=1`, set by the
+  # launchd job) so a suite that runs this script does not wait on the host.
+  if [[ "${NIGHTLY_HOSTSCORE_GATE:-}" == 1 ]] && command -v hostscore >/dev/null; then
+    hostscore gate --build --cpu 6 --mem 8G --wait --timeout "${NIGHTLY_GATE_SECONDS:-7200}" ||
+      echo "── host: still busy after the wait; the night runs anyway"
+  fi
+
   # Every step runs whatever the one before it said: a red suite says
   # nothing about whether pacing held, and a night that stops at its first
   # failure answers one question out of several.
