@@ -15,7 +15,7 @@ import 'dart:math' as math;
 
 import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
-    show LinearColor;
+    show LinearColor, WorldPosition;
 import 'package:test/test.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -262,4 +262,34 @@ int _depthTexel(IrradianceField field, int probe, Vector3 direction) {
   final x = (uv.x * field.depthTile).floor().clamp(0, field.depthTile - 1) + 1;
   final y = (uv.y * field.depthTile).floor().clamp(0, field.depthTile - 1) + 1;
   return ((probe * stride + y) * stride + x) * 2;
+
+  group('a scene that shifts its origin', () {
+    test('keeps the light in the same places of the world', () {
+      // A field that is not the same everywhere, so a probe grid left behind
+      // reads a different number: every texel its own.
+      final field = _field();
+      for (var i = 0; i < field.irradiance.length; i++) {
+        field.irradiance[i] = (i % 17) / 17.0;
+      }
+      for (var i = 0; i < field.depth.length; i++) {
+        field.depth[i] = 1.0 + (i % 5);
+      }
+      field.markChanged();
+      final scene = Scene()..irradianceField = field;
+      final before = field.sample(Vector3(0.4, 0.3, 0.7), Vector3(0.0, 1.0, 0.0));
+
+      // A hundred kilometres along X: the scene's space moves with the
+      // origin, so the point that was at 0.4 is now 0.4 − 1e5 away from it.
+      scene.shiftOrigin(const WorldPosition(1.0e5, 0.0, 0.0));
+      final after = field.sample(
+        Vector3(0.4 - 1.0e5, 0.3, 0.7),
+        Vector3(0.0, 1.0, 0.0),
+      );
+
+      expect(field.origin.x, closeTo(-1.0e5, 1e-6));
+      expect(after.r, closeTo(before.r, 1e-6));
+      expect(after.g, closeTo(before.g, 1e-6));
+      expect(after.b, closeTo(before.b, 1e-6));
+    });
+  });
 }
