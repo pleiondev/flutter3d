@@ -2118,13 +2118,13 @@ final class FmatFormatException extends Flutter3dFormatException
   final String message
 
 final class FogSettings
-  FogSettings copyWith({LinearColor? color, double? density, double? heightFalloff, double? baseHeight, double? linearStart, double? linearEnd, double? skyBlend, bool clearColor = false})
+  FogSettings copyWith({LinearColor? color, double? density, double? heightFalloff, double? baseHeight, double? linearStart, double? linearEnd, double? skyBlend, double? skyColorInfluence, double? sunInScatter, bool clearColor = false})
   LinearColor get resolvedColor
   bool get enabled
   bool get isLinear
   bool operator ==(Object other)
-  const FogSettings({this.color, this.density = 0.0, this.heightFalloff = defaultHeightFalloff, this.baseHeight = 0.0, this.linearStart = 0.0, this.linearEnd = 0.0, this.skyBlend = 0.0})
-  const FogSettings.linear({this.color, required double start, required double end, this.skyBlend = 0.0})
+  const FogSettings({this.color, this.density = 0.0, this.heightFalloff = defaultHeightFalloff, this.baseHeight = 0.0, this.linearStart = 0.0, this.linearEnd = 0.0, this.skyBlend = 0.0, this.skyColorInfluence = 0.0, this.sunInScatter = 0.0})
+  const FogSettings.linear({this.color, required double start, required double end, this.skyBlend = 0.0, this.skyColorInfluence = 0.0, this.sunInScatter = 0.0})
   double densityAt(double y)
   double get resolvedHeightFalloff
   final LinearColor? color
@@ -2134,8 +2134,11 @@ final class FogSettings
   final double linearEnd
   final double linearStart
   final double skyBlend
+  final double skyColorInfluence
+  final double sunInScatter
   int get hashCode
   static const double defaultHeightFalloff = 0.05
+  static double visibilityDensity(double visibility, {double fraction = 0.02})
   void writeFogInfo({required Float32List fog, required Float32List eye, required Float32List projection, required double eyeY})
 
 final class FogVolumeNode extends SceneNode
@@ -6401,9 +6404,10 @@ final class SkySettings
   int get hashCode
 
 final class SmaaSettings
-  SmaaSettings copyWith({double? threshold, double? localContrast, int? searchSteps, int? diagonalSteps})
+  SmaaSettings copyWith({double? threshold, double? localContrast, int? searchSteps, int? diagonalSteps, double? cornerRounding})
   bool operator ==(Object other)
-  const SmaaSettings({this.threshold = 0.1, this.localContrast = 2.0, this.searchSteps = 32, this.diagonalSteps = 0})
+  const SmaaSettings({this.threshold = 0.1, this.localContrast = 2.0, this.searchSteps = 32, this.diagonalSteps = 0, this.cornerRounding = 100.0})
+  final double cornerRounding
   final double localContrast
   final double threshold
   final int diagonalSteps

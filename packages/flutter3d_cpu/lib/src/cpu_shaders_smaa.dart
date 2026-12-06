@@ -104,6 +104,33 @@ final class SmaaWeightsShader extends CpuFragmentShader {
     final here = e(0, 0);
     final weights = Vector4.zero();
 
+    // `CornerShares` in the GLSL — 1.0.0-rc.3: the share of a run's blend
+    // that stays at a corner, one when the strength is nought.
+    final cornerStrength = b
+        .vec4('SmaaInfo', 'search', Vector4.zero())
+        .z
+        .clamp(0.0, 1.0);
+    Vector2 corner(bool horizontal, int first, int last) {
+      if (cornerStrength <= 0.0) return Vector2(1.0, 1.0);
+      final nearFirst = first <= last ? 1.0 : 0.0;
+      final nearLast = last <= first ? 1.0 : 0.0;
+      final total = nearFirst + nearLast;
+      final ra = cornerStrength * nearFirst / total;
+      final rb = cornerStrength * nearLast / total;
+      final a = first;
+      final z = last + 1;
+      final double x;
+      final double y;
+      if (horizontal) {
+        x = 1.0 - ra * e(-a, 1).x - rb * e(z, 1).x;
+        y = 1.0 - ra * e(-a, -2).x - rb * e(z, -2).x;
+      } else {
+        x = 1.0 - ra * e(1, -a).y - rb * e(1, z).y;
+        y = 1.0 - ra * e(-2, -a).y - rb * e(-2, z).y;
+      }
+      return Vector2(x.clamp(0.0, 1.0), y.clamp(0.0, 1.0));
+    }
+
     // `DiagonalSteps`, `StairEdge`, `StairJog` and `StairShares` in the
     // GLSL — 1.0.0-rc.3.
     final diagonalAsked = b.vec4('SmaaInfo', 'search', Vector4.zero()).y;
@@ -207,7 +234,9 @@ final class SmaaWeightsShader extends CpuFragmentShader {
       final codeLast = last == maxSearch
           ? 0.0
           : 3.0 * e(last + 1, 0).x + e(last + 1, -1).x;
-      final share = _area(area, first, last, codeFirst, codeLast);
+      final share =
+          _area(area, first, last, codeFirst, codeLast).clone()
+            ..multiply(corner(true, first, last));
       weights
         ..x = share.x
         ..y = share.y;
@@ -240,7 +269,9 @@ final class SmaaWeightsShader extends CpuFragmentShader {
       final codeLast = last == maxSearch
           ? 0.0
           : 3.0 * e(0, last + 1).y + e(-1, last + 1).y;
-      final share = _area(area, first, last, codeFirst, codeLast);
+      final share =
+          _area(area, first, last, codeFirst, codeLast).clone()
+            ..multiply(corner(false, first, last));
       weights
         ..z = share.x
         ..w = share.y;

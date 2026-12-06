@@ -344,6 +344,20 @@ extension _FogPass on Renderer {
       ..[1] = colour.g
       ..[2] = colour.b
       ..[3] = fog.skyBlend.clamp(0.0, 1.0);
+    // The sun the lit surfaces are lit by, towards which the fog scatters
+    // forwards; straight up with none, which a strength of nought ignores.
+    final toSun =
+        Renderer._toLightIn(
+          _frameLights,
+          Renderer._directionalIndexIn(_frameLights),
+        ) ??
+        vm.Vector3(0.0, 1.0, 0.0);
+    _fogSkySun
+      ..[0] = toSun.x
+      ..[1] = toSun.y
+      ..[2] = toSun.z
+      ..[3] = math.max(fog.sunInScatter, 0.0);
+    _fogSkyLook[0] = fog.skyColorInfluence.clamp(0.0, 1.0);
     drawFullscreen(
       FullscreenDraw(
         target: target,
@@ -356,6 +370,8 @@ extension _FogPass on Renderer {
           'FogSkyInfo': <String, Float32List>{
             'inverse_view_projection': _fogSkyMatrix,
             'fog': _fogSkyColour,
+            'sun': _fogSkySun,
+            'look': _fogSkyLook,
           },
         },
         // Nearest on the surface buffer, as every reader of it takes: a

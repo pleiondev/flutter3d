@@ -1050,6 +1050,8 @@ final class Renderer with RenderServices {
   /// `FogSkyInfo`'s two members — `FogSettings.skyBlend`, 1.0.0-rc.3.
   final Float32List _fogSkyMatrix = Float32List(16);
   final Float32List _fogSkyColour = Float32List(4);
+  final Float32List _fogSkySun = Float32List(4);
+  final Float32List _fogSkyLook = Float32List(4);
 
   /// Whether the fog's march reads [volume] — `F15`: shown, and with some
   /// density to add.

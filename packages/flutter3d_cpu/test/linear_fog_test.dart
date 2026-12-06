@@ -162,6 +162,44 @@ void main() {
     expect(blended.hdr[top], lessThan(blended.hdr[middle] - 0.2));
   });
 
+  test('the sky\'s own colour replaces the fog\'s by the influence', () async {
+    const plain = FogSettings.linear(color: red, start: 2.0, end: 10.0);
+    final sky = await _sky(plain);
+    final fogged = await _sky(plain.copyWith(skyBlend: 1.0));
+    final taken = await _sky(
+      plain.copyWith(skyBlend: 1.0, skyColorInfluence: 1.0),
+    );
+    final middle = (_size ~/ 2 * _size + _size ~/ 2) * 4;
+    // All the sky's colour in place of the fog's: the picture the sky was.
+    expect(taken.hdr[middle], closeTo(sky.hdr[middle], 1e-3));
+    expect(taken.hdr[middle + 2], closeTo(sky.hdr[middle + 2], 1e-3));
+    expect(fogged.hdr[middle], greaterThan(taken.hdr[middle] + 0.1));
+  });
+
+  test('the sun\'s glow only brightens the fog over the sky', () async {
+    const plain = FogSettings.linear(
+      color: red,
+      start: 2.0,
+      end: 10.0,
+      skyBlend: 1.0,
+    );
+    final flat = await _sky(plain);
+    final glowing = await _sky(plain.copyWith(sunInScatter: 1.0));
+    for (var i = 0; i < flat.hdr.length; i += 4) {
+      expect(glowing.hdr[i], greaterThanOrEqualTo(flat.hdr[i] - 1e-4));
+    }
+  });
+
+  test('a visibility is the density that leaves two percent there', () {
+    final density = FogSettings.visibilityDensity(100.0);
+    expect(density, closeTo(0.03912, 1e-4));
+    expect(math.exp(-density * 100.0), closeTo(0.02, 1e-6));
+    expect(FogSettings.visibilityDensity(0.0), 0.0);
+    expect(FogSettings.visibilityDensity(-5.0), 0.0);
+    expect(FogSettings.visibilityDensity(50.0, fraction: 0.5),
+        closeTo(math.ln2 / 50.0, 1e-9));
+  });
+
   test('a frame with no fog lays nothing on the sky', () async {
     final none = await _sky(const FogSettings(skyBlend: 1.0));
     expect(none.passes, isNot(contains('fog sky')));

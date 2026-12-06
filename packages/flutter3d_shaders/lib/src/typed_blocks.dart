@@ -605,10 +605,18 @@ final class FogSkyInfoBlock extends UniformBlock {
   /// `fog`: Vector4, at byte 64.
   final Float32List fog = Float32List(4);
 
+  /// `sun`: Vector4, at byte 80.
+  final Float32List sun = Float32List(4);
+
+  /// `look`: Vector4, at byte 96.
+  final Float32List look = Float32List(4);
+
   @override
   late final Map<String, Float32List> members = <String, Float32List>{
     'inverse_view_projection': inverseViewProjection,
     'fog': fog,
+    'sun': sun,
+    'look': look,
   };
 }
 

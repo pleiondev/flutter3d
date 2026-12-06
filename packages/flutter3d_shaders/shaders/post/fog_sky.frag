@@ -10,6 +10,15 @@
 // at the horizon, thinning as (1 − elevation)² to none at the zenith, and
 // whole below the horizon, where a ray never meets the sky at all.
 //
+// **The sky's own colour and the sun's glow — also 1.0.0-rc.3.** Under
+// `look.x`, `FogSettings.skyColorInfluence`, the colour laid over is the fog's
+// mixed towards the sky's own pixel, so a fog at a sunset takes the sunset's
+// colour rather than laying a grey stripe across it. Under `sun.w`,
+// `FogSettings.sunInScatter`, the colour is brightened towards the sun — the
+// fog scatters the light it is lit by forwards — as `(1 + 4 · strength ·
+// cos⁸)`, cos the angle between the ray and the sun, held at nought behind
+// it. Both nought is the colour the fog had.
+//
 // `flutter3d_cpu`'s `FogSkyShader` is this, line for line.
 precision highp float;
 
@@ -25,6 +34,12 @@ uniform FogSkyInfo {
   mat4 inverse_view_projection;
   /// rgb: the fog's linear colour. w: how much of it at the horizon.
   vec4 fog;
+  /// xyz: the direction towards the sun, a unit vector in world space. w:
+  /// `FogSettings.sunInScatter`, nought for none. 1.0.0-rc.3.
+  vec4 sun;
+  /// x: `FogSettings.skyColorInfluence`, nought to one. yzw: unused.
+  /// 1.0.0-rc.3.
+  vec4 look;
 }
 fog_sky_info;
 
@@ -42,5 +57,9 @@ void main() {
   vec3 along = normalize(farH.xyz / farH.w - nearH.xyz / nearH.w);
   float above = 1.0 - clamp(along.y, 0.0, 1.0);
   float blend = sky * clamp(fog_sky_info.fog.w, 0.0, 1.0) * above * above;
-  frag_color = vec4(mix(scene.rgb, fog_sky_info.fog.rgb, blend), scene.a);
+  vec3 tint = mix(fog_sky_info.fog.rgb, scene.rgb,
+                  clamp(fog_sky_info.look.x, 0.0, 1.0));
+  float toward = max(dot(along, fog_sky_info.sun.xyz), 0.0);
+  tint *= 1.0 + 4.0 * max(fog_sky_info.sun.w, 0.0) * pow(toward, 8.0);
+  frag_color = vec4(mix(scene.rgb, tint, blend), scene.a);
 }

@@ -284,6 +284,9 @@ extension _PostPasses on Renderer {
       ..[3] = math.max(settings.localContrast, 1.0);
     _smaaInfo.search[0] = settings.searchSteps.clamp(1, 64).toDouble();
     _smaaInfo.search[1] = settings.diagonalSteps.clamp(0, 16).toDouble();
+    // One minus the reference's hundredths: nought, the lane's default, is no
+    // rounding, so a block nobody wrote leaves every picture as it was.
+    _smaaInfo.search[2] = 1.0 - settings.cornerRounding.clamp(0.0, 100.0) / 100.0;
     final uniforms = <String, Map<String, Float32List>>{
       _smaaInfo.name: _smaaInfo.members,
     };

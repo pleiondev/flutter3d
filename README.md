@@ -303,7 +303,7 @@ Or one package at a time:
 
 There are 17594 tests across 65 packages and 17 applications. The
 only ones that need a GPU are the Impeller half of the golden set. The other
-half is rendered by the software backend, which is what makes 124 scenes
+half is rendered by the software backend, which is what makes 126 scenes
 checkable in a headless run.
 
 Several steps run in a browser. `flutter test --platform chrome` covers the two

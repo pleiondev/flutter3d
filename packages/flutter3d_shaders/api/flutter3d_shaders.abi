@@ -28,6 +28,7 @@ entry DofTileMax fragment
 entry Easu fragment
 entry EnvironmentOcclusion fragment
 entry EvsmFilter fragment
+entry EyeDome fragment
 entry FieldDecay fragment
 entry FogSky fragment
 entry FullscreenVertex vertex
@@ -82,6 +83,7 @@ entry PbrLayeredOpaqueDebug fragment
 entry PbrOpaque fragment
 entry PbrOpaqueDebug fragment
 entry PlanarReflection fragment
+entry Point fragment
 entry PolylinePatterned fragment
 entry PolylinePatternedDebug fragment
 entry PolylineVertex vertex
@@ -250,6 +252,8 @@ fragment EnvironmentOcclusion in 0 vec2 v_uv
 fragment EnvironmentOcclusion out 0 vec4 frag_color
 fragment EvsmFilter in 0 vec2 v_uv
 fragment EvsmFilter out 0 vec4 frag_color
+fragment EyeDome in 0 vec2 v_uv
+fragment EyeDome out 0 vec4 frag_color
 fragment FieldDecay in 0 vec2 v_uv
 fragment FieldDecay out 0 vec4 frag_color
 fragment FogSky in 0 vec2 v_uv
@@ -520,6 +524,11 @@ fragment PlanarReflection in 3 vec4 v_tangent
 fragment PlanarReflection in 4 vec4 v_color
 fragment PlanarReflection in 5 vec2 v_lightmap_uv
 fragment PlanarReflection out 0 vec4 frag_color
+fragment Point in 0 vec4 v_color
+fragment Point in 1 vec2 v_uv
+fragment Point in 2 vec3 v_world_position
+fragment Point out 0 vec4 frag_color
+fragment Point out 1 vec4 frag_surface
 fragment PolylinePatterned in 0 vec3 v_world_position
 fragment PolylinePatterned in 1 vec3 v_normal
 fragment PolylinePatterned in 2 vec2 v_texcoord
@@ -1321,12 +1330,19 @@ stage EvsmFilter block EvsmFilterInfo
 stage EvsmFilter block EvsmFilterInfo member axis 0 16 1 Vector4
 stage EvsmFilter block EvsmFilterInfo member tile 16 16 1 Vector4
 stage EvsmFilter sampler evsm_source sampler2D
+stage EyeDome block EyeDomeInfo
+stage EyeDome block EyeDomeInfo member params 0 16 1 Vector4
+stage EyeDome block EyeDomeInfo member screen 16 16 1 Vector4
+stage EyeDome sampler scene_texture sampler2D
+stage EyeDome sampler surface_texture sampler2D
 stage FieldDecay block FieldDecayInfo
 stage FieldDecay block FieldDecayInfo member params 0 16 1 Vector4
 stage FieldDecay sampler field_texture sampler2D
 stage FogSky block FogSkyInfo
 stage FogSky block FogSkyInfo member fog 64 16 1 Vector4
 stage FogSky block FogSkyInfo member inverse_view_projection 0 64 1 Matrix
+stage FogSky block FogSkyInfo member look 96 16 1 Vector4
+stage FogSky block FogSkyInfo member sun 80 16 1 Vector4
 stage FogSky sampler scene_texture sampler2D
 stage FogSky sampler surface_texture sampler2D
 stage Fxaa block FxaaInfo
@@ -3034,6 +3050,11 @@ stage PlanarReflection block PlanarReflectionInfo member params 16 16 1 Vector4
 stage PlanarReflection block PlanarReflectionInfo member tint 32 16 1 Vector4
 stage PlanarReflection block PlanarReflectionInfo member view 0 16 1 Vector4
 stage PlanarReflection sampler reflection_texture sampler2D
+stage Point block FogInfo
+stage Point block FogInfo member eye 16 16 1 Vector4
+stage Point block FogInfo member fog 0 16 1 Vector4
+stage Point block FogInfo member forward 32 16 1 Vector4
+stage Point block FogInfo member projection 48 16 1 Vector4
 stage PolylinePatterned block FogInfo
 stage PolylinePatterned block FogInfo member eye 16 16 1 Vector4
 stage PolylinePatterned block FogInfo member fog 0 16 1 Vector4

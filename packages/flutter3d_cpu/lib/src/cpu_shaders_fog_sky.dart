@@ -2,6 +2,7 @@
 /// 1.0.0-rc.3.
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:vector_math/vector_math.dart';
@@ -31,10 +32,25 @@ final class FogSkyShader extends CpuFragmentShader {
     final fog = b.vec4('FogSkyInfo', 'fog', Vector4.zero());
     final above = 1.0 - along.y.clamp(0.0, 1.0);
     final blend = sky * fog.w.clamp(0.0, 1.0) * above * above;
+    // The sky's own colour and the sun's glow, as the GLSL.
+    final sun = b.vec4('FogSkyInfo', 'sun', Vector4.zero());
+    final influence = b
+        .vec4('FogSkyInfo', 'look', Vector4.zero())
+        .x
+        .clamp(0.0, 1.0);
+    final toward = math.max(
+      along.x * sun.x + along.y * sun.y + along.z * sun.z,
+      0.0,
+    );
+    final glow =
+        1.0 + 4.0 * math.max(sun.w, 0.0) * math.pow(toward, 8.0).toDouble();
+    final tintX = (fog.x * (1.0 - influence) + scene.x * influence) * glow;
+    final tintY = (fog.y * (1.0 - influence) + scene.y * influence) * glow;
+    final tintZ = (fog.z * (1.0 - influence) + scene.z * influence) * glow;
     return Vector4(
-      scene.x * (1.0 - blend) + fog.x * blend,
-      scene.y * (1.0 - blend) + fog.y * blend,
-      scene.z * (1.0 - blend) + fog.z * blend,
+      scene.x * (1.0 - blend) + tintX * blend,
+      scene.y * (1.0 - blend) + tintY * blend,
+      scene.z * (1.0 - blend) + tintZ * blend,
       scene.w,
     );
   }

@@ -2472,6 +2472,18 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
             elements: 1,
             type: 'Vector4',
           ),
+          'sun': UniformMemberLayout(
+            offset: 80,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'look': UniformMemberLayout(
+            offset: 96,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
         },
       },
       'Fxaa': <String, Map<String, UniformMemberLayout>>{

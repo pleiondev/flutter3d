@@ -118501,7 +118501,7 @@ precision highp samplerCube;
 //
 // Red and green: the top edge's two shares, this pixel's and the one
 // above's. Blue and alpha: the left edge's, this pixel's and the one to the
-// left's. No corner rounding.
+// left's. Corner rounding is `search.z`, off by default.
 //
 // **The diagonal search — 1.0.0-rc.3, off unless `search.y` asks.** A 45°
 // edge is a staircase of one-pixel steps, a left edge and a top edge in
@@ -118608,7 +118608,9 @@ layout(std140) uniform SmaaInfo {
   /// x: the most pixels the second pass's search walks either way, one to
   /// sixty-four, nought for thirty-two. y: the most steps the diagonal
   /// search walks either way, one to sixteen, nought for none — 1.0.0-rc.3.
-  /// zw: unclaimed.
+  /// z: how much of the blend a corner takes away, nought to one, nought for
+  /// none — `SmaaSettings.cornerRounding` as one minus its hundredth,
+  /// 1.0.0-rc.3. w: unclaimed.
   vec4 search;
 }
 smaa_info;
@@ -118723,6 +118725,32 @@ vec2 Area(float first, float last, float codeFirst, float codeLast) {
   return textureLod(area_texture, at, 0.0).rg;
 }
 
+/// The share of a run's blend that stays where the run ends at a corner:
+/// the reference's `SMAADetectHorizontalCornerPattern` and its vertical twin.
+/// [near] is the nearer end's turn to take the rounding, so a pixel in the
+/// middle of a long line is not softened twice. [first] and [last] are the
+/// ends' offsets as the search found them. Nought strength is one, whatever
+/// the edges beside say.
+vec2 CornerShares(bool horizontal, float first, float last) {
+  float strength = clamp(smaa_info.search.z, 0.0, 1.0);
+  if (strength <= 0.0) return vec2(1.0);
+  vec2 leftRight = step(vec2(first, last), vec2(last, first));
+  vec2 rounding = strength * leftRight / (leftRight.x + leftRight.y);
+  vec2 factor = vec2(1.0);
+  if (horizontal) {
+    factor.x -= rounding.x * Edges(vec2(-first, 1.0)).r;
+    factor.x -= rounding.y * Edges(vec2(last + 1.0, 1.0)).r;
+    factor.y -= rounding.x * Edges(vec2(-first, -2.0)).r;
+    factor.y -= rounding.y * Edges(vec2(last + 1.0, -2.0)).r;
+  } else {
+    factor.x -= rounding.x * Edges(vec2(1.0, -first)).g;
+    factor.x -= rounding.y * Edges(vec2(1.0, last + 1.0)).g;
+    factor.y -= rounding.x * Edges(vec2(-2.0, -first)).g;
+    factor.y -= rounding.y * Edges(vec2(-2.0, last + 1.0)).g;
+  }
+  return clamp(factor, 0.0, 1.0);
+}
+
 void main() {
   vec4 here = Edges(vec2(0.0));
   vec4 weights = vec4(0.0);
@@ -118780,7 +118808,7 @@ void main() {
                          ? 0.0
                          : 3.0 * Edges(vec2(l + 1.0, 0.0)).r +
                                Edges(vec2(l + 1.0, -1.0)).r;
-    weights.rg = Area(f, l, codeFirst, codeLast);
+    weights.rg = Area(f, l, codeFirst, codeLast) * CornerShares(true, f, l);
   }
 
   if (leftStair.z > 0.5) {
@@ -118815,7 +118843,7 @@ void main() {
                          ? 0.0
                          : 3.0 * Edges(vec2(0.0, l + 1.0)).g +
                                Edges(vec2(-1.0, l + 1.0)).g;
-    weights.ba = Area(f, l, codeFirst, codeLast);
+    weights.ba = Area(f, l, codeFirst, codeLast) * CornerShares(false, f, l);
   }
 
   frag_color = weights;
@@ -123113,6 +123141,15 @@ precision highp samplerCube;
 // at the horizon, thinning as (1 − elevation)² to none at the zenith, and
 // whole below the horizon, where a ray never meets the sky at all.
 //
+// **The sky's own colour and the sun's glow — also 1.0.0-rc.3.** Under
+// `look.x`, `FogSettings.skyColorInfluence`, the colour laid over is the fog's
+// mixed towards the sky's own pixel, so a fog at a sunset takes the sunset's
+// colour rather than laying a grey stripe across it. Under `sun.w`,
+// `FogSettings.sunInScatter`, the colour is brightened towards the sun — the
+// fog scatters the light it is lit by forwards — as `(1 + 4 · strength ·
+// cos⁸)`, cos the angle between the ray and the sun, held at nought behind
+// it. Both nought is the colour the fog had.
+//
 // `flutter3d_cpu`'s `FogSkyShader` is this, line for line.
 precision highp float;
 
@@ -123128,6 +123165,12 @@ layout(std140) uniform FogSkyInfo {
   mat4 inverse_view_projection;
   /// rgb: the fog's linear colour. w: how much of it at the horizon.
   vec4 fog;
+  /// xyz: the direction towards the sun, a unit vector in world space. w:
+  /// `FogSettings.sunInScatter`, nought for none. 1.0.0-rc.3.
+  vec4 sun;
+  /// x: `FogSettings.skyColorInfluence`, nought to one. yzw: unused.
+  /// 1.0.0-rc.3.
+  vec4 look;
 }
 fog_sky_info;
 
@@ -123145,7 +123188,11 @@ void main() {
   vec3 along = normalize(farH.xyz / farH.w - nearH.xyz / nearH.w);
   float above = 1.0 - clamp(along.y, 0.0, 1.0);
   float blend = sky * clamp(fog_sky_info.fog.w, 0.0, 1.0) * above * above;
-  frag_color = vec4(mix(scene.rgb, fog_sky_info.fog.rgb, blend), scene.a);
+  vec3 tint = mix(fog_sky_info.fog.rgb, scene.rgb,
+                  clamp(fog_sky_info.look.x, 0.0, 1.0));
+  float toward = max(dot(along, fog_sky_info.sun.xyz), 0.0);
+  tint *= 1.0 + 4.0 * max(fog_sky_info.sun.w, 0.0) * pow(toward, 8.0);
+  frag_color = vec4(mix(scene.rgb, tint, blend), scene.a);
 }
 
 ''',

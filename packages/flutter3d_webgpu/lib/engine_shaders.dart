@@ -132876,38 +132876,133 @@ var area_texture_tex: texture_2d<f32>;
 var area_texture_smp: sampler;
 var<private> frag_color: vec4<f32>;
 
-fn Area_u0028_f1_u003b_f1_u003b_f1_u003b_f1_u003b(first: ptr<function, f32>, last: ptr<function, f32>, codeFirst: ptr<function, f32>, codeLast: ptr<function, f32>) -> vec2<f32> {
+fn Edges_u0028_vf2_u003b(offset: ptr<function, vec2<f32>>) -> vec4<f32> {
+    let _e35 = v_uv_1;
+    let _e36 = (*offset);
+    let _e38 = smaa_info.params;
+    let _e42 = textureSampleLevel(edges_texture_tex, edges_texture_smp, (_e35 + (_e36 * _e38.xy)), 0f);
+    return _e42;
+}
+
+fn CornerShares_u0028_b1_u003b_f1_u003b_f1_u003b(horizontal: ptr<function, bool>, first: ptr<function, f32>, last: ptr<function, f32>) -> vec2<f32> {
+    var strength: f32;
+    var leftRight: vec2<f32>;
+    var rounding: vec2<f32>;
+    var factor: vec2<f32>;
+    var param: vec2<f32>;
+    var param_1: vec2<f32>;
+    var param_2: vec2<f32>;
+    var param_3: vec2<f32>;
+    var param_4: vec2<f32>;
+    var param_5: vec2<f32>;
+    var param_6: vec2<f32>;
+    var param_7: vec2<f32>;
+
+    let _e51 = smaa_info.search[2u];
+    strength = clamp(_e51, 0f, 1f);
+    let _e53 = strength;
+    if (_e53 <= 0f) {
+        return vec2<f32>(1f, 1f);
+    }
+    let _e55 = (*first);
+    let _e56 = (*last);
+    let _e58 = (*last);
+    let _e59 = (*first);
+    leftRight = step(vec2<f32>(_e55, _e56), vec2<f32>(_e58, _e59));
+    let _e62 = strength;
+    let _e63 = leftRight;
+    let _e66 = leftRight[0u];
+    let _e68 = leftRight[1u];
+    rounding = ((_e63 * _e62) / vec2((_e66 + _e68)));
+    factor = vec2<f32>(1f, 1f);
+    let _e72 = (*horizontal);
+    if _e72 {
+        let _e74 = rounding[0u];
+        let _e75 = (*first);
+        param = vec2<f32>(-(_e75), 1f);
+        let _e78 = Edges_u0028_vf2_u003b((&param));
+        let _e82 = factor[0u];
+        factor[0u] = (_e82 - (_e74 * _e78.x));
+        let _e86 = rounding[1u];
+        let _e87 = (*last);
+        param_1 = vec2<f32>((_e87 + 1f), 1f);
+        let _e90 = Edges_u0028_vf2_u003b((&param_1));
+        let _e94 = factor[0u];
+        factor[0u] = (_e94 - (_e86 * _e90.x));
+        let _e98 = rounding[0u];
+        let _e99 = (*first);
+        param_2 = vec2<f32>(-(_e99), -2f);
+        let _e102 = Edges_u0028_vf2_u003b((&param_2));
+        let _e106 = factor[1u];
+        factor[1u] = (_e106 - (_e98 * _e102.x));
+        let _e110 = rounding[1u];
+        let _e111 = (*last);
+        param_3 = vec2<f32>((_e111 + 1f), -2f);
+        let _e114 = Edges_u0028_vf2_u003b((&param_3));
+        let _e118 = factor[1u];
+        factor[1u] = (_e118 - (_e110 * _e114.x));
+    } else {
+        let _e122 = rounding[0u];
+        let _e123 = (*first);
+        param_4 = vec2<f32>(1f, -(_e123));
+        let _e126 = Edges_u0028_vf2_u003b((&param_4));
+        let _e130 = factor[0u];
+        factor[0u] = (_e130 - (_e122 * _e126.y));
+        let _e134 = rounding[1u];
+        let _e135 = (*last);
+        param_5 = vec2<f32>(1f, (_e135 + 1f));
+        let _e138 = Edges_u0028_vf2_u003b((&param_5));
+        let _e142 = factor[0u];
+        factor[0u] = (_e142 - (_e134 * _e138.y));
+        let _e146 = rounding[0u];
+        let _e147 = (*first);
+        param_6 = vec2<f32>(-2f, -(_e147));
+        let _e150 = Edges_u0028_vf2_u003b((&param_6));
+        let _e154 = factor[1u];
+        factor[1u] = (_e154 - (_e146 * _e150.y));
+        let _e158 = rounding[1u];
+        let _e159 = (*last);
+        param_7 = vec2<f32>(-2f, (_e159 + 1f));
+        let _e162 = Edges_u0028_vf2_u003b((&param_7));
+        let _e166 = factor[1u];
+        factor[1u] = (_e166 - (_e158 * _e162.y));
+    }
+    let _e169 = factor;
+    return clamp(_e169, vec2(0f), vec2(1f));
+}
+
+fn Area_u0028_f1_u003b_f1_u003b_f1_u003b_f1_u003b(first_1: ptr<function, f32>, last_1: ptr<function, f32>, codeFirst: ptr<function, f32>, codeLast: ptr<function, f32>) -> vec2<f32> {
     var at: vec2<f32>;
 
-    let _e37 = (*codeFirst);
-    let _e38 = (*codeLast);
-    let _e41 = (*first);
-    let _e42 = (*last);
-    at = ((((vec2<f32>(_e37, _e38) * 16f) + sqrt(vec2<f32>(_e41, _e42))) + vec2(0.5f)) / vec2(80f));
-    let _e50 = at;
-    let _e51 = textureSampleLevel(area_texture_tex, area_texture_smp, _e50, 0f);
-    return _e51.xy;
+    let _e39 = (*codeFirst);
+    let _e40 = (*codeLast);
+    let _e43 = (*first_1);
+    let _e44 = (*last_1);
+    at = ((((vec2<f32>(_e39, _e40) * 16f) + sqrt(vec2<f32>(_e43, _e44))) + vec2(0.5f)) / vec2(80f));
+    let _e52 = at;
+    let _e53 = textureSampleLevel(area_texture_tex, area_texture_smp, _e52, 0f);
+    return _e53.xy;
 }
 
 fn EdgeAt_u0028_vf2_u003b_b1_u003b(at_1: ptr<function, vec2<f32>>, top: ptr<function, bool>) -> bool {
     var e: vec4<f32>;
     var local: bool;
 
-    let _e36 = v_uv_1;
-    let _e37 = (*at_1);
-    let _e39 = smaa_info.params;
-    let _e43 = textureSampleLevel(edges_texture_tex, edges_texture_smp, (_e36 + (_e37 * _e39.xy)), 0f);
-    e = _e43;
-    let _e44 = (*top);
-    if _e44 {
-        let _e46 = e[1u];
-        local = (_e46 > 0.5f);
+    let _e38 = v_uv_1;
+    let _e39 = (*at_1);
+    let _e41 = smaa_info.params;
+    let _e45 = textureSampleLevel(edges_texture_tex, edges_texture_smp, (_e38 + (_e39 * _e41.xy)), 0f);
+    e = _e45;
+    let _e46 = (*top);
+    if _e46 {
+        let _e48 = e[1u];
+        local = (_e48 > 0.5f);
     } else {
-        let _e49 = e[0u];
-        local = (_e49 > 0.5f);
+        let _e51 = e[0u];
+        local = (_e51 > 0.5f);
     }
-    let _e51 = local;
-    return _e51;
+    let _e53 = local;
+    return _e53;
 }
 
 fn StairAt_u0028_vf2_u003b_b1_u003b_f1_u003b(base: ptr<function, vec2<f32>>, falling: ptr<function, bool>, s: ptr<function, f32>) -> vec2<f32> {
@@ -132916,126 +133011,126 @@ fn StairAt_u0028_vf2_u003b_b1_u003b_f1_u003b(base: ptr<function, vec2<f32>>, fal
     var local_1: vec2<f32>;
     var local_2: f32;
 
-    let _e39 = (*s);
-    m = floor((_e39 * 0.5f));
-    let _e42 = (*s);
-    let _e43 = m;
-    top_1 = ((_e42 - (2f * _e43)) > 0.5f);
-    let _e47 = (*base);
-    let _e48 = (*falling);
-    if _e48 {
-        let _e49 = m;
-        let _e50 = top_1;
-        if _e50 {
-            let _e51 = m;
-            local_2 = (_e51 + 1f);
-        } else {
+    let _e41 = (*s);
+    m = floor((_e41 * 0.5f));
+    let _e44 = (*s);
+    let _e45 = m;
+    top_1 = ((_e44 - (2f * _e45)) > 0.5f);
+    let _e49 = (*base);
+    let _e50 = (*falling);
+    if _e50 {
+        let _e51 = m;
+        let _e52 = top_1;
+        if _e52 {
             let _e53 = m;
-            local_2 = _e53;
+            local_2 = (_e53 + 1f);
+        } else {
+            let _e55 = m;
+            local_2 = _e55;
         }
-        let _e54 = local_2;
-        local_1 = vec2<f32>(_e49, _e54);
+        let _e56 = local_2;
+        local_1 = vec2<f32>(_e51, _e56);
     } else {
-        let _e56 = m;
-        let _e57 = m;
-        local_1 = vec2<f32>(_e56, -(_e57));
+        let _e58 = m;
+        let _e59 = m;
+        local_1 = vec2<f32>(_e58, -(_e59));
     }
-    let _e60 = local_1;
-    return (_e47 + _e60);
+    let _e62 = local_1;
+    return (_e49 + _e62);
 }
 
 fn StairJog_u0028_vf2_u003b_b1_u003b_f1_u003b_f1_u003b(base_1: ptr<function, vec2<f32>>, falling_1: ptr<function, bool>, s_1: ptr<function, f32>, way: ptr<function, f32>) -> f32 {
     var at_2: vec2<f32>;
-    var param: vec2<f32>;
-    var param_1: bool;
-    var param_2: f32;
+    var param_8: vec2<f32>;
+    var param_9: bool;
+    var param_10: f32;
     var riser: f32;
     var local_3: f32;
-    var param_3: vec2<f32>;
-    var param_4: bool;
-    var param_5: vec2<f32>;
-    var param_6: bool;
+    var param_11: vec2<f32>;
+    var param_12: bool;
+    var param_13: vec2<f32>;
+    var param_14: bool;
 
-    let _e46 = (*base_1);
-    param = _e46;
-    let _e47 = (*falling_1);
-    param_1 = _e47;
-    let _e48 = (*s_1);
-    param_2 = _e48;
-    let _e49 = StairAt_u0028_vf2_u003b_b1_u003b_f1_u003b((&param), (&param_1), (&param_2));
-    at_2 = _e49;
+    let _e48 = (*base_1);
+    param_8 = _e48;
+    let _e49 = (*falling_1);
+    param_9 = _e49;
     let _e50 = (*s_1);
-    let _e51 = (*s_1);
-    if ((_e50 - (2f * floor((_e51 * 0.5f)))) < 0.5f) {
-        let _e57 = (*falling_1);
-        if _e57 {
-            let _e58 = (*way);
-            local_3 = _e58;
+    param_10 = _e50;
+    let _e51 = StairAt_u0028_vf2_u003b_b1_u003b_f1_u003b((&param_8), (&param_9), (&param_10));
+    at_2 = _e51;
+    let _e52 = (*s_1);
+    let _e53 = (*s_1);
+    if ((_e52 - (2f * floor((_e53 * 0.5f)))) < 0.5f) {
+        let _e59 = (*falling_1);
+        if _e59 {
+            let _e60 = (*way);
+            local_3 = _e60;
         } else {
-            let _e59 = (*way);
-            local_3 = -(_e59);
+            let _e61 = (*way);
+            local_3 = -(_e61);
         }
-        let _e61 = local_3;
-        riser = _e61;
-        let _e62 = at_2;
-        let _e63 = riser;
-        param_3 = (_e62 + vec2<f32>(0f, _e63));
-        param_4 = false;
-        let _e66 = EdgeAt_u0028_vf2_u003b_b1_u003b((&param_3), (&param_4));
-        return select(0f, 1f, _e66);
+        let _e63 = local_3;
+        riser = _e63;
+        let _e64 = at_2;
+        let _e65 = riser;
+        param_11 = (_e64 + vec2<f32>(0f, _e65));
+        param_12 = false;
+        let _e68 = EdgeAt_u0028_vf2_u003b_b1_u003b((&param_11), (&param_12));
+        return select(0f, 1f, _e68);
     }
-    let _e68 = at_2;
-    let _e69 = (*way);
-    param_5 = (_e68 + vec2<f32>(_e69, 0f));
-    param_6 = true;
-    let _e72 = EdgeAt_u0028_vf2_u003b_b1_u003b((&param_5), (&param_6));
-    return select(0f, -1f, _e72);
+    let _e70 = at_2;
+    let _e71 = (*way);
+    param_13 = (_e70 + vec2<f32>(_e71, 0f));
+    param_14 = true;
+    let _e74 = EdgeAt_u0028_vf2_u003b_b1_u003b((&param_13), (&param_14));
+    return select(0f, -1f, _e74);
 }
 
 fn StairEdge_u0028_vf2_u003b_b1_u003b_f1_u003b(base_2: ptr<function, vec2<f32>>, falling_2: ptr<function, bool>, s_2: ptr<function, f32>) -> bool {
-    var param_7: vec2<f32>;
-    var param_8: bool;
-    var param_9: f32;
-    var param_10: vec2<f32>;
-    var param_11: bool;
+    var param_15: vec2<f32>;
+    var param_16: bool;
+    var param_17: f32;
+    var param_18: vec2<f32>;
+    var param_19: bool;
 
-    let _e40 = (*base_2);
-    param_7 = _e40;
-    let _e41 = (*falling_2);
-    param_8 = _e41;
-    let _e42 = (*s_2);
-    param_9 = _e42;
-    let _e43 = StairAt_u0028_vf2_u003b_b1_u003b_f1_u003b((&param_7), (&param_8), (&param_9));
+    let _e42 = (*base_2);
+    param_15 = _e42;
+    let _e43 = (*falling_2);
+    param_16 = _e43;
     let _e44 = (*s_2);
-    let _e45 = (*s_2);
-    param_10 = _e43;
-    param_11 = ((_e44 - (2f * floor((_e45 * 0.5f)))) > 0.5f);
-    let _e51 = EdgeAt_u0028_vf2_u003b_b1_u003b((&param_10), (&param_11));
-    return _e51;
+    param_17 = _e44;
+    let _e45 = StairAt_u0028_vf2_u003b_b1_u003b_f1_u003b((&param_15), (&param_16), (&param_17));
+    let _e46 = (*s_2);
+    let _e47 = (*s_2);
+    param_18 = _e45;
+    param_19 = ((_e46 - (2f * floor((_e47 * 0.5f)))) > 0.5f);
+    let _e53 = EdgeAt_u0028_vf2_u003b_b1_u003b((&param_18), (&param_19));
+    return _e53;
 }
 
 fn StairShares_u0028_vf2_u003b_b1_u003b_f1_u003b_i1_u003b(base_3: ptr<function, vec2<f32>>, falling_3: ptr<function, bool>, s0_: ptr<function, f32>, steps: ptr<function, i32>) -> vec3<f32> {
     var forward: f32;
     var k: i32;
-    var param_12: vec2<f32>;
-    var param_13: bool;
-    var param_14: f32;
+    var param_20: vec2<f32>;
+    var param_21: bool;
+    var param_22: f32;
     var backward: f32;
     var k_1: i32;
-    var param_15: vec2<f32>;
-    var param_16: bool;
-    var param_17: f32;
+    var param_23: vec2<f32>;
+    var param_24: bool;
+    var param_25: f32;
     var count: f32;
     var ahead: f32;
-    var param_18: vec2<f32>;
-    var param_19: bool;
-    var param_20: f32;
-    var param_21: f32;
+    var param_26: vec2<f32>;
+    var param_27: bool;
+    var param_28: f32;
+    var param_29: f32;
     var behind: f32;
-    var param_22: vec2<f32>;
-    var param_23: bool;
-    var param_24: f32;
-    var param_25: f32;
+    var param_30: vec2<f32>;
+    var param_31: bool;
+    var param_32: f32;
+    var param_33: f32;
     var sweep: f32;
     var local_4: f32;
     var local_5: f32;
@@ -133053,224 +133148,207 @@ fn StairShares_u0028_vf2_u003b_b1_u003b_f1_u003b_i1_u003b(base_3: ptr<function, 
     forward = 0f;
     k = 1i;
     loop {
-        let _e70 = k;
-        if (_e70 <= 32i) {
-            let _e72 = k;
-            let _e73 = (*steps);
-            if (_e72 > (2i * _e73)) {
+        let _e72 = k;
+        if (_e72 <= 32i) {
+            let _e74 = k;
+            let _e75 = (*steps);
+            if (_e74 > (2i * _e75)) {
                 break;
             }
-            let _e76 = (*s0_);
-            let _e77 = k;
-            let _e80 = (*base_3);
-            param_12 = _e80;
-            let _e81 = (*falling_3);
-            param_13 = _e81;
-            param_14 = (_e76 + f32(_e77));
-            let _e82 = StairEdge_u0028_vf2_u003b_b1_u003b_f1_u003b((&param_12), (&param_13), (&param_14));
-            if !(_e82) {
+            let _e78 = (*s0_);
+            let _e79 = k;
+            let _e82 = (*base_3);
+            param_20 = _e82;
+            let _e83 = (*falling_3);
+            param_21 = _e83;
+            param_22 = (_e78 + f32(_e79));
+            let _e84 = StairEdge_u0028_vf2_u003b_b1_u003b_f1_u003b((&param_20), (&param_21), (&param_22));
+            if !(_e84) {
                 break;
             }
-            let _e84 = forward;
-            forward = (_e84 + 1f);
+            let _e86 = forward;
+            forward = (_e86 + 1f);
             continue;
         } else {
             break;
         }
         continuing {
-            let _e86 = k;
-            k = (_e86 + 1i);
+            let _e88 = k;
+            k = (_e88 + 1i);
         }
     }
     backward = 0f;
     k_1 = 1i;
     loop {
-        let _e88 = k_1;
-        if (_e88 <= 32i) {
-            let _e90 = k_1;
-            let _e91 = (*steps);
-            if (_e90 > (2i * _e91)) {
+        let _e90 = k_1;
+        if (_e90 <= 32i) {
+            let _e92 = k_1;
+            let _e93 = (*steps);
+            if (_e92 > (2i * _e93)) {
                 break;
             }
-            let _e94 = (*s0_);
-            let _e95 = k_1;
-            let _e98 = (*base_3);
-            param_15 = _e98;
-            let _e99 = (*falling_3);
-            param_16 = _e99;
-            param_17 = (_e94 - f32(_e95));
-            let _e100 = StairEdge_u0028_vf2_u003b_b1_u003b_f1_u003b((&param_15), (&param_16), (&param_17));
-            if !(_e100) {
+            let _e96 = (*s0_);
+            let _e97 = k_1;
+            let _e100 = (*base_3);
+            param_23 = _e100;
+            let _e101 = (*falling_3);
+            param_24 = _e101;
+            param_25 = (_e96 - f32(_e97));
+            let _e102 = StairEdge_u0028_vf2_u003b_b1_u003b_f1_u003b((&param_23), (&param_24), (&param_25));
+            if !(_e102) {
                 break;
             }
-            let _e102 = backward;
-            backward = (_e102 + 1f);
+            let _e104 = backward;
+            backward = (_e104 + 1f);
             continue;
         } else {
             break;
         }
         continuing {
-            let _e104 = k_1;
-            k_1 = (_e104 + 1i);
+            let _e106 = k_1;
+            k_1 = (_e106 + 1i);
         }
     }
-    let _e106 = forward;
-    let _e107 = backward;
-    count = ((_e106 + _e107) + 1f);
-    let _e110 = count;
-    if (_e110 < 3.5f) {
+    let _e108 = forward;
+    let _e109 = backward;
+    count = ((_e108 + _e109) + 1f);
+    let _e112 = count;
+    if (_e112 < 3.5f) {
         return vec3<f32>(0f, 0f, 0f);
     }
-    let _e112 = (*s0_);
-    let _e113 = forward;
-    let _e115 = (*base_3);
-    param_18 = _e115;
-    let _e116 = (*falling_3);
-    param_19 = _e116;
-    param_20 = (_e112 + _e113);
-    param_21 = 1f;
-    let _e117 = StairJog_u0028_vf2_u003b_b1_u003b_f1_u003b_f1_u003b((&param_18), (&param_19), (&param_20), (&param_21));
-    ahead = _e117;
-    let _e118 = (*s0_);
-    let _e119 = backward;
-    let _e121 = (*base_3);
-    param_22 = _e121;
-    let _e122 = (*falling_3);
-    param_23 = _e122;
-    param_24 = (_e118 - _e119);
-    param_25 = -1f;
-    let _e123 = StairJog_u0028_vf2_u003b_b1_u003b_f1_u003b_f1_u003b((&param_22), (&param_23), (&param_24), (&param_25));
-    behind = _e123;
-    let _e124 = ahead;
-    let _e125 = behind;
-    if (_e124 == _e125) {
-        let _e127 = (*falling_3);
-        if _e127 {
-            let _e128 = ahead;
-            local_5 = _e128;
+    let _e114 = (*s0_);
+    let _e115 = forward;
+    let _e117 = (*base_3);
+    param_26 = _e117;
+    let _e118 = (*falling_3);
+    param_27 = _e118;
+    param_28 = (_e114 + _e115);
+    param_29 = 1f;
+    let _e119 = StairJog_u0028_vf2_u003b_b1_u003b_f1_u003b_f1_u003b((&param_26), (&param_27), (&param_28), (&param_29));
+    ahead = _e119;
+    let _e120 = (*s0_);
+    let _e121 = backward;
+    let _e123 = (*base_3);
+    param_30 = _e123;
+    let _e124 = (*falling_3);
+    param_31 = _e124;
+    param_32 = (_e120 - _e121);
+    param_33 = -1f;
+    let _e125 = StairJog_u0028_vf2_u003b_b1_u003b_f1_u003b_f1_u003b((&param_30), (&param_31), (&param_32), (&param_33));
+    behind = _e125;
+    let _e126 = ahead;
+    let _e127 = behind;
+    if (_e126 == _e127) {
+        let _e129 = (*falling_3);
+        if _e129 {
+            let _e130 = ahead;
+            local_5 = _e130;
         } else {
-            let _e129 = ahead;
-            local_5 = -(_e129);
+            let _e131 = ahead;
+            local_5 = -(_e131);
         }
-        let _e131 = local_5;
-        local_4 = _e131;
+        let _e133 = local_5;
+        local_4 = _e133;
     } else {
         local_4 = 0f;
     }
-    let _e132 = local_4;
-    sweep = _e132;
-    let _e133 = backward;
-    let _e135 = count;
-    t = ((_e133 + 0.5f) / _e135);
-    let _e137 = sweep;
-    if (_e137 == 0f) {
+    let _e134 = local_4;
+    sweep = _e134;
+    let _e135 = backward;
+    let _e137 = count;
+    t = ((_e135 + 0.5f) / _e137);
+    let _e139 = sweep;
+    if (_e139 == 0f) {
         local_6 = 0.5f;
     } else {
-        let _e139 = sweep;
-        if (_e139 > 0f) {
-            let _e141 = t;
-            local_7 = _e141;
+        let _e141 = sweep;
+        if (_e141 > 0f) {
+            let _e143 = t;
+            local_7 = _e143;
         } else {
-            let _e142 = t;
-            local_7 = (1f - _e142);
+            let _e144 = t;
+            local_7 = (1f - _e144);
         }
-        let _e144 = local_7;
-        local_6 = _e144;
+        let _e146 = local_7;
+        local_6 = _e146;
     }
-    let _e145 = local_6;
-    cut = _e145;
-    let _e146 = cut;
-    let _e149 = cut;
-    over = ((0.5f * (1f - _e146)) * (1f - _e149));
-    let _e152 = cut;
+    let _e147 = local_6;
+    cut = _e147;
+    let _e148 = cut;
+    let _e151 = cut;
+    over = ((0.5f * (1f - _e148)) * (1f - _e151));
     let _e154 = cut;
-    under = ((0.5f * _e152) * _e154);
-    let _e156 = (*s0_);
-    let _e157 = (*s0_);
-    top_2 = ((_e156 - (2f * floor((_e157 * 0.5f)))) > 0.5f);
-    let _e163 = top_2;
-    if _e163 {
-        let _e164 = under;
-        let _e165 = over;
-        local_8 = vec2<f32>(_e164, _e165);
+    let _e156 = cut;
+    under = ((0.5f * _e154) * _e156);
+    let _e158 = (*s0_);
+    let _e159 = (*s0_);
+    top_2 = ((_e158 - (2f * floor((_e159 * 0.5f)))) > 0.5f);
+    let _e165 = top_2;
+    if _e165 {
+        let _e166 = under;
+        let _e167 = over;
+        local_8 = vec2<f32>(_e166, _e167);
     } else {
-        let _e167 = (*falling_3);
-        if _e167 {
-            let _e168 = over;
-            let _e169 = under;
-            local_9 = vec2<f32>(_e168, _e169);
-        } else {
+        let _e169 = (*falling_3);
+        if _e169 {
+            let _e170 = over;
             let _e171 = under;
-            let _e172 = over;
-            local_9 = vec2<f32>(_e171, _e172);
+            local_9 = vec2<f32>(_e170, _e171);
+        } else {
+            let _e173 = under;
+            let _e174 = over;
+            local_9 = vec2<f32>(_e173, _e174);
         }
-        let _e174 = local_9;
-        local_8 = _e174;
+        let _e176 = local_9;
+        local_8 = _e176;
     }
-    let _e175 = local_8;
-    shares = _e175;
-    let _e176 = shares;
-    return vec3<f32>(_e176.x, _e176.y, 1f);
+    let _e177 = local_8;
+    shares = _e177;
+    let _e178 = shares;
+    return vec3<f32>(_e178.x, _e178.y, 1f);
 }
 
 fn DiagonalSteps_u0028_() -> i32 {
     var steps_1: f32;
     var local_10: i32;
 
-    let _e36 = smaa_info.search[1u];
-    steps_1 = _e36;
-    let _e37 = steps_1;
-    if (_e37 < 0.5f) {
+    let _e38 = smaa_info.search[1u];
+    steps_1 = _e38;
+    let _e39 = steps_1;
+    if (_e39 < 0.5f) {
         local_10 = 0i;
     } else {
-        let _e39 = steps_1;
-        local_10 = clamp(i32((_e39 + 0.5f)), 1i, 16i);
+        let _e41 = steps_1;
+        local_10 = clamp(i32((_e41 + 0.5f)), 1i, 16i);
     }
-    let _e43 = local_10;
-    return _e43;
+    let _e45 = local_10;
+    return _e45;
 }
 
 fn MaxSearch_u0028_() -> i32 {
     var steps_2: f32;
     var local_11: i32;
 
-    let _e36 = smaa_info.search[0u];
-    steps_2 = _e36;
-    let _e37 = steps_2;
-    if (_e37 < 0.5f) {
+    let _e38 = smaa_info.search[0u];
+    steps_2 = _e38;
+    let _e39 = steps_2;
+    if (_e39 < 0.5f) {
         local_11 = 32i;
     } else {
-        let _e39 = steps_2;
-        local_11 = clamp(i32((_e39 + 0.5f)), 1i, 64i);
+        let _e41 = steps_2;
+        local_11 = clamp(i32((_e41 + 0.5f)), 1i, 64i);
     }
-    let _e43 = local_11;
-    return _e43;
-}
-
-fn Edges_u0028_vf2_u003b(offset: ptr<function, vec2<f32>>) -> vec4<f32> {
-    let _e33 = v_uv_1;
-    let _e34 = (*offset);
-    let _e36 = smaa_info.params;
-    let _e40 = textureSampleLevel(edges_texture_tex, edges_texture_smp, (_e33 + (_e34 * _e36.xy)), 0f);
-    return _e40;
+    let _e45 = local_11;
+    return _e45;
 }
 
 fn main_1() {
     var here: vec4<f32>;
-    var param_26: vec2<f32>;
+    var param_34: vec2<f32>;
     var weights: vec4<f32>;
     var maxSearch: i32;
     var diagonal: i32;
     var topStair: vec3<f32>;
-    var param_27: vec2<f32>;
-    var param_28: bool;
-    var param_29: f32;
-    var param_30: i32;
-    var param_31: vec2<f32>;
-    var param_32: bool;
-    var param_33: f32;
-    var param_34: i32;
-    var leftStair: vec3<f32>;
     var param_35: vec2<f32>;
     var param_36: bool;
     var param_37: f32;
@@ -133279,156 +133357,171 @@ fn main_1() {
     var param_40: bool;
     var param_41: f32;
     var param_42: i32;
-    var first_1: i32;
-    var i: i32;
+    var leftStair: vec3<f32>;
     var param_43: vec2<f32>;
-    var param_44: vec2<f32>;
-    var last_1: i32;
+    var param_44: bool;
+    var param_45: f32;
+    var param_46: i32;
+    var param_47: vec2<f32>;
+    var param_48: bool;
+    var param_49: f32;
+    var param_50: i32;
+    var first_2: i32;
+    var i: i32;
+    var param_51: vec2<f32>;
+    var param_52: vec2<f32>;
+    var last_2: i32;
     var i_1: i32;
     var next: vec4<f32>;
-    var param_45: vec2<f32>;
+    var param_53: vec2<f32>;
     var f: f32;
     var l: f32;
     var codeFirst_1: f32;
     var local_12: f32;
-    var param_46: vec2<f32>;
-    var param_47: vec2<f32>;
-    var codeLast_1: f32;
-    var local_13: f32;
-    var param_48: vec2<f32>;
-    var param_49: vec2<f32>;
-    var param_50: f32;
-    var param_51: f32;
-    var param_52: f32;
-    var param_53: f32;
-    var first_2: i32;
-    var i_2: i32;
     var param_54: vec2<f32>;
     var param_55: vec2<f32>;
-    var last_2: i32;
+    var codeLast_1: f32;
+    var local_13: f32;
+    var param_56: vec2<f32>;
+    var param_57: vec2<f32>;
+    var param_58: f32;
+    var param_59: f32;
+    var param_60: f32;
+    var param_61: f32;
+    var param_62: bool;
+    var param_63: f32;
+    var param_64: f32;
+    var first_3: i32;
+    var i_2: i32;
+    var param_65: vec2<f32>;
+    var param_66: vec2<f32>;
+    var last_3: i32;
     var i_3: i32;
     var next_1: vec4<f32>;
-    var param_56: vec2<f32>;
+    var param_67: vec2<f32>;
     var f_1: f32;
     var l_1: f32;
     var codeFirst_2: f32;
     var local_14: f32;
-    var param_57: vec2<f32>;
-    var param_58: vec2<f32>;
+    var param_68: vec2<f32>;
+    var param_69: vec2<f32>;
     var codeLast_2: f32;
     var local_15: f32;
-    var param_59: vec2<f32>;
-    var param_60: vec2<f32>;
-    var param_61: f32;
-    var param_62: f32;
-    var param_63: f32;
-    var param_64: f32;
-    var phi_501_: bool;
-    var phi_531_: bool;
-    var phi_604_: bool;
-    var phi_643_: bool;
-    var phi_770_: bool;
-    var phi_809_: bool;
+    var param_70: vec2<f32>;
+    var param_71: vec2<f32>;
+    var param_72: f32;
+    var param_73: f32;
+    var param_74: f32;
+    var param_75: f32;
+    var param_76: bool;
+    var param_77: f32;
+    var param_78: f32;
+    var phi_653_: bool;
+    var phi_682_: bool;
+    var phi_755_: bool;
+    var phi_794_: bool;
+    var phi_928_: bool;
+    var phi_967_: bool;
 
-    param_26 = vec2<f32>(0f, 0f);
-    let _e99 = Edges_u0028_vf2_u003b((&param_26));
-    here = _e99;
+    param_34 = vec2<f32>(0f, 0f);
+    let _e107 = Edges_u0028_vf2_u003b((&param_34));
+    here = _e107;
     weights = vec4<f32>(0f, 0f, 0f, 0f);
-    let _e100 = MaxSearch_u0028_();
-    maxSearch = _e100;
-    let _e101 = DiagonalSteps_u0028_();
-    diagonal = _e101;
+    let _e108 = MaxSearch_u0028_();
+    maxSearch = _e108;
+    let _e109 = DiagonalSteps_u0028_();
+    diagonal = _e109;
     topStair = vec3<f32>(0f, 0f, 0f);
-    let _e102 = diagonal;
-    let _e103 = (_e102 > 0i);
-    phi_501_ = _e103;
-    if _e103 {
-        let _e105 = here[1u];
-        phi_501_ = (_e105 > 0.5f);
+    let _e110 = diagonal;
+    let _e111 = (_e110 > 0i);
+    phi_653_ = _e111;
+    if _e111 {
+        let _e113 = here[1u];
+        phi_653_ = (_e113 > 0.5f);
     }
-    let _e108 = phi_501_;
-    if _e108 {
-        param_27 = vec2<f32>(0f, -1f);
-        param_28 = true;
-        param_29 = 1f;
-        let _e109 = diagonal;
-        param_30 = _e109;
-        let _e110 = StairShares_u0028_vf2_u003b_b1_u003b_f1_u003b_i1_u003b((&param_27), (&param_28), (&param_29), (&param_30));
-        topStair = _e110;
-        let _e112 = topStair[2u];
-        if (_e112 < 0.5f) {
-            param_31 = vec2<f32>(0f, 0f);
-            param_32 = false;
-            param_33 = 1f;
-            let _e114 = diagonal;
-            param_34 = _e114;
-            let _e115 = StairShares_u0028_vf2_u003b_b1_u003b_f1_u003b_i1_u003b((&param_31), (&param_32), (&param_33), (&param_34));
-            topStair = _e115;
+    let _e116 = phi_653_;
+    if _e116 {
+        param_35 = vec2<f32>(0f, -1f);
+        param_36 = true;
+        param_37 = 1f;
+        let _e117 = diagonal;
+        param_38 = _e117;
+        let _e118 = StairShares_u0028_vf2_u003b_b1_u003b_f1_u003b_i1_u003b((&param_35), (&param_36), (&param_37), (&param_38));
+        topStair = _e118;
+        let _e120 = topStair[2u];
+        if (_e120 < 0.5f) {
+            param_39 = vec2<f32>(0f, 0f);
+            param_40 = false;
+            param_41 = 1f;
+            let _e122 = diagonal;
+            param_42 = _e122;
+            let _e123 = StairShares_u0028_vf2_u003b_b1_u003b_f1_u003b_i1_u003b((&param_39), (&param_40), (&param_41), (&param_42));
+            topStair = _e123;
         }
     }
     leftStair = vec3<f32>(0f, 0f, 0f);
-    let _e116 = diagonal;
-    let _e117 = (_e116 > 0i);
-    phi_531_ = _e117;
-    if _e117 {
-        let _e119 = here[0u];
-        phi_531_ = (_e119 > 0.5f);
+    let _e124 = diagonal;
+    let _e125 = (_e124 > 0i);
+    phi_682_ = _e125;
+    if _e125 {
+        let _e127 = here[0u];
+        phi_682_ = (_e127 > 0.5f);
     }
-    let _e122 = phi_531_;
-    if _e122 {
-        param_35 = vec2<f32>(0f, 0f);
-        param_36 = true;
-        param_37 = 0f;
-        let _e123 = diagonal;
-        param_38 = _e123;
-        let _e124 = StairShares_u0028_vf2_u003b_b1_u003b_f1_u003b_i1_u003b((&param_35), (&param_36), (&param_37), (&param_38));
-        leftStair = _e124;
-        let _e126 = leftStair[2u];
-        if (_e126 < 0.5f) {
-            param_39 = vec2<f32>(0f, 0f);
-            param_40 = false;
-            param_41 = 0f;
-            let _e128 = diagonal;
-            param_42 = _e128;
-            let _e129 = StairShares_u0028_vf2_u003b_b1_u003b_f1_u003b_i1_u003b((&param_39), (&param_40), (&param_41), (&param_42));
-            leftStair = _e129;
+    let _e130 = phi_682_;
+    if _e130 {
+        param_43 = vec2<f32>(0f, 0f);
+        param_44 = true;
+        param_45 = 0f;
+        let _e131 = diagonal;
+        param_46 = _e131;
+        let _e132 = StairShares_u0028_vf2_u003b_b1_u003b_f1_u003b_i1_u003b((&param_43), (&param_44), (&param_45), (&param_46));
+        leftStair = _e132;
+        let _e134 = leftStair[2u];
+        if (_e134 < 0.5f) {
+            param_47 = vec2<f32>(0f, 0f);
+            param_48 = false;
+            param_49 = 0f;
+            let _e136 = diagonal;
+            param_50 = _e136;
+            let _e137 = StairShares_u0028_vf2_u003b_b1_u003b_f1_u003b_i1_u003b((&param_47), (&param_48), (&param_49), (&param_50));
+            leftStair = _e137;
         }
     }
-    let _e131 = topStair[2u];
-    if (_e131 > 0.5f) {
-        let _e133 = topStair;
-        let _e134 = _e133.xy;
-        weights[0u] = _e134.x;
-        weights[1u] = _e134.y;
+    let _e139 = topStair[2u];
+    if (_e139 > 0.5f) {
+        let _e141 = topStair;
+        let _e142 = _e141.xy;
+        weights[0u] = _e142.x;
+        weights[1u] = _e142.y;
     } else {
-        let _e140 = here[1u];
-        if (_e140 > 0.5f) {
-            let _e142 = maxSearch;
-            first_1 = _e142;
+        let _e148 = here[1u];
+        if (_e148 > 0.5f) {
+            let _e150 = maxSearch;
+            first_2 = _e150;
             i = 0i;
             loop {
-                let _e143 = i;
-                if (_e143 < 64i) {
-                    let _e145 = i;
-                    let _e146 = maxSearch;
-                    if (_e145 >= _e146) {
+                let _e151 = i;
+                if (_e151 < 64i) {
+                    let _e153 = i;
+                    let _e154 = maxSearch;
+                    if (_e153 >= _e154) {
                         break;
                     }
-                    let _e148 = i;
-                    param_43 = vec2<f32>(-(f32(_e148)), 0f);
-                    let _e152 = Edges_u0028_vf2_u003b((&param_43));
-                    let _e154 = (_e152.x > 0.5f);
-                    phi_604_ = _e154;
-                    if !(_e154) {
-                        let _e156 = i;
-                        param_44 = vec2<f32>((-(f32(_e156)) - 1f), 0f);
-                        let _e161 = Edges_u0028_vf2_u003b((&param_44));
-                        phi_604_ = (_e161.y < 0.5f);
+                    let _e156 = i;
+                    param_51 = vec2<f32>(-(f32(_e156)), 0f);
+                    let _e160 = Edges_u0028_vf2_u003b((&param_51));
+                    let _e162 = (_e160.x > 0.5f);
+                    phi_755_ = _e162;
+                    if !(_e162) {
+                        let _e164 = i;
+                        param_52 = vec2<f32>((-(f32(_e164)) - 1f), 0f);
+                        let _e169 = Edges_u0028_vf2_u003b((&param_52));
+                        phi_755_ = (_e169.y < 0.5f);
                     }
-                    let _e165 = phi_604_;
-                    if _e165 {
-                        let _e166 = i;
-                        first_1 = _e166;
+                    let _e173 = phi_755_;
+                    if _e173 {
+                        let _e174 = i;
+                        first_2 = _e174;
                         break;
                     }
                     continue;
@@ -133436,36 +133529,36 @@ fn main_1() {
                     break;
                 }
                 continuing {
-                    let _e167 = i;
-                    i = (_e167 + 1i);
+                    let _e175 = i;
+                    i = (_e175 + 1i);
                 }
             }
-            let _e169 = maxSearch;
-            last_1 = _e169;
+            let _e177 = maxSearch;
+            last_2 = _e177;
             i_1 = 0i;
             loop {
-                let _e170 = i_1;
-                if (_e170 < 64i) {
-                    let _e172 = i_1;
-                    let _e173 = maxSearch;
-                    if (_e172 >= _e173) {
+                let _e178 = i_1;
+                if (_e178 < 64i) {
+                    let _e180 = i_1;
+                    let _e181 = maxSearch;
+                    if (_e180 >= _e181) {
                         break;
                     }
-                    let _e175 = i_1;
-                    param_45 = vec2<f32>((f32(_e175) + 1f), 0f);
-                    let _e179 = Edges_u0028_vf2_u003b((&param_45));
-                    next = _e179;
-                    let _e181 = next[0u];
-                    let _e182 = (_e181 > 0.5f);
-                    phi_643_ = _e182;
-                    if !(_e182) {
-                        let _e185 = next[1u];
-                        phi_643_ = (_e185 < 0.5f);
+                    let _e183 = i_1;
+                    param_53 = vec2<f32>((f32(_e183) + 1f), 0f);
+                    let _e187 = Edges_u0028_vf2_u003b((&param_53));
+                    next = _e187;
+                    let _e189 = next[0u];
+                    let _e190 = (_e189 > 0.5f);
+                    phi_794_ = _e190;
+                    if !(_e190) {
+                        let _e193 = next[1u];
+                        phi_794_ = (_e193 < 0.5f);
                     }
-                    let _e188 = phi_643_;
-                    if _e188 {
-                        let _e189 = i_1;
-                        last_1 = _e189;
+                    let _e196 = phi_794_;
+                    if _e196 {
+                        let _e197 = i_1;
+                        last_2 = _e197;
                         break;
                     }
                     continue;
@@ -133473,92 +133566,99 @@ fn main_1() {
                     break;
                 }
                 continuing {
-                    let _e190 = i_1;
-                    i_1 = (_e190 + 1i);
+                    let _e198 = i_1;
+                    i_1 = (_e198 + 1i);
                 }
             }
-            let _e192 = first_1;
-            f = f32(_e192);
-            let _e194 = last_1;
-            l = f32(_e194);
-            let _e196 = first_1;
-            let _e197 = maxSearch;
-            if (_e196 == _e197) {
+            let _e200 = first_2;
+            f = f32(_e200);
+            let _e202 = last_2;
+            l = f32(_e202);
+            let _e204 = first_2;
+            let _e205 = maxSearch;
+            if (_e204 == _e205) {
                 local_12 = 0f;
             } else {
-                let _e199 = f;
-                param_46 = vec2<f32>(-(_e199), 0f);
-                let _e202 = Edges_u0028_vf2_u003b((&param_46));
-                let _e205 = f;
-                param_47 = vec2<f32>(-(_e205), -1f);
-                let _e208 = Edges_u0028_vf2_u003b((&param_47));
-                local_12 = ((3f * _e202.x) + _e208.x);
+                let _e207 = f;
+                param_54 = vec2<f32>(-(_e207), 0f);
+                let _e210 = Edges_u0028_vf2_u003b((&param_54));
+                let _e213 = f;
+                param_55 = vec2<f32>(-(_e213), -1f);
+                let _e216 = Edges_u0028_vf2_u003b((&param_55));
+                local_12 = ((3f * _e210.x) + _e216.x);
             }
-            let _e211 = local_12;
-            codeFirst_1 = _e211;
-            let _e212 = last_1;
-            let _e213 = maxSearch;
-            if (_e212 == _e213) {
+            let _e219 = local_12;
+            codeFirst_1 = _e219;
+            let _e220 = last_2;
+            let _e221 = maxSearch;
+            if (_e220 == _e221) {
                 local_13 = 0f;
             } else {
-                let _e215 = l;
-                param_48 = vec2<f32>((_e215 + 1f), 0f);
-                let _e218 = Edges_u0028_vf2_u003b((&param_48));
-                let _e221 = l;
-                param_49 = vec2<f32>((_e221 + 1f), -1f);
-                let _e224 = Edges_u0028_vf2_u003b((&param_49));
-                local_13 = ((3f * _e218.x) + _e224.x);
+                let _e223 = l;
+                param_56 = vec2<f32>((_e223 + 1f), 0f);
+                let _e226 = Edges_u0028_vf2_u003b((&param_56));
+                let _e229 = l;
+                param_57 = vec2<f32>((_e229 + 1f), -1f);
+                let _e232 = Edges_u0028_vf2_u003b((&param_57));
+                local_13 = ((3f * _e226.x) + _e232.x);
             }
-            let _e227 = local_13;
-            codeLast_1 = _e227;
-            let _e228 = f;
-            param_50 = _e228;
-            let _e229 = l;
-            param_51 = _e229;
-            let _e230 = codeFirst_1;
-            param_52 = _e230;
-            let _e231 = codeLast_1;
-            param_53 = _e231;
-            let _e232 = Area_u0028_f1_u003b_f1_u003b_f1_u003b_f1_u003b((&param_50), (&param_51), (&param_52), (&param_53));
-            weights[0u] = _e232.x;
-            weights[1u] = _e232.y;
+            let _e235 = local_13;
+            codeLast_1 = _e235;
+            let _e236 = f;
+            param_58 = _e236;
+            let _e237 = l;
+            param_59 = _e237;
+            let _e238 = codeFirst_1;
+            param_60 = _e238;
+            let _e239 = codeLast_1;
+            param_61 = _e239;
+            let _e240 = Area_u0028_f1_u003b_f1_u003b_f1_u003b_f1_u003b((&param_58), (&param_59), (&param_60), (&param_61));
+            param_62 = true;
+            let _e241 = f;
+            param_63 = _e241;
+            let _e242 = l;
+            param_64 = _e242;
+            let _e243 = CornerShares_u0028_b1_u003b_f1_u003b_f1_u003b((&param_62), (&param_63), (&param_64));
+            let _e244 = (_e240 * _e243);
+            weights[0u] = _e244.x;
+            weights[1u] = _e244.y;
         }
     }
-    let _e238 = leftStair[2u];
-    if (_e238 > 0.5f) {
-        let _e240 = leftStair;
-        let _e241 = _e240.xy;
-        weights[2u] = _e241.x;
-        weights[3u] = _e241.y;
+    let _e250 = leftStair[2u];
+    if (_e250 > 0.5f) {
+        let _e252 = leftStair;
+        let _e253 = _e252.xy;
+        weights[2u] = _e253.x;
+        weights[3u] = _e253.y;
     } else {
-        let _e247 = here[0u];
-        if (_e247 > 0.5f) {
-            let _e249 = maxSearch;
-            first_2 = _e249;
+        let _e259 = here[0u];
+        if (_e259 > 0.5f) {
+            let _e261 = maxSearch;
+            first_3 = _e261;
             i_2 = 0i;
             loop {
-                let _e250 = i_2;
-                if (_e250 < 64i) {
-                    let _e252 = i_2;
-                    let _e253 = maxSearch;
-                    if (_e252 >= _e253) {
+                let _e262 = i_2;
+                if (_e262 < 64i) {
+                    let _e264 = i_2;
+                    let _e265 = maxSearch;
+                    if (_e264 >= _e265) {
                         break;
                     }
-                    let _e255 = i_2;
-                    param_54 = vec2<f32>(0f, -(f32(_e255)));
-                    let _e259 = Edges_u0028_vf2_u003b((&param_54));
-                    let _e261 = (_e259.y > 0.5f);
-                    phi_770_ = _e261;
-                    if !(_e261) {
-                        let _e263 = i_2;
-                        param_55 = vec2<f32>(0f, (-(f32(_e263)) - 1f));
-                        let _e268 = Edges_u0028_vf2_u003b((&param_55));
-                        phi_770_ = (_e268.x < 0.5f);
+                    let _e267 = i_2;
+                    param_65 = vec2<f32>(0f, -(f32(_e267)));
+                    let _e271 = Edges_u0028_vf2_u003b((&param_65));
+                    let _e273 = (_e271.y > 0.5f);
+                    phi_928_ = _e273;
+                    if !(_e273) {
+                        let _e275 = i_2;
+                        param_66 = vec2<f32>(0f, (-(f32(_e275)) - 1f));
+                        let _e280 = Edges_u0028_vf2_u003b((&param_66));
+                        phi_928_ = (_e280.x < 0.5f);
                     }
-                    let _e272 = phi_770_;
-                    if _e272 {
-                        let _e273 = i_2;
-                        first_2 = _e273;
+                    let _e284 = phi_928_;
+                    if _e284 {
+                        let _e285 = i_2;
+                        first_3 = _e285;
                         break;
                     }
                     continue;
@@ -133566,36 +133666,36 @@ fn main_1() {
                     break;
                 }
                 continuing {
-                    let _e274 = i_2;
-                    i_2 = (_e274 + 1i);
+                    let _e286 = i_2;
+                    i_2 = (_e286 + 1i);
                 }
             }
-            let _e276 = maxSearch;
-            last_2 = _e276;
+            let _e288 = maxSearch;
+            last_3 = _e288;
             i_3 = 0i;
             loop {
-                let _e277 = i_3;
-                if (_e277 < 64i) {
-                    let _e279 = i_3;
-                    let _e280 = maxSearch;
-                    if (_e279 >= _e280) {
+                let _e289 = i_3;
+                if (_e289 < 64i) {
+                    let _e291 = i_3;
+                    let _e292 = maxSearch;
+                    if (_e291 >= _e292) {
                         break;
                     }
-                    let _e282 = i_3;
-                    param_56 = vec2<f32>(0f, (f32(_e282) + 1f));
-                    let _e286 = Edges_u0028_vf2_u003b((&param_56));
-                    next_1 = _e286;
-                    let _e288 = next_1[1u];
-                    let _e289 = (_e288 > 0.5f);
-                    phi_809_ = _e289;
-                    if !(_e289) {
-                        let _e292 = next_1[0u];
-                        phi_809_ = (_e292 < 0.5f);
+                    let _e294 = i_3;
+                    param_67 = vec2<f32>(0f, (f32(_e294) + 1f));
+                    let _e298 = Edges_u0028_vf2_u003b((&param_67));
+                    next_1 = _e298;
+                    let _e300 = next_1[1u];
+                    let _e301 = (_e300 > 0.5f);
+                    phi_967_ = _e301;
+                    if !(_e301) {
+                        let _e304 = next_1[0u];
+                        phi_967_ = (_e304 < 0.5f);
                     }
-                    let _e295 = phi_809_;
-                    if _e295 {
-                        let _e296 = i_3;
-                        last_2 = _e296;
+                    let _e307 = phi_967_;
+                    if _e307 {
+                        let _e308 = i_3;
+                        last_3 = _e308;
                         break;
                     }
                     continue;
@@ -133603,59 +133703,66 @@ fn main_1() {
                     break;
                 }
                 continuing {
-                    let _e297 = i_3;
-                    i_3 = (_e297 + 1i);
+                    let _e309 = i_3;
+                    i_3 = (_e309 + 1i);
                 }
             }
-            let _e299 = first_2;
-            f_1 = f32(_e299);
-            let _e301 = last_2;
-            l_1 = f32(_e301);
-            let _e303 = first_2;
-            let _e304 = maxSearch;
-            if (_e303 == _e304) {
+            let _e311 = first_3;
+            f_1 = f32(_e311);
+            let _e313 = last_3;
+            l_1 = f32(_e313);
+            let _e315 = first_3;
+            let _e316 = maxSearch;
+            if (_e315 == _e316) {
                 local_14 = 0f;
             } else {
-                let _e306 = f_1;
-                param_57 = vec2<f32>(0f, -(_e306));
-                let _e309 = Edges_u0028_vf2_u003b((&param_57));
-                let _e312 = f_1;
-                param_58 = vec2<f32>(-1f, -(_e312));
-                let _e315 = Edges_u0028_vf2_u003b((&param_58));
-                local_14 = ((3f * _e309.y) + _e315.y);
+                let _e318 = f_1;
+                param_68 = vec2<f32>(0f, -(_e318));
+                let _e321 = Edges_u0028_vf2_u003b((&param_68));
+                let _e324 = f_1;
+                param_69 = vec2<f32>(-1f, -(_e324));
+                let _e327 = Edges_u0028_vf2_u003b((&param_69));
+                local_14 = ((3f * _e321.y) + _e327.y);
             }
-            let _e318 = local_14;
-            codeFirst_2 = _e318;
-            let _e319 = last_2;
-            let _e320 = maxSearch;
-            if (_e319 == _e320) {
+            let _e330 = local_14;
+            codeFirst_2 = _e330;
+            let _e331 = last_3;
+            let _e332 = maxSearch;
+            if (_e331 == _e332) {
                 local_15 = 0f;
             } else {
-                let _e322 = l_1;
-                param_59 = vec2<f32>(0f, (_e322 + 1f));
-                let _e325 = Edges_u0028_vf2_u003b((&param_59));
-                let _e328 = l_1;
-                param_60 = vec2<f32>(-1f, (_e328 + 1f));
-                let _e331 = Edges_u0028_vf2_u003b((&param_60));
-                local_15 = ((3f * _e325.y) + _e331.y);
+                let _e334 = l_1;
+                param_70 = vec2<f32>(0f, (_e334 + 1f));
+                let _e337 = Edges_u0028_vf2_u003b((&param_70));
+                let _e340 = l_1;
+                param_71 = vec2<f32>(-1f, (_e340 + 1f));
+                let _e343 = Edges_u0028_vf2_u003b((&param_71));
+                local_15 = ((3f * _e337.y) + _e343.y);
             }
-            let _e334 = local_15;
-            codeLast_2 = _e334;
-            let _e335 = f_1;
-            param_61 = _e335;
-            let _e336 = l_1;
-            param_62 = _e336;
-            let _e337 = codeFirst_2;
-            param_63 = _e337;
-            let _e338 = codeLast_2;
-            param_64 = _e338;
-            let _e339 = Area_u0028_f1_u003b_f1_u003b_f1_u003b_f1_u003b((&param_61), (&param_62), (&param_63), (&param_64));
-            weights[2u] = _e339.x;
-            weights[3u] = _e339.y;
+            let _e346 = local_15;
+            codeLast_2 = _e346;
+            let _e347 = f_1;
+            param_72 = _e347;
+            let _e348 = l_1;
+            param_73 = _e348;
+            let _e349 = codeFirst_2;
+            param_74 = _e349;
+            let _e350 = codeLast_2;
+            param_75 = _e350;
+            let _e351 = Area_u0028_f1_u003b_f1_u003b_f1_u003b_f1_u003b((&param_72), (&param_73), (&param_74), (&param_75));
+            param_76 = false;
+            let _e352 = f_1;
+            param_77 = _e352;
+            let _e353 = l_1;
+            param_78 = _e353;
+            let _e354 = CornerShares_u0028_b1_u003b_f1_u003b_f1_u003b((&param_76), (&param_77), (&param_78));
+            let _e355 = (_e351 * _e354);
+            weights[2u] = _e355.x;
+            weights[3u] = _e355.y;
         }
     }
-    let _e344 = weights;
-    frag_color = _e344;
+    let _e360 = weights;
+    frag_color = _e360;
     return;
 }
 
@@ -138755,6 +138862,8 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
 struct FogSkyInfo {
     inverse_view_projection: mat4x4<f32>,
     fog: vec4<f32>,
+    sun: vec4<f32>,
+    look: vec4<f32>,
 }
 
 @group(1) @binding(1) 
@@ -138779,40 +138888,53 @@ fn main_1() {
     var along: vec3<f32>;
     var above: f32;
     var blend: f32;
+    var tint: vec3<f32>;
+    var toward: f32;
 
-    let _e24 = v_uv_1;
-    let _e25 = textureSampleLevel(scene_texture_tex, scene_texture_smp, _e24, 0f);
-    scene = _e25;
-    let _e26 = v_uv_1;
-    let _e27 = textureSampleLevel(surface_texture_tex, surface_texture_smp, _e26, 0f);
-    sky = (1f - step(0.000001f, _e27.w));
-    let _e32 = v_uv_1[0u];
-    let _e36 = v_uv_1[1u];
-    xy = vec2<f32>(((_e32 * 2f) - 1f), (1f - (_e36 * 2f)));
-    let _e41 = fog_sky_info.inverse_view_projection;
-    let _e42 = xy;
-    nearH = (_e41 * vec4<f32>(_e42.x, _e42.y, 0f, 1f));
-    let _e48 = fog_sky_info.inverse_view_projection;
-    let _e49 = xy;
-    farH = (_e48 * vec4<f32>(_e49.x, _e49.y, 1f, 1f));
-    let _e54 = farH;
-    let _e57 = farH[3u];
-    let _e60 = nearH;
-    let _e63 = nearH[3u];
-    along = normalize(((_e54.xyz / vec3(_e57)) - (_e60.xyz / vec3(_e63))));
-    let _e69 = along[1u];
-    above = (1f - clamp(_e69, 0f, 1f));
-    let _e72 = sky;
-    let _e75 = fog_sky_info.fog[3u];
-    let _e78 = above;
-    let _e80 = above;
-    blend = (((_e72 * clamp(_e75, 0f, 1f)) * _e78) * _e80);
-    let _e82 = scene;
-    let _e85 = fog_sky_info.fog;
-    let _e87 = blend;
-    let _e89 = mix(_e82.xyz, _e85.xyz, vec3(_e87));
-    let _e91 = scene[3u];
-    frag_color = vec4<f32>(_e89.x, _e89.y, _e89.z, _e91);
+    let _e30 = v_uv_1;
+    let _e31 = textureSampleLevel(scene_texture_tex, scene_texture_smp, _e30, 0f);
+    scene = _e31;
+    let _e32 = v_uv_1;
+    let _e33 = textureSampleLevel(surface_texture_tex, surface_texture_smp, _e32, 0f);
+    sky = (1f - step(0.000001f, _e33.w));
+    let _e38 = v_uv_1[0u];
+    let _e42 = v_uv_1[1u];
+    xy = vec2<f32>(((_e38 * 2f) - 1f), (1f - (_e42 * 2f)));
+    let _e47 = fog_sky_info.inverse_view_projection;
+    let _e48 = xy;
+    nearH = (_e47 * vec4<f32>(_e48.x, _e48.y, 0f, 1f));
+    let _e54 = fog_sky_info.inverse_view_projection;
+    let _e55 = xy;
+    farH = (_e54 * vec4<f32>(_e55.x, _e55.y, 1f, 1f));
+    let _e60 = farH;
+    let _e63 = farH[3u];
+    let _e66 = nearH;
+    let _e69 = nearH[3u];
+    along = normalize(((_e60.xyz / vec3(_e63)) - (_e66.xyz / vec3(_e69))));
+    let _e75 = along[1u];
+    above = (1f - clamp(_e75, 0f, 1f));
+    let _e78 = sky;
+    let _e81 = fog_sky_info.fog[3u];
+    let _e84 = above;
+    let _e86 = above;
+    blend = (((_e78 * clamp(_e81, 0f, 1f)) * _e84) * _e86);
+    let _e89 = fog_sky_info.fog;
+    let _e91 = scene;
+    let _e95 = fog_sky_info.look[0u];
+    tint = mix(_e89.xyz, _e91.xyz, vec3(clamp(_e95, 0f, 1f)));
+    let _e99 = along;
+    let _e101 = fog_sky_info.sun;
+    toward = max(dot(_e99, _e101.xyz), 0f);
+    let _e107 = fog_sky_info.sun[3u];
+    let _e110 = toward;
+    let _e114 = tint;
+    tint = (_e114 * (1f + ((4f * max(_e107, 0f)) * pow(_e110, 8f))));
+    let _e116 = scene;
+    let _e118 = tint;
+    let _e119 = blend;
+    let _e121 = mix(_e116.xyz, _e118, vec3(_e119));
+    let _e123 = scene[3u];
+    frag_color = vec4<f32>(_e121.x, _e121.y, _e121.z, _e123);
     return;
 }
 
@@ -138830,7 +138952,7 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
           name: 'FogSkyInfo',
           group: 1,
           binding: 0,
-          sizeInBytes: 80,
+          sizeInBytes: 112,
           members: <WebGpuBlockMember>[
             WebGpuBlockMember(
               name: 'inverse_view_projection',
@@ -138838,6 +138960,8 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
               sizeInBytes: 64,
             ),
             WebGpuBlockMember(name: 'fog', offsetInBytes: 64, sizeInBytes: 16),
+            WebGpuBlockMember(name: 'sun', offsetInBytes: 80, sizeInBytes: 16),
+            WebGpuBlockMember(name: 'look', offsetInBytes: 96, sizeInBytes: 16),
           ],
         ),
       ],

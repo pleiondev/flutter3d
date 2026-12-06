@@ -2103,6 +2103,8 @@ final class FogSettings {
     this.linearStart = 0.0,
     this.linearEnd = 0.0,
     this.skyBlend = 0.0,
+    this.skyColorInfluence = 0.0,
+    this.sunInScatter = 0.0,
   });
 
   /// A linear fog from [start] to [end] metres from the eye, with
@@ -2113,6 +2115,8 @@ final class FogSettings {
     required double start,
     required double end,
     this.skyBlend = 0.0,
+    this.skyColorInfluence = 0.0,
+    this.sunInScatter = 0.0,
   }) : density = 0.0,
        heightFalloff = 0.0,
        baseHeight = 0.0,
@@ -2143,6 +2147,39 @@ final class FogSettings {
   /// for no screen-space effect it costs that buffer, and multisampling
   /// with it, as every reader of the buffer does.
   final double skyBlend;
+
+  /// How much the fog laid over the sky takes the sky's own colour in place
+  /// of its own, nought to one — since 1.0.0-rc.3. Nought, the default, is
+  /// the fog's colour as it is. Read where [skyBlend] is.
+  ///
+  /// A grey fog across a sunset is a grey stripe; with this at one the
+  /// stripe is the sunset's colour, thinned by the same blend.
+  final double skyColorInfluence;
+
+  /// How much brighter the fog over the sky is looking towards the sun,
+  /// nought for none — since 1.0.0-rc.3. At one the fog is five times its
+  /// colour looking straight at the sun, falling to its own colour by the
+  /// time the angle to the sun is past about forty degrees (the eighth
+  /// power of the cosine). The sun is the first directional light. Read
+  /// where [skyBlend] is.
+  final double sunInScatter;
+
+  /// The density, per metre, at which the fog leaves [fraction] of what is
+  /// [visibility] metres away — since 1.0.0-rc.3. A fog is easier to set by how
+  /// far a person can see in it than by a number per metre: at the usual
+  /// two percent the density is `ln(1 / 0.02) / visibility`, about
+  /// `3.912 / visibility`.
+  ///
+  /// A [visibility] at or below nought gives nought, no fog, rather than an
+  /// infinite density. [fraction] is held between a millionth and one.
+  static double visibilityDensity(
+    double visibility, {
+    double fraction = 0.02,
+  }) {
+    if (!(visibility > 0.0)) return 0.0;
+    final kept = fraction.clamp(1e-6, 1.0);
+    return -math.log(kept) / visibility;
+  }
 
   /// Linear, not sRGB: it is mixed with scene light before the display
   /// transform, and an sRGB value here reads as a fog too bright at the near
@@ -2250,6 +2287,8 @@ final class FogSettings {
     double? linearStart,
     double? linearEnd,
     double? skyBlend,
+    double? skyColorInfluence,
+    double? sunInScatter,
     bool clearColor = false,
   }) => FogSettings(
     color: clearColor ? null : (color ?? this.color),
@@ -2259,6 +2298,8 @@ final class FogSettings {
     linearStart: linearStart ?? this.linearStart,
     linearEnd: linearEnd ?? this.linearEnd,
     skyBlend: skyBlend ?? this.skyBlend,
+    skyColorInfluence: skyColorInfluence ?? this.skyColorInfluence,
+    sunInScatter: sunInScatter ?? this.sunInScatter,
   );
 
   static const LinearColor _defaultColor = LinearColor(0.05, 0.05, 0.05);
@@ -2273,7 +2314,9 @@ final class FogSettings {
           other.baseHeight == baseHeight &&
           other.linearStart == linearStart &&
           other.linearEnd == linearEnd &&
-          other.skyBlend == skyBlend;
+          other.skyBlend == skyBlend &&
+          other.skyColorInfluence == skyColorInfluence &&
+          other.sunInScatter == sunInScatter;
 
   @override
   int get hashCode => Object.hash(
@@ -2284,6 +2327,8 @@ final class FogSettings {
     linearStart,
     linearEnd,
     skyBlend,
+    skyColorInfluence,
+    sunInScatter,
   );
 }
 
@@ -4344,6 +4389,7 @@ final class SmaaSettings {
     this.localContrast = 2.0,
     this.searchSteps = 32,
     this.diagonalSteps = 0,
+    this.cornerRounding = 100.0,
   });
 
   /// A luma step of 0.15, searched four pixels each way.
@@ -4389,6 +4435,19 @@ final class SmaaSettings {
   /// runs and is the orthogonal search's, as before.
   final int diagonalSteps;
 
+  /// How much of a corner is kept sharp, nought to a hundred — since
+  /// 1.0.0-rc.3, on the reference's own scale. A hundred, the default and
+  /// every preset's, leaves the blend a run's area table gives, which is
+  /// what every picture before it had; less takes the blend away where an
+  /// edge turns a corner, so a box's corners and a letter's stay square
+  /// instead of being rounded off with the line. The reference's own
+  /// default is twenty-five.
+  ///
+  /// Read at the two ends of a run: the nearer one takes the reduction, by
+  /// whether the edge goes on past the corner in the row beside it, and a
+  /// pixel in the middle of a long line is left as it was.
+  final double cornerRounding;
+
   /// Returns a copy with the given fields replaced; null leaves a field as
   /// it is.
   SmaaSettings copyWith({
@@ -4396,11 +4455,13 @@ final class SmaaSettings {
     double? localContrast,
     int? searchSteps,
     int? diagonalSteps,
+    double? cornerRounding,
   }) => SmaaSettings(
     threshold: threshold ?? this.threshold,
     localContrast: localContrast ?? this.localContrast,
     searchSteps: searchSteps ?? this.searchSteps,
     diagonalSteps: diagonalSteps ?? this.diagonalSteps,
+    cornerRounding: cornerRounding ?? this.cornerRounding,
   );
 
   @override
@@ -4410,11 +4471,17 @@ final class SmaaSettings {
           other.threshold == threshold &&
           other.localContrast == localContrast &&
           other.searchSteps == searchSteps &&
-          other.diagonalSteps == diagonalSteps;
+          other.diagonalSteps == diagonalSteps &&
+          other.cornerRounding == cornerRounding;
 
   @override
-  int get hashCode =>
-      Object.hash(threshold, localContrast, searchSteps, diagonalSteps);
+  int get hashCode => Object.hash(
+    threshold,
+    localContrast,
+    searchSteps,
+    diagonalSteps,
+    cornerRounding,
+  );
 }
 
 /// How [AntiAliasSettings] finds and smooths an edge — `P1`.
@@ -4437,7 +4504,8 @@ final class EdgeSmoothing {
   /// ends are crossed on, and each pixel blended by the area that line
   /// covers of it. Sharper than FXAA on text and fine texture, which it
   /// leaves alone, and truer on long shallow edges; a little more work.
-  /// No corner rounding; the diagonal search is `SmaaSettings.diagonalSteps`,
+  /// Corner rounding is `SmaaSettings.cornerRounding`; the diagonal search is
+  /// `SmaaSettings.diagonalSteps`,
   /// off by default.
   static const EdgeSmoothing smaa = EdgeSmoothing._('smaa');
 
