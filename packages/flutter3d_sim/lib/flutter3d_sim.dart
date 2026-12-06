@@ -70,6 +70,7 @@ export 'src/ecs/material_state_component.dart';
 export 'src/ecs/snapshots.dart';
 export 'src/input/action_set.dart';
 export 'src/input/game_action.dart';
+export 'src/input/hand_status.dart';
 export 'src/input/input_state.dart';
 export 'src/input/input_tape.dart';
 export 'src/input/tunables.dart';

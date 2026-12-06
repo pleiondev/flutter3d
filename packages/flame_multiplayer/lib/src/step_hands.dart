@@ -15,6 +15,7 @@ library;
 
 import 'package:flutter3d_net/flutter3d_net.dart'
     show InputStatus, RollbackStep;
+import 'package:flutter3d_sim/flutter3d_sim.dart' show HandStatus;
 
 import 'party.dart' show PartyInput, PartyStep;
 
@@ -65,6 +66,14 @@ final class PlayerHand {
 
   /// The stable name.
   final String name;
+
+  /// This hand as a genre reads it, in `flutter3d_sim`'s words: what a
+  /// shooter, a platformer or a car asks of a hand whatever net layer sent it.
+  HandStatus get status => switch (name) {
+    'fresh' => HandStatus.fresh,
+    'dropped' => HandStatus.dropped,
+    _ => HandStatus.held,
+  };
 
   @override
   String toString() => 'PlayerHand.$name';

@@ -31,6 +31,9 @@ dependencies:
   # built on and re-export. Flat Dart, over the simulation and the plugin
   # API, so this stays apart from any renderer.
   flutter3d_net: '>=1.0.0-rc.3 <1.1.0'
+  # `HandStatus`, the three standings of a hand every genre reads
+  # (`PlayerHand.status`).
+  flutter3d_sim: '>=1.0.0-rc.3 <1.1.0'
 
 dev_dependencies:
   test: ^1.25.0

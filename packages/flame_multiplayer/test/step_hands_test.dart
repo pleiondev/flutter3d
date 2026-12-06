@@ -6,6 +6,7 @@
 library;
 
 import 'package:flame_multiplayer/flame_multiplayer.dart';
+import 'package:flutter3d_sim/flutter3d_sim.dart' show HandStatus;
 import 'package:test/test.dart';
 
 const Map<String, Object?> _fire = <String, Object?>{'fire': true};
@@ -75,5 +76,24 @@ void main() {
     // answers null rather than guessing.
     expect(PlayerHand.byName('fresh'), PlayerHand.fresh);
     expect(PlayerHand.byName('benched'), isNull);
+  });
+
+  test('a hand reads as the genre\'s standing, from either net layer', () {
+    expect(PlayerHand.fresh.status, HandStatus.fresh);
+    expect(PlayerHand.held.status, HandStatus.held);
+    expect(PlayerHand.dropped.status, HandStatus.dropped);
+    final rollback = StepHands.rollback(
+      RollbackStep(
+        step: 1,
+        frames: const <int, Map<String, Object?>>{0: _fire, 1: _fire, 2: _fire},
+        predicted: const <int>{1},
+        disconnected: const <int>{2},
+        resimulated: false,
+      ),
+    );
+    expect(
+      <HandStatus>[for (final s in rollback.slots) rollback.handOf(s).status],
+      <HandStatus>[HandStatus.fresh, HandStatus.held, HandStatus.dropped],
+    );
   });
 }

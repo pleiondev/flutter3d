@@ -1,4 +1,5 @@
 import 'package:flutter3d_physics/flutter3d_physics.dart';
+import 'package:flutter3d_sim/flutter3d_sim.dart' show HandStatus;
 import 'package:vector_math/vector_math.dart';
 
 /// What the driver is asking for this step, whoever the driver is.
@@ -50,6 +51,24 @@ final class VehicleInput {
     handbrake = false;
     boost = false;
     shelter = 0.0;
+  }
+
+  /// Brakes to a stop with the wheels straight: what a car does whose driver
+  /// has gone ([HandStatus.dropped]) — throttle off, brake on, steering
+  /// centred, nothing locked or spent. The same on every machine, so a race
+  /// does not drive on at the last throttle heard through the others'.
+  void brakeToStop() {
+    reset();
+    brake = 1.0;
+  }
+
+  /// Feeds this input the hand [hand] reports: a dropped hand brakes to a
+  /// stop ([brakeToStop]), a fresh or held one is left as the driver wrote it.
+  /// Returns whether it braked.
+  bool applyHand(HandStatus hand) {
+    if (hand != HandStatus.dropped) return false;
+    brakeToStop();
+    return true;
   }
 
   /// Copies every field of [other] into this one.
