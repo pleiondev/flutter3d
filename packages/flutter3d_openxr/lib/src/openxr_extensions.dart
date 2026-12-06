@@ -39,6 +39,10 @@ abstract final class OpenXrExtensions {
   /// `XR_FB_display_refresh_rate`.
   static const String refreshRate = 'XR_FB_display_refresh_rate';
 
+  /// `XR_META_environment_depth`: the room's depth, an image per eye, which
+  /// hides the scene behind a hand or a table.
+  static const String environmentDepth = 'XR_META_environment_depth';
+
   /// Interaction profiles beyond the core ones, bound where enabled: hands
   /// as controllers, Pico 4's and Touch Plus.
   static const List<String> profiles = <String>[
@@ -58,6 +62,7 @@ abstract final class OpenXrExtensions {
     localFloor,
     unbounded,
     refreshRate,
+    environmentDepth,
     ...profiles,
   };
 
@@ -67,9 +72,11 @@ abstract final class OpenXrExtensions {
   /// Immersive AR and passthrough where the room shows through, by a blend
   /// mode or the passthrough layer. Hands where the extension is enabled
   /// and the system says it tracks them. Haptics and quad layers are core
-  /// OpenXR; cylinder layers need their extension. Eye gaze, anchors,
-  /// planes, scene meshes, light estimation and depth occlusion are
-  /// extensions this version does not bind, so they are refused by name.
+  /// OpenXR; cylinder layers need their extension. Depth occlusion where
+  /// the environment depth extension is enabled and the system says it
+  /// measures the room. Eye gaze, anchors, planes, scene meshes and light
+  /// estimation are extensions this version does not bind, so they are
+  /// refused by name.
   static Set<XrCapability> capabilitiesOf(OpenXrSystemInfo system) {
     final has = system.extensions.contains;
     final showsRoom =
@@ -85,6 +92,8 @@ abstract final class OpenXrExtensions {
       XrCapability.haptics,
       XrCapability.quadLayers,
       if (has(cylinderLayer)) XrCapability.cylinderLayers,
+      if (has(environmentDepth) && system.environmentDepth)
+        XrCapability.depthOcclusion,
     };
   }
 }

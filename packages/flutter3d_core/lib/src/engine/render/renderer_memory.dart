@@ -118,6 +118,7 @@ extension _MemoryAccount on Renderer {
     texture(target, 'depthStencilSingle', _depthStencilSingle);
     texture(target, 'multiviewColor', _multiviewColor);
     texture(target, 'multiviewDepth', _multiviewDepth);
+    texture(target, 'multiviewColorMsaa', _multiviewColorMsaa);
     texture(target, 'wboitAccumulation', _wboitAccumulation);
     texture(target, 'wboitRevealage', _wboitRevealage);
     texture(target, 'wboitDepth', _wboitDepth);

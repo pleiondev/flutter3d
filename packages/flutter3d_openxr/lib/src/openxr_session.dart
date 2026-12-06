@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter3d_app/flutter3d_app.dart';
+import 'package:flutter3d_core/flutter3d_core.dart' show EnvironmentDepth;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show RigidPose, UnsupportedCapabilityException;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
@@ -138,6 +139,7 @@ final class OpenXrSession extends XrSession {
   bool _created = false;
   int _frames = 0;
   final Map<int, int> _displayTimes = <int, int>{};
+  List<EnvironmentDepth> _depths = const <EnvironmentDepth>[];
   final List<OpenXrSwapchain> _swapchains = <OpenXrSwapchain>[];
   final List<_PanelChain> _panels = <_PanelChain>[];
 
@@ -195,6 +197,9 @@ final class OpenXrSession extends XrSession {
           capabilities.contains(XrCapability.hands),
       passthrough: _passthrough,
       refreshRate: settings.refreshRate,
+      environmentDepth:
+          wants.contains(XrCapability.depthOcclusion) &&
+          capabilities.contains(XrCapability.depthOcclusion),
     );
     _created = true;
     try {
@@ -308,6 +313,7 @@ final class OpenXrSession extends XrSession {
   void _destroy() {
     if (!_created) return;
     _created = false;
+    _depths = const <EnvironmentDepth>[];
     for (final chain in _panels) {
       chain.dispose();
     }
@@ -333,6 +339,12 @@ final class OpenXrSession extends XrSession {
     final request = _request!;
     final index = _frames++;
     _displayTimes[index] = data.displayTimeNanos;
+    // The room is measured slower than the display shows it: a frame with
+    // no newer image keeps the last, so occlusion does not blink out on the
+    // frames between.
+    if (data.depth case final depth?) {
+      _depths = depth.toEnvironmentDepths(data.views);
+    }
     return XrFrame(
       index: index,
       predictedDisplaySeconds: data.displayTimeNanos / 1e9,
@@ -342,6 +354,8 @@ final class OpenXrSession extends XrSession {
       views: data.views,
       poses: posesOf(data),
       inputs: inputsOf(data),
+      depth: _depths.isEmpty ? null : _depths.first,
+      depths: _depths,
     );
   }
 

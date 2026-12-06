@@ -94,6 +94,27 @@ SimulationSetup _sensing(Object? arguments) {
   return SimulationSetup(loop: loop, applyInput: (_) {});
 }
 
+/// What an isolate builds for a game held by a headset: the right trigger
+/// bound to `use`, and whether it was held each step, asked for by name.
+SimulationSetup _triggerable(Object? arguments) {
+  final input = InputState();
+  final loop = EngineLoop(input: input);
+  final held = <bool>[];
+  loop.addSystem(
+    'test.use',
+    LoopPhase.rules,
+    (context) => held.add(input.held(GameAction.use)),
+  );
+  loop.queries.add('test.held', (_) => List<bool>.of(held));
+  return SimulationSetup(
+    loop: loop,
+    applyInput: (_) {},
+    xrActions: <String, InputAction<Object>>{
+      XrActionSource.sourceId(XrHand.right, XrControl.trigger): GameAction.use,
+    },
+  );
+}
+
 /// Lets real time pass for an isolate's messages, and the test's clock catch
 /// up, by turns, until [done] or [tries] turns are over.
 Future<void> _settle(
@@ -238,6 +259,38 @@ void main() {
     unawaited(engine!.simulation.ask('test.sources').then((s) => sources = s));
     await _settle(tester, () => sources != null);
     expect(sources, contains(XrPoseSources.head));
+    await tester.pumpWidget(const SizedBox());
+    await _settle(tester, () => false, tries: 5);
+  });
+
+  testWidgets('a trigger reaches a game whose world is in an isolate', (
+    tester,
+  ) async {
+    // Mutation: hand the isolate the frame's poses alone. The trigger is
+    // written into the view's own loop, which steps no game, and the world
+    // that steps never sees it held.
+    final session = FakeXrSession(frameAt: _triggered);
+    Flutter3dEngine? engine;
+    await tester.pumpWidget(
+      _view(
+        xr: XrSettings(
+          session: session,
+          swapchain: const XrSwapchainRequest(width: 16, height: 16),
+        ),
+        device: _device(),
+        loop: const LoopSettings(
+          simulation: SimulationPlacement.isolate(_triggerable),
+        ),
+        onCreated: (e) => engine = e,
+      ),
+    );
+    await _settle(tester, () => session.ended.length >= 8);
+    expect(engine!.simulation, isA<IsolateSimulation>());
+    Object? held;
+    unawaited(engine!.simulation.ask('test.held').then((h) => held = h));
+    await _settle(tester, () => held != null);
+    expect(held, contains(true));
+    expect((held! as List<Object?>).first, isFalse);
     await tester.pumpWidget(const SizedBox());
     await _settle(tester, () => false, tries: 5);
   });
@@ -512,6 +565,60 @@ void main() {
         await passes(asked: false),
         isNot(contains('environment occlusion')),
       );
+    });
+
+    test('a depth for each eye reaches the frame, each for its view', () async {
+      EnvironmentDepth eye(int view) => EnvironmentDepth(
+        width: 1,
+        height: 1,
+        distances: Float32List.fromList(<double>[1.0 + view]),
+        view: view,
+      );
+      final eyes = <EnvironmentDepth>[eye(0), eye(1)];
+      final frame = XrFrame(
+        index: 0,
+        predictedDisplaySeconds: 1.0,
+        space: XrSpace.local,
+        views: const <XrView>[],
+        depths: eyes,
+      );
+      expect(frame.depths, eyes);
+      expect(() => frame.depths.add(eye(2)), throwsUnsupportedError);
+      final device = _device();
+      final origin = SceneNode(name: 'stage');
+      Scene().add(origin);
+      final driver = XrDriver(
+        settings: XrSettings(
+          session: FakeXrSession(
+            frameAt: (session, index) {
+              final standard = FakeXrSession.standardFrame(session, index);
+              return XrFrame(
+                index: index,
+                predictedDisplaySeconds: standard.predictedDisplaySeconds,
+                space: standard.space,
+                views: standard.views,
+                depths: eyes,
+              );
+            },
+          ),
+          request: const XrSessionRequest(
+            mode: XrCapability.immersiveAr,
+            optional: <XrCapability>{XrCapability.depthOcclusion},
+          ),
+          swapchain: const XrSwapchainRequest(width: 16, height: 16),
+        ),
+        renderer: Renderer.create(device: device),
+        origin: origin,
+      );
+      final input = InputState();
+      await driver.start(input: input);
+      await settle();
+      driver.beginFrame(input);
+      // Mutation: hand the node the frame's single depth alone, and the
+      // right eye is drawn as if nothing of the room were in front of it.
+      expect(driver.environmentDepth.depths, eyes);
+      await driver.endFrame();
+      await driver.close();
     });
 
     test('a panel is sent only as a layer kind the session composes', () async {

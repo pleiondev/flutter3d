@@ -435,11 +435,16 @@ void main() {
       expect(session.capabilities, contains(XrCapability.depthOcclusion));
       final next = session.waitFrame();
       fake.tick(1000);
-      final depth = (await next).depth!;
+      final frame = await next;
+      final depth = frame.depth!;
       expect(depth.width, 2);
       expect(depth.distances[0], closeTo(1.5, 1e-6));
       expect(depth.distances[1], double.infinity);
       expect(depth.fromView, <double>[1, 0, 0, 0, 1, 0]);
+      // Each eye's own depth, since 1.0.0-rc.3. Mutation: read the first view
+      // alone, and a headset's right eye is drawn over the hand in front of
+      // it.
+      expect(frame.depths.map((d) => d.view), <int>[0, 1]);
       await session.end();
     },
   );

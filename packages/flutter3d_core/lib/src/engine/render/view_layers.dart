@@ -226,11 +226,28 @@ final class EnvironmentDepthNode extends RenderNode {
   /// The depth the next frame uploads, or null for none.
   EnvironmentDepth? depth;
 
-  /// The textures of the last frames, newest last: one is given back only
-  /// once as many frames as can be in flight have been drawn after it.
-  final List<_Upload> _uploaded = <_Upload>[];
+  /// A depth for each view measured, the left eye's and the right's, which
+  /// the next frame uploads in place of [depth] when not empty — since
+  /// 1.0.0-rc.3.
+  ///
+  /// **Per eye, where the runtime measures per eye.** A headset's
+  /// environment depth is one image a view; [EnvironmentOcclusionNode] hides
+  /// each view by its own (`EnvironmentDepth.view`), where [depth] alone
+  /// hides one view and passes the others through. The first is written
+  /// under [id], so a reader that takes one image takes the first view's.
+  List<EnvironmentDepth> depths = const <EnvironmentDepth>[];
 
-  /// How many uploads are kept before the oldest is given back.
+  /// The images of the last frames, a list a frame, newest last: one is
+  /// given back only once as many frames as can be in flight have been
+  /// drawn after it.
+  final List<List<_Upload>> _uploaded = <List<_Upload>>[];
+
+  /// What the last frame uploaded, each depth with its texture: what
+  /// [EnvironmentOcclusionNode] compares with, view by view.
+  List<(EnvironmentDepth, TextureHandle)> _measured =
+      const <(EnvironmentDepth, TextureHandle)>[];
+
+  /// How many frames of uploads are kept before the oldest is given back.
   static const int _kept = 4;
 
   @override
@@ -244,24 +261,37 @@ final class EnvironmentDepthNode extends RenderNode {
 
   @override
   void execute(RenderFrame frame) {
-    final image =
-        depth ??
-        EnvironmentDepth(
-          width: 1,
-          height: 1,
-          distances: Float32List.fromList(<double>[double.infinity]),
+    final device = frame.device;
+    TextureHandle upload(EnvironmentDepth image) =>
+        device.createTextureFromPixels(
+          width: image.width,
+          height: image.height,
+          format: TextureFormat.r32Float,
+          pixels: ByteData.sublistView(image.distances),
         );
-    final texture = frame.device.createTextureFromPixels(
-      width: image.width,
-      height: image.height,
-      format: TextureFormat.r32Float,
-      pixels: ByteData.sublistView(image.distances),
-    );
-    _uploaded.add(_Upload(frame.device, texture));
+    final measured = depths.isNotEmpty ? depths : <EnvironmentDepth>[?depth];
+    _measured = <(EnvironmentDepth, TextureHandle)>[
+      for (final image in measured) (image, upload(image)),
+    ];
+    final first = _measured.isEmpty
+        ? upload(
+            EnvironmentDepth(
+              width: 1,
+              height: 1,
+              distances: Float32List.fromList(<double>[double.infinity]),
+            ),
+          )
+        : _measured.first.$2;
+    _uploaded.add(<_Upload>[
+      if (_measured.isEmpty) _Upload(device, first),
+      for (final (_, texture) in _measured) _Upload(device, texture),
+    ]);
     while (_uploaded.length > _kept) {
-      _uploaded.removeAt(0).release();
+      for (final upload in _uploaded.removeAt(0)) {
+        upload.release();
+      }
     }
-    frame.resources.provide(id, texture);
+    frame.resources.provide(id, first);
   }
 
   /// Once a frame: the world's depth is one image whatever the views.
@@ -273,10 +303,13 @@ final class EnvironmentDepthNode extends RenderNode {
   /// 1.0.0-rc.1, `release`.
   @override
   void dispose() {
-    for (final upload in _uploaded) {
-      upload.release();
+    for (final frame in _uploaded) {
+      for (final upload in frame) {
+        upload.release();
+      }
     }
     _uploaded.clear();
+    _measured = const <(EnvironmentDepth, TextureHandle)>[];
   }
 }
 
@@ -289,7 +322,9 @@ final class EnvironmentDepthNode extends RenderNode {
 /// **The surface buffer's depth against the room's**, both metres along the
 /// view axis, per pixel of the view [environment]'s depth was measured from
 /// (`EnvironmentDepth.view`, placed on it by `EnvironmentDepth.fromView`);
-/// the frame's other views pass through. The scene is kept whole up to the
+/// the frame's other views pass through. Where the runtime measures every
+/// view (`EnvironmentDepthNode.depths`, since 1.0.0-rc.3), each eye is
+/// hidden by its own depth. The scene is kept whole up to the
 /// room's depth and gone [feather] metres behind it, so the coarse edge of a
 /// depth image fades instead of flickering.
 ///
@@ -328,7 +363,10 @@ final class EnvironmentOcclusionNode extends RenderNode {
     return value;
   }
 
-  final EnvironmentOcclusionInfoBlock _info = EnvironmentOcclusionInfoBlock();
+  /// One block a measured view, so no draw's numbers are written over by
+  /// the next draw's before it is submitted.
+  final List<EnvironmentOcclusionInfoBlock> _infos =
+      <EnvironmentOcclusionInfoBlock>[];
   GraphicsDevice? _stageDevice;
   ShaderHandle? _stage;
 
@@ -348,64 +386,75 @@ final class EnvironmentOcclusionNode extends RenderNode {
   @override
   RenderAnchor get defaultAnchor => RenderAnchor.afterScene;
 
-  /// Once a frame: one depth image, for the one view it was measured from.
+  /// Once a frame: each depth image is drawn for the view it was measured
+  /// from, all in the one run.
   @override
   ViewRuns get viewRuns => ViewRuns.once;
 
+  /// Each view's depth, one draw a measured view: the frame's picture goes
+  /// through as many draws as the runtime measured views, each hiding its
+  /// own view's rectangle and passing the rest through (since 1.0.0-rc.3,
+  /// per eye; one draw where the runtime measures one view).
   @override
   void execute(RenderFrame frame) {
-    final source = frame.resources.texture(FrameResourceIds.hdrColor);
+    var source = frame.resources.texture(FrameResourceIds.hdrColor);
     final stage = _stageOn(frame.device);
-    final measured = environment.depth;
     final views = frame.views;
-    final index = measured?.view ?? 0;
-    if (stage == null || measured == null || index >= views.length) {
+    final measured = <(EnvironmentDepth, TextureHandle)>[
+      for (final pair in environment._measured)
+        if (pair.$1.view < views.length) pair,
+    ];
+    if (stage == null || measured.isEmpty) {
       frame.resources.provide(FrameResourceIds.hdrColor, source);
       return;
     }
-    final rect = views[index].viewport;
-    final from = measured.fromView;
-    _info.viewRect
-      ..[0] = rect.x
-      ..[1] = rect.y
-      ..[2] = rect.width
-      ..[3] = rect.height;
-    _info.depthU
-      ..[0] = from[0]
-      ..[1] = from[1]
-      ..[2] = from[2];
-    _info.depthV
-      ..[0] = from[3]
-      ..[1] = from[4]
-      ..[2] = from[5];
-    _info.params
-      ..[0] = _feather
-      ..[1] = 1.0;
-    final target = frame.resources.transient(
-      RenderTargetDescriptor(
-        width: source.width,
-        height: source.height,
-        format: source.format,
-      ),
-    );
-    frame.services.drawFullscreen(
-      FullscreenDraw(
-        target: target,
-        fragment: stage,
-        textures: <String, TextureHandle>{
-          'scene_texture': source,
-          'surface_texture': frame.resources.texture(
-            FrameResourceIds.surfaceBuffer,
-          ),
-          'environment_depth_texture': frame.resources.texture(
-            EnvironmentDepthNode.id,
-          ),
-        },
-        uniforms: <String, Map<String, Float32List>>{_info.name: _info.members},
-        sampler: SamplerDescriptor.nearestClamp,
-      ),
-    );
-    frame.resources.provide(FrameResourceIds.hdrColor, target);
+    final surface = frame.resources.texture(FrameResourceIds.surfaceBuffer);
+    while (_infos.length < measured.length) {
+      _infos.add(EnvironmentOcclusionInfoBlock());
+    }
+    for (final (i, (depth, texture)) in measured.indexed) {
+      final info = _infos[i];
+      final rect = views[depth.view].viewport;
+      final from = depth.fromView;
+      info.viewRect
+        ..[0] = rect.x
+        ..[1] = rect.y
+        ..[2] = rect.width
+        ..[3] = rect.height;
+      info.depthU
+        ..[0] = from[0]
+        ..[1] = from[1]
+        ..[2] = from[2];
+      info.depthV
+        ..[0] = from[3]
+        ..[1] = from[4]
+        ..[2] = from[5];
+      info.params
+        ..[0] = _feather
+        ..[1] = 1.0;
+      final target = frame.resources.transient(
+        RenderTargetDescriptor(
+          width: source.width,
+          height: source.height,
+          format: source.format,
+        ),
+      );
+      frame.services.drawFullscreen(
+        FullscreenDraw(
+          target: target,
+          fragment: stage,
+          textures: <String, TextureHandle>{
+            'scene_texture': source,
+            'surface_texture': surface,
+            'environment_depth_texture': texture,
+          },
+          uniforms: <String, Map<String, Float32List>>{info.name: info.members},
+          sampler: SamplerDescriptor.nearestClamp,
+        ),
+      );
+      source = target;
+    }
+    frame.resources.provide(FrameResourceIds.hdrColor, source);
   }
 
   /// The stage on [device], looked up once per device; null where the

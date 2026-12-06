@@ -155,9 +155,14 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
     return pass;
   }
 
-  /// [maxAnisotropy] and [maxColorAttachments] become [limits]; the flags and
-  /// [extraFeatures] become [features]. See the class doc for what a feature
-  /// named in [extraFeatures] does on a fake.
+  /// [maxAnisotropy], [maxColorAttachments] and [maxMultiviewViews] become
+  /// [limits]; the flags and [extraFeatures] become [features]. See the class
+  /// doc for what a feature named in [extraFeatures] does on a fake.
+  ///
+  /// [maxMultiviewViews] (nought by default; since 1.0.0-rc.3) is what a
+  /// fake naming `DeviceFeature.multiview` draws at once: nought keeps a
+  /// renderer on its pass per view, as a device reporting the feature with
+  /// no views must.
   FakeBackend({
     Set<String> missingShaders = const <String>{},
     bool supportsWireframe = true,
@@ -167,6 +172,7 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
     this.unsupportedFormats = const <TextureFormat>{},
     int maxAnisotropy = 16,
     int maxColorAttachments = 2,
+    int maxMultiviewViews = 0,
     this.stageBindings,
     this.framebufferOrigin = FramebufferOrigin.topLeft,
     Iterable<DeviceFeature> extraFeatures = const <DeviceFeature>[],
@@ -187,10 +193,12 @@ final class FakeBackend extends GraphicsDevice with SynchronousBufferReadback {
            ? DeviceLimits(
                maxSamplerAnisotropy: maxAnisotropy,
                maxColorAttachments: maxColorAttachments,
+               maxMultiviewViews: maxMultiviewViews,
              )
            : DeviceLimits(
                maxSamplerAnisotropy: maxAnisotropy,
                maxColorAttachments: maxColorAttachments,
+               maxMultiviewViews: maxMultiviewViews,
                maxComputeWorkgroupStorageSize: 0,
                maxComputeInvocationsPerWorkgroup: 0,
                maxComputeWorkgroupSizeX: 0,

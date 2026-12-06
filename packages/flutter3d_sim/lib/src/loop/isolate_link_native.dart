@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 
+import '../input/xr_input.dart' show XrActionSource;
 import 'isolate_link.dart';
 import 'isolate_simulation.dart';
 import 'simulation_handle.dart';
@@ -202,6 +203,11 @@ void _work(_Start start) {
   final loop = setup.loop;
   final handle = setup.local();
   final inbox = ReceivePort();
+  // A headset's controls, written into the loop's input as the view's own
+  // loop writes them, where the setup binds any.
+  final xr = setup.xrActions.isEmpty
+      ? null
+      : XrActionSource(input: loop.input, bindings: setup.xrActions);
 
   final publishing = handle.onPublished(
     (PublishedState state) =>
@@ -256,6 +262,10 @@ void _work(_Start start) {
         handle.submit(input, seat: seat);
       case [LinkWords.external, final Object? reading]:
         loop.input.feedExternal(ExternalStateInput.fromJson(reading));
+      case [LinkWords.controls, final Map<Object?, Object?> readings]:
+        xr?.apply(decodeXrControls(readings));
+      case [LinkWords.controls, null]:
+        xr?.letGo();
       case [LinkWords.advance, final num seconds]:
         loop.frame(seconds.toDouble());
       case [

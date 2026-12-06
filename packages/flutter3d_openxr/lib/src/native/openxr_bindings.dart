@@ -272,6 +272,37 @@ final class F3dXrLayer extends Struct {
   external Array<F3dXrFov> view_fovs;
 }
 
+/// `F3dXrDepth`: the room's depth acquired for a frame, without its texels.
+final class F3dXrDepth extends Struct {
+  /// Texels across a layer.
+  @Int32()
+  external int width;
+
+  /// Texels down a layer.
+  @Int32()
+  external int height;
+
+  /// How many of [view_poses] and [view_fovs] are set: one per layer.
+  @Int32()
+  external int view_count;
+
+  /// The projection's near plane, metres.
+  @Float()
+  external double near_z;
+
+  /// Its far plane, metres; infinity for none.
+  @Float()
+  external double far_z;
+
+  /// Each layer's depth camera pose.
+  @Array(2)
+  external Array<F3dXrPose> view_poses;
+
+  /// Each layer's angles.
+  @Array(2)
+  external Array<F3dXrFov> view_fovs;
+}
+
 /// Swapchain formats, as `F3D_XR_FORMAT_*` numbers them.
 const int f3dXrFormatRgba8 = 1;
 
@@ -454,6 +485,37 @@ external int f3d_xr_vibrate(
   double amplitude,
   int duration,
   double frequency,
+);
+
+/// 1 where the system measures the room's depth and its extension is on.
+@Native<Int32 Function(Pointer<F3dXr>)>()
+external int f3d_xr_depth_supported(Pointer<F3dXr> xr);
+
+/// Starts the room's depth; each layer's size into [width] and [height].
+@Native<Int32 Function(Pointer<F3dXr>, Pointer<Int32>, Pointer<Int32>)>()
+external int f3d_xr_depth_start(
+  Pointer<F3dXr> xr,
+  Pointer<Int32> width,
+  Pointer<Int32> height,
+);
+
+/// The depth image for [displayTime] into [out] and its texels into
+/// [texels]: 1 for a newer image, 0 for none, negative on a failure.
+@Native<
+  Int32 Function(
+    Pointer<F3dXr>,
+    Int64,
+    Pointer<F3dXrDepth>,
+    Pointer<Uint16>,
+    Int64,
+  )
+>()
+external int f3d_xr_depth_acquire(
+  Pointer<F3dXr> xr,
+  int displayTime,
+  Pointer<F3dXrDepth> out,
+  Pointer<Uint16> texels,
+  int capacity,
 );
 
 /// Destroys everything under [xr], and [xr].

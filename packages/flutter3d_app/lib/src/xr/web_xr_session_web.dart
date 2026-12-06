@@ -581,19 +581,37 @@ final class WebXrSession extends XrSession {
     _anchors.clear();
   }
 
-  /// The room's depth from the first view, on a session granted
-  /// `depth-sensing` on the CPU; null otherwise, and on a frame the browser
-  /// has none for. One view's: a phone has one, and a headset's second
-  /// view goes unoccluded until `XrFrame` carries a depth per view.
-  EnvironmentDepth? _depth(_Frame frame, _Session session, List<_View> views) {
+  /// The room's depth from each view, on a session granted `depth-sensing`
+  /// on the CPU; empty otherwise. A phone has one view; a headset's browser
+  /// measures each eye, and each eye is hidden by its own (since
+  /// 1.0.0-rc.3). A view the browser has no depth for this frame is left
+  /// out.
+  List<EnvironmentDepth> _depths(
+    _Frame frame,
+    _Session session,
+    List<_View> views,
+  ) {
     if (views.isEmpty ||
         !_capabilities.contains(XrCapability.depthOcclusion) ||
         session.depthUsage != 'cpu-optimized') {
-      return null;
+      return const <EnvironmentDepth>[];
     }
+    return <EnvironmentDepth>[
+      for (final (i, view) in views.indexed) ?_depth(frame, session, view, i),
+    ];
+  }
+
+  /// The room's depth from [view], the frame's view [index]; null on a frame
+  /// the browser has none for.
+  EnvironmentDepth? _depth(
+    _Frame frame,
+    _Session session,
+    _View view,
+    int index,
+  ) {
     final _DepthInformation? found;
     try {
-      found = frame.getDepthInformation(views.first);
+      found = frame.getDepthInformation(view);
     } on Object {
       // Not active this frame, or the view is not this frame's: no depth.
       return null;
@@ -608,6 +626,7 @@ final class WebXrSession extends XrSession {
     return EnvironmentDepth(
       width: found.width,
       height: found.height,
+      view: index,
       distances: webXrDepthMeters(raw, found.rawValueToMeters),
       fromView: webXrDepthFromView(
         found.normDepthBufferFromNormView.matrix.toDart,
@@ -638,6 +657,7 @@ final class WebXrSession extends XrSession {
     final period = last == null || seconds <= last ? 1 / 60 : seconds - last;
     _viewCount = views.length;
     final (planes, lost) = _planes(frame, space);
+    final depths = _depths(frame, session, views);
     final read = XrFrame(
       index: _index++,
       predictedDisplaySeconds: seconds,
@@ -655,7 +675,8 @@ final class WebXrSession extends XrSession {
       inputs: _inputs(),
       planes: planes,
       lostPlanes: lost,
-      depth: _depth(frame, session, views),
+      depth: depths.isEmpty ? null : depths.first,
+      depths: depths,
     );
     final waiting = _waiting;
     if (waiting != null) {

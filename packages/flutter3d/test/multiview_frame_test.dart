@@ -21,6 +21,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
 import 'package:flutter3d_cpu/flutter3d_cpu.dart';
+import 'package:flutter3d_hardware/testing.dart' show FakeBackend, FakePass;
 import 'package:flutter_test/flutter_test.dart';
 
 const int _eyeWidth = 48;
@@ -195,6 +196,122 @@ void main() {
       expect(cards.result.multiviewDeclined, contains('billboards'));
     },
   );
+
+  test('a device that multisamples a multiview pass keeps the edges', () {
+    /// The scene pass a recording device opened for the pair, and what the
+    /// frame said, with `multiviewMultisample` or without it.
+    ({RenderPassDescriptor pass, FrameResult result}) scene({
+      required bool multisamples,
+    }) {
+      final world = _world();
+      final device = FakeBackend(
+        maxMultiviewViews: 2,
+        extraFeatures: <DeviceFeature>[
+          DeviceFeature.multiview,
+          DeviceFeature.textureArrays,
+          DeviceFeature.textureCopy,
+          DeviceFeature.renderToArrayLayer,
+          DeviceFeature.textureWrites,
+          if (multisamples) DeviceFeature.multiviewMultisample,
+        ],
+      );
+      final result = Renderer.create(device: device).render(
+        width: _eyeWidth * 2,
+        height: _eyeHeight,
+        scene: world.scene,
+        views: _pair(world.left, world.right),
+        settings: const RenderSettings(
+          tonemap: false,
+          multiview: true,
+        ).forStereo(),
+      );
+      return (
+        pass: device.passes
+            .firstWhere((FakePass p) => p.descriptor.viewMask != null)
+            .descriptor,
+        result: result,
+      );
+    }
+
+    // Mutation: leave the layered target single-sampled whatever the device
+    // says, and a headset's eyes are drawn with stair-stepped edges.
+    final kept = scene(multisamples: true);
+    expect(kept.result.multiviewViews, 2);
+    final color = kept.pass.colors.single;
+    expect(color.texture.sampleCount, 4);
+    expect(color.texture.depthOrArrayLayers, 2);
+    expect(color.storeAction, StoreAction.multisampleResolve);
+    expect(color.resolveTexture!.sampleCount, 1);
+    expect(color.resolveTexture!.depthOrArrayLayers, 2);
+    expect(kept.pass.depth!.texture.sampleCount, 4);
+    expect(kept.result.antiAliasing.msaaSamples, 4);
+    expect(kept.result.antiAliasing.msaaDeclined, isNull);
+
+    // Without it, one sample a pixel, and the frame says why.
+    final plain = scene(multisamples: false);
+    expect(plain.result.multiviewViews, 2);
+    expect(plain.pass.colors.single.texture.sampleCount, 1);
+    expect(plain.pass.colors.single.resolveTexture, isNull);
+    expect(plain.pass.depth!.texture.sampleCount, 1);
+    expect(plain.result.antiAliasing.msaaSamples, 1);
+    expect(
+      plain.result.antiAliasing.msaaDeclined,
+      contains('cannot multisample'),
+    );
+  });
+
+  test('a multisampled multiview pass is refused by a device without it', () {
+    // Mutation: drop the check from `checkFeatures`, and the pass reaches a
+    // backend whose multiview has no multisampled form.
+    final device = FakeBackend(
+      extraFeatures: <DeviceFeature>[
+        DeviceFeature.multiview,
+        DeviceFeature.textureArrays,
+        DeviceFeature.textureWrites,
+      ],
+    );
+    TextureHandle layers({int samples = 1}) => device.createTexture(
+      TextureDescriptor(
+        width: 4,
+        height: 4,
+        format: TextureFormat.r8g8b8a8UNormInt,
+        dimension: TextureDimension.d2Array,
+        depthOrArrayLayers: 2,
+        sampleCount: samples,
+        usage: TextureUsage.renderTarget,
+      ),
+    );
+    expect(
+      () => device.beginRenderPass(
+        RenderPassDescriptor(
+          colors: <ColorTarget>[
+            ColorTarget(
+              texture: layers(samples: 4),
+              resolveTexture: layers(),
+              storeAction: StoreAction.multisampleResolve,
+            ),
+          ],
+          viewMask: 0x3,
+        ),
+      ),
+      throwsA(
+        isA<UnsupportedCapabilityException>().having(
+          (e) => e.feature,
+          'feature',
+          DeviceFeature.multiviewMultisample,
+        ),
+      ),
+    );
+    // One sample a pixel is still drawn.
+    device
+        .beginRenderPass(
+          RenderPassDescriptor(
+            colors: <ColorTarget>[ColorTarget(texture: layers())],
+            viewMask: 0x3,
+          ),
+        )
+        .submit();
+  });
 
   test('asked for, and off unless asked', () {
     expect(const RenderSettings().multiview, isFalse);

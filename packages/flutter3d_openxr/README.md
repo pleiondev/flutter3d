@@ -39,9 +39,15 @@ server can verify it.
 Capabilities come from what the runtime enabled: hands with
 `XR_EXT_hand_tracking`, cylinder panels with
 `XR_KHR_composition_layer_cylinder`, immersive AR and passthrough where the
-runtime blends with the room or has `XR_FB_passthrough`. Anchors, planes,
-scene meshes, light estimation and depth occlusion are vendors' spatial
-extensions this version does not bind, and the session refuses them by name.
+runtime blends with the room or has `XR_FB_passthrough`, depth occlusion
+with `XR_META_environment_depth` where the system measures the room. A
+session that asks for depth occlusion starts the runtime's depth provider;
+each image comes back per eye in metres, placed on its eye by the two fields
+of view, and hides the scene behind a hand or a table in that eye
+(`EnvironmentOcclusionNode`). The runtime measures slower than it shows, so
+the latest image stands until the next. Anchors, planes, scene meshes and
+light estimation are vendors' spatial extensions this version does not bind,
+and the session refuses them by name.
 
 ## How the frame reaches the headset
 

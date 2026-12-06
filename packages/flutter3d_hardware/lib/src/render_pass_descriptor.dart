@@ -1142,6 +1142,19 @@ final class RenderPassDescriptor {
       'this pass names a view mask; draw its views one pass each through '
       'ViewPasses',
     );
+    // Since 1.0.0-rc.3: the views multisampled and resolved in that one
+    // pass, which not every device with multiview can.
+    need(
+      viewMask != null &&
+          (colors.any(
+                (ColorTarget c) =>
+                    c.texture.sampleCount > 1 || c.resolveTexture != null,
+              ) ||
+              (depth?.texture.sampleCount ?? 1) > 1),
+      DeviceFeature.multiviewMultisample,
+      'this multiview pass draws into multisampled attachments; draw its '
+      'views with one sample, or one pass each',
+    );
   }
 
   /// Throws a [DeviceResourceException] (operation `beginRenderPass`) when

@@ -51,6 +51,8 @@ final class NativeOpenXrRuntime extends OpenXrRuntime {
   Completer<int>? _waiting;
   Pointer<Uint8> _staging = nullptr;
   int _stagingLength = 0;
+  Pointer<Uint16> _depthTexels = nullptr;
+  int _depthTexelCount = 0;
 
   Pointer<F3dXr> get _live {
     final xr = _xr;
@@ -182,6 +184,8 @@ final class NativeOpenXrRuntime extends OpenXrRuntime {
               if (system.blend_modes & (1 << mode.code) != 0) mode,
           },
       handTracking: base?.handTracking ?? system.hand_tracking != 0,
+      environmentDepth:
+          base?.environmentDepth ?? f3d_xr_depth_supported(_xr) != 0,
       swapchainFormats: sessionFacts
           ? <String>{
               for (final MapEntry(key: name, value: bit) in _formatBits.entries)
@@ -235,6 +239,7 @@ final class NativeOpenXrRuntime extends OpenXrRuntime {
           facts,
         ),
       );
+      if (create.environmentDepth) _startDepth();
       return _system = _systemOf(
         facts.ref,
         _system!.extensions,
@@ -243,6 +248,74 @@ final class NativeOpenXrRuntime extends OpenXrRuntime {
     } finally {
       calloc.free(facts);
     }
+  }
+
+  /// Starts the room's depth and makes the buffer its texels come back in:
+  /// both layers of one image.
+  void _startDepth() {
+    final width = calloc<Int32>();
+    final height = calloc<Int32>();
+    try {
+      _check(
+        'xrCreateEnvironmentDepthProviderMETA',
+        f3d_xr_depth_start(_live, width, height),
+      );
+      _depthTexelCount = width.value * height.value * 2;
+      _depthTexels = malloc<Uint16>(_depthTexelCount);
+    } finally {
+      calloc
+        ..free(width)
+        ..free(height);
+    }
+  }
+
+  /// The depth image for [displayTimeNanos], or null where the depth was
+  /// not started or no newer image was ready.
+  OpenXrDepthImage? _acquireDepth(int displayTimeNanos) {
+    final texels = _depthTexels;
+    if (texels == nullptr) return null;
+    final out = calloc<F3dXrDepth>();
+    try {
+      final result = f3d_xr_depth_acquire(
+        _live,
+        displayTimeNanos,
+        out,
+        texels,
+        _depthTexelCount,
+      );
+      _check('xrAcquireEnvironmentDepthImageMETA', result);
+      if (result == 0) return null;
+      return depthOf(out.ref, texels.asTypedList(_depthTexelCount));
+    } finally {
+      calloc.free(out);
+    }
+  }
+
+  /// The image [depth] describes, its layers cut from [texels], which
+  /// holds them one after the other.
+  static OpenXrDepthImage depthOf(F3dXrDepth depth, Uint16List texels) {
+    final layer = depth.width * depth.height;
+    return OpenXrDepthImage(
+      width: depth.width,
+      height: depth.height,
+      nearZ: depth.near_z,
+      farZ: depth.far_z,
+      views: <OpenXrDepthView>[
+        for (var i = 0; i < depth.view_count && i < 2; i++)
+          OpenXrDepthView(
+            pose: _pose(depth.view_poses[i])!,
+            fieldOfView: XrFieldOfView(
+              left: depth.view_fovs[i].left,
+              right: depth.view_fovs[i].right,
+              up: depth.view_fovs[i].up,
+              down: depth.view_fovs[i].down,
+            ),
+            texels: Uint16List.fromList(
+              texels.sublist(i * layer, (i + 1) * layer),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -302,7 +375,18 @@ final class NativeOpenXrRuntime extends OpenXrRuntime {
     final out = calloc<F3dXrFrame>();
     try {
       _check('xrLocateViews', f3d_xr_locate(_live, out));
-      return frameOf(out.ref);
+      final frame = frameOf(out.ref);
+      final depth = _acquireDepth(frame.displayTimeNanos);
+      if (depth == null) return frame;
+      return OpenXrFrameData(
+        displayTimeNanos: frame.displayTimeNanos,
+        periodNanos: frame.periodNanos,
+        shouldRender: frame.shouldRender,
+        views: frame.views,
+        head: frame.head,
+        hands: frame.hands,
+        depth: depth,
+      );
     } finally {
       calloc.free(out);
     }
@@ -541,5 +625,8 @@ final class NativeOpenXrRuntime extends OpenXrRuntime {
     if (_staging != nullptr) malloc.free(_staging);
     _staging = nullptr;
     _stagingLength = 0;
+    if (_depthTexels != nullptr) malloc.free(_depthTexels);
+    _depthTexels = nullptr;
+    _depthTexelCount = 0;
   }
 }

@@ -290,7 +290,9 @@ final class XrDriver {
     }
     _actions?.apply(frame.controlReadings);
     _placeEyes(frame);
-    environmentDepth.depth = frame.depth;
+    environmentDepth
+      ..depth = frame.depth
+      ..depths = frame.depths;
     if ((frame.light, origin.scene) case (final light?, final scene?)) {
       light.applyTo(scene, main: settings.mainLight);
     }

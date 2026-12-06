@@ -141,6 +141,18 @@ typedef struct {
   F3dXrFov view_fovs[F3D_XR_MAX_VIEWS];
 } F3dXrLayer;
 
+/* The room's depth acquired for a frame (`XR_META_environment_depth`): each
+ * layer's size, the planes of the projection that wrote it, and each
+ * layer's view. The texels go into the caller's buffer, layer after layer,
+ * rows tightly packed as the image stores them. */
+typedef struct {
+  int32_t width, height;
+  int32_t view_count;
+  float near_z, far_z;
+  F3dXrPose view_poses[F3D_XR_MAX_VIEWS];
+  F3dXrFov view_fovs[F3D_XR_MAX_VIEWS];
+} F3dXrDepth;
+
 /* Called from the frame thread when `xrWaitFrame` and `xrBeginFrame`
  * returned: the result of the first that failed, or success. */
 typedef void (*F3dXrFrameReady)(int32_t result);
@@ -220,6 +232,25 @@ F3D_XR_EXPORT void f3d_xr_destroy_swapchain(F3dXr *xr, int32_t swapchain);
 /* [hand] 0 left, 1 right; [frequency] 0 for the runtime's own. */
 F3D_XR_EXPORT int32_t f3d_xr_vibrate(F3dXr *xr, int32_t hand, float amplitude,
                                      int64_t duration, float frequency);
+
+/* Whether the system measures the room's depth: 1 where
+ * `XR_META_environment_depth` was enabled by `f3d_xr_open` and the system's
+ * properties say so, 0 otherwise. */
+F3D_XR_EXPORT int32_t f3d_xr_depth_supported(F3dXr *xr);
+
+/* Starts the room's depth on the session: its provider, its swapchain and
+ * the staging memory its images are read back through. Each layer's size
+ * into [width] and [height]. */
+F3D_XR_EXPORT int32_t f3d_xr_depth_start(F3dXr *xr, int32_t *width,
+                                         int32_t *height);
+
+/* The depth image for [display_time] into [out], its texels (two bytes
+ * each, every layer) into [texels], which holds [capacity] of them: 1 when
+ * a newer image was acquired, 0 when none was ready, negative on a
+ * failure. */
+F3D_XR_EXPORT int32_t f3d_xr_depth_acquire(F3dXr *xr, int64_t display_time,
+                                           F3dXrDepth *out, uint16_t *texels,
+                                           int64_t capacity);
 
 /* Destroys the session, the instance, the Vulkan device and [xr]. */
 F3D_XR_EXPORT void f3d_xr_destroy(F3dXr *xr);

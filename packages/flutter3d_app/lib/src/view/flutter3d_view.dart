@@ -1446,9 +1446,12 @@ class _Flutter3dViewState extends State<Flutter3dView>
       final begun = xr.beginFrame(engine.loop.input);
       if (begun == null) return;
       // A simulation placed apart steps its own world, so the frame's poses
-      // go to it too, before the seconds that step it.
+      // and controls go to it too, before the seconds that step it.
       final placed = _placed;
-      if (placed != null) begun.toInputs().forEach(placed.feedExternal);
+      if (placed != null) {
+        begun.toInputs().forEach(placed.feedExternal);
+        placed.feedXrControls(begun.controlReadings);
+      }
     }
     final seconds = xr != null
         ? xr.time.elapsed(

@@ -13,14 +13,23 @@ import 'package:flutter3d_sim/flutter3d_sim.dart'
         LocalSimulation,
         SeatInput,
         SimulationHandle,
-        SimulationSetup;
+        SimulationSetup,
+        XrActionSource,
+        XrControlReading;
 
 import 'view_settings.dart';
 
 /// A simulation where it was placed: the handle the view and the game read,
 /// how the view steps it by a frame's seconds, and how it is let go.
 final class PlacedSimulation {
-  PlacedSimulation._(this.handle, this._advance, this._dispose, [this._feed]);
+  PlacedSimulation._(
+    this.handle,
+    this._advance,
+    this._dispose, [
+    this._feed,
+    this._controls,
+    this._letGo,
+  ]);
 
   /// What the game submits to and the view reads published state from.
   final SimulationHandle handle;
@@ -28,6 +37,8 @@ final class PlacedSimulation {
   final void Function(double seconds)? _advance;
   final Future<void> Function() _dispose;
   final void Function(ExternalStateInput input)? _feed;
+  final void Function(Map<String, XrControlReading> readings)? _controls;
+  final void Function()? _letGo;
 
   /// Steps the simulation by [seconds] of a frame, when it runs apart from
   /// the view's loop; the view's own loop is stepped by the view itself.
@@ -37,6 +48,17 @@ final class PlacedSimulation {
   /// apart from the view's loop: a headset's poses reach the world that
   /// steps, wherever it was placed. The view's own loop is fed by the view.
   void feedExternal(ExternalStateInput input) => _feed?.call(input);
+
+  /// Hands one frame's XR controls to the simulation, when it runs apart
+  /// from the view's loop: its setup's `SimulationSetup.xrActions` write
+  /// them into the input of the world that steps. The view's own loop takes
+  /// them through `XrSettings.actions`.
+  void feedXrControls(Map<String, XrControlReading> readings) =>
+      _controls?.call(readings);
+
+  /// Lets go of every XR control held down in a simulation placed apart:
+  /// the session ended.
+  void letGoXrControls() => _letGo?.call();
 
   /// Lets the simulation go: the isolate is stopped, the handle's
   /// registrations on a loop cancelled.
@@ -73,14 +95,21 @@ Future<PlacedSimulation> placeSimulation(
       apart.update,
       apart.close,
       apart.feedExternal,
+      apart.feedXrControls,
+      apart.letGoXrControls,
     );
   }
   final SimulationSetup setup = factory(placement.arguments);
   final here = setup.local();
+  final xr = setup.xrActions.isEmpty
+      ? null
+      : XrActionSource(input: setup.loop.input, bindings: setup.xrActions);
   return PlacedSimulation._(
     here,
     (double seconds) => setup.loop.frame(seconds),
     here.close,
     setup.loop.input.feedExternal,
+    xr?.apply,
+    xr?.letGo,
   );
 }

@@ -111,8 +111,10 @@ extension _ScenePasses on Renderer {
     final reversed = _reversedFor(settings);
     // `RenderSettings.multiview`: the views in the layers of one target, in
     // one pass, where the frame and the device allow — see
-    // `renderer_multiview.dart`. Nor multisampled then: a multiview pass
-    // resolves nothing on WebGL2, the one backend that draws one.
+    // `renderer_multiview.dart`. Multisampled in its own layered target and
+    // resolved where the device multisamples a multiview pass (since
+    // 1.0.0-rc.3); one sample a pixel where it cannot, as WebGL2's
+    // `OVR_multiview2` resolves nothing.
     final (frame: layered, declined: multiviewDeclined) = _multiviewFor(
       scene: scene,
       ordered: ordered,
@@ -122,8 +124,10 @@ extension _ScenePasses on Renderer {
       surfaceIsRead: surfaceIsRead || albedoIsRead,
       keeps: keeps,
       reversed: reversed,
+      samples: _hdrMsaa?.sampleCount ?? 1,
     );
     final msaa = surfaceIsRead || keeps || layered != null ? null : _hdrMsaa;
+    final layeredMsaa = layered?.colorMsaa;
     final deferred = <_DeferredTransparency>[];
     final displayViews = <_DeferredTransparency>[];
     // The clear color is linear light, as the scene target holds, and the
@@ -167,7 +171,15 @@ extension _ScenePasses on Renderer {
             ? RenderPassDescriptor(
                 label: _passLabel,
                 colors: <ColorTarget>[
-                  ColorTarget(texture: layered.color, clearValue: clear),
+                  if (layeredMsaa == null)
+                    ColorTarget(texture: layered.color, clearValue: clear)
+                  else
+                    ColorTarget(
+                      texture: layeredMsaa,
+                      resolveTexture: layered.color,
+                      storeAction: StoreAction.multisampleResolve,
+                      clearValue: clear,
+                    ),
                 ],
                 depth: DepthTarget(
                   texture: layered.depth,
@@ -800,19 +812,22 @@ extension _ScenePasses on Renderer {
       // `gfx-20n`. What the pass drew with, not what was asked for: `msaa`
       // above is null whenever the surface buffer is attached, and that is
       // the case a caller cannot otherwise see.
-      msaaSamples: msaa == null ? 1 : device.preferredSampleCount,
+      msaaSamples: msaa == null
+          ? (layeredMsaa?.sampleCount ?? 1)
+          : device.preferredSampleCount,
       // **The device first, and the order is the point.** A device that
       // cannot multisample at all is the cause whatever else is true, and
       // blaming the surface buffer there would send somebody to remove an
       // effect that was never the reason. The buffer is named only where
       // multisampling was available and this frame gave it up.
-      msaaDeclined: msaa != null
+      msaaDeclined: msaa != null || layeredMsaa != null
           ? null
           : (!device.features.has(DeviceFeature.offscreenMultisample)
                 ? 'this device has no multisampled offscreen target'
                 : (layered != null
                       ? 'the views are drawn in one multiview pass '
-                            '(RenderSettings.multiview), which multisamples nothing'
+                            '(RenderSettings.multiview), which this device '
+                            'cannot multisample'
                       : surfaceIsRead
                       ? 'a pass in this frame reads the surface buffer, and '
                             'attachments in one target must agree on sample '
