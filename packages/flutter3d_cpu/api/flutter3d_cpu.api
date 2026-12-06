@@ -4,6 +4,10 @@
 
 library package:flutter3d_cpu/builtin.dart
 
+final class AoDepthMipShader extends CpuFragmentShader
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
+  const AoDepthMipShader()
+
 final class BlinnPhongShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const BlinnPhongShader()
@@ -366,6 +370,10 @@ final class PixelRay
 final class PlanarReflectionShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
   const PlanarReflectionShader()
+
+final class PointShader extends CpuFragmentShader
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
+  const PointShader()
 
 final class ProbeBlendShader extends CpuFragmentShader
   Vector4? run(Float32List v, ShaderBindings b, FragmentContext c)
@@ -736,6 +744,8 @@ const int shadowSlots = 6
 
 final Vector3 shadowTransmittance
 
+const int smaaDiagonalBound = 16
+
 double smoothstep(double edge0, double edge1, double x)
 
 double softParticleFade(ShaderBindings b, FragmentContext c, double x, double y, double z)
@@ -999,6 +1009,10 @@ int differingPixels(Uint8List a, Uint8List b, {int channel = 8, bool alpha = fal
 Uint8List encodePng(Uint8List rgba, int width, int height)
 
 Registration registerCpuBackend(DeviceRegistry registry, {CpuMaterialCompiler? materialCompiler, MaterialCompilerRegistry? compilers})
+
+double shadowMapLit(ShaderBindings b, Vector3 world, double viewDistance)
+
+Vector3 shadowMapWorldAt(ShaderBindings b, double u, double v, double depth)
 
 library package:flutter3d_cpu/testing.dart
 

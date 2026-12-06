@@ -761,9 +761,9 @@ void main() {
       // Mutation: read the window depth as linear and a texel half way is
       // half the far plane, not near the near one.
       final finite = image(far: 10.0);
-      expect(finite.metresOf(0), closeTo(0.1, 1e-9));
-      expect(finite.metresOf(32768), closeTo(0.198, 1e-3));
-      expect(finite.metresOf(65535), double.infinity);
+      expect(finite.metersOf(0), closeTo(0.1, 1e-9));
+      expect(finite.metersOf(32768), closeTo(0.198, 1e-3));
+      expect(finite.metersOf(65535), double.infinity);
 
       // The same angles: the identity across, and down turned over because
       // the first row is the bottom.

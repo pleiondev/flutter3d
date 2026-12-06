@@ -25,6 +25,23 @@ final class OpenXrCylinderSubmit extends OpenXrLayerSubmit
   final double radius
   final int swapchain
 
+final class OpenXrDepthImage
+  List<EnvironmentDepth> toEnvironmentDepths(List<XrView> eyes)
+  OpenXrDepthImage({required this.width, required this.height, required this.nearZ, required this.farZ, required List<OpenXrDepthView> views, this.rowsFromTop = false})
+  double metersOf(int texel)
+  final List<OpenXrDepthView> views
+  final bool rowsFromTop
+  final double farZ
+  final double nearZ
+  final int height
+  final int width
+
+final class OpenXrDepthView
+  OpenXrDepthView({required this.pose, required this.fieldOfView, required this.texels})
+  final RigidPose pose
+  final Uint16List texels
+  final XrFieldOfView fieldOfView
+
 final class OpenXrEvent
   const OpenXrEvent(this.kind, {this.state, this.refreshRate})
   const OpenXrEvent.state(int state)
@@ -63,6 +80,7 @@ abstract final class OpenXrExtensions
   static const List<String> profiles = <String>['XR_EXT_hand_interaction', 'XR_BD_controller_interaction', 'XR_META_touch_controller_plus']
   static const String androidCreateInstance = 'XR_KHR_android_create_instance'
   static const String cylinderLayer = 'XR_KHR_composition_layer_cylinder'
+  static const String environmentDepth = 'XR_META_environment_depth'
   static const String handTracking = 'XR_EXT_hand_tracking'
   static const String localFloor = 'XR_EXT_local_floor'
   static const String passthrough = 'XR_FB_passthrough'
@@ -71,9 +89,10 @@ abstract final class OpenXrExtensions
   static const String vulkan = 'XR_KHR_vulkan_enable2'
 
 final class OpenXrFrameData
-  OpenXrFrameData({required this.displayTimeNanos, required this.periodNanos, required List<XrView> views, this.shouldRender = true, this.head, Map<XrHand, OpenXrHandData> hands = const <XrHand, OpenXrHandData>{}})
+  OpenXrFrameData({required this.displayTimeNanos, required this.periodNanos, required List<XrView> views, this.shouldRender = true, this.head, Map<XrHand, OpenXrHandData> hands = const <XrHand, OpenXrHandData>{}, this.depth})
   final List<XrView> views
   final Map<XrHand, OpenXrHandData> hands
+  final OpenXrDepthImage? depth
   final RigidPose? head
   final bool shouldRender
   final int displayTimeNanos
@@ -184,9 +203,10 @@ final class OpenXrSession extends XrSession
   void vibrate(XrHaptic haptic)
 
 final class OpenXrSessionCreate
-  const OpenXrSessionCreate({required this.space, this.blendMode = OpenXrBlendMode.opaque, this.hands = false, this.passthrough = false, this.refreshRate})
+  const OpenXrSessionCreate({required this.space, this.blendMode = OpenXrBlendMode.opaque, this.hands = false, this.passthrough = false, this.refreshRate, this.environmentDepth = false})
   final OpenXrBlendMode blendMode
   final XrSpace space
+  final bool environmentDepth
   final bool hands
   final bool passthrough
   final double? refreshRate
@@ -246,7 +266,7 @@ final class OpenXrSwapchainRef
   final int swapchain
 
 final class OpenXrSystemInfo
-  OpenXrSystemInfo({required this.runtimeName, required this.systemName, required Set<String> extensions, required List<OpenXrViewSize> views, required Set<OpenXrBlendMode> blendModes, required Set<String> swapchainFormats, this.runtimeVersion = '', this.handTracking = false, Set<XrSpace>? spaces, List<double> refreshRates = const <double>[]})
+  OpenXrSystemInfo({required this.runtimeName, required this.systemName, required Set<String> extensions, required List<OpenXrViewSize> views, required Set<OpenXrBlendMode> blendModes, required Set<String> swapchainFormats, this.runtimeVersion = '', this.handTracking = false, this.environmentDepth = false, Set<XrSpace>? spaces, List<double> refreshRates = const <double>[]})
   final List<OpenXrViewSize> views
   final List<double> refreshRates
   final Set<OpenXrBlendMode> blendModes
@@ -256,6 +276,7 @@ final class OpenXrSystemInfo
   final String runtimeName
   final String runtimeVersion
   final String systemName
+  final bool environmentDepth
   final bool handTracking
 
 final class OpenXrVibration
@@ -283,7 +304,7 @@ final class FakeOpenXrLayer
   final int layer
 
 final class FakeOpenXrRuntime extends OpenXrRuntime
-  FakeOpenXrRuntime({OpenXrSystemInfo? system, OpenXrFrameData Function(int index)? frameAt, this.zeroCopyImages = false, this.failOpen})
+  FakeOpenXrRuntime({OpenXrSystemInfo? system, OpenXrFrameData Function(int index)? frameAt, this.zeroCopyImages = false, this.failOpen, this.depthAt})
   Future<OpenXrFrameData> waitFrame()
   List<OpenXrEvent> pollEvents()
   NativeHandle? imageHandle(OpenXrImageRef image)
@@ -298,6 +319,7 @@ final class FakeOpenXrRuntime extends OpenXrRuntime
   final List<OpenXrFrameEnd> ended
   final List<OpenXrVibration> vibrations
   final List<String> calls
+  final OpenXrDepthImage? Function(int index)? depthAt
   final OpenXrException? failOpen
   final OpenXrFrameData Function(int index) frameAt
   final OpenXrSystemInfo system
@@ -305,7 +327,7 @@ final class FakeOpenXrRuntime extends OpenXrRuntime
   int acquireImage(OpenXrImageAcquire request)
   int get framesWaited
   static OpenXrFrameData standardFrame(int index)
-  static OpenXrSystemInfo quest({Set<OpenXrBlendMode> blendModes = const <OpenXrBlendMode>{OpenXrBlendMode.opaque}, Set<String>? extensions, Set<XrSpace>? spaces})
+  static OpenXrSystemInfo quest({Set<OpenXrBlendMode> blendModes = const <OpenXrBlendMode>{OpenXrBlendMode.opaque}, Set<String>? extensions, Set<XrSpace>? spaces, bool environmentDepth = false})
   void beginSession()
   void destroySwapchain(int swapchain)
   void dispose()

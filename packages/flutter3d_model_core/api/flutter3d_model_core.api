@@ -1835,10 +1835,11 @@ final class RenderPreset
 final class RenderProjectView
   String toString()
   final String name
+  final double fit
   final double pitch
   final double yaw
   static RenderProjectView? byName(String name)
-  static const List<RenderProjectView> values = <RenderProjectView>[front, back, left, right, top, bottom, iso]
+  static const List<RenderProjectView> values = <RenderProjectView>[front, back, left, right, top, bottom, iso, viewer]
   static const RenderProjectView back = RenderProjectView._('back', math.pi, 0.0)
   static const RenderProjectView bottom = RenderProjectView._('bottom', 0.0, -_maxPitch)
   static const RenderProjectView front = RenderProjectView._('front', 0.0, 0.0)
@@ -1846,6 +1847,7 @@ final class RenderProjectView
   static const RenderProjectView left = RenderProjectView._('left', -math.pi / 2, 0.0)
   static const RenderProjectView right = RenderProjectView._('right', math.pi / 2, 0.0)
   static const RenderProjectView top = RenderProjectView._('top', 0.0, _maxPitch)
+  static const RenderProjectView viewer = RenderProjectView._('viewer', 0.6, 0.3, fit: 1.25, lens: math.pi / 4)
 
 final class RenderRefusalException extends CapabilityException
   RenderRefusalException(this.message)

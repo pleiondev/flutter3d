@@ -1502,6 +1502,7 @@ the backend's and the shape is unchanged: an Agility SDK build exports
 | `reversedDepth` | always: `D32_FLOAT` and a greater comparison |
 | `viewportBeyondTarget` | always: viewports from −32768 to 32767 |
 | `multiview` | view instancing, `OPTIONS3.ViewInstancingTier`, `SV_ViewID` |
+| `multiviewMultisample` | a multisampled `Texture2DArray` render target with its resolve done per slice, `ResolveSubresource` on each; with view instancing, where the adapter allows multisampled array textures |
 | `sharedTextures` | a resource on a `D3D12_HEAP_FLAG_SHARED` heap and `CreateSharedHandle`: `d3d12SharedResource` |
 | `sharedBuffers` | the same, for a buffer |
 | `sharedFences` | an `ID3D12Fence` made with `D3D12_FENCE_FLAG_SHARED`: `d3d12SharedFence` |

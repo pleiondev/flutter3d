@@ -31,7 +31,7 @@ const int kSmaaMaxSearch = 32;
 
 /// `kSmaaDiagonalBound` in the GLSL: the most steps the diagonal search
 /// walks either way, whatever `SmaaSettings.diagonalSteps` asks.
-const int kSmaaDiagonalBound = 16;
+const int smaaDiagonalBound = 16;
 
 /// `Luma` in `smaa_edges.frag`: Rec. 709 weights on the encoded picture.
 double _luma(Vector4 c) => 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z;
@@ -109,7 +109,7 @@ final class SmaaWeightsShader extends CpuFragmentShader {
     final diagonalAsked = b.vec4('SmaaInfo', 'search', Vector4.zero()).y;
     final diagonal = diagonalAsked < 0.5
         ? 0
-        : (diagonalAsked + 0.5).floor().clamp(1, kSmaaDiagonalBound);
+        : (diagonalAsked + 0.5).floor().clamp(1, smaaDiagonalBound);
     // Where edge [s] of a stair from (bx, by) is: the falling stair's step
     // m has its left edge at (m, m) and its top edge below that; the rising
     // stair's has both on (m, −m).

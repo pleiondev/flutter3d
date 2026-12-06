@@ -1628,6 +1628,8 @@ final class IsolateSimulation extends SimulationHandle
   static Future<IsolateSimulation> open(SimulationFactory factory, {Object? arguments, bool ownsClock = true, String? debugName})
   static bool get isSupported
   void feedExternal(ExternalStateInput input)
+  void feedXrControls(Map<String, XrControlReading> readings)
+  void letGoXrControls()
   void submit(Object? input, {int seat = 0})
   void update(double seconds)
 
@@ -3194,8 +3196,9 @@ final class SimulationQuestion
 
 final class SimulationSetup
   LocalSimulation local()
-  SimulationSetup({required this.loop, required this.applyInput, this.history = 0})
+  SimulationSetup({required this.loop, required this.applyInput, this.history = 0, Map<String, InputAction<Object>> xrActions = const <String, InputAction<Object>>{}})
   final EngineLoop loop
+  final Map<String, InputAction<Object>> xrActions
   final int history
   final void Function(SeatInput input) applyInput
 

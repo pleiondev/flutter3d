@@ -136,9 +136,9 @@ String? pairedFragmentStage(String vertex, Set<String> fragments)
 
 void requireBundleAgreement({required Map<String, String> vertex, required Map<String, String> fragment})
 
-const Map<String, StageBindings> stageBindings = … (140 elements, abc82b1b)
+const Map<String, StageBindings> stageBindings = … (144 elements, d98e8e24)
 
-const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks = … (123 elements, 04f3677c)
+const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks = … (127 elements, 3f9f5b87)
 
 library package:flutter3d_shaders/compile.dart
 
@@ -518,12 +518,17 @@ const List<String> computeShaders = <String>['PrefixSum', 'SplatSortCount', 'Spl
 
 const double dielectricF0 = 0.04
 
-const List<RequiredShader> requiredShaders = … (140 elements, 0e9cd9f1)
+const List<RequiredShader> requiredShaders = … (144 elements, 46156ca9)
 
 library package:flutter3d_shaders/internal.dart
 
 final class AccumulateInfoBlock extends UniformBlock
   AccumulateInfoBlock()
+  final Float32List params
+  late final Map<String, Float32List> members
+
+final class AoDepthInfoBlock extends UniformBlock
+  AoDepthInfoBlock()
   final Float32List params
   late final Map<String, Float32List> members
 
@@ -671,6 +676,12 @@ final class EvsmFilterInfoBlock extends UniformBlock
   final Float32List tile
   late final Map<String, Float32List> members
 
+final class EyeDomeInfoBlock extends UniformBlock
+  EyeDomeInfoBlock()
+  final Float32List params
+  final Float32List screen
+  late final Map<String, Float32List> members
+
 final class FieldDecayInfoBlock extends UniformBlock
   FieldDecayInfoBlock()
   final Float32List params
@@ -682,6 +693,12 @@ final class FogInfoBlock extends UniformBlock
   final Float32List fog
   final Float32List forward
   final Float32List projection
+  late final Map<String, Float32List> members
+
+final class FogSkyInfoBlock extends UniformBlock
+  FogSkyInfoBlock()
+  final Float32List fog
+  final Float32List inverseViewProjection
   late final Map<String, Float32List> members
 
 final class FogUpsampleInfoBlock extends UniformBlock

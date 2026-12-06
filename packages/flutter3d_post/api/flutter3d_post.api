@@ -89,6 +89,9 @@ final class ContactShadowsAddon extends RenderStepAddon
 final class DepthOfFieldAddon extends RenderStepAddon
   const DepthOfFieldAddon()
 
+final class EyeDomeAddon extends RenderStepAddon
+  const EyeDomeAddon()
+
 final class FogAddon extends RenderStepAddon
   const FogAddon()
 
@@ -177,7 +180,7 @@ const RenderStep outlinesStep = RenderStep('flutter3d_post.outlines', needs: <Re
 
 const List<RenderStepAddon> reflectionsAddons = <RenderStepAddon>[ReflectionProbesAddon(), PlanarReflectionsAddon(), ScreenSpaceReflectionsAddon()]
 
-const List<RenderStepAddon> shadingAddons = <RenderStepAddon>[AmbientOcclusionAddon(), ContactShadowsAddon()]
+const List<RenderStepAddon> shadingAddons = <RenderStepAddon>[AmbientOcclusionAddon(), ContactShadowsAddon(), EyeDomeAddon()]
 
 const String shockwaveStage = … (ce019028)
 
@@ -250,7 +253,10 @@ final class AmbientOcclusionAddon extends RenderStepAddon
 final class ContactShadowsAddon extends RenderStepAddon
   const ContactShadowsAddon()
 
-const List<RenderStepAddon> shadingAddons = <RenderStepAddon>[AmbientOcclusionAddon(), ContactShadowsAddon()]
+final class EyeDomeAddon extends RenderStepAddon
+  const EyeDomeAddon()
+
+const List<RenderStepAddon> shadingAddons = <RenderStepAddon>[AmbientOcclusionAddon(), ContactShadowsAddon(), EyeDomeAddon()]
 
 library package:flutter3d_post/standard.dart
 
@@ -271,6 +277,9 @@ final class ContactShadowsAddon extends RenderStepAddon
 
 final class DepthOfFieldAddon extends RenderStepAddon
   const DepthOfFieldAddon()
+
+final class EyeDomeAddon extends RenderStepAddon
+  const EyeDomeAddon()
 
 final class FogAddon extends RenderStepAddon
   const FogAddon()
@@ -333,7 +342,7 @@ const RenderStep outlinesStep = RenderStep('flutter3d_post.outlines', needs: <Re
 
 const List<RenderStepAddon> reflectionsAddons = <RenderStepAddon>[ReflectionProbesAddon(), PlanarReflectionsAddon(), ScreenSpaceReflectionsAddon()]
 
-const List<RenderStepAddon> shadingAddons = <RenderStepAddon>[AmbientOcclusionAddon(), ContactShadowsAddon()]
+const List<RenderStepAddon> shadingAddons = <RenderStepAddon>[AmbientOcclusionAddon(), ContactShadowsAddon(), EyeDomeAddon()]
 
 const RenderStep skyStep = RenderStep('flutter3d_post.sky', switchOff: _skyOff, isOn: _skyOn)
 

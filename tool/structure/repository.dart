@@ -2974,6 +2974,8 @@ const Map<String, String> hookValueParameters = <String, String>{
       'flutter3d_openxr: the frame\'s end, an object that grows by members, the one input of `xrEndFrame`',
   'OpenXrRuntime.vibrate':
       'flutter3d_openxr: a request object that grows by members, the one input of OpenXR\'s haptics',
+  'FakeOpenXrRuntime.depthAt':
+      'flutter3d_openxr: a test\'s scripted room depth for a frame number, a function of one number',
   'FakeOpenXrRuntime.frameAt':
       'flutter3d_openxr: a test\'s scripted frame for a frame number, a function of one number',
   'GameStrings.translatorFor':

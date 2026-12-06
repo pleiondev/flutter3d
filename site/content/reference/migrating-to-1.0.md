@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.3, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3276 places,
+only in a major version. To get there, and on to this release, the API changed in 3279 places,
 387 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -179,7 +179,7 @@ the game reads every version of them as before.
 
 <!-- data-formats:start -->
 
-*Generated from the `FormatSpec`s `migrate --data` loads — 27 formats, and 10 it leaves to the package that reads them.*
+*Generated from the `FormatSpec`s `migrate --data` loads — 28 formats, and 10 it leaves to the package that reads them.*
 
 | Format | Files | Package | This build reads | `migrate --data` |
 |---|---|---|---|---|
@@ -188,6 +188,7 @@ the game reads every version of them as before.
 | `f3d.materialLanguage` | `.f3dmat` | `flutter3d_core` | v1–v5 | read as it is: its version is in its own header |
 | `f3d.splat` | `.f3dsplat` | `flutter3d_core` | v1 | read as it is: its version is in its own header |
 | `f3d.frameCapture` | `.capture.json` | `flutter3d_core` | v1–v2 | lifted to v2 through its chain |
+| `f3d.frameGraph` | `.framegraph.json` | `flutter3d_core` | v1 | nothing to lift |
 | `f3d.pipeline` | `.pipeline.json` | `flutter3d_core` | v1–v2 | lifted to v2 through its chain |
 | `f3d.shaderBundle` | `.f3dshaders` | `flutter3d_hardware` | v1–v2 | read as it is: its version is in its own header |
 | `f3d.trace` | `.f3dtrace` | `flutter3d_hardware` | v1–v2 | read as it is: its version is in its own header |
@@ -236,7 +237,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 45 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 1 by hand: 44 nothing to do, 1 by hand.*
+*Generated from `flutter3d_build/lib/migrations/` — 48 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 1 by hand: 47 nothing to do, 1 by hand.*
 
 ### `flutter3d`
 
@@ -274,8 +275,13 @@ carried out:
 
 - <a id="mcp-editorMcpSchemaVersion-1.4"></a>**`editorMcpSchemaVersion`** (nothing to do). The editor server's tools are schema 1.4.0, a minor past rc.2's 1.3.0, for the thirteen tools rc.3 added: `editor.events`, `level.ground`, `level.paint`, `level.sculpt`, `net.history`, `render.gpuHistory`, `render.memoryHistory`, `render.parity`, `scene.node`, `scene.set`, `scene.tree`, `view.panes` and `view.viewports`; a host that reads 1.3.0 calls every tool as before. Code that compared the constant with `'1.3.0'` reads the newer number; a host compares it as a version.
 - <a id="mcp-editorMcpVersion-rc.3"></a>**`editorMcpVersion`** (nothing to do). The version the editor server announces follows the package's.
+- <a id="mcp-modelMcpSchemaVersion"></a>**`modelMcpSchemaVersion`** (nothing to do). Only the value of the constant moved; code that reads `modelMcpSchemaVersion` gets the new one, '1.3.0'. A client that compared it with the literal '1.2.0' reads the new number; nothing in the repository does.
 - <a id="mcp-modelMcpVersion-rc.3"></a>**`modelMcpVersion`** (nothing to do). The version the modelling server announces follows the package's.
 - <a id="mcp-projectMcpVersion-rc.3"></a>**`projectMcpVersion`** (nothing to do). The version the project server announces follows the package's.
+
+### `flutter3d_model_core`
+
+- <a id="model_core-RenderProjectView"></a>**`RenderProjectView`** (nothing to do). Only the value of the constant moved; code that reads `RenderProjectView.values` gains `viewer`, after `iso`. A switch over the enum with no default gets a new case to answer; the sheet's seven views keep their order and index.
 
 ### `flutter3d_particles`
 
@@ -295,6 +301,10 @@ carried out:
 - <a id="plugin_api-PluginManifest-engineNamespaces"></a>**`PluginManifest.engineNamespaces`** (nothing to do). The engine's namespaces gain flutter3d_openxr, flutter3d_physics_rapier and flutter3d_viewer_kit, the packages rc.3 publishes; every name before stays. A plugin from outside never held one of those names, since the engine's packages hold them on pub.dev.
 - <a id="plugin_api-PluginManifest-reservedKeys"></a>**`PluginManifest.reservedKeys`** (nothing to do). The four keys it held (optionalDependsOn, conflicts, requires, permissionReasons) are read now, so the set is empty. Code that checked a key against it reads the key from the manifest instead.
 - <a id="plugin_api-vmSchemaVersion-1.1"></a>**`vmSchemaVersion`** (nothing to do). The VM service extensions are schema 1.1.0, a minor past rc.2's 1.0.0: the version moves on any addition now, as an MCP server's does, and rc.3 added `ext.flutter3d.assets.swap`'s `last` parameter and `compiled`, `levels` and `pipelines` keys, and the scene, render history, parity, reflection, stall, trace-value and network-history extensions. A tool that read 1.0.0 calls every extension as before. Code that compared the constant with `'1.0.0'` reads the newer number; a tool compares it as a version.
+
+### `flutter3d_post`
+
+- <a id="post-shadingAddons"></a>**`shadingAddons`** (nothing to do). Only the value of the constant moved; code that reads `shadingAddons` gets the list with `EyeDomeAddon` last. A caller that installs the list as it stands gets the new step, disabled until `RenderSettings.eyeDome` is set; one that spelled its own list is untouched.
 
 ### `flutter3d_shaders`
 

@@ -483,7 +483,7 @@ final class OpenXrDepthImage {
   /// The metres along the view axis a stored [texel] stands for: infinity
   /// for the far plane (nothing measured nearer), as `EnvironmentDepth`
   /// says nothing there occludes.
-  double metresOf(int texel) {
+  double metersOf(int texel) {
     final window = texel / 65535.0;
     if (window >= 1.0) return double.infinity;
     final ndc = window * 2.0 - 1.0;
@@ -509,7 +509,7 @@ final class OpenXrDepthImage {
               height: height,
               view: eyes[i].index,
               distances: Float32List.fromList(<double>[
-                for (final texel in layer.texels) metresOf(texel),
+                for (final texel in layer.texels) metersOf(texel),
               ]),
               fromView: _placement(eyes[i].fieldOfView, layer.fieldOfView),
             ),

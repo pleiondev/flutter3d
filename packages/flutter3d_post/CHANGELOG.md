@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `shadingAddons` has a third addon.** The list's value grows by
+  `EyeDomeAddon`, last; a caller that compared it with the two-addon list
+  of rc.2 reads a longer one.
 - **The eye-dome lighting has its switch.** `EyeDomeAddon`
   (`flutter3d_post.eye_dome`) joins `shadingAddons`, and so
   `standardAddons`, providing `RenderStep.eyeDome`: disabled, the `eye

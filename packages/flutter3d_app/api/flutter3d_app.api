@@ -1533,8 +1533,9 @@ final class XrFieldOfView
 final class XrFrame
   List<ExternalStateInput> toInputs()
   Map<String, XrControlReading> get controlReadings
-  XrFrame({required this.index, required this.predictedDisplaySeconds, required this.space, required List<XrView> views, this.predictedDisplayPeriodSeconds = 1 / 90, this.shouldRender = true, Map<String, RigidPose> poses = const <String, RigidPose>{}, List<XrInputSource> inputs = const <XrInputSource>[], List<XrPlane> planes = const <XrPlane>[], List<String> lostPlanes = const <String>[], List<XrSceneMesh> meshes = const <XrSceneMesh>[], this.light, this.depth})
+  XrFrame({required this.index, required this.predictedDisplaySeconds, required this.space, required List<XrView> views, this.predictedDisplayPeriodSeconds = 1 / 90, this.shouldRender = true, Map<String, RigidPose> poses = const <String, RigidPose>{}, List<XrInputSource> inputs = const <XrInputSource>[], List<XrPlane> planes = const <XrPlane>[], List<String> lostPlanes = const <String>[], List<XrSceneMesh> meshes = const <XrSceneMesh>[], this.light, this.depth, List<EnvironmentDepth> depths = const <EnvironmentDepth>[]})
   final EnvironmentDepth? depth
+  final List<EnvironmentDepth> depths
   final List<String> lostPlanes
   final List<XrInputSource> inputs
   final List<XrPlane> planes

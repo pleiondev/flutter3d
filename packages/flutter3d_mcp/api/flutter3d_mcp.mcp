@@ -602,7 +602,7 @@ tool view.viewports
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
 server flutter3d.model
-  schema 1.2.0
+  schema 1.3.0
   alias addClip -> clip.add
   alias addImage -> image.add
   alias addJoint -> joint.add
@@ -2226,12 +2226,12 @@ tool uv.unwrap
   out {"properties":{"did":{"type":"boolean"},"ids":{"items":{"type":"integer"},"type":"array"},"says":{"type":"string"},"selection":{"properties":{"elements":{"items":{"type":"integer"},"type":"array"},"level":{"type":"string"},"mode":{"type":"string"},"object":{"type":"integer"},"objects":{"items":{"type":"integer"},"type":"array"}},"required":["mode","objects"],"type":"object"}},"required":["did","ids","says","selection"],"type":"object"}
 
 tool view.render
-  says A picture of the project as it stands, from one of seven views — front, back, left, right, top, bottom, or the three-quarter iso view (the default).
+  says A picture of the project as it stands, from one of eight views — front, back, left, right, top, bottom, the three-quarter iso view (the default), or viewer: the view a ModelViewer3D product viewer opens on, so the picture is what a product page or the share page shows first.
   hints readOnly
   arg joint {"type":"integer"}
   arg mode {"enum":["material","normals","selection","weights","wireframe"],"type":"string"}
   arg size {"type":"integer"}
-  arg view {"enum":["front","back","left","right","top","bottom","iso"],"type":"string"}
+  arg view {"enum":["front","back","left","right","top","bottom","iso","viewer"],"type":"string"}
   out {"properties":{"did":{"type":"boolean"},"ids":{"items":{"type":"integer"},"type":"array"},"says":{"type":"string"},"selection":{"properties":{"elements":{"items":{"type":"integer"},"type":"array"},"level":{"type":"string"},"mode":{"type":"string"},"object":{"type":"integer"},"objects":{"items":{"type":"integer"},"type":"array"}},"required":["mode","objects"],"type":"object"}},"required":["did","ids","says","selection"],"type":"object"}
 
 tool view.renderSheet
@@ -2247,7 +2247,7 @@ tool view.renderSnapshot
   arg height {"type":"integer"}
   arg ssaa {"type":"integer"}
   arg tiles {"type":"integer"}
-  arg view {"enum":["front","back","left","right","top","bottom","iso"],"type":"string"}
+  arg view {"enum":["front","back","left","right","top","bottom","iso","viewer"],"type":"string"}
   arg width {"type":"integer"}
   out {"properties":{"did":{"type":"boolean"},"ids":{"items":{"type":"integer"},"type":"array"},"says":{"type":"string"},"selection":{"properties":{"elements":{"items":{"type":"integer"},"type":"array"},"level":{"type":"string"},"mode":{"type":"string"},"object":{"type":"integer"},"objects":{"items":{"type":"integer"},"type":"array"}},"required":["mode","objects"],"type":"object"}},"required":["did","ids","says","selection"],"type":"object"}
 

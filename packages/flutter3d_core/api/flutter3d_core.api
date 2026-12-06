@@ -173,11 +173,13 @@ final class AmbientOcclusionMethod
   static const List<AmbientOcclusionMethod> values = <AmbientOcclusionMethod>[ssao, gtao, ssil]
 
 final class AmbientOcclusionSettings
-  AmbientOcclusionSettings copyWith({bool? enabled, double? radius, int? samples, double? strength, double? bias, int? blurTaps, double? blurDepthFalloff, AmbientOcclusionMethod? method, double? thickness})
+  AmbientOcclusionSettings copyWith({bool? enabled, double? radius, int? samples, double? strength, double? bias, int? blurTaps, double? blurDepthFalloff, AmbientOcclusionMethod? method, double? thickness, bool? specularOcclusion, bool? depthMips})
   bool operator ==(Object other)
-  const AmbientOcclusionSettings({this.enabled = false, this.radius = 0.5, this.samples = 12, this.strength = 0.8, this.bias = 0.02, this.blurTaps = 0, this.blurDepthFalloff = 0.02, this.method = AmbientOcclusionMethod.ssao, this.thickness = 0.3})
+  const AmbientOcclusionSettings({this.enabled = false, this.radius = 0.5, this.samples = 12, this.strength = 0.8, this.bias = 0.02, this.blurTaps = 0, this.blurDepthFalloff = 0.02, this.method = AmbientOcclusionMethod.ssao, this.thickness = 0.3, this.specularOcclusion = false, this.depthMips = false})
   final AmbientOcclusionMethod method
+  final bool depthMips
   final bool enabled
+  final bool specularOcclusion
   final double bias
   final double blurDepthFalloff
   final double radius
@@ -1017,13 +1019,14 @@ extension ClippingDebugDraw on DebugDraw
   void addClipping(ClippingSettings settings, {WorldPosition origin = WorldPosition.origin, double size = 1.0, LinearColor color = const LinearColor(1.0, 0.5, 0.1)})
 
 final class ClippingSettings
-  ClippingSettings copyWith({List<ClipPlane>? planes, ClipBox? box, bool clearBox = false})
+  ClippingSettings copyWith({List<ClipPlane>? planes, ClipBox? box, bool clearBox = false, SectionCaps? caps, bool clearCaps = false})
   bool clips(WorldPosition p)
   bool get enabled
   bool operator ==(Object other)
-  const ClippingSettings({this.planes = const <ClipPlane>[], this.box})
+  const ClippingSettings({this.planes = const <ClipPlane>[], this.box, this.caps})
   final ClipBox? box
   final List<ClipPlane> planes
+  final SectionCaps? caps
   int get hashCode
   static int get maxPlanes
 
@@ -1820,6 +1823,7 @@ final class EnvironmentDepth
 final class EnvironmentDepthNode extends RenderNode
   EnvironmentDepth? depth
   EnvironmentDepthNode()
+  List<EnvironmentDepth> depths
   List<ResourceId> get writes
   RenderAnchor get defaultAnchor
   String get name
@@ -2114,19 +2118,25 @@ final class FmatFormatException extends Flutter3dFormatException
   final String message
 
 final class FogSettings
-  FogSettings copyWith({LinearColor? color, double? density, double? heightFalloff, double? baseHeight, bool clearColor = false})
+  FogSettings copyWith({LinearColor? color, double? density, double? heightFalloff, double? baseHeight, double? linearStart, double? linearEnd, double? skyBlend, bool clearColor = false})
   LinearColor get resolvedColor
   bool get enabled
+  bool get isLinear
   bool operator ==(Object other)
-  const FogSettings({this.color, this.density = 0.0, this.heightFalloff = defaultHeightFalloff, this.baseHeight = 0.0})
+  const FogSettings({this.color, this.density = 0.0, this.heightFalloff = defaultHeightFalloff, this.baseHeight = 0.0, this.linearStart = 0.0, this.linearEnd = 0.0, this.skyBlend = 0.0})
+  const FogSettings.linear({this.color, required double start, required double end, this.skyBlend = 0.0})
   double densityAt(double y)
   double get resolvedHeightFalloff
   final LinearColor? color
   final double baseHeight
   final double density
   final double heightFalloff
+  final double linearEnd
+  final double linearStart
+  final double skyBlend
   int get hashCode
   static const double defaultHeightFalloff = 0.05
+  void writeFogInfo({required Float32List fog, required Float32List eye, required Float32List projection, required double eyeY})
 
 final class FogVolumeNode extends SceneNode
   FogVolumeNode({this.shape = FogVolumeShape.box, this.density = 0.2, this.color = LinearColor.white, this.edge = 0.1, super.name})
@@ -2544,8 +2554,8 @@ final class FullscreenDraw
   final TextureHandle target
 
 final class FullscreenEffect extends RenderNode
-  FullscreenEffect.overlay({required this.name, required this.shader, this.enabled = true, this.textures = const <String, TextureHandle>{}, this.uniforms = const <String, Map<String, Float32List>>{}, this.sourceSlot = 'scene_texture', this.sampler = SamplerDescriptor.linearClamp, this.readsSurface = false, this.parameters, this.history = false, this.historySlot = defaultHistorySlot, this.readsNodeMask = false})
-  FullscreenEffect.present({required this.name, required this.shader, this.enabled = true, this.textures = const <String, TextureHandle>{}, this.uniforms = const <String, Map<String, Float32List>>{}, this.sourceSlot = 'scene_texture', this.sampler = SamplerDescriptor.linearClamp, this.readsSurface = false, this.parameters, this.history = false, this.historySlot = defaultHistorySlot, this.readsNodeMask = false})
+  FullscreenEffect.overlay({required this.name, required this.shader, this.enabled = true, this.textures = const <String, TextureHandle>{}, this.uniforms = const <String, Map<String, Float32List>>{}, this.sourceSlot = 'scene_texture', this.sampler = SamplerDescriptor.linearClamp, this.readsSurface = false, this.parameters, this.history = false, this.historySlot = defaultHistorySlot, this.readsNodeMask = false, this.readsShadowMap = false})
+  FullscreenEffect.present({required this.name, required this.shader, this.enabled = true, this.textures = const <String, TextureHandle>{}, this.uniforms = const <String, Map<String, Float32List>>{}, this.sourceSlot = 'scene_texture', this.sampler = SamplerDescriptor.linearClamp, this.readsSurface = false, this.parameters, this.history = false, this.historySlot = defaultHistorySlot, this.readsNodeMask = false, this.readsShadowMap = false})
   List<ResourceId> get optionalReads
   List<ResourceId> get reads
   List<ResourceId> get writes
@@ -2554,7 +2564,7 @@ final class FullscreenEffect extends RenderNode
   ViewRuns get viewRuns
   bool enabled
   bool get isActive
-  factory FullscreenEffect.material(BundledMaterials materials, String stage, {required String name, required ShaderHandle shader, bool present = false, bool enabled = true, Map<String, TextureHandle> textures = const <String, TextureHandle>{}, MaterialParameters? parameters, SamplerDescriptor sampler = SamplerDescriptor.linearClamp, bool history = false, bool readsNodeMask = false})
+  factory FullscreenEffect.material(BundledMaterials materials, String stage, {required String name, required ShaderHandle shader, bool present = false, bool enabled = true, Map<String, TextureHandle> textures = const <String, TextureHandle>{}, MaterialParameters? parameters, SamplerDescriptor sampler = SamplerDescriptor.linearClamp, bool history = false, bool readsNodeMask = false, bool readsShadowMap = false})
   final MaterialParameters? parameters
   final RenderAnchor defaultAnchor
   final SamplerDescriptor sampler
@@ -2564,10 +2574,13 @@ final class FullscreenEffect extends RenderNode
   final String sourceSlot
   final bool history
   final bool readsNodeMask
+  final bool readsShadowMap
   final bool readsSurface
   int get historyFrames
   static const String defaultHistorySlot = 'history_texture'
   static const String nodeMaskSlot = 'node_mask_texture'
+  static const String shadowMapBlock = 'ShadowMapInfo'
+  static const String shadowMapSlot = 'shadow_map_texture'
   void execute(RenderFrame frame)
   void resetHistory()
   void restored(RestoredContext context)
@@ -5435,7 +5448,7 @@ abstract base mixin class RenderServices
   void reportOverflow(ResourceOverflow overflow)
 
 final class RenderSettings
-  RenderSettings copyWith({double? specular, double? exposure, bool? wireframe, bool? backfaceCulling, bool? batchIdenticalDraws, bool? multiview, DebugDrawSettings? debug, List<SceneNode>? highlighted, List<InstanceRef>? highlightedInstances, bool? tonemap, TonemapCurve? tonemapCurve, AntiAliasSettings? antiAlias, BloomSettings? bloom, LookSettings? look, ShadowSettings? shadows, bool? surfaceBuffer, bool? showSurfaceBuffer, bool? showShadowMap, bool? showStaticShadowMap, bool? showVelocity, bool? showPointShadowDebug, ReflectionSettings? reflections, AmbientOcclusionSettings? ambientOcclusion, ContactShadowSettings? contactShadows, FogSettings? fog, SkySettings? sky, int? anisotropy, double? lightFadeBand, AutoExposureSettings? autoExposure, XraySettings? xray, double? renderScale, SpatialUpscaleSettings? spatialUpscale, LocalExposureSettings? localExposure, OutputTransform? outputTransform, Duration? frameWorkBudget, bool? energyCompensation, bool? specularAntiAliasing, DiffuseModel? diffuseModel, bool? clusteredLights, bool? aliasTargets, OcclusionMode? occlusion, LightShaftSettings? lightShafts, VolumetricFogSettings? volumetricFog, DepthOfFieldSettings? depthOfField, MotionBlurSettings? motionBlur, PlanarReflectionSettings? planarReflections, DecalSettings? decals, ViewportShadingSettings? viewportShading, HighContrastSettings? highContrast, EdgeSettings? edges, DebugViewSettings? debugView, TransparencyMode? transparency, bool? reflectionProbes, bool? renderTextures, bool? irradianceUpdates, bool? reversedDepth, Set<RenderStep>? stepsOff, PhysicalCamera? camera, bool? physicalCamera, SettingsExtensions? extensions, TelemetryLevel? telemetry, ClippingSettings? clipping, bool clearCamera = false})
+  RenderSettings copyWith({double? specular, double? exposure, bool? wireframe, bool? backfaceCulling, bool? batchIdenticalDraws, bool? multiview, DebugDrawSettings? debug, List<SceneNode>? highlighted, List<InstanceRef>? highlightedInstances, bool? tonemap, TonemapCurve? tonemapCurve, AntiAliasSettings? antiAlias, BloomSettings? bloom, LookSettings? look, ShadowSettings? shadows, bool? surfaceBuffer, bool? showSurfaceBuffer, bool? showShadowMap, bool? showStaticShadowMap, bool? showVelocity, bool? showPointShadowDebug, ReflectionSettings? reflections, AmbientOcclusionSettings? ambientOcclusion, ContactShadowSettings? contactShadows, FogSettings? fog, SkySettings? sky, int? anisotropy, double? lightFadeBand, AutoExposureSettings? autoExposure, XraySettings? xray, double? renderScale, SpatialUpscaleSettings? spatialUpscale, LocalExposureSettings? localExposure, OutputTransform? outputTransform, Duration? frameWorkBudget, bool? energyCompensation, bool? specularAntiAliasing, DiffuseModel? diffuseModel, bool? clusteredLights, bool? aliasTargets, OcclusionMode? occlusion, LightShaftSettings? lightShafts, VolumetricFogSettings? volumetricFog, DepthOfFieldSettings? depthOfField, MotionBlurSettings? motionBlur, PlanarReflectionSettings? planarReflections, DecalSettings? decals, ViewportShadingSettings? viewportShading, HighContrastSettings? highContrast, EdgeSettings? edges, DebugViewSettings? debugView, TransparencyMode? transparency, bool? reflectionProbes, bool? renderTextures, bool? irradianceUpdates, bool? reversedDepth, Set<RenderStep>? stepsOff, PhysicalCamera? camera, bool? physicalCamera, SettingsExtensions? extensions, TelemetryLevel? telemetry, ClippingSettings? clipping, bool clearCamera = false, EyeDomeLighting? eyeDome, bool clearEyeDome = false})
   RenderSettings dataColors()
   RenderSettings forMeasurement()
   RenderSettings forStereo()
@@ -5444,7 +5457,7 @@ final class RenderSettings
   RenderSettings without(Set<RenderStep> steps, {Iterable<RenderStep> also = const <RenderStep>[]})
   T extension<T extends Object>(SettingsSlot<T> slot)
   bool operator ==(Object other)
-  const RenderSettings({this.specular = 1.0, this.exposure = defaultExposure, this.wireframe = false, this.backfaceCulling = true, this.batchIdenticalDraws = false, this.multiview = false, this.debug = const DebugDrawSettings(), this.highlighted = const <SceneNode>[], this.highlightedInstances = const <InstanceRef>[], this.tonemap = true, this.tonemapCurve = TonemapCurve.neutral, this.antiAlias = const AntiAliasSettings(), this.bloom = const BloomSettings(), this.look = const LookSettings(), this.shadows = const ShadowSettings(), this.surfaceBuffer = false, this.showSurfaceBuffer = false, this.showShadowMap = false, this.showStaticShadowMap = false, this.showVelocity = false, this.showPointShadowDebug = false, this.reflections = const ReflectionSettings(), this.ambientOcclusion = const AmbientOcclusionSettings(), this.contactShadows = const ContactShadowSettings(), this.fog = const FogSettings(), this.sky = const SkySettings(), this.anisotropy = 1, this.lightFadeBand = 0.0, this.autoExposure = const AutoExposureSettings(), this.xray = const XraySettings(), this.renderScale = 1.0, this.spatialUpscale = const SpatialUpscaleSettings(), this.localExposure = const LocalExposureSettings(), this.outputTransform = OutputTransform.sdr, this.frameWorkBudget = Duration.zero, this.energyCompensation = false, this.specularAntiAliasing = true, this.diffuseModel = DiffuseModel.lambert, this.clusteredLights = true, this.aliasTargets = false, this.occlusion = OcclusionMode.none, this.lightShafts = const LightShaftSettings(), this.volumetricFog = const VolumetricFogSettings(), this.depthOfField = const DepthOfFieldSettings(), this.motionBlur = const MotionBlurSettings(), this.planarReflections = const PlanarReflectionSettings(), this.decals = const DecalSettings(), this.viewportShading = const ViewportShadingSettings(), this.highContrast = const HighContrastSettings(), this.edges = const EdgeSettings(), this.debugView = const DebugViewSettings(), this.transparency = TransparencyMode.sorted, this.reflectionProbes = true, this.renderTextures = true, this.irradianceUpdates = true, this.reversedDepth = true, this.stepsOff = const <RenderStep>{}, this.camera, this.physicalCamera = true, this.extensions = const SettingsExtensions(), this.telemetry = TelemetryLevel.timings, this.clipping = const ClippingSettings()})
+  const RenderSettings({this.specular = 1.0, this.exposure = defaultExposure, this.wireframe = false, this.backfaceCulling = true, this.batchIdenticalDraws = false, this.multiview = false, this.debug = const DebugDrawSettings(), this.highlighted = const <SceneNode>[], this.highlightedInstances = const <InstanceRef>[], this.tonemap = true, this.tonemapCurve = TonemapCurve.neutral, this.antiAlias = const AntiAliasSettings(), this.bloom = const BloomSettings(), this.look = const LookSettings(), this.shadows = const ShadowSettings(), this.surfaceBuffer = false, this.showSurfaceBuffer = false, this.showShadowMap = false, this.showStaticShadowMap = false, this.showVelocity = false, this.showPointShadowDebug = false, this.reflections = const ReflectionSettings(), this.ambientOcclusion = const AmbientOcclusionSettings(), this.contactShadows = const ContactShadowSettings(), this.fog = const FogSettings(), this.sky = const SkySettings(), this.anisotropy = 1, this.lightFadeBand = 0.0, this.autoExposure = const AutoExposureSettings(), this.xray = const XraySettings(), this.renderScale = 1.0, this.spatialUpscale = const SpatialUpscaleSettings(), this.localExposure = const LocalExposureSettings(), this.outputTransform = OutputTransform.sdr, this.frameWorkBudget = Duration.zero, this.energyCompensation = false, this.specularAntiAliasing = true, this.diffuseModel = DiffuseModel.lambert, this.clusteredLights = true, this.aliasTargets = false, this.occlusion = OcclusionMode.none, this.lightShafts = const LightShaftSettings(), this.volumetricFog = const VolumetricFogSettings(), this.depthOfField = const DepthOfFieldSettings(), this.motionBlur = const MotionBlurSettings(), this.planarReflections = const PlanarReflectionSettings(), this.decals = const DecalSettings(), this.viewportShading = const ViewportShadingSettings(), this.highContrast = const HighContrastSettings(), this.edges = const EdgeSettings(), this.debugView = const DebugViewSettings(), this.transparency = TransparencyMode.sorted, this.reflectionProbes = true, this.renderTextures = true, this.irradianceUpdates = true, this.reversedDepth = true, this.stepsOff = const <RenderStep>{}, this.camera, this.physicalCamera = true, this.extensions = const SettingsExtensions(), this.telemetry = TelemetryLevel.timings, this.clipping = const ClippingSettings(), this.eyeDome})
   double get cameraExposure
   final AmbientOcclusionSettings ambientOcclusion
   final AntiAliasSettings antiAlias
@@ -5459,6 +5472,7 @@ final class RenderSettings
   final DiffuseModel diffuseModel
   final Duration frameWorkBudget
   final EdgeSettings edges
+  final EyeDomeLighting? eyeDome
   final FogSettings fog
   final HighContrastSettings highContrast
   final LightShaftSettings lightShafts
@@ -5510,7 +5524,7 @@ final class RenderSettings
   final int anisotropy
   int get hashCode
   static String probePassName(int index)
-  static const List<String> passOrder = … (38 elements, 04a25624)
+  static const List<String> passOrder = … (39 elements, ed6e401a)
   static const Set<RenderStep> pixelAlteringSteps = <RenderStep>{RenderStep.bloom, RenderStep.lensFlare, RenderStep.ambientOcclusion, RenderStep.contactShadows, RenderStep.reflections, RenderStep.spatialUpscale, RenderStep.localExposure, RenderStep.autoExposure, RenderStep.edgeSmoothing, RenderStep.sharpening, RenderStep.lightShafts, RenderStep.volumetricFog, RenderStep.depthOfField, RenderStep.motionBlur}
   static const double defaultExposure = 1.6
   static const int batchRunMinimum = 4
@@ -5526,7 +5540,7 @@ final class RenderStep
   final String name
   final String? passPrefix
   static RenderStep? byName(String name)
-  static const List<RenderStep> values = <RenderStep>[shadows, caustics, reflectionProbes, irradianceUpdate, renderTextures, planarReflections, decals, transparent, sceneColorCopy, fog, hiZOcclusion, reflections, ambientOcclusion, contactShadows, volumetricFog, lightShafts, depthOfField, velocity, motionBlur, temporalAntiAliasing, autoExposure, localExposure, bloom, lensFlare, tonemap, colorGrade, lensDistortion, vignetteAndGrain, spatialUpscale, edgeSmoothing, sharpening, highContrast, viewportShading]
+  static const List<RenderStep> values = <RenderStep>[shadows, caustics, reflectionProbes, irradianceUpdate, renderTextures, planarReflections, decals, transparent, sceneColorCopy, eyeDome, fog, hiZOcclusion, reflections, ambientOcclusion, contactShadows, volumetricFog, lightShafts, depthOfField, velocity, motionBlur, temporalAntiAliasing, autoExposure, localExposure, bloom, lensFlare, tonemap, colorGrade, lensDistortion, vignetteAndGrain, spatialUpscale, edgeSmoothing, sharpening, highContrast, viewportShading]
   static const RenderStep ambientOcclusion = RenderStep._('f3d.ambient_occlusion', _aoOff, _aoOn, passes: <String>{'ssao', 'ssao blur'})
   static const RenderStep autoExposure = RenderStep._('f3d.auto_exposure', _autoExposureOff, _autoExposureOn, passes: <String>{'luminance'})
   static const RenderStep bloom = RenderStep._('f3d.bloom', _bloomOff, _bloomOn, passes: <String>{'bloom'})
@@ -5536,6 +5550,7 @@ final class RenderStep
   static const RenderStep decals = RenderStep._('f3d.decals', _decalsOff, _decalsOn, passes: <String>{FramePassNames.decals})
   static const RenderStep depthOfField = RenderStep._('f3d.depth_of_field', _dofOff, _dofOn, passes: <String>{'depth of field'})
   static const RenderStep edgeSmoothing = RenderStep._('f3d.edge_smoothing', _edgesOff, _edgesOn, passes: <String>{'antialias'})
+  static const RenderStep eyeDome = RenderStep._('f3d.eye_dome', _eyeDomeOff, _eyeDomeOn, passes: <String>{'eye dome'})
   static const RenderStep fog = RenderStep._('f3d.fog', _fogOff, _fogOn)
   static const RenderStep hiZOcclusion = RenderStep._('f3d.hi_z_occlusion', _hiZOff, _hiZOn, passes: <String>{'depth pyramid'})
   static const RenderStep highContrast = RenderStep._('f3d.high_contrast', _contrastOff, _contrastOn, passes: <String>{'outline mask', 'high contrast'})
@@ -6020,6 +6035,15 @@ final class ScreenPoint
   final double y
   int get hashCode
 
+final class SectionCaps
+  SectionCaps copyWith({LinearColor? color, int? layerMask})
+  String toString()
+  bool operator ==(Object other)
+  const SectionCaps({this.color = const LinearColor(0.75, 0.2, 0.15), this.layerMask = 1})
+  final LinearColor color
+  final int layerMask
+  int get hashCode
+
 final class SettingsExtensions
   Map<String, Object?> toJson()
   Set<String> get ids
@@ -6374,11 +6398,12 @@ final class SkySettings
   int get hashCode
 
 final class SmaaSettings
-  SmaaSettings copyWith({double? threshold, double? localContrast, int? searchSteps})
+  SmaaSettings copyWith({double? threshold, double? localContrast, int? searchSteps, int? diagonalSteps})
   bool operator ==(Object other)
-  const SmaaSettings({this.threshold = 0.1, this.localContrast = 2.0, this.searchSteps = 32})
+  const SmaaSettings({this.threshold = 0.1, this.localContrast = 2.0, this.searchSteps = 32, this.diagonalSteps = 0})
   final double localContrast
   final double threshold
+  final int diagonalSteps
   final int searchSteps
   int get hashCode
   static const SmaaSettings high = SmaaSettings(searchSteps: 16)
