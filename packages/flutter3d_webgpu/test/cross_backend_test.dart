@@ -264,6 +264,8 @@ const Map<String, double> _budgets = <String, double>{
   'point-cloud': 0.01,
   'dof-hexagon': 0.01,
   'ssr-glossy': 0.01,
+  'ssr-long-half': 0.01,
+  'ssr-hit-points': 0.01,
   'smaa-low': 0.01,
   'bloom-firefly': 0.01,
   'orthographic-contain': 0.01,

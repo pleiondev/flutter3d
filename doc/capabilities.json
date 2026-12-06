@@ -223,8 +223,8 @@
       "status": "done",
       "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
       "symbol": "ReflectionSettings",
-      "test": "packages/flutter3d_cpu/test/reflections_environment_test.dart",
-      "note": ""
+      "test": "packages/flutter3d_cpu/test/reflections_controls_test.dart",
+      "note": "Glossy blur, half-size march, fade with depth, up to 256 steps and six debug views, with frames on all five backends (ssr-glossy, ssr-long-half, ssr-hit-points) and the march's cost in the quality table."
     },
     {
       "category": "Lighting, shadows, global illumination and atmosphere",

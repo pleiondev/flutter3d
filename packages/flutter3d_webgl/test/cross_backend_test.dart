@@ -372,6 +372,11 @@ const Map<String, double> _budgets = <String, double>{
   // inside the same six sides; the box in focus agrees but for its edge.
   'dof-hexagon': 3.2,
   'ssr-glossy': 0.01,
+  'ssr-long-half': 0.1,
+  // 7.075% on ssr-hit-points: its green is the row the hit was read from, and row
+  // zero is the bottom in WebGL and the top everywhere else, so the gradient
+  // runs the other way; the pixels that are lit are the same ones.
+  'ssr-hit-points': 7.2,
   'smaa-low': 0.62,
   'bloom-firefly': 0.01,
   'orthographic-contain': 0.01,

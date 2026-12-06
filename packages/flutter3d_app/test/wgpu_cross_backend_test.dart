@@ -146,6 +146,8 @@ const Map<String, double> _budgets = <String, double>{
   'spot-shadow': 0.01,
   'ssil-room': 0.01,
   'ssr-glossy': 0.01,
+  'ssr-long-half': 0.01,
+  'ssr-hit-points': 0.01,
   'stencil-xray': 0.01,
   'subsurface-backlit': 0.01,
   'sun-contact-hardening': 0.01,

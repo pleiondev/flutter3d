@@ -279,7 +279,9 @@ final class ReflectionDebugView {
 
   /// Where in the picture each hit was read, as a colour: red is the
   /// horizontal coordinate and green the vertical, black where the march
-  /// found nothing. A reflection that lands in the wrong place shows here
+  /// found nothing. Green counts rows from the framebuffer's own first row, so
+  /// it runs the other way in a browser's WebGL, whose first row is the bottom.
+  /// A reflection that lands in the wrong place shows here
   /// as a gradient that runs the wrong way.
   static const ReflectionDebugView hitPoint = ReflectionDebugView._(
     'hitPoint',
@@ -2663,7 +2665,7 @@ final class RenderSettings {
   /// eight-bit answer — `auto_batch_test.dart` holds a hundred cubes, turned and
   /// scaled, to byte equality. Impeller, WebGL and WebGPU compute in 32-bit
   /// floats, where those expressions have far less room before they part, and
-  /// nothing headless can run them. So the 124 goldens keep the frame
+  /// nothing headless can run them. So the 126 goldens keep the frame
   /// they have, and an application that wants the draw calls back asks.
   ///
   /// Shadows and picking are unaffected: both walk the scene themselves and
@@ -3858,7 +3860,7 @@ final class DisplayTransform {
 /// **Everything here defaults to doing nothing, exactly.** Not nearly nothing:
 /// a vignette of zero multiplies by one and grain of zero adds zero, so a scene
 /// that asks for none of it composites to the same bytes it did before this
-/// existed. 124 goldens depend on that being exact, and the composite
+/// existed. 126 goldens depend on that being exact, and the composite
 /// pass already keeps the same promise for ambient occlusion.
 ///
 /// Applied in the composite rather than as passes of their own, which is the

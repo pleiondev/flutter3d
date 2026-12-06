@@ -389,6 +389,8 @@ const Map<String, double> _budgets = <String, double>{
   // Impeller has already multisampled, as `smaa-teapot`'s does.
   'dof-hexagon': 0.1,
   'ssr-glossy': 0.01,
+  'ssr-long-half': 0.2,
+  'ssr-hit-points': 0.01,
   'smaa-low': 0.82,
   // A1 and A4: nought each. The specks and the tiles are laid on whole
   // pixels, so no edge is partly covered and nothing is left to
