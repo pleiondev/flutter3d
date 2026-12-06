@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **The engine table carries `EyeDome` and `Point`**, regenerated from
+  the bundle.
 - **Breaking: `WebGpuSectionStages` and `decodeWebGpuSection` are
   declared in `flutter3d_shaders`**, with the reflection classes they hand
   out (`WebGpuStage`, `WebGpuAttribute`, `WebGpuBlock`, `WebGpuBlockMember`,

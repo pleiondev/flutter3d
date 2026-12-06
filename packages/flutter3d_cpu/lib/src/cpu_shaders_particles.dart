@@ -410,6 +410,43 @@ final class SplatShader extends CpuFragmentShader {
   }
 }
 
+/// `point.frag`: a point of a cloud, the splat's colour at the centre of an
+/// opaque square, with a surface facing the eye written into attachment one.
+final class PointShader extends CpuFragmentShader {
+  /// Keeps no state, so one const instance serves every draw;
+  /// `builtinCpuShaders` files it under `Point`.
+  const PointShader();
+
+  @override
+  Vector4? run(Float32List v, ShaderBindings b, FragmentContext c) {
+    var r = v[0];
+    var g = v[1];
+    var bl = v[2];
+    final alpha = v[3];
+    final fog = b.vec4('FogInfo', 'fog', Vector4.zero());
+    if (fog.w > 0.0) {
+      final visibility = fogTransmittance(b, v[6], v[7], v[8]);
+      r = fog.x + (r - fog.x) * visibility;
+      g = fog.y + (g - fog.y) * visibility;
+      bl = fog.z + (bl - fog.z) * visibility;
+    }
+    final eye = b.vec4('FogInfo', 'eye', Vector4.zero());
+    final forward = b.vec4('FogInfo', 'forward', Vector4.zero());
+    final facing = encodeSurfaceNormal(
+      Vector3(-forward.x, -forward.y, -forward.z),
+    );
+    c.surface = Vector4(
+      facing.x,
+      facing.y,
+      1.0,
+      (v[6] - eye.x) * forward.x +
+          (v[7] - eye.y) * forward.y +
+          (v[8] - eye.z) * forward.z,
+    );
+    return Vector4(r * alpha, g * alpha, bl * alpha, alpha);
+  }
+}
+
 /// `splat_hashed.frag` — `N5`: the splat kept or dropped whole at a pixel,
 /// against noise, and written opaque.
 ///

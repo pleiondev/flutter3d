@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `RenderProjectView.values` grows.** `viewer` joins its
+  end, and the seven before keep their order. A switch that named every
+  view adds `viewer` or a wildcard.
+- **A picture from the view a product viewer opens on.**
+  `RenderProjectView.viewer` is `ModelViewer3D`'s opening framing, number
+  for number: 0.6 radians round, 0.3 up, a lens of a quarter of pi, a
+  quarter further off than the bounding sphere's tight fit. Every view
+  says its margin as `fit`; the other seven keep 1.2 and their pictures.
 - **A model draws to stills and turntables with no window.**
   `ModelStudio.open(document, device:, width:, height:)` uploads a decoded
   model once, textures included, decoded in pure Dart, and lights it as

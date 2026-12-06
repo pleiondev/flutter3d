@@ -2432,6 +2432,22 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
         },
       },
+      'EyeDome': <String, Map<String, UniformMemberLayout>>{
+        'EyeDomeInfo': <String, UniformMemberLayout>{
+          'params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'screen': UniformMemberLayout(
+            offset: 16,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+        },
+      },
       'FieldDecay': <String, Map<String, UniformMemberLayout>>{
         'FieldDecayInfo': <String, UniformMemberLayout>{
           'params': UniformMemberLayout(
@@ -10354,6 +10370,34 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
           ),
           'tint': UniformMemberLayout(
             offset: 32,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+        },
+      },
+      'Point': <String, Map<String, UniformMemberLayout>>{
+        'FogInfo': <String, UniformMemberLayout>{
+          'fog': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'eye': UniformMemberLayout(
+            offset: 16,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'forward': UniformMemberLayout(
+            offset: 32,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+          'projection': UniformMemberLayout(
+            offset: 48,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',

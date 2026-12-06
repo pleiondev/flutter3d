@@ -568,6 +568,7 @@ export 'package:flutter3d_core/flutter3d_core.dart'
         SceneTurn,
         ScreenBounds,
         ScreenPoint,
+        SectionCaps,
         SettingsExtensions,
         SettingsSlot,
         ShaderReflection,

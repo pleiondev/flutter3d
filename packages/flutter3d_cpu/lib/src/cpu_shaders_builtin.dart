@@ -58,6 +58,7 @@ import 'cpu_shaders_debug.dart';
 import 'cpu_shaders_decal.dart';
 import 'cpu_shaders_environment_occlusion.dart';
 import 'cpu_shaders_evsm.dart';
+import 'cpu_shaders_eye_dome.dart';
 import 'cpu_shaders_fog_sky.dart';
 import 'cpu_shaders_high_contrast.dart';
 import 'cpu_shaders_impostor.dart';
@@ -282,6 +283,7 @@ Map<String, CpuStage> builtinCpuShaders() {
       ParticleSixWayShader(soft: true),
     ),
     'Splat': const CpuStage.fragment(SplatShader()),
+    'Point': const CpuStage.fragment(PointShader()),
     'SplatHashed': const CpuStage.fragment(SplatHashedShader()),
     'Reflections': const CpuStage.fragment(ReflectionsShader()),
     'AoDepthMip': const CpuStage.fragment(AoDepthMipShader()),
@@ -319,6 +321,7 @@ Map<String, CpuStage> builtinCpuShaders() {
     'ViewportShade': const CpuStage.fragment(ViewportShadeShader()),
     'OutlineMask': const CpuStage.fragment(OutlineMaskShader()),
     'HighContrast': const CpuStage.fragment(HighContrastShader()),
+    'EyeDome': const CpuStage.fragment(EyeDomeShader()),
     'Decal': const CpuStage.fragment(DecalShader()),
     'ShadowDepthMasked': const CpuStage.fragment(ShadowDepthMaskedShader()),
     'ShadowDistanceMasked': const CpuStage.fragment(

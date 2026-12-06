@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **`render` and `renderSnapshot` draw the viewer's view.** `view:
+  viewer` frames the project as a `ModelViewer3D` opens on it, so an agent
+  sees what a product page and the share page show first. The audit's
+  sheet keeps its seven views and its empty eighth tile. The modeller's
+  tools are schema 1.3.0.
 - **Breaking: the three servers say the version they are.**
   `editorMcpVersion`, `modelMcpVersion` and `projectMcpVersion` are
   `'1.0.0-rc.3'`, the pubspec's, where they said `'1.0.0-rc.2'`; a client

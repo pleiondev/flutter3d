@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`EyeDome` and `Point` are drawn**, line for line with their GLSL:
+  eye-dome lighting over the picture from the surface buffer, and a
+  cloud's point with its surface written into `FragmentContext.surface`.
 - **`TextureFormat.unknown` answers none.** It answered sampled, where
   the HAL says no format is never a texture's and every other backend
   says so.

@@ -182,6 +182,8 @@ Future<void> checkLinking(GraphicsDevice device) async {
       // `N9`: the high-contrast look, over the frame, the surface buffer
       // and the marks.
       'HighContrast',
+      // Eye-dome lighting per pixel, over the light and the surface buffer.
+      'EyeDome',
       // `P3`: the decals, over the surface and albedo buffers.
       'Decal',
       'MrtProbe',
@@ -224,6 +226,9 @@ Future<void> checkLinking(GraphicsDevice device) async {
     // this pair is the check that it really does read the same three
     // attributes and the same two varyings.
     _StagePair('ParticleVertex', 'Splat'),
+    // A point of a cloud: the splat's varyings, and the surface buffer's
+    // second output beside the colour.
+    _StagePair('ParticleVertex', 'Point'),
     // `R4`: both of them marked reactive, through the same vertex stage.
     _StagePair('ParticleVertex', 'ReactiveSprite'),
     // `N5`: the unsorted splat reads what the sorted one reads.

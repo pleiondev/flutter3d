@@ -2984,6 +2984,24 @@ abstract class AppLocalizations {
   /// **'Указание авторства не требуется'**
   String get galleryNoCredit;
 
+  /// No description provided for @galleryPreview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Посмотреть в 3D'**
+  String get galleryPreview;
+
+  /// No description provided for @galleryInsert.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вставить'**
+  String get galleryInsert;
+
+  /// No description provided for @galleryNoPreview.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот файл здесь не показать: его прочтёт вставка.'**
+  String get galleryNoPreview;
+
   /// No description provided for @previewBudgets.
   ///
   /// In ru, this message translates to:

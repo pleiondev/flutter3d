@@ -61,6 +61,8 @@ extension _GamePreviewWiring on _ModelerScreenState {
     final GalleryItem? picked = await showGallery(
       context,
       sources: <GallerySource>[const RecipeSource()],
+      // Each card's model in the product viewer, on the screen's device.
+      preview: DeviceSettings(device: _device),
     );
     if (picked == null || !mounted) return;
     try {

@@ -585,6 +585,20 @@ extension _ScenePasses on Renderer {
       } else {
         encodeHalf(opaque);
       }
+      // The section's caps, over the opaque half whose depth they are
+      // tested against and before anything is reflected or blended over it.
+      _encodeSectionCaps(
+        encoder: pass,
+        opaque: opaque,
+        scene: scene,
+        settings: settings,
+        viewProjectionOf: matrixFor,
+        shadows: shadows,
+        probes: probes,
+        lights: _frameLights,
+        shadowSlots: _shadowSlots,
+        state: passState,
+      );
       // `P4`: each reflector's picture over its surfaces, while the depth
       // buffer holds exactly what the opaque half left — see
       // `renderer_planar_pass.dart`. Nothing at all without a reflector.

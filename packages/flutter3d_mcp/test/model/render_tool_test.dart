@@ -82,6 +82,19 @@ void main() {
     expect(decoded.height, greaterThan(0));
   });
 
+  test('the viewer view draws what a ModelViewer3D opens on', () async {
+    // Mutation: leave `viewer` out of `RenderProjectView.values` — the
+    // schema refuses the name, as it refuses 'nope' below.
+    await call('addPrimitive', <String, Object?>{'kind': 'box'});
+    final result = await call('render', <String, Object?>{'view': 'viewer'});
+    expect(result.isError, isNot(true));
+    expect(
+      (result.content.first as TextContent).text,
+      contains('viewer view'),
+    );
+    expect(result.content.last.isImage, isTrue);
+  });
+
   test(
     'a view name outside the schema is refused, not silently drawn',
     () async {
@@ -90,7 +103,7 @@ void main() {
       expect(
         result.isError,
         isTrue,
-        reason: 'the schema names seven views; this is not one of them',
+        reason: 'the schema names eight views; this is not one of them',
       );
     },
   );

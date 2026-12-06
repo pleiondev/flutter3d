@@ -66,7 +66,67 @@ extension _RendererClip on Renderer {
     }
     return _clipCut;
   }
+
+  /// Draws the caps of [settings]' cut (`ClippingSettings.caps`) over the
+  /// opaque half just drawn: each capped node of the render list's [opaque]
+  /// entries again, its back faces only, in the caps' flat colour, cut as
+  /// the node was, and tested `lessEqual` against the depth the half left —
+  /// so a back face shows only where the cut took the front faces before it
+  /// away. Nothing is drawn, not one state set, while the caps are off or
+  /// nothing is cut.
+  void _encodeSectionCaps({
+    required PassEncoder encoder,
+    required List<int> opaque,
+    required Scene scene,
+    required RenderSettings settings,
+    required vm.Matrix4 Function(MeshNode node) viewProjectionOf,
+    required SceneShadows shadows,
+    required _SceneProbes probes,
+    required LightBuffer lights,
+    required Float32List shadowSlots,
+    required FramePassState state,
+  }) {
+    final clipping = settings.clipping;
+    final caps = clipping.caps;
+    if (caps == null || !clipping.enabled) return;
+    _sectionCap.baseColor = caps.color;
+    final override = _DrawOverride(
+      material: _sectionCap,
+      blend: null,
+      fogged: true,
+    );
+    for (final index in opaque) {
+      final node = _renderList.itemAt(index).requireNode;
+      if (!_capsNode(node, caps) ||
+          _wholeInFront(node, _clipFor(node, settings))) {
+        continue;
+      }
+      _encodeNode(
+        encoder: encoder,
+        node: node,
+        scene: scene,
+        settings: settings,
+        viewProjection: viewProjectionOf(node),
+        shadows: shadows,
+        probes: probes,
+        lights: lights,
+        shadowSlots: shadowSlots,
+        state: state,
+        override: override,
+        cullMode: CullMode.frontFace,
+      );
+    }
+  }
 }
+
+/// Whether [caps] cap [node]: cut, single-sided, opaque and on a capped
+/// layer.
+bool _capsNode(MeshNode node, SectionCaps caps) =>
+    node.clippable &&
+    (node.layerMask & caps.layerMask) != 0 &&
+    !node.material.doubleSided &&
+    node.material.alphaMode != MaterialAlphaMode.blend &&
+    node.tint.a >= 1.0;
 
 /// [Renderer.drawsClipping]'s question, asked of a lit stage: whether its
 /// FragInfo carries the cut. Where the device has no layouts to ask, a
@@ -76,4 +136,38 @@ bool _stageKeepsClip(ShaderHandle? stage) {
   final frag = stage?.layouts?[_kFragInfoBlock];
   if (frag != null) return frag.containsKey(_kClipParamsMember);
   return stage?.kept?.blocks.contains(_kFragInfoBlock) ?? false;
+}
+
+/// Whether all of [node]'s bounds are on the kept side of every plane of
+/// [cut], so no cut opens it and its caps need no draw. Only for planes, and
+/// only for a node whose triangles are where its bounds say: under a box, and
+/// for a skinned, a morphing or an instanced node, the caps are drawn and
+/// left to the depth test.
+bool _wholeInFront(MeshNode node, ClipUniforms cut) {
+  if (cut.params[1] != 0.0 ||
+      node.skeleton != null ||
+      node.morph != null ||
+      node is InstancedMeshNode) {
+    return false;
+  }
+  final bounds = node.sceneBounds;
+  final min = bounds.min, max = bounds.max;
+  final cx = (min.x + max.x) * 0.5, ex = (max.x - min.x) * 0.5;
+  final cy = (min.y + max.y) * 0.5, ey = (max.y - min.y) * 0.5;
+  final cz = (min.z + max.z) * 0.5, ez = (max.z - min.z) * 0.5;
+  final planes = cut.planes;
+  final count = cut.params[0].toInt();
+  for (var i = 0; i < count; i++) {
+    final nx = planes[i * 4], ny = planes[i * 4 + 1], nz = planes[i * 4 + 2];
+    // The nearest corner's distance: the centre's, less the box's reach
+    // towards the plane.
+    final nearest =
+        nx * cx +
+        ny * cy +
+        nz * cz +
+        planes[i * 4 + 3] -
+        (nx.abs() * ex + ny.abs() * ey + nz.abs() * ez);
+    if (nearest < 0.0) return false;
+  }
+  return true;
 }

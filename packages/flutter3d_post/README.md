@@ -110,7 +110,7 @@ moves here once those are public. The settings types (`BloomSettings`,
 *Until 1.0.0-rc.1, `flutter3d_addon_shading`.*
 
 The shading family of flutter3d's post-processing: screen-space ambient
-occlusion and contact shadows. Each effect is a plugin on
+occlusion, contact shadows and eye-dome lighting. Each effect is a plugin on
 [`flutter3d_plugin_api`](https://pub.dev/packages/flutter3d_plugin_api) and
 the switch of its own render step.
 
@@ -118,10 +118,11 @@ the switch of its own render step.
 |---|---|---|---|
 | `AmbientOcclusionAddon` | `flutter3d_post.ambient_occlusion` | `ambient occlusion` | `RenderSettings.ambientOcclusion` |
 | `ContactShadowsAddon` | `flutter3d_post.contact_shadows` | `contact shadows` | `RenderSettings.contactShadows` |
+| `EyeDomeAddon` | `flutter3d_post.eye_dome` | `eye dome` | `RenderSettings.eyeDome` |
 
 ### Manifest
 
-Both plugins have the same shape:
+All three plugins have the same shape:
 
 - **apiVersion** 1.0;
 - **touches** `view`, so switching one is not written into a replay;

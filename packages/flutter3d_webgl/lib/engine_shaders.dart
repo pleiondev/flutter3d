@@ -121934,6 +121934,134 @@ void main() {
 }
 
 ''',
+    'Point': r'''#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+precision highp samplerCube;
+
+// A point of a `PointCloudNode`: an opaque square of its colour, fogged as a
+// splat is, that says where it is in the surface buffer.
+//
+// **The splat's colour, and a surface of its own.** Points were drawn through
+// `splat.frag` with every texture coordinate at the centre, where the falloff
+// is one: the colour, opaque. That stage writes no second output, so a cloud
+// was invisible to everything that reads the surface buffer — the occlusion,
+// the reflections, and eye-dome lighting per pixel, which exists to shade a
+// cloud. This writes the same colour, and in attachment one a normal facing
+// the eye, fully rough, and the depth along the view axis in metres, as
+// `WriteSurfaceGeometry` lays the buffer out. A pass with no surface buffer
+// attached discards the second output, as it does every lit stage's.
+//
+// Drawn through `particle.vert`, as the splats are; its varyings, in its
+// order, though the texture coordinate is not read.
+
+in vec4 v_color;
+in vec2 v_uv;
+in vec3 v_world_position;
+
+layout(location = 0) out vec4 frag_color;
+layout(location = 1) out vec4 frag_surface;
+
+// --- lib/contributor_eye.glsl ---
+// The eye and the fog, for the stages that share none of the lit path's
+// headers — particles, mesh particles, splats.
+//
+// They have a vertex layout of their own and none of the lit shaders'
+// varyings, so `color.glsl` does not apply; this is the part of it they need:
+// the `FogInfo` block as the lit stages declare it, and the two eye-relative
+// questions asked of a world position passed in rather than of a varying.
+//
+// **All four members, `P7`.** The block used to stop after `eye`, and through
+// an orthographic camera the fog then lay in rings round the eye's position
+// — a point the picture does not depend on — and a mesh particle's faces were
+// lit by how squarely they faced it. A stage that declares this block has to
+// be bound all four, which is what the contributors do.
+
+#ifndef CONTRIBUTOR_EYE_GLSL_
+#define CONTRIBUTOR_EYE_GLSL_
+
+layout(std140) uniform FogInfo {
+  /// rgb: linear fog colour. w: density per metre at the eye, zero for no
+  /// fog.
+  vec4 fog;
+
+  /// xyz: camera position in world space. w: how fast the fog thins
+  /// upwards, per metre — `P5`, see [FogTransmittance]; nought is flat fog.
+  vec4 eye;
+
+  /// xyz: the direction the camera looks, as a unit vector in world space.
+  vec4 forward;
+
+  /// x: one when the camera's projection is orthographic, nought when it is
+  /// perspective.
+  vec4 projection;
+}
+fog_info;
+
+/// How much air lies between [world] and the eye, in world metres: the
+/// distance to it through a perspective lens, the depth from its plane
+/// through an orthographic one, where every ray starts on that plane.
+float FogDistance(vec3 world) {
+  return fog_info.projection.x > 0.5
+      ? max(dot(world - fog_info.eye.xyz, fog_info.forward.xyz), 0.0)
+      : distance(world, fog_info.eye.xyz);
+}
+
+/// How much of [world] the fog leaves, from nought to one: `ApplyFog`'s
+/// share in `color.glsl`, the height fog integrated along the ray — `P5` —
+/// so a spark high over the eye fogs as the thinner air up there does, and
+/// a puff of smoke in a hollow as the ground beside it. One with no fog.
+float FogTransmittance(vec3 world) {
+  float density = fog_info.fog.w;
+  if (density <= 0.0) return 1.0;
+  float falloff = fog_info.eye.w;
+  if (falloff > 0.0) {
+    float k = falloff * (world.y - fog_info.eye.y);
+    density *= abs(k) > 1e-3 ? (1.0 - exp(-k)) / k : 1.0 - 0.5 * k;
+  }
+  return clamp(exp(-density * FogDistance(world)), 0.0, 1.0);
+}
+
+/// The unit direction from [world] back along the ray that reached it: to
+/// the eye through a perspective lens, against the view axis through an
+/// orthographic one. Nought where [world] is the eye.
+vec3 TowardsEyeFrom(vec3 world) {
+  if (fog_info.projection.x > 0.5) return -fog_info.forward.xyz;
+  vec3 to_eye = fog_info.eye.xyz - world;
+  float length_to_eye = length(to_eye);
+  return length_to_eye > 0.0 ? to_eye / length_to_eye : vec3(0.0);
+}
+
+#endif  // CONTRIBUTOR_EYE_GLSL_
+
+
+/// `color.glsl`'s octahedral encoding, which that header's varyings keep out
+/// of reach here.
+vec2 EncodeOctahedral(vec3 n) {
+  n /= abs(n.x) + abs(n.y) + abs(n.z);
+  vec2 e = n.xy;
+  if (n.z < 0.0) {
+    e = (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0,
+                                 n.y >= 0.0 ? 1.0 : -1.0);
+  }
+  return e * 0.5 + 0.5;
+}
+
+void main() {
+  vec3 colour = v_color.rgb;
+  if (fog_info.fog.w > 0.0) {
+    float visibility = FogTransmittance(v_world_position);
+    colour = mix(fog_info.fog.rgb, colour, visibility);
+  }
+  // The splat's premultiplied output at the centre of an opaque point.
+  frag_color = vec4(colour * v_color.a, v_color.a);
+  frag_surface =
+      vec4(EncodeOctahedral(-fog_info.forward.xyz), 1.0,
+           dot(v_world_position - fog_info.eye.xyz, fog_info.forward.xyz));
+}
+
+''',
     'SplatHashed': r'''#version 300 es
 precision highp float;
 precision highp int;
@@ -127796,6 +127924,88 @@ void main() {
   }
 
   frag_color = vec4(colour, scene.a);
+}
+
+''',
+    'EyeDome': r'''#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+precision highp samplerCube;
+
+// Eye-dome lighting over the whole picture — `RenderSettings.eyeDome`, off by
+// default.
+//
+// **A scan has no normals to light**, so a flat-coloured point cloud reads as
+// a stain. Shading every pixel by how far it sits behind the nearest surfaces
+// round it on screen brings the shape out: a silhouette and a step in a
+// surface darken on their far side, a flat face keeps its colour. Read off the
+// surface buffer's depth in metres, so every surface takes part — a mesh in
+// front of a cloud shades the points behind its edge, a second cloud the
+// first — where `PointCloudContributor.eyeDome` compares a point only with the
+// points of its own cloud, on the host.
+//
+// **The host's arithmetic, per pixel.** Each of the eight neighbours [radius]
+// pixels away, cardinal and diagonal as the host's grid of cells has them,
+// adds the step in powers of two of distance by which this pixel is behind
+// it; a neighbour behind this pixel, or with nothing drawn, adds nothing. The
+// colour is scaled by `exp(-300 × strength × response / 8)`, the host's
+// curve, so a cloud shaded either way reads the same.
+//
+// On the light before the tone map, as a surface's own shading is, and after
+// the transparent half: glass in front of a cloud is lit by the cloud's
+// shading behind it, which is where the eye puts it.
+//
+// No early return, for the sampling stages' rule (flutter/flutter#191969): a
+// pixel with nothing drawn takes the same path with a response of nought.
+
+in vec2 v_uv;
+
+layout(location = 0) out vec4 frag_color;
+
+uniform sampler2D scene_texture;
+uniform sampler2D surface_texture;
+
+layout(std140) uniform EyeDomeInfo {
+  /// x: the exponent's scale, 300 × strength / 8. y: the radius, in pixels.
+  /// zw: unused.
+  vec4 params;
+
+  /// xy: one texel of the picture. zw: unused.
+  vec4 screen;
+}
+eye_dome_info;
+
+/// Neighbour [i] of the eight, one pixel away: right, left, down, up, then
+/// the four diagonals. Written out on every target, for `ssao_blur.frag`'s
+/// reason — one of them has no array constructor.
+vec2 NeighbourStep(int i) {
+  if (i == 0) return vec2(1.0, 0.0);
+  if (i == 1) return vec2(-1.0, 0.0);
+  if (i == 2) return vec2(0.0, 1.0);
+  if (i == 3) return vec2(0.0, -1.0);
+  if (i == 4) return vec2(1.0, 1.0);
+  if (i == 5) return vec2(-1.0, 1.0);
+  if (i == 6) return vec2(1.0, -1.0);
+  return vec2(-1.0, -1.0);
+}
+
+void main() {
+  vec4 scene = textureLod(scene_texture, v_uv, 0.0);
+  float depth = textureLod(surface_texture, v_uv, 0.0).a;
+  float own = log2(max(depth, 1e-6));
+  vec2 reach = eye_dome_info.screen.xy * eye_dome_info.params.y;
+  float response = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float near = textureLod(surface_texture, v_uv + NeighbourStep(i) * reach,
+                            0.0).a;
+    float step = own - log2(max(near, 1e-6));
+    // Nothing drawn here or there is no step: the sky beside a cloud's edge
+    // does not darken it.
+    if (depth > 0.0 && near > 0.0 && step > 0.0) response += step;
+  }
+  float shade = exp(-eye_dome_info.params.x * response);
+  frag_color = vec4(scene.rgb * shade, scene.a);
 }
 
 ''',

@@ -4,12 +4,16 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter3d/flutter3d.dart' show GraphicsDevice, TextureHandle;
+import 'package:flutter3d_app/flutter3d_app.dart' show DeviceSettings;
+import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_mesh/flutter3d_mesh.dart';
 import 'package:flutter3d_model_core/flutter3d_model_core.dart' hide Outcome;
 import 'package:flutter3d_modeler/l10n/app_localizations.dart';
 import 'package:flutter3d_modeler/src/gallery/gallery_insert.dart';
 import 'package:flutter3d_modeler/src/gallery/gallery_item.dart';
 import 'package:flutter3d_modeler/src/gallery/recipe_source.dart';
+import 'package:flutter3d_modeler/src/ui/document_viewer.dart';
 import 'package:flutter3d_modeler/src/ui/gallery_screen.dart';
 import 'package:flutter3d_modeler/src/ui/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,6 +65,13 @@ GalleryItem _item({
   author: author,
   open: () async => BuiltModel(EditMesh.cuboid()),
 );
+
+Widget _noPresenter(
+  GraphicsDevice device,
+  TextureHandle frame, {
+  BoxFit fit = BoxFit.contain,
+  FilterQuality quality = FilterQuality.low,
+}) => const SizedBox.expand();
 
 Future<void> _pump(WidgetTester tester, List<GallerySource> sources) async {
   tester.view
@@ -197,6 +208,76 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(picked?.id, 'built-in/mug');
+  });
+
+  testWidgets('with a device, a card shows its model in 3D, and insert '
+      'answers with it', (WidgetTester tester) async {
+    // Mutation: drop the preview's button — it is not found; preview the
+    // model by another rule than the insert's — the viewer is handed no
+    // object named after the item; pop the dialog without the gallery — no
+    // item comes back.
+    GalleryItem? picked;
+    tester.view
+      ..physicalSize = const Size(1100, 800)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final device = CpuDevice(
+      width: 64,
+      height: 48,
+      shaders: CpuShaderLibrary(builtinCpuShaders()),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: modelerTheme(),
+        home: Builder(
+          builder: (BuildContext context) => TextButton(
+            onPressed: () async {
+              picked = await showGallery(
+                context,
+                sources: <GallerySource>[const RecipeSource()],
+                preview: DeviceSettings(device: device, presenter: _noPresenter),
+              );
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('gallery-preview-built-in/mug')),
+    );
+    for (var i = 0; i < 40 && find.byType(DocumentViewer).evaluate().isEmpty;
+        i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final viewer = tester.widget<DocumentViewer>(find.byType(DocumentViewer));
+    expect(viewer.project.objects.single.name, 'Mug');
+    expect(viewer.project.objects.single.geometry, isA<EditedGeometry>());
+    await tester.tap(
+      find.byKey(const ValueKey<String>('gallery-preview-insert')),
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(picked?.id, 'built-in/mug');
+  });
+
+  testWidgets('without a device there is no preview to offer', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, <GallerySource>[const RecipeSource()]);
+    expect(
+      find.byKey(const ValueKey<String>('gallery-preview-built-in/mug')),
+      findsNothing,
+    );
   });
 
   group('the insert', () {

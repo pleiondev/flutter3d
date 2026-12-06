@@ -41,6 +41,20 @@ final class ContactShadowsAddon extends RenderStepAddon {
       );
 }
 
+/// Eye-dome lighting over the whole picture, from the surface buffer's
+/// depth — `RenderSettings.eyeDome`: what gives a scan with no normals its
+/// shape, and a mesh in front of it an outline on it.
+final class EyeDomeAddon extends RenderStepAddon {
+  /// The plugin `flutter3d_post.eye_dome`, which owns the switch of
+  /// [RenderStep.eyeDome].
+  const EyeDomeAddon()
+    : super(
+        id: 'flutter3d_post.eye_dome',
+        provides: const <RenderStep>[RenderStep.eyeDome],
+        description: 'Eye-dome lighting per pixel, from the scene depth.',
+      );
+}
+
 /// Every effect of the shading family.
 ///
 /// ```dart
@@ -53,4 +67,5 @@ final class ContactShadowsAddon extends RenderStepAddon {
 const List<RenderStepAddon> shadingAddons = <RenderStepAddon>[
   AmbientOcclusionAddon(),
   ContactShadowsAddon(),
+  EyeDomeAddon(),
 ];

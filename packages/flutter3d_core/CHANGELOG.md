@@ -1,5 +1,33 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `RenderStep.values` and `RenderSettings.passOrder` grow by
+  the eye-dome lighting.** `RenderStep.eyeDome` joins after
+  `sceneColorCopy`, in the order the frame meets it, and `'eye dome'`
+  joins the pass order after `'outline mask'`; every step and pass before
+  keeps its name. A switch that named every step adds `eyeDome` or a
+  wildcard, and code holding a copy of the pass order adds the name.
+- **Eye-dome lighting per pixel, so a mesh shades the cloud behind it.**
+  `RenderSettings.eyeDome` takes the `EyeDomeLighting` a cloud's
+  contributor takes, off by default, and shades the whole picture by the
+  surface buffer's depth: each pixel darkened by the steps by which it
+  sits behind the pixels `radius` away, on the host's curve. Every surface
+  takes part, where `PointCloudContributor.eyeDome` compares a point only
+  with its own cloud. `RenderStep.eyeDome` switches it, and its pass is
+  `eye dome`, after the transparent half. A point of a `PointCloudNode` is
+  now drawn through `Point`, which writes the splat's colour and, in the
+  surface buffer, a surface facing the eye, so the passes that read the
+  buffer see the cloud; a device whose bundle has no `Point` draws through
+  `Splat` as before.
+- **A cut solid reads as solid.** `ClippingSettings.caps` takes a
+  `SectionCaps(color, layerMask)`, off by default: where a plane or the
+  section box opens a closed mesh, the opening is filled in one flat,
+  fogged colour instead of showing the inside. A closed mesh is one drawn
+  single-sided; a double-sided material is an open surface and gets no
+  cap, and a node off the caps' layers is left out. Each cut node is drawn
+  once more inside the scene pass, back faces only, tested against the
+  depth the opaque half left, so the pixels are the cap's on every
+  backend; the depth written there is the far wall's, not the plane's. A
+  node whose bounds the planes leave whole costs no draw.
 - **A glTF node drawn as many copies loads as many copies.** `GltfLoader`
   reads `EXT_mesh_gpu_instancing` into `ModelNode.instances`, one
   placement in the node's space per copy from the extension's

@@ -76,6 +76,7 @@ const RenderSettings _everything = RenderSettings(
   occlusion: OcclusionMode.hiZ,
   decals: DecalSettings(enabled: true),
   planarReflections: PlanarReflectionSettings(enabled: true),
+  eyeDome: EyeDomeLighting(),
 );
 
 final class _Stage {
@@ -217,6 +218,7 @@ Set<String> _running(Set<RenderStep> off) {
     if (on(RenderStep.decals)) 'decals',
     if (on(RenderStep.decals) && on(RenderStep.transparent)) 'transparent',
     if (on(RenderStep.highContrast)) 'outline mask',
+    if (on(RenderStep.eyeDome)) 'eye dome',
     if (on(RenderStep.reflections)) 'reflections',
     if (on(RenderStep.autoExposure)) 'luminance',
     if (on(RenderStep.hiZOcclusion)) 'depth pyramid',

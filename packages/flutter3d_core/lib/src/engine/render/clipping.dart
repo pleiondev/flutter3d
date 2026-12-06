@@ -17,13 +17,17 @@
 /// **Shadows are not cut.** The cut model keeps the shadow it had whole,
 /// which is what a section view of a part on a table wants and what a cut
 /// through a building does not; a shadow that follows the cut is a later
-/// addition, with the caps below.
+/// addition.
 ///
-/// **No caps yet.** A cut solid shows its inside, back faces and all; the
-/// flat face where the plane meets a closed mesh is `ClipPlane.cap`, a 1.x
-/// addition that needs a stencil pass per plane. Until then a viewer that
-/// wants the cut to read as solid draws its back faces in a flat colour
-/// (`RenderMaterial.doubleSided` with a darker tint does most of it).
+/// **Caps, when asked for** ([ClippingSettings.caps], off by default). Cut
+/// open, a solid shows its inside: the back faces of its far wall. Where a
+/// ray from the eye meets a back face of a closed mesh before any front face,
+/// it entered the solid through the cut, so that pixel is the cap. The caps
+/// are drawn that way, without a stencil: every cut, single-sided mesh again,
+/// back faces only, in one flat colour, tested against the depth the opaque
+/// half left. The pixels are the cap's exactly; the depth written is the far
+/// wall's, not the plane's, which only a pass reading depth behind the cap
+/// would notice.
 library;
 
 import 'dart:typed_data';
@@ -188,14 +192,62 @@ final class ClipBox {
   );
 }
 
+/// The flat faces drawn where a cut opens a closed mesh: what makes a section
+/// of a part read as solid rather than as a shell.
+///
+/// **A closed mesh is one drawn single-sided.** A node whose material is
+/// `RenderMaterial.doubleSided` is an open surface — a leaf, a sheet, a sign
+/// — whose back is meant to be seen, and gets no cap; nor does a node on no
+/// layer of [layerMask], which is how a single-sided surface that is open
+/// all the same (a terrain tile, a floor) is left out. Only opaque nodes the
+/// cut reaches (`MeshNode.clippable`) are capped.
+final class SectionCaps {
+  /// Caps in [color] on the nodes of [layerMask].
+  const SectionCaps({
+    this.color = const LinearColor(0.75, 0.2, 0.15),
+    this.layerMask = 1,
+  });
+
+  /// The cap's colour, in linear light, unlit: a section is read by its
+  /// outline, so it is one flat colour, as a drawing hatches it. Fogged as
+  /// the surfaces round it are.
+  final LinearColor color;
+
+  /// Which nodes are capped: those whose `SceneNode.layerMask` shares a bit
+  /// with this, 32 bits. Layer one, every node's own, by default.
+  final int layerMask;
+
+  /// A copy with the given fields replaced.
+  SectionCaps copyWith({LinearColor? color, int? layerMask}) => SectionCaps(
+    color: color ?? this.color,
+    layerMask: layerMask ?? this.layerMask,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SectionCaps &&
+      other.color == color &&
+      other.layerMask == layerMask;
+
+  @override
+  int get hashCode => Object.hash(color, layerMask);
+
+  @override
+  String toString() => 'SectionCaps($color, layerMask: $layerMask)';
+}
+
 /// The frame's section cuts: up to [maxPlanes] planes and one box.
 ///
 /// A point is drawn when it is in front of every plane and on the kept side
 /// of the box. Off — nothing cut, no block bound, every picture as it was —
 /// while [planes] is empty and [box] is null, which is the default.
 final class ClippingSettings {
-  /// Cuts by [planes] and [box].
-  const ClippingSettings({this.planes = const <ClipPlane>[], this.box});
+  /// Cuts by [planes] and [box], capped where [caps] says.
+  const ClippingSettings({
+    this.planes = const <ClipPlane>[],
+    this.box,
+    this.caps,
+  });
 
   /// How many planes one frame can cut by: six, a box's worth, which is what
   /// one uniform block holds without growing past what every backend binds.
@@ -213,6 +265,10 @@ final class ClippingSettings {
   /// The box, or null for none.
   final ClipBox? box;
 
+  /// The faces drawn where the cut opens a closed mesh, or null — the
+  /// default — for none: the inside shows.
+  final SectionCaps? caps;
+
   /// Whether anything is cut.
   bool get enabled => planes.isNotEmpty || box != null;
 
@@ -226,14 +282,18 @@ final class ClippingSettings {
     return b.contains(p) != (b.keep == ClipBoxKeep.inside);
   }
 
-  /// A copy with the given fields replaced; [clearBox] removes the box.
+  /// A copy with the given fields replaced; [clearBox] removes the box and
+  /// [clearCaps] the caps.
   ClippingSettings copyWith({
     List<ClipPlane>? planes,
     ClipBox? box,
     bool clearBox = false,
+    SectionCaps? caps,
+    bool clearCaps = false,
   }) => ClippingSettings(
     planes: planes ?? this.planes,
     box: clearBox ? null : (box ?? this.box),
+    caps: clearCaps ? null : (caps ?? this.caps),
   );
 
   @override
@@ -241,10 +301,11 @@ final class ClippingSettings {
       identical(this, other) ||
       other is ClippingSettings &&
           other.box == box &&
+          other.caps == caps &&
           _samePlanes(other.planes, planes);
 
   @override
-  int get hashCode => Object.hash(Object.hashAll(planes), box);
+  int get hashCode => Object.hash(Object.hashAll(planes), box, caps);
 
   static bool _samePlanes(List<ClipPlane> a, List<ClipPlane> b) {
     if (a.length != b.length) return false;

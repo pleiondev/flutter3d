@@ -4,7 +4,7 @@
 ///
 /// **The scene comes from `sceneFromProject`, the one builder this package
 /// has.** A tiled snapshot (`RenderSnapshotJob`, beside this file) draws the
-/// same scene; what this adds is an agent's framing — seven named views fitted
+/// same scene; what this adds is an agent's framing — eight named views fitted
 /// to the model — and two ways of shading it.
 ///
 /// **[renderProject] takes its device, rather than building a [CpuDevice] of
@@ -49,7 +49,13 @@ import 'selection_tint.dart';
 /// straight at the lens does not vanish into a line the way it can from any
 /// of the six axis views alone.
 final class RenderProjectView {
-  const RenderProjectView._(this.name, this.yaw, this.pitch);
+  const RenderProjectView._(
+    this.name,
+    this.yaw,
+    this.pitch, {
+    this.fit = 1.2,
+    double? lens,
+  }) : _fieldOfView = lens;
 
   /// What the view is called in a request and in a tool's arguments.
   final String name;
@@ -61,6 +67,15 @@ final class RenderProjectView {
 
   /// In radians.
   final double pitch;
+
+  /// How much further off than the bounding sphere's tight fit the camera
+  /// stands, as a ratio: 1.2 for every view but [viewer]'s 1.25, so a
+  /// silhouette does not touch the frame's edge.
+  final double fit;
+
+  /// The lens's vertical field of view in radians, or null for the
+  /// camera's own.
+  final double? _fieldOfView;
 
   /// Square on to the model's front.
   static const RenderProjectView front = RenderProjectView._('front', 0.0, 0.0);
@@ -108,6 +123,19 @@ final class RenderProjectView {
     math.pi / 6,
   );
 
+  /// The view a `ModelViewer3D` opens on: 0.6 radians round and 0.3 up,
+  /// through a lens of a quarter of pi, a quarter further off than the
+  /// bounding sphere's tight fit — its defaults, number for number, so a
+  /// picture from here is the picture a product page shows of the model
+  /// before anyone turns it.
+  static const RenderProjectView viewer = RenderProjectView._(
+    'viewer',
+    0.6,
+    0.3,
+    fit: 1.25,
+    lens: math.pi / 4,
+  );
+
   /// The value called [name], or null for a name this version does not
   /// know, which is what a file written by a later version can carry.
   static RenderProjectView? byName(String name) {
@@ -126,6 +154,7 @@ final class RenderProjectView {
     top,
     bottom,
     iso,
+    viewer,
   ];
 
   @override
@@ -437,13 +466,15 @@ void _frame(
       ? 1.0
       : math.max(box.min.distanceTo(box.max) / 2, 1e-5);
 
-  final fieldOfView = switch (camera.projection) {
-    PerspectiveProjection(:final fieldOfView) => fieldOfView,
-    _ => math.pi / 4,
-  };
+  final fieldOfView =
+      view._fieldOfView ??
+      switch (camera.projection) {
+        PerspectiveProjection(:final fieldOfView) => fieldOfView,
+        _ => math.pi / 4,
+      };
   // A margin over the tight fit, so an object's silhouette does not touch
   // the frame's own edge.
-  final distance = radius / math.sin(fieldOfView / 2) * 1.2;
+  final distance = radius / math.sin(fieldOfView / 2) * view.fit;
   // The depth range from where the camera ended up, the same reasoning
   // `OrbitController.suggestedDepthRange` gives: a fixed 0.1..1000 spends its
   // precision on empty space for a small model and clips it outright once the

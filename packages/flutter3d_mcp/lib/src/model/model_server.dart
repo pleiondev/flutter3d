@@ -35,7 +35,10 @@ const String modelMcpVersion = '1.0.0-rc.3';
 /// 1.2.0 with `occlusionAffects` among the fields `material.setField`
 /// takes: which light a material's occlusion map darkens, after 1.0.0-rc.1
 /// published 1.1.0.
-const String modelMcpSchemaVersion = '1.2.0';
+///
+/// 1.3.0 with `viewer` among the views `render` and `renderSnapshot` take:
+/// the framing a `ModelViewer3D` opens on.
+const String modelMcpSchemaVersion = '1.3.0';
 
 /// What each of the modeller's tools is published as, `area.verb`, and what
 /// it does to the project. The written name — the model command's own word,

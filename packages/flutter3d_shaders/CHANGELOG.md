@@ -1,5 +1,15 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `requiredShaders`, `stageBindings` and `uniformBlocks` hold
+  two more stages**, `Point` after `Splat` and `EyeDome` after
+  `HighContrast`, carried by the base need. An outside backend that
+  compiles the engine's bundle carries them; one that answers stages of
+  its own and leaves them out draws clouds through `Splat`, as before,
+  and the frame skips eye-dome lighting as unsupported.
+- **Two stages: `EyeDome` and `Point`.** `post/eye_dome.frag` shades the
+  light by the surface buffer's depth for `RenderSettings.eyeDome`;
+  `lighting/point.frag` draws a cloud's point in the splat's colour and
+  writes the surface buffer beside it. Both are in `requiredShaders`.
 - **The `webgpu` section has one reader, beside its writer.**
   `decodeWebGpuSection`, `webGpuStagesOf` and the reflection model
   (`WebGpuSectionStages`, `WebGpuStage`, `WebGpuBlock`,

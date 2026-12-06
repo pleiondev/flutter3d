@@ -42,7 +42,7 @@ void main() {
   test('installs every family, each plugin once, dependencies first', () {
     final ids = <String>[for (final addon in standardAddons) addon.id];
     expect(ids.toSet(), hasLength(ids.length));
-    expect(ids, hasLength(22));
+    expect(ids, hasLength(23));
     final host = FrameStage().install(standardAddons);
     // Mutation: drop a family from the list, and its steps have no
     // provider below.

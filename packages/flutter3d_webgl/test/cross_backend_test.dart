@@ -404,6 +404,12 @@ const Map<String, double> _budgets = <String, double>{
   'polyline-patterned': 0.26,
   'feature-edges': 0.52,
   'layered-full': 0.15,
+  // Section caps and eye-dome lighting per pixel, provisional; recorded at
+  // the merge — see [_provisional]. Ceilings beside their neighbours': the
+  // cut's silhouettes as `section-clip`'s, the points' edges as
+  // `point-cloud`'s, until the browser set has the pictures.
+  'section-caps': 0.2,
+  'eye-dome': 1.0,
 };
 
 /// Scenes budgeted before this set had a picture of them.
@@ -434,7 +440,7 @@ const Map<String, double> _budgets = <String, double>{
 /// sentence the runner prints. `post-shockwave` was the first, its ring
 /// mirrored top to bottom until a full-screen stage in the material language
 /// read `uv` from the top of the picture on this backend too.
-const Set<String> _provisional = <String>{};
+const Set<String> _provisional = <String>{'section-caps', 'eye-dome'};
 
 /// Why a scene in [_provisional] is held back, where it is not the merge's
 /// recording that [_skipReason] describes.

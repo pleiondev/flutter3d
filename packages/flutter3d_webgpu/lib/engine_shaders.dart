@@ -136930,6 +136930,178 @@ fn main(@location(6) v_uv: vec2<f32>, @location(0) v_color: vec4<f32>, @location
       ],
       samplers: <WebGpuSampler>[],
     ),
+    'Point': WebGpuStage(
+      wgsl: r'''
+struct FogInfo {
+    fog: vec4<f32>,
+    eye: vec4<f32>,
+    forward: vec4<f32>,
+    projection: vec4<f32>,
+}
+
+struct FragmentOutput {
+    @location(0) member: vec4<f32>,
+    @location(1) member_1: vec4<f32>,
+}
+
+@group(1) @binding(0) 
+var<uniform> fog_info: FogInfo;
+var<private> v_color_1: vec4<f32>;
+var<private> v_world_position_1: vec3<f32>;
+var<private> frag_color: vec4<f32>;
+var<private> frag_surface: vec4<f32>;
+var<private> v_uv_1: vec2<f32>;
+
+fn EncodeOctahedral_u0028_vf3_u003b(n: ptr<function, vec3<f32>>) -> vec2<f32> {
+    var e: vec2<f32>;
+
+    let _e22 = (*n)[0u];
+    let _e25 = (*n)[1u];
+    let _e29 = (*n)[2u];
+    let _e32 = (*n);
+    (*n) = (_e32 / vec3(((abs(_e22) + abs(_e25)) + abs(_e29))));
+    let _e35 = (*n);
+    e = _e35.xy;
+    let _e38 = (*n)[2u];
+    if (_e38 < 0f) {
+        let _e40 = (*n);
+        let _e46 = (*n)[0u];
+        let _e50 = (*n)[1u];
+        e = ((vec2(1f) - abs(_e40.yx)) * vec2<f32>(select(-1f, 1f, (_e46 >= 0f)), select(-1f, 1f, (_e50 >= 0f))));
+    }
+    let _e55 = e;
+    return ((_e55 * 0.5f) + vec2(0.5f));
+}
+
+fn FogDistance_u0028_vf3_u003b(world: ptr<function, vec3<f32>>) -> f32 {
+    var local: f32;
+
+    let _e23 = fog_info.projection[0u];
+    if (_e23 > 0.5f) {
+        let _e25 = (*world);
+        let _e27 = fog_info.eye;
+        let _e31 = fog_info.forward;
+        local = max(dot((_e25 - _e27.xyz), _e31.xyz), 0f);
+    } else {
+        let _e35 = (*world);
+        let _e37 = fog_info.eye;
+        local = distance(_e35, _e37.xyz);
+    }
+    let _e40 = local;
+    return _e40;
+}
+
+fn FogTransmittance_u0028_vf3_u003b(world_1: ptr<function, vec3<f32>>) -> f32 {
+    var density: f32;
+    var falloff: f32;
+    var k: f32;
+    var local_1: f32;
+    var param: vec3<f32>;
+
+    let _e27 = fog_info.fog[3u];
+    density = _e27;
+    let _e28 = density;
+    if (_e28 <= 0f) {
+        return 1f;
+    }
+    let _e32 = fog_info.eye[3u];
+    falloff = _e32;
+    let _e33 = falloff;
+    if (_e33 > 0f) {
+        let _e35 = falloff;
+        let _e37 = (*world_1)[1u];
+        let _e40 = fog_info.eye[1u];
+        k = (_e35 * (_e37 - _e40));
+        let _e43 = k;
+        if (abs(_e43) > 0.001f) {
+            let _e46 = k;
+            let _e50 = k;
+            local_1 = ((1f - exp(-(_e46))) / _e50);
+        } else {
+            let _e52 = k;
+            local_1 = (1f - (0.5f * _e52));
+        }
+        let _e55 = local_1;
+        let _e56 = density;
+        density = (_e56 * _e55);
+    }
+    let _e58 = density;
+    let _e60 = (*world_1);
+    param = _e60;
+    let _e61 = FogDistance_u0028_vf3_u003b((&param));
+    return clamp(exp((-(_e58) * _e61)), 0f, 1f);
+}
+
+fn main_1() {
+    var colour: vec3<f32>;
+    var visibility: f32;
+    var param_1: vec3<f32>;
+    var param_2: vec3<f32>;
+
+    let _e23 = v_color_1;
+    colour = _e23.xyz;
+    let _e27 = fog_info.fog[3u];
+    if (_e27 > 0f) {
+        let _e29 = v_world_position_1;
+        param_1 = _e29;
+        let _e30 = FogTransmittance_u0028_vf3_u003b((&param_1));
+        visibility = _e30;
+        let _e32 = fog_info.fog;
+        let _e34 = colour;
+        let _e35 = visibility;
+        colour = mix(_e32.xyz, _e34, vec3(_e35));
+    }
+    let _e38 = colour;
+    let _e40 = v_color_1[3u];
+    let _e41 = (_e38 * _e40);
+    let _e43 = v_color_1[3u];
+    frag_color = vec4<f32>(_e41.x, _e41.y, _e41.z, _e43);
+    let _e49 = fog_info.forward;
+    param_2 = -(_e49.xyz);
+    let _e52 = EncodeOctahedral_u0028_vf3_u003b((&param_2));
+    let _e53 = v_world_position_1;
+    let _e55 = fog_info.eye;
+    let _e59 = fog_info.forward;
+    frag_surface = vec4<f32>(_e52.x, _e52.y, 1f, dot((_e53 - _e55.xyz), _e59.xyz));
+    return;
+}
+
+@fragment 
+fn main(@location(0) v_color: vec4<f32>, @location(7) v_world_position: vec3<f32>, @location(6) v_uv: vec2<f32>) -> FragmentOutput {
+    v_color_1 = v_color;
+    v_world_position_1 = v_world_position;
+    v_uv_1 = v_uv;
+    main_1();
+    let _e8 = frag_color;
+    let _e9 = frag_surface;
+    return FragmentOutput(_e8, _e9);
+}
+''',
+      attributes: <WebGpuAttribute>[],
+      blocks: <WebGpuBlock>[
+        WebGpuBlock(
+          name: 'FogInfo',
+          group: 1,
+          binding: 0,
+          sizeInBytes: 64,
+          members: <WebGpuBlockMember>[
+            WebGpuBlockMember(name: 'fog', offsetInBytes: 0, sizeInBytes: 16),
+            WebGpuBlockMember(name: 'eye', offsetInBytes: 16, sizeInBytes: 16),
+            WebGpuBlockMember(
+              name: 'forward',
+              offsetInBytes: 32,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'projection',
+              offsetInBytes: 48,
+              sizeInBytes: 16,
+            ),
+          ],
+        ),
+      ],
+      samplers: <WebGpuSampler>[],
+    ),
     'SplatHashed': WebGpuStage(
       wgsl: r'''
 struct FogInfo {
@@ -147901,6 +148073,170 @@ fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
           group: 1,
           textureBinding: 5,
           samplerBinding: 6,
+          dimension: WebGpuTextureDimension.twoDimensional,
+        ),
+      ],
+    ),
+    'EyeDome': WebGpuStage(
+      wgsl: r'''
+struct EyeDomeInfo {
+    params: vec4<f32>,
+    screen: vec4<f32>,
+}
+
+@group(1) @binding(1) 
+var scene_texture_tex: texture_2d<f32>;
+@group(1) @binding(2) 
+var scene_texture_smp: sampler;
+var<private> v_uv_1: vec2<f32>;
+@group(1) @binding(3) 
+var surface_texture_tex: texture_2d<f32>;
+@group(1) @binding(4) 
+var surface_texture_smp: sampler;
+@group(1) @binding(0) 
+var<uniform> eye_dome_info: EyeDomeInfo;
+var<private> frag_color: vec4<f32>;
+
+fn NeighbourStep_u0028_i1_u003b(i: ptr<function, i32>) -> vec2<f32> {
+    let _e31 = (*i);
+    if (_e31 == 0i) {
+        return vec2<f32>(1f, 0f);
+    }
+    let _e33 = (*i);
+    if (_e33 == 1i) {
+        return vec2<f32>(-1f, 0f);
+    }
+    let _e35 = (*i);
+    if (_e35 == 2i) {
+        return vec2<f32>(0f, 1f);
+    }
+    let _e37 = (*i);
+    if (_e37 == 3i) {
+        return vec2<f32>(0f, -1f);
+    }
+    let _e39 = (*i);
+    if (_e39 == 4i) {
+        return vec2<f32>(1f, 1f);
+    }
+    let _e41 = (*i);
+    if (_e41 == 5i) {
+        return vec2<f32>(-1f, 1f);
+    }
+    let _e43 = (*i);
+    if (_e43 == 6i) {
+        return vec2<f32>(1f, -1f);
+    }
+    return vec2<f32>(-1f, -1f);
+}
+
+fn main_1() {
+    var scene: vec4<f32>;
+    var depth: f32;
+    var own: f32;
+    var reach: vec2<f32>;
+    var response: f32;
+    var i_1: i32;
+    var near: f32;
+    var param: i32;
+    var step_: f32;
+    var shade: f32;
+
+    let _e40 = v_uv_1;
+    let _e41 = textureSampleLevel(scene_texture_tex, scene_texture_smp, _e40, 0f);
+    scene = _e41;
+    let _e42 = v_uv_1;
+    let _e43 = textureSampleLevel(surface_texture_tex, surface_texture_smp, _e42, 0f);
+    depth = _e43.w;
+    let _e45 = depth;
+    own = log2(max(_e45, 0.000001f));
+    let _e49 = eye_dome_info.screen;
+    let _e53 = eye_dome_info.params[1u];
+    reach = (_e49.xy * _e53);
+    response = 0f;
+    i_1 = 0i;
+    loop {
+        let _e55 = i_1;
+        if (_e55 < 8i) {
+            let _e57 = v_uv_1;
+            let _e58 = i_1;
+            param = _e58;
+            let _e59 = NeighbourStep_u0028_i1_u003b((&param));
+            let _e60 = reach;
+            let _e63 = textureSampleLevel(surface_texture_tex, surface_texture_smp, (_e57 + (_e59 * _e60)), 0f);
+            near = _e63.w;
+            let _e65 = own;
+            let _e66 = near;
+            step_ = (_e65 - log2(max(_e66, 0.000001f)));
+            let _e70 = depth;
+            let _e72 = near;
+            let _e75 = step_;
+            if (((_e70 > 0f) && (_e72 > 0f)) && (_e75 > 0f)) {
+                let _e78 = step_;
+                let _e79 = response;
+                response = (_e79 + _e78);
+            }
+            continue;
+        } else {
+            break;
+        }
+        continuing {
+            let _e81 = i_1;
+            i_1 = (_e81 + 1i);
+        }
+    }
+    let _e85 = eye_dome_info.params[0u];
+    let _e87 = response;
+    shade = exp((-(_e85) * _e87));
+    let _e90 = scene;
+    let _e92 = shade;
+    let _e93 = (_e90.xyz * _e92);
+    let _e95 = scene[3u];
+    frag_color = vec4<f32>(_e93.x, _e93.y, _e93.z, _e95);
+    return;
+}
+
+@fragment 
+fn main(@location(6) v_uv: vec2<f32>) -> @location(0) vec4<f32> {
+    v_uv_1 = v_uv;
+    main_1();
+    let _e3 = frag_color;
+    return _e3;
+}
+''',
+      attributes: <WebGpuAttribute>[],
+      blocks: <WebGpuBlock>[
+        WebGpuBlock(
+          name: 'EyeDomeInfo',
+          group: 1,
+          binding: 0,
+          sizeInBytes: 32,
+          members: <WebGpuBlockMember>[
+            WebGpuBlockMember(
+              name: 'params',
+              offsetInBytes: 0,
+              sizeInBytes: 16,
+            ),
+            WebGpuBlockMember(
+              name: 'screen',
+              offsetInBytes: 16,
+              sizeInBytes: 16,
+            ),
+          ],
+        ),
+      ],
+      samplers: <WebGpuSampler>[
+        WebGpuSampler(
+          name: 'scene_texture',
+          group: 1,
+          textureBinding: 1,
+          samplerBinding: 2,
+          dimension: WebGpuTextureDimension.twoDimensional,
+        ),
+        WebGpuSampler(
+          name: 'surface_texture',
+          group: 1,
+          textureBinding: 3,
+          samplerBinding: 4,
           dimension: WebGpuTextureDimension.twoDimensional,
         ),
       ],

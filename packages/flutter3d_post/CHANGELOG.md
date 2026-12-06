@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **The eye-dome lighting has its switch.** `EyeDomeAddon`
+  (`flutter3d_post.eye_dome`) joins `shadingAddons`, and so
+  `standardAddons`, providing `RenderStep.eyeDome`: disabled, the `eye
+  dome` pass leaves every frame and `FrameResult.skipped` says so.
 - **A fifth shockwave ring shows up in the frame.** When a spawn lets a
   ring go to make room, `ShockwaveAddon` reports it in
   `FrameResult.overflows` under `ShockwaveAddon.overflowResource`.

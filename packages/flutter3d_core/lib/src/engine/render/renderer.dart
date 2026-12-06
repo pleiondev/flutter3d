@@ -1395,6 +1395,18 @@ final class Renderer with RenderServices {
 
   final List<MeshNode> _xrayNodes = <MeshNode>[];
 
+  /// What a section's caps are drawn with — `ClippingSettings.caps`, see
+  /// `_encodeSectionCaps`. Unlit, so a cap is one flat colour, through the
+  /// unlit model's full stage, which a cut node is drawn with anyway and
+  /// which makes the cut. `lessEqual`, so a cap still lands where the opaque
+  /// half already drew that back face at the very same depth. The colour is
+  /// written from the settings each frame.
+  final RenderMaterial _sectionCap = RenderMaterial(
+    name: 'section cap',
+    lighting: LightingModel.unlit,
+    depthCompare: CompareFunction.lessEqual,
+  );
+
   PipelineHandle? _shadowPipeline;
   PipelineHandle? _skinnedShadowPipeline;
 
@@ -4726,6 +4738,10 @@ final class Renderer with RenderServices {
       ..stage(RenderAnchor.afterTransparent, <FrameGraphNode>[
         objectIds,
         _OutlineMaskNode(this, s, composite._scene, composite._views),
+        // Eye-dome lighting: over the light the whole scene left, the glass
+        // included, before the reflections, the meter and the occlusion
+        // read it. Registered whether or not it is on, and culled when off.
+        _EyeDomeNode(this, s),
         if (_placedNodeReads(FrameResourceIds.nodeMask))
           _NodeMaskNode(this, s, composite._scene, composite._views),
       ]);

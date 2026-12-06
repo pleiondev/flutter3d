@@ -13,30 +13,45 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter3d_app/flutter3d_app.dart' show DeviceSettings;
 import 'package:flutter3d_mesh/flutter3d_mesh.dart' show RecipeCategory;
+import 'package:flutter3d_model_core/flutter3d_model_core.dart'
+    show ModelProject;
 
 import '../../../l10n/app_localizations.dart';
+import '../gallery/gallery_insert.dart';
 import '../gallery/gallery_item.dart';
+import 'document_viewer.dart';
 import 'theme.dart';
 
-/// Opens the gallery and answers with whatever was chosen, or null.
+/// Opens the gallery and answers with whatever was chosen, or null; with
+/// [preview], each card can show its model in 3D on that device.
 Future<GalleryItem?> showGallery(
   BuildContext context, {
   required List<GallerySource> sources,
+  DeviceSettings? preview,
 }) => Navigator.of(context).push<GalleryItem>(
   MaterialPageRoute<GalleryItem>(
     fullscreenDialog: true,
-    builder: (BuildContext context) => GalleryScreen(sources: sources),
+    builder: (BuildContext context) =>
+        GalleryScreen(sources: sources, preview: preview),
   ),
 );
 
 /// The grid.
 class GalleryScreen extends StatefulWidget {
-  /// A grid of what every one of [sources] answers with.
-  const GalleryScreen({super.key, required this.sources});
+  /// A grid of what every one of [sources] answers with, each card able to
+  /// show its model in 3D when [preview] names a device.
+  const GalleryScreen({super.key, required this.sources, this.preview});
 
   /// Where the items come from: the recipes, a cached download, an API.
   final List<GallerySource> sources;
+
+  /// The device a card's model is previewed on, in a `ModelViewer3D`
+  /// (`DocumentViewer`): the model as it would be inserted, framed and
+  /// turned by the hand, before anything lands in the document. Null, the
+  /// default, offers no preview.
+  final DeviceSettings? preview;
 
   @override
   State<GalleryScreen> createState() => _GalleryScreenState();
@@ -205,7 +220,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                         ),
                     itemCount: shown.length,
                     itemBuilder: (BuildContext context, int at) =>
-                        _Card(item: shown[at]),
+                        _Card(item: shown[at], preview: widget.preview),
                   ),
           ),
         ],
@@ -216,9 +231,12 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
 /// One item: what it is, what it is for, and what it costs.
 class _Card extends StatelessWidget {
-  const _Card({required this.item});
+  const _Card({required this.item, this.preview});
 
   final GalleryItem item;
+
+  /// Where the 3D preview draws, or null for no preview button.
+  final DeviceSettings? preview;
 
   @override
   Widget build(BuildContext context) {
@@ -233,7 +251,21 @@ class _Card extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(item.name, style: theme.textTheme.titleSmall),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(item.name, style: theme.textTheme.titleSmall),
+                  ),
+                  if (preview case final DeviceSettings device)
+                    IconButton(
+                      key: ValueKey<String>('gallery-preview-${item.id}'),
+                      tooltip: AppLocalizations.of(context).galleryPreview,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.view_in_ar_outlined, size: 18),
+                      onPressed: () => _showPreview(context, item, device),
+                    ),
+                ],
+              ),
               const SizedBox(height: 4),
               Expanded(
                 child: Text(
@@ -282,6 +314,115 @@ class _Card extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// [item]'s model in a dialog, in 3D on [device], with a way to insert it:
+/// a choice that pops the gallery with [item], as a tap on the card does.
+Future<void> _showPreview(
+  BuildContext context,
+  GalleryItem item,
+  DeviceSettings device,
+) async {
+  final inserted = await showDialog<bool>(
+    context: context,
+    builder: (BuildContext context) =>
+        GalleryPreview(item: item, device: device),
+  );
+  if ((inserted ?? false) && context.mounted) {
+    Navigator.of(context).pop(item);
+  }
+}
+
+/// One gallery item's model, in a `ModelViewer3D`: what a card's preview
+/// opens. Answers true through the route when the person inserts it.
+///
+/// **The model as the insert would leave it**, by the insert's own rule
+/// (`insertIntoProject` into an empty project), so the preview is of the
+/// object that lands rather than of a second reading of it. A fetched file
+/// is read only by the insert, which knows its format, and says so here
+/// rather than drawing nothing.
+class GalleryPreview extends StatefulWidget {
+  /// [item]'s preview on [device].
+  const GalleryPreview({super.key, required this.item, required this.device});
+
+  /// What is previewed.
+  final GalleryItem item;
+
+  /// Where it is drawn.
+  final DeviceSettings device;
+
+  @override
+  State<GalleryPreview> createState() => _GalleryPreviewState();
+}
+
+class _GalleryPreviewState extends State<GalleryPreview> {
+  /// The item's model, once [GalleryItem.open] answers, as a project.
+  ModelProject? _project;
+
+  /// Why there is nothing to show, once known.
+  String? _said;
+
+  @override
+  void initState() {
+    super.initState();
+    _open();
+  }
+
+  Future<void> _open() async {
+    try {
+      final model = await widget.item.open();
+      final inserted = insertIntoProject(
+        const ModelProject(),
+        widget.item,
+        model,
+      );
+      if (!mounted) return;
+      setState(() {
+        if (inserted.ids.isEmpty) {
+          _said = AppLocalizations.of(context).galleryNoPreview;
+        } else {
+          _project = inserted.project;
+        }
+      });
+    } on Object catch (error) {
+      if (mounted) setState(() => _said = '$error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final project = _project;
+    return AlertDialog(
+      title: Text(widget.item.name),
+      content: SizedBox(
+        width: 420,
+        height: 320,
+        child: project != null
+            ? DocumentViewer(
+                project: project,
+                name: widget.item.name,
+                device: widget.device,
+              )
+            : Center(
+                child: _said == null
+                    ? const CircularProgressIndicator()
+                    : Text(_said!, textAlign: TextAlign.center),
+              ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l.galleryClose),
+        ),
+        FilledButton(
+          key: const ValueKey<String>('gallery-preview-insert'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l.galleryInsert),
+        ),
+      ],
     );
   }
 }
