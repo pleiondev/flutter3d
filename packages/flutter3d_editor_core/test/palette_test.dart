@@ -139,6 +139,33 @@ void main() {
     });
   });
 
+  group('a navigation link', () {
+    test('is offered in every level, and starts as a ladder up', () {
+      final row = paletteOf(Level())
+          .firstWhere((Placeable it) => it.what == navLinkType);
+
+      expect(row.kind, Piece.entity);
+      expect(row.count, 0);
+      expect(row.properties['kind'], 'ladder');
+      expect(row.properties['to'], <double>[0.0, 2.0, 0.0]);
+    });
+
+    test('placed, reads back as the link the bake takes', () {
+      final editing = _open();
+      editing.place(
+        paletteOf(editing.level)
+            .firstWhere((Placeable it) => it.what == navLinkType),
+        Vector3(1.0, 0.0, 1.0),
+      );
+
+      final link = NavLinkDef.fromEntity(editing.entity!);
+      expect(link, isNotNull);
+      expect(link!.kind, 'ladder');
+      expect(link.start, const WorldPosition(1.0, 0.0, 1.0));
+      expect(link.end, const WorldPosition(0.0, 2.0, 0.0));
+    });
+  });
+
   group('placing', () {
     test('a monster copies one this level already has', () {
       // The palette's whole shape follows from this: the editor cannot know

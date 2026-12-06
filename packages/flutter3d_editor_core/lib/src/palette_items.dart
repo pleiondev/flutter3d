@@ -49,6 +49,20 @@ final class Placeable {
   String get label => _label ?? what;
 }
 
+/// The entity type of an authored navigation link: a ladder, a door the bake
+/// saw closed, a teleporter. `NavLinkDef.entityType` in `flutter3d_sim`.
+const String navLinkType = 'nav_link';
+
+/// What a placed `nav_link` starts with: a ladder two metres straight up, both
+/// ways. `to` is a world position and a placed link's is the same as the
+/// place until it is moved, so the inspector is where it is set.
+const Map<String, Object?> navLinkDefaults = <String, Object?>{
+  'to': <double>[0.0, 2.0, 0.0],
+  'kind': 'ladder',
+  'bidirectional': true,
+};
+
+
 /// What can be put into a level, in the order a palette lists it.
 ///
 /// **Built from the document, which is the only honest place to get it.** This
@@ -102,7 +116,9 @@ List<Placeable> paletteOf(
   for (final entity in level.entities) {
     counts[entity.type] = (counts[entity.type] ?? 0) + 1;
   }
-  for (final type in <String>[...declared, ...entries.keys]) {
+  // A way between floors the walk does not join is placed by hand in every
+  // level, whether or not it has one yet: the row is how the first is made.
+  for (final type in <String>[...declared, ...entries.keys, navLinkType]) {
     counts.putIfAbsent(type, () => 0);
   }
 
@@ -131,7 +147,11 @@ List<Placeable> paletteOf(
         what: type,
         count: counts[type]!,
         tint: entries[type]?.tint ?? tintFor(type),
-        properties: entries[type]?.properties ?? const <String, Object?>{},
+        properties:
+            entries[type]?.properties ??
+            (type == navLinkType
+                ? navLinkDefaults
+                : const <String, Object?>{}),
         label: entries[type]?.label,
       ),
   ];
