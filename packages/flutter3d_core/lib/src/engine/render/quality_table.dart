@@ -56,7 +56,9 @@ final class QualitySetting {
   /// Nought is every effect as asked for; each tier above it takes a quarter
   /// of the samples and steps away and the temporal clip one k-DOP size
   /// down, and from tier 2 halves the shadow maps and marches reflections at
-  /// three quarters of the picture's size, at half from tier 3.
+  /// three quarters of the picture's size, at half from tier 3. Occlusion
+  /// reads the horizon method's far taps from the depth chain from tier 2 and
+  /// drops its specular share at tier 3.
   final int tier;
 
   // Per tier: the share of samples and steps kept, the divisor of the shadow
@@ -88,6 +90,16 @@ final class QualitySetting {
       ambientOcclusion: full.ambientOcclusion.enabled && tier > 0
           ? full.ambientOcclusion.copyWith(
               samples: fewer(full.ambientOcclusion.samples, 2),
+              // The depth chain makes the horizon method's far taps cheap and
+              // steady, so it is a lever from tier 2; the specular share is
+              // an extra read of the albedo buffer and goes at the last tier.
+              depthMips:
+                  full.ambientOcclusion.depthMips ||
+                  (tier >= 2 &&
+                      full.ambientOcclusion.method ==
+                          AmbientOcclusionMethod.gtao),
+              specularOcclusion:
+                  full.ambientOcclusion.specularOcclusion && tier < 3,
             )
           : null,
       reflections: full.reflections.enabled && tier > 0

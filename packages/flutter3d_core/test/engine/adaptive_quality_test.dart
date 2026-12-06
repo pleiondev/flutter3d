@@ -201,6 +201,28 @@ void main() {
       );
     });
 
+    test('takes the occlusion\'s depth chain at tier 2 and its specular share at 3', () {
+      final gtao = full.copyWith(
+        ambientOcclusion: const AmbientOcclusionSettings(
+          enabled: true,
+          method: AmbientOcclusionMethod.gtao,
+          specularOcclusion: true,
+        ),
+      );
+      AmbientOcclusionSettings at(int tier, RenderSettings s) =>
+          QualitySetting(renderScale: 1.0, tier: tier).apply(s).ambientOcclusion;
+      expect(at(1, gtao).depthMips, isFalse);
+      expect(at(1, gtao).specularOcclusion, isTrue);
+      expect(at(2, gtao).depthMips, isTrue);
+      expect(at(2, gtao).specularOcclusion, isTrue);
+      expect(at(3, gtao).specularOcclusion, isFalse);
+      // The kernel has no chain to read, and never gains one.
+      final ssao = full.copyWith(
+        ambientOcclusion: const AmbientOcclusionSettings(enabled: true),
+      );
+      expect(at(3, ssao).depthMips, isFalse);
+    });
+
     test('scales the application\'s own render scale, not a fixed one', () {
       const setting = QualitySetting(renderScale: 0.5, tier: 0);
       expect(
