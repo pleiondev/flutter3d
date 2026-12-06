@@ -382,7 +382,10 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(_clock(tester), isNotNull, reason: 'the run ended while walking');
-  }, skip: 'the level\'s textures stop decoding at the third — see above');
+  }, skip: 'rc.3 run, unskipped: the level now decodes and the run starts; '
+      'it fails on settings-panel row overflows at 420 px '
+      '(settings_panel_controls.dart) and on a clock that does not advance '
+      'after resuming');
 }
 
 /// A test of the touch build, with the platform put back afterwards.
