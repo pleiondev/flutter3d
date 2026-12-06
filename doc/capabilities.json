@@ -1,0 +1,2219 @@
+{
+  "note": "What flutter3d does, one row per capability, each with the file that carries it, a symbol that file contains and, where there is one, the test that holds it. tool/capabilities_check.dart holds every row to its evidence.",
+  "capabilities": [
+    {
+      "category": "Rendering: materials and textures",
+      "name": "PBR metal-rough materials",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/surface_material.dart",
+      "symbol": "SurfaceMaterial",
+      "test": "packages/flutter3d_core/test/formats/texture_sampling_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: materials and textures",
+      "name": "Layered PBR: clearcoat, sheen, anisotropy, transmission, volume, IOR, iridescence",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/formats/material_extensions.dart",
+      "symbol": "MaterialExtensions",
+      "test": "packages/flutter3d_core/test/formats/material_extensions_test.dart",
+      "note": "Specular, coat-normal, anisotropy and iridescence textures are exported but not drawn."
+    },
+    {
+      "category": "Rendering: materials and textures",
+      "name": "Toon, unlit, Lambert, Blinn-Phong and normals lighting models",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/lighting_model.dart",
+      "symbol": "LightingModel",
+      "test": "packages/flutter3d_webgl/test/lighting_models_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: materials and textures",
+      "name": "Vertex colours",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/geometry/mesh_builder.dart",
+      "symbol": "MeshBuilder",
+      "test": "packages/flutter3d_core/test/geometry/tangent_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: materials and textures",
+      "name": "Per-map texture transform",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/surface_material.dart",
+      "symbol": "TextureTransform",
+      "test": "packages/flutter3d_core/test/formats/texture_transform_bake_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: materials and textures",
+      "name": "Custom material language (.f3dmat)",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/material_document.dart",
+      "symbol": "MaterialDocument",
+      "test": "packages/flutter3d_app/test/level_fmat_material_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: materials and textures",
+      "name": "Runtime shader compilation",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/data_plugin/runtime_shaders.dart",
+      "symbol": "RuntimeShaders",
+      "test": "packages/flutter3d_core/test/data_plugin/runtime_shaders_test.dart",
+      "note": "Only WebGL2, WebGPU and CPU backends; the Impeller backend uses precompiled bundle shaders."
+    },
+    {
+      "category": "Rendering: materials and textures",
+      "name": "Energy compensation and EON diffuse",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "DiffuseModel",
+      "test": "packages/flutter3d_cpu/test/eon_diffuse_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: materials and textures",
+      "name": "KTX2 compressed texture decoding",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/engine/assets/ktx2/ktx2.dart",
+      "symbol": "Ktx2Texture",
+      "test": "packages/flutter3d_webgl/test/compressed_texture_test.dart",
+      "note": "Basis ETC1S only; UASTC, Zstd/zlib supercompression, arrays, cube maps and 3D are rejected."
+    },
+    {
+      "category": "Rendering: materials and textures",
+      "name": "Pure-Dart PNG decoding",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/image/png_decoder.dart",
+      "symbol": "decodePng",
+      "test": "packages/flutter3d_core/test/formats/pure_dart_image_decoder_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: materials and textures",
+      "name": "Pure-Dart JPEG decoding",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/image/jpeg_decoder.dart",
+      "symbol": "decodeJpeg",
+      "test": "packages/flutter3d_core/test/formats/pure_dart_image_decoder_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: materials and textures",
+      "name": "Radiance HDR decoding",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/image/hdr_decoder.dart",
+      "symbol": "readHdr",
+      "test": "packages/flutter3d_core/test/hdr_decoder_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: materials and textures",
+      "name": "Procedural textures",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/procedural_texture.dart",
+      "symbol": "ProceduralTexture",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Directional, point and spot lights with rect area lights",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/light_node.dart",
+      "symbol": "LightNode",
+      "test": "packages/flutter3d_cpu/test/area_light_sides_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Physical camera (aperture, shutter, ISO)",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/physical_camera.dart",
+      "symbol": "PhysicalCamera",
+      "test": "packages/flutter3d/test/frame_pacing_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Light channels",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/light_node.dart",
+      "symbol": "LightChannels",
+      "test": "packages/flutter3d/test/light_channels_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Clustered light culling",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/light_buffer.dart",
+      "symbol": "LightBuffer",
+      "test": "packages/flutter3d_core/test/light_clusters_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Environment maps: panorama, cubemap and prefiltered IBL",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/environment_map.dart",
+      "symbol": "EnvironmentMap",
+      "test": "packages/flutter3d_core/test/engine/environment_prefilter_lobe_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Cascaded, soft, EVSM and contact shadows",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/shadow_technique.dart",
+      "symbol": "ShadowTechnique",
+      "test": "packages/flutter3d_cpu/test/light_shadow_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Translucent shadow casters and caustics",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/shadow_settings.dart",
+      "symbol": "translucentCasters",
+      "test": "packages/flutter3d_cpu/test/translucent_shadow_filter_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Shadow distance limit",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/engine/render/shadow_settings.dart",
+      "symbol": "viewDistance",
+      "test": "packages/flutter3d/test/cascade_test.dart",
+      "note": "Shadows are limited to a configurable view distance (60 m by default)."
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Baked lightmaps",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/level/lightmap.dart",
+      "symbol": "Lightmap",
+      "test": "packages/flutter3d_sim/test/lightmap_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Irradiance field global illumination",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/irradiance_field.dart",
+      "symbol": "IrradianceField",
+      "test": "packages/flutter3d_core/test/engine/irradiance_field_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Reflection probes",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/reflection_probe_node.dart",
+      "symbol": "ReflectionProbeNode",
+      "test": "packages/flutter3d_app/test/level_probes_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Screen-space reflections",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "ReflectionSettings",
+      "test": "packages/flutter3d_cpu/test/reflections_environment_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "SSAO, GTAO and SSIL ambient occlusion",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "AmbientOcclusionMethod",
+      "test": "packages/flutter3d_cpu/test/gtao_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Planar reflections (mirrors)",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/planar_reflector_node.dart",
+      "symbol": "PlanarReflectorNode",
+      "test": "packages/flutter3d_cpu/test/planar_reflection_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Volumetric fog",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "VolumetricFogSettings",
+      "test": "packages/flutter3d_cpu/test/volumetric_fog_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Distance and height fog",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "FogSettings",
+      "test": "packages/flutter3d_cpu/test/linear_fog_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Light shafts",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "LightShaftSettings",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Physical sky",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/physical_sky.dart",
+      "symbol": "PhysicalSky",
+      "test": "packages/flutter3d/test/sky_physical_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Procedural sky dome and gradient",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/sky.dart",
+      "symbol": "SkyDome",
+      "test": "packages/flutter3d/test/sky_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Atmosphere and day-night cycle",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/atmosphere.dart",
+      "symbol": "AtmosphereCycle",
+      "test": "packages/flame_flutter3d/test/atmosphere_component_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Liquid and water rendering",
+      "status": "done",
+      "file": "packages/flutter3d_effects/lib/src/liquid_view.dart",
+      "symbol": "LiquidView",
+      "test": "packages/flutter3d_effects/test/liquid_view_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Water body simulation",
+      "status": "done",
+      "file": "packages/flutter3d_elements/lib/src/simulation.dart",
+      "symbol": "WaterBody",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Heightfield terrain",
+      "status": "partial",
+      "file": "packages/flutter3d_sim/lib/src/level/heightfield.dart",
+      "symbol": "Heightfield",
+      "test": "packages/flutter3d_sim/test/heightfield_test.dart",
+      "note": "No clipmaps; terrain is streamed as tiles."
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Voxel terrain",
+      "status": "done",
+      "file": "packages/flutter3d_voxel/lib/src/voxel_terrain.dart",
+      "symbol": "VoxelTerrain",
+      "test": "packages/flutter3d_voxel/test/voxel_world_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Projected decals",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/decal_node.dart",
+      "symbol": "DecalNode",
+      "test": "packages/flutter3d_cpu/test/decal_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Instanced meshes with per-instance morph weights",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/instanced_mesh_node.dart",
+      "symbol": "InstancedMeshNode",
+      "test": "packages/flutter3d/test/instanced_mesh_node_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Per-material level batching",
+      "status": "done",
+      "file": "packages/flutter3d_level_scene/lib/src/level_scene.dart",
+      "symbol": "LevelBatching",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Octahedral impostors",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/impostor_node.dart",
+      "symbol": "ImpostorNode",
+      "test": "packages/flutter3d_core/test/engine/impostor_grid_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Level of detail with dithered cross-fade",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/lod_group.dart",
+      "symbol": "LodGroup",
+      "test": "packages/flutter3d/test/lod_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Sorted and weighted blended transparency",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "TransparencyMode",
+      "test": "packages/flutter3d_cpu/test/weighted_blended_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Wireframe, debug draw and gizmos",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/debug_draw_gizmos.dart",
+      "symbol": "DebugDrawGizmos",
+      "test": "packages/flutter3d/test/debug_draw_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Pixel-width line strips",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/line_strip_node.dart",
+      "symbol": "LineStripNode",
+      "test": "packages/flutter3d/test/line_strip_node_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Ray casting against scene geometry",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/raycaster.dart",
+      "symbol": "Raycaster",
+      "test": "packages/flutter3d/test/raycaster_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Several render views in one frame",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_view.dart",
+      "symbol": "CameraView",
+      "test": "packages/flutter3d_core/test/engine/render_view_clear_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Camera-to-texture screens in a level",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/level/surface_kinds.dart",
+      "symbol": "CameraScreenKind",
+      "test": "packages/flutter3d_sim/test/surface_kinds_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "World widgets drawn on in-scene surfaces",
+      "status": "done",
+      "file": "packages/flutter3d_app/lib/src/widget_surface/widget_surface.dart",
+      "symbol": "WidgetSurface",
+      "test": "packages/flutter3d_app/test/widget_surface_visuals_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Stereo side-by-side viewing with head tracking",
+      "status": "done",
+      "file": "packages/flutter3d_stereo/lib/src/stereo_viewer.dart",
+      "symbol": "StereoViewer",
+      "test": "packages/flutter3d_stereo/test/stereo_viewer_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Floating origin for large coordinates",
+      "status": "done",
+      "file": "packages/flutter3d_foundation/lib/src/world_position.dart",
+      "symbol": "WorldPosition",
+      "test": "packages/flutter3d_particles/test/origin_shift_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "HDR output",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "extendedSrgb",
+      "test": "packages/flutter3d_cpu/test/hdr_output_test.dart",
+      "note": "Extended sRGB output is available only on the WebGPU backend."
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "In-world text",
+      "status": "partial",
+      "file": "packages/flutter3d_app/lib/src/widget_surface/widget_surface.dart",
+      "symbol": "WidgetSurface",
+      "test": "packages/flutter3d_app/test/widget_surface_visuals_test.dart",
+      "note": "Text is drawn through widget surfaces on a quad; there is no signed-distance-field or mesh text."
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Billboards",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/billboard_node.dart",
+      "symbol": "BillboardNode",
+      "test": "packages/flutter3d_cpu/test/billboard_text_test.dart",
+      "note": "Billboard particles exist; there is no general-purpose sprite node."
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
+      "name": "Id-buffer picking",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/renderer_pick_pass.dart",
+      "symbol": "_PixelPick",
+      "test": "packages/flutter3d/test/pick_pixel_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Bloom",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "BloomSettings",
+      "test": "packages/flutter3d/test/bloom_reach_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Tonemapping curves",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "TonemapCurve",
+      "test": "packages/flutter3d/test/tonemap_curve_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Colour grading with .cube LUTs",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/cube_lut.dart",
+      "symbol": "CubeLut",
+      "test": "packages/flutter3d_core/test/formats/cube_lut_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Auto exposure",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/auto_exposure.dart",
+      "symbol": "AutoExposureSettings",
+      "test": "packages/flutter3d/test/auto_exposure_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Local exposure",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "LocalExposureSettings",
+      "test": "packages/flutter3d_cpu/test/local_exposure_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Depth of field",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "DepthOfFieldSettings",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Motion blur",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "MotionBlurSettings",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Edge smoothing and temporal anti-aliasing",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "AntiAliasSettings",
+      "test": "packages/flutter3d_post/test/light/frame_stage.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Spatial upscaling",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "SpatialUpscaleSettings",
+      "test": "packages/flutter3d_cpu/test/render_steps_test.dart",
+      "note": "Uses a built-in edge-adaptive filter and temporal upscaling; no vendor upscaler integration."
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Vignette and film grain",
+      "status": "done",
+      "file": "packages/flutter3d_post/lib/src/light/light_addon.dart",
+      "symbol": "VignetteAndGrainAddon",
+      "test": "packages/flutter3d_post/test/light/light_addon_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Lens flare, chromatic aberration and lens distortion",
+      "status": "done",
+      "file": "packages/flutter3d_post/lib/src/light/light_addon.dart",
+      "symbol": "LensFlareAddon",
+      "test": "packages/flutter3d_post/test/light/light_addon_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Outlines",
+      "status": "done",
+      "file": "packages/flutter3d_post/lib/src/style/style_addon.dart",
+      "symbol": "OutlinesAddon",
+      "test": "packages/flutter3d_post/test/style/style_addon_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "X-ray rendering",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "XraySettings",
+      "test": "packages/flutter3d/test/xray_frame_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Viewport shading modes",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "ViewportShading",
+      "test": "packages/flutter3d_cpu/test/render_steps_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "High contrast mode",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/render_settings.dart",
+      "symbol": "HighContrastSettings",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Colour-vision simulation and correction",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/color_vision.dart",
+      "symbol": "ColorVisionDeficiency",
+      "test": "packages/flutter3d_core/test/color_vision_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Adaptive render quality",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/adaptive_quality.dart",
+      "symbol": "AdaptiveQuality",
+      "test": "packages/flutter3d_core/test/engine/adaptive_quality_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Debug views",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/debug_view.dart",
+      "symbol": "DebugView",
+      "test": "packages/flutter3d/test/debug_view_variant_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: post-processing and display",
+      "name": "Per-pass render statistics",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/frame_result.dart",
+      "symbol": "FramePass",
+      "test": "packages/flutter3d_cpu/test/telemetry_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: particles, splats and world content",
+      "name": "Particles with six-way lighting",
+      "status": "done",
+      "file": "packages/flutter3d_particles/lib/src/six_way_bake.dart",
+      "symbol": "SixWaySheet",
+      "test": "packages/flutter3d_particles/test/six_way_bake_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: particles, splats and world content",
+      "name": "Mesh particles",
+      "status": "done",
+      "file": "packages/flutter3d_particles/lib/src/mesh_particle_contributor.dart",
+      "symbol": "MeshParticleContributor",
+      "test": "packages/flutter3d_particles/test/mesh_particle_blend_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: particles, splats and world content",
+      "name": "Particle glow lighting the scene",
+      "status": "done",
+      "file": "packages/flutter3d_particles/lib/src/light_emitter.dart",
+      "symbol": "ParticleGlow",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Rendering: particles, splats and world content",
+      "name": "Gaussian splat sorting on the GPU",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/splat_sort_gpu.dart",
+      "symbol": "SplatGpuSort",
+      "test": "packages/flutter3d_webgpu/test/splat_sort_gpu_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: particles, splats and world content",
+      "name": "Splat file loading (PLY and SPZ)",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/splat/splat_ply.dart",
+      "symbol": "SplatPlyException",
+      "test": "packages/flutter3d_core/test/formats/splat_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Rendering: particles, splats and world content",
+      "name": "Voxel worlds",
+      "status": "done",
+      "file": "packages/flutter3d_voxel/lib/src/voxel_world.dart",
+      "symbol": "VoxelWorld",
+      "test": "packages/flutter3d_voxel/test/voxel_world_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Declarative scene widgets",
+      "status": "done",
+      "file": "packages/flutter3d_app/lib/src/declarative/scene_widgets.dart",
+      "symbol": "Scene3D",
+      "test": "packages/flutter3d_app/test/scene_widgets_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Prefabs",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/level/prefab.dart",
+      "symbol": "Prefab",
+      "test": "packages/flutter3d_sim/test/prefab_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Light channels",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/light_node.dart",
+      "symbol": "LightChannels",
+      "test": "packages/flutter3d/test/light_channels_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Animation graph with state machines and blend spaces",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/animation/graph/animation_graph.dart",
+      "symbol": "AnimationGraph",
+      "test": "packages/flutter3d_core/test/animation_graph_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Inverse kinematics solvers",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/animation/inverse_kinematics.dart",
+      "symbol": "TwoBoneIk",
+      "test": "packages/flutter3d/test/inverse_kinematics_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Foot planting",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/animation/graph/animation_goals.dart",
+      "symbol": "FootPlantGoal",
+      "test": "packages/flutter3d_core/test/foot_plant_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Animation retargeting",
+      "status": "done",
+      "file": "packages/flutter3d_model_core/lib/src/rig/retarget.dart",
+      "symbol": "RetargetRig",
+      "test": "packages/flutter3d_model_core/test/retarget_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Animation markers",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/run/actor_animations.dart",
+      "symbol": "AnimationMarkerPassed",
+      "test": "packages/flutter3d_game/test/actor_animations_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Cutscenes",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/level/cutscene_kind.dart",
+      "symbol": "CutsceneKind",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Timeline editing",
+      "status": "partial",
+      "file": "apps/flutter3d_modeler/lib/src/ui/animation_screen.dart",
+      "symbol": "AnimationScreen",
+      "test": "apps/flutter3d_modeler/test/timeline_golden_test.dart",
+      "note": "Timeline is an authoring tool; at runtime playback goes through cutscenes."
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Virtual cameras and camera director",
+      "status": "done",
+      "file": "packages/flutter3d_camera/lib/src/director.dart",
+      "symbol": "CameraDirector",
+      "test": "packages/flutter3d_camera/test/camera_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Procedural animation via goals",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/engine/animation/graph/animation_goals.dart",
+      "symbol": "ReachGoal",
+      "test": "packages/flutter3d_core/test/animation_graph_test.dart",
+      "note": "Driven by IK goals; no dedicated procedural animation system."
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Ragdoll",
+      "status": "done",
+      "file": "packages/flutter3d_game_physics/lib/src/ragdoll/skeleton_ragdoll.dart",
+      "symbol": "SkeletonRagdoll",
+      "test": "packages/flutter3d_game_physics/test/ragdoll/skeleton_ragdoll_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Scene and animation",
+      "name": "Cloth simulation",
+      "status": "done",
+      "file": "packages/flutter3d_physics/lib/src/cloth/cloth_simulation.dart",
+      "symbol": "ClothSimulation",
+      "test": "packages/flutter3d_physics/test/cloth_simulation_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Custom collision shapes defined by a support function",
+      "status": "done",
+      "file": "packages/flutter3d_physics/lib/src/custom_shape.dart",
+      "symbol": "CustomShape",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Native physics shape kinds (sphere, box, capsule, hull, mesh, compound)",
+      "status": "done",
+      "file": "packages/flutter3d_physics_native/lib/src/core/constants.dart",
+      "symbol": "ShapeKind",
+      "test": "packages/flutter3d_physics_native/test/bindings_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Rigid bodies with rotation",
+      "status": "partial",
+      "file": "packages/flutter3d_physics/lib/src/rigid_body.dart",
+      "symbol": "RigidBody",
+      "test": "packages/flutter3d_physics_native/test/impact_loss_parity_test.dart",
+      "note": "The pure-Dart fallback backend does not simulate rotation; the native core does."
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Joints: fixed, spherical, revolute, prismatic, distance",
+      "status": "done",
+      "file": "packages/flutter3d_physics_native/lib/src/core/constants.dart",
+      "symbol": "JointType",
+      "test": "packages/flutter3d_physics_rapier/test/rapier_dynamics_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Breakable spring constraints",
+      "status": "done",
+      "file": "packages/flutter3d_physics_native/lib/src/native_force_fields.dart",
+      "symbol": "NativeSpring",
+      "test": "packages/flutter3d_physics_native/test/native_force_fields_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Kinematic character controller",
+      "status": "done",
+      "file": "packages/flutter3d_physics_native/lib/src/native_dynamics.dart",
+      "symbol": "NativeCharacterMover",
+      "test": "packages/flutter3d_physics_native/test/native_character_mover_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Wheeled vehicles on springs",
+      "status": "done",
+      "file": "packages/flutter3d_physics_native/lib/src/native_world.dart",
+      "symbol": "NativeWheelSettings",
+      "test": "packages/flutter3d_physics_native/test/native_vehicle_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Sphere vehicle with tire model for racing",
+      "status": "done",
+      "file": "packages/flutter3d_game_racing/lib/src/vehicle/sphere_vehicle.dart",
+      "symbol": "SphereVehicle",
+      "test": "packages/flutter3d_game_racing/test/racing_world_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Particle fluids",
+      "status": "done",
+      "file": "packages/flutter3d_physics/lib/src/fluid/particle_fluid.dart",
+      "symbol": "ParticleFluid",
+      "test": "packages/flutter3d_physics_native/test/native_liquid_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Native fluid simulation",
+      "status": "done",
+      "file": "packages/flutter3d_physics_native/lib/src/native_fluid.dart",
+      "symbol": "NativeFluid",
+      "test": "packages/flutter3d_physics_native/test/native_fluid_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Shallow-water liquid",
+      "status": "done",
+      "file": "packages/flutter3d_physics_native/lib/src/native_world.dart",
+      "symbol": "NativeShallowLiquid",
+      "test": "packages/flutter3d_effects/test/shallow_workload_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Liquids in vessels and pipes",
+      "status": "done",
+      "file": "packages/flutter3d_physics/lib/src/fluid/liquid_body.dart",
+      "symbol": "LiquidBody",
+      "test": "packages/flutter3d_physics_native/test/web_core_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Buoyancy for floating bodies",
+      "status": "done",
+      "file": "packages/flutter3d_physics/lib/src/fluid/buoyancy.dart",
+      "symbol": "FloatingBody",
+      "test": "packages/flutter3d_physics/test/fluid/buoyancy_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Wind forces",
+      "status": "done",
+      "file": "packages/flutter3d_physics/lib/src/cloth/cloth_settings.dart",
+      "symbol": "WindSettings",
+      "test": "packages/flutter3d_physics_native/test/native_cloth_simulation_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Fire and burners",
+      "status": "done",
+      "file": "packages/flutter3d_physics_native/lib/src/native_world.dart",
+      "symbol": "NativeFire",
+      "test": "packages/flutter3d_elements/test/fire_and_bodies_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Explosions and debris",
+      "status": "done",
+      "file": "packages/flutter3d_physics_native/lib/src/native_debris.dart",
+      "symbol": "NativeDebris",
+      "test": "packages/flutter3d_physics_native/test/web_core_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Level destruction with breaches",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/level/breaches.dart",
+      "symbol": "Breaches",
+      "test": "packages/flutter3d_app/test/level_loader_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Burning wrecks",
+      "status": "done",
+      "file": "packages/flutter3d_game_physics/lib/src/wrecks/burning_wrecks.dart",
+      "symbol": "BurningWrecks",
+      "test": "packages/flutter3d_game_physics/test/wrecks/burning_wrecks_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Deterministic portable math",
+      "status": "done",
+      "file": "packages/flutter3d_foundation/lib/src/portable_math.dart",
+      "symbol": "Portable",
+      "test": "packages/flutter3d_physics_native/test/native_ragdoll_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Rollback netcode session",
+      "status": "done",
+      "file": "packages/flutter3d_net/lib/src/rollback_session.dart",
+      "symbol": "RollbackSession",
+      "test": "packages/flame_multiplayer/test/party_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Rewind buffer (time travel)",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/save/rewind.dart",
+      "symbol": "RewindBuffer",
+      "test": "packages/flutter3d_sim/test/rewind_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Run timeline for recorded runs",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/run/run_timeline.dart",
+      "symbol": "RunTimeline",
+      "test": "packages/flutter3d_app/example/test/twin_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Navigation mesh",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/nav/navmesh/navmesh.dart",
+      "symbol": "NavMesh",
+      "test": "packages/flutter3d_sim/test/navmesh_links_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Navigation grid",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/nav/nav_grid.dart",
+      "symbol": "NavGrid",
+      "test": "packages/flutter3d_game_ui/test/hud/automap_view_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Flow fields",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/nav/flow_field.dart",
+      "symbol": "FlowField",
+      "test": "packages/flutter3d_demo_content/test/shooter/navigation_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Navigation jump links",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/nav/jump_links.dart",
+      "symbol": "JumpLink",
+      "test": "packages/flutter3d_sim/test/jump_links_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Behaviour trees",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/actors/behaviour_tree.dart",
+      "symbol": "BehaviorTree",
+      "test": "packages/flutter3d_sim/test/cutscene_actors_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Trigger volumes",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/world/signals.dart",
+      "symbol": "TriggerVolume",
+      "test": "packages/flutter3d_game_platformer/test/keys_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Simulation in a background isolate",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/loop/isolate_simulation.dart",
+      "symbol": "IsolateSimulation",
+      "test": "packages/flutter3d_app/test/xr_session_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Physics and simulation",
+      "name": "Procedural level generation (wave function collapse)",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/procgen/wfc.dart",
+      "symbol": "WfcTile",
+      "test": "packages/flutter3d_sim/test/procgen_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Assets and formats",
+      "name": "glTF/GLB reading",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/gltf/gltf_loader.dart",
+      "symbol": "GltfLoader",
+      "test": "packages/flutter3d_app/test/scene_widgets_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Assets and formats",
+      "name": "glTF/GLB writing",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/gltf/gltf_writer.dart",
+      "symbol": "GltfWriter",
+      "test": "packages/flutter3d_build/test/render_command_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Assets and formats",
+      "name": "Draco mesh decoding in glTF",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/formats/draco/draco_decoder.dart",
+      "symbol": "decodeDraco",
+      "test": "packages/flutter3d_core/test/formats/draco_test.dart",
+      "note": "Decoding only; there is no Draco encoder."
+    },
+    {
+      "category": "Assets and formats",
+      "name": "Meshopt buffer decoding in glTF",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/formats/meshopt/meshopt_vertex_codec.dart",
+      "symbol": "decodeMeshoptVertexBufferV0",
+      "test": "packages/flutter3d_core/test/formats/meshopt/meshopt_vertex_codec_roundtrip_test.dart",
+      "note": "Vertex buffers can also be encoded; index-buffer encoding is not verified."
+    },
+    {
+      "category": "Assets and formats",
+      "name": "glTF material extensions (volume, clearcoat, sheen, and more)",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/material_extensions.dart",
+      "symbol": "KHR_materials_volume",
+      "test": "packages/flutter3d_core/test/formats/material_extensions_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Assets and formats",
+      "name": "glTF unlit materials",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/gltf/gltf_loader_materials.dart",
+      "symbol": "KHR_materials_unlit",
+      "test": "packages/flutter3d_core/test/formats/gltf_webp_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Assets and formats",
+      "name": "glTF level-of-detail extension",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/gltf/gltf_extension_reader.dart",
+      "symbol": "MSFT_lod",
+      "test": "packages/flutter3d_model_core/test/lod_export_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Assets and formats",
+      "name": "Gaussian splats in glTF",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/gltf/gltf_loader_scene.dart",
+      "symbol": "KHR_gaussian_splatting",
+      "test": "packages/flutter3d_cpu/test/splat_gltf_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Assets and formats",
+      "name": "OBJ loading",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/obj/obj_loader.dart",
+      "symbol": "ObjLoader",
+      "test": "packages/flutter3d_testing/test/differential_frame_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Assets and formats",
+      "name": "STL loading",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/stl/stl_loader.dart",
+      "symbol": "StlLoader",
+      "test": "packages/flutter3d_mcp/test/model/import_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Assets and formats",
+      "name": "PLY splat loading",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/formats/splat/splat_ply.dart",
+      "symbol": "SplatPly",
+      "test": "packages/flutter3d_build/test/convert_models_test.dart",
+      "note": "Point-cloud PLY files are rejected; mesh PLY goes through the converter."
+    },
+    {
+      "category": "Assets and formats",
+      "name": "USDZ writing",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/formats/usdz/usdz_writer.dart",
+      "symbol": "UsdzWriter",
+      "test": "packages/flutter3d_core/test/formats/usdz_writer_test.dart",
+      "note": "USD reading exists only in the build-time converter, not at runtime."
+    },
+    {
+      "category": "Assets and formats",
+      "name": "USDA input in the converter",
+      "status": "partial",
+      "file": "packages/flutter3d_build/lib/src/convert/usd_input.dart",
+      "symbol": "convertUsdInput",
+      "test": "packages/flutter3d_build/test/convert_command_test.dart",
+      "note": "Converter input only, not a runtime loader."
+    },
+    {
+      "category": "Assets and formats",
+      "name": "Unity scene input in the converter",
+      "status": "partial",
+      "file": "packages/flutter3d_build/lib/src/convert/unity_input.dart",
+      "symbol": "convertUnityInput",
+      "test": "packages/flutter3d_build/test/convert_unity_test.dart",
+      "note": "Converter input only, not a runtime loader."
+    },
+    {
+      "category": "Assets and formats",
+      "name": "Godot scene input in the converter",
+      "status": "partial",
+      "file": "packages/flutter3d_build/lib/src/convert/godot_input.dart",
+      "symbol": "convertGodotInput",
+      "test": "packages/flutter3d_build/test/convert_godot_test.dart",
+      "note": "Converter input only, not a runtime loader."
+    },
+    {
+      "category": "Assets and formats",
+      "name": "Asset hot swap in a running app",
+      "status": "done",
+      "file": "packages/flutter3d_app/lib/src/hot_swap/hot_swap.dart",
+      "symbol": "ext.flutter3d.assets.swap",
+      "test": "packages/flutter3d_editor_play/test/flutter_run_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Assets and formats",
+      "name": "Asset build manifest (flutter3d_assets.yaml)",
+      "status": "done",
+      "file": "packages/flutter3d_build/lib/src/manifest.dart",
+      "symbol": "flutter3d_assets.yaml",
+      "test": "packages/flutter3d_build/test/lod_generate_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Assets and formats",
+      "name": "Per-device-class asset variants",
+      "status": "done",
+      "file": "packages/flutter3d_build/lib/src/device_classes.dart",
+      "symbol": "DeviceClass",
+      "test": "packages/flutter3d_build/test/device_classes_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Assets and formats",
+      "name": "Chunk streaming in the Flame bridge",
+      "status": "partial",
+      "file": "packages/flame_flutter3d/lib/src/world/chunk_streamer.dart",
+      "symbol": "ChunkStreamer",
+      "test": "packages/flame_flutter3d/test/chunk_streamer_test.dart",
+      "note": "Only paged splats and the Flame chunk streamer stream; there is no general asset streaming."
+    },
+    {
+      "category": "Audio",
+      "name": "Distance attenuation models",
+      "status": "done",
+      "file": "packages/flutter3d_audio_core/lib/src/attenuation.dart",
+      "symbol": "Attenuation",
+      "test": "packages/flutter3d_audio_core/test/mixer_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Audio",
+      "name": "Equal-power stereo panning",
+      "status": "done",
+      "file": "packages/flutter3d_audio_core/lib/src/spatial.dart",
+      "symbol": "EqualPowerPanner",
+      "test": "packages/flutter3d_audio_core/test/speed_of_sound_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Audio",
+      "name": "Sound occlusion through the collision world",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/visuals/sound_occlusion.dart",
+      "symbol": "SoundOcclusion",
+      "test": "packages/flutter3d_game/test/sound_occlusion_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Audio",
+      "name": "Reverb effect on buses",
+      "status": "partial",
+      "file": "packages/flutter3d_audio_core/lib/src/bus_effect.dart",
+      "symbol": "ReverbEffect",
+      "test": "packages/flutter3d_audio/test/bus_routes_test.dart",
+      "note": "Declared in the model, but no backend renders real reverb."
+    },
+    {
+      "category": "Audio",
+      "name": "Doppler shift",
+      "status": "partial",
+      "file": "packages/flutter3d_audio_core/lib/src/spatial.dart",
+      "symbol": "dopplerFactor",
+      "test": "packages/flutter3d_audio_core/test/speed_of_sound_test.dart",
+      "note": "The factor is wired but off by default."
+    },
+    {
+      "category": "Audio",
+      "name": "Mixer with buses",
+      "status": "done",
+      "file": "packages/flutter3d_audio_core/lib/src/mixer.dart",
+      "symbol": "AudioBus",
+      "test": "packages/flutter3d_audio/test/bus_routes_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Audio",
+      "name": "Mix snapshots and ducking",
+      "status": "done",
+      "file": "packages/flutter3d_audio_core/lib/src/mix_snapshot.dart",
+      "symbol": "DuckRule",
+      "test": "packages/flutter3d_audio_core/test/audio_model_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Audio",
+      "name": "Layered and blended music loops",
+      "status": "done",
+      "file": "packages/flutter3d_audio_core/lib/src/engine_sound.dart",
+      "symbol": "BlendedLoop",
+      "test": "packages/flutter3d_audio_core/test/engine_sound_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Audio",
+      "name": "Soundtrack plugin with cue sheets",
+      "status": "done",
+      "file": "packages/flutter3d_game_kit/lib/src/soundtrack/soundtrack_plugin.dart",
+      "symbol": "SoundtrackPlugin",
+      "test": "packages/flutter3d_game_kit/test/soundtrack/soundtrack_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Audio",
+      "name": "SoLoud audio backend",
+      "status": "done",
+      "file": "packages/flutter3d_audio/lib/src/soloud_backend.dart",
+      "symbol": "SoLoudBackend",
+      "test": "packages/flutter3d_audio/test/bus_routes_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Audio",
+      "name": "Silent audio backend",
+      "status": "done",
+      "file": "packages/flutter3d_audio_core/lib/src/backend.dart",
+      "symbol": "SilentBackend",
+      "test": "packages/flutter3d_audio/test/speakers_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Keyboard, mouse, touch and gamepad action maps",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/input/action_map.dart",
+      "symbol": "ActionMap",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Gamepad input mapped onto game actions",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/input/pad_actions.dart",
+      "symbol": "PadInput",
+      "test": "packages/flutter3d_game/test/pad_presses_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "On-screen touch controls",
+      "status": "done",
+      "file": "packages/flutter3d_game_ui/lib/src/touch/touch_controls.dart",
+      "symbol": "TouchControls",
+      "test": "packages/flutter3d_game_ui/test/accessibility_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Rebinding settings section with saved bindings",
+      "status": "done",
+      "file": "packages/flutter3d_game_ui/lib/src/settings/action_bindings_section.dart",
+      "symbol": "ActionBindingsSection",
+      "test": "packages/flutter3d_game_ui/test/settings/settings_overlay_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Pointer lock",
+      "status": "partial",
+      "file": "packages/flutter3d_pointer_lock/lib/flutter3d_pointer_lock.dart",
+      "symbol": "PointerLock",
+      "test": "packages/flutter3d_pointer_lock/test/scripted_pointer_lock_test.dart",
+      "note": "Not every desktop platform is verified in practice."
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Gamepad platform support",
+      "status": "partial",
+      "file": "packages/pad_input/lib/src/gamepad_platform_interface.dart",
+      "symbol": "PadRumble",
+      "test": "packages/pad_input/test/rumble_test.dart",
+      "note": "Rumble depends on platform; support varies by device."
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Phone haptic feedback reactions",
+      "status": "partial",
+      "file": "packages/flutter3d_game_kit/lib/src/reactions/reaction.dart",
+      "symbol": "Haptic",
+      "test": "packages/flutter3d_game_kit/test/reactions/reactions_test.dart",
+      "note": "Uses the phone's haptic engine, not gamepad rumble."
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "In-game minimap widget",
+      "status": "done",
+      "file": "packages/flutter3d_game_ui/lib/src/hud/mini_map.dart",
+      "symbol": "MiniMap",
+      "test": "packages/flutter3d_game_ui/test/hud/mini_map_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Automap of explored space",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/nav/automap.dart",
+      "symbol": "Automap",
+      "test": "packages/flutter3d_sim/test/automap_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Game menu and title screens",
+      "status": "done",
+      "file": "packages/flutter3d_game_ui/lib/src/screens/title_sheet.dart",
+      "symbol": "TitleSheet",
+      "test": "packages/flutter3d_game_ui/test/accessibility_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Credits screen",
+      "status": "done",
+      "file": "packages/flutter3d_game_ui/lib/src/screens/credits.dart",
+      "symbol": "Credits",
+      "test": "packages/flutter3d_game_ui/test/accessibility_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Ending sheet",
+      "status": "done",
+      "file": "packages/flutter3d_game_ui/lib/src/screens/ending_sheet.dart",
+      "symbol": "EndingSheet",
+      "test": "packages/flutter3d_game_ui/test/accessibility_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Game UI localization",
+      "status": "partial",
+      "file": "packages/flutter3d_game_ui/lib/src/l10n/game_localizations.dart",
+      "symbol": "Flutter3dGameLocalizations",
+      "test": "",
+      "note": "Ships English and Russian only."
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Accessibility accommodations (motion, contrast, colour vision)",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/config/accommodations.dart",
+      "symbol": "Accommodations",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Colour-vision correction post effect",
+      "status": "done",
+      "file": "packages/flutter3d_post/lib/src/accessibility/color_vision_addon.dart",
+      "symbol": "ColorVisionAddon",
+      "test": "packages/flutter3d_post/test/accessibility/color_vision_addon_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "High-contrast rendering",
+      "status": "done",
+      "file": "packages/flutter3d_post/lib/src/style/style_addon.dart",
+      "symbol": "HighContrastAddon",
+      "test": "packages/flutter3d_post/test/style/style_addon_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Spoken in-game events for screen readers",
+      "status": "done",
+      "file": "packages/flutter3d_game_ui/lib/src/access/spoken_events.dart",
+      "symbol": "SpokenEvents",
+      "test": "packages/flutter3d_game_ui/test/access/spoken_events_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Save slots",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/screens/save_file.dart",
+      "symbol": "SaveSlots",
+      "test": "packages/flutter3d_game/test/save_slots_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Versioned save schemas with migrations",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/save/save_schema.dart",
+      "symbol": "SaveSchema",
+      "test": "packages/flutter3d_sim/test/save_record_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Autosave",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/run/autosave.dart",
+      "symbol": "Autosave",
+      "test": "packages/flutter3d_game/test/autosave_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Cloud saves over HTTP",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/cloud/http_cloud_saves.dart",
+      "symbol": "HttpCloudSaves",
+      "test": "packages/flutter3d_game/test/cloud_save_stores_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Platform cloud save store",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/cloud/platform_cloud_saves.dart",
+      "symbol": "PlatformCloudSaves",
+      "test": "packages/flutter3d_game/test/cloud_save_stores_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Cloud save synchronisation",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/cloud/save_sync.dart",
+      "symbol": "SaveSync",
+      "test": "packages/flutter3d_game/test/save_sync_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Best runs and shareable run bundles",
+      "status": "partial",
+      "file": "packages/flutter3d_game_kit/lib/src/ghost/best_run.dart",
+      "symbol": "BestRun",
+      "test": "packages/flutter3d_game_kit/test/ghost/ghost_test.dart",
+      "note": "No platform achievement or leaderboard service integration."
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Run sharing service",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/share/share_bundle.dart",
+      "symbol": "ShareBundle",
+      "test": "packages/flutter3d_sim/test/run_service_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Consent-gated telemetry upload",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/telemetry/telemetry_upload.dart",
+      "symbol": "TelemetryUploader",
+      "test": "packages/flutter3d_sim/test/telemetry_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Player consent management",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/cloud/consents.dart",
+      "symbol": "Consents",
+      "test": "packages/flutter3d_game/test/consents_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Playtest heatmaps",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/telemetry/heatmap.dart",
+      "symbol": "Heatmap",
+      "test": "packages/flutter3d_sim/test/telemetry_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Photo mode",
+      "status": "done",
+      "file": "packages/flutter3d_game_ui/lib/src/photo_mode/photo_mode.dart",
+      "symbol": "PhotoMode",
+      "test": "packages/flutter3d_game_ui/test/photo_mode/photo_mode_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Photo camera",
+      "status": "done",
+      "file": "packages/flutter3d_camera/lib/src/photo_camera.dart",
+      "symbol": "PhotoCamera",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Photo capture with filters and alpha",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/photo_capture.dart",
+      "symbol": "PhotoCaptureReport",
+      "test": "packages/flutter3d_cpu/test/photo_capture_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Ghost replays",
+      "status": "done",
+      "file": "packages/flutter3d_game_kit/lib/src/ghost/ghost.dart",
+      "symbol": "Ghost",
+      "test": "packages/flutter3d_game_kit/test/ghost/ghost_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Run recording for replays",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/save/recorder.dart",
+      "symbol": "GhostRecorder",
+      "test": "packages/flutter3d_sim/test/replay_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Spectating a live party",
+      "status": "done",
+      "file": "packages/flame_multiplayer/lib/src/party.dart",
+      "symbol": "PartyTapeWatcher",
+      "test": "packages/flame_multiplayer/test/party_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Rollback netcode",
+      "status": "done",
+      "file": "packages/flutter3d_net/lib/src/rollback_session.dart",
+      "symbol": "RollbackSession",
+      "test": "packages/flutter3d_net/test/rollback_stats_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Authoritative server with predicting client",
+      "status": "done",
+      "file": "packages/flame_multiplayer/lib/src/party.dart",
+      "symbol": "PredictingClient",
+      "test": "packages/flame_multiplayer/test/party_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Authority server for multiplayer parties",
+      "status": "done",
+      "file": "packages/flame_multiplayer/lib/src/party.dart",
+      "symbol": "AuthorityServer",
+      "test": "packages/flame_multiplayer/test/party_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "WebSocket transport",
+      "status": "done",
+      "file": "packages/flutter3d_net/lib/src/websocket_transport.dart",
+      "symbol": "WebSocketTransport",
+      "test": "packages/flutter3d_net/test/relay_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "WebRTC transport",
+      "status": "done",
+      "file": "packages/flutter3d_net_webrtc/lib/src/webrtc_transport.dart",
+      "symbol": "WebRtcTransport",
+      "test": "packages/flutter3d_net_webrtc/test/webrtc_transport_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Turn-based networking",
+      "status": "done",
+      "file": "packages/flame_multiplayer/lib/src/baton_stream.dart",
+      "symbol": "BatonStream",
+      "test": "packages/flame_multiplayer/test/multiplayer_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Relay server for parties",
+      "status": "done",
+      "file": "packages/flutter3d_net/lib/src/party_join.dart",
+      "symbol": "RelayMessages",
+      "test": "packages/flutter3d_net/test/relay_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Lockstep-style play via rollback with input delay",
+      "status": "partial",
+      "file": "packages/flutter3d_net/lib/src/rollback_session.dart",
+      "symbol": "RollbackStats",
+      "test": "packages/flutter3d_net/test/rollback_stats_test.dart",
+      "note": "Input-delay rollback only; no separate lockstep mode."
+    },
+    {
+      "category": "Input, UI and game services",
+      "name": "Party matchmaking by joining through a relay",
+      "status": "partial",
+      "file": "packages/flutter3d_net/lib/src/party_join.dart",
+      "symbol": "RelayMessages",
+      "test": "packages/flutter3d_net/test/relay_test.dart",
+      "note": "Join by code through a relay; no matchmaking service."
+    },
+    {
+      "category": "Tools",
+      "name": "Level editor with in-editor play",
+      "status": "done",
+      "file": "apps/flutter3d_editor/lib/main.dart",
+      "symbol": "EditorApp",
+      "test": "apps/flutter3d_editor/test/play_screen_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Editor play session on a running game",
+      "status": "done",
+      "file": "packages/flutter3d_editor_play/lib/src/flutter_run.dart",
+      "symbol": "FlutterRun",
+      "test": "packages/flutter3d_editor_play/test/flutter_run_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Model editor",
+      "status": "done",
+      "file": "apps/flutter3d_modeler/lib/src/screen/app_wiring.dart",
+      "symbol": "ModelerApp",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Material editing panels",
+      "status": "partial",
+      "file": "apps/flutter3d_editor/lib/src/editor_cubit.dart",
+      "symbol": "EditorCubit",
+      "test": "apps/flutter3d_editor/test/material_panel_test.dart",
+      "note": "Panel-based material editing; no node graph editor."
+    },
+    {
+      "category": "Tools",
+      "name": "Editor MCP server",
+      "status": "done",
+      "file": "packages/flutter3d_mcp/lib/src/editor/editor_server.dart",
+      "symbol": "EditorMcpServer",
+      "test": "packages/flutter3d_mcp/test/editor/lesson_authoring_mcp_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Model MCP server",
+      "status": "done",
+      "file": "packages/flutter3d_mcp/lib/src/model/model_server.dart",
+      "symbol": "ModelMcpServer",
+      "test": "packages/flutter3d_mcp/test/kit/tool_annotations_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Project MCP server",
+      "status": "done",
+      "file": "packages/flutter3d_mcp/lib/src/kit/project_server.dart",
+      "symbol": "ProjectMcpServer",
+      "test": "packages/flutter3d_mcp/test/kit/mcp_tools_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Simulation MCP server for blind play",
+      "status": "done",
+      "file": "packages/flutter3d_sim_mcp/lib/src/sim_server.dart",
+      "symbol": "SimMcpServer",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Diagnostic MCP server",
+      "status": "done",
+      "file": "packages/flutter3d_sim_mcp/lib/src/diagnostic_server.dart",
+      "symbol": "DiagnosticMcpServer",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Project doctor command",
+      "status": "done",
+      "file": "packages/flutter3d_build/lib/src/doctor.dart",
+      "symbol": "DoctorCheck",
+      "test": "packages/flutter3d_build/test/doctor_assets_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Profiling: memory report",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/engine/render/memory_report.dart",
+      "symbol": "MemoryReport",
+      "test": "packages/flutter3d_cpu/test/probe_blend_test.dart",
+      "note": "GPU timestamps are available only on WebGPU."
+    },
+    {
+      "category": "Tools",
+      "name": "Frame capture",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/frame_capture.dart",
+      "symbol": "FrameCapture",
+      "test": "packages/flutter3d_core/test/formats/frame_capture_fixture_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Draw journal",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/draw_journal.dart",
+      "symbol": "DrawJournal",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Run timeline VM service extensions",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/run/run_timeline.dart",
+      "symbol": "RunTimeline",
+      "test": "packages/flutter3d_game/test/run_timeline_scrub_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Replay golden testing",
+      "status": "done",
+      "file": "packages/flutter3d_testing/lib/src/replay_golden.dart",
+      "symbol": "replay",
+      "test": "packages/flutter3d_testing/test/replay_pacing_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Golden image comparison",
+      "status": "done",
+      "file": "packages/flutter3d_testing/lib/src/golden.dart",
+      "symbol": "golden",
+      "test": "packages/flutter3d_testing/test/differential_frame_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Conformance checks",
+      "status": "done",
+      "file": "packages/flutter3d_conformance/lib/flutter3d_conformance.dart",
+      "symbol": "ConformanceCheck",
+      "test": "packages/flutter3d_conformance/test/honesty_tier_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Plugin manifests",
+      "status": "done",
+      "file": "packages/flutter3d_plugin_api/lib/src/manifest.dart",
+      "symbol": "PluginManifest",
+      "test": "packages/flutter3d_plugin_api/test/manifest_keys_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Wasm plugin runtime",
+      "status": "done",
+      "file": "packages/flutter3d_plugin_runtime/lib/src/wasm/module.dart",
+      "symbol": "WasmModule",
+      "test": "packages/flutter3d_plugin_runtime/test/wasm_interpreter_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Wasm plugins",
+      "status": "done",
+      "file": "packages/flutter3d_plugin_runtime/lib/src/wasm/system.dart",
+      "symbol": "WasmPlugin",
+      "test": "packages/flutter3d_plugin_runtime/test/wasm_system_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Project creation command",
+      "status": "done",
+      "file": "packages/flutter3d_build/bin/create.dart",
+      "symbol": "create",
+      "test": "packages/flutter3d_build/test/create_project_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Tools",
+      "name": "Model conversion command",
+      "status": "done",
+      "file": "packages/flutter3d_build/bin/convert.dart",
+      "symbol": "convert",
+      "test": "packages/flutter3d_build/test/convert_command_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Platforms",
+      "name": "Headless simulation runs",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/loop/headless_run.dart",
+      "symbol": "HeadlessRun",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Platforms",
+      "name": "Simulation in a background isolate",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/loop/isolate_simulation.dart",
+      "symbol": "IsolateSimulation",
+      "test": "packages/flutter3d_sim/test/isolate_simulation_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Platforms",
+      "name": "WebGPU backend",
+      "status": "done",
+      "file": "packages/flutter3d_webgpu/lib/src/webgpu_device.dart",
+      "symbol": "WebGpuDevice",
+      "test": "packages/flutter3d_webgpu/test/webgpu_draw_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Platforms",
+      "name": "Platform support matrix",
+      "status": "partial",
+      "file": "SUPPORT.md",
+      "symbol": "Best effort",
+      "test": "",
+      "note": "Some platforms are built in CI but not played on real hardware."
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Selection outlines",
+      "status": "done",
+      "file": "packages/flutter3d_post/lib/src/style/style_addon.dart",
+      "symbol": "OutlinesAddon",
+      "test": "packages/flutter3d_post/test/style/style_addon_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Outline marks for game actors",
+      "status": "done",
+      "file": "packages/flutter3d_game/lib/src/visuals/outline_marks.dart",
+      "symbol": "OutlineMarks",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Fit camera to bounds",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/orbit_controller.dart",
+      "symbol": "frameBounds",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Photo saving to disk",
+      "status": "done",
+      "file": "packages/flutter3d_app/lib/src/photo/photo_shelf.dart",
+      "symbol": "savePhoto",
+      "test": "packages/flutter3d_app/test/photo_shelf_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Instanced mesh rendering",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/instanced_mesh_node.dart",
+      "symbol": "InstancedMeshNode",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Impostor rendering",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/impostor_node.dart",
+      "symbol": "ImpostorNode",
+      "test": "packages/flutter3d_build/test/impostor_bake_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Physical sky",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/render/physical_sky.dart",
+      "symbol": "PhysicalSky",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Sky looks",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/sky_gradient.dart",
+      "symbol": "SkyLook",
+      "test": "packages/flutter3d/test/sky_test.dart",
+      "note": "No named library of environment presets."
+    },
+    {
+      "category": "Non-game applications",
+      "name": "USDZ export",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/formats/usdz/usdz_writer.dart",
+      "symbol": "UsdzWriter",
+      "test": "packages/flutter3d_core/test/formats/usdz_writer_test.dart",
+      "note": "Exports USDZ but does not launch AR viewing."
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Large world coordinates",
+      "status": "done",
+      "file": "packages/flutter3d_foundation/lib/src/world_position.dart",
+      "symbol": "WorldPosition",
+      "test": "",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Heightfield terrain",
+      "status": "partial",
+      "file": "packages/flutter3d_sim/lib/src/level/heightfield.dart",
+      "symbol": "Heightfield",
+      "test": "packages/flutter3d_sim/test/heightfield_test.dart",
+      "note": "No elevation-model or geospatial data import."
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Gaussian splat clouds",
+      "status": "partial",
+      "file": "packages/flutter3d_core/lib/src/formats/splat/splat_cloud.dart",
+      "symbol": "SplatCloud",
+      "test": "packages/flutter3d_core/test/engine/splat_contributor_test.dart",
+      "note": "Splats only; plain point-cloud files are rejected."
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Material variants",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/gltf/gltf_loader_mesh.dart",
+      "symbol": "KHR_materials_variants",
+      "test": "packages/flutter3d_core/test/formats/variants_pointer_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Data-source driven scenes with telemetry",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/level/data_source.dart",
+      "symbol": "EduDataSource",
+      "test": "packages/flutter3d_sim/test/data_source_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Data source time scrubbing",
+      "status": "done",
+      "file": "packages/flutter3d_sim/lib/src/save/data_source_trace.dart",
+      "symbol": "DataSourceTrace",
+      "test": "packages/flutter3d_sim/test/data_source_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Lesson player with stereo view",
+      "status": "done",
+      "file": "packages/flutter3d_stereo/lib/src/lesson_player.dart",
+      "symbol": "LessonPlayer",
+      "test": "packages/flutter3d_stereo/test/lesson_player_flat_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Lesson authoring",
+      "status": "done",
+      "file": "packages/flutter3d_editor_core/lib/src/lesson_authoring.dart",
+      "symbol": "edu_annotation",
+      "test": "packages/flutter3d_editor_core/test/lesson_authoring_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Lesson viewer with turntable orbit",
+      "status": "done",
+      "file": "apps/flutter3d_lesson_viewer/lib/src/orbit_cubit.dart",
+      "symbol": "OrbitCubit",
+      "test": "apps/flutter3d_lesson_viewer/test/lesson_view_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Lesson questions and checks",
+      "status": "partial",
+      "file": "packages/flutter3d_stereo/lib/src/lesson_player.dart",
+      "symbol": "LessonPlayer",
+      "test": "packages/flutter3d_stereo/test/lesson_player_flat_test.dart",
+      "note": "The format carries checks; the viewer does not ask questions."
+    },
+    {
+      "category": "Non-game applications",
+      "name": "Pendulum lab with divergence checks",
+      "status": "done",
+      "file": "packages/flutter3d_education/lib/src/lab/pendulum_lab_run.dart",
+      "symbol": "PendulumLabRun",
+      "test": "packages/flutter3d_education/test/lab/pendulum_lab_run_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "LTI 1.3 launch validation",
+      "status": "done",
+      "file": "packages/flutter3d_education_lti/lib/src/lti_launch_validator.dart",
+      "symbol": "LtiLaunchValidator",
+      "test": "packages/flutter3d_education_lti/test/lti_launch_validator_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "LTI assignment and grade scores",
+      "status": "done",
+      "file": "packages/flutter3d_education_lti/lib/src/ags_client.dart",
+      "symbol": "AgsClient",
+      "test": "packages/flutter3d_education_lti/test/check_reporter_test.dart",
+      "note": ""
+    },
+    {
+      "category": "Non-game applications",
+      "name": "xAPI statements",
+      "status": "done",
+      "file": "packages/flutter3d_education_lti/lib/src/xapi_statement.dart",
+      "symbol": "XapiStatement",
+      "test": "packages/flutter3d_education_lti/test/xapi_client_test.dart",
+      "note": ""
+    }
+  ]
+}

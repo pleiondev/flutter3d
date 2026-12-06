@@ -161,6 +161,10 @@ in_dir() {
 # here. See tool/structure.dart for why they moved.
 step "structure" dart run tool/structure.dart
 
+# The list of what flutter3d does, `doc/capabilities.json`, holds each row to
+# its file, its symbol and its test; a row whose evidence has gone fails.
+step "capabilities" dart run tool/capabilities_check.dart
+
 # **`ARCHITECTURE.md` §13 has claimed `dart format` as this repository's style
 # since before there was a check for it, and 637 of 874 files did not match.**
 # Not through neglect: Dart 3.7 changed the formatter, and a repository nobody
