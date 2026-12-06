@@ -417,6 +417,28 @@ void main() {
     });
   });
 
+  group('a shot', () {
+    test('is captioned with the way it came from, in both languages', () {
+      final eye = Vector3.zero();
+      final forward = Vector3(0.0, 0.0, -1.0);
+      final right = Vector3(1.0, 0.0, 0.0);
+      String at(double x, double z) =>
+          shotCaptionKey(eye, forward, right, Vector3(x, 0.0, z));
+      expect(at(0.0, -5.0), 'caption.shot.ahead');
+      expect(at(0.5, 5.0), 'caption.shot.behind');
+      expect(at(-5.0, 1.0), 'caption.shot.left');
+      expect(at(5.0, -1.0), 'caption.shot.right');
+      expect(
+        cryptStrings.resolve('caption.shot.left', const Locale('ru')),
+        '[Выстрел слева]',
+      );
+      expect(
+        cryptStrings.resolve('caption.shot.ahead', const Locale('en')),
+        '[Gunshot ahead]',
+      );
+    });
+  });
+
   group('the crypt dressed', () {
     test('a hurt monster in view has a bar, a whole one has none', () async {
       // Mutation: drop the `current < maximum` check — every monster in the

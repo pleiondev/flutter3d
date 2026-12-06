@@ -42,6 +42,10 @@ final GameStrings cryptStrings = GameStrings(<String, Map<String, String>>{
     'caption.footsteps.behind': '[Footsteps behind you]',
     'caption.footsteps.left': '[Footsteps to the left]',
     'caption.footsteps.right': '[Footsteps to the right]',
+    'caption.shot.ahead': '[Gunshot ahead]',
+    'caption.shot.behind': '[Gunshot behind you]',
+    'caption.shot.left': '[Gunshot to the left]',
+    'caption.shot.right': '[Gunshot to the right]',
   },
   'ru': <String, String>{
     'sign.exit': 'Выход',
@@ -54,6 +58,10 @@ final GameStrings cryptStrings = GameStrings(<String, Map<String, String>>{
     'caption.footsteps.behind': '[Шаги за спиной]',
     'caption.footsteps.left': '[Шаги слева]',
     'caption.footsteps.right': '[Шаги справа]',
+    'caption.shot.ahead': '[Выстрел впереди]',
+    'caption.shot.behind': '[Выстрел за спиной]',
+    'caption.shot.left': '[Выстрел слева]',
+    'caption.shot.right': '[Выстрел справа]',
   },
 });
 
@@ -149,6 +157,21 @@ final class CryptSigns {
   /// Every sign said again in [locale].
   Future<void> relocale(Locale locale) => labels.applyLater(locale);
 }
+
+/// The key of the caption for a gunshot at [at], by the same reckoning as
+/// [footstepCaptionKey]: ahead, behind, to the left or to the right of a
+/// player at [eye] facing [forward] with [right] to their right.
+String shotCaptionKey(
+  Vector3 eye,
+  Vector3 forward,
+  Vector3 right,
+  Vector3 at,
+) => footstepCaptionKey(
+  eye,
+  forward,
+  right,
+  at,
+).replaceFirst('caption.footsteps.', 'caption.shot.');
 
 /// The key of the caption for a footstep at [at], heard by a player at
 /// [eye] facing [forward] with [right] to their right: ahead, behind, to

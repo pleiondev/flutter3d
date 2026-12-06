@@ -1847,6 +1847,23 @@ class _GameScreenState extends State<_GameScreen> {
     // is right for as long as nobody restarts and wrong from the first R. The
     // run owns it now, along with the clock, and `startFresh` empties both.
     if (events.any((GameEvent e) => e is ShotFired)) _weaponView.recoil();
+    // A shot, captioned for a player who cannot hear which way it came from;
+    // each caption once a step, as the log keeps its lines.
+    if (_captionsOn) {
+      for (final shot in events.whereType<ShotFired>()) {
+        player
+          ..eye(_eye)
+          ..aim(_aim)
+          ..right(_right);
+        _captions.add(
+          cryptStrings.resolve(
+            shotCaptionKey(_eye, _aim, _right, shot.from),
+            _locale,
+          ),
+          step: _loop.step,
+        );
+      }
+    }
     // `ls-g-01`: gated on the run, not on the application's own lifetime —
     // `_beginDemo` clears `_taughtFirstShot`, so a player restarting after
     // death is taught again, the same reason the kill count resets there
