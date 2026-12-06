@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-19",
+  "updated": "2026-12-06",
   "note": "Status of every row of 1.0-rc1-plan.md and 1.0-api-migrations.md, by `<wave>/<row>`: done, partial, active, blocked or todo (the default). Each wave's integration updates it with the plan's status lines; tool/progress.dart draws the dashboard from both.",
   "rows": {
     "0/0.1": "done",
@@ -88,7 +88,19 @@
     "4.3/4.3X2": "done",
     "4.3/4.3X3": "done",
     "4.3/4.3X4": "done",
-    "4.3/4.3Z": "done"
+    "4.3/4.3Z": "done",
+    "4.4/4.4A": "done",
+    "4.4/4.4B": "partial",
+    "4.4/4.4C": "done",
+    "4.4/4.4D": "done",
+    "4.4/4.4E": "partial",
+    "4.4/4.4F": "done",
+    "4.4/4.4G": "done",
+    "4.4/4.4H": "done",
+    "4.4/4.4I": "done",
+    "4.4/4.4J1": "partial",
+    "4.4/4.4J2": "partial",
+    "4.4/4.4Z": "partial"
   },
   "notes": {
     "0/0.5": "dart-apitool installed; the impeller runner is still to set up",
@@ -134,7 +146,12 @@
     "3.2/3F": "in 1.0.0; probes, external input, profile on the loop, observer path, GeoOrigin",
     "3.2/3G": "in 1.0.0; view time from TimeSource, ProbeBuilder, Binding3D, materials by id, lift on load",
     "3.2/3H": "in 1.0.0; asset identity, hub reference format, protocol snapshot and rule; 60 packages",
-    "4.3/4.3J": "Duration in settings and widgets: MovementSettings (coyote, jumpBuffer), RunnerSettings (coyote, wallCoyote, jumpBuffer, dashCooldown, dropThrough, slide, glideAfter), FollowSettings.lookAhead and the modeler's ClipTracksBar.blend; the step keeps double seconds, read once from the settings; argument migrations with a Duration template; rule 'a setting or a widget takes time as a Duration' by name in the snapshots and by doc in the source, empty allowlist. Left: time members of non-Settings definitions (DuckRule, MixSnapshot, ReverbEffect, WeaponDef, MonsterDef, PatrolBrain, RaceState, PoseRecorder, Daylight) stay double seconds"
+    "4.3/4.3J": "Duration in settings and widgets: MovementSettings (coyote, jumpBuffer), RunnerSettings (coyote, wallCoyote, jumpBuffer, dashCooldown, dropThrough, slide, glideAfter), FollowSettings.lookAhead and the modeler's ClipTracksBar.blend; the step keeps double seconds, read once from the settings; argument migrations with a Duration template; rule 'a setting or a widget takes time as a Duration' by name in the snapshots and by doc in the source, empty allowlist. Left: time members of non-Settings definitions (DuckRule, MixSnapshot, ReverbEffect, WeaponDef, MonsterDef, PatrolBrain, RaceState, PoseRecorder, Daylight) stay double seconds",
+    "4.4/4.4B": "Missing: the C snapshot and the Dart snapshot carry no combine rules; no tape shows the C core matching Dart bit for bit on kinematic, motor and combine; QueryFilter allow and triggers fall back to Dart (only mask and ignore reach the core); flutter3d_game_physics callers not moved.",
+    "4.4/4.4E": "Missing: no conformance check for DeviceError.subject; impeller, webgl, cpu and backend_null have no tests of their own for endFrame, beginFrameWith or scopes; only WebGPU's errors carry a subject; the five backends run frameChecks only on device (conformance_main.dart), not in a repo test.",
+    "4.4/4.4J1": "Missing: Spatial3DState and Camera3D(viewport, priority, layerMask) (both P2); no test that Model3D(asset:) is fed from ModelAssetCache; morphs by name and shareMaterials:false not confirmed by a test.",
+    "4.4/4.4J2": "Missing: FrameSequence, WidgetTexture.into and ModelInstance.toDocument (P2); one device in many widgets on the web (a canvas and a frame copy per placement) unconfirmed; no test of a page of cards under the live-context cap; loaders requesting frames through 4.4D load states, and a view reading the scope's DeviceSettings, have no dedicated test.",
+    "4.4/4.4Z": "The integration run has not happened: snapshots against 1.0.0-rc.2 (additions only), analyze, structure, touched suites, tape digests and goldens are not recorded as run; the sentences CONTRACTS must carry (colour slots, two time scales, frame-phase quarantine, manifest keys, sharing under a scope) are unchecked. api_against_pub needs pub.dev."
   },
   "goals": {
     "P1": "todo",
