@@ -55,13 +55,19 @@ final class QualitySetting {
 
   /// Nought is every effect as asked for; each tier above it takes a quarter
   /// of the samples and steps away and the temporal clip one k-DOP size
-  /// down, and from tier 2 halves the shadow maps.
+  /// down, and from tier 2 halves the shadow maps and marches reflections at
+  /// three quarters of the picture's size, at half from tier 3.
   final int tier;
 
   // Per tier: the share of samples and steps kept, the divisor of the shadow
   // maps' resolution.
   static const List<double> _kept = <double>[1.0, 0.75, 0.5, 0.25];
   static const List<int> _shadowDivisor = <int>[1, 1, 2, 4];
+
+  // Per tier: the share of the picture's size a reflection march runs at.
+  // Tier 1 keeps the sharp single draw, which is the one that costs a march
+  // per pixel and the one a quarter fewer steps already thins.
+  static const List<double> _reflectionScale = <double>[1.0, 1.0, 0.75, 0.5];
 
   /// [full] with this setting's levers pulled.
   ///
@@ -85,7 +91,13 @@ final class QualitySetting {
             )
           : null,
       reflections: full.reflections.enabled && tier > 0
-          ? full.reflections.copyWith(steps: fewer(full.reflections.steps, 4))
+          ? full.reflections.copyWith(
+              steps: fewer(full.reflections.steps, 4),
+              resolutionScale: math.min(
+                full.reflections.resolvedResolutionScale,
+                _reflectionScale[tier],
+              ),
+            )
           : null,
       contactShadows: full.contactShadows.enabled && tier > 0
           ? full.contactShadows.copyWith(

@@ -170,6 +170,37 @@ void main() {
       expect(applied.lightShafts.enabled, isFalse);
     });
 
+    test('marches reflections fewer steps at a smaller size, only down', () {
+      final withReflections = full.copyWith(
+        reflections: const ReflectionSettings(enabled: true, steps: 128),
+      );
+      final tier2 = const QualitySetting(
+        renderScale: 1.0,
+        tier: 2,
+      ).apply(withReflections).reflections;
+      expect(tier2.steps, 64);
+      expect(tier2.resolutionScale, 0.75);
+      final tier3 = const QualitySetting(
+        renderScale: 1.0,
+        tier: 3,
+      ).apply(withReflections).reflections;
+      expect(tier3.steps, 32);
+      expect(tier3.resolutionScale, 0.5);
+      // An application already at a quarter keeps it.
+      final small = withReflections.copyWith(
+        reflections: withReflections.reflections.copyWith(
+          resolutionScale: 0.25,
+        ),
+      );
+      expect(
+        const QualitySetting(renderScale: 1.0, tier: 3)
+            .apply(small)
+            .reflections
+            .resolutionScale,
+        0.25,
+      );
+    });
+
     test('scales the application\'s own render scale, not a fixed one', () {
       const setting = QualitySetting(renderScale: 0.5, tier: 0);
       expect(

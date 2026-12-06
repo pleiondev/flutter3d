@@ -188,6 +188,89 @@ void main() {
       expect(hits, greaterThan(100));
     });
 
+    test('the hit-point view is red and green in the picture, where it hit', () {
+      final points = _render(
+        _on.copyWith(debugView: ReflectionDebugView.hitPoint),
+      );
+      final picture = _render(
+        _on.copyWith(debugView: ReflectionDebugView.reflection),
+      );
+      var found = 0;
+      for (var i = 0; i < points.length; i += 4) {
+        expect(points[i + 2], 0.0);
+        expect(points[i], inInclusiveRange(0.0, 1.0));
+        expect(points[i + 1], inInclusiveRange(0.0, 1.0));
+        if (points[i] + points[i + 1] > 0.0) found++;
+      }
+      // Every pixel that reflected something read the picture somewhere.
+      expect(found, greaterThanOrEqualTo(_lit(picture)));
+      expect(found, greaterThan(100));
+    });
+
+    test('the steps view is grey and a ray that hits early takes few', () {
+      final taken = _render(
+        _on.copyWith(debugView: ReflectionDebugView.steps),
+      );
+      var most = 0.0;
+      for (var i = 0; i < taken.length; i += 4) {
+        expect(taken[i + 1], taken[i]);
+        expect(taken[i + 2], taken[i]);
+        expect(taken[i], inInclusiveRange(0.0, 1.0));
+        if (taken[i] > most) most = taken[i];
+      }
+      // A ray that ran out of steps reads one; the floor under the cubes has
+      // both kinds in the frame.
+      expect(most, closeTo(1.0, 1e-6));
+      expect(taken.where((v) => v > 0.0 && v < 0.5).length, greaterThan(0));
+    });
+
+    test('the polish view is the window the roughness leaves open', () {
+      final mirror = _render(
+        _on.copyWith(debugView: ReflectionDebugView.polish),
+      );
+      final stone = _render(
+        _on.copyWith(debugView: ReflectionDebugView.polish),
+        roughness: 0.6,
+      );
+      double top(Float32List f) => <double>[
+        for (var i = 0; i < f.length; i += 4) f[i],
+      ].reduce((a, b) => a > b ? a : b);
+      expect(top(mirror), closeTo(1.0, 1e-6));
+      expect(top(stone), 0.0);
+    });
+
+    test('six views name what the pass did, and the picture is none', () {
+      expect(
+        ReflectionDebugView.values.map((v) => v.name),
+        <String>[
+          'none',
+          'reflection',
+          'confidence',
+          'distance',
+          'hitPoint',
+          'steps',
+          'polish',
+        ],
+      );
+      for (final view in ReflectionDebugView.values) {
+        expect(ReflectionDebugView.byName(view.name), same(view));
+      }
+    });
+
+    test('a march of two hundred steps reaches what sixty-four cannot', () {
+      const short = ReflectionSettings(
+        enabled: true,
+        steps: 64,
+        stride: 0.03,
+        thickness: 0.15,
+        intensity: 1.0,
+        debugView: ReflectionDebugView.reflection,
+      );
+      final near = _lit(_render(short));
+      final far = _lit(_render(short.copyWith(steps: 200)));
+      expect(far, greaterThan(near));
+    });
+
     test('debugOnly is the reflection view', () {
       expect(
         _render(_on.copyWith(debugOnly: true)),

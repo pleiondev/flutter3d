@@ -121994,7 +121994,8 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective.
+  /// perspective. y, z: a linear fog's start and end, in metres, both
+  /// nought for the exponential fog — 1.0.0-rc.3.
   vec4 projection;
 }
 fog_info;
@@ -122015,6 +122016,12 @@ float FogDistance(vec3 world) {
 float FogTransmittance(vec3 world) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return 1.0;
+  // A linear fog's ramp — 1.0.0-rc.3, as `ApplyFog` takes it.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    return 1.0 - clamp((FogDistance(world) - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (world.y - fog_info.eye.y);
@@ -122648,7 +122655,10 @@ layout(std140) uniform ReflectionInfo {
   /// reflection is gone, read blurred by its lobe; nought for the sharp
   /// reflection that is gone by 0.25. w: the debug view: nought the picture,
   /// 1 only what the march found, which is the only way to see whether it
-  /// found anything, 2 how much of it is trusted, 3 how far the ray went.
+  /// found anything, 2 how much of it is trusted, 3 how far the ray went,
+  /// 4 where in the picture a hit was read (red and green are u and v), 5
+  /// the share of the march's steps the ray took, 6 how polished the
+  /// surface is.
   vec4 screen;
   /// The environment the lit pass reflected, so that a hit can take its place
   /// — see the end of [main]. x: its levels, nought when the lit pass read
@@ -122852,9 +122862,15 @@ void main() {
   float reach = stride * (float(steps) + 0.5);
   vec3 hitColor = vec3(0.0);
   float hit = 0.0;
+  vec2 hitPoint = vec2(0.0);
+  int taken = 0;
 
-  for (int i = 0; i < 64; i++) {
+  // Two hundred and fifty-six is the ceiling, and a real one: GLSL needs a
+  // constant bound, and a loop a uniform can lengthen without limit is a
+  // hang. The break below is what the setting really bounds it by.
+  for (int i = 0; i < 256; i++) {
     if (i >= steps) break;
+    taken = i + 1;
 
     vec2 uv = UvOf(march);
     if (uv.x < -0.5) break;
@@ -122923,6 +122939,7 @@ void main() {
         vec2 hitUv = UvOf(hi);
         if (hitUv.x < -0.5) hitUv = uv;
         hitColor = textureLod(scene_texture, hitUv, 0.0).rgb;
+        hitPoint = hitUv;
         if (glossyLimit > 0.0 && roughness > 0.05) {
           // The lobe's width where the ray lands: GGX's alpha, the square of
           // the perceptual roughness, is near enough the tangent of the cone
@@ -123007,7 +123024,18 @@ void main() {
   // A delta draw's change, unclamped: the apply draw clamps against the
   // picture at its own size. [replaced] is nought where no levels were read.
   vec3 shown = delta ? reflection - replaced : composed;
-  if (debugView > 2.5) {
+  if (debugView > 5.5) {
+    // How polished the surface is: the window the roughness leaves open.
+    shown = vec3(polish);
+  } else if (debugView > 4.5) {
+    // The steps the ray took, a share of the setting; a ray that found
+    // nothing took them all, and one that hit early took few.
+    shown = vec3(float(taken) / max(float(steps), 1.0));
+  } else if (debugView > 3.5) {
+    // Where the hit was read from, as a colour: red is u, green is v; black
+    // where the march found nothing.
+    shown = vec3(hit > 0.0 ? hitPoint : vec2(0.0), 0.0);
+  } else if (debugView > 2.5) {
     // How far the ray went before it hit, a share of the march's reach;
     // black where it found nothing.
     shown = vec3(hit > 0.0 ? travelled / reach : 0.0);

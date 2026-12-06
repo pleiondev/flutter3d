@@ -468,6 +468,30 @@ abstract final class GoldenBreadth {
         ),
       );
 
+  /// `ssr-long-half`'s settings: two hundred steps of five centimetres, the
+  /// march at half the picture's size, on the satin floor.
+  static RenderSettings ssrLongHalfSettings(RenderSettings settings) =>
+      settings.copyWith(
+        reflections: const ReflectionSettings(
+          enabled: true,
+          steps: 200,
+          stride: 0.05,
+          thickness: 0.12,
+          intensity: 0.9,
+          glossyRoughness: 0.7,
+          resolutionScale: 0.5,
+        ),
+      );
+
+  /// `ssr-hit-points`'s settings: the same march as [ssrGlossySettings], shown
+  /// as where each hit was read from.
+  static RenderSettings ssrHitPointsSettings(RenderSettings settings) =>
+      ssrGlossySettings(settings).copyWith(
+        reflections: ssrGlossySettings(
+          settings,
+        ).reflections.copyWith(debugView: ReflectionDebugView.hitPoint),
+      );
+
   /// `smaa-low`: `smaa-teapot` at the low preset — a higher threshold and
   /// four pixels of search.
   static RenderSettings smaaLow(RenderSettings settings) => settings.copyWith(

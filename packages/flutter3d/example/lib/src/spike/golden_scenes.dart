@@ -1460,6 +1460,31 @@ final List<GoldenScene> kGoldenScenes = <GoldenScene>[
     configure: GoldenBreadth.ssrGlossySettings,
   ),
 
+  // The long march at half size: two hundred steps, reflections drawn in two
+  // parts, on the satin floor.
+  const GoldenScene(
+    name: 'ssr-long-half',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.ssrGlossy,
+    configure: GoldenBreadth.ssrLongHalfSettings,
+  ),
+
+  // Where each hit of `ssr-glossy` was read from, as red and green.
+  const GoldenScene(
+    name: 'ssr-hit-points',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenBreadth.ssrGlossy,
+    configure: GoldenBreadth.ssrHitPointsSettings,
+  ),
+
   // 5I. `smaa-teapot` at the low preset.
   const GoldenScene(
     name: 'smaa-low',

@@ -89,8 +89,10 @@ final class ReflectionSettings {
   /// Whether the screen-space reflection pass runs. Off by default.
   final bool enabled;
 
-  /// March steps. The shader's loop is bounded at 64 whatever this says,
-  /// because a loop a uniform can lengthen without limit is a hang.
+  /// March steps. The shader's loop is bounded at 256 whatever this says
+  /// (64 before 1.0.0-rc.3), because a loop a uniform can lengthen without
+  /// limit is a hang. A long march is for a long stride's worth of reach on a
+  /// desktop; [QualitySetting] takes it down a share per tier.
   final int steps;
 
   /// World metres between samples. Longer reaches further and steps over thin
@@ -275,6 +277,29 @@ final class ReflectionDebugView {
     3,
   );
 
+  /// Where in the picture each hit was read, as a colour: red is the
+  /// horizontal coordinate and green the vertical, black where the march
+  /// found nothing. A reflection that lands in the wrong place shows here
+  /// as a gradient that runs the wrong way.
+  static const ReflectionDebugView hitPoint = ReflectionDebugView._(
+    'hitPoint',
+    4,
+  );
+
+  /// How many of the march's steps each ray took, in grey, as a share of
+  /// [ReflectionSettings.steps]: white where a ray ran out of them, dark
+  /// where it hit early. The view that says whether a longer march is
+  /// worth its cost.
+  static const ReflectionDebugView steps = ReflectionDebugView._('steps', 5);
+
+  /// How polished each surface is, nought to one in grey: the window the
+  /// roughness leaves open, before the march. Black is a surface that never
+  /// reflects whatever else is set.
+  static const ReflectionDebugView polish = ReflectionDebugView._(
+    'polish',
+    6,
+  );
+
   /// Every value this version names, in declaration order; a later
   /// version appends.
   static const List<ReflectionDebugView> values = <ReflectionDebugView>[
@@ -282,6 +307,9 @@ final class ReflectionDebugView {
     reflection,
     confidence,
     distance,
+    hitPoint,
+    steps,
+    polish,
   ];
 
   /// The value called [name], or null for a name this version does not

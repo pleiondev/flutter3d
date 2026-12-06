@@ -173,11 +173,15 @@ final class ReflectionsShader extends CpuFragmentShader {
     final reach = stride * (steps + 0.5);
     var hitColour = Vector3.zero();
     var hit = 0.0;
+    var hitPoint = _ScreenUv(0.0, 0.0);
+    var taken = 0;
 
-    // Sixty-four is the shader's own ceiling, and it is a real one: GLSL needs
-    // a constant bound. Kept so the two loops end in the same place.
-    for (var i = 0; i < 64; i++) {
+    // Two hundred and fifty-six is the shader's own ceiling, and it is a real
+    // one: GLSL needs a constant bound. Kept so the two loops end in the same
+    // place.
+    for (var i = 0; i < 256; i++) {
       if (i >= steps) break;
+      taken = i + 1;
       final at = uvOf(march);
       if (at == null) break;
       final su = at.u;
@@ -214,6 +218,7 @@ final class ReflectionsShader extends CpuFragmentShader {
           final landed = uvOf(hi) ?? _ScreenUv(su, sv);
           final tex = sceneMap.sample(landed.u, landed.v);
           hitColour = Vector3(tex.x, tex.y, tex.z);
+          hitPoint = landed;
           if (glossyLimit > 0.0 && roughness > 0.05) {
             // The lobe's width where the ray lands, eight taps on the golden
             // spiral; see the GLSL.
@@ -298,6 +303,15 @@ final class ReflectionsShader extends CpuFragmentShader {
     } else {
       replaced = Vector3.zero();
       composed = scene + reflection;
+    }
+    if (debugView > 5.5) return done(Vector3.all(polish));
+    if (debugView > 4.5) {
+      return done(Vector3.all(taken / math.max(steps.toDouble(), 1.0)));
+    }
+    if (debugView > 3.5) {
+      return done(
+        hit > 0.0 ? Vector3(hitPoint.u, hitPoint.v, 0.0) : Vector3.zero(),
+      );
     }
     if (debugView > 2.5) {
       // How far the ray went before it hit; black where it found nothing.

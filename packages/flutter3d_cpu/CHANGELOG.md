@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`ReflectionsShader` draws the three new views and marches up to 256
+  steps**, line for line with its GLSL: `hitPoint`, `steps` and `polish`.
+
 - **`EyeDome` and `Point` are drawn**, line for line with their GLSL:
   eye-dome lighting over the picture from the surface buffer, and a
   cloud's point with its surface written into `FragmentContext.surface`.

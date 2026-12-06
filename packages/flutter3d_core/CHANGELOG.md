@@ -1,5 +1,24 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `ReflectionDebugView.values` grows by three views.**
+  `hitPoint`, `steps` and `polish` join after `distance`; the four before
+  keep their names and codes. Code that held a copy of the list, or
+  switched over every view, adds them.
+- **A reflection says where it landed, how long it took and whether it
+  could.** `ReflectionDebugView.hitPoint` draws the place in the picture
+  each hit was read from (red is across, green is down; black where the
+  march found nothing), `steps` the share of `ReflectionSettings.steps`
+  each ray took, and `polish` how mirror-like each surface is before the
+  march starts. With `reflection`, `confidence` and `distance` that is six
+  views of one pass, on all four backends.
+- **A march can run to 256 steps**, up from 64, so a short stride can reach
+  across a room: the loop is bounded at 256 on every backend and
+  `ReflectionSettings.steps` says where it stops short of it.
+- **The quality table pulls reflections down by size as well as steps.**
+  `QualitySetting.apply` marches them at three quarters of the picture at
+  tier 2 and at half at tier 3, never above what the application set, so
+  `AdaptiveQuality` has the glossy march's biggest cost to give back.
+
 - **Breaking: `RenderStep.values` and `RenderSettings.passOrder` grow by
   the eye-dome lighting.** `RenderStep.eyeDome` joins after
   `sceneColorCopy`, in the order the frame meets it, and `'eye dome'`

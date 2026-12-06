@@ -5280,11 +5280,14 @@ final class ReflectionDebugView
   final String name
   final int code
   static ReflectionDebugView? byName(String name)
-  static const List<ReflectionDebugView> values = <ReflectionDebugView>[none, reflection, confidence, distance]
+  static const List<ReflectionDebugView> values = <ReflectionDebugView>[none, reflection, confidence, distance, hitPoint, steps, polish]
   static const ReflectionDebugView confidence = ReflectionDebugView._('confidence', 2)
   static const ReflectionDebugView distance = ReflectionDebugView._('distance', 3)
+  static const ReflectionDebugView hitPoint = ReflectionDebugView._('hitPoint', 4)
   static const ReflectionDebugView none = ReflectionDebugView._('none', 0)
+  static const ReflectionDebugView polish = ReflectionDebugView._('polish', 6)
   static const ReflectionDebugView reflection = ReflectionDebugView._('reflection', 1)
+  static const ReflectionDebugView steps = ReflectionDebugView._('steps', 5)
 
 final class ReflectionProbeNode extends SceneNode
   ProbeBox? box
