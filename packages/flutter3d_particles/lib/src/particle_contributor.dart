@@ -258,20 +258,19 @@ final class ParticleContributor extends PassContributor {
     // Fog is attenuation here rather than a mix — see the fragment shader.
     // Without it a distant flame stays vivid against a wall that has faded
     // into the murk, which is the one place a viewer notices fog is missing.
-    final fog = frame.settings.fog;
-    final color = fog.resolvedColor;
-    _fog[0] = color.r;
-    _fog[1] = color.g;
-    _fog[2] = color.b;
     view.camera.readViewOrigin(_eye);
-    // The air as thick as it is at the camera, and how fast it thins
-    // upwards: the stage integrates a height fog along the ray as the lit
-    // stages' `ApplyFog` does — `P5`.
-    _fog[3] = fog.densityAt(_eye.y);
     _eyeData[0] = _eye.x;
     _eyeData[1] = _eye.y;
     _eyeData[2] = _eye.z;
-    _eyeData[3] = fog.resolvedHeightFalloff;
+    // The air as thick as it is at the camera, and how fast it thins
+    // upwards: the stage integrates a height fog along the ray as the lit
+    // stages' `ApplyFog` does — `P5`; or a linear fog's range.
+    frame.settings.fog.writeFogInfo(
+      fog: _fog,
+      eye: _eyeData,
+      projection: _projectionData,
+      eyeY: _eye.y,
+    );
     // The view axis and the lens, so the stage measures the fog from the
     // eye's plane through an orthographic camera rather than in rings round a
     // point the picture does not depend on — `P7`.

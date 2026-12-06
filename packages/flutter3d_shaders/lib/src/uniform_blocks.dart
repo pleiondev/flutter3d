@@ -16,6 +16,16 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart'
 /// `_PADDING_` members are left out.
 const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
     <String, Map<String, Map<String, UniformMemberLayout>>>{
+      'AoDepthMip': <String, Map<String, UniformMemberLayout>>{
+        'AoDepthInfo': <String, UniformMemberLayout>{
+          'params': UniformMemberLayout(
+            offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+        },
+      },
       'BlinnPhong': <String, Map<String, UniformMemberLayout>>{
         'FogInfo': <String, UniformMemberLayout>{
           'fog': UniformMemberLayout(
@@ -2426,6 +2436,22 @@ const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks =
         'FieldDecayInfo': <String, UniformMemberLayout>{
           'params': UniformMemberLayout(
             offset: 0,
+            byteLength: 16,
+            elements: 1,
+            type: 'Vector4',
+          ),
+        },
+      },
+      'FogSky': <String, Map<String, UniformMemberLayout>>{
+        'FogSkyInfo': <String, UniformMemberLayout>{
+          'inverse_view_projection': UniformMemberLayout(
+            offset: 0,
+            byteLength: 64,
+            elements: 1,
+            type: 'Matrix',
+          ),
+          'fog': UniformMemberLayout(
+            offset: 64,
             byteLength: 16,
             elements: 1,
             type: 'Vector4',

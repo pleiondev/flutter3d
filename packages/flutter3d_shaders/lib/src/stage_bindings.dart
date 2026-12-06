@@ -14,6 +14,10 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart' show StageBindings;
 /// Stage name to the uniform blocks and samplers its compiled
 /// Metal function has a slot for.
 const Map<String, StageBindings> stageBindings = <String, StageBindings>{
+  'AoDepthMip': StageBindings(
+    blocks: <String>{'AoDepthInfo'},
+    samplers: <String>{'source_texture'},
+  ),
   'BlinnPhong': StageBindings(
     blocks: <String>{
       'FogInfo',
@@ -245,6 +249,10 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
   'FieldDecay': StageBindings(
     blocks: <String>{'FieldDecayInfo'},
     samplers: <String>{'field_texture'},
+  ),
+  'FogSky': StageBindings(
+    blocks: <String>{'FogSkyInfo'},
+    samplers: <String>{'scene_texture', 'surface_texture'},
   ),
   'FullscreenVertex': StageBindings(blocks: <String>{}, samplers: <String>{}),
   'Fxaa': StageBindings(
@@ -991,6 +999,9 @@ const Map<String, StageBindings> stageBindings = <String, StageBindings>{
     samplers: <String>{
       'albedo_texture',
       'blue_noise_texture',
+      'depth_mip1_texture',
+      'depth_mip2_texture',
+      'depth_mip3_texture',
       'scene_texture',
       'surface_texture',
     },

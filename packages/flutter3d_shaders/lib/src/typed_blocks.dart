@@ -26,6 +26,21 @@ final class AccumulateInfoBlock extends UniformBlock {
   };
 }
 
+/// `AoDepthInfo`.
+final class AoDepthInfoBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `AoDepthInfo`.
+  AoDepthInfoBlock() : super('AoDepthInfo');
+
+  /// `params`: Vector4, at byte 0.
+  final Float32List params = Float32List(4);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'params': params,
+  };
+}
+
 /// `BloomInfo`.
 final class BloomInfoBlock extends UniformBlock {
   /// A block with every member zeroed, bound by the name
@@ -556,6 +571,25 @@ final class FogInfoBlock extends UniformBlock {
     'eye': eye,
     'forward': forward,
     'projection': projection,
+  };
+}
+
+/// `FogSkyInfo`.
+final class FogSkyInfoBlock extends UniformBlock {
+  /// A block with every member zeroed, bound by the name
+  /// `FogSkyInfo`.
+  FogSkyInfoBlock() : super('FogSkyInfo');
+
+  /// `inverse_view_projection`: Matrix, at byte 0.
+  final Float32List inverseViewProjection = Float32List(16);
+
+  /// `fog`: Vector4, at byte 64.
+  final Float32List fog = Float32List(4);
+
+  @override
+  late final Map<String, Float32List> members = <String, Float32List>{
+    'inverse_view_projection': inverseViewProjection,
+    'fog': fog,
   };
 }
 

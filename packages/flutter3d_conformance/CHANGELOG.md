@@ -86,6 +86,10 @@
   "an additive draw keeps the alpha it lands on", adds a premultiplied colour over a
   quarter-alpha ground and requires the colours summed and the alpha left
   at a quarter; a backend that sums or drops the alpha fails.
+- **Three checks for the post stages rc.3 brought back**: the occlusion's
+  depth chain keeps the nearest drawn depth, the fog over the sky leaves
+  every surface alone, and SMAA's diagonal search gives a stair edge its
+  share.
 
 ## 1.0.0-rc.2
 

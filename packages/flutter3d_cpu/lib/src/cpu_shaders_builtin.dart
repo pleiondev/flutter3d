@@ -58,6 +58,7 @@ import 'cpu_shaders_debug.dart';
 import 'cpu_shaders_decal.dart';
 import 'cpu_shaders_environment_occlusion.dart';
 import 'cpu_shaders_evsm.dart';
+import 'cpu_shaders_fog_sky.dart';
 import 'cpu_shaders_high_contrast.dart';
 import 'cpu_shaders_impostor.dart';
 import 'cpu_shaders_irradiance.dart';
@@ -283,6 +284,8 @@ Map<String, CpuStage> builtinCpuShaders() {
     'Splat': const CpuStage.fragment(SplatShader()),
     'SplatHashed': const CpuStage.fragment(SplatHashedShader()),
     'Reflections': const CpuStage.fragment(ReflectionsShader()),
+    'AoDepthMip': const CpuStage.fragment(AoDepthMipShader()),
+    'FogSky': const CpuStage.fragment(FogSkyShader()),
     'Ssao': const CpuStage.fragment(SsaoShader()),
     'ContactShadow': const CpuStage.fragment(ContactShadowShader()),
     'ContactShadowResolve': const CpuStage.fragment(

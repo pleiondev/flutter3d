@@ -148,6 +148,8 @@ const List<RequiredShader> requiredShaders = <RequiredShader>[
   RequiredShader(name: 'VideoPlanes', fragment: true),
   RequiredShader(name: 'EnvironmentOcclusion', fragment: true),
   RequiredShader(name: 'Reflections', fragment: true),
+  RequiredShader(name: 'AoDepthMip', fragment: true),
+  RequiredShader(name: 'FogSky', fragment: true),
   RequiredShader(name: 'Ssao', fragment: true),
   RequiredShader(name: 'Splat', fragment: true),
   RequiredShader(name: 'SplatHashed', fragment: true),

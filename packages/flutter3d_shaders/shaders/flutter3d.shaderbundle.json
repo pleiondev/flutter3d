@@ -279,6 +279,14 @@
     "type": "fragment",
     "file": "shaders/post/reflections.frag"
   },
+  "AoDepthMip": {
+    "type": "fragment",
+    "file": "shaders/post/ao_depth_mip.frag"
+  },
+  "FogSky": {
+    "type": "fragment",
+    "file": "shaders/post/fog_sky.frag"
+  },
   "Ssao": {
     "type": "fragment",
     "file": "shaders/post/ssao.frag"

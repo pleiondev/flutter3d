@@ -101,6 +101,19 @@
   half-float face.
 - **`ShadowCatcher`**, the shadow catcher's stage, read as the GPU's.
 - **`SkyBackdrop`**, the backdrop's stage.
+- **`shadowMapLit` and `shadowMapWorldAt`** are `lib/shadow_map_input.glsl`
+  for a stage written in Dart: whether a point is in the sun, through the
+  block `FullscreenEffect(readsShadowMap: true)` binds, and the point the
+  surface buffer's depth names.
+- **The software stages take the linear fog** (`FogInfo.projection.yz`)
+  and draw `FogSky`, as the GLSL does.
+- **`SmaaWeightsShader` takes the diagonal search** (`SmaaInfo.search.y`),
+  as `smaa_weights.frag` does.
+- **`SsaoShader` finds the bent normal and the specular occlusion**
+  (`SsaoInfo.camera.w`), as `ssao.frag` does.
+- **`AoDepthMipShader`** draws the occlusion's depth chain, and
+  `SsaoShader` reads it for the horizon method's far taps
+  (`SsaoInfo.forward.w`).
 
 ## 1.0.0-rc.2
 

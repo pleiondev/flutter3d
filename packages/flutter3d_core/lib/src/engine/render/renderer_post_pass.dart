@@ -283,6 +283,7 @@ extension _PostPasses on Renderer {
       ..[2] = settings.threshold.clamp(0.0, 1.0)
       ..[3] = math.max(settings.localContrast, 1.0);
     _smaaInfo.search[0] = settings.searchSteps.clamp(1, 64).toDouble();
+    _smaaInfo.search[1] = settings.diagonalSteps.clamp(0, 16).toDouble();
     final uniforms = <String, Map<String, Float32List>>{
       _smaaInfo.name: _smaaInfo.members,
     };
@@ -718,6 +719,7 @@ extension _PostPasses on Renderer {
     required CameraView view,
     TextureHandle? scene,
     TextureHandle? albedo,
+    List<TextureHandle>? depthMips,
   }) {
     developer.Timeline.startSync('Renderer.ssao');
 
@@ -753,10 +755,19 @@ extension _PostPasses on Renderer {
     _ssaoCameraData[0] = _ssaoCamera.x;
     _ssaoCameraData[1] = _ssaoCamera.y;
     _ssaoCameraData[2] = _ssaoCamera.z;
+    // 1.0.0-rc.3: whether the bent normal's specular occlusion joins the
+    // multiplier. The indirect method keeps its light in rgb and leaves it.
+    _ssaoCameraData[3] =
+        options.specularOcclusion &&
+            options.method != AmbientOcclusionMethod.ssil
+        ? 1.0
+        : 0.0;
     view.camera.readForward(_ssaoForward);
     _ssaoForwardData[0] = _ssaoForward.x;
     _ssaoForwardData[1] = _ssaoForward.y;
     _ssaoForwardData[2] = _ssaoForward.z;
+    // 1.0.0-rc.3: whether the horizon method's far taps read the chain.
+    _ssaoForwardData[3] = depthMips == null ? 0.0 : 1.0;
 
     _ssaoParams[0] = options.radius;
     // `R3`: half the taps while a resolve runs, with a new rotation each
@@ -786,6 +797,10 @@ extension _PostPasses on Renderer {
           // cheapest textures that satisfy the samplers.
           'scene_texture': scene ?? fallbackAlbedo,
           'albedo_texture': albedo ?? fallbackAlbedo,
+          // 1.0.0-rc.3: the depth chain, or the buffer itself standing in.
+          'depth_mip1_texture': depthMips?[0] ?? surface,
+          'depth_mip2_texture': depthMips?[1] ?? surface,
+          'depth_mip3_texture': depthMips?[2] ?? surface,
         },
         uniforms: <String, Map<String, Float32List>>{
           _ssaoInfo.name: _ssaoInfo.members,
@@ -802,6 +817,48 @@ extension _PostPasses on Renderer {
       ),
     );
     developer.Timeline.finishSync();
+  }
+
+  /// The occlusion's depth chain — 1.0.0-rc.3,
+  /// `AmbientOcclusionSettings.depthMips`: [surface]'s depth halved three
+  /// times, each texel the nearest drawn depth under it, each level a
+  /// transient of the buffer's own format. Null where the bundle predates
+  /// the stage, and the horizon method then reads the full buffer.
+  List<TextureHandle>? _encodeAoDepthMips({
+    required TextureHandle surface,
+    required FrameResources resources,
+  }) {
+    final fragment = shaders['AoDepthMip'];
+    if (fragment == null) return null;
+    final levels = <TextureHandle>[];
+    var source = surface;
+    for (var level = 1; level <= 3; level++) {
+      final target = resources.transient(
+        RenderTargetDescriptor(
+          width: math.max(1, surface.width >> level),
+          height: math.max(1, surface.height >> level),
+          format: surface.format,
+        ),
+      );
+      final params = Float32List(4)
+        ..[0] = 1.0 / math.max(source.width, 1)
+        ..[1] = 1.0 / math.max(source.height, 1);
+      drawFullscreen(
+        FullscreenDraw(
+          target: target,
+          fragment: fragment,
+          textures: <String, TextureHandle>{'source_texture': source},
+          uniforms: <String, Map<String, Float32List>>{
+            'AoDepthInfo': <String, Float32List>{'params': params},
+          },
+          // Depths are compared, never blended: each tap is one texel.
+          sampler: SamplerDescriptor.nearestClamp,
+        ),
+      );
+      levels.add(target);
+      source = target;
+    }
+    return levels;
   }
 
   /// `gfx-33n`: adds volumetric shafts into the lit colour.

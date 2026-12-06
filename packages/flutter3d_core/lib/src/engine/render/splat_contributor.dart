@@ -928,20 +928,18 @@ final class SplatContributor extends PassContributor {
     // block reads as zeros, a density of zero is no fog, and so a cloud stood
     // out of the murk at full colour on every backend while the walls behind
     // it faded. WebGL2 was the one that said so, naming the block at the draw.
-    final fog = frame.settings.fog;
-    final color = fog.resolvedColor;
-    _fog
-      ..[0] = color.r
-      ..[1] = color.g
-      ..[2] = color.b
-      ..[3] = fog.densityAt(eye.y);
     // And how fast it thins upwards, which the stages integrate along the
-    // ray as the lit stages' `ApplyFog` does — `P5`.
+    // ray as the lit stages' `ApplyFog` does — `P5`; or the linear range.
     _eye
       ..[0] = eye.x
       ..[1] = eye.y
-      ..[2] = eye.z
-      ..[3] = fog.resolvedHeightFalloff;
+      ..[2] = eye.z;
+    frame.settings.fog.writeFogInfo(
+      fog: _fog,
+      eye: _eye,
+      projection: _projection,
+      eyeY: eye.y,
+    );
     // Through an orthographic camera the fog is measured from the eye's
     // plane, along the axis — `P7`.
     _forward

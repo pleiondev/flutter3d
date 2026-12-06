@@ -29,8 +29,8 @@ uniform sampler2D blend_texture;
 uniform SmaaInfo {
   /// x, y: one texel. z, w: the first pass's, unread here.
   vec4 params;
-  /// x: the most pixels the second pass's search walks either way, one to
-  /// sixty-four, nought for thirty-two. yzw: unclaimed.
+  /// The second pass's: x its orthogonal search, y its diagonal one.
+  /// Unread here.
   vec4 search;
 }
 smaa_info;

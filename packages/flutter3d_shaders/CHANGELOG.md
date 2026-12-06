@@ -190,6 +190,23 @@
   light the shadow maps take away as coverage, in the base colour.
 - **`SkyBackdrop`**: a picture behind the scene, read through the cube
   sky's vertex stage with its coordinates where the ray was.
+- **`lib/shadow_map_input.glsl`** declares the `ShadowMapInfo` block and
+  `shadow_map_texture` a full-screen stage of an application's own reads
+  under `FullscreenEffect(readsShadowMap: true)`, with `ShadowMapLit` and
+  `ShadowMapWorldAt` beside them.
+- **`FogInfo.projection.yz` carry a linear fog's range**, nought for the
+  exponential fog, read by `ApplyFog` and `FogTransmittance`; a new stage,
+  `FogSky` (`post/fog_sky.frag`), lays the fog's colour over the sky. No
+  member moves.
+- **`SmaaInfo.search.y` is the diagonal search's reach**, one to sixteen
+  steps, nought for none; `smaa_weights.frag` reads it. No member moves.
+- **`SsaoInfo.camera.w` asks `ssao.frag` for the specular occlusion** from
+  the bent normal, mixed into the one multiplier the composite applies. No
+  member moves.
+- **A new stage, `AoDepthMip`** (`post/ao_depth_mip.frag`), and three
+  samplers on `Ssao` (`depth_mip1_texture` to `depth_mip3_texture`) that
+  the horizon method reads while `SsaoInfo.forward.w` asks; bound to the
+  surface buffer otherwise. No member moves.
 
 ## 1.0.0-rc.2
 

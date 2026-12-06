@@ -62,6 +62,15 @@ double fogDistance(ShaderBindings b, double x, double y, double z) {
 double fogTransmittance(ShaderBindings b, double x, double y, double z) {
   final fog = b.vec4('FogInfo', 'fog', Vector4.zero());
   if (fog.w <= 0.0) return 1.0;
+  // A linear fog's ramp — 1.0.0-rc.3, as the GLSL takes it.
+  final range = b.vec4('FogInfo', 'projection', Vector4.zero());
+  if (range.z > range.y) {
+    return 1.0 -
+        ((fogDistance(b, x, y, z) - range.y) / (range.z - range.y)).clamp(
+          0.0,
+          1.0,
+        );
+  }
   final eye = b.vec4('FogInfo', 'eye', Vector4.zero());
   final falloff = eye.w;
   final k = falloff * (y - eye.y);

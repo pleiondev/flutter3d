@@ -754,6 +754,38 @@
 - **The frame graph snapshot is a declared format.**
   `FrameGraphSnapshot.spec` is the `FormatSpec` of `f3d.frameGraph`, with a
   fixture minted at version 1 that a test reads back byte for byte.
+- **A custom pass can read the sun's shadow map.**
+  `FullscreenEffect(readsShadowMap: true)`, off by default, binds the map
+  this frame drew as `shadow_map_texture` (nearest) and its cascades,
+  biases, storage mode and eye as the `ShadowMapInfo` block; a frame that
+  drew no map binds a texel at the far plane and says so in `camera.w`, so
+  every point reads as lit.
+- **Linear fog, and the fog over the sky.** `FogSettings.linear(start:,
+  end:)` (or `linearStart` and `linearEnd`) is a ramp from none to all of
+  the fog, for the lit stages, the particles, the splats and the points
+  alike; `FogSettings.skyBlend` lays the fog's colour over the sky towards
+  the horizon in a pass of its own, `fog sky`, registered only on a frame
+  that asks. Both off by default. `FogSettings.writeFogInfo` fills the
+  `FogInfo` block the way every stage reads it.
+- **SMAA searches along diagonals.** `SmaaSettings.diagonalSteps`, nought
+  in every preset, walks a run of one-pixel steps either slant and gives
+  each edge in it the share the line through the run covers, drifting
+  across the steps as the double step at each end says: about a third of
+  the error the orthogonal search left at 40° to 48°.
+- **The occlusion knows which way is open, and what the reflection sees.**
+  `AmbientOcclusionSettings.specularOcclusion`, off by default, has the
+  kernel and the horizon method find the bent normal — the mean open
+  direction above each point — and take the reflection's share of the
+  light by how much of its cone the open cone round it covers, so a glossy
+  floor loses the reflection that looks into a wall and keeps the one that
+  looks at the sky. Kernel SSAO reads the albedo buffer for it when the
+  device has one.
+- **The horizon method reads far taps from a depth chain.**
+  `AmbientOcclusionSettings.depthMips`, off by default, halves the surface
+  buffer's depth three times, each texel the nearest drawn depth under it,
+  and a horizon tap past four of the occlusion's pixels reads the level
+  whose texel is about the gap it stands for; the near taps read the full
+  buffer as before.
 
 ## 1.0.0-rc.2
 

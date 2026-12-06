@@ -5002,8 +5002,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -5171,6 +5173,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -7634,8 +7645,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -7803,6 +7816,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -10256,8 +10278,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -10425,6 +10449,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -12892,8 +12925,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -13061,6 +13096,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -15512,8 +15556,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -15681,6 +15727,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -16074,8 +16129,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -16243,6 +16300,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -19712,8 +19778,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -19881,6 +19949,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -22719,8 +22796,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -22888,6 +22967,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -26257,8 +26345,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -26426,6 +26516,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -30883,8 +30982,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -31052,6 +31153,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -35519,8 +35629,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -35688,6 +35800,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -40146,8 +40267,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -40315,6 +40438,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -44744,8 +44876,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -44913,6 +45047,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -48256,8 +48399,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -48425,6 +48570,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -50899,8 +51053,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -51068,6 +51224,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -54406,8 +54571,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -54575,6 +54742,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -57958,8 +58134,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -58127,6 +58305,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -62581,8 +62768,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -62750,6 +62939,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -67179,8 +67377,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -67348,6 +67548,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -70693,8 +70902,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -70862,6 +71073,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -73334,8 +73554,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -73503,6 +73725,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -76843,8 +77074,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -77012,6 +77245,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -80383,8 +80625,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -80552,6 +80796,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -85007,8 +85260,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -85176,6 +85431,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -89607,8 +89871,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -89776,6 +90042,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -93122,8 +93397,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -93291,6 +93568,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -95765,8 +96051,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -95934,6 +96222,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -99275,8 +99572,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -99444,6 +99743,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -102816,8 +103124,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -102985,6 +103295,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -107441,8 +107760,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -107610,6 +107931,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -112042,8 +112372,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -112211,6 +112543,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -115540,8 +115881,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -115709,6 +116052,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -116097,8 +116449,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -116266,6 +116620,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -118138,7 +118501,18 @@ precision highp samplerCube;
 //
 // Red and green: the top edge's two shares, this pixel's and the one
 // above's. Blue and alpha: the left edge's, this pixel's and the one to the
-// left's. Orthogonal edges only; no diagonal search, no corner rounding.
+// left's. No corner rounding.
+//
+// **The diagonal search — 1.0.0-rc.3, off unless `search.y` asks.** A 45°
+// edge is a staircase of one-pixel steps, a left edge and a top edge in
+// turn along the diagonal, and the orthogonal search reads each step as a
+// run one pixel long between two crossings: the shape the table smooths
+// least. With the search on, an edge in a run of two or more such steps —
+// four edges, left and top in turn, walked up to `search.y` steps each way
+// along either slant — takes the shares the line through that run cuts off
+// the pixels either side of it, in place of the table's: see
+// [StairShares]. Analytic rather than the reference's second area table:
+// a line's triangle across a step is a closed form.
 //
 // `flutter3d_cpu`'s `SmaaWeightsShader` is this, line for line.
 //
@@ -118232,10 +118606,99 @@ layout(std140) uniform SmaaInfo {
   /// x, y: one texel. z, w: the first pass's, unread here.
   vec4 params;
   /// x: the most pixels the second pass's search walks either way, one to
-  /// sixty-four, nought for thirty-two. yzw: unclaimed.
+  /// sixty-four, nought for thirty-two. y: the most steps the diagonal
+  /// search walks either way, one to sixteen, nought for none — 1.0.0-rc.3.
+  /// zw: unclaimed.
   vec4 search;
 }
 smaa_info;
+
+/// The most steps the diagonal search may walk either way: the loop's
+/// constant bound, which `search.y` stops short of.
+const int kSmaaDiagonalBound = 16;
+
+/// How many steps this frame's diagonal search walks either way: nought,
+/// the default, for none.
+int DiagonalSteps() {
+  float steps = smaa_info.search.y;
+  return steps < 0.5 ? 0 : F3D_CLAMP_TRUNC(steps + 0.5, 1, kSmaaDiagonalBound);
+}
+
+/// Where edge [s] of a one-pixel staircase from [base] is. [falling] is
+/// the slant that runs down to the right, otherwise up; an even [s] is a
+/// left edge and an odd one a top edge, edge nought the left edge of
+/// [base]. The falling stair's step m has its left edge at base + (m, m)
+/// and its top edge below that; the rising stair's has both on
+/// base + (m, −m).
+vec2 StairAt(vec2 base, bool falling, float s) {
+  float m = floor(s * 0.5);
+  bool top = s - 2.0 * m > 0.5;
+  return base + (falling ? vec2(m, top ? m + 1.0 : m) : vec2(m, -m));
+}
+
+bool EdgeAt(vec2 at, bool top) {
+  vec4 e = textureLod(edges_texture, v_uv + at * smaa_info.params.xy, 0.0);
+  return top ? e.g > 0.5 : e.r > 0.5;
+}
+
+bool StairEdge(vec2 base, bool falling, float s) {
+  return EdgeAt(StairAt(base, falling, s), s - 2.0 * floor(s * 0.5) > 0.5);
+}
+
+/// How the stair goes on past its end edge [s], walking [way]: one for a
+/// riser two pixels tall (a slope steeper than the stair's), minus one for
+/// a tread two pixels long (shallower), nought for neither.
+float StairJog(vec2 base, bool falling, float s, float way) {
+  vec2 at = StairAt(base, falling, s);
+  if (s - 2.0 * floor(s * 0.5) < 0.5) {
+    float riser = falling ? way : -way;
+    return EdgeAt(at + vec2(0.0, riser), false) ? 1.0 : 0.0;
+  }
+  return EdgeAt(at + vec2(way, 0.0), true) ? -1.0 : 0.0;
+}
+
+/// The two shares across edge [s0] of the stair from [base], the near one
+/// for the pixel the edge is the left or top side of and the far one for
+/// its neighbour, in xy; z one where the edge is in a run of four or more
+/// — two whole steps — walking [steps] steps each way, nought where it is
+/// not. Three is the corner every step of a shallower slope makes, a tread,
+/// the riser and the next tread, and is left to the orthogonal search.
+///
+/// Along a run the true line drifts from one side of the steps to the
+/// other, which is what the jogs at its two ends say: both risers, a slope
+/// steeper than 45°; both treads, shallower; anything else, a line through
+/// the steps' midpoints. The share each side is the triangle the line
+/// cuts off a pixel, `(1 − c)²/2` and `c²/2` for the line's place c across
+/// the step, a straight 45° line's eighth at the middle.
+vec3 StairShares(vec2 base, bool falling, float s0, int steps) {
+  float forward = 0.0;
+  for (int k = 1; k <= 2 * kSmaaDiagonalBound; k++) {
+    if (k > 2 * steps) break;
+    if (!StairEdge(base, falling, s0 + float(k))) break;
+    forward += 1.0;
+  }
+  float backward = 0.0;
+  for (int k = 1; k <= 2 * kSmaaDiagonalBound; k++) {
+    if (k > 2 * steps) break;
+    if (!StairEdge(base, falling, s0 - float(k))) break;
+    backward += 1.0;
+  }
+  float count = forward + backward + 1.0;
+  if (count < 3.5) return vec3(0.0);
+  float ahead = StairJog(base, falling, s0 + forward, 1.0);
+  float behind = StairJog(base, falling, s0 - backward, -1.0);
+  float sweep = ahead == behind ? (falling ? ahead : -ahead) : 0.0;
+  float t = (backward + 0.5) / count;
+  float cut = sweep == 0.0 ? 0.5 : (sweep > 0.0 ? t : 1.0 - t);
+  float over = 0.5 * (1.0 - cut) * (1.0 - cut);
+  float under = 0.5 * cut * cut;
+  bool top = s0 - 2.0 * floor(s0 * 0.5) > 0.5;
+  // Rising, a left edge's sides trade places: its pixel is the stair's
+  // lower one.
+  vec2 shares = top ? vec2(under, over)
+                    : (falling ? vec2(over, under) : vec2(under, over));
+  return vec3(shares, 1.0);
+}
 
 /// The most pixels a search may walk from the one it starts at, either way:
 /// the loops' constant bound, which `search.x` stops short of.
@@ -118264,8 +118727,27 @@ void main() {
   vec4 here = Edges(vec2(0.0));
   vec4 weights = vec4(0.0);
   int maxSearch = MaxSearch();
+  int diagonal = DiagonalSteps();
+  // The top edge is edge one of the falling stair whose left edge is the
+  // pixel above's, and of the rising stair whose left edge is this one's.
+  vec3 topStair = vec3(0.0);
+  if (diagonal > 0 && here.g > 0.5) {
+    topStair = StairShares(vec2(0.0, -1.0), true, 1.0, diagonal);
+    if (topStair.z < 0.5) {
+      topStair = StairShares(vec2(0.0), false, 1.0, diagonal);
+    }
+  }
+  vec3 leftStair = vec3(0.0);
+  if (diagonal > 0 && here.r > 0.5) {
+    leftStair = StairShares(vec2(0.0), true, 0.0, diagonal);
+    if (leftStair.z < 0.5) {
+      leftStair = StairShares(vec2(0.0), false, 0.0, diagonal);
+    }
+  }
 
-  if (here.g > 0.5) {
+  if (topStair.z > 0.5) {
+    weights.rg = topStair.xy;
+  } else if (here.g > 0.5) {
     // Along a top edge, to the left: an end where this pixel's own left
     // side is crossed, or where the next one has no top edge.
     int first = maxSearch;
@@ -118301,7 +118783,9 @@ void main() {
     weights.rg = Area(f, l, codeFirst, codeLast);
   }
 
-  if (here.r > 0.5) {
+  if (leftStair.z > 0.5) {
+    weights.ba = leftStair.xy;
+  } else if (here.r > 0.5) {
     // Along a left edge, upwards and then down.
     int first = maxSearch;
     for (int i = 0; i < kSmaaSearchBound; i++) {
@@ -118373,8 +118857,8 @@ uniform sampler2D blend_texture;
 layout(std140) uniform SmaaInfo {
   /// x, y: one texel. z, w: the first pass's, unread here.
   vec4 params;
-  /// x: the most pixels the second pass's search walks either way, one to
-  /// sixty-four, nought for thirty-two. yzw: unclaimed.
+  /// The second pass's: x its orthogonal search, y its diagonal one.
+  /// Unread here.
   vec4 search;
 }
 smaa_info;
@@ -118720,8 +119204,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -118889,6 +119375,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -119149,7 +119644,8 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective.
+  /// perspective. y, z: a linear fog's start and end, in metres, both
+  /// nought for the exponential fog — 1.0.0-rc.3.
   vec4 projection;
 }
 fog_info;
@@ -119170,6 +119666,12 @@ float FogDistance(vec3 world) {
 float FogTransmittance(vec3 world) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return 1.0;
+  // A linear fog's ramp — 1.0.0-rc.3, as `ApplyFog` takes it.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    return 1.0 - clamp((FogDistance(world) - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (world.y - fog_info.eye.y);
@@ -119384,7 +119886,8 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective.
+  /// perspective. y, z: a linear fog's start and end, in metres, both
+  /// nought for the exponential fog — 1.0.0-rc.3.
   vec4 projection;
 }
 fog_info;
@@ -119405,6 +119908,12 @@ float FogDistance(vec3 world) {
 float FogTransmittance(vec3 world) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return 1.0;
+  // A linear fog's ramp — 1.0.0-rc.3, as `ApplyFog` takes it.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    return 1.0 - clamp((FogDistance(world) - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (world.y - fog_info.eye.y);
@@ -119999,7 +120508,8 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective.
+  /// perspective. y, z: a linear fog's start and end, in metres, both
+  /// nought for the exponential fog — 1.0.0-rc.3.
   vec4 projection;
 }
 fog_info;
@@ -120020,6 +120530,12 @@ float FogDistance(vec3 world) {
 float FogTransmittance(vec3 world) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return 1.0;
+  // A linear fog's ramp — 1.0.0-rc.3, as `ApplyFog` takes it.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    return 1.0 - clamp((FogDistance(world) - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (world.y - fog_info.eye.y);
@@ -120280,7 +120796,8 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective.
+  /// perspective. y, z: a linear fog's start and end, in metres, both
+  /// nought for the exponential fog — 1.0.0-rc.3.
   vec4 projection;
 }
 fog_info;
@@ -120301,6 +120818,12 @@ float FogDistance(vec3 world) {
 float FogTransmittance(vec3 world) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return 1.0;
+  // A linear fog's ramp — 1.0.0-rc.3, as `ApplyFog` takes it.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    return 1.0 - clamp((FogDistance(world) - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (world.y - fog_info.eye.y);
@@ -120515,7 +121038,8 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective.
+  /// perspective. y, z: a linear fog's start and end, in metres, both
+  /// nought for the exponential fog — 1.0.0-rc.3.
   vec4 projection;
 }
 fog_info;
@@ -120536,6 +121060,12 @@ float FogDistance(vec3 world) {
 float FogTransmittance(vec3 world) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return 1.0;
+  // A linear fog's ramp — 1.0.0-rc.3, as `ApplyFog` takes it.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    return 1.0 - clamp((FogDistance(world) - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (world.y - fog_info.eye.y);
@@ -121131,7 +121661,8 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective.
+  /// perspective. y, z: a linear fog's start and end, in metres, both
+  /// nought for the exponential fog — 1.0.0-rc.3.
   vec4 projection;
 }
 fog_info;
@@ -121152,6 +121683,12 @@ float FogDistance(vec3 world) {
 float FogTransmittance(vec3 world) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return 1.0;
+  // A linear fog's ramp — 1.0.0-rc.3, as `ApplyFog` takes it.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    return 1.0 - clamp((FogDistance(world) - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (world.y - fog_info.eye.y);
@@ -121312,7 +121849,8 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective.
+  /// perspective. y, z: a linear fog's start and end, in metres, both
+  /// nought for the exponential fog — 1.0.0-rc.3.
   vec4 projection;
 }
 fog_info;
@@ -121333,6 +121871,12 @@ float FogDistance(vec3 world) {
 float FogTransmittance(vec3 world) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return 1.0;
+  // A linear fog's ramp — 1.0.0-rc.3, as `ApplyFog` takes it.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    return 1.0 - clamp((FogDistance(world) - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (world.y - fog_info.eye.y);
@@ -121507,7 +122051,8 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective.
+  /// perspective. y, z: a linear fog's start and end, in metres, both
+  /// nought for the exponential fog — 1.0.0-rc.3.
   vec4 projection;
 }
 fog_info;
@@ -121528,6 +122073,12 @@ float FogDistance(vec3 world) {
 float FogTransmittance(vec3 world) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return 1.0;
+  // A linear fog's ramp — 1.0.0-rc.3, as `ApplyFog` takes it.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    return 1.0 - clamp((FogDistance(world) - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (world.y - fog_info.eye.y);
@@ -121691,7 +122242,8 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective.
+  /// perspective. y, z: a linear fog's start and end, in metres, both
+  /// nought for the exponential fog — 1.0.0-rc.3.
   vec4 projection;
 }
 fog_info;
@@ -121712,6 +122264,12 @@ float FogDistance(vec3 world) {
 float FogTransmittance(vec3 world) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return 1.0;
+  // A linear fog's ramp — 1.0.0-rc.3, as `ApplyFog` takes it.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    return 1.0 - clamp((FogDistance(world) - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (world.y - fog_info.eye.y);
@@ -122334,6 +122892,107 @@ void main() {
 }
 
 ''',
+    'AoDepthMip': r'''#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+precision highp samplerCube;
+
+// One level of the occlusion's depth chain — 1.0.0-rc.3,
+// `AmbientOcclusionSettings.depthMips`: each texel the nearest drawn depth
+// of the two by two under it in the level before, whose depth is in alpha
+// (the surface buffer's, metres along the view axis). Nought is nothing
+// drawn and is left out of the nearest, so a patch half sky keeps its
+// surface's depth and a patch all sky stays nought.
+//
+// The nearest rather than the mean, as XeGTAO's prefilter keeps the
+// nearest: a mean of a railing's depth and the wall behind it is a depth
+// nothing stands at, and a horizon read off it rises out of nowhere.
+//
+// `flutter3d_cpu`'s `AoDepthMipShader` is this, line for line.
+precision highp float;
+
+in vec2 v_uv;
+
+layout(location = 0) out vec4 frag_color;
+
+uniform sampler2D source_texture;
+
+layout(std140) uniform AoDepthInfo {
+  /// x, y: one texel of the level read. zw: unclaimed.
+  vec4 params;
+}
+ao_depth_info;
+
+float Nearer(float a, float b) {
+  if (a <= 0.0) return b;
+  if (b <= 0.0) return a;
+  return min(a, b);
+}
+
+void main() {
+  vec2 half_texel = ao_depth_info.params.xy * 0.5;
+  float a = textureLod(source_texture, v_uv + vec2(-half_texel.x, -half_texel.y), 0.0).a;
+  float b = textureLod(source_texture, v_uv + vec2(half_texel.x, -half_texel.y), 0.0).a;
+  float c = textureLod(source_texture, v_uv + vec2(-half_texel.x, half_texel.y), 0.0).a;
+  float d = textureLod(source_texture, v_uv + vec2(half_texel.x, half_texel.y), 0.0).a;
+  float nearest = Nearer(Nearer(a, b), Nearer(c, d));
+  frag_color = vec4(nearest);
+}
+
+''',
+    'FogSky': r'''#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+precision highp samplerCube;
+
+// The fog's colour over the sky — `FogSettings.skyBlend`, 1.0.0-rc.3.
+//
+// The distance fog lives in `ApplyFog`, inside every lit stage, and the sky
+// is not lit: it escapes the fog by construction (`sky.frag` says so). So a
+// fogged level ends at its far wall in the fog's colour and the sky behind
+// stands out of it at a line. This lays the fog's colour over the sky's
+// pixels only — the surface buffer's cleared zero is the sky — by the blend
+// at the horizon, thinning as (1 − elevation)² to none at the zenith, and
+// whole below the horizon, where a ray never meets the sky at all.
+//
+// `flutter3d_cpu`'s `FogSkyShader` is this, line for line.
+precision highp float;
+
+in vec2 v_uv;
+
+layout(location = 0) out vec4 frag_color;
+
+uniform sampler2D scene_texture;
+uniform sampler2D surface_texture;
+
+layout(std140) uniform FogSkyInfo {
+  /// Screen to world, carrying the framebuffer origin, for each pixel's ray.
+  mat4 inverse_view_projection;
+  /// rgb: the fog's linear colour. w: how much of it at the horizon.
+  vec4 fog;
+}
+fog_sky_info;
+
+// No early return: a fragment stage that samples and returns before the end
+// of `main` crashes ANGLE over Direct3D 11, so the surface's pixels take a
+// blend of nought instead. A `step` rather than a select of two constants,
+// which impellerc's SPIR-V to Metal step aborts on. A drawn depth is at
+// least the near plane, far above the threshold.
+void main() {
+  vec4 scene = textureLod(scene_texture, v_uv, 0.0);
+  float sky = 1.0 - step(1e-6, textureLod(surface_texture, v_uv, 0.0).a);
+  vec2 xy = vec2(v_uv.x * 2.0 - 1.0, 1.0 - v_uv.y * 2.0);
+  vec4 nearH = fog_sky_info.inverse_view_projection * vec4(xy, 0.0, 1.0);
+  vec4 farH = fog_sky_info.inverse_view_projection * vec4(xy, 1.0, 1.0);
+  vec3 along = normalize(farH.xyz / farH.w - nearH.xyz / nearH.w);
+  float above = 1.0 - clamp(along.y, 0.0, 1.0);
+  float blend = sky * clamp(fog_sky_info.fog.w, 0.0, 1.0) * above * above;
+  frag_color = vec4(mix(scene.rgb, fog_sky_info.fog.rgb, blend), scene.a);
+}
+
+''',
     'Ssao': r'''#version 300 es
 precision highp float;
 precision highp int;
@@ -122395,7 +123054,9 @@ layout(std140) uniform SsaoInfo {
   /// thickness the indirect method gives each sample, in metres.
   vec4 screen;
 
-  /// xyz: where the eye is. w unused.
+  /// xyz: where the eye is. w: one when the occlusion carries the
+  /// specular occlusion from the bent normal as well (1.0.0-rc.3, see
+  /// [SpecularOcclusion]), nought otherwise.
   ///
   /// Needed because the surface buffer holds a *depth along the view axis in
   /// metres* rather than a window depth — see `WriteSurfaceGeometry`. Turning
@@ -122404,7 +123065,9 @@ layout(std140) uniform SsaoInfo {
   vec4 camera;
 
   /// xyz: the direction the camera looks, a unit vector in world space.
-  /// w unused. The normal of the planes the stored depth measures against.
+  /// The normal of the planes the stored depth measures against. w: one
+  /// when the horizon method reads its far taps from the depth chain
+  /// (1.0.0-rc.3, see [TapDepth]), nought otherwise.
   vec4 forward;
 }
 ssao_info;
@@ -122702,6 +123365,29 @@ float PixelRadius(vec3 point, vec3 view, float radius) {
                 ssao_info.screen.xy);
 }
 
+/// The surface buffer's depth halved one, two and three times, each texel
+/// the nearest drawn depth under it — 1.0.0-rc.3,
+/// `AmbientOcclusionSettings.depthMips`. Bound to the surface buffer
+/// itself when the chain is off, for the rule every declared sampler here
+/// keeps.
+uniform sampler2D depth_mip1_texture;
+uniform sampler2D depth_mip2_texture;
+uniform sampler2D depth_mip3_texture;
+
+/// The depth a horizon tap [reach] pixels of this target out reads at
+/// [at]: the full buffer's within four pixels, and past that the level of
+/// the chain whose texel is about the gap the tap stands for — XeGTAO's
+/// prefiltered depths. With the chain off, the full buffer everywhere, as
+/// the method always read.
+float TapDepth(vec2 at, float reach) {
+  if (ssao_info.forward.w < 0.5 || reach < 4.0) {
+    return textureLod(surface_texture, at, 0.0).a;
+  }
+  if (reach < 8.0) return textureLod(depth_mip1_texture, at, 0.0).a;
+  if (reach < 16.0) return textureLod(depth_mip2_texture, at, 0.0).a;
+  return textureLod(depth_mip3_texture, at, 0.0).a;
+}
+
 /// Ground-truth ambient occlusion (Jimenez et al. 2016) — `L5`.
 ///
 /// Two slices through the point, turned by the pixel's noise; along each,
@@ -122715,7 +123401,7 @@ float PixelRadius(vec3 point, vec3 view, float radius) {
 /// The steps are the sample count spread over the two sides of two slices,
 /// and falloff towards the radius is a smooth fade of each horizon back to
 /// the eye's own, so a wall just past the radius does not snap in.
-float GtaoVisibility(vec2 uv, vec3 point, vec3 normal) {
+float GtaoVisibility(vec2 uv, vec3 point, vec3 normal, out vec3 bent) {
   vec3 view = EyeWard(uv);
   float radius = max(ssao_info.params.x, 1e-4);
   int steps = F3D_CLAMP_INT(int(ssao_info.params.y + 0.5) / 4, 1, 4);
@@ -122727,6 +123413,7 @@ float GtaoVisibility(vec2 uv, vec3 point, vec3 normal) {
 
   float visibility = 0.0;
   float slices = 0.0;
+  vec3 bentSum = vec3(0.0);
   for (int slice = 0; slice < 2; slice++) {
     float phi = (float(slice) + noise) * 1.5707963;
     // One pixel along the slice, in uv: the angle is an angle on the screen.
@@ -122766,7 +123453,7 @@ float GtaoVisibility(vec2 uv, vec3 point, vec3 normal) {
         float t = (float(i) + 0.5 + 0.5 * noise) / float(steps);
         vec2 at = uv + s * direction * pixelRadius * t;
         if (at.x < 0.0 || at.x > 1.0 || at.y < 0.0 || at.y > 1.0) continue;
-        float d = textureLod(surface_texture, at, 0.0).a;
+        float d = TapDepth(at, pixelRadius * t);
         if (d <= 0.0) continue;
         vec3 toSample = WorldAtDepth(at, d) - point;
         float distance = length(toSample);
@@ -122799,8 +123486,13 @@ float GtaoVisibility(vec2 uv, vec3 point, vec3 normal) {
     visibility += projectedLength * 0.25 *
                   ((-cos(2.0 * h1 - n) + cos(n) + 2.0 * h1 * sin(n)) +
                    (-cos(2.0 * h2 - n) + cos(n) + 2.0 * h2 * sin(n)));
+    // The slice's open direction: half way between its two horizons, an
+    // angle from the eye towards the slice's tangent (1.0.0-rc.3).
+    float middle = 0.5 * (h1 + h2);
+    bentSum += (view * cos(middle) + tangent * sin(middle)) * projectedLength;
     slices += 1.0;
   }
+  bent = dot(bentSum, bentSum) > 1e-12 ? normalize(bentSum) : normal;
   return slices > 0.0 ? clamp(visibility / slices, 0.0, 1.0) : 1.0;
 }
 
@@ -122946,6 +123638,64 @@ vec4 SsilLight(vec2 uv, vec3 point, vec3 normal) {
                       : vec4(0.0, 0.0, 0.0, 1.0);
 }
 
+/// How much of a surface's reflection the open sky above it lets through
+/// — 1.0.0-rc.3, `AmbientOcclusionSettings.specularOcclusion`.
+///
+/// The open part of the hemisphere is taken as a cone round [bent], the
+/// mean open direction, wide enough to hold [visible] of it (its cosine
+/// `√(1 − visible)`), and the reflection as a cone round the mirror
+/// direction as wide as the roughness spreads it. The share of the second
+/// the first covers is the reflection's visibility (Jimenez et al. 2016):
+/// a glossy floor beside a wall keeps its reflection where it looks away
+/// from the wall and loses it where it looks into it, which one number for
+/// the whole hemisphere cannot say. The two caps' overlap is the smooth
+/// fit of Oat and Sander.
+float SpecularOcclusion(vec3 bent, float visible, vec3 normal, vec3 view,
+                        float roughness) {
+  vec3 mirror = reflect(-view, normal);
+  float open = acos(clamp(sqrt(max(1.0 - visible, 0.0)), 0.0, 1.0));
+  float alpha = roughness * roughness;
+  float lobe = clamp(atan(alpha), 0.05, 1.5707963);
+  float apart = acos(clamp(dot(bent, mirror), -1.0, 1.0));
+  float narrow = 1.0 - cos(min(open, lobe));
+  float low = abs(open - lobe);
+  float high = open + lobe;
+  float overlap = apart <= low
+      ? narrow
+      : (apart >= high
+             ? 0.0
+             : narrow * smoothstep(0.0, 1.0, 1.0 - (apart - low) / (high - low)));
+  return clamp(overlap / max(1.0 - cos(lobe), 1e-4), 0.0, 1.0);
+}
+
+/// What the composite's one multiplier becomes with the specular
+/// occlusion on: the diffuse visibility and the reflection's, mixed by the
+/// share of the light the reflection is at this angle — the environment
+/// reflectance of a dielectric (Karis's fit), against the diffuse the
+/// albedo gives back. A dark glossy floor is mostly reflection and takes
+/// the reflection's occlusion; a pale rough wall is mostly diffuse and
+/// keeps the hemisphere's.
+float OcclusionWithSpecular(float visible, float specular, vec3 normal,
+                            vec3 view, float roughness, vec3 albedo) {
+  float facing = clamp(dot(normal, view), 0.0, 1.0);
+  vec4 r = roughness * vec4(-1.0, -0.0275, -0.572, 0.022) +
+           vec4(1.0, 0.0425, 1.04, -0.04);
+  float a004 = min(r.x * r.x, exp2(-9.28 * facing)) * r.x + r.y;
+  vec2 ab = vec2(-1.04, 1.04) * a004 + r.zw;
+  float reflected = clamp(0.04 * ab.x + ab.y, 0.0, 1.0);
+  float diffuse = (1.0 - reflected) * dot(albedo, vec3(0.2126, 0.7152, 0.0722));
+  float share = reflected / max(reflected + diffuse, 1e-4);
+  return mix(visible, specular, share);
+}
+
+/// The albedo the specular occlusion weighs against: the albedo buffer's
+/// when the device has one, a neutral grey otherwise.
+vec3 OcclusionAlbedo(vec2 uv) {
+  return ssao_info.params.z > 0.5
+             ? SrgbToLinearAlbedo(textureLod(albedo_texture, uv, 0.0).rgb)
+             : vec3(0.5);
+}
+
 void main() {
   vec4 surface = textureLod(surface_texture, v_uv, 0.0);
 
@@ -122967,13 +123717,20 @@ void main() {
     return;
   }
   if (ssao_info.screen.z > 0.5) {
+    vec3 bent;
     float visible =
-        GtaoVisibility(v_uv, WorldAtDepth(v_uv, surface.a), normal);
+        GtaoVisibility(v_uv, WorldAtDepth(v_uv, surface.a), normal, bent);
     // With the albedo buffer, the bounces too; without it, the horizon alone.
     float shaded = ssao_info.params.z > 0.5
                        ? MultiBounce(visible, SrgbToLinearAlbedo(
                                                   textureLod(albedo_texture, v_uv, 0.0).rgb))
                        : visible;
+    if (ssao_info.camera.w > 0.5) {
+      vec3 view = EyeWard(v_uv);
+      float specular = SpecularOcclusion(bent, visible, normal, view, surface.b);
+      shaded = OcclusionWithSpecular(shaded, specular, normal, view, surface.b,
+                                     OcclusionAlbedo(v_uv));
+    }
     frag_color = vec4(shaded);
     return;
   }
@@ -122991,6 +123748,9 @@ void main() {
 
   vec2 rot = Rotation(v_uv);
   float occluded = 0.0;
+  // The open taps' directions, each by how open it is: the bent normal the
+  // specular occlusion reads (1.0.0-rc.3).
+  vec3 bentSum = vec3(0.0);
 
   for (int i = 0; i < 12; i++) {
     if (i >= samples) break;
@@ -123008,11 +123768,18 @@ void main() {
     if (dot(spun, normal) < 0.0) spun = -spun;
 
     vec3 at = origin + spun * radius;
+    vec3 way = normalize(spun);
 
     vec4 clip = ssao_info.view_projection * vec4(at, 1.0);
-    if (clip.w <= 0.0) continue;
+    if (clip.w <= 0.0) {
+      bentSum += way;
+      continue;
+    }
     vec3 ndc = clip.xyz / clip.w;
-    if (abs(ndc.x) > 1.0 || abs(ndc.y) > 1.0) continue;
+    if (abs(ndc.x) > 1.0 || abs(ndc.y) > 1.0) {
+      bentSum += way;
+      continue;
+    }
 
     vec2 uv = UvFromNdc(ndc.xy);
     // **`textureLod` at level zero, for the same reason the march in
@@ -123025,7 +123792,10 @@ void main() {
     vec4 there = textureLod(surface_texture, uv, 0.0);
     // The sky occludes nothing: a sample that lands on it is a sample looking
     // out of the scene, which is the opposite of being enclosed.
-    if (there.a <= 0.0) continue;
+    if (there.a <= 0.0) {
+      bentSum += way;
+      continue;
+    }
 
     // Nearer to the eye than the point we sampled towards means something
     // stands between them. **Compared in metres**, which is what the buffer
@@ -123033,7 +123803,10 @@ void main() {
     // collapses with range, and at twenty metres a half float cannot separate
     // two surfaces half a metre apart. `reflections.frag` reached this
     // conclusion first and says so at more length.
-    if (there.a >= DepthOf(at)) continue;
+    if (there.a >= DepthOf(at)) {
+      bentSum += way;
+      continue;
+    }
 
     // The range check, and the reason a version without one draws haloes: a
     // wall four metres behind a railing is nearer to the camera than every
@@ -123041,8 +123814,10 @@ void main() {
     // measured in the world, because "four metres behind" is a world fact and
     // the depth buffer's answer to it depends on where the camera is.
     vec3 seen = WorldAtDepth(uv, there.a);
-    occluded +=
+    float hidden =
         smoothstep(0.0, 1.0, radius / max(distance(seen, origin), 1e-4));
+    occluded += hidden;
+    bentSum += way * (1.0 - hidden);
   }
 
   // Raw, with no strength applied. The strength lives in the composite, and it
@@ -123050,7 +123825,15 @@ void main() {
   // squared, and — more to the point — "off" has to mean a multiplier of
   // exactly one, which is a property of the composite's `mix` rather than of
   // any arithmetic done here.
-  frag_color = vec4(clamp(1.0 - occluded / float(samples), 0.0, 1.0));
+  float visible = clamp(1.0 - occluded / float(samples), 0.0, 1.0);
+  if (ssao_info.camera.w > 0.5) {
+    vec3 bent = dot(bentSum, bentSum) > 1e-12 ? normalize(bentSum) : normal;
+    vec3 view = EyeWard(v_uv);
+    float specular = SpecularOcclusion(bent, visible, normal, view, surface.b);
+    visible = OcclusionWithSpecular(visible, specular, normal, view, surface.b,
+                                    OcclusionAlbedo(v_uv));
+  }
+  frag_color = vec4(visible);
 }
 
 ''',
@@ -127912,8 +128695,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -128081,6 +128866,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -128374,8 +129168,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -128543,6 +129339,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -128831,8 +129636,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -129000,6 +129807,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -129292,8 +130108,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -129461,6 +130279,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -129796,8 +130623,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -129965,6 +130794,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -131241,8 +132079,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -131410,6 +132250,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -131864,8 +132713,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -132033,6 +132884,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -133113,8 +133973,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -133282,6 +134144,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -136374,8 +137245,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -136543,6 +137416,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -139480,8 +140362,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -139649,6 +140533,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -143272,8 +144165,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -143441,6 +144336,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -147056,8 +147960,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -147225,6 +148131,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -150826,8 +151741,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -150995,6 +151912,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -154598,8 +155524,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -154767,6 +155695,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -158375,8 +159312,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -158544,6 +159483,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -162157,8 +163105,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -162326,6 +163276,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -165989,8 +166948,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -166158,6 +167119,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -169810,8 +170780,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -169979,6 +170951,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);
@@ -173597,8 +174578,10 @@ layout(std140) uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective — `P7`, see [Orthographic]. y, z, w unused. Appended, so
-  /// every offset above stays where four backends agree on it.
+  /// perspective — `P7`, see [Orthographic]. y, z: where a linear fog
+  /// begins and where it has taken everything, in metres — 1.0.0-rc.3, see
+  /// [ApplyFog]; both nought for the exponential fog. w unused. Appended,
+  /// so every offset above stays where four backends agree on it.
   vec4 projection;
 }
 fog_info;
@@ -173766,6 +174749,15 @@ vec3 ApplyFog(vec3 color) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return color;
   float d = EyeDistance();
+  // A linear fog's ramp — 1.0.0-rc.3: none before `projection.y`, all past
+  // `projection.z`. Both nought for the exponential fog, which never
+  // takes this branch.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    float ramp = clamp((d - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+    return mix(color, fog_info.fog.rgb, ramp);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (v_world_position.y - fog_info.eye.y);

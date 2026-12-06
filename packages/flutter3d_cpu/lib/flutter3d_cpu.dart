@@ -17,6 +17,7 @@ export 'src/cpu_shader.dart';
 export 'src/cpu_shader_library.dart'
     show CpuLoadedShaderLibrary, CpuMaterialCompiler, CpuShaderLibrary;
 export 'src/cpu_shaders_builtin.dart' show builtinCpuShaders;
+export 'src/cpu_shadow_map_input.dart' show shadowMapLit, shadowMapWorldAt;
 export 'src/frame_difference.dart';
 
 // The engine's own stages (`PbrShader`, `SkyShader` and some eighty more),

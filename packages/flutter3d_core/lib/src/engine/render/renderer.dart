@@ -110,6 +110,7 @@ import 'render_node.dart';
 import 'render_settings.dart';
 import 'render_view.dart';
 import 'scene_color_chain.dart';
+import 'shadow_map_input.dart';
 import 'shadow_slots.dart';
 import 'sky_settings.dart';
 import 'static_bake_key.dart';
@@ -466,6 +467,7 @@ final class Renderer with RenderServices {
         const SolidColorTexture.texel(0.0, 0.0, 0.0).upload,
         onMade: (TextureHandle made) => renderer._fallbackBlack = made,
       );
+    shadowMapInputWriters[renderer] = renderer._writeShadowMapInput;
     renderer
       .._baseShaders = library
       .._shaders = library
@@ -1044,6 +1046,10 @@ final class Renderer with RenderServices {
 
   final ShaftInfoBlock _shaftInfo = ShaftInfoBlock();
   final VolumeFogInfoBlock _volumeFogInfo = VolumeFogInfoBlock();
+
+  /// `FogSkyInfo`'s two members — `FogSettings.skyBlend`, 1.0.0-rc.3.
+  final Float32List _fogSkyMatrix = Float32List(16);
+  final Float32List _fogSkyColour = Float32List(4);
 
   /// Whether the fog's march reads [volume] — `F15`: shown, and with some
   /// density to add.
@@ -4822,6 +4828,10 @@ final class Renderer with RenderServices {
     // After the accumulate nodes, so it reads the versions they left.
     schedule
       ..stage(RenderAnchor.beforeVolumetricFog, <FrameGraphNode>[
+        // 1.0.0-rc.3: the fog's colour over the sky, before the air is
+        // marched over both. Registered only on a frame that asks for it,
+        // so every other frame reports the passes it always did.
+        if (s.fog.enabled && s.fog.skyBlend > 0.0) _FogSkyNode(this, view, s),
         _VolumetricFogNode(
           this,
           view,
@@ -5239,6 +5249,41 @@ final class Renderer with RenderServices {
       return;
     }
     _frameOverflows.add(overflow);
+  }
+
+  /// The sun's cascades as a stage of an application's own reads them —
+  /// `FullscreenEffect.readsShadowMap`. The same matrices, splits, biases
+  /// and storage the shafts are handed, and the eye of [frame]'s view
+  /// through the origin-adjusted matrix the engine's own passes take.
+  void _writeShadowMapInput(RenderFrame frame, ShadowMapInputBlock block) {
+    block.shadowMatrix.setAll(0, _shadowMatrix.storage);
+    block.shadowMatrixFar.setAll(0, _shadowMatrixFar.storage);
+    block.shadowMatrixFarthest.setAll(0, _shadowMatrixFarthest.storage);
+    block.cascades
+      ..[0] = _shadowCascades[0]
+      ..[1] = _shadowCascades[1]
+      ..[2] = _shadowCascades[2];
+    block.bias.setAll(0, _shadowCascadeBias);
+    block.bias[3] = _shadowStorage;
+    final view = frame.view;
+    if (view == null) return;
+    final aspect = frame.height == 0 ? 1.0 : frame.width / frame.height;
+    final inverse = toFramebufferOrigin(
+      _finiteViewProjection(view.camera, aspect),
+      device.framebufferOrigin,
+    )..invert();
+    block.inverseViewProjection.setAll(0, inverse.storage);
+    final at = vm.Vector3.zero();
+    view.camera.readViewOrigin(at);
+    block.camera
+      ..[0] = at.x
+      ..[1] = at.y
+      ..[2] = at.z;
+    view.camera.readForward(at);
+    block.forward
+      ..[0] = at.x
+      ..[1] = at.y
+      ..[2] = at.z;
   }
 
   @override

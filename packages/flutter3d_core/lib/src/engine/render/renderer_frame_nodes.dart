@@ -1353,14 +1353,18 @@ final class _SsaoNode extends RenderNode with _NeedsSurfaceBuffer {
         ]
       : const <ResourceId>[FrameResourceIds.surfaceBuffer];
 
-  // And the albedo buffer, for the indirect light and for the horizon
-  // method's bounces. A device with two attachments cannot give it: there
-  // the one takes a neutral grey and the other no bounces.
+  // And the albedo buffer, for the indirect light, for the horizon
+  // method's bounces and for what the specular occlusion weighs against. A
+  // device with two attachments cannot give it: there the one takes a
+  // neutral grey and the other no bounces.
+  bool get _readsAlbedo =>
+      _settings.ambientOcclusion.method != AmbientOcclusionMethod.ssao ||
+      _settings.ambientOcclusion.specularOcclusion;
+
   @override
-  List<ResourceId> get optionalReads =>
-      _settings.ambientOcclusion.method == AmbientOcclusionMethod.ssao
-      ? const <ResourceId>[]
-      : const <ResourceId>[FrameResourceIds.albedoBuffer];
+  List<ResourceId> get optionalReads => _readsAlbedo
+      ? const <ResourceId>[FrameResourceIds.albedoBuffer]
+      : const <ResourceId>[];
 
   @override
   List<ResourceId> get writes => const <ResourceId>[FrameResourceIds.ao];
@@ -1373,17 +1377,28 @@ final class _SsaoNode extends RenderNode with _NeedsSurfaceBuffer {
     // darkness out of stale pixels, and that is the kind of wrong that survives
     // review. Fully lit is the honest answer to "no geometry described".
     if (surface == null) return;
+    // 1.0.0-rc.3: the depth chain, drawn here for the horizon method only,
+    // so a frame that asks for none reports and draws what it always did.
+    final options = _settings.ambientOcclusion;
+    final depthMips =
+        options.depthMips && options.method == AmbientOcclusionMethod.gtao
+        ? _renderer._encodeAoDepthMips(
+            surface: surface,
+            resources: frame.resources,
+          )
+        : null;
     _renderer._encodeSsao(
       target: frame.resources.texture(FrameResourceIds.ao),
       surface: surface,
-      options: _settings.ambientOcclusion,
+      options: options,
       view: _view,
+      depthMips: depthMips,
       scene: _indirect
           ? frame.resources.tryTexture(FrameResourceIds.hdrColor)
           : null,
-      albedo: _settings.ambientOcclusion.method == AmbientOcclusionMethod.ssao
-          ? null
-          : frame.resources.tryTexture(FrameResourceIds.albedoBuffer),
+      albedo: _readsAlbedo
+          ? frame.resources.tryTexture(FrameResourceIds.albedoBuffer)
+          : null,
     );
   }
 }
@@ -1889,6 +1904,53 @@ final class _VolumetricFogNode extends RenderNode with _NeedsSurfaceBuffer {
     );
     // A different texture from the one it read, handed on as the shafts do.
     frame.resources.provide(FrameResourceIds.hdrColor, fogged);
+  }
+}
+
+/// The fog's colour over the sky — `FogSettings.skyBlend`, 1.0.0-rc.3: a
+/// link in the lit-colour chain that rewrites only the sky's pixels, which
+/// the surface buffer's cleared depth tells from surfaces.
+final class _FogSkyNode extends RenderNode with _NeedsSurfaceBuffer {
+  _FogSkyNode(this._renderer, this._view, this._settings);
+
+  @override
+  Renderer get owner => _renderer;
+
+  final Renderer _renderer;
+  final CameraView _view;
+  final RenderSettings _settings;
+
+  @override
+  String get name => 'fog sky';
+
+  @override
+  bool get isActive => _settings.fog.enabled && _settings.fog.skyBlend > 0.0;
+
+  @override
+  List<ResourceId> get reads => const <ResourceId>[
+    FrameResourceIds.hdrColor,
+    FrameResourceIds.surfaceBuffer,
+  ];
+
+  @override
+  List<ResourceId> get writes => const <ResourceId>[FrameResourceIds.hdrColor];
+
+  @override
+  void execute(RenderFrame frame) {
+    final surface = frame.resources.tryTexture(FrameResourceIds.surfaceBuffer);
+    if (surface == null) return;
+    final fogged = _renderer._encodeFogSky(
+      scene: frame.resources.texture(FrameResourceIds.hdrColor),
+      surface: surface,
+      fog: _settings.fog,
+      view: _view,
+      resources: frame.resources,
+      width: frame.width,
+      height: frame.height,
+    );
+    if (fogged != null) {
+      frame.resources.provide(FrameResourceIds.hdrColor, fogged);
+    }
   }
 }
 

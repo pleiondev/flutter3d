@@ -441,6 +441,8 @@ final class AmbientOcclusionSettings {
     this.blurDepthFalloff = 0.02,
     this.method = AmbientOcclusionMethod.ssao,
     this.thickness = 0.3,
+    this.specularOcclusion = false,
+    this.depthMips = false,
   });
 
   /// Whether the occlusion pass runs. Off by default.
@@ -458,6 +460,50 @@ final class AmbientOcclusionSettings {
   /// only what is behind it, so a pole a few centimetres across shades the
   /// wall behind it and lets the light past on either side.
   final double thickness;
+
+  /// Whether the occlusion also takes the reflection's share of the light
+  /// by how much of it the open sky lets through — since 1.0.0-rc.3. Off by
+  /// default. Read by [AmbientOcclusionMethod.ssao] and
+  /// [AmbientOcclusionMethod.gtao]; the indirect method keeps its light in
+  /// the colour and leaves it.
+  ///
+  /// **The bent normal is what makes it more than the occlusion again.**
+  /// The pass finds the mean open direction above each point — the bent
+  /// normal: half way between each slice's horizons for the horizon
+  /// method, the open taps' mean for the kernel — and takes the open sky
+  /// as a cone round it as wide as the visibility. The reflection is a cone
+  /// round the mirror direction as wide as the roughness spreads it, and
+  /// the share of it the open cone covers is how much reflection reaches
+  /// the eye (Jimenez et al. 2016). So a glossy floor beside a wall keeps
+  /// its reflection where it looks away from the wall and loses it where
+  /// it looks into it, which one number for the whole hemisphere cannot
+  /// say.
+  ///
+  /// The composite multiplies the whole of the light by one number, so the
+  /// two visibilities are mixed into it by the share the reflection is of
+  /// the light at that angle: a dielectric's environment reflectance against
+  /// the diffuse its albedo gives back (the albedo buffer's, or a neutral
+  /// grey on a device without one).
+  final bool specularOcclusion;
+
+  /// Whether the horizon method reads its far taps from a chain of the
+  /// surface buffer's depths halved again and again, rather than every tap
+  /// from the full buffer — since 1.0.0-rc.3. Off by default; read by
+  /// [AmbientOcclusionMethod.gtao]. The indirect method reads each tap's
+  /// normal as well as its depth, which a chain of depths cannot give it,
+  /// and the kernel's taps all fall within its radius of the point.
+  ///
+  /// A tap half the radius out stands for a patch of the depth buffer as
+  /// wide as the gap to the next one, and reading one texel of the full
+  /// buffer for it lets a single thin thing — a railing, a leaf — decide a
+  /// whole patch, so the occlusion flickers as the thing moves a pixel. The
+  /// chain holds each patch's nearest depth (XeGTAO's prefiltered depths),
+  /// so a far tap reads the level whose texel is about the step it stands
+  /// for: the same answer for the same patch, frame after frame. A tap
+  /// within four of the occlusion's pixels still reads the full buffer.
+  /// Three small passes before the occlusion's, each half the last: the
+  /// first the occlusion's own size, the last an eighth of the scene's.
+  final bool depthMips;
 
   /// How far, in world metres, a surface looks for things blocking its sky.
   ///
@@ -525,6 +571,8 @@ final class AmbientOcclusionSettings {
     double? blurDepthFalloff,
     AmbientOcclusionMethod? method,
     double? thickness,
+    bool? specularOcclusion,
+    bool? depthMips,
   }) => AmbientOcclusionSettings(
     enabled: enabled ?? this.enabled,
     radius: radius ?? this.radius,
@@ -535,6 +583,8 @@ final class AmbientOcclusionSettings {
     blurDepthFalloff: blurDepthFalloff ?? this.blurDepthFalloff,
     method: method ?? this.method,
     thickness: thickness ?? this.thickness,
+    specularOcclusion: specularOcclusion ?? this.specularOcclusion,
+    depthMips: depthMips ?? this.depthMips,
   );
 
   @override
@@ -549,7 +599,9 @@ final class AmbientOcclusionSettings {
           other.strength == strength &&
           other.blurTaps == blurTaps &&
           other.blurDepthFalloff == blurDepthFalloff &&
-          other.bias == bias;
+          other.bias == bias &&
+          other.specularOcclusion == specularOcclusion &&
+          other.depthMips == depthMips;
 
   @override
   int get hashCode => Object.hash(
@@ -562,6 +614,8 @@ final class AmbientOcclusionSettings {
     blurTaps,
     blurDepthFalloff,
     bias,
+    specularOcclusion,
+    depthMips,
   );
 }
 
@@ -1998,6 +2052,15 @@ final class EdgeSettings {
 /// say. **On by default**: [heightFalloff] is [defaultHeightFalloff] unless a
 /// caller says otherwise, and the fog is [density] thick at height nought.
 /// Nought, asked for, is the flat fog and the same numbers to the bit.
+///
+/// **Linear fog, and the sky under it — since 1.0.0-rc.3.** With
+/// [linearEnd] past [linearStart] the fog is a ramp instead: none nearer
+/// than the start, all of it past the end, straight between, which is what
+/// a level ported from an older engine was tuned against and what hides a
+/// far clip plane exactly where it is. [skyBlend] lays the fog's colour
+/// over the sky towards the horizon, so the far end of the ground and the
+/// sky behind it meet in one colour rather than at a line. Both off by
+/// default.
 final class FogSettings {
   /// Fog of [density] per metre at [baseHeight], thinning upwards by
   /// [heightFalloff]. The default density of nought is no fog.
@@ -2006,7 +2069,49 @@ final class FogSettings {
     this.density = 0.0,
     this.heightFalloff = defaultHeightFalloff,
     this.baseHeight = 0.0,
+    this.linearStart = 0.0,
+    this.linearEnd = 0.0,
+    this.skyBlend = 0.0,
   });
+
+  /// A linear fog from [start] to [end] metres from the eye, with
+  /// [skyBlend] of its colour over the sky at the horizon. [density] and the
+  /// height falloff are not read under a ramp.
+  const FogSettings.linear({
+    this.color,
+    required double start,
+    required double end,
+    this.skyBlend = 0.0,
+  }) : density = 0.0,
+       heightFalloff = 0.0,
+       baseHeight = 0.0,
+       linearStart = start,
+       linearEnd = end;
+
+  /// Where a linear fog begins, in metres from the eye (along the view axis
+  /// through an orthographic camera, as the exponential fog measures).
+  /// Read only while [isLinear].
+  final double linearStart;
+
+  /// Where a linear fog has taken everything, in metres. Nought, the
+  /// default, is the exponential fog; past [linearStart] is the ramp.
+  final double linearEnd;
+
+  /// Whether the fog is the linear ramp: [linearEnd] past [linearStart] and
+  /// past nought. [density], [heightFalloff] and [baseHeight] are then not
+  /// read.
+  bool get isLinear => linearEnd > linearStart && linearEnd > 0.0;
+
+  /// How much of the fog's colour lies over the sky at the horizon, nought
+  /// to one, thinning as `(1 − elevation)²` to none at the zenith and
+  /// whole below the horizon. Nought by default, which leaves the sky as it
+  /// is drawn. Under a frame with no fog at all it lays nothing.
+  ///
+  /// A pass of its own over the sky's pixels, which reads the surface
+  /// buffer to tell sky from surface, so on a frame that otherwise asked
+  /// for no screen-space effect it costs that buffer, and multisampling
+  /// with it, as every reader of the buffer does.
+  final double skyBlend;
 
   /// Linear, not sRGB: it is mixed with scene light before the display
   /// transform, and an sRGB value here reads as a fog too bright at the near
@@ -2025,8 +2130,9 @@ final class FogSettings {
   /// Per metre. Zero is no fog, and costs a compare in the shader.
   final double density;
 
-  /// Whether any fog is drawn: true when [density] is above nought.
-  bool get enabled => density > 0.0;
+  /// Whether any fog is drawn: true when [density] is above nought, or the
+  /// fog is [isLinear].
+  bool get enabled => density > 0.0 || isLinear;
 
   /// How fast the fog thins with height, per metre. Nought is the same fog at
   /// every height; 0.1 halves it every seven metres, a mist in a valley; 0.01
@@ -2068,6 +2174,41 @@ final class FogSettings {
   /// [heightFalloff] held at nought or above, per metre.
   double get resolvedHeightFalloff => heightFalloff > 0.0 ? heightFalloff : 0.0;
 
+  /// Writes the fog as the `FogInfo` block carries it into [fog], [eye]'s
+  /// w and [projection]'s y and z, for an eye at height [eyeY]: the
+  /// colour and the density there, the falloff, and the linear range. A
+  /// linear fog writes a density of one, which every stage reads as "fog
+  /// here", and its range, which tells them it is a ramp; the exponential
+  /// fog writes nought for the range, the numbers it always wrote.
+  ///
+  /// What every stage that binds the block calls, so the lit draws, the
+  /// particles, the splats and the points fog alike.
+  void writeFogInfo({
+    required Float32List fog,
+    required Float32List eye,
+    required Float32List projection,
+    required double eyeY,
+  }) {
+    final colour = resolvedColor;
+    fog
+      ..[0] = colour.r
+      ..[1] = colour.g
+      ..[2] = colour.b;
+    if (isLinear) {
+      fog[3] = 1.0;
+      eye[3] = 0.0;
+      projection
+        ..[1] = math.max(linearStart, 0.0)
+        ..[2] = linearEnd;
+    } else {
+      fog[3] = densityAt(eyeY);
+      eye[3] = resolvedHeightFalloff;
+      projection
+        ..[1] = 0.0
+        ..[2] = 0.0;
+    }
+  }
+
   /// A copy with the given fields replaced. A `clear…` flag resets that
   /// nullable field to null, which passing null cannot say.
   FogSettings copyWith({
@@ -2075,12 +2216,18 @@ final class FogSettings {
     double? density,
     double? heightFalloff,
     double? baseHeight,
+    double? linearStart,
+    double? linearEnd,
+    double? skyBlend,
     bool clearColor = false,
   }) => FogSettings(
     color: clearColor ? null : (color ?? this.color),
     density: density ?? this.density,
     heightFalloff: heightFalloff ?? this.heightFalloff,
     baseHeight: baseHeight ?? this.baseHeight,
+    linearStart: linearStart ?? this.linearStart,
+    linearEnd: linearEnd ?? this.linearEnd,
+    skyBlend: skyBlend ?? this.skyBlend,
   );
 
   static const LinearColor _defaultColor = LinearColor(0.05, 0.05, 0.05);
@@ -2092,10 +2239,21 @@ final class FogSettings {
           other.color == color &&
           other.density == density &&
           other.heightFalloff == heightFalloff &&
-          other.baseHeight == baseHeight;
+          other.baseHeight == baseHeight &&
+          other.linearStart == linearStart &&
+          other.linearEnd == linearEnd &&
+          other.skyBlend == skyBlend;
 
   @override
-  int get hashCode => Object.hash(color, density, heightFalloff, baseHeight);
+  int get hashCode => Object.hash(
+    color,
+    density,
+    heightFalloff,
+    baseHeight,
+    linearStart,
+    linearEnd,
+    skyBlend,
+  );
 }
 
 /// Silhouettes of what the walls hide.
@@ -4133,6 +4291,7 @@ final class SmaaSettings {
     this.threshold = 0.1,
     this.localContrast = 2.0,
     this.searchSteps = 32,
+    this.diagonalSteps = 0,
   });
 
   /// A luma step of 0.15, searched four pixels each way.
@@ -4162,16 +4321,34 @@ final class SmaaSettings {
   /// ended there.
   final int searchSteps;
 
+  /// How many steps of a 45° staircase the diagonal search walks either
+  /// way, one to sixteen; nought, the default and every preset's, for no
+  /// diagonal search — since 1.0.0-rc.3.
+  ///
+  /// The orthogonal search reads an edge near 45° as a row of runs one
+  /// pixel long between crossings, so it cannot tell where along the
+  /// steps the true line lies, and the edge stays stepped. With this on,
+  /// an edge in a run of two or more one-pixel steps takes the share of
+  /// each pixel the line through that run covers — drifting across the
+  /// steps from one end to the other, as the double step at each end says
+  /// — and the diagonal comes out as one: about a third of the error the
+  /// orthogonal search leaves at 40° to 48°. Eight is the method's own for
+  /// its high preset, sixteen for ultra. A slope far from 45° has longer
+  /// runs and is the orthogonal search's, as before.
+  final int diagonalSteps;
+
   /// Returns a copy with the given fields replaced; null leaves a field as
   /// it is.
   SmaaSettings copyWith({
     double? threshold,
     double? localContrast,
     int? searchSteps,
+    int? diagonalSteps,
   }) => SmaaSettings(
     threshold: threshold ?? this.threshold,
     localContrast: localContrast ?? this.localContrast,
     searchSteps: searchSteps ?? this.searchSteps,
+    diagonalSteps: diagonalSteps ?? this.diagonalSteps,
   );
 
   @override
@@ -4180,10 +4357,12 @@ final class SmaaSettings {
       other is SmaaSettings &&
           other.threshold == threshold &&
           other.localContrast == localContrast &&
-          other.searchSteps == searchSteps;
+          other.searchSteps == searchSteps &&
+          other.diagonalSteps == diagonalSteps;
 
   @override
-  int get hashCode => Object.hash(threshold, localContrast, searchSteps);
+  int get hashCode =>
+      Object.hash(threshold, localContrast, searchSteps, diagonalSteps);
 }
 
 /// How [AntiAliasSettings] finds and smooths an edge — `P1`.
@@ -4206,7 +4385,8 @@ final class EdgeSmoothing {
   /// ends are crossed on, and each pixel blended by the area that line
   /// covers of it. Sharper than FXAA on text and fine texture, which it
   /// leaves alone, and truer on long shallow edges; a little more work.
-  /// Orthogonal edges only: no diagonal search and no corner rounding.
+  /// No corner rounding; the diagonal search is `SmaaSettings.diagonalSteps`,
+  /// off by default.
   static const EdgeSmoothing smaa = EdgeSmoothing._('smaa');
 
   /// Every value this version names, in declaration order. A later

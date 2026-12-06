@@ -28,7 +28,8 @@ uniform FogInfo {
   vec4 forward;
 
   /// x: one when the camera's projection is orthographic, nought when it is
-  /// perspective.
+  /// perspective. y, z: a linear fog's start and end, in metres, both
+  /// nought for the exponential fog — 1.0.0-rc.3.
   vec4 projection;
 }
 fog_info;
@@ -49,6 +50,12 @@ float FogDistance(vec3 world) {
 float FogTransmittance(vec3 world) {
   float density = fog_info.fog.w;
   if (density <= 0.0) return 1.0;
+  // A linear fog's ramp — 1.0.0-rc.3, as `ApplyFog` takes it.
+  if (fog_info.projection.z > fog_info.projection.y) {
+    return 1.0 - clamp((FogDistance(world) - fog_info.projection.y) /
+                           (fog_info.projection.z - fog_info.projection.y),
+                       0.0, 1.0);
+  }
   float falloff = fog_info.eye.w;
   if (falloff > 0.0) {
     float k = falloff * (world.y - fog_info.eye.y);

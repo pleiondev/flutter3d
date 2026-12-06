@@ -65,6 +65,7 @@
   the whole trail, its vertices rewritten in place each `update`, with
   `RibbonTrail.material` (unlit vertex colour, blended or additive, no
   depth written).
+- **The particles take a linear fog** through `FogSettings.writeFogInfo`.
 
 ## 1.0.0-rc.2
 

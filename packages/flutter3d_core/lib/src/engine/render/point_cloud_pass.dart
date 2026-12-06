@@ -321,18 +321,16 @@ final class PointCloudContributor extends PassContributor {
       ..bindBlock(vertexShader, _particleInfo);
 
     // The splat stage's fog, bound as the splats bind it.
-    final fog = frame.settings.fog;
-    final color = fog.resolvedColor;
-    _fog
-      ..[0] = color.r
-      ..[1] = color.g
-      ..[2] = color.b
-      ..[3] = fog.densityAt(eye.y);
     _eye
       ..[0] = eye.x
       ..[1] = eye.y
-      ..[2] = eye.z
-      ..[3] = fog.resolvedHeightFalloff;
+      ..[2] = eye.z;
+    frame.settings.fog.writeFogInfo(
+      fog: _fog,
+      eye: _eye,
+      projection: _projection,
+      eyeY: eye.y,
+    );
     _forward
       ..[0] = forward.x
       ..[1] = forward.y
