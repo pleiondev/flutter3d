@@ -169,8 +169,20 @@ typedef HubCallerOf = Future<HubCaller?> Function(Request request);
 ///
 /// `POST models?license=…&name=…&author=…[&uuid=…]` with the file as the
 /// body publishes; `POST models/<uuid>/<n>/state` with
-/// `{"state": "hidden", "note": "…"}` changes where a version stands.
-Router hubPublishing(HubService service, HubCallerOf callerOf) => Router()
+/// `{"state": "hidden", "note": "…"}` changes where a version stands;
+/// `POST models/<uuid>/<n>/report` with `{"reason": …, "details": …}` files a
+/// report anybody may make, and `GET reports` lists them for a moderator.
+Router hubPublishing(
+  HubService service,
+  HubCallerOf callerOf, {
+  HubRateLimit? reportLimit,
+  DateTime Function() clock = DateTime.now,
+}) {
+  // Reports need no account, so they are the one thing here anybody can
+  // write; a few an hour from one address is plenty for a person.
+  final reportRate =
+      reportLimit ?? HubRateLimit(10, window: const Duration(hours: 1));
+  return Router()
   ..post('/models', (Request request) async {
     final caller = await callerOf(request);
     if (caller == null) {
@@ -198,6 +210,48 @@ Router hubPublishing(HubService service, HubCallerOf callerOf) => Router()
         ),
       ),
     );
+  })
+  ..post('/models/<uuid>/<version|[1-9][0-9]{0,8}>/report', (
+    Request request,
+    String uuid,
+    String version,
+  ) async {
+    final now = clock();
+    if (!reportRate.allow(clientIp(request), now)) {
+      return json(429, <String, Object?>{
+        'error': 'Too many reports from this address; try again later.',
+      });
+    }
+    final body = await readBody(request, limit: 8192);
+    final Object? said;
+    try {
+      said = body == null ? null : jsonDecode(utf8.decode(body));
+    } on FormatException {
+      return json(400, <String, Object?>{'error': 'The body is not JSON.'});
+    }
+    if (said is! Map<String, Object?>) {
+      return json(400, <String, Object?>{
+        'error':
+            'Send {"reason": "copyright" | "illegal" | "abuse" | "other", '
+            '"details": …, "contact": …}.',
+      });
+    }
+    return _respond(
+      await service.report(
+        uuid,
+        int.parse(version),
+        reason: said['reason'] is String ? said['reason']! as String : null,
+        details: said['details'] is String ? said['details']! as String : null,
+        contact: said['contact'] is String ? said['contact']! as String : null,
+      ),
+    );
+  })
+  ..get('/reports', (Request request) async {
+    final caller = await callerOf(request);
+    if (caller == null) {
+      return json(401, <String, Object?>{'error': 'Sign in again.'});
+    }
+    return _respond(await service.reports(caller));
   })
   ..post('/models/<uuid>/<version|[1-9][0-9]{0,8}>/state', (
     Request request,
@@ -231,3 +285,4 @@ Router hubPublishing(HubService service, HubCallerOf callerOf) => Router()
       ),
     );
   });
+}

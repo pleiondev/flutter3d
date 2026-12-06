@@ -436,6 +436,110 @@ void main() {
     );
   });
 
+  group('reports', () {
+    test('anybody files one, it changes nothing, a moderator reads it', () async {
+      final hub = service();
+      final record = await publish(hub, _glb('chair'), caller: _ann);
+
+      final filed = await hub.report(
+        record.uuid,
+        1,
+        reason: 'copyright',
+        details: 'This is my work, at https://example.com/mine.',
+        contact: 'me@example.com',
+      );
+      expect(filed.status, 201, reason: '${filed.body}');
+      expect(filed.body!['reference'], '${record.uuid}@1');
+      expect(
+        (await store.version(record.uuid, 1))!.state,
+        HubVersionState.public,
+        reason: 'a report cannot take a model down',
+      );
+
+      expect((await hub.reports(_ann)).status, 403);
+      final listed = await hub.reports(_operator);
+      expect(listed.status, 200);
+      final reports = listed.body!['reports']! as List<Object?>;
+      expect(reports, hasLength(1));
+      final report = reports.single! as Map<String, Object?>;
+      expect(report['reason'], 'copyright');
+      expect(report['details'], contains('my work'));
+      expect(report['contact'], 'me@example.com');
+    });
+
+    test('a reason, a size and a model that is there are required', () async {
+      final hub = service();
+      final record = await publish(hub, _glb('chair'));
+      expect((await hub.report(record.uuid, 1, reason: 'dislike')).status, 422);
+      expect((await hub.report(record.uuid, 1, reason: null)).status, 422);
+      expect(
+        (await hub.report(
+          record.uuid,
+          1,
+          reason: 'other',
+          details: 'x' * 4001,
+        )).status,
+        422,
+      );
+      expect(
+        (await hub.report(
+          '00000000-0000-4000-8000-000000000000',
+          1,
+          reason: 'abuse',
+        )).status,
+        404,
+      );
+      expect((await hub.reports(_operator)).body!['reports'], isEmpty);
+    });
+
+    test('over HTTP a report needs no account and a listing needs one', () async {
+      final hub = service();
+      final record = await publish(hub, _glb('chair'));
+      final server = await serve(
+        hubPublishing(hub, (Request request) async {
+          final header = request.headers['authorization'];
+          return hub.operatorOf(header);
+        }).call,
+      );
+      final http = HttpClient();
+      addTearDown(http.close);
+      Future<(int, String)> send(
+        String method,
+        String path, {
+        String? body,
+        String? token,
+      }) async {
+        final request = await http.openUrl(
+          method,
+          _base(server).resolve(path),
+        );
+        if (token != null) {
+          request.headers.set('authorization', 'Bearer $token');
+        }
+        if (body != null) request.write(body);
+        final response = await request.close();
+        return (response.statusCode, await utf8.decodeStream(response));
+      }
+
+      final path = 'models/${record.uuid}/1/report';
+      final (status, said) = await send(
+        'POST',
+        path,
+        body: jsonEncode(<String, Object?>{'reason': 'abuse'}),
+      );
+      expect(status, 201, reason: said);
+      expect((await send('POST', path, body: 'not json')).$1, 400);
+      expect((await send('GET', 'reports')).$1, 401);
+      final (listed, text) = await send(
+        'GET',
+        'reports',
+        token: 'a-hub-operator-token-long-enough',
+      );
+      expect(listed, 200);
+      expect(text, contains('abuse'));
+    });
+  });
+
   group('the mirror', () {
     test('the client reads the mirror tree with the server down', () async {
       final mirrorDir = Directory('${scratch.path}/mirror');

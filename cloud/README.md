@@ -394,8 +394,10 @@ its refusal, and its file is deleted from `<out>`. Run again, it copies only
 what is new; `rclone sync <out> <remote>:<bucket>` then makes the bucket match.
 
 Not deployed yet: no store exists on bob and mirror.models.pleion.dev has no
-DNS record. A report button, terms of use and a DMCA page are not built; a
-withdrawal is the operator's `state` call.
+DNS record. A report is filed with `POST models/<uuid>/<n>/report`, which needs no
+account, and read by the operator at `GET reports`; the terms and the DMCA
+procedure are `legal/terms.md` and `legal/content-policy.md`, published on the
+site. A withdrawal is the operator's `state` call.
 
 ## Deploying
 

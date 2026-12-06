@@ -99,9 +99,9 @@ rate limit, a quota, sign-in to upload, a report button, terms of use and a
 DMCA procedure, and a licence field on publishing. If the list is not done,
 the tag waits. Built in rc.3 (`cloud/server/lib/src/hub/`): immutable
 versions, the byte-copy mirror tool, `Cache-Control: immutable` on files,
-CORS, a rate limit, a quota, sign-in to upload and a licence field. Still to
-do: deploying the server and the mirror, the report button, terms of use
-and the DMCA procedure.
+CORS, a rate limit, a quota, sign-in to upload, a licence field. The report endpoint and its moderator
+listing, and the hub's section of the content policy, are in the tree. Still
+to do: deploying the server and the mirror, and the button in the clients.
 
 From 1.0.0 the packages follow strict semver, and [SUPPORT.md](SUPPORT.md)
 says which releases get fixes and for how long. They share a major.minor:

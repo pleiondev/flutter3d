@@ -117,6 +117,7 @@ const String hubAnswerCache = 'public, max-age=3600, stale-if-error=604800';
 const String _helloCache = 'public, max-age=300';
 const String _missCache = 'public, max-age=60';
 const int _longestText = 200;
+const int _longestReport = 4000;
 
 /// The hub over a [DirectoryHubStore], answering as `HttpHubServer` asks.
 final class HubService {
@@ -299,6 +300,59 @@ final class HubService {
     }
     final changed = await store.setState(uuid, version, state, note: note);
     return HubAnswer.json(200, changed!.toJson()..remove('owner'), 'no-store');
+  }
+
+  /// `POST /api/v1/hub/models/<uuid>/<n>/report`: a reader says a version
+  /// should not be on the hub. Anybody may; it files the report for a
+  /// moderator and changes nothing about the version, so a report cannot be
+  /// used to take a model down.
+  Future<HubAnswer> report(
+    String uuid,
+    int version, {
+    required String? reason,
+    String? details,
+    String? contact,
+  }) async {
+    final why = HubReportReason.values.asNameMap()[reason];
+    if (why == null) {
+      return _said(
+        422,
+        'reason is one of ${HubReportReason.values.map((r) => r.name).join(', ')}.',
+      );
+    }
+    if ((details?.length ?? 0) > _longestReport ||
+        (contact?.length ?? 0) > _longestText) {
+      return _said(
+        422,
+        'details take at most $_longestReport characters, contact '
+        '$_longestText.',
+      );
+    }
+    final filed = await store.addReport(
+      uuid,
+      version,
+      why,
+      details: details,
+      contact: contact,
+      at: _clock(),
+    );
+    if (filed == null) {
+      return _said(404, 'there is no hub model $uuid@$version.');
+    }
+    return HubAnswer.json(201, <String, Object?>{
+      'id': filed.id,
+      'reference': '$uuid@$version',
+    }, 'no-store');
+  }
+
+  /// `GET /api/v1/hub/reports`: the reports, newest first, for a moderator.
+  Future<HubAnswer> reports(HubCaller caller) async {
+    if (!caller.moderator) return _said(403, 'reports are for moderators.');
+    return HubAnswer.json(200, <String, Object?>{
+      'reports': <Object?>[
+        for (final report in await store.reports()) report.toJson(),
+      ],
+    }, 'no-store');
   }
 
   /// The caller [authorization] names when it carries [HubSettings.token],

@@ -10,6 +10,7 @@
 /// ```text
 /// <root>/versions/<uuid>/<n>.json   a HubVersionRecord
 /// <root>/blobs/<sha256>             the file, by its own hash
+/// <root>/reports/<id>.json          a HubReport, for a moderator to read
 /// ```
 library;
 
@@ -35,6 +36,88 @@ enum HubVersionState {
   /// the file is not served. A moderator's decision (a report, a DMCA
   /// notice); the record stays, so the reference is still named.
   withdrawn,
+}
+
+/// Why a reader reports a version.
+enum HubReportReason {
+  /// The reporter holds the copyright, or acts for who does: a DMCA notice's
+  /// first line. The content policy says what a notice must carry.
+  copyright,
+
+  /// Unlawful, or harmful to somebody who is named in it.
+  illegal,
+
+  /// Abusive, hateful or sexual in a way the content policy turns away.
+  abuse,
+
+  /// Anything else; the details say what.
+  other,
+}
+
+/// One report of one version, as the store keeps it for a moderator.
+final class HubReport {
+  /// A report [id] of [uuid]@[version], made at [reportedAt].
+  const HubReport({
+    required this.id,
+    required this.uuid,
+    required this.version,
+    required this.reason,
+    required this.reportedAt,
+    this.details,
+    this.contact,
+  });
+
+  /// Reads a report the store wrote; throws a [FormatException] for one it
+  /// did not.
+  factory HubReport.fromJson(Map<String, Object?> json) {
+    T field<T>(String key) => json[key] is T
+        ? json[key] as T
+        : throw FormatException('a hub report has no "$key"');
+    return HubReport(
+      id: field<String>('id'),
+      uuid: field<String>('uuid'),
+      version: field<int>('version'),
+      reason: HubReportReason.values.byName(field<String>('reason')),
+      reportedAt: DateTime.parse(field<String>('reportedAt')),
+      details: json['details'] as String?,
+      contact: json['contact'] as String?,
+    );
+  }
+
+  /// The report's own name: its time and a random tail, so a listing sorts
+  /// by when it was made.
+  final String id;
+
+  /// The model reported.
+  final String uuid;
+
+  /// The version reported.
+  final int version;
+
+  /// Why.
+  final HubReportReason reason;
+
+  /// When it was made, UTC.
+  final DateTime reportedAt;
+
+  /// What the reporter says: for a copyright report the work, where it is
+  /// and the statements the content policy asks for.
+  final String? details;
+
+  /// How a moderator can reach the reporter, as the reporter wrote it; never
+  /// shown to anybody else.
+  final String? contact;
+
+  /// The report as the store writes it.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'uuid': uuid,
+    'version': version,
+    'reason': reason.name,
+    'reportedAt': reportedAt.toUtc().toIso8601String(),
+    'details': ?details,
+    'contact': ?contact,
+  };
 }
 
 /// One published version of one model, as the store keeps it.
@@ -326,6 +409,52 @@ final class DirectoryHubStore {
     if (live || file == null) return;
     await Directory('${root.path}/withdrawn').create(recursive: true);
     await file.rename('${root.path}/withdrawn/$sha256');
+  }
+
+  /// Files a report of [uuid]@[version]; null when there is no such version.
+  Future<HubReport?> addReport(
+    String uuid,
+    int version,
+    HubReportReason reason, {
+    String? details,
+    String? contact,
+    DateTime? at,
+  }) => _serially(() async {
+    if (await this.version(uuid, version) == null) return null;
+    final when = (at ?? DateTime.now()).toUtc();
+    final stamp = when.toIso8601String().replaceAll(RegExp(r'[^0-9]'), '');
+    final id = '$stamp-${_random.nextInt(1 << 32).toRadixString(16)}';
+    final report = HubReport(
+      id: id,
+      uuid: uuid,
+      version: version,
+      reason: reason,
+      reportedAt: when,
+      details: details,
+      contact: contact,
+    );
+    await _atomicWrite(
+      File('${root.path}/reports/$id.json'),
+      utf8.encode(const JsonEncoder.withIndent('  ').convert(report.toJson())),
+    );
+    return report;
+  });
+
+  /// Every report, newest first.
+  Future<List<HubReport>> reports() async {
+    final directory = Directory('${root.path}/reports');
+    if (!await directory.exists()) return const <HubReport>[];
+    final names = (await _names(directory, directories: false))
+        .where((String n) => n.endsWith('.json'))
+        .toList()
+      ..sort();
+    return <HubReport>[
+      for (final name in names.reversed)
+        HubReport.fromJson(
+          jsonDecode(await File('${directory.path}/$name').readAsString())
+              as Map<String, Object?>,
+        ),
+    ];
   }
 
   /// The bytes [owner] has published, counted once per version.
