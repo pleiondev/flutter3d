@@ -86,7 +86,11 @@ case "$KIND" in
   goldens-web) SCENES=("${@:3}") ;;
   *) SCENES=() ;;
 esac
-STATE="${CARGO_TARGET_DIR:?the refchain runner sets CARGO_TARGET_DIR}"
+# The runner sets it, to a directory that outlives the checkout; a runner that
+# does not gets one inside the checkout's `.ci/`, which `git clean` keeps, so a
+# job still runs there rather than stopping on the first line.
+STATE="${CARGO_TARGET_DIR:-$PWD/.ci/target}"
+export CARGO_TARGET_DIR="$STATE"
 
 die() {
   echo "refchain_ci: $*" >&2
