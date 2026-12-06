@@ -1,5 +1,15 @@
 ## 1.0.0-rc.3
 
+- **The fog over the sky can take the sky's colour and the sun's glow.**
+  `FogSettings.skyColorInfluence` mixes the fog's colour towards the sky's
+  own, and `sunInScatter` brightens it looking towards the first directional
+  light; both are read where `skyBlend` lays the fog over the sky, and both
+  default to nought. `FogSettings.visibilityDensity(metres)` gives the
+  density that leaves two percent of what is that far away.
+- **SMAA can keep corners square.** `SmaaSettings.cornerRounding`, nought to
+  a hundred on the reference's scale, takes the blend away where an edge
+  turns a corner; a hundred, the default and every preset's, is the blend
+  every picture had.
 - **Breaking: `ReflectionDebugView.values` grows by three views.**
   `hitPoint`, `steps` and `polish` join after `distance`; the four before
   keep their names and codes. Code that held a copy of the list, or

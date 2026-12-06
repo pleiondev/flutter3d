@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`FogSkyShader` and `SmaaWeightsShader` follow the fog's sky colour, its
+  sun glow and SMAA's corner rounding**, line for line with their GLSL.
 - **`ReflectionsShader` draws the three new views and marches up to 256
   steps**, line for line with its GLSL: `hitPoint`, `steps` and `polish`.
 
