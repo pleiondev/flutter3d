@@ -1,7 +1,12 @@
 ## 1.0.0-rc.3
 
-**Nothing in this package changed since 1.0.0-rc.2.** This version
-goes up with the rest of the engine.
+**Two rules no longer crash the analysis server.** `flutter3d_migrate`
+handed its one-placeholder message two arguments, and
+`step_prefixes_dart_math` handed its message an argument it had no
+placeholder for; either threw inside the plugin on the first file it
+reported in, and the server printed an unexpected-error report for
+every such file. Both report now, the import rule with the import as
+written. Otherwise this version goes up with the rest of the engine.
 
 ## 1.0.0-rc.2
 

@@ -117,7 +117,11 @@ final class _Reporter extends SimpleAstVisitor<void> {
       rule.reportAtOffset(
         finding.offset,
         finding.length,
-        arguments: <Object>[finding.rule.message, finding.rule.link],
+        // The fixable code's message takes one argument, the manual one's two:
+        // a count that does not match is a crash inside the analysis server.
+        arguments: automatic
+            ? <Object>[finding.rule.message]
+            : <Object>[finding.rule.message, finding.rule.link],
       );
     }
   }

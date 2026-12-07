@@ -151,8 +151,7 @@ final class StepPrefixesDartMath extends AnalysisRule {
   /// The diagnostic, a warning, with the import as written as its argument.
   static const LintCode code = LintCode(
     SimulationRules.prefixedMath,
-    "dart:math is imported without a prefix, so a bare sin(x) does not read "
-    'as the platform\'s.',
+    "{0} has no prefix, so a bare sin(x) does not read as the platform's.",
     correctionMessage: "Import it as math: import 'dart:math' as math;",
     severity: DiagnosticSeverity.WARNING,
   );
