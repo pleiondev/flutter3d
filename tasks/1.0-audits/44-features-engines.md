@@ -259,7 +259,7 @@ a 1.x minor.
 |---|---|---|---|---|
 | F1 | Box-projected reflection probes with blend volumes | rendering | S–M | P1 |
 | F2 | Sub-emitters for particles | rendering | S–M | P1 |
-| F3 | Measure multi-draw indirect in the renderer (N2) | rendering | S | P1 |
+| F3 | Measure multi-draw indirect in the renderer (N2) — measured 2026-12-07, `doc/parity/instancing.md`: no MDI in the renderer; 20 000 instanced cubes at 11 draws and 7.3 ms on M3 Pro/wgpu, 5 000 separate nodes at 3 454 draws and 209 ms; decision: instancing, no GPU-culling row | rendering | S | P1 |
 | F4 | Authored off-mesh links | game | S–M | P1 |
 | F5 | HUD widgets anchored to a node | game | S | P1 |
 | F6 | Gameplay captions from sound cues | game | S | P1 |
