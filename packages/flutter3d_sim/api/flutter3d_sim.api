@@ -1364,9 +1364,6 @@ final class GivenOrder
   final Map<String, double> arguments
   final String verb
 
-extension HandInput on InputState
-  bool letGoWhenDropped(HandStatus hand)
-
 final class HandStatus
   String toString()
   bool get isFinal

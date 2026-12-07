@@ -14,8 +14,6 @@
 /// body does without one is the genre's too: it lets go.
 library;
 
-import 'input_state.dart';
-
 /// One hand's standing, open with constants as `InputStatus` is: a minor may
 /// name more, so a `switch` over these keeps a default.
 final class HandStatus {
@@ -52,20 +50,4 @@ final class HandStatus {
 
   @override
   String toString() => 'HandStatus.$name';
-}
-
-/// An [InputState] fed by a hand's standing.
-extension HandInput on InputState {
-  /// Lets go of everything when [hand] is [HandStatus.dropped], as a player
-  /// does who has left the keyboard; leaves it as it is for a fresh or held
-  /// hand. Returns whether it let go.
-  ///
-  /// What a shooter or a platformer calls once a step, before it reads the
-  /// state, with the hand the net layer reports for this player: the same
-  /// state on the server and on every client, which is the whole point.
-  bool letGoWhenDropped(HandStatus hand) {
-    if (hand != HandStatus.dropped) return false;
-    clear();
-    return true;
-  }
 }
