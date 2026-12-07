@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **A texture view drawn without its encode stage throws a
+  `ShaderBundleException`**, naming `RenderTextureEncode` and the bundle to
+  rebuild, where it threw a `StateError` outside the `Flutter3dException`
+  root: a configuration a user can reach, caught as every stale bundle is.
 - **The fog over the sky can take the sky's colour and the sun's glow.**
   `FogSettings.skyColorInfluence` mixes the fog's colour towards the sky's
   own, and `sunInScatter` brightens it looking towards the first directional

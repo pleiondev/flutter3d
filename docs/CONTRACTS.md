@@ -817,7 +817,9 @@ then to the key. The core never uses this key for anything else.
 ### Wasm render modules
 
 **Wasm render nodes arrived in ABI 3** (`wasmRenderAbi`), and the host
-runs ABI 1 to 3; the minimum stays 1 through 1.x. What they are is fixed
+runs ABI 1 to 3; the minimum stays 1 through 1.x. **One counter numbers
+both kinds of module**: a step module and a render module read the same ABI
+number, which moves once for an import either may use. What they are is fixed
 for 1.x:
 
 - **A render module is told apart by the `.f3dplugin` section that

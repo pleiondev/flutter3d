@@ -1451,6 +1451,16 @@ too. The engine's bare names of 1.0 (`BuildStep.builtIn`, the backend ids
 brings a new built-in never collides with a step or a backend a project
 already uses.
 
+## Shapes this API keeps on purpose
+
+Sentences the plugin API audit asked for (`tasks/1.0-audits/43-plugin-api-engines.md`, N1–N4 and N7), each a shape 1.x keeps.
+
+- **`RenderFrame.placement` stays `Object?`.** What `FramePlacer.place` answers (a `ComputeNodePlacement`, the `pending` sentinel) is read by the node that asked for it; a typed getter may arrive beside it in a minor, and the untyped one stays.
+- **A node declares its resources in `setup(FrameGraphBuilder)`.** That is the way: `read`, `readIfProduced`, `write`, `create`, `keep`, `place`. The `reads`, `writes` and `keeps` getters are the shorthand for a node whose resources never change, and the builder reads them as if `setup` had made the same calls.
+- **Which shape a registration's name takes.** A registration whose value is the plugin's own object, and could name itself, reads the name from it (`addMenuItem(item)`, `addPanel(panel)`, `TextureCodecs.add(codec)`, `addShadowTechnique(technique)`). One whose value is a function or a shape shared by many registrations takes the name as its first argument (`addGizmo`, `addImporter`, `addToolMode`, `addCommand`, `LoopRegistry.addSystem`). A new registration follows the same rule. The hooks with no name (`DrawListHook`, `LodPolicy`, `PacingPolicy`, `QualityPolicy`, `PassContributor`) are named in a diagnostic by their plugin; an optional `String get name` with a default may arrive in a minor.
+- **`EditorToolbarItem` is a sum of named constructors**, `.command` and `.toolMode`. A third kind arrives as a third constructor, and a reader that switches on `command` and `toolMode` being null treats an item with neither as one it does not draw.
+- **Declared reads and writes are compiled, not enforced, against the device.** `FrameContext.device` is the whole `GraphicsDevice`, and nothing stops a node touching a resource it did not declare; the frame graph orders and culls by the declarations alone. Wrapping the device in `ValidatingDevice` (since rc.3) checks a node's use against them in a test, with no change of shape.
+
 ## What an outside plugin may and may not do
 
 | May | May not |

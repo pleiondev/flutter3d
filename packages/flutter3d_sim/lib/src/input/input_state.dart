@@ -30,6 +30,15 @@ import 'hand_status.dart';
 /// [pressed] and [released] meaningful.
 ///
 /// Every input device, a test and a server write one made with `InputState()`.
+///
+/// ## One input model, with a few named views of it
+///
+/// The typed actions are the model: `DualAxisAction.move` and `.look`, and
+/// whatever actions a game declares. [moveAxis], [lookDelta],
+/// [setStickAxis], [replayMoveAxis] and [addLook] are views of `move` and
+/// `look` kept under their older names, and [slotRequest], [requestSlot]
+/// and the tunes are the slot and tune inputs; none is a second model beside
+/// the actions. No more fixed channels are added: a new input is an action.
 final class InputState {
   /// Physically down right now.
   final Set<GameAction> _held = <GameAction>{};

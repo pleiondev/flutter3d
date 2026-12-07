@@ -137,6 +137,10 @@ final class EditorMenuItem {
 
 /// A button a plugin adds to the editor's toolbar: a command to run, or a
 /// tool mode to switch on.
+///
+/// **A sum of named constructors.** [command] and [toolMode] are the two
+/// kinds, one of them set; a third kind would arrive as a third
+/// constructor, and an editor that finds neither set does not draw the item.
 final class EditorToolbarItem {
   /// A button that runs [command] with [arguments], as a menu entry does.
   const EditorToolbarItem.command({

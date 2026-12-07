@@ -122,6 +122,12 @@ final class Mixer {
 
   /// Sets the player's slider for [bus] to [volume], a linear gain clamped
   /// to `[0, 1]`.
+  ///
+  /// **Linear, so a slider wants a curve in front of it.** Half the gain is
+  /// about −6 dB, which sounds much louder than half: a settings screen that
+  /// maps its slider straight onto this hands the player a control that does
+  /// most of its work in the bottom quarter. Map the slider's position
+  /// through a perceptual curve (a cube, or decibels) before calling this.
   void setVolume(AudioBus bus, double volume) =>
       _volumes[bus] = volume.clamp(0.0, 1.0);
 

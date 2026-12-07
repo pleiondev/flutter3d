@@ -202,10 +202,13 @@ extension _PlanarPasses on Renderer {
     );
     final encode = shaders['RenderTextureEncode'];
     if (encode == null) {
-      throw StateError(
-        'the scene holds a texture view but the bundle has no '
-        '"RenderTextureEncode" entry. Rebuild the backend\'s shader bundle — '
-        'for the web backends that means re-running tool/generate_shaders.dart.',
+      throw const ShaderBundleException(
+        name: 'RenderTextureEncode',
+        reason:
+            'the scene holds a texture view but the bundle has no '
+            '"RenderTextureEncode" entry. Rebuild the backend\'s shader '
+            'bundle — for the web backends that means re-running '
+            'tool/generate_shaders.dart.',
       );
     }
     _renderTextureInfo.params
