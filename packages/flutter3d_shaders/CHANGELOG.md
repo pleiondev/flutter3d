@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `uniformBlocks` grows the sky fog's two members.** `FogSkyInfo`
+  gains `sun` and `look` after `fog`, for the fog's sun glow and the sky's
+  own colour (`FogSkyInfoBlock.sun`, `.look`); every offset before them is
+  where it was.
+
 - **Breaking: `requiredShaders`, `stageBindings` and `uniformBlocks` hold
   two more stages**, `Point` after `Splat` and `EyeDome` after
   `HighContrast`, carried by the base need. An outside backend that

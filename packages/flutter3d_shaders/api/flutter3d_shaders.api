@@ -138,7 +138,7 @@ void requireBundleAgreement({required Map<String, String> vertex, required Map<S
 
 const Map<String, StageBindings> stageBindings = … (144 elements, d98e8e24)
 
-const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks = … (127 elements, 3f9f5b87)
+const Map<String, Map<String, Map<String, UniformMemberLayout>>> uniformBlocks = … (127 elements, 09074e53)
 
 library package:flutter3d_shaders/compile.dart
 
@@ -699,6 +699,8 @@ final class FogSkyInfoBlock extends UniformBlock
   FogSkyInfoBlock()
   final Float32List fog
   final Float32List inverseViewProjection
+  final Float32List look
+  final Float32List sun
   late final Map<String, Float32List> members
 
 final class FogUpsampleInfoBlock extends UniformBlock

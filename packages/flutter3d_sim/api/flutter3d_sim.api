@@ -1364,6 +1364,20 @@ final class GivenOrder
   final Map<String, double> arguments
   final String verb
 
+extension HandInput on InputState
+  bool letGoWhenDropped(HandStatus hand)
+
+final class HandStatus
+  String toString()
+  bool get isFinal
+  bool get isSent
+  final String name
+  static HandStatus? byName(String name)
+  static const HandStatus dropped = HandStatus._('dropped')
+  static const HandStatus fresh = HandStatus._('fresh')
+  static const HandStatus held = HandStatus._('held')
+  static const List<HandStatus> values = <HandStatus>[fresh, held, dropped]
+
 abstract base mixin class HasBehaviorTree
   HasBehaviorTree()
   abstract BehaviorTree get tree
@@ -1537,6 +1551,7 @@ final class InputState
   Vector2 get moveAxis
   bool held(GameAction action)
   bool isToggled(GameAction action)
+  bool letGoWhenDropped(HandStatus hand)
   bool muted
   bool pressed(GameAction action)
   bool released(GameAction action)

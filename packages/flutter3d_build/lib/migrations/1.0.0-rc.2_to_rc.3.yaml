@@ -622,3 +622,13 @@ entries:
       gets the list with `EyeDomeAddon` last. A caller that installs the list as
       it stands gets the new step, disabled until `RenderSettings.eyeDome` is
       set; one that spelled its own list is untouched.
+
+  # 1 break(s), seen in flutter3d_build:
+  #   flutterTested changed: const String flutterTested = '3.47.0' -> const String flutterTested = '3.50.2'
+  - id: build-flutterTested
+    package: flutter3d_build
+    symbol: flutterTested
+    kind: none
+    reason: >-
+      Only the value of the constant moved; code that reads `flutterTested`
+      gets the new one, and nothing else in the tree hard-codes the version.

@@ -521,12 +521,14 @@ abstract base mixin class VehicleController
 
 final class VehicleInput
   VehicleInput()
+  bool applyHand(HandStatus hand)
   bool boost
   bool handbrake
   double brake
   double shelter
   double steer
   double throttle
+  void brakeToStop()
   void reset()
   void setFrom(VehicleInput other)
 

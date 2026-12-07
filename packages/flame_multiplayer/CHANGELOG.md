@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`PlayerHand.status`** reads a hand as `flutter3d_sim`'s `HandStatus`, the
+  standing every genre reads.
+
 - **A game can tell a held hand from a dropped one.** `StepHands` reads a
   `RollbackStep` or a `PartyStep` into one view of each player's hand,
   `PlayerHand.fresh`, `held` (the last one again, may be taken back) or

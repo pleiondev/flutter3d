@@ -1098,6 +1098,10 @@ Map<String, Object?> mergedOffsets(EntityDef step, String nodePath, Vector3 delt
 
 List<String> movedStep(List<String> steps, int from, int to)
 
+const Map<String, Object?> navLinkDefaults = <String, Object?>{'to': <double>[0.0, 2.0, 0.0], 'kind': 'ladder', 'bidirectional': true}
+
+const String navLinkType = 'nav_link'
+
 List<OutlineGroup> outlineOf(Level level, {String filter = ''})
 
 String packageName(String typed)

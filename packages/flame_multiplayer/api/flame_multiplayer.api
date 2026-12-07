@@ -89,6 +89,7 @@ final class PeerFeed
   void tell(Map<String, Object?> Function() state)
 
 final class PlayerHand
+  HandStatus get status
   String toString()
   final String name
   static PlayerHand ofParty(PartyInput input)

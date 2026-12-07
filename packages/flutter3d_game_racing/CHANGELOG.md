@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`VehicleInput.applyHand` and `brakeToStop`**: a car whose driver has gone
+  brakes to a stop the same way on every machine.
+
 **Nothing in this package changed since 1.0.0-rc.2.** This version
 goes up with the rest of the engine.
 

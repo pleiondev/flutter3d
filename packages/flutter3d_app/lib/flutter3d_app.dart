@@ -115,6 +115,7 @@ export 'package:flutter3d_sim/flutter3d_sim.dart'
         HeightfieldTiles,
         InputAction,
         InputFrame,
+        HandStatus,
         InputState,
         InputTape,
         InputTapePlayback,

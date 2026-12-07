@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **A level offers the navigation link to place.** `navLinkType` and
+  `navLinkDefaults` name the `nav_link` row `paletteOf` adds, a ladder two
+  metres up by default.
+
 - **Sculpting and painting keep the ground's unknown keys.** A
   `TerrainStroke` and a `TerrainPaintStroke` build their result with
   `Heightfield.withHeights`, so a key a later minor wrote inside the

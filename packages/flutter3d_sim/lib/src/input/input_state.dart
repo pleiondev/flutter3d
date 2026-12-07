@@ -5,6 +5,7 @@ import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
 import 'package:vector_math/vector_math.dart';
 
 import 'game_action.dart';
+import 'hand_status.dart';
 
 /// What the player is asking for, as one object that every input device writes
 /// into and the simulation alone reads.
@@ -521,6 +522,19 @@ final class InputState {
     _slotRequest = null;
     _tunes.clear();
     _external.clear();
+  }
+
+  /// Lets go of everything when [hand] is [HandStatus.dropped], as a player
+  /// does who has left the keyboard; leaves the state as it is for a fresh or
+  /// held hand. Returns whether it let go.
+  ///
+  /// What a shooter or a platformer calls once a step, before it reads the
+  /// state, with the hand the net layer reports for this player: the same
+  /// state on the server and on every client, which is the whole point.
+  bool letGoWhenDropped(HandStatus hand) {
+    if (hand != HandStatus.dropped) return false;
+    clear();
+    return true;
   }
 
   // MARK: - Step boundaries
