@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `flutterTested` is `'3.50.2'`.** The SDK the tree is built and
+  its goldens recorded on, up from 3.47.9; `doctor` names it. The shaders
+  and the Impeller goldens drew the same on both, pixel for pixel.
 - **A level cuts into cells from the command line.** `flutter3d cells
   <level.json>` writes the files a streamed world loads cell by cell: the
   shared part, one file a cell and a manifest written last, each file whole

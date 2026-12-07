@@ -45,7 +45,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
 
@@ -323,7 +323,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
 
@@ -384,7 +384,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
 
@@ -461,7 +461,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
 
@@ -503,7 +503,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
 
@@ -529,7 +529,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
 
@@ -548,7 +548,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
       - run: flutter pub get
@@ -614,7 +614,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
 
@@ -697,7 +697,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
 
@@ -762,7 +762,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
 
@@ -881,7 +881,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
 

@@ -30,7 +30,7 @@ const String dartFloor = '3.12.0';
 const String flutterFloor = '3.44.0';
 
 /// The Flutter stable CI runs.
-const String flutterTested = '3.47.9';
+const String flutterTested = '3.50.2';
 
 /// The Dart CI runs the plain Dart packages on.
 const String dartTested = '3.13.0';

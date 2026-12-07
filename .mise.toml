@@ -48,5 +48,5 @@
 # The newest 3.47 patch: 3.47.1 is the least a Linux or Windows release
 # build with Flutter GPU needs (flutter/flutter#190684), and the later
 # patches carry fixes CI should run with. SUPPORT.md says both.
-flutter = "3.47.9"
+flutter = "3.50.2"
 java = "temurin-21"

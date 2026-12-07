@@ -239,7 +239,7 @@ const String flutter3dUsage = … (c248c31b)
 
 const String flutterFloor = '3.44.0'
 
-const String flutterTested = '3.47.0'
+const String flutterTested = '3.50.2'
 
 const String helpUsage = ''' Usage: flutter3d help [<command>] flutter3d help --surface every command's help, as committed in api/flutter3d_build.cli'''
 
