@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show UnsupportedCapabilityException;
+import 'package:flutter3d_hardware/backend.dart' show wrapStorageBuffer;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_hardware/testing.dart';
 import 'package:flutter3d_hardware/trace.dart';
@@ -68,6 +69,17 @@ void main() {
     test('endFrame does nothing by default', () {
       final device = _CountingDevice()..endFrame();
       expect(device.begun, 0);
+    });
+
+    test('readBuffer refuses by buffers, not compute, by default', () {
+      // Mutation: refuse by `DeviceFeature.compute`, as before rc.2, and a
+      // backend with storage buffers and no compute, WebGL2 reading a
+      // buffer back, is told it lacks compute.
+      final buffer = wrapStorageBuffer(backend: Object(), lengthInBytes: 16);
+      expect(
+        _CountingDevice().readBuffer(buffer),
+        _refuses(DeviceFeature.buffers),
+      );
     });
 
     test('a frame info is a value', () {
