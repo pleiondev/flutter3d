@@ -127,4 +127,22 @@ void main() {
     expect(bright, lessThan(unheld * 0.25));
     expect(blinding, lessThan(bright * 1.5));
   });
+
+  test(
+    'a speck as bright as a half float holds glows finite, in every mode',
+    () {
+      // 65504, the largest half float: the brightest a sixteen-bit HDR target
+      // can carry. The Karis weights, the per-pixel threshold and the
+      // highlight's compression each divide by a luma that large; none may
+      // turn it into a NaN or an infinity the chain then spreads.
+      for (final bloom in <BloomSettings>[
+        glow,
+        glow.copyWith(fireflySuppression: true),
+        glow.copyWith(fireflySuppression: true, highlight: 2.0),
+      ]) {
+        final light = _light(x: 1, y: 1, bloom: bloom, radiance: 65504.0);
+        expect(light.isFinite, isTrue, reason: '$bloom');
+      }
+    },
+  );
 }
