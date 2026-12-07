@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **A manifest rule's `textures:` reaches the build.** It was parsed and
+  ignored: every file was written in the build's own family. A rule now
+  overrides it for the files it matches (`auto` is the build's own), so
+  `textures: astc` on `phone/**` writes ASTC 4×4 there, and the family is
+  part of the cache key. Each `AssetSize` of the build's report names its
+  `textureFamily`, in `toJson` and in the log line; the field is an
+  addition.
 - **Breaking: `flutterTested` is `'3.50.2'`.** The SDK the tree is built and
   its goldens recorded on, up from 3.47.9; `doctor` names it. The shaders
   and the Impeller goldens drew the same on both, pixel for pixel.

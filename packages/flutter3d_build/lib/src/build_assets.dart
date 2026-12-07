@@ -87,6 +87,7 @@ final class AssetSize {
     this.geometry = 0,
     this.textures = 0,
     this.animation = 0,
+    this.textureFamily,
   });
 
   /// [bytes], the contents of the file at [path] built from [source], split
@@ -96,6 +97,7 @@ final class AssetSize {
     required String path,
     required String source,
     required Uint8List bytes,
+    TextureFamily? textureFamily,
   }) {
     final split = _splitF3d(bytes);
     return AssetSize(
@@ -105,6 +107,7 @@ final class AssetSize {
       geometry: split?.$1 ?? 0,
       textures: split?.$2 ?? 0,
       animation: split?.$3 ?? 0,
+      textureFamily: textureFamily,
     );
   }
 
@@ -140,6 +143,12 @@ final class AssetSize {
   /// Keyframe times and values.
   final int animation;
 
+  /// The compression family [textures] were written in — the build's own,
+  /// or the matching rule's `textures:` — since 1.0.0-rc.3; null where the
+  /// build did not say. The family asked for: an image a family's encoder
+  /// leaves as it arrived (ASTC and ETC2 with alpha) is counted here too.
+  final TextureFamily? textureFamily;
+
   /// What is left of [bytes]: tables, names, metadata.
   int get other => bytes - geometry - textures - animation;
 
@@ -151,19 +160,26 @@ final class AssetSize {
     'other': other,
   };
 
-  /// The file as JSON: its `path`, `source`, `bytes` and the four parts.
+  /// The file as JSON: its `path`, `source`, `bytes`, the four parts and,
+  /// where the build said, the `textureFamily` by name.
   Map<String, Object?> toJson() => <String, Object?>{
     'path': path,
     'source': source,
     'bytes': bytes,
     ...byKind,
+    if (textureFamily case final family?) 'textureFamily': family.name,
   };
 
   @override
   String toString() =>
       '$path: ${_readableBytes(bytes)} ('
       '${[for (final MapEntry(:key, :value) in byKind.entries)
-        if (value > 0) '$key ${_readableBytes(value)}'].join(', ')})';
+        if (value > 0) '$key ${_readableBytes(value)}${key == 'textures' ? _familySuffix : ''}'].join(', ')})';
+
+  String get _familySuffix => switch (textureFamily) {
+    final family? => ' ${family.name}',
+    null => '',
+  };
 }
 
 /// [bytes] as a person reads them: `812 B`, `4.2 KB`, `3.1 MB`.
@@ -416,7 +432,7 @@ Future<AssetBuildReport> runAssetBuild(
   final skipped = <String>[];
   // Every file this build carries and the source it came from, converted or
   // not: the size report weighs what ships, not what this run touched.
-  final carried = <(String, String)>[];
+  final carried = <(String, String, TextureFamily)>[];
   final sink = log ?? stdout;
 
   final classes = layout.manifest.classes;
@@ -440,6 +456,12 @@ Future<AssetBuildReport> runAssetBuild(
     final ruleLods = job.rule?.lods ?? const <double>[];
     final ruleImpostor = job.rule?.impostor ?? false;
     final chunks = job.rule?.chunks;
+    // A rule's `textures:` overrides the build's family for the files it
+    // matches; `auto` in a rule is the build's own.
+    final family = switch (job.rule?.textures) {
+      null || TextureFamily.auto => textures,
+      final named => named,
+    };
     // What the rule says to plugins, for whichever decoder reads the file;
     // stamped only where a project's decoders could read it, so a build
     // without any keeps the cache entries it always wrote.
@@ -498,7 +520,7 @@ Future<AssetBuildReport> runAssetBuild(
         hash: hash,
         formatVersion: f3dVersion,
         pipelineVersion: assetPipelineVersion,
-        textures: textures.name,
+        textures: family.name,
         lods:
             '${target.lods.join(',')}${target.impostor ? ' impostor' : ''}'
             '${chunks == null ? '' : ' chunks $chunks'}${target.stamp}'
@@ -515,7 +537,7 @@ Future<AssetBuildReport> runAssetBuild(
         target.destination,
         sink,
         sink,
-        textures: textures,
+        textures: family,
         lods: target.lods,
         impostor: target.impostor,
         chunks: chunks,
@@ -529,7 +551,7 @@ Future<AssetBuildReport> runAssetBuild(
     if (anyConverted) converted.add(job.source);
     if (allSkipped) skipped.add(job.source);
     for (final target in targets) {
-      carried.add((target.destination, job.source));
+      carried.add((target.destination, job.source, family));
     }
   }
 
@@ -539,12 +561,13 @@ Future<AssetBuildReport> runAssetBuild(
     'unchanged',
   );
   final sizes = <AssetSize>[
-    for (final (path, source) in carried)
+    for (final (path, source, family) in carried)
       if (File(path) case final file when file.existsSync())
         AssetSize.ofF3d(
           path: path,
           source: source,
           bytes: file.readAsBytesSync(),
+          textureFamily: family,
         ),
   ]..sort((a, b) => b.bytes.compareTo(a.bytes));
   final report = AssetBuildReport(

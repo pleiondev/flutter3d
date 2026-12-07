@@ -449,10 +449,11 @@ final class AssetSize
   Map<String, Object?> toJson()
   Map<String, int> get byKind
   String toString()
-  const AssetSize({required this.path, required this.source, required this.bytes, this.geometry = 0, this.textures = 0, this.animation = 0})
-  factory AssetSize.ofF3d({required String path, required String source, required Uint8List bytes})
+  const AssetSize({required this.path, required this.source, required this.bytes, this.geometry = 0, this.textures = 0, this.animation = 0, this.textureFamily})
+  factory AssetSize.ofF3d({required String path, required String source, required Uint8List bytes, TextureFamily? textureFamily})
   final String path
   final String source
+  final TextureFamily? textureFamily
   final int animation
   final int bytes
   final int geometry

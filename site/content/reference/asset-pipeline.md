@@ -54,7 +54,7 @@ rules:
 | Key | Meaning |
 |---|---|
 | `glob` | Matched against the path relative to `assets_src/`. `package:glob`'s own rule applies, and since `glob` 2.2.0 `**/*.obj` matches a root-level `a.obj` as well as `props/a.obj` |
-| `textures` | `auto` \| `bc` \| `etc2` \| `universal` \| `none`, overriding the build's own family for files this rule matches |
+| `textures` | `auto` \| `bc` \| `etc2` \| `astc` \| `universal` \| `none`, overriding the build's own family for files this rule matches (since 1.0.0-rc.3; `auto` is the build's own). The build's report names each file's family (`AssetSize.textureFamily`) |
 | `mips` | `true`/`false`: skip the mip chain for files this rule matches |
 | `objNormals` | `smooth` \| `flat` \| `none`, for an OBJ with no normals of its own |
 | `lods` | A list of triangle ratios, each strictly between 0 and 1: `lods: [0.5, 0.25]`. One simplified level per ratio, [below](#lods) |
@@ -64,7 +64,7 @@ rules:
 | `<pluginId>.<setting>` | A plugin's own setting for the files this rule matches (`acme_boats.hullDetail: high`), from `format: 2`. The build carries it and reads none of it; the plugin's importer gets it as `ImportRequest.settings`. An id that is no installed plugin package is a warning in the build's log |
 
 <div class="warn">
-<p><strong>A rule's <code>textures</code>, <code>mips</code> and <code>objNormals</code> do not reach the build hook yet.</strong> The manifest parses all eight keys and <code>AssetLayout.plan</code> carries the matching rule with every file it plans. <code>buildAssets</code> applies <code>exclude</code>, <code>lods</code>, <code>impostor</code> and <code>chunks</code>, and converts everything else with the converter's defaults and the build's own texture family: those three keys are read, checked, and ignored.</p>
+<p><strong>A rule's <code>mips</code> and <code>objNormals</code> do not reach the build hook yet.</strong> The manifest parses all eight keys and <code>AssetLayout.plan</code> carries the matching rule with every file it plans. <code>buildAssets</code> applies <code>exclude</code>, <code>textures</code> (since 1.0.0-rc.3), <code>lods</code>, <code>impostor</code> and <code>chunks</code>, and converts everything else with the converter's defaults: those two keys are read, checked, and ignored.</p>
 </div>
 
 The **last** matching rule wins, not the first, so a broad rule and a narrower exception below it read the way a person writes them. A bad glob, an unknown key, or a plugin's setting in a manifest that does not say `format: 2` names the line it is on, in `flutter3d_assets.yaml:N: ...` form, because the manifest's own author reads that error, not a player of the finished game.

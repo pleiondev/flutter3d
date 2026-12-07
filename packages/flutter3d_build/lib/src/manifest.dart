@@ -97,8 +97,8 @@ final class AssetRule {
   final Glob glob;
 
   /// The rule's `textures:`, the compression family of a matched model's
-  /// images; null when the rule does not say. The asset build does not
-  /// apply it yet.
+  /// images; null when the rule does not say. The asset build applies it
+  /// over its own family since 1.0.0-rc.3; `auto` is the build's own.
   final TextureFamily? textures;
 
   /// The rule's `mips:`, whether compressed images keep mip chains; null
