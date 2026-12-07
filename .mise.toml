@@ -45,8 +45,9 @@
 # rather than discovered again by whoever next runs `flutter build apk`. 21
 # because it is the current LTS and AGP supports it; 17 also works.
 [tools]
-# The newest 3.47 patch: 3.47.1 is the least a Linux or Windows release
-# build with Flutter GPU needs (flutter/flutter#190684), and the later
-# patches carry fixes CI should run with. SUPPORT.md says both.
+# Flutter 3.50.2, which carries flutter/flutter#190040, on which the tree is
+# built and its goldens recorded since 2026-12-06; doctor's `flutterTested`
+# and SUPPORT.md say the same. 3.47.1 stays the least a Linux or Windows
+# release build with Flutter GPU needs (flutter/flutter#190684).
 flutter = "3.50.2"
 java = "temurin-21"

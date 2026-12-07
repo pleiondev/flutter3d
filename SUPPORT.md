@@ -403,11 +403,11 @@ goes in, and its replacement, and a structure rule checks the wording.
 - **The floor** every pubspec declares is Dart `>=3.12.0 <4.0.0` and, where a
   package names Flutter, `flutter: '>=3.44.0'`. A structure rule keeps every
   package on the same floor.
-- **What CI runs** is Flutter 3.47.0 on the stable channel, and Dart 3.13.0
+- **What CI runs** is Flutter 3.50.2 on the stable channel, and Dart 3.13.0
   with no Flutter for the plain Dart packages (the `flat-dart` job). The
   floor itself, Flutter 3.44.0, has a job of its own (`floor`): analysis and
   the plain-Dart suites, through `tool/ci.sh --fast`. The applications, the
-  browser suites and the goldens run on 3.47.0 only.
+  browser suites and the goldens run on 3.50.2 only.
 - **The next Flutter** is watched by a weekly canary
   (`.github/workflows/canary.yml`) that runs the same analysis and suites on
   the beta channel and opens an issue when it goes red, closing it when beta
