@@ -96,6 +96,15 @@ jobs:
     when: manual
     timeout: 60
     steps: [tool/refchain_ci.sh wgpu-lavapipe]
+  # wgpu-native built with multiview from its source and a stereo pair
+  # drawn in one pass on the Mac's Metal: by hand until it passes here, as
+  # the runner needs cargo and libclang (Xcode's command-line tools).
+  wgpu-multiview:
+    os: [macos]
+    required: false
+    when: manual
+    timeout: 60
+    steps: [tool/refchain_ci.sh wgpu-multiview]
   # The conformance checks on the software GPUs a phone's drivers are held
   # to: a headless Android emulator through OpenGL ES (ANGLE over
   # SwiftShader) and through Vulkan (SwiftShader), and Windows through ANGLE

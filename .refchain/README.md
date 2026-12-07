@@ -32,6 +32,7 @@ them, which a job cannot install for itself because it is not root.
 | `goldens-webgl`, `goldens-webgpu` | linux | the browser golden sets on SwiftShader | by hand; hold nothing yet |
 | `goldens-wgpu` | linux | the wgpu golden set through wgpu-native on lavapipe, under Xvfb (needs `libvulkan1` and `mesa-vulkan-drivers`) | by hand; holds nothing until it has passed once |
 | `hook-matrix` | linux, windows, macos | the physics core's build hook for every target of its table the runner has a compiler for | heads of main, 1.0.0, R3 |
+| `wgpu-multiview` | macos | wgpu-native built with multiview by the hook (cargo, libclang) and a stereo pair drawn in one pass on Metal, held to the pair drawn apart | by hand; holds nothing until it has passed once |
 | `android-emulator` | macos | the conformance checks in a headless Android emulator, through OpenGL ES (ANGLE over SwiftShader) and Vulkan (SwiftShader) | by hand; holds nothing until it has passed once |
 | `windows-angle` | windows | the conformance checks through ANGLE on WARP | by hand; holds nothing until it has passed once |
 

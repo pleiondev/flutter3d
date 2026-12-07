@@ -27,6 +27,8 @@
 #     tapes            the physics tapes' digest column (Linux and Windows)
 #     wgpu-lavapipe    the wgpu drawing device and its sidecar through the
 #                      contract suite on Vulkan, Mesa's lavapipe
+#     wgpu-multiview   wgpu-native built with multiview from its source (cargo,
+#                      libclang) and a stereo pair drawn in one pass on Metal
 #     goldens-wgpu [SCENE…]
 #                      the golden scenes through the wgpu drawing device on
 #                      lavapipe, against the set a Mac's GPU recorded
@@ -644,6 +646,21 @@ case "$KIND" in
     flutter pub get
     each "cd packages/flutter3d_wgpu && F3D_WGPU_BACKEND=vulkan F3D_WGPU_FALLBACK=1 flutter test test/sidecar_test.dart test/drawing_device_test.dart" \
       "cd packages/flutter3d_app && F3D_WGPU_BACKEND=vulkan F3D_WGPU_FALLBACK=1 flutter test test/wgpu_drawing_conformance_test.dart test/wgpu_drawing_test.dart"
+    exit $STATUS
+    ;;
+  wgpu-multiview)
+    # The `multiview` user define is read from the workspace's root pubspec
+    # alone, so this checkout's gets it; nothing is committed. The hook
+    # falls back to the release where cargo cannot build, and the test then
+    # skips, which this job counts as a failure: it exists to build it.
+    printf '\nhooks:\n  user_defines:\n    flutter3d_wgpu:\n      multiview: true\n' >> pubspec.yaml
+    flutter pub get
+    out="$(cd packages/flutter3d_app && flutter test test/wgpu_multiview_test.dart 2>&1)" || STATUS=1
+    printf '%s\n' "$out"
+    if grep -q 'links the released wgpu-native' <<<"$out"; then
+      echo "the multiview build of wgpu-native was not linked" >&2
+      STATUS=1
+    fi
     exit $STATUS
     ;;
   gpu)

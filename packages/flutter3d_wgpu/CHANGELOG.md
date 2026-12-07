@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **The multiview build draws both eyes in one pass on a GPU.** Its first
+  run on Metal found the device granted multiview with a view count of
+  nought, as wgpu leaves a limit not asked for at its default: every
+  multiview pass was refused. The device now asks for the adapter's count.
+  It also asks for multisampled array textures where the adapter has them
+  and lists `DeviceFeature.multiviewMultisample` from them; wgpu on Metal
+  has none, so there a multiview pass draws a sample a pixel and the frame
+  says so in `antiAliasing.msaaDeclined`.
 - **Grass draws on wgpu.** A pair of stages with more uniform blocks than
   the device allows dynamic offsets for (eight on Metal) binds the first
   few at a fixed offset instead, as the browser's WebGPU device does, so

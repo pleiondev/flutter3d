@@ -264,7 +264,7 @@ F3dWgpu *f3d_wgpu_open_with(uint32_t backend, int fallback, uint32_t power, int 
        * Direct3D 12 and Vulkan 1.2 have it, Metal does not. */
       (WGPUFeatureName)WGPUNativeFeature_MultiDrawIndirectCount,
   };
-  WGPUFeatureName granted[sizeof wanted / sizeof wanted[0] + 1];
+  WGPUFeatureName granted[sizeof wanted / sizeof wanted[0] + 2];
   size_t granted_count = 0;
   for (size_t i = 0; i < sizeof wanted / sizeof wanted[0]; i++) {
     if (wgpuAdapterHasFeature(gpu->adapter, wanted[i])) granted[granted_count++] = wanted[i];
@@ -273,7 +273,28 @@ F3dWgpu *f3d_wgpu_open_with(uint32_t backend, int fallback, uint32_t power, int 
   /* Multiview (ABI 6), only over the wgpu-native that can be told which
    * views a pass draws: the released one would grant it and never use it. */
   const WGPUFeatureName multiview = (WGPUFeatureName)WGPUNativeFeature_Multiview;
-  if (wgpuAdapterHasFeature(gpu->adapter, multiview)) granted[granted_count++] = multiview;
+  /* The feature alone leaves the device's view count at its default, 0:
+   * every multiview pass would then be refused. So the device also asks for
+   * the adapter's count, and every other limit stays the default. */
+  WGPULimits limits = WGPU_LIMITS_INIT;
+  WGPUNativeLimits native_limits = WGPU_NATIVE_LIMITS_INIT;
+  if (wgpuAdapterHasFeature(gpu->adapter, multiview)) {
+    granted[granted_count++] = multiview;
+    /* Multisampled array textures, which a multisampled multiview pass
+     * draws into: wgpu has them where the adapter does (MULTISAMPLE_ARRAY),
+     * and the device reports DeviceFeature.multiviewMultisample from it. */
+    const WGPUFeatureName msaa_array = (WGPUFeatureName)WGPUNativeFeature_MultisampleArray;
+    if (wgpuAdapterHasFeature(gpu->adapter, msaa_array)) granted[granted_count++] = msaa_array;
+    WGPUNativeLimits adapter_native = WGPU_NATIVE_LIMITS_INIT;
+    WGPULimits adapter_limits = WGPU_LIMITS_INIT;
+    adapter_limits.nextInChain = &adapter_native.chain;
+    if (wgpuAdapterGetLimits(gpu->adapter, &adapter_limits) == WGPUStatus_Success &&
+        adapter_native.maxMultiviewViewCount != WGPU_LIMIT_U32_UNDEFINED) {
+      native_limits.maxMultiviewViewCount = adapter_native.maxMultiviewViewCount;
+      limits.nextInChain = &native_limits.chain;
+      descriptor.requiredLimits = &limits;
+    }
+  }
 #endif
   descriptor.requiredFeatureCount = granted_count;
   descriptor.requiredFeatures = granted;

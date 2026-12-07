@@ -372,7 +372,17 @@ final class WgpuDevice extends GraphicsDevice implements WgpuKernelHost {
     // told the views (the hook's `multiview` user define) and the adapter
     // draws two at least: Vulkan, Metal or Direct3D 12 that can.
     if (_multiviewViews > 1) DeviceFeature.multiview,
+    // A multisampled multiview pass draws into multisampled array textures,
+    // which wgpu allows only with `MULTISAMPLE_ARRAY` granted; the device
+    // asks for it alongside multiview. Without it the renderer draws the
+    // views one sample a pixel, and their edges are not those of the views
+    // drawn apart.
+    if (_multiviewViews > 1 && _has(_multisampleArray))
+      DeviceFeature.multiviewMultisample,
   ]);
+
+  /// `WGPUNativeFeature_MultisampleArray`.
+  static const int _multisampleArray = 0x0003003A;
 
   /// How many views one pass may draw, at most the 32 a view mask names:
   /// nought without multiview.

@@ -108,6 +108,31 @@ Uint8List _half(Uint8List pair, {required bool left}) {
   return out;
 }
 
+/// How many pixels of [a] and [b], one eye each, differ by more than a
+/// rounding where [b] is off an edge: the same as its four neighbours.
+int _offEdge(Uint8List a, Uint8List b) {
+  bool same(int i, int j) =>
+      b[i] == b[j] && b[i + 1] == b[j + 1] && b[i + 2] == b[j + 2];
+  var differing = 0;
+  for (var y = 1; y < _eye - 1; y++) {
+    for (var x = 1; x < _eye - 1; x++) {
+      final i = (y * _eye + x) * 4;
+      final edge = !same(i, i - 4) ||
+          !same(i, i + 4) ||
+          !same(i, i - _eye * 4) ||
+          !same(i, i + _eye * 4);
+      if (edge) continue;
+      for (var c = 0; c < 3; c++) {
+        if ((a[i + c] - b[i + c]).abs() > 8) {
+          differing++;
+          break;
+        }
+      }
+    }
+  }
+  return differing;
+}
+
 void main() {
   test('every engine vertex stage can place a multiview pass\'s views', () {
     // Mutation: a rewrite that cannot find a stage's position member, or
@@ -157,17 +182,29 @@ void main() {
       expect(one.result.multiviewDeclined, isNull);
       expect(one.result.multiviewViews, 2);
       expect(device.limits.maxMultiviewViews, greaterThanOrEqualTo(2));
-      for (final left in <bool>[true, false]) {
-        final difference = compareFrames(
-          _half(one.pixels, left: left),
-          _half(apart.pixels, left: left),
+      // Where the adapter has no multisampled array textures (wgpu on
+      // Metal), the one pass draws a sample a pixel and says so, while the
+      // pair drawn apart is multisampled: their edges differ by design, so
+      // only the pixels off an edge of the pair drawn apart are compared.
+      final multisampled = device.features.has(
+        DeviceFeature.multiviewMultisample,
+      );
+      if (!multisampled) {
+        expect(
+          one.result.antiAliasing.msaaDeclined,
+          contains('cannot multisample'),
         );
+      }
+      for (final left in <bool>[true, false]) {
+        final a = _half(one.pixels, left: left);
+        final b = _half(apart.pixels, left: left);
+        final difference = compareFrames(a, b);
         // The second eye goes through a product of matrices instead of
         // its own: a pixel on an edge may round the other way.
         expect(
-          difference.differing,
+          multisampled ? difference.differing : _offEdge(a, b),
           lessThan(_eye * _eye ~/ 100),
-          reason: 'left: $left, $difference',
+          reason: 'left: $left, multisampled: $multisampled, $difference',
         );
       }
       final eyes = compareFrames(

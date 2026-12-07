@@ -183,7 +183,10 @@ Both eyes in one pass: Quest Browser and WebXR through WebGL2
 wgpu when the app sets `hooks: user_defines: flutter3d_wgpu: multiview: true`
 (needs cargo and libclang at build time) and passes `xrDevices()` to
 `Flutter3dView`; Impeller draws the eyes a viewport at a time. The wgpu
-multiview build has not been compiled or run on a GPU yet.
+multiview build was compiled and drew a stereo pair in one pass on an Apple
+M3 Pro through Metal (2026-12-07); wgpu has no multisampled array textures
+on Metal, so there the pass draws a sample a pixel and the frame says so.
+Not yet run on Vulkan or Direct3D 12, nor on a headset.
 
 **What the device says (since 1.0.0-rc.3).** The thermal state is read on
 iOS, macOS and Android 11 and later, the thermal headroom on Android 12
