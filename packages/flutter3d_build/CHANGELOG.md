@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **The asset build's report is a table and a file.** `AssetBuildReport`
+  gains `textureBytesByFamily`, `toJson` and `toTable`; the build logs the
+  table and writes the JSON beside its cache as `.flutter3d_sizes.json`
+  (`assetSizesFileName`), which `tool/web_size.sh` reads to list the
+  models the example carries by kind and by texture family. Additions.
 - **A manifest rule's `textures:` reaches the build.** It was parsed and
   ignored: every file was written in the build's own family. A rule now
   overrides it for the files it matches (`auto` is the build's own), so

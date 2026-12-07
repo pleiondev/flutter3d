@@ -116,4 +116,29 @@ rules:
       expect(_formats('$generated/phone/tile.f3d'), <int?>[null]);
     },
   );
+
+  test(
+    'the report is written beside the cache, with the bytes by family',
+    () async {
+      // Mutation: write no sizes file, or leave the families out of it, and
+      // the web size check has nothing to read.
+      File(
+        '${project.path}/flutter3d_assets.yaml',
+      ).writeAsStringSync('rules:\n  - glob: "phone/**"\n    textures: astc\n');
+      final report = await runAssetBuild(
+        project,
+        textures: TextureFamily.none,
+        log: _quiet(),
+      );
+      final written =
+          jsonDecode(File('$generated/$assetSizesFileName').readAsStringSync())
+              as Map<String, Object?>;
+      expect(written['totalBytes'], report.totalBytes);
+      final families = written['textureBytesByFamily']! as Map<String, Object?>;
+      expect(families.keys, unorderedEquals(<String>['astc', 'none']));
+      expect((written['files']! as List<Object?>), hasLength(2));
+      expect(report.toTable(), contains('astc'));
+      expect(report.toTable().split('\n').last, startsWith('| all |'));
+    },
+  );
 }

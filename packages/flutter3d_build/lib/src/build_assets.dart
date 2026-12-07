@@ -70,7 +70,55 @@ final class AssetBuildReport {
     for (final kind in AssetSize.kinds)
       kind: sizes.fold(0, (sum, size) => sum + size.byKind[kind]!),
   };
+
+  /// The texture bytes of [sizes] by the family they were written in, by
+  /// the family's name, since 1.0.0-rc.3: what a size budget reads to see
+  /// whether a phone build shipped BC it cannot sample. A file whose family
+  /// the build did not say is counted under `unknown`.
+  Map<String, int> get textureBytesByFamily {
+    final byFamily = <String, int>{};
+    for (final size in sizes) {
+      if (size.textures == 0) continue;
+      final name = size.textureFamily?.name ?? 'unknown';
+      byFamily[name] = (byFamily[name] ?? 0) + size.textures;
+    }
+    return byFamily;
+  }
+
+  /// The report as JSON, since 1.0.0-rc.3: the totals, the bytes by kind
+  /// and by texture family, and every file's [AssetSize.toJson], largest
+  /// first. What the build writes beside its cache as
+  /// [assetSizesFileName] for a size check to read.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'totalBytes': totalBytes,
+    'bytesByKind': bytesByKind,
+    'textureBytesByFamily': textureBytesByFamily,
+    'files': <Map<String, Object?>>[for (final size in sizes) size.toJson()],
+  };
+
+  /// The rows a log or a reviewer reads: one per file, largest first, with
+  /// its parts, then the total. Empty when the build wrote no models.
+  String toTable() {
+    if (sizes.isEmpty) return '';
+    final rows = <String>[
+      '| file | bytes | geometry | textures | animation | other |',
+      '| --- | ---: | ---: | ---: | ---: | ---: |',
+      for (final size in sizes)
+        '| ${size.path.split('/').last} | ${size.bytes} | ${size.geometry} | '
+            '${size.textures}${size._familySuffix} | ${size.animation} | '
+            '${size.other} |',
+      '| all | ${totalBytes} | ${bytesByKind['geometry']} | '
+          '${bytesByKind['textures']} | ${bytesByKind['animation']} | '
+          '${bytesByKind['other']} |',
+    ];
+    return rows.join('\n');
+  }
 }
+
+/// The name of the file the asset build writes beside its cache in
+/// `flutter3d_generated/`: [AssetBuildReport.toJson] of the last build. A
+/// dot file, as the cache is, so it is not bundled with the application.
+const String assetSizesFileName = '.flutter3d_sizes.json';
 
 /// What one file a build writes weighs, split by what holds the bytes.
 ///
@@ -576,7 +624,11 @@ Future<AssetBuildReport> runAssetBuild(
     dependencies: <String>[for (final job in plan) job.source],
     sizes: sizes,
   );
+  File('${layout.generatedDir.path}/$assetSizesFileName')
+    ..parent.createSync(recursive: true)
+    ..writeAsStringSync(jsonEncode(report.toJson()));
   if (sizes.isNotEmpty) {
+    sink.writeln(report.toTable());
     sink.writeln(
       'flutter3d_build: ${_readableBytes(report.totalBytes)} of models ('
       '${[for (final MapEntry(:key, :value) in report.bytesByKind.entries)

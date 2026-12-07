@@ -408,7 +408,10 @@ final class AssetBuildManifest
   static const int formatVersion = 2
 
 final class AssetBuildReport
+  Map<String, Object?> toJson()
   Map<String, int> get bytesByKind
+  Map<String, int> get textureBytesByFamily
+  String toTable()
   const AssetBuildReport({required this.converted, required this.skipped, required this.dependencies, this.sizes = const <AssetSize>[]})
   final List<AssetSize> sizes
   final List<String> converted
@@ -804,6 +807,8 @@ final class TextureFamily
 typedef UniformBlockLayouts = Map<String, Map<String, UniformMemberLayout>>;
 
 const int assetPipelineVersion = 3
+
+const String assetSizesFileName = '.flutter3d_sizes.json'
 
 BackendCompilerPackage? backendCompilerOf(String package, Map<Object?, Object?> pubspec, {required String root, required String packageConfig})
 

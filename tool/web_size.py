@@ -213,6 +213,32 @@ def parts(build):
     return found
 
 
+def models(path):
+    """The asset build's report at [path], or None where there is none."""
+    if not path or not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as source:
+        return json.load(source)
+
+
+def models_line(report):
+    """One line of [models]' report, for the table's notes."""
+    if report is None:
+        return "- models: the asset build wrote no report"
+    if not report.get("files"):
+        return "- models: none (loaded when asked; not counted)"
+    kinds = ", ".join(f"{k} {v:,}" for k, v in report["bytesByKind"].items()
+                      if v)
+    families = ", ".join(f"{k} {v:,}" for k, v in
+                         report.get("textureBytesByFamily", {}).items())
+    largest = report["files"][0]
+    return (f"- models, loaded when asked and not counted: "
+            f"{report['totalBytes']:,} bytes in {len(report['files'])} "
+            f"files ({kinds}); textures by family: {families or 'none'}; "
+            f"largest {largest['path'].split('/')[-1]} "
+            f"{largest['bytes']:,}")
+
+
 def mb(value):
     return f"{value / 1e6:.2f} MB"
 
@@ -223,6 +249,10 @@ def main():
     parser.add_argument("--commit", default="")
     parser.add_argument("--limit", type=int, default=LIMIT)
     parser.add_argument("--json", action="store_true")
+    # The asset build's report (`AssetBuildReport.toJson`, written beside
+    # its cache): the models the build carries, by kind and by texture
+    # family. Loaded when the code asks for them, so listed and not counted.
+    parser.add_argument("--sizes", default="")
     args = parser.parse_args()
 
     gpu = os.path.join(args.builds, "webgpu")
@@ -243,6 +273,7 @@ def main():
         "limit": args.limit,
         "pages": pages,
         "deferred": {"webgpu": parts(gpu), "webgl": parts(gl)},
+        "models": models(args.sizes),
         "breakdown": {
             "webgpu": (breakdown(os.path.join(gpu, "main.dart.js"))
                        or [])[:12],
@@ -272,6 +303,7 @@ def main():
                 print(f"- deferred in the {build} build, not counted: "
                       f"{part['file']} {part['bytes']:,} bytes "
                       f"({part['gzip']:,} gzipped): {holds}")
+        print(models_line(report["models"]))
         for build, rows in report["breakdown"].items():
             if rows:
                 print(f"- main.dart.js of the {build} build by package: "

@@ -104,7 +104,8 @@ for backend in webgpu webgl; do
   }
 done
 
-python3 "$ROOT/tool/web_size.py" --builds "$OUT" --commit "$COMMIT" "${ARGS[@]}"
+python3 "$ROOT/tool/web_size.py" --builds "$OUT" --commit "$COMMIT" \
+  --sizes "$EXAMPLE/flutter3d_generated/.flutter3d_sizes.json" "${ARGS[@]}"
 STATUS=$?
 
 if [[ "$KEEP" != true ]]; then
