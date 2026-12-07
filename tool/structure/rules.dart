@@ -262,6 +262,10 @@ List<Rule> get allRules => <Rule>[
     run: _noTexelFetchInVertexStages,
   ),
   (
+    name: 'a new fragment stage that samples returns once, at its end',
+    run: _noEarlyReturnWhereSampling,
+  ),
+  (
     name: 'the surface buffer keeps carrying depth in metres',
     run: _surfaceDepthStays,
   ),
@@ -6021,6 +6025,94 @@ String? _frontmatterValue(String text, String key) {
     return line.substring(colon + 1).trim();
   }
   return null;
+}
+
+/// The fragment stages that sample and also leave `main` early, as they stood
+/// when the rule below was written. **A list that only shrinks**: each is
+/// rewritten to a single path and drops off it, and all of it goes with the
+/// Flutter 3.50 floor (flutter/flutter#191969, fixed in 3.50).
+const Set<String> _earlyReturnKnown = <String>{
+  'post/bloom_threshold.frag',
+  'post/camera_velocity.frag',
+  'post/contact_shadow_resolve.frag',
+  'post/contact_shadow.frag',
+  'post/decal.frag',
+  'post/depth_of_field.frag',
+  'post/environment_occlusion.frag',
+  'post/fxaa.frag',
+  'post/light_shafts.frag',
+  'post/motion_blur.frag',
+  'post/probe_prefilter.frag',
+  'post/reflections.frag',
+  'post/smaa_blend.frag',
+  'post/smaa_edges.frag',
+  'post/ssao_blur.frag',
+  'post/ssao.frag',
+  'post/temporal_accumulate.frag',
+  'post/temporal_resolve.frag',
+  'post/velocity.frag',
+  'post/viewport_shade.frag',
+  'post/volumetric_fog.frag',
+  'probe/irradiance_convolve.frag',
+};
+
+/// A new fragment stage that samples a texture returns once, at the end of `main`.
+///
+/// **A guard that comes off at the 3.50 floor.** Flutter 3.47 aborts a
+/// fragment stage that samples and leaves `main` early on ANGLE over
+/// Direct3D 11 (flutter/flutter#191969, fixed in 3.50), so a stage written
+/// today takes one path, as `post/eye_dome.frag` and `post/fog_sky.frag` say,
+/// with a pixel that has nothing to do taking the same path with a response
+/// of nought. The stages that already return early are in
+/// `_earlyReturnKnown`, which only shrinks; with the 3.50 floor the rule and
+/// the list are removed together.
+///
+/// Comments do not count: both shaders named above explain the rule in a
+/// sentence that contains the word.
+List<Finding> _noEarlyReturnWhereSampling() {
+  final sources = packages['flutter3d_shaders'];
+  if (sources == null) {
+    return <Finding>[const Finding('flutter3d_shaders', 'is not there')];
+  }
+  final dir = Directory('${sources.path}/shaders');
+  if (!dir.existsSync()) {
+    return <Finding>[
+      const Finding('flutter3d_shaders/shaders', 'is not there'),
+    ];
+  }
+  final sampling = RegExp(r'\b(texture|textureLod|textureGrad|texelFetch)\s*\(');
+  final leaves = RegExp(r'\breturn\s*;');
+  final found = <Finding>[];
+  for (final file in dir.listSync(recursive: true).whereType<File>()) {
+    if (!file.path.endsWith('.frag')) continue;
+    final name = relative(file, Directory('${sources.path}/shaders'));
+    final source = _withoutComments(file.readAsStringSync());
+    final at = source.indexOf(RegExp(r'void\s+main\s*\('));
+    if (at < 0) continue;
+    final early = leaves.hasMatch(source.substring(at)) &&
+        sampling.hasMatch(source);
+    if (early && !_earlyReturnKnown.contains(name)) {
+      found.add(
+        Finding(
+          'flutter3d_shaders/shaders/$name',
+          'samples a texture and returns early from main, which Flutter 3.47 '
+              'aborts on ANGLE over Direct3D 11 (flutter/flutter#191969, '
+              'fixed in 3.50). Take one path to the end, as '
+              'post/eye_dome.frag does',
+        ),
+      );
+    }
+    if (!early && _earlyReturnKnown.contains(name)) {
+      found.add(
+        Finding(
+          'flutter3d_shaders/shaders/$name',
+          'no longer returns early: take it off _earlyReturnKnown in '
+              'tool/structure/rules.dart, the list only shrinks',
+        ),
+      );
+    }
+  }
+  return found;
 }
 
 /// `gfx-51n`: no vertex stage reaches for `texelFetch`.
