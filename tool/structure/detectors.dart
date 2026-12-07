@@ -5329,6 +5329,14 @@ List<Finding> proveDetectorsWork() {
     'a comment recalling the ordinal and a list named values',
     'prose explaining the rule, and a length, are not an ordinal',
   );
+  quiet(
+    'an enum ordinal in a file',
+    enumOrdinalsIn(
+      "  _decodeState(at.key('states').index(i), states[i]),",
+    ).isEmpty,
+    'a method named index',
+    'a path helper called with the position is not an ordinal',
+  );
 
   fires(
     'a Dart name in a file',
@@ -7712,7 +7720,9 @@ List<LongTimeout> longYamlTimeoutsIn(String yaml) {
 /// (`f3d_wire.dart`), whose writer is an exhaustive `switch`. Comment lines
 /// are not code and are skipped.
 List<int> enumOrdinalsIn(String source) {
-  final ordinal = RegExp(r'\.index\b|\bvalues\[');
+  // `.index(` is a method called with an argument — a path helper's
+  // `at.index(i)` — not an enum's ordinal.
+  final ordinal = RegExp(r'\.index\b(?!\s*\()|\bvalues\[');
   final lines = source.split('\n');
   return <int>[
     for (var i = 0; i < lines.length; i++)

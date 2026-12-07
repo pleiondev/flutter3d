@@ -12,11 +12,23 @@ import 'high_contrast_setting.dart';
 /// **A correction, never a simulation.** A player picks what they see; the
 /// picture of how somebody else sees is for the developer, who asks for it
 /// with `ColorVision.simulate` directly.
-ColorVision? colorVisionOf(GameSettings settings) {
-  final chosen = settings.valueOf(GameSettingKeys.colorVision);
-  if (chosen < 1 || chosen > ColorVisionDeficiency.values.length) return null;
-  return ColorVision.correct(ColorVisionDeficiency.values[chosen - 1]);
-}
+ColorVision? colorVisionOf(GameSettings settings) =>
+    switch (colorVisionCodes[settings.valueOf(GameSettingKeys.colorVision)]) {
+      final ColorVisionDeficiency kind => ColorVision.correct(kind),
+      null => null,
+    };
+
+/// The number `settings.json` keeps for each kind of colour vision under
+/// [GameSettingKeys.colorVision], nought for none — since 1.0.0-rc.3, a
+/// table rather than `ColorVisionDeficiency.values` in its order, so a kind
+/// added or moved there never changes what a saved file means. A number
+/// not in it, from a later version or a damaged file, is no correction.
+const Map<int, ColorVisionDeficiency> colorVisionCodes =
+    <int, ColorVisionDeficiency>{
+      1: ColorVisionDeficiency.protan,
+      2: ColorVisionDeficiency.deutan,
+      3: ColorVisionDeficiency.tritan,
+    };
 
 /// The look a frame is drawn with for the player's colour vision.
 ///

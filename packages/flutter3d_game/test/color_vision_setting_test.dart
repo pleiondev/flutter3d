@@ -32,6 +32,22 @@ void main() {
     );
   });
 
+  test('a saved number reads by its code, never by an order', () {
+    // Mutation: read `ColorVisionDeficiency.values[chosen - 1]` again, and a
+    // kind added before tritan moves every saved choice after it.
+    expect(colorVisionCodes, <int, ColorVisionDeficiency>{
+      1: ColorVisionDeficiency.protan,
+      2: ColorVisionDeficiency.deutan,
+      3: ColorVisionDeficiency.tritan,
+    });
+    expect(
+      colorVisionOf(
+        const GameSettings().withValue(GameSettingKeys.colorVision, -1),
+      ),
+      isNull,
+    );
+  });
+
   test('the look carries the table, made once per kind', () {
     final look = ColorVisionLook(_device());
     final config = const GameSettings().withValue(

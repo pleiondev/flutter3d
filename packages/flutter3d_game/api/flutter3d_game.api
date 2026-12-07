@@ -1246,6 +1246,8 @@ List<AudioBus> busesIn(Iterable<SoundDef> sounds)
 
 String clockText(double? seconds, {bool thousandths = false, String? none})
 
+const Map<int, ColorVisionDeficiency> colorVisionCodes = <int, ColorVisionDeficiency>{1: ColorVisionDeficiency.protan, 2: ColorVisionDeficiency.deutan, 3: ColorVisionDeficiency.tritan}
+
 ColorVision? colorVisionOf(GameSettings settings)
 
 const List<FormatSpec> gameFormats = <FormatSpec>[GameSettings.format, ActionMap.format, SaveSlots.indexFormat, SaveSync.stateFormat, Consents.telemetryFormat]

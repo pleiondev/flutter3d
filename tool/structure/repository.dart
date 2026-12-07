@@ -1921,11 +1921,29 @@ const List<String> formatCodePaths = <String>[
   'packages/flutter3d_hardware/lib/src/trace/trace.dart',
   'packages/flutter3d_hardware/lib/src/shader_bundle.dart',
   'packages/flutter3d_model_core/lib/src/project_format.dart',
+  'packages/flutter3d_core/lib/src/engine/animation/graph/animation_graph_json.dart',
+  'packages/flutter3d_game/lib/src/config/color_vision_setting.dart',
+  'packages/flutter3d_game/lib/src/input/action_map.dart',
 ];
 
 /// A `.name` the format paths write as a code, as `path: expression`, each
 /// with why that name is the format's code rather than a Dart identifier.
 const Map<String, String> formatNamesAllowed = <String, String>{
+  'packages/flutter3d_core/lib/src/engine/animation/graph/animation_graph_json.dart: '
+          'p.type.name':
+      '`AnimationParameterType` is a class whose constants spell their '
+      'word in the constructor (`AnimationParameterType._(\'float\', …)`): '
+      'the name is that literal, the format\'s code, and renaming the Dart '
+      'constant leaves it alone',
+  'packages/flutter3d_core/lib/src/engine/animation/graph/animation_graph_json.dart: '
+          'comparison.name':
+      '`AnimationComparison` spells its word in its constructor as '
+      '`AnimationParameterType` does: the literal is the code',
+  'packages/flutter3d_game/lib/src/input/action_map.dart: action.name':
+      'an action\'s name is the game\'s own string (`AxisAction(\'move\')`), '
+      'given when the action is made, not a Dart identifier',
+  'packages/flutter3d_game/lib/src/input/action_map.dart: actions.name':
+      'an action set\'s name is the game\'s own string, as an action\'s is',
   'packages/flutter3d_core/lib/src/formats/fmat/lighting_json.dart: '
           'model.name':
       'a lighting model\'s registered name, `<namespace>.<Name>`, which the '

@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **The colour vision setting reads by code.** `colorVisionCodes` maps the
+  number `settings.json` keeps to a kind (1 protan, 2 deutan, 3 tritan),
+  where `colorVisionOf` read `ColorVisionDeficiency.values` by position, so
+  a kind added there can no longer move a saved choice. A number outside
+  the table is no correction, as before. The constant is an addition.
 - **A game has quality presets, and its effects come and go with them.**
   `GameQuality` holds the player's `QualityPreset` (low, medium, high or
   auto, under `GameSettingKeys.qualityPreset`), hands the view an

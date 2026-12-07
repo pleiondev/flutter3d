@@ -121,8 +121,8 @@ abstract final class GameSettingKeys {
     fallback: false,
   );
 
-  /// The player's colour vision: nought for none, then one each for
-  /// `ColorVisionDeficiency.values`, in their order. See `colorVisionOf`.
+  /// The player's colour vision: nought for none, else a number of
+  /// `colorVisionCodes`. See `colorVisionOf`.
   static const SettingKey<int> colorVision = SettingKey<int>(
     'flutter3d.a11y.colorVision',
     fallback: 0,
