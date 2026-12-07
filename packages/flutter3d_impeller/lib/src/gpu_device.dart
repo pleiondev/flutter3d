@@ -778,7 +778,14 @@ final class GpuRenderBackend extends GraphicsDevice
     // The OpenGL ES path, told as `impellerLimits` tells it. A pair past the
     // units Flutter 3.47's GLES backend allows is left refused before it is
     // linked: no rebuild changes how many textures it samples.
-    final units = features.has(DeviceFeature.renderToMipLevel)
+    //
+    // **Only on the Flutter that has the bug.** 3.50 checks the combined
+    // limit the driver reports instead (flutter/flutter#189332), and carries
+    // binding sets (flutter/flutter#190400) too, which is how this knows it
+    // is on one: a 17-sampler pair that is refused here would link there.
+    final units =
+        features.has(DeviceFeature.renderToMipLevel) ||
+            upstreamFeatures.contains(DeviceFeature.bindingSets)
         ? null
         : glesTextureUnitProblem(pipeline.name, vertex.kept, fragment.kept);
     if (units != null) {
