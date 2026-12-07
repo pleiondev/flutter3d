@@ -201,7 +201,7 @@ final class _UsdReader {
         final rootBytes = entries[rootName]!;
         report.map('usdz: root layer "$rootName", ${entries.length} entries');
         final layer = isUsdCrate(rootBytes)
-            ? _throughUsdcat(rootBytes)
+            ? await _throughUsdcat(rootBytes)
             : parseUsda(utf8.decode(rootBytes, allowMalformed: true));
         return _Layer(
           layer,
@@ -213,7 +213,7 @@ final class _UsdReader {
         );
       }
       final layer = isUsdCrate(bytes)
-          ? _throughUsdcat(bytes)
+          ? await _throughUsdcat(bytes)
           : parseUsda(utf8.decode(bytes, allowMalformed: true));
       return _Layer(layer, directory, null, '', root: root, report: report);
     } on MissingToolException catch (error) {
@@ -230,7 +230,7 @@ final class _UsdReader {
     }
   }
 
-  UsdLayer _throughUsdcat(Uint8List crate) {
+  Future<UsdLayer> _throughUsdcat(Uint8List crate) async {
     if (!context.externalTools) {
       throw const MissingToolException(
         'a binary USD layer (crate) is read through usdcat, and this '
@@ -240,7 +240,7 @@ final class _UsdReader {
     final work = Directory.systemTemp.createTempSync('flutter3d_usd_');
     try {
       final input = File('${work.path}/layer.usdc')..writeAsBytesSync(crate);
-      final text = usdcToUsda(input.path, work);
+      final text = await usdcToUsda(input.path, work);
       report.map('binary layer -> text through usdcat');
       return parseUsda(File(text).readAsStringSync());
     } finally {

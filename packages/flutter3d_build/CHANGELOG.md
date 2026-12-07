@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **An external converter that hangs is stopped.** FBX2glTF, Blender and
+  usdcat ran through `Process.runSync`, so one waiting on a dialog held
+  `convert` (and a server converting uploads) for ever. They run with a
+  limit now, ten minutes or `FLUTTER3D_TOOL_TIMEOUT` seconds, are killed
+  past it, and the conversion fails with a `ToolFailedException` that says
+  so.
 - **The asset build's report is a table and a file.** `AssetBuildReport`
   gains `textureBytesByFamily`, `toJson` and `toTable`; the build logs the
   table and writes the JSON beside its cache as `.flutter3d_sizes.json`

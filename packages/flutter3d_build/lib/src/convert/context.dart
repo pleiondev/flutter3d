@@ -229,8 +229,8 @@ final class ConvertContext {
           );
           try {
             final glb = extension == '.fbx'
-                ? fbxToGlb(source, work)
-                : blendToGlb(source, work);
+                ? await fbxToGlb(source, work)
+                : await blendToGlb(source, work);
             report.map(
               '${extension.substring(1)} -> glTF through '
               '${extension == '.fbx' && fbx2gltf.locate() != null ? 'FBX2glTF' : 'Blender'}',

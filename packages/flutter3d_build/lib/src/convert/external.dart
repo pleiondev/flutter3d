@@ -4,6 +4,7 @@
 /// list.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart'
@@ -152,11 +153,11 @@ final class ToolFailedException extends ResourceException {
 /// its path: FBX2glTF when installed, otherwise Blender.
 ///
 /// Throws [MissingToolException] when neither is, naming both.
-String fbxToGlb(String input, Directory workDirectory) {
+Future<String> fbxToGlb(String input, Directory workDirectory) async {
   final output = '${workDirectory.path}/fbx.glb';
   final converter = fbx2gltf.locate();
   if (converter != null) {
-    _run(converter, <String>[
+    await runExternalTool(converter, <String>[
       '--binary',
       '--input',
       input,
@@ -168,7 +169,7 @@ String fbxToGlb(String input, Directory workDirectory) {
   }
   final blenderPath = blender.locate();
   if (blenderPath != null) {
-    _run(blenderPath, <String>[
+    await runExternalTool(blenderPath, <String>[
       '--background',
       '--factory-startup',
       '--python-expr',
@@ -193,7 +194,7 @@ String fbxToGlb(String input, Directory workDirectory) {
 /// Blender and returns its path.
 ///
 /// Throws [MissingToolException] when Blender is not installed.
-String blendToGlb(String input, Directory workDirectory) {
+Future<String> blendToGlb(String input, Directory workDirectory) async {
   final output = '${workDirectory.path}/blend.glb';
   final blenderPath = blender.locate();
   if (blenderPath == null) {
@@ -202,7 +203,7 @@ String blendToGlb(String input, Directory workDirectory) {
       '${blender.install}. `flutter3d doctor` says what it finds.',
     );
   }
-  _run(blenderPath, <String>[
+  await runExternalTool(blenderPath, <String>[
     '--background',
     input,
     '--python-expr',
@@ -216,7 +217,7 @@ String blendToGlb(String input, Directory workDirectory) {
 /// through `usdcat` and returns its path.
 ///
 /// Throws [MissingToolException] when `usdcat` is not installed.
-String usdcToUsda(String input, Directory workDirectory) {
+Future<String> usdcToUsda(String input, Directory workDirectory) async {
   final tool = usdcat.locate();
   if (tool == null) {
     throw MissingToolException(
@@ -225,7 +226,7 @@ String usdcToUsda(String input, Directory workDirectory) {
     );
   }
   final output = '${workDirectory.path}/layer.usda';
-  _run(tool, <String>[input, '-o', output], 'usdcat');
+  await runExternalTool(tool, <String>[input, '-o', output], 'usdcat');
   if (File(output).existsSync()) return output;
   throw const ToolFailedException('usdcat ran and wrote no .usda');
 }
@@ -239,12 +240,61 @@ String _blenderScript({required String before, required String output}) =>
 String _pythonString(String text) =>
     "'${text.replaceAll(r'\', r'\\').replaceAll("'", r"\'")}'";
 
-void _run(String executable, List<String> arguments, String name) {
-  final result = Process.runSync(executable, arguments);
-  if (result.exitCode != 0) {
+/// How long an external program may run before the converter stops it:
+/// ten minutes, longer than Blender takes on any model a game ships, and
+/// short enough that a program waiting on a dialog nobody will see does not
+/// hold a build or a converting server for ever. `FLUTTER3D_TOOL_TIMEOUT`,
+/// in seconds, overrides it.
+const Duration externalToolTimeout = Duration(minutes: 10);
+
+/// [externalToolTimeout], or `FLUTTER3D_TOOL_TIMEOUT` seconds when that is
+/// set to a positive whole number.
+Duration get _timeout => switch (int.tryParse(
+  Platform.environment['FLUTTER3D_TOOL_TIMEOUT'] ?? '',
+)) {
+  final int seconds when seconds > 0 => Duration(seconds: seconds),
+  _ => externalToolTimeout,
+};
+
+/// Runs [executable] with [arguments] as the program [name], and throws a
+/// [ToolFailedException] when it exits other than with nought or is still
+/// running after [timeout] (killed, then said so).
+///
+/// **Never `Process.runSync`**: a program that hangs, Blender waiting on
+/// a dialog or a converter on a damaged file, would block the converter for
+/// ever, and in a server converting uploads that is a request that never
+/// ends. Kept out of the library's exports; the converter and its test call
+/// it.
+Future<void> runExternalTool(
+  String executable,
+  List<String> arguments,
+  String name, {
+  Duration? timeout,
+}) async {
+  final limit = timeout ?? _timeout;
+  final process = await Process.start(executable, arguments);
+  final stderr = StringBuffer();
+  final done = Future.wait(<Future<void>>[
+    process.stdout.drain<void>(),
+    process.stderr.transform(systemEncoding.decoder).forEach(stderr.write),
+  ]);
+  final int code;
+  try {
+    code = await process.exitCode.timeout(limit);
+  } on TimeoutException {
+    process.kill(ProcessSignal.sigkill);
+    await process.exitCode;
     throw ToolFailedException(
-      '$name exited with ${result.exitCode}: '
-      '${'${result.stderr}'.trim().split('\n').take(5).join(' / ')}',
+      '$name was still running after ${limit.inSeconds} s and was stopped: '
+      'it may be waiting on something nobody will answer. '
+      'FLUTTER3D_TOOL_TIMEOUT, in seconds, gives it longer.',
+    );
+  }
+  await done;
+  if (code != 0) {
+    throw ToolFailedException(
+      '$name exited with $code: '
+      '${'$stderr'.trim().split('\n').take(5).join(' / ')}',
     );
   }
 }
