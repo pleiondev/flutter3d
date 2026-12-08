@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **Breaking (behaviour): a walk up a slope keeps its speed.** On the
+  ground, `CharacterController` lifts its horizontal motion and velocity
+  onto a walkable face it meets, where it stripped the part that ran into
+  the face and the floor press with it: about 14 m/s² lost on a 14° ramp.
+  Every API is unchanged; a run recorded over slopes walks differently, and
+  `ground_parity_test` is re-recorded.
 - **Physics backends are a table by name.** `PhysicsBackends` holds a
   `PhysicsBackendEntry` per backend a build or a recording can name: the
   reference `dart` from the start, the core and Rapier as their packages

@@ -372,11 +372,9 @@ final class Runner
     // Read before the step, because the step is where a landing turns downward
     // speed into zero and the number is gone.
     final falling = math.max(0.0, -body.velocity.y);
-    final pushing = _pushBefore(dt, sprinting);
     body
       ..dropThrough = _dropping > 0.0
       ..step(dt, wishDirection: _wish, sprint: sprinting);
-    _measureRamp(dt, pushing);
     _readLanding(falling);
     _face(dt);
 
@@ -661,22 +659,10 @@ final class Runner
   ///
   /// Kept from step to step while neither the numbers nor the lift change,
   /// which on a level floor is every step.
-  ///
-  /// **Plus what the ramp took back last step.** The controller climbs a
-  /// ramp by sliding the step's motion along it, and the slide strips the
-  /// speed going into the ramp — its own downward press against the floor
-  /// with it — off the speed along the ground: on the 14° ramp of the
-  /// slope tests a quarter of a metre a second each step, 14 m/s², which
-  /// under the controller's 70 m/s² nobody noticed and against a grip of 16
-  /// left a runner crawling up at 0.35 m/s. What a slope costs a runner is
-  /// [RunnerSettings.slopeSpeed]'s to say, so the grip is the legs' push
-  /// along the ground and what the ramp's geometry stripped is given back:
-  /// measured, rather than worked out from either backend's sliding, and
-  /// never past the controller's own acceleration.
   MovementSettings _gripped(MovementSettings moving) {
     if (settings.grip <= 0.0) return moving;
     final most =
-        settings.grip * gravity * (1.0 - _lifted.clamp(0.0, 1.0)) + _rampLoss;
+        settings.grip * gravity * (1.0 - _lifted.clamp(0.0, 1.0));
     if (moving.groundAcceleration <= most) return moving;
     final kept = _grippedTuning;
     if (kept != null && identical(_grippedFrom, moving) && _grippedAt == most) {
@@ -690,47 +676,17 @@ final class Runner
   MovementSettings? _grippedFrom, _grippedTuning;
   double _grippedAt = 0.0;
 
-  /// What the ramp underfoot stripped off the speed along the ground last
-  /// step, m/s², for [_gripped] to give back. Nought off a ramp.
-  double _rampLoss = 0.0;
-
-  /// The speed along the wish the controller is about to reach on a ramp,
-  /// for [_measureRamp] to compare with what it reached: null when there is
-  /// nothing to measure — off the ground, on the level, asking for nothing,
-  /// or already as fast as asked, where the controller's own clamp is what
-  /// takes speed off.
-  double? _pushBefore(double dt, bool sprinting) {
-    final wish = math.sqrt(_wish.x * _wish.x + _wish.z * _wish.z);
-    if (!body.isGrounded || wish < 1e-6) return null;
-    if (body.groundNormal.y >= 1.0 - 1e-6) return null;
-    final t = body.settings;
-    final asked =
-        (sprinting ? t.sprintSpeed : t.walkSpeed) * math.min(1.0, wish);
-    final v = body.velocity;
-    final along = (v.x * _wish.x + v.z * _wish.z) / wish;
-    final reached = along + math.min(t.groundAcceleration * dt, asked - along);
-    return reached < asked ? reached : null;
-  }
-
-  void _measureRamp(double dt, double? reached) {
-    if (reached == null || !body.isGrounded || dt <= 0.0) {
-      _rampLoss = 0.0;
-      return;
-    }
-    final wish = math.sqrt(_wish.x * _wish.x + _wish.z * _wish.z);
-    final v = body.velocity;
-    final along = (v.x * _wish.x + v.z * _wish.z) / wish;
-    _rampLoss = math.max(0.0, reached - along) / dt;
-  }
-
   /// The share of the runner's weight something other than the floor bears
   /// this step, nought to one: the water about the legs, by Archimedes.
   ///
   /// **Written by whoever owns the water, before the step, and read once.**
   /// The runner does not know what a level's water is, as it does not know
-  /// its pools ([inWater]); a game that puts water at the feet says how much
-  /// of the weight it takes, and the step reads it into the grip and sets it
-  /// back to nought, so a step nobody wrote it for is a step on dry ground.
+  /// its pools ([inWater]). `PlatformerSimulation` writes it for the level's
+  /// own `Water`, as much of the weight as the wet part of the body displaces
+  /// (`SwimSettings.buoyancyRatio` of it); a game with water of its own
+  /// writes it too, and the larger share stands. The step reads it into the
+  /// grip and sets it back to nought, so a step nobody wrote it for is a step
+  /// on dry ground.
   double lift = 0.0;
 
   /// [lift] as this step read it.
@@ -1258,7 +1214,6 @@ final class Runner
     'wallCoyote': _wallCoyote,
     'wallAway': <double>[_wallAway.x, _wallAway.y, _wallAway.z],
     // What the ramp took back last step, which this step's grip gives back.
-    'rampLoss': _rampLoss,
   };
 
   /// Puts back what [save] wrote.
@@ -1280,7 +1235,6 @@ final class Runner
     _dashCooldown = from.number('dashCooldown');
     _wallCoyote = from.number('wallCoyote');
     from.vectorInto('wallAway', _wallAway);
-    _rampLoss = from.number('rampLoss');
   }
 }
 

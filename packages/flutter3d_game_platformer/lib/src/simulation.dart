@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter3d_physics/backend.dart';
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
@@ -557,13 +559,37 @@ final class PlatformerSimulation {
       return;
     }
     final chest = runner.body.position;
+    // **The water at the legs bears part of the weight**, swimming or
+    // wading: by Archimedes, the share of the body under the surface times
+    // how much heavier water is than the runner (`buoyancyRatio`). Written
+    // into `Runner.lift`, which the grip reads, unless a game wrote more.
+    final feet = chest.y - runner.body.halfExtents.y;
+    final head = chest.y + runner.body.halfExtents.y;
+    final height = head - feet;
+    var share = 0.0;
+    Water? swum;
     for (final mechanism in all) {
-      if (mechanism is Water && mechanism.holds(chest)) {
-        runner.inWater = mechanism;
-        return;
+      if (mechanism is! Water) continue;
+      if (swum == null && mechanism.holds(chest)) swum = mechanism;
+      final box = mechanism.collider.shape;
+      if (box is! CollisionBox || height <= 0.0) continue;
+      final at = mechanism.collider.position;
+      final half = box.halfExtents;
+      if ((chest.x - at.x).abs() > half.x || (chest.z - at.z).abs() > half.z) {
+        continue;
       }
+      final wet =
+          (math.min(at.y + half.y, head) - math.max(at.y - half.y, feet)).clamp(
+            0.0,
+            height,
+          );
+      share = math.max(
+        share,
+        mechanism.settings.buoyancyRatio * wet / height,
+      );
     }
-    runner.inWater = null;
+    runner.inWater = swum;
+    if (share > runner.lift) runner.lift = share;
   }
 
   void _readCheckpoints() {

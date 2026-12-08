@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **The runner's `rampLoss` is gone**, with the slope that needed it: the
+  controller no longer takes speed off a walk up a ramp. A save no longer
+  carries the key.
+- **A level's own `Water` bears part of the runner's weight.**
+  `PlatformerSimulation` writes `Runner.lift` from the share of the body
+  under the surface times `SwimSettings.buoyancyRatio`, wading or
+  swimming, unless a game wrote more.
 **Nothing in this package changed since 1.0.0-rc.2.** This version
 goes up with the rest of the engine.
 

@@ -638,7 +638,12 @@ final class CharacterController {
     _plainPosition.setFrom(position);
     _plainVelocity.setFrom(velocity);
     _scratchDelta.setFrom(_delta);
-    final blocked = _slide(_plainPosition, _plainVelocity, _scratchDelta);
+    final blocked = _slide(
+      _plainPosition,
+      _plainVelocity,
+      _scratchDelta,
+      along: _grounded,
+    );
 
     if (!blocked || !_grounded) {
       position.setFrom(_plainPosition);
@@ -660,7 +665,7 @@ final class CharacterController {
     }
 
     _scratchDelta.setFrom(_delta);
-    _slide(_stepPosition, _stepVelocity, _scratchDelta);
+    _slide(_stepPosition, _stepVelocity, _scratchDelta, along: true);
     _moveAxisSwept(_stepPosition, 0.0, -settings.stepHeight, 0.0);
 
     // Take the step only if it actually got further along the way the player
@@ -724,7 +729,11 @@ final class CharacterController {
   /// abandon.
   ///
   /// Returns whether anything was in the way.
-  bool _slide(Vector3 point, Vector3 vel, Vector3 delta) {
+  ///
+  /// [along] is a walk on the ground: a walkable face met then is the slope
+  /// being walked, and the motion and the speed keep their horizontal part
+  /// and are lifted onto it, rather than losing what runs into it.
+  bool _slide(Vector3 point, Vector3 vel, Vector3 delta, {bool along = false}) {
     var blocked = false;
 
     for (var pass = 0; pass < 3; pass++) {
@@ -775,6 +784,28 @@ final class CharacterController {
       // Keep only the part of the remaining motion that runs along the surface.
       final remaining = 1.0 - travel;
       delta.scale(remaining);
+
+      // **A slope walked on keeps the walk's speed.** Stripped along its
+      // normal, a horizontal push into a 14° ramp lost the part that ran into
+      // it, and the press against the floor (`velocity.y = -1`) with it: a
+      // quarter of a metre a second each step, which a runner had to buy
+      // back. On the ground, a walkable face takes the horizontal motion as it
+      // is and lifts it onto its plane, the way a person walks up a ramp at
+      // the pace they walk on the level. Falling onto a slope, or meeting a
+      // wall, is stripped as before.
+      final ramp =
+          along &&
+          !steep &&
+          _hit.normal.y > _walkableNormalY &&
+          _hit.normal.y < 1.0 &&
+          delta.dot(_wall) < 0.0;
+      if (ramp) {
+        delta.y = -(_wall.x * delta.x + _wall.z * delta.z) / _wall.y;
+        vel.y = -(_wall.x * vel.x + _wall.z * vel.z) / _wall.y;
+        _climbed = true;
+        continue;
+      }
+
       final intoSurface = delta.dot(_wall);
       if (intoSurface < 0.0) {
         delta.x -= _wall.x * intoSurface;
