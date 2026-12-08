@@ -417,6 +417,15 @@
     },
     {
       "category": "Rendering: geometry, visibility and transparency",
+      "name": "Collider and contact debug drawing",
+      "status": "done",
+      "file": "packages/flutter3d_app/lib/src/diagnostics/collision_overlay.dart",
+      "symbol": "CollisionOverlay",
+      "test": "packages/flutter3d_app/test/collider_debug_layer_test.dart",
+      "note": "DebugDrawSettings.colliders and contacts; a level loaded with a renderer is attached by default. Tested on DartPhysics and Rapier; golden scene collision-overlay on Impeller, the software rasteriser, wgpu, WebGL2 and WebGPU."
+    },
+    {
+      "category": "Rendering: geometry, visibility and transparency",
       "name": "Pixel-width line strips",
       "status": "done",
       "file": "packages/flutter3d_core/lib/src/engine/scene/line_strip_node.dart",

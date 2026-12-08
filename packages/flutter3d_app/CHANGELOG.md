@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **A level's colliders are one setting away.** A level loaded with a
+  renderer (`LevelLoader.load(renderer:)`, `build(renderer:)`) attaches a
+  `CollisionOverlay` to it, which draws the colliders and the last step's
+  contacts whenever `RenderSettings.debug` turns
+  `DebugDrawSettings.colliders` or `contacts` on, and nothing otherwise.
+  `LoadedLevel.showColliders(renderer, dynamics:)` hands it the dynamics a
+  game adds, for turned bodies and contacts; `dispose` takes it off.
+  `CollisionOverlay.attach(renderer)` does the same for any collision
+  world. Tested on `DartPhysics` and Rapier.
 - **`Light3D.point` and `Light3D.lamp` take a `radius`**, the bulb's size
   in metres (`LightNode.radius`), and `Light3D` its default constructor's.
 - **Anchored widgets draw over a bare `Flutter3dView` too.**

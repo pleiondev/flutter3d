@@ -414,6 +414,9 @@ const Map<String, double> _budgets = <String, double>{
   'point-light-radius': 0.01,
   'shadow-catcher': 0.04,
   'light-channels': 0.17,
+  // The overlay's lines, a pixel apart where the browser's line rule
+  // and Metal's disagree.
+  'collision-overlay': 0.12,
   // Section caps and eye-dome lighting per pixel, provisional; recorded at
   // the merge — see [_provisional]. Ceilings beside their neighbours': the
   // cut's silhouettes as `section-clip`'s, the points' edges as

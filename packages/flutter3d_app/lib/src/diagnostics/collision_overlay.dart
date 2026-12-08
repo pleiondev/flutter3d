@@ -22,6 +22,19 @@ import 'package:flutter3d_physics/flutter3d_physics.dart';
 /// final overlay = CollisionOverlay(level.collision, dynamics: dynamics);
 /// renderer.addDebugLines(overlay.draw);
 /// ```
+///
+/// **Or switched with the engine's other overlays** — since 1.0.0-rc.3.
+/// [attach] registers it to draw only what `RenderSettings.debug` asks for
+/// ([DebugDrawSettings.colliders], [DebugDrawSettings.contacts]), and a
+/// level `LevelLoader` loads with a renderer is attached that way already
+/// (`LoadedLevel.showColliders`), so any app shows its colliders by
+/// turning a setting on:
+///
+/// ```dart
+/// const settings = RenderSettings(
+///   debug: DebugDrawSettings(colliders: true, contacts: true),
+/// );
+/// ```
 final class CollisionOverlay {
   /// An overlay over [world]; with [dynamics], its bodies' turns and sleep
   /// and its contacts as well.
@@ -46,8 +59,32 @@ final class CollisionOverlay {
   /// Whether the last step's contacts are drawn.
   bool contacts;
 
+  /// Registers the overlay with [renderer] to draw, each frame, what both
+  /// [colliders] and [contacts] and the frame's `RenderSettings.debug`
+  /// ([DebugDraw.settings]) ask for — nothing while both are off there.
+  /// Cancel the answer to take it off.
+  Registration attach(Renderer renderer) =>
+      renderer.addDebugLines(_drawAsAsked);
+
+  void _drawAsAsked(DebugDraw lines) {
+    final asked = lines.settings;
+    if (!asked.colliders && !asked.contacts) return;
+    _draw(
+      lines,
+      colliders: colliders && asked.colliders,
+      contacts: contacts && asked.contacts,
+    );
+  }
+
   /// Draws, into [lines], what [colliders] and [contacts] ask for.
-  void draw(DebugDraw lines) {
+  void draw(DebugDraw lines) =>
+      _draw(lines, colliders: colliders, contacts: contacts);
+
+  void _draw(
+    DebugDraw lines, {
+    required bool colliders,
+    required bool contacts,
+  }) {
     // Where the collision world's float32 zero is, in the scene's space.
     final shift = world.origin.relativeTo(lines.origin);
     final offset = Vector3(shift.x, shift.y, shift.z);

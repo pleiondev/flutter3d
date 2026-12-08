@@ -185,6 +185,7 @@ final class LevelLoader {
     AssetRead read = AssetRead.whole,
     LightingModels? lightingModels,
     TextureCodecs? codecs,
+    Renderer? renderer,
   }) async {
     // Every file the level reads goes through these two, so [read] hears
     // each one arrive and its signal is looked at before and after each.
@@ -237,6 +238,7 @@ final class LevelLoader {
       programs: programs,
       lightingModels: lightingModels,
       codecs: codecs,
+      renderer: renderer,
     );
   }
 
@@ -467,6 +469,11 @@ final class LevelLoader {
   /// `.fmat`'s — is decoded through [codecs] (`ModelDecoders.textureCodecs`)
   /// first, so a plugin's image format draws. Null reads the built-in models
   /// and formats alone.
+  ///
+  /// **With a [renderer], the level's colliders are on its debug overlays**
+  /// — since 1.0.0-rc.3: `RenderSettings.debug` with
+  /// `DebugDrawSettings.colliders` or `contacts` on draws them
+  /// ([LoadedLevel.showColliders]); without one nothing is registered.
   Future<LoadedLevel> build(
     Level authored, {
     required GraphicsDevice device,
@@ -482,6 +489,7 @@ final class LevelLoader {
     Map<String, MaterialProgram> programs = const <String, MaterialProgram>{},
     LightingModels? lightingModels,
     TextureCodecs? codecs,
+    Renderer? renderer,
   }) async {
     final level = expandRecipes(authored);
     // Errors throw with every one listed, because a level with a door whose key
@@ -685,53 +693,58 @@ final class LevelLoader {
           lightmapTexture: lightmapTexture,
         );
 
-    return LoadedLevel(
-        level: level,
-        scene: parts.scene,
-        collision: collision,
-        issues: <LevelIssue>[...validator.validate(level), ...loadIssues],
-        drawCallCount: parts.batches.length,
-        materialTextures: textures,
-        // Remembered so `LoadedLevel.dispose` can release exactly what was
-        // uploaded for the brushes and nothing else.
-        brushMeshes: <DeviceMesh>[
-          for (final batch in parts.batches) batch.mesh,
-        ],
-        probes: parts.probes,
-        decals: parts.decals,
-        reflectors: parts.reflectors,
-        screens: parts.screens,
-        // With their boxes, so the culler can ask which of them a cell sees.
-        culler: visibility == null
-            ? null
-            : VisibilityCuller(visibility, <VisibilityBatch>[
-                for (final batch in parts.batches)
-                  VisibilityBatch(node: batch.node, bounds: batch.bounds),
-              ]),
-        batching: batching,
-      )
-      ..brushNodes.addAll(<MeshNode>[
-        for (final batch in parts.batches) batch.node,
-      ])
-      ..watchedTextures.addAll(watched)
-      // A `.fmat`'s maps are uploaded by `bindMaterial` and named nowhere but
-      // on the material, so they are collected here or never released.
-      ..boundTextures.addAll(<TextureHandle>{
-        for (final material in deferred.values)
-          ...<TextureHandle?>[
-            material.albedo,
-            material.normal,
-            material.metallicRoughness,
-            material.occlusion,
-            material.emissiveTexture,
-            ...material.extraTextures.values,
-          ].nonNulls,
-      })
-      ..lightmap = lightmapTexture
-      // Kept for the rebuild after a breach, which has to plan nothing: the
-      // atlas is a pure function of the authored level, and this is that
-      // function's answer for the level that was actually loaded.
-      ..lightmapLayout = lightmapTexture == null ? null : layout;
+    final loaded =
+        LoadedLevel(
+            level: level,
+            scene: parts.scene,
+            collision: collision,
+            issues: <LevelIssue>[...validator.validate(level), ...loadIssues],
+            drawCallCount: parts.batches.length,
+            materialTextures: textures,
+            // Remembered so `LoadedLevel.dispose` can release exactly what was
+            // uploaded for the brushes and nothing else.
+            brushMeshes: <DeviceMesh>[
+              for (final batch in parts.batches) batch.mesh,
+            ],
+            probes: parts.probes,
+            decals: parts.decals,
+            reflectors: parts.reflectors,
+            screens: parts.screens,
+            // With their boxes, so the culler can ask which of them a cell sees.
+            culler: visibility == null
+                ? null
+                : VisibilityCuller(visibility, <VisibilityBatch>[
+                    for (final batch in parts.batches)
+                      VisibilityBatch(node: batch.node, bounds: batch.bounds),
+                  ]),
+            batching: batching,
+          )
+          ..brushNodes.addAll(<MeshNode>[
+            for (final batch in parts.batches) batch.node,
+          ])
+          ..watchedTextures.addAll(watched)
+          // A `.fmat`'s maps are uploaded by `bindMaterial` and named nowhere but
+          // on the material, so they are collected here or never released.
+          ..boundTextures.addAll(<TextureHandle>{
+            for (final material in deferred.values)
+              ...<TextureHandle?>[
+                material.albedo,
+                material.normal,
+                material.metallicRoughness,
+                material.occlusion,
+                material.emissiveTexture,
+                ...material.extraTextures.values,
+              ].nonNulls,
+          })
+          ..lightmap = lightmapTexture
+          // Kept for the rebuild after a breach, which has to plan nothing: the
+          // atlas is a pure function of the authored level, and this is that
+          // function's answer for the level that was actually loaded.
+          ..lightmapLayout = lightmapTexture == null ? null : layout;
+    // Shown whenever the renderer's settings ask for colliders, so any app
+    // that loads a level through here can see them with no wiring of its own.
+    if (renderer != null) loaded.showColliders(renderer);
+    return loaded;
   }
 
   /// Builds an engine material from a level material and the loaded maps —

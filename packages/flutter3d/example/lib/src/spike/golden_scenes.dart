@@ -1745,6 +1745,20 @@ final List<GoldenScene> kGoldenScenes = <GoldenScene>[
     ground: false,
     stage: GoldenLooks.lightChannels,
   ),
+
+  // The collision world as one of the debug overlays: colliders in the
+  // colours of what they are and a settled crate's contacts, drawn only
+  // because the scene's settings ask for them.
+  const GoldenScene(
+    name: 'collision-overlay',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    debug: DebugDrawSettings(colliders: true, contacts: true),
+    stage: GoldenLooks.collisionOverlay,
+  ),
 ];
 
 /// Looks up a scene by name.

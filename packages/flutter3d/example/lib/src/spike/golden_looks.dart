@@ -5,6 +5,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter3d/flutter3d.dart';
+import 'package:flutter3d_app/flutter3d_app.dart' show CollisionOverlay;
+import 'package:flutter3d_physics/flutter3d_physics.dart';
 
 import 'golden_scene.dart';
 
@@ -437,14 +439,15 @@ abstract final class GoldenLooks {
       ..intensity = 0.6 * LightNode.legacyUnit
       ..color = const LinearColor(0.6, 0.75, 1.0);
     stage.scene.ambientIntensity = 0.05 * LightNode.legacyUnit;
-    final warm = LightNode(
-      type: LightType.point,
-      color: const LinearColor(1.0, 0.7, 0.4),
-      intensity: 1.2 * LightNode.legacyUnit,
-      castsShadow: false,
-    )
-      ..setPosition(0.0, 1.8, 1.8)
-      ..channels = LightChannels.only(1);
+    final warm =
+        LightNode(
+            type: LightType.point,
+            color: const LinearColor(1.0, 0.7, 0.4),
+            intensity: 1.2 * LightNode.legacyUnit,
+            castsShadow: false,
+          )
+          ..setPosition(0.0, 1.8, 1.8)
+          ..channels = LightChannels.only(1);
     MeshNode ball(double x, int channels) => _mesh(
       device,
       const SphereShape(radius: 0.7, segments: 48, rings: 24).build(),
@@ -465,6 +468,63 @@ abstract final class GoldenLooks {
       ],
       everyFrame: (_, _) =>
           _look(stage.camera, Vector3(0.0, 2.0, 5.0), Vector3(0.0, 0.5, 0.0)),
+    );
+  }
+
+  /// `collision-overlay`: a floor, a crate settled on it, a ball and a
+  /// capsule standing beside it and a trigger, drawn as the physics holds
+  /// them by `CollisionOverlay` — attached to the renderer and switched on
+  /// by the scene's `DebugDrawSettings.colliders` and `contacts` alone.
+  /// The crate is stepped a fixed count of steps before the frame, so its
+  /// contacts are the same contacts on every backend.
+  static Future<GoldenStaged> collisionOverlay(GoldenStage stage) async {
+    final device = stage.device;
+    stage.sun.isVisible = false;
+    stage.scene.ambientIntensity = 0.6 * LightNode.legacyUnit;
+    final world = CollisionWorld()
+      ..addBox(Vector3(0.0, -0.25, 0.0), Vector3(5.0, 0.5, 3.0))
+      ..add(
+        Collider(
+          shape: CollisionSphere(0.45),
+          position: Vector3(-1.5, 0.45, 0.0),
+        ),
+      )
+      ..add(
+        Collider(
+          shape: CollisionCapsule(radius: 0.3, halfHeight: 0.4),
+          position: Vector3(1.6, 0.7, 0.0),
+        ),
+      )
+      ..add(
+        Collider(
+          shape: CollisionBox(Vector3(0.6, 0.6, 0.6)),
+          position: Vector3(0.0, 0.6, -1.4),
+          kind: ColliderKind.trigger,
+        ),
+      );
+    final dynamics = Dynamics(world: world)
+      ..add(
+        RigidBody(
+          world: world,
+          shape: CollisionBox(Vector3.all(0.35)),
+          position: Vector3(0.0, 0.6, 0.4),
+        ),
+      );
+    for (var i = 0; i < 90; i++) {
+      dynamics.step(1 / 60);
+    }
+    CollisionOverlay(world, dynamics: dynamics).attach(stage.renderer);
+    return GoldenStaged(
+      nodes: <SceneNode>[
+        _mesh(
+          device,
+          const PlaneShape(width: 8, depth: 6).build(),
+          Vector3.zero(),
+          _matte(0.12, 0.12, 0.12),
+        ),
+      ],
+      everyFrame: (_, _) =>
+          _look(stage.camera, Vector3(0.0, 2.6, 4.4), Vector3(0.0, 0.4, 0.0)),
     );
   }
 }

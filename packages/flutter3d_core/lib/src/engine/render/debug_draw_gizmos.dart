@@ -436,6 +436,7 @@ extension DebugDrawGizmos on DebugDraw {
     // Before anything returns: a game's own lines are added after this, and
     // a world line among them is measured from the scene drawn now.
     origin = scene.origin;
+    this.settings = settings;
     if (!settings.anyEnabled &&
         highlighted.isEmpty &&
         highlightedInstances.isEmpty) {

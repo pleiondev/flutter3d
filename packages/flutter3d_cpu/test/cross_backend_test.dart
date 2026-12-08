@@ -442,6 +442,9 @@ const Map<String, double> _budgets = <String, double>{
   'point-light-radius': 0.01,
   'shadow-catcher': 0.16,
   'light-channels': 0.4,
+  // One-pixel lines rasterised by two rules: the software backend's
+  // diamond-exit and the hardware's own, a pixel off along each edge.
+  'collision-overlay': 0.35,
 };
 
 /// How far apart two channels may be before the pixel counts as differing.

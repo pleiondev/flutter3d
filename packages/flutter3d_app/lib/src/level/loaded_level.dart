@@ -4,6 +4,7 @@ import 'package:flutter3d_level_scene/flutter3d_level_scene.dart'
 import 'package:flutter3d_physics/flutter3d_physics.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart';
 
+import '../diagnostics/collision_overlay.dart';
 import '../hot_swap/hot_swap.dart';
 import 'visibility_culler.dart';
 
@@ -157,6 +158,23 @@ final class LoadedLevel {
   /// wall able to find the light that was baked for it.
   LightmapLayout? lightmapLayout;
 
+  Registration? _colliders;
+
+  /// Draws [collision] over [scene] through [renderer] whenever its
+  /// `RenderSettings.debug` asks for colliders or contacts
+  /// ([DebugDrawSettings.colliders], [DebugDrawSettings.contacts]) — since
+  /// 1.0.0-rc.3. A level loaded with a renderer (`LevelLoader.load(renderer:)`)
+  /// is shown this way from the start; call it again with the [dynamics] a
+  /// game adds to turn its bodies and draw their contacts too. Replaces the
+  /// overlay shown before, and [dispose] takes it off.
+  void showColliders(Renderer renderer, {RigidDynamics? dynamics}) {
+    _colliders?.cancel();
+    _colliders = CollisionOverlay(
+      collision,
+      dynamics: dynamics,
+    ).attach(renderer);
+  }
+
   /// The backend [collision] was attached to when the level was loaded —
   /// the world's own — let go of in [dispose].
   PhysicsBackend get physics => collision.backend;
@@ -170,6 +188,8 @@ final class LoadedLevel {
   /// `SharedMeshes.dispose`: a no-op release on flutter_gpu, the one real
   /// `gl.delete*` per resource on WebGL2.
   void dispose(GraphicsDevice device) {
+    _colliders?.cancel();
+    _colliders = null;
     physics.release(collision);
     for (final screen in screens) {
       screen.dispose();

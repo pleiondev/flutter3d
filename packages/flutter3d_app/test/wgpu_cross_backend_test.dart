@@ -89,6 +89,7 @@ const Map<String, double> _budgets = <String, double>{
   'point-light-radius': 0.01,
   'shadow-catcher': 0.01,
   'light-channels': 0.01,
+  'collision-overlay': 0.01,
   'lens-distortion': 0.01,
   'lens-flare': 0.01,
   'light-shadow-rows': 0.01,

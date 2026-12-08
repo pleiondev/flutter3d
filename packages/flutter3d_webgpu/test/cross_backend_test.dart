@@ -296,6 +296,7 @@ const Map<String, double> _budgets = <String, double>{
   'point-light-radius': 0.01,
   'shadow-catcher': 0.01,
   'light-channels': 0.01,
+  'collision-overlay': 0.01,
   // 0 of 172800 since the edges pull themselves towards the eye in the line
   // stage, re-recorded on both sides on 2026-10-26. 0.711% before, all of it
   // on the rims that lie on a silhouette, where the two-pixel band meets the

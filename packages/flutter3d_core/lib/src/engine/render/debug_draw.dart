@@ -20,6 +20,8 @@ final class DebugDrawSettings {
     this.cameraFrustums = false,
     this.skeletons = false,
     this.normalLength = 0.0,
+    this.colliders = false,
+    this.contacts = false,
   });
 
   /// World-space bounding box of every visible [MeshNode].
@@ -47,9 +49,26 @@ final class DebugDrawSettings {
   /// a 200-unit model.
   final double normalLength;
 
-  /// Whether any of the six overlays is switched on.
+  /// The physics' colliders, each as its shape — since 1.0.0-rc.3. The scene
+  /// does not hold them, so they are drawn by what does: a
+  /// `CollisionOverlay` attached to the renderer, which every level a
+  /// `LevelLoader` loads can attach (`LoadedLevel.showColliders`).
+  final bool colliders;
+
+  /// The contacts the physics' last step found, each as a cross and its
+  /// normal — since 1.0.0-rc.3, drawn as [colliders] is.
+  final bool contacts;
+
+  /// Whether any of the overlays is switched on.
   bool get anyEnabled =>
-      bounds || normals || lightGizmos || axes || cameraFrustums || skeletons;
+      bounds ||
+      normals ||
+      lightGizmos ||
+      axes ||
+      cameraFrustums ||
+      skeletons ||
+      colliders ||
+      contacts;
 
   /// Returns a copy with the given fields replaced; null leaves a field as
   /// it is.
@@ -61,6 +80,8 @@ final class DebugDrawSettings {
     bool? cameraFrustums,
     bool? skeletons,
     double? normalLength,
+    bool? colliders,
+    bool? contacts,
   }) => DebugDrawSettings(
     bounds: bounds ?? this.bounds,
     normals: normals ?? this.normals,
@@ -69,6 +90,8 @@ final class DebugDrawSettings {
     cameraFrustums: cameraFrustums ?? this.cameraFrustums,
     skeletons: skeletons ?? this.skeletons,
     normalLength: normalLength ?? this.normalLength,
+    colliders: colliders ?? this.colliders,
+    contacts: contacts ?? this.contacts,
   );
 
   @override
@@ -81,7 +104,9 @@ final class DebugDrawSettings {
           other.axes == axes &&
           other.cameraFrustums == cameraFrustums &&
           other.skeletons == skeletons &&
-          other.normalLength == normalLength;
+          other.normalLength == normalLength &&
+          other.colliders == colliders &&
+          other.contacts == contacts;
 
   @override
   int get hashCode => Object.hash(
@@ -92,6 +117,8 @@ final class DebugDrawSettings {
     cameraFrustums,
     skeletons,
     normalLength,
+    colliders,
+    contacts,
   );
 }
 
@@ -189,6 +216,13 @@ final class DebugDraw {
   /// which [buildForScene](DebugDrawGizmos.buildForScene) sets each frame
   /// before a game's own lines are added. [addWorldLine] measures from it.
   WorldPosition origin = WorldPosition.origin;
+
+  /// The overlays asked for this frame — the `RenderSettings.debug`
+  /// [buildForScene](DebugDrawGizmos.buildForScene) built from — so a line
+  /// source added through `Renderer.addDebugLines` can draw only when its
+  /// overlay is on, as a `CollisionOverlay.attach`ed one does for
+  /// [DebugDrawSettings.colliders] and [DebugDrawSettings.contacts].
+  DebugDrawSettings settings = const DebugDrawSettings();
 
   /// The last colour encoded, and its display values, so a run of lines in
   /// one colour (a box, a sphere, every normal of a mesh) encodes it once.

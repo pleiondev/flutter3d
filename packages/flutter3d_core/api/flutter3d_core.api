@@ -1340,6 +1340,7 @@ abstract final class DebugColors
 final class DebugDraw
   ByteData get vertexBytes
   DebugDraw({int reserveLines = 256})
+  DebugDrawSettings settings
   WorldPosition origin
   bool get isEmpty
   int get lineCount
@@ -1372,13 +1373,15 @@ extension DebugDrawGizmos on DebugDraw
   void buildForScene(Scene scene, DebugDrawSettings settings, {CameraNode? activeCamera, double aspect = 1.0, Iterable<SceneNode> highlighted = const <SceneNode>[], Iterable<InstanceRef> highlightedInstances = const <InstanceRef>[]})
 
 final class DebugDrawSettings
-  DebugDrawSettings copyWith({bool? bounds, bool? normals, bool? lightGizmos, bool? axes, bool? cameraFrustums, bool? skeletons, double? normalLength})
+  DebugDrawSettings copyWith({bool? bounds, bool? normals, bool? lightGizmos, bool? axes, bool? cameraFrustums, bool? skeletons, double? normalLength, bool? colliders, bool? contacts})
   bool get anyEnabled
   bool operator ==(Object other)
-  const DebugDrawSettings({this.bounds = false, this.normals = false, this.lightGizmos = false, this.axes = false, this.cameraFrustums = false, this.skeletons = false, this.normalLength = 0.0})
+  const DebugDrawSettings({this.bounds = false, this.normals = false, this.lightGizmos = false, this.axes = false, this.cameraFrustums = false, this.skeletons = false, this.normalLength = 0.0, this.colliders = false, this.contacts = false})
   final bool axes
   final bool bounds
   final bool cameraFrustums
+  final bool colliders
+  final bool contacts
   final bool lightGizmos
   final bool normals
   final bool skeletons

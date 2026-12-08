@@ -1,5 +1,11 @@
 ## 1.0.0-rc.3
 
+- **The debug overlays take the physics' colliders and contacts.**
+  `DebugDrawSettings.colliders` and `contacts` switch them like the other
+  six, and `DebugDraw.settings` tells a line source added through
+  `Renderer.addDebugLines` what this frame asked for, so it can draw only
+  then. The scene holds no colliders: `flutter3d_app`'s `CollisionOverlay`
+  draws them. The `collision-overlay` golden scene holds the picture.
 - **`DebugView` says which views it has and where more come from**: 17
   and `off`, in five kinds; the channels other engines add join the open
   set in a minor.

@@ -72,6 +72,7 @@ final class CanvasSize
 
 final class CollisionOverlay
   CollisionOverlay(this.world, {this.dynamics, this.colliders = true, this.contacts = true})
+  Registration attach(Renderer renderer)
   bool colliders
   bool contacts
   final CollisionWorld world
@@ -465,8 +466,8 @@ final class LevelLoadFailed extends StatelessWidget
   final VoidCallback? onStartOver
 
 final class LevelLoader
-  Future<LoadedLevel> build(Level authored, {required GraphicsDevice device, required EntityRegistry registry, List<LevelRule> rules = const <LevelRule>[], AssetBytes? readAsset, LevelVisibility? visibility, Lightmap? lightmap, List<LevelIssue> issues = const <LevelIssue>[], LevelBatching batching = LevelBatching.perMaterial, PhysicsBackend physics = const DartPhysics(), WorldProperties? gameWorld, Map<String, MaterialProgram> programs = const <String, MaterialProgram>{}, LightingModels? lightingModels, TextureCodecs? codecs})
-  Future<LoadedLevel> load(String assetPath, {required GraphicsDevice device, required EntityRegistry registry, List<LevelRule> rules = const <LevelRule>[], AssetBytes? readAsset, LevelDocumentText? readDocument, bool sidecars = true, LevelBatching batching = LevelBatching.perMaterial, DeviceClass? deviceClass, PhysicsBackend physics = const DartPhysics(), WorldProperties? gameWorld, Map<String, MaterialProgram> programs = const <String, MaterialProgram>{}, AssetRead read = AssetRead.whole, LightingModels? lightingModels, TextureCodecs? codecs})
+  Future<LoadedLevel> build(Level authored, {required GraphicsDevice device, required EntityRegistry registry, List<LevelRule> rules = const <LevelRule>[], AssetBytes? readAsset, LevelVisibility? visibility, Lightmap? lightmap, List<LevelIssue> issues = const <LevelIssue>[], LevelBatching batching = LevelBatching.perMaterial, PhysicsBackend physics = const DartPhysics(), WorldProperties? gameWorld, Map<String, MaterialProgram> programs = const <String, MaterialProgram>{}, LightingModels? lightingModels, TextureCodecs? codecs, Renderer? renderer})
+  Future<LoadedLevel> load(String assetPath, {required GraphicsDevice device, required EntityRegistry registry, List<LevelRule> rules = const <LevelRule>[], AssetBytes? readAsset, LevelDocumentText? readDocument, bool sidecars = true, LevelBatching batching = LevelBatching.perMaterial, DeviceClass? deviceClass, PhysicsBackend physics = const DartPhysics(), WorldProperties? gameWorld, Map<String, MaterialProgram> programs = const <String, MaterialProgram>{}, AssetRead read = AssetRead.whole, LightingModels? lightingModels, TextureCodecs? codecs, Renderer? renderer})
   const LevelLoader()
   static RenderMaterial materialFrom(LevelMaterial source, Map<String, TextureHandle?> textures, {String? name, SamplerDescriptor tiling = SamplerDescriptor.trilinearRepeat, PhysicalMaterial? substance})
   static SamplerDescriptor tilingSamplerFor(GraphicsDevice device)
@@ -543,6 +544,7 @@ final class LoadedLevel
   final int drawCallCount
   void cull(Vector3 eye, {required GraphicsDevice device})
   void dispose(GraphicsDevice device)
+  void showColliders(Renderer renderer, {RigidDynamics? dynamics})
 
 final class LoadingScreen extends StatelessWidget
   Widget build(BuildContext context)

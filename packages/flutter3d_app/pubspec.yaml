@@ -135,3 +135,8 @@ dev_dependencies:
   # saved view and a navigation cube, through `OrbitPose`: the kit stays
   # free of Flutter, and nothing in `lib/` reaches it.
   flutter3d_viewer_kit: '>=1.0.0-rc.3 <1.1.0'
+
+  # For `collider_debug_layer_test.dart` alone: a level's colliders drawn
+  # over the scene on the second physics backend as on the first. Nothing
+  # in `lib/` reaches it.
+  flutter3d_physics_rapier: '>=1.0.0-rc.3 <1.1.0'
