@@ -1,3 +1,15 @@
+## 0.4.3
+
+**pub.dev lists the package for Android and iOS, where it always ran.** The
+pubspec named `macos` alone, so every package that depends on this one was
+reported as blocked on the four platforms this package answers `false` on —
+which is the honest answer there, because a phone has no pointer to hold.
+`android` and `ios` are now declared with `PointerLockUnsupported`, a Dart-only
+backend that says false and does nothing, which is the answer the method channel
+already gave off macOS. No native code, and nothing changes at run time on any
+platform. Windows and Linux stay out of this file: the 1.0 branch declares both
+with native plugins.
+
 ## 0.4.2+1
 
 **Resolves on Flutter 3.44 and Dart 3.12.0.** The constraints asked for Dart

@@ -1,6 +1,6 @@
 name: pointer_lock
 description: "Locks the mouse pointer in place and reports its motion as relative deltas, which Flutter offers on no desktop platform and does not surface in a browser."
-version: 0.4.2+1
+version: 0.4.3
 resolution: workspace
 repository: https://github.com/pleiondev/flutter3d
 homepage: https://flutter3d.pleion.dev
@@ -37,6 +37,22 @@ flutter:
     platforms:
       macos:
         pluginClass: PointerLockPlugin
+
+      # Android and iOS have no pointer to capture, and this package has always
+      # answered `isSupported == false` there. The pubspec said nothing, so
+      # pub.dev listed the package for macOS alone and called every platform
+      # that depends on it blocked — `voxel_game` runs on all five and was
+      # listed for one. A Dart-only backend is the declaration that makes the
+      # listing match the answer the code already gave, and needs no native
+      # side: there is no pointer here to hold.
+      #
+      # Windows and Linux are deliberately absent. The 1.0 branch declares both
+      # with native plugins; declaring them here with this backend would have to
+      # be undone on the way to that branch.
+      android:
+        dartPluginClass: PointerLockUnsupported
+      ios:
+        dartPluginClass: PointerLockUnsupported
 
       # The web needs no registration: the backend is pure Dart and
       # `lib/src/platform_default.dart` selects it with a conditional export.
