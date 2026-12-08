@@ -11,6 +11,19 @@ published pubspec declares `platforms:`, the table of packages below says the
 same thing each pubspec says, and every package that implements
 `GraphicsDevice` is named here as a backend.
 
+## Where to ask, and when to expect an answer
+
+- **A question, or an idea:** [Discussions](https://github.com/pleiondev/flutter3d/discussions),
+  in Q&A for "how do I" and Ideas for what flutter3d should do next.
+- **A bug:** an [issue](https://github.com/pleiondev/flutter3d/issues/new/choose).
+  A recorded run (`run.verify`, in SECURITY.md) or a scene that shows it is
+  the report that gets fixed fastest.
+- **A vulnerability:** never in public. [SECURITY.md](SECURITY.md) says how.
+
+Every issue and every discussion gets a first answer within three working
+days. That first answer may only be "reproduced, it is on the list"; a fix
+comes when the release rules below allow it, not on a deadline.
+
 ## Platforms and backends
 
 Four levels, and the difference between the first two is whether a machine

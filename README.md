@@ -391,6 +391,8 @@ levels, models and templates are generated rather than edited. All of it is in
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to build, test and send a change
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): Contributor Covenant 2.1
+- [SUPPORT.md](SUPPORT.md#where-to-ask-and-when-to-expect-an-answer): where to ask,
+  and a first answer within three working days
 - [SECURITY.md](SECURITY.md): report privately, not in an issue
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the system is put together, and why
 
