@@ -298,9 +298,9 @@ final class FakeOpenXrRuntime extends OpenXrRuntime {
   }
 
   @override
-  void destroySwapchain(int swapchain) {
+  void destroySwapchain(OpenXrSwapchainRef swapchain) {
     calls.add('xrDestroySwapchain');
-    swapchains[swapchain].destroyed = true;
+    swapchains[swapchain.swapchain].destroyed = true;
   }
 
   @override

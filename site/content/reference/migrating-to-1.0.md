@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.3, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3281 places,
+only in a major version. To get there, and on to this release, the API changed in 3288 places,
 387 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -237,7 +237,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 50 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 1 by hand: 49 nothing to do, 1 by hand.*
+*Generated from `flutter3d_build/lib/migrations/` — 57 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 1 by hand: 56 nothing to do, 1 by hand.*
 
 ### `flutter3d`
 
@@ -265,13 +265,17 @@ carried out:
 - <a id="core-LightingModel-values"></a>**`LightingModel.values`** (nothing to do). Eight models join the end of the list, subsurface, cloth, hair, terrainLayers, grass, shadowCatcher, polylinePatterned and pbrLayeredFull, and the eleven before keep their order; LightingModel.builtIn is unchanged. A switch over LightingModel already has a default, since it is an open set; one that lists every model by hand adds the eight or a wildcard.
 - <a id="core-PhotoAlpha-values"></a>**`PhotoAlpha.values`** (nothing to do). PhotoAlpha.glow joins the end of the list, and opaque and keep keep their order. A switch over PhotoAlpha already has a default, since it is an open set; one that lists every value by hand adds glow.
 - <a id="core-PipelineNode-keys"></a>**`PipelineNode.keys`** (nothing to do). A pipeline node reads an optional `when` key now, so the set of keys it knows holds it. Code that checked a key against the set to keep it as unknown keeps `when` in PipelineNode.when instead.
+- <a id="core-ReflectionDebugView-values"></a>**`ReflectionDebugView.values`** (nothing to do). hitPoint, steps and polish join after distance, and the four views before keep their names and codes. Code that held a copy of the list, or switched over every view, adds the three.
 - <a id="core-RenderSettings-specularAntiAliasing"></a>**`RenderSettings`** (nothing to do). RenderSettings.specularAntiAliasing is on by default, so the metal-rough model widens its highlight where the vertex normal turns within a pixel and frames of small polished curved surfaces change slightly. Every call compiles as it did; pass specularAntiAliasing: false to draw the highlights rc.2 drew. A custom GLSL stage that read FragInfo.target_origin.z > 0.5 as energy compensation calls EnergyCompensation() instead, since the lane now carries two switches.
+- <a id="core-RenderStep-values"></a>**`RenderStep.values`** (nothing to do). RenderStep.eyeDome joins after sceneColorCopy, in the order the frame meets it, and `eye dome` joins RenderSettings.passOrder after `outline mask`; every step and pass before keeps its name. A switch that named every step adds eyeDome or a wildcard, and a copy of the pass order adds the name.
 - <a id="core-materialLanguageVersion-5"></a>**`materialLanguageVersion`** (nothing to do). The material language reads version 5 now: the frame's time, fragCoord, the camera in the vertex block, globals, colormap, sampleDepth and the builtins exp, atan2, reflect, refract and cross; every version 4 source reads as the published 1.0.0-rc.2 read it. Code that compared a source's version with this constant reads the newer number.
 - <a id="core-materialSyntax-brackets"></a>**`materialSyntax`** (nothing to do). The material language's punctuation gains `[` and `]`, for version 5's uniform arrays; every source that read before reads the same. A tool that tokenises with the constant sees a bracket as punctuation where it saw an unknown character.
 
 ### `flutter3d_hardware`
 
 - <a id="hardware-BlendState-additive"></a>**`BlendState.additive`** (nothing to do). BlendState.additive keeps the alpha it lands on (alpha factors zero and one) where it summed it like the colour, so light drawn over a transparent target no longer makes it opaque. Every use compiles as it did. A pass that summed alpha through it, such as a weighted accumulation, names BlendState(sourceColorFactor: BlendFactor.one, destinationColorFactor: BlendFactor.one, sourceAlphaFactor: BlendFactor.one, destinationAlphaFactor: BlendFactor.one).
+- <a id="hardware-DeviceFeature-values"></a>**`DeviceFeature.values`** (nothing to do). fragmentDepth, bindingSets and multiviewMultisample join the end of the list, and every feature before keeps its name. DeviceFeature is an open set, so a switch over it already has a default; code that held a copy of the list adds the three.
+- <a id="hardware-NativeHandleKind-values"></a>**`NativeHandleKind.values`** (nothing to do). dmaBuf and eglImage join the end of the list, for Linux and Android sharing, and every kind before keeps its name. NativeHandleKind is an open set, so a switch over it already has a default; code that held a copy of the list adds the two.
 
 ### `flutter3d_mcp`
 
@@ -314,6 +318,9 @@ carried out:
 - <a id="shaders-ShaderStageNeed-engine"></a>**`ShaderStageNeed.engine`** (nothing to do). The engine's optional needs gain the five new lighting models'. A project that declares none of them carries exactly what it carried.
 - <a id="shaders-ShaderStageNeed-values"></a>**`ShaderStageNeed.values`** (nothing to do). Five needs join the end of the list, subsurface, cloth, hair, terrainLayers and grass, and the five before keep their order. A switch over ShaderStageNeed that named each one adds the five or a wildcard.
 - <a id="shaders-kernelLanguageVersion-3"></a>**`kernelLanguageVersion`** (nothing to do). The kernel language reads version 3 now, which adds workgroup memory, barriers and uniform blocks; every version 1 and 2 source reads as it did. Code that compared a source's version with this constant reads the newer number.
+- <a id="shaders-requiredShaders"></a>**`requiredShaders`** (nothing to do). Two stages join, Point after Splat and EyeDome after HighContrast, carried by the base need. A backend that compiles the engine bundle carries them; one that answers stages of its own and leaves them out draws clouds through Splat, as before.
+- <a id="shaders-stageBindings"></a>**`stageBindings`** (nothing to do). The bindings of the two new stages, Point and EyeDome, join; every stage before keeps its bindings.
+- <a id="shaders-uniformBlocks"></a>**`uniformBlocks`** (nothing to do). FogSkyInfo gains sun and look after fog, and the blocks of the two new stages join; every offset before them is where it was. A backend that packs FogSkyInfo by hand writes the two members or leaves them nought, which draws the sky rc.2 drew.
 
 ### `flutter3d_sim`
 

@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`OpenXrRuntime.destroySwapchain` takes an `OpenXrSwapchainRef`**, as
+  `swapchainFence` does, so every member of the extendable runtime takes a
+  value it can grow.
 - **A headset runs the engine through OpenXR.** `OpenXrSession` is an
   `XrSession` over the Khronos loader: Meta Quest, Android XR and Pico on
   Android, SteamVR and Monado on Windows and Linux. `Flutter3dView(xr:

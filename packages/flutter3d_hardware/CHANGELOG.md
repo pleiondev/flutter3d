@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `DeviceFeature.values` grows by three features.**
+  `fragmentDepth`, `bindingSets` and `multiviewMultisample` join the end
+  of the list, and every feature before keeps its name. The set is open,
+  so a switch over it already has a default; a copy of the list adds them.
+- **Breaking: `NativeHandleKind.values` grows by two kinds.** `dmaBuf` and
+  `eglImage` join the end of the list, and every kind before keeps its
+  name; a copy of the list adds them.
 - **`DeviceFeature.bindingSets` is reserved**: a material's uniform
   ranges and textures made once into one set and bound with one call,
   named before the freeze so the minor that adds the calls gates them by

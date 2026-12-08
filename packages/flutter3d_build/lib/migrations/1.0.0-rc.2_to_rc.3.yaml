@@ -412,6 +412,74 @@ entries:
       compared a Flutter with the constant reads the newer number; a project
       on Flutter 3.44 to 3.46 moves to 3.47 or newer to take rc.3.
 
+  - id: core-RenderStep-values
+    package: flutter3d_core
+    symbol: RenderStep.values
+    kind: none
+    reason: >-
+      RenderStep.eyeDome joins after sceneColorCopy, in the order the frame
+      meets it, and `eye dome` joins RenderSettings.passOrder after `outline
+      mask`; every step and pass before keeps its name. A switch that named
+      every step adds eyeDome or a wildcard, and a copy of the pass order adds
+      the name.
+
+  - id: core-ReflectionDebugView-values
+    package: flutter3d_core
+    symbol: ReflectionDebugView.values
+    kind: none
+    reason: >-
+      hitPoint, steps and polish join after distance, and the four views
+      before keep their names and codes. Code that held a copy of the list, or
+      switched over every view, adds the three.
+
+  - id: shaders-requiredShaders
+    package: flutter3d_shaders
+    symbol: requiredShaders
+    kind: none
+    reason: >-
+      Two stages join, Point after Splat and EyeDome after HighContrast,
+      carried by the base need. A backend that compiles the engine bundle
+      carries them; one that answers stages of its own and leaves them out
+      draws clouds through Splat, as before.
+
+  - id: shaders-stageBindings
+    package: flutter3d_shaders
+    symbol: stageBindings
+    kind: none
+    reason: >-
+      The bindings of the two new stages, Point and EyeDome, join; every
+      stage before keeps its bindings.
+
+  - id: shaders-uniformBlocks
+    package: flutter3d_shaders
+    symbol: uniformBlocks
+    kind: none
+    reason: >-
+      FogSkyInfo gains sun and look after fog, and the blocks of the two new
+      stages join; every offset before them is where it was. A backend that
+      packs FogSkyInfo by hand writes the two members or leaves them nought,
+      which draws the sky rc.2 drew.
+
+  - id: hardware-DeviceFeature-values
+    package: flutter3d_hardware
+    symbol: DeviceFeature.values
+    kind: none
+    reason: >-
+      fragmentDepth, bindingSets and multiviewMultisample join the end of the
+      list, and every feature before keeps its name. DeviceFeature is an open
+      set, so a switch over it already has a default; code that held a copy of
+      the list adds the three.
+
+  - id: hardware-NativeHandleKind-values
+    package: flutter3d_hardware
+    symbol: NativeHandleKind.values
+    kind: none
+    reason: >-
+      dmaBuf and eglImage join the end of the list, for Linux and Android
+      sharing, and every kind before keeps its name. NativeHandleKind is an
+      open set, so a switch over it already has a default; code that held a
+      copy of the list adds the two.
+
   - id: mcp-editorMcpVersion-rc.3
     package: flutter3d_mcp
     symbol: editorMcpVersion

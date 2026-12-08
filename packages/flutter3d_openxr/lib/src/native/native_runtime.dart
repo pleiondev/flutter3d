@@ -589,8 +589,8 @@ final class NativeOpenXrRuntime extends OpenXrRuntime {
   );
 
   @override
-  void destroySwapchain(int swapchain) {
-    if (_xr != nullptr) f3d_xr_destroy_swapchain(_xr, swapchain);
+  void destroySwapchain(OpenXrSwapchainRef swapchain) {
+    if (_xr != nullptr) f3d_xr_destroy_swapchain(_xr, swapchain.swapchain);
   }
 
   @override

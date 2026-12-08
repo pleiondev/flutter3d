@@ -84,6 +84,7 @@ with what integration (4.7Z) resolved and what it left open.
 | `47-hal.md` | The HAL and the backends after 4.4E and 5W |
 | `48-extensions.md` | The extension API after 4.4F–I, 5K and 5L |
 | `49-features.md` | The feature audit's candidates as landed, and the formats' new optional fields |
+| `52-recheck-after-fixes.md` | The rc.3 public surface after the 4.7 fixes and the commits since, against rc.2 (8 blockers) |
 
 The notes before 25 are in Russian, as the agents wrote them. Where a note names a
 scratchpad path, that scratchpad belonged to the session and is gone.

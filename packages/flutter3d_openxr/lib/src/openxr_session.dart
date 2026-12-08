@@ -617,6 +617,8 @@ final class _PanelChain {
   void dispose() {
     final info = _info;
     _info = null;
-    if (info != null) session.runtime.destroySwapchain(info.id);
+    if (info != null) {
+      session.runtime.destroySwapchain(OpenXrSwapchainRef(swapchain: info.id));
+    }
   }
 }

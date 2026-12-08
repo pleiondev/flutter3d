@@ -207,7 +207,7 @@ final class OpenXrSwapchain extends XrSwapchain {
     _imported.clear();
     _own = null;
     _fence = null;
-    _runtime.destroySwapchain(info.id);
+    _runtime.destroySwapchain(OpenXrSwapchainRef(swapchain: info.id));
   }
 
   /// The format the runtime is asked for, for a device drawing in

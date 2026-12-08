@@ -771,7 +771,8 @@ final class OpenXrImageWrite {
   final ByteData texels;
 }
 
-/// A swapchain, as [OpenXrRuntime.swapchainFence] is asked about it.
+/// A swapchain, as [OpenXrRuntime.swapchainFence] is asked about it and
+/// [OpenXrRuntime.destroySwapchain] is told to destroy it.
 final class OpenXrSwapchainRef {
   /// [swapchain].
   const OpenXrSwapchainRef({required this.swapchain});
@@ -914,8 +915,8 @@ abstract base class OpenXrRuntime {
   /// of [swapchainFence] has reached its fence value where there is one.
   void releaseImage(OpenXrImageRelease release);
 
-  /// `xrDestroySwapchain`.
-  void destroySwapchain(int swapchain);
+  /// `xrDestroySwapchain` on [swapchain].
+  void destroySwapchain(OpenXrSwapchainRef swapchain);
 
   /// `xrApplyHapticFeedback` on the hand's output action.
   void vibrate(OpenXrVibration vibration);
