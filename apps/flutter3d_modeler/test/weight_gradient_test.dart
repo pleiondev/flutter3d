@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `weight_gradient.dart`'s own arithmetic — the colour stops, the per-vertex
 /// weight read, the partial overwrite and the material/settings pair — apart
 /// from the picture it draws, which is `weight_gradient_frame_test.dart`'s

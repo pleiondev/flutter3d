@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Linear fog and the sky under it — `FogSettings.linear` and
 /// `FogSettings.skyBlend`, 1.0.0-rc.3.
 ///

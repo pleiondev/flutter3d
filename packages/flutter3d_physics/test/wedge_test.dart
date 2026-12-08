@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The fourth shape, and the first one that is not a box.
 ///
 ///     flutter test test/wedge_test.dart

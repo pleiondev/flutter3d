@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The release reel's shot of this game, filmed frame by frame:
 ///
 ///     flutter run -d macos --profile -t lib/reel_main.dart \

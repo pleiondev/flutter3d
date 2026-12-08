@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `simplifyMesh`/`simplifyMeshWithAttributes`: QEM edge collapse,
 /// `pro-lod-01` and `pro-lod-02`'s own rows.
 ///

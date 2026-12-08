@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `Multires` — `pro-sc-07`: a cage, its subdivision levels, detail stored in
 /// a local frame, and the descent an exporter makes.
 ///

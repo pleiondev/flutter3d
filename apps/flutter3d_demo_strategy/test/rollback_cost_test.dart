@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `net-00`: what a rollback costs on the game that ships, not on a toy.
 ///
 ///     flutter test test/rollback_cost_test.dart

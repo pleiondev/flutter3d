@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The sight kicks when the gun goes off, and the bullets go where it points.
 ///
 ///     flutter test test/shooter/recoil_test.dart

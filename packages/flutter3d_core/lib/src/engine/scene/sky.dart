@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A sky: a gradient overhead instead of one flat colour behind everything.
 ///
 /// What this replaces is `CameraView.clearColor`, which is a single colour and

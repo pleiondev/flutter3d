@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The last few seconds of a run, kept as one snapshot a second and the raw
 /// inputs between them, so a game can live them again for a kill camera or a
 /// rewind mechanic; and what each step of that run actually cost.

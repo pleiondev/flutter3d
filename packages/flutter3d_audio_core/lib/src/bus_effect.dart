@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 import 'dart:math' as math;
 
 /// Something a mixer bus does to everything routed through it, beyond its

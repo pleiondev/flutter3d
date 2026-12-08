@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `flutter3d lightmap`: bakes a lightmap beside each level named on the
 /// command line.
 ///

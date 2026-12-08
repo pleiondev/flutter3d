@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A product shot: a studio photograph in floats lights a chrome ball and a
 /// painted block, they stand on a floor that shows nothing but their shadow,
 /// and a printed backdrop hangs behind them.

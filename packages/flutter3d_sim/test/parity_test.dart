@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// One tape, and the same run wherever it is played.
 ///
 ///     flutter test test/parity_test.dart                  # this machine's VM

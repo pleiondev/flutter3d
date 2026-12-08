@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `pro-sc-09`: what a browser may be asked to sculpt, and a tree built in
 /// pieces so the page keeps drawing while it goes up.
 ///

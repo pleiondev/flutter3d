@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_takes_seeded_random
+
 import 'dart:math' as math;
 import 'dart:typed_data';
 

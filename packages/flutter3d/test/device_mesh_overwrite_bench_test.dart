@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// What `DeviceMesh.overwriteVertices` itself costs on top of a backend's own
 /// write — `view-14`'s own acceptance number: 1% of 200k vertices, under a
 /// millisecond.

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_prefixes_dart_math
+
 /// A broken `.f3d` is refused as a `.f3d`, whatever is broken in it.
 ///
 ///     dart test test/formats/f3d_fuzz_test.dart

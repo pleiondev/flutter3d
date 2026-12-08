@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// What webgpu.h calls the things `flutter3d_hardware` names — since
 /// 1.0.0-rc.3, for the drawing device.
 ///

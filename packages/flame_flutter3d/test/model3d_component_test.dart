@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// [Model3dComponent] draws its scene into Flame's canvas, through the
 /// readback path every backend but Impeller takes, and shares one device
 /// per game.

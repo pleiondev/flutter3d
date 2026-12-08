@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The strategy map's world on a bare field: a fire arrow lights a hall
 /// where it strikes its timber, by the core's contact, and stones and arrows
 /// are thrown by the core's own flight of them.

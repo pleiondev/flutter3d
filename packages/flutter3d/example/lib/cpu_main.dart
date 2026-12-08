@@ -1,3 +1,6 @@
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock, flutter3d_lints/step_uses_portable_math
+
 /// The engine running live on the software backend.
 ///
 ///     flutter run -d macos -t lib/cpu_main.dart

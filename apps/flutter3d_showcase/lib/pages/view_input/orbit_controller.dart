@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Framing a model automatically, and swinging the view to a new angle
 /// instead of jumping to it.
 ///

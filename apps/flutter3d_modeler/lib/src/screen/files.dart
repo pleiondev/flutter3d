@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `_ModelerScreenState`'s own file, device-open and export half — `ui-14`
 /// through `ui-17`.
 ///

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `pro-test-01`: the phase-four scenario, end to end over the real MCP
 /// protocol — a cube, subdivided, sculpted, retopologized by hand, unwrapped,
 /// baked, painted, and exported as a GLB.

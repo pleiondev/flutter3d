@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 // How a frame of compute paces on the sidecar: the frame a simulation's
 // workload records (a parameter write, two dispatches, its state read back
 // for the host), run back to back, and how long each frame holds the

@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Turns a bone weight into a displayed vertex colour — `anim-11`'s own row,
 /// the mechanism `view-18`'s app half asks for: "a bone weight → a `color`
 /// attribute across five stops, unlit, `tonemap: false`; updated via

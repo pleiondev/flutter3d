@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `pro-rt-04`/`pro-rt-05`: the UV rasterizer, the normal-map cage, the
 /// dilation, and the AO/curvature/thickness maps over the same texels.
 ///

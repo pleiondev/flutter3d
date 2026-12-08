@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Where an agent can stand, baked once from the level's architecture into a
 /// lattice a step can query in one array lookup.
 ///

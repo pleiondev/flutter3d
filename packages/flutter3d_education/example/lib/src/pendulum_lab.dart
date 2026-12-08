@@ -1,3 +1,6 @@
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The pendulum laboratory's simulation: a pendulum on the accurate
 /// profile, its angle and its measured period published by probes.
 library;

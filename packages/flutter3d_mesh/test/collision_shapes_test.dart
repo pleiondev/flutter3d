@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `mesh-80n`: collision shapes generated from a mesh — box, sphere and
 /// capsule fits by inertia, convex decomposition, and the row's own three
 /// quantitative acceptance clauses checked directly against a synthetic

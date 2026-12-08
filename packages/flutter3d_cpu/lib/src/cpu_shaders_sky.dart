@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The sky, gradient, cube-mapped and physical, and the backdrop: `sky.vert`,
 /// `sky_cube.vert`, `sky.frag`, `sky_cube.frag`, `sky_physical.frag` and
 /// `sky_backdrop.frag`.

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A look shared down a neck and into the eyes, with limits each way.
 ///
 ///     dart test test/look_at_goal_test.dart

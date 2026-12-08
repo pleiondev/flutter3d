@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `pro-lod-05n`'s own acceptance, measured: "the silhouette at 300 m differs
 /// from the mesh by less than 3% of pixels".
 ///

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The 1.0 draws and pass state on the software rasteriser: non-indexed,
 /// base-vertex, indirect and multi-indirect draws, depth bias and clamp,
 /// write masks, min/max and dual-source blending, render-stage storage,

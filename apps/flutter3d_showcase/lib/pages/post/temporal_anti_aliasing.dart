@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Temporal anti-aliasing: the scene drawn a fraction of a pixel off each
 /// frame and blended into a history of the frames before it.
 ///

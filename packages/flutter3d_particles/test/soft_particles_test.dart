@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `soft-particles`: a particle fades by how far the opaque scene lies behind
 /// it, over its contributor's softness, instead of being cut by the depth test
 /// along a hard line — drawn by the software backend through a real renderer.

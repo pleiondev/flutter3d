@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 // Cloth on the CPU — P9, phase 10: the core's own through the binding. On
 // a GPU it is held to this in `flutter3d_effects/test/visual_workloads_test.dart`.
 import 'dart:math' as math;

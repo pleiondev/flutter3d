@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A property's law: a constant, a table or a formula of the expression
 /// language, read at a body's state, written and read back.
 ///

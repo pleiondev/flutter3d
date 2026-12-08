@@ -119,9 +119,12 @@ through `main.dart`.
 
 ## This repository
 
-The engine's own packages are held to the same rules by
-`tool/structure.dart` (rules 7 and 34, "a step reaches for no clock and no
-loose dice" and "a step asks no machine for an answer"), not by this plugin.
-The structure scan is the first step of CI and runs before `pub get`, so it
-reads text and needs no analyzer. `test/mirrors_structure_test.dart` reads
+The engine's own packages are held to the same rules twice. `tool/structure.dart`
+(rules 7 and 34, "a step reaches for no clock and no loose dice" and "a step
+asks no machine for an answer") is the first step of CI and runs before
+`pub get`, so it reads text and needs no analyzer. This plugin is listed in
+the repository's root `analysis_options.yaml` with its four step rules and
+without the migration and import rules, and every file outside a step says so
+in an `ignore_for_file` and a sentence naming the exemption table or the kind
+of code it is. The plugin found one `Random.secure()` the text scan missed. `test/mirrors_structure_test.dart` reads
 the structure tool's source and fails when the two lists disagree.

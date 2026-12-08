@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// # The units the audio model is written in
 ///
 /// One table, so that a number handed from a game to the mixer, from the

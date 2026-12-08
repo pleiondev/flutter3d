@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A car on four springs, driven round a loop by a simple driver on the
 /// physics core: a box chassis, four wheels that are rays cast down from
 /// it, a plank across the road to bump over, and a road that can be

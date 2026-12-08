@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The procedural sky: one full-screen triangle, drawn inside the scene pass.
 ///
 ///     flutter test test/sky_procedural_test.dart

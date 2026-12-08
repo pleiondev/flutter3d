@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `volumetric_fog.frag` and `volumetric_fog_upsample.frag`: the air marched
 /// at half resolution and laid over the scene by depth — `S4`.
 ///

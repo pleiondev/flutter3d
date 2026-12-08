@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The level's water, molten metal, fire and floating wood, drawn through
 /// `flutter3d_effects`' [Elements].
 ///

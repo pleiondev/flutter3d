@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 // ignore_for_file: avoid_print — a command-line benchmark whose whole output is
 // stdout.
 //

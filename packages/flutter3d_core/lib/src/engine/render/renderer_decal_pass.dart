@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Projected box decals — `P3`.
 ///
 /// A `part` of `renderer.dart` — see `renderer_shadow_pass.dart` for why.

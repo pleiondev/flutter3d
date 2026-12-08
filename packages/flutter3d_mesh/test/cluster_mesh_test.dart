@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A huge mesh is cut into clusters that hold every triangle once, stay
 /// within their size, and face one way enough to be culled — `C9`.
 ///

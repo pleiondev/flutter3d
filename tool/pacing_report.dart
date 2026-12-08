@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// The two ends of `tool/pacing.sh` that want Dart rather than shell — `N3`.
 ///
 ///     dart run tool/pacing_report.dart defines <run.f3drun> <out.json> <repeats> <budget> [<seconds> <warm-up>]

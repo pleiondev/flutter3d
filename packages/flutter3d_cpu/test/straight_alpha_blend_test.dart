@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// glTF's blend mode is Porter and Duff's over on straight colour: a pane at
 /// alpha α shows α of its own light and 1 − α of what is behind it.
 ///

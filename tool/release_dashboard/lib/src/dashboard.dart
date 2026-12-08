@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// The state of the release, taken in one look.
 ///
 /// **One object owns what is known.** Sources answer, this keeps the latest

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A multibody on a native world through `dart:ffi`: the C tests hold the
 /// period, the chain, the limits, the motors and the snapshot against their
 /// physics; this holds the binding — a chain made, swung, read and taken

@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A shelf hung on a wall by two brackets that break, and crates set on it
 /// one at a time until a bracket lets go. Stepped by the physics core: the
 /// brackets are fixed joints with a force they give way past.

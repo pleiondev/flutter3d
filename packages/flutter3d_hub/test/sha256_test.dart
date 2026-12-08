@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_prefixes_dart_math
+
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';

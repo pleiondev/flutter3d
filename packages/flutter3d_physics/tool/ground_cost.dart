@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// What sweeping against sampled ground costs, beside sweeping against a box.
 ///
 ///     dart run tool/ground_cost.dart

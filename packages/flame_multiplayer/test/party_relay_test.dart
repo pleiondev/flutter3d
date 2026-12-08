@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// N14 over real sockets: a party of four on the relay, rolling back into
 /// agreement, a spectator played the settled tape, and the relay saying
 /// who left.

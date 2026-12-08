@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Reading a fitted cloud out of an `.spz` file — `C6`.
 ///
 /// **What SPZ is, against the PLY a capture starts as.** The same Gaussians,

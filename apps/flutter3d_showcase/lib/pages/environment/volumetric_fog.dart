@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Volumetric fog: air with a thickness that the lights shine through, so
 /// each lamp glows in the air around it.
 ///

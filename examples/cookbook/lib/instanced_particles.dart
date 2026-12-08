@@ -1,3 +1,6 @@
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A thousand sparks without compute: one instanced batch drawn in one call,
 /// each spark placed on the CPU every frame, which every backend runs.
 library;

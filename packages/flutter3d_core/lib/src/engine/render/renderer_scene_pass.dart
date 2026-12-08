@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock, flutter3d_lints/step_uses_portable_math
+
 /// The scene pass: every mesh the camera can see, encoded into one draw list.
 ///
 /// A `part` of `renderer.dart` — see `renderer_shadow_pass.dart` for why.

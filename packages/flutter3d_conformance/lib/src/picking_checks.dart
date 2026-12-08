@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The id stage, which no hardware backend had ever been asked to draw.
 ///
 /// `Renderer.pickPixel` draws every visible mesh again through `ObjectId`, reads

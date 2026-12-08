@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `edu-02`'s own screen: the same `edu-00` lesson document `edu-06`'s
 /// `LessonStereoView` plays back through a headset, drawn flat and stepped
 /// through by the same two buttons — `flutter3d_stereo`'s version is the

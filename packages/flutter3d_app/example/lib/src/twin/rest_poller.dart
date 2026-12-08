@@ -1,3 +1,6 @@
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// A REST endpoint asked at a fixed interval, its answers queued as
 /// readings for the loop to take at the start of a step.
 library;

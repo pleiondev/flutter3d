@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// Writes `flutter3d_core`'s quality tables — `N2`.
 ///
 ///     dart run tool/quality_table.dart

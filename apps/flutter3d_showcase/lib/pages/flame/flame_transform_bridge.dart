@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `Object3dComponent` keeping a Flame `PositionComponent` and a flutter3d
 /// `SceneNode` at the same place, in both `SyncDirection`s.
 ///

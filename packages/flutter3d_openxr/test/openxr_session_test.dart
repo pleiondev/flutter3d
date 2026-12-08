@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `OpenXrSession` over the scripted runtime: OpenXR's lifecycle in the
 /// contract's words, a frame as the engine reads it, the layers handed
 /// back, the copy into the runtime's images, and a headset session

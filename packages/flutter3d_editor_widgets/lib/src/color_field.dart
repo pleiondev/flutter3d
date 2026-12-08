@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A colour: a swatch, a hex box, three sliders for hue/saturation/value and
 /// — only when the colour carries one — a fourth for alpha.
 ///

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// RGBA8 encoded as UASTC, written as a Basis Universal KTX2 and read back
 /// through the loader's UASTC path, which `uastc_test.dart` holds byte for
 /// byte to the reference transcoder.

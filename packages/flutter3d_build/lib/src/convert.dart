@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `ap-03`: [runConvert], the one-model converter — the same converter
 /// `packages/flutter3d/tool/convert_asset.dart` was, moved here so a build
 /// hook (`ap-05`) and a project that only has the published `flutter3d`

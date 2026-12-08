@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_prefixes_dart_math
+
 // ignore_for_file: avoid_print — a command-line tool whose whole output is
 // stdout, meant to be piped into a file.
 

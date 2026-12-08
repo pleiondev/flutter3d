@@ -42,6 +42,8 @@ void main() {
     ];
     expect(patterns, <String>[
       r'\bRandom\(\s*\)',
+      // `step_takes_seeded_random` reports `Random.secure()` too.
+      r'\bRandom\.secure\(',
       r'\bDateTime\.now\(\)',
       r'\bStopwatch\(',
     ]);

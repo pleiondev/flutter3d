@@ -1,3 +1,6 @@
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock, flutter3d_lints/step_uses_portable_math
+
 /// A room in stereo, pointed by the device's own rotation sensor.
 ///
 ///     flutter run -d <a phone>

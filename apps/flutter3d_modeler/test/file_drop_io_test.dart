@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// A file dragged onto the desktop window — `ui-31n`'s macOS half.
 ///
 ///     flutter test test/file_drop_io_test.dart

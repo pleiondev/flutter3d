@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The one place a modeller's world is assembled.
 ///
 /// **A file with this name in every application here, and the reason is a

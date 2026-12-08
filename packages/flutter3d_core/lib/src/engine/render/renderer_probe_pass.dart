@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Reflection probes: the scene captured into a cube from a point, and the
 /// cube convolved into a roughness chain on the device.
 ///

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `pickJointAt`: which joint a click near a skeleton overlay meant —
 /// `anim-08`'s own worked example, "клик по суставу 7 выбирает 7".
 ///

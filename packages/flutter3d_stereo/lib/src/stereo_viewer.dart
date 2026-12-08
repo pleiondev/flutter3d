@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The holder a phone goes into, as the four numbers holders differ by.
 ///
 /// **A pair of symmetric frustums is the wrong shape for a holder.** The lens

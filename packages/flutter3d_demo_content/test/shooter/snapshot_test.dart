@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The state of a running game, written down and put back.
 ///
 /// The test that matters here is `_theStrongOne`: take a snapshot, play on for

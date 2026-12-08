@@ -1,3 +1,7 @@
+// Not a fixed step: `repeatableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_takes_seeded_random
+
 import 'dart:convert';
 import 'dart:math' as math;
 

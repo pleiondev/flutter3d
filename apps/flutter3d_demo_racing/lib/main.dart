@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt and repeatableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// An arcade racer, assembled from the engine, the genre and this game's own
 /// content.
 ///

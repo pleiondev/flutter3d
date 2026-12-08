@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The map the strategy game is played on.
 ///
 /// **Edit this, not the JSON.** A map is a hillside, two camps, the seams they

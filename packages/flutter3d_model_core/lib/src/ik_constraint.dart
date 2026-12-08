@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Solving and baking [IkConstraint] — `anim-15`'s own row, the project-side
 /// half of the two-bone solve `anim-14`'s `TwoBoneIk` already does live in
 /// the engine.

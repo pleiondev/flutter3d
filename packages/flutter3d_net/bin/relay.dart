@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_takes_seeded_random
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';

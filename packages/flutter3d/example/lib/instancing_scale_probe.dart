@@ -1,3 +1,6 @@
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// How many instanced units a frame can carry, measured on a live GPU.
 ///
 /// **The drawing half of a question whose other half is already answered.** The

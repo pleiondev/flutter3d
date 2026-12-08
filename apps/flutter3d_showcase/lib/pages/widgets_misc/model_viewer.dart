@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A product page in one widget: `ModelViewer3D` reading a model from a
 /// URL, a picture standing over it and a bar counting the bytes until it
 /// arrives, framed when it lands, lit by a preset and idling on a

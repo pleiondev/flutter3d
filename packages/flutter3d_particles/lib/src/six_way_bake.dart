@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A six-way smoke sheet baked on the CPU — `N6`.
 ///
 /// Six-way particles are lit through six pictures of one puff, each rendered

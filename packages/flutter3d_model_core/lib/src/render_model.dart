@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `ModelStudio`: a decoded model — a GLB as a converter or a catalogue
 /// reads it — drawn to stills and turntables with no window behind it.
 ///

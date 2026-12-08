@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The core's shapes past boxes, balls and capsules, on a floor that is a
 /// triangle mesh: a cylinder rolling down its ramp, a cone and a hull of
 /// six points dropped on it, and a rounded box thrown tumbling.

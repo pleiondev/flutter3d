@@ -1,3 +1,6 @@
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 import 'dart:math' as math;
 
 import 'package:flutter/painting.dart' show Color;

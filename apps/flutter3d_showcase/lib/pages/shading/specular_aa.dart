@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A polished metal plate machined into ridges finer than a pixel, sliding
 /// slowly under a low sun: with specular anti-aliasing on, its highlight
 /// holds still; off, it crawls and sparkles.

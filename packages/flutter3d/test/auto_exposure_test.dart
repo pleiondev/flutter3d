@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Auto exposure: the meter's arithmetic, the adapter's rate, and the frame
 /// the renderer builds to feed them — none of it needing a device.
 ///

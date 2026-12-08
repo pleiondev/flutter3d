@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// The turns of this package, over `flutter3d_net`'s relay and its WebSocket
 /// transport: a room met through the relay, and a [BatonStream] handing a
 /// turn across it.

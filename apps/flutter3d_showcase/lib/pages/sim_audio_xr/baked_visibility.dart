@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Which parts of a level can be seen from where, decided before the game
 /// runs, and applied every frame by hiding the batches a camera cannot see.
 ///

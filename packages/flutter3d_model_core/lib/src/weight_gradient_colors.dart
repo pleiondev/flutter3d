@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The weight-paint gradient's own five colour stops, and the piecewise
 /// blend between them — `tut-11`'s own fix, a second copy of
 /// `apps/flutter3d_modeler/lib/src/weight_gradient.dart`'s own

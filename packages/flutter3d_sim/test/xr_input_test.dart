@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// What an XR session hands the simulation: the runtime's display time as
 /// the loop's clock, poses as external input on the tape, and controls as
 /// sources of actions.

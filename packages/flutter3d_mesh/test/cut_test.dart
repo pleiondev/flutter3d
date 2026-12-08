@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Splitting edges and faces, and running a loop of them across a strip.
 ///
 /// A cylinder of sixteen sides is the shape that decides it: a loop cut round

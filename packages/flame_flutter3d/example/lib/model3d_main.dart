@@ -1,3 +1,6 @@
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// One 3D model in a plain Flame game, between a 2D backdrop and a 2D
 /// shape passing in front of it.
 ///

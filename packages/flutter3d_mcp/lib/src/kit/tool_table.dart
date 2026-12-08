@@ -1,3 +1,7 @@
+// Not a fixed step: `repeatableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// A server that is a table of tools over one session.
 library;
 

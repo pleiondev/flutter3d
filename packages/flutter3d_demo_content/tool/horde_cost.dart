@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock, flutter3d_lints/step_uses_portable_math
+
 /// What a horde costs a step: fifty to four hundred chasers in a maze.
 ///
 ///     flutter test tool/horde_cost.dart

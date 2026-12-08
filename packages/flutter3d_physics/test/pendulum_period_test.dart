@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A pendulum under the accurate profile swings at the period its series
 /// gives: released at θ₀ = 0.1 rad, its period measured over 100 periods
 /// is within 1e-4 of 2π√(L/g)·(1 + θ₀²/16 + 11θ₀⁴/3072 + 173θ₀⁶/737280),

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `mat-25`'s own acceptance: the light gizmos `view-05` already built
 /// (`DebugDrawGizmos.addLightGizmo` — arrow, marker sphere, spot cone) drawn
 /// correctly once `LightingSync.apply` turns the switch on.

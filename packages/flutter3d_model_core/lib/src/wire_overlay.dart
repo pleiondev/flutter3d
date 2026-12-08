@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `mcp-08n`'s fourth mode: an object's own polygon edges as solid geometry.
 ///
 /// **Why this is geometry and not a line pipeline.** `mcp-08n` asks for four

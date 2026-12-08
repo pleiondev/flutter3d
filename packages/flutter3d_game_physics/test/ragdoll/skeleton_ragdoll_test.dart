@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 // A skinned character gone limp — N1: the hero of flutter3d's fixtures, a
 // Quaternius rig two centimetres tall under a node that makes it 1.8 m,
 // built into scene nodes from its glTF, its skeleton made a ragdoll by the

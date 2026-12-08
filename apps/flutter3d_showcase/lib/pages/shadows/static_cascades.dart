@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A field of blocks that never move, kept in a cascade atlas of their own,
 /// so a walking camera and a rolling ball redraw only what changed.
 ///

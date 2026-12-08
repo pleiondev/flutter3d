@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The picking pass: every visible mesh drawn again as its id, and one pixel
 /// of that read back per question asked.
 ///

@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `reflections.frag`: screen-space reflections, marched against the surface
 /// buffer. See `cpu_shaders_ssao.dart` for the other ray march over the same
 /// buffer.

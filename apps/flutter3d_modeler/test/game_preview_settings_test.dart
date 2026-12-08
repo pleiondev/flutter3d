@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `game_preview_settings.dart`'s own arithmetic: which profile targets get
 /// a shadow pass, the fixed sky converted to linear, and [GamePreviewSettings
 /// .applyTo]'s own merge.

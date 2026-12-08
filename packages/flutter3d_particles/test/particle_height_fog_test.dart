@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Particles in a height fog — `P5`: the air thins upwards for a puff of
 /// smoke as it does for the ground beside it.
 ///

@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The diver: a body the sea holds up as much as the water it displaces
 /// weighs, pushed along by fins, trimmed by the air in a jacket that
 /// shrinks as the diver goes down and swells on the way up, and breathing

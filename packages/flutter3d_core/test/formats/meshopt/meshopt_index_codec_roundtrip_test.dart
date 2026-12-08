@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_prefixes_dart_math
+
 /// `fmt-30n`'s own index codec, checked against itself first — see
 /// `meshopt_vertex_codec_roundtrip_test.dart`'s own top comment for why
 /// this is necessary but not sufficient on its own.

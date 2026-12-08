@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A guard whose mind is a JSON document: patrol between two posts until
 /// the target comes out from behind the wall, then chase it. The overlay
 /// draws the path the tree took, one stroke a node, and a line to where

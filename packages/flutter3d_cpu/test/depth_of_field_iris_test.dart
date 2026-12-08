@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The iris of the depth of field: an out-of-focus highlight takes the shape
 /// of the blades that made it.
 ///

@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A scan drawn as points under a budget and coloured through a colour map,
 /// a point found by a ray, the scan's octree drawn as lines a window of a
 /// buffer at a time, and a patterned route flowing over it.

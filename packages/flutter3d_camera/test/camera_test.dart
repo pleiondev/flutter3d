@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Virtual cameras: the framings, the director's priorities and blends, the
 /// walls a blend passes, the shake seeded by the step, and the plugin that
 /// runs it all in the frame phase `camera`.

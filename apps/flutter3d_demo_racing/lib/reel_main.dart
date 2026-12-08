@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The release reel's racing shot, filmed frame by frame: a car driving fast
 /// through a ford on a circuit at dusk, throwing its wake and spray, past a
 /// wreck burning beside the track; the camera tracking low beside the car.

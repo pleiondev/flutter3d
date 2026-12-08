@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// The whole path an edit takes, once a frame, timed.
 ///
 /// **What `p0-06` and `p0-11` are actually asking.** Every measurement before

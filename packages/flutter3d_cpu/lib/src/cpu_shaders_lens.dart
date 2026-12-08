@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `lens_flare.frag`: the ghosts and the halo a lens throws from what is
 /// bright in the frame, added to the glow — `P2`, line for line.
 library;

@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Bakes Cobble Hollow's ground into one picture the size of the valley:
 ///
 ///     dart run tool/bake_ground.dart

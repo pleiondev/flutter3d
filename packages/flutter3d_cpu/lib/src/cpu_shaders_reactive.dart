@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The reactive mask, on the software rasteriser — `R4`.
 ///
 /// `post/reactive.frag` and `post/reactive_sprite.frag` line for line: how

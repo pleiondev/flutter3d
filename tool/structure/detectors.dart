@@ -687,9 +687,12 @@ List<({String subject, int line})> keptVectorParametersIn(String source) {
 /// An unseeded `Random()` and a system clock are the two things that make a step
 /// unrepeatable. A **seeded** `Random(n)` is not on trial — it is written down
 /// and comes back the same, which is the property being kept — so the pattern
-/// deliberately matches only the empty-argument form.
+/// deliberately matches only the empty-argument form. `Random.secure()` is
+/// the system's own entropy, which no seed brings back: `flutter3d_lints`
+/// found one in a scanned library this list did not have.
 final Map<RegExp, String> kStepMustNotReachFor = <RegExp, String>{
   RegExp(r'\bRandom\(\s*\)'): 'an unseeded Random',
+  RegExp(r'\bRandom\.secure\('): "the system's entropy",
   RegExp(r'\bDateTime\.now\(\)'): 'the system clock',
   RegExp(r'\bStopwatch\('): 'a wall clock',
 };
@@ -3618,6 +3621,11 @@ List<Finding> proveDetectorsWork() {
     'repeatable step',
     unrepeatableIn('final r = Random();') != null,
     'an unseeded Random',
+  );
+  fires(
+    'repeatable step',
+    unrepeatableIn('final r = math.Random.secure();') != null,
+    'Random.secure()',
   );
   fires(
     'repeatable step',

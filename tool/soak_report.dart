@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// The Dart ends of `tool/soak.sh` — P2.
 ///
 ///     dart run tool/soak_report.dart check-fail-on <fail-on>

@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// What grows on Wreck Reef and what lies about on it: coral heads of
 /// branching staghorn and rounded brain coral, plates of table coral, sea
 /// fans standing across the current, tube sponges, whips, and boulders down

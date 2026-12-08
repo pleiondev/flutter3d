@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Air with a thickness: it dims what is behind it by the path through it,
 /// keeps each edge's own depth when it is brought up from half resolution,
 /// and glows around the torches the view's cells hold — `S4`.

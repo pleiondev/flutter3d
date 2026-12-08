@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The map's world as part of the match: water that slows whoever wades it,
 /// fire that hurts whoever stands near it, each by its law.
 ///

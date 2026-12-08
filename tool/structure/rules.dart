@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// The rules, each a walk of the tree returning what it found.
 ///
 /// A rule is a name and a function. It reports rather than asserts, so the

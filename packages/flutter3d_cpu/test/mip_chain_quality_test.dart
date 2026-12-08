@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_prefixes_dart_math
+
 /// `ap-08` in `doc/asset-pipeline-plan.md`'s own acceptance, read literally:
 /// a distant surface (a huge screen-space footprint, the same `du`/`dv` this
 /// backend already differentiates for `mip_sampling_test.dart`) samples

@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `post/contact_shadow.frag`, the short march toward the sun — `gfx-76n`.
 ///
 /// The second hand-written half of the pass, and the only reason the row can be

@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Labels standing in the scene, a tree card that stays upright, and a
 /// sprite sheet playing on a card: three things that turn to the eye.
 ///

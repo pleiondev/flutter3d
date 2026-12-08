@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `renderProject`: a [ModelProject] drawn to a PNG with no window and no
 /// Flutter SDK behind it — `mcp-05n`'s own row, the render half of "an agent
 /// that can see the model" (`doc/model-editor-plan.md`).

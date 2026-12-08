@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The physics core's visual systems handed to the engine as compute
 /// workloads — particles, debris, cloth and the fluid tank — against the
 /// core's own steps, within the tolerances

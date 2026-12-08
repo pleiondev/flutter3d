@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// One blurred frame against what the camera would have recorded — `R6`:
 /// the light of thirty-three sharp frames spread across the same exposure,
 /// added up before the tone curve, the way a sensor adds it.

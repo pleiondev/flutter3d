@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// What posing a character costs, and that a pose reaches the palette at all.
 ///
 ///     flutter test test/skeleton_posing_test.dart

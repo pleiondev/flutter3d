@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// The command `.github/workflows/ci.yml` runs. Everything it does is in
 /// `lib/godot_check.dart`; this is the arguments, the clock and the exit code.
 ///

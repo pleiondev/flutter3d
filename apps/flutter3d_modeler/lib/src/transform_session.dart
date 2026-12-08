@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The modal transform, the gizmo it shares a path with, and `view-26n`'s
 /// geometry snap — one controller rather than seven fields scattered through
 /// `main.dart`'s `State`, because all seven change together and none of them

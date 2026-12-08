@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The sandbox played headless: digging and placing by looking, the hotbar,
 /// the way home, and the world saved and opened again.
 ///

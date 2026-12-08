@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A scan split into clusters draws the same picture as the scan whole, with
 /// fewer triangles — `C9`, the `scan-chunks` scene.
 ///

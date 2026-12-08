@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The energy-preserving Oren–Nayar diffuse — `L8`: a rough dielectric
 /// stops reading as plastic, and a white one still keeps every bit of the
 /// light.

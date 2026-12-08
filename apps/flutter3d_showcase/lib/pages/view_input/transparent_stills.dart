@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Stills of a product with the background cut out (`PhotoAlpha.keep`),
 /// beside the same still on a backdrop, and the turn of it that
 /// `flutter3d render --turntable` writes for a catalogue, drawn here frame

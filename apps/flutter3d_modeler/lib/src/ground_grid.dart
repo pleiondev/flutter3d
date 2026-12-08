@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The floor a model stands on, and the arithmetic of the dial that snaps the
 /// camera onto an axis.
 ///

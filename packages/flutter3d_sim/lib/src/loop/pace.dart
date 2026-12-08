@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 import 'dart:math' as math;
 
 /// Whether the machine is keeping up, and what it cost when it did not.

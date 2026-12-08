@@ -643,6 +643,10 @@ const Map<String, Map<String, String>> repeatableStepExempt =
             '`LevelIds.fresh` takes the generator it is handed',
       },
       'flutter3d_mcp': <String, String>{
+        'lib/src/kit/loopback_http.dart':
+            'the loopback server\'s bearer token, drawn from the system\'s '
+            'entropy so no other process on the machine can guess it: it '
+            'guards a socket, and nothing a step computes reads it',
         'lib/src/kit/tool_table.dart':
             "`tut-16`'s own `onCall` hook: `ToolTableServer` reads a "
             '`Stopwatch` around a tool\'s own `run`, purely to hand a '

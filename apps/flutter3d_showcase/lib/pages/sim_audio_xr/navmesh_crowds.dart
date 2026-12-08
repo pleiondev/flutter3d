@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A navigation mesh baked from a small level: a route round a wall pulled
 /// tight by the funnel, a jump up onto a ledge the walk cannot reach, the
 /// wall broken and only its tiles baked again, and a crowd crossing a

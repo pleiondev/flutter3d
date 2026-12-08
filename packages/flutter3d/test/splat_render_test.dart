@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// A fitted cloud reaches the screen — `gfx-80n`.
 ///
 ///     flutter test test/splat_render_test.dart

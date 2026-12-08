@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// General buffers and query sets: `createBuffer`, `writeBuffer`, the three
 /// ways a buffer is read back, and occlusion and timer queries.
 ///

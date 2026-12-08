@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `S9`'s own row: what changes about the picture while screen 19's preview
 /// is open — tonemap, shadows and the sky — and nothing else.
 ///

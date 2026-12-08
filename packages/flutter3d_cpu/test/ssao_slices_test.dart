@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The horizon searches reach as far up the screen as across it, and the
 /// indirect light comes only off surfaces that face the point — `L5`.
 ///

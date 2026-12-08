@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `C4`: an octahedral impostor, baked here on the software rasteriser and
 /// drawn through the engine's own `ImpostorVertex`/`Impostor` stages on the
 /// same device — `impostor-forest` measured against the meshes it stands in

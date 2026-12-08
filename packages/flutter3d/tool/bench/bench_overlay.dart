@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock, flutter3d_lints/step_uses_portable_math
+
 // ignore_for_file: avoid_print — see bench.dart.
 
 /// What the modeller's overlay costs on the CPU at the size `view-01-bench`

@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// WebXR's words in the engine's: the modes, the features, the reference
 /// spaces, the projection a view carries, a gamepad's buttons and a hand's
 /// joints.

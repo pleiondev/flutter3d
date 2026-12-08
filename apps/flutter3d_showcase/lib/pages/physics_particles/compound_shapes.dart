@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A table, a dumbbell and a hammer, each one body made of several shapes,
 /// dropped onto a floor by the physics core. They land and rest on their
 /// parts: the table on its four legs, the dumbbell on its two weights, the

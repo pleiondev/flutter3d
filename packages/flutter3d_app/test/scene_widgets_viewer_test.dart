@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A product viewer written as widgets: a button frames the model through
 /// the orbit's controller and auto-rotate stops on a drag; a variant and a
 /// hidden part change on a rebuild; the pointer hovers and presses parts;

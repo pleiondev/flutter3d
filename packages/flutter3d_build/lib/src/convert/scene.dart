@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A scene as a converter reads it — a tree of placed things — and how it
 /// becomes a level document with prefabs.
 ///

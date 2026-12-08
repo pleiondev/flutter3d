@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// One shallow liquid of the physics core, drawn: its surface, the sheet it throws
 /// off a lip, the drops that sheet breaks into and the splashes, and the
 /// bubbles it drags down.

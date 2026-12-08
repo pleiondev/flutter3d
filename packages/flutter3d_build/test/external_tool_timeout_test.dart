@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// An external program that hangs is stopped, not waited on for ever: the
 /// converter runs FBX2glTF, Blender and usdcat with a time limit and kills
 /// what outlives it.

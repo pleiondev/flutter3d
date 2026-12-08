@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `MeshOverlay.ribbon`'s own width, drawn at two different depths —
 /// `pro-eng-07`'s own acceptance: a screen-space expansion, so the same
 /// pixel width whatever the ribbon's own distance from the eye.

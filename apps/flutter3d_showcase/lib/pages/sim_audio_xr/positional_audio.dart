@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A sound placed somewhere in the world, heard louder or softer and panned
 /// left or right depending on where the listener stands and faces.
 ///

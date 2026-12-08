@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The quads a cloud is drawn as — `gfx-80n`.
 ///
 ///     dart test test/engine/splat_quads_test.dart

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `edu-07b`: a `model` entity resolves to a real, decoded glTF asset —
 /// proven the same headless way `prop_visuals_test.dart` proves its own
 /// entity-to-node mapping, but against a real file on disk

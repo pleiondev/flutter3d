@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// What moved during the exposure is smeared along the way it moved — `R6`.
 ///
 ///     dart test test/motion_blur_test.dart

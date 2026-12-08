@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A worked example small enough that changing one number visibly changes
 /// how a run unfolds, and the digest that tells an instructor exactly where
 /// a student's run first parted from the assignment.

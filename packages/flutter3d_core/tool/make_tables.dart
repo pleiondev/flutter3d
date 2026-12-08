@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Writes the engine's data tables — `G1`.
 ///
 ///     dart run tool/make_tables.dart

@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Ground cut into tiles, each buildable at several levels of detail, with a
 /// skirt closing the seam between a fine tile and a coarse neighbour.
 ///

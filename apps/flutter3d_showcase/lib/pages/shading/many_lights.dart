@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Thirty-two lights on one draw: eight in the shader's own slots and
 /// twenty-four more through the light list, with `lightFadeBand` softening
 /// the edge between them. Tiled rather than one giant plane, so which

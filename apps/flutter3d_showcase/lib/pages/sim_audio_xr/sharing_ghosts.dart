@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A run shared behind a short code and opened again as a ghost to race:
 /// the level, its hash and the run go into a bundle, the bundle goes through
 /// a sharing service, and what comes back is played to a pose track.

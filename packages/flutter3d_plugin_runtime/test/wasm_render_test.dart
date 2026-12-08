@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// Wasm plugin ABI 3's render modules: decoded as what the section that
 /// declares them says, computing in `f32`, run in an instance of their own,
 /// their commands reaching a render step by the index the declaration gives.

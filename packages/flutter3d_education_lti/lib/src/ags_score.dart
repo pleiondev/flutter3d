@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// Where the student is in the activity — LTI-AGS's `activityProgress`
 /// (IMS Assignment and Grade Services §A.2.1). Wire names are the spec's own
 /// `PascalCase`, not Dart's `camelCase`.

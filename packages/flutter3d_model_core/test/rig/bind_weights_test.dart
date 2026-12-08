@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `anim-22`'s own acceptance: a cylinder with two bones binds its seam
 /// 0.5/0.5, and two legs standing close together do not pull on each other.
 ///

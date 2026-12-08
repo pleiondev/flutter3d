@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Which way a face points, which way its corners do, and turning both round.
 ///
 /// The oracle for a corner normal is a shape whose right answer is known

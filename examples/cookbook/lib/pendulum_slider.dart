@@ -1,3 +1,6 @@
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A pendulum with a length slider: the period follows the square root of
 /// the length, and you can watch it.
 library;

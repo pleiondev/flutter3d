@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A one-car race on a flat ring, driven by a tape, as the racing genre
 /// stages it: what the default simulation is held to.
 library;

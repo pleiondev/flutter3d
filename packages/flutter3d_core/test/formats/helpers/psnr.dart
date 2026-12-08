@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// PSNR between two [Rgba8Image]s of the same size, over the channels named
 /// — the metric `ap-07` in `doc/asset-pipeline-plan.md` states its
 /// acceptance in, and nothing more elaborate than the textbook formula:

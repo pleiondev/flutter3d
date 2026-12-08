@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Cutting a face into triangles, and the faces a fan gets wrong.
 ///
 /// The oracle is area: a correct cut of a simple polygon covers exactly the

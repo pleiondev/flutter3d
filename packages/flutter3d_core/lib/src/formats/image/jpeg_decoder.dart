@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// [decodeJpeg]: `mat-09n`'s pure-Dart baseline-JPEG half, beside
 /// [decodePng] — markers walked, Huffman-coded MCUs decoded, quantized
 /// coefficients inverse-DCT'd, chroma upsampled and converted to plain

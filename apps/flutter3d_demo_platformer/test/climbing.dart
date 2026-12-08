@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The autopilot the big levels are proved with, and the one copy of it.
 ///
 /// Not a test. It is imported by `ascent_route_test.dart` and by the three

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Where the player is looking, now that it is one place instead of three.
 ///
 /// The spherical-to-cartesian aim used to be written out three times in the

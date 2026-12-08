@@ -1,3 +1,7 @@
+// Not a fixed step: `repeatableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_takes_seeded_random
+
 /// An MCP server reached over a local HTTP socket instead of stdin and
 /// stdout — so an application a person already has open can hand an agent the
 /// live session in its window rather than a second, disconnected one a

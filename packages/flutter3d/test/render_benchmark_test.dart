@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `pro-rn-01`'s own row: this software renderer, timed at 1080p and 4K with
 /// shadows, ambient occlusion and bloom all on, against a threshold of "4K at
 /// 2x supersampling under 3 minutes on an M3".

@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The air a circuit sits in: what the sky is, and what the distance is.
 ///
 /// This is arithmetic, not drawing. Nothing here imports the renderer, and

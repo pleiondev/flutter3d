@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// What the match is dressed in: workers, soldiers and siege rams in each
 /// side's colours, castles for halls, rock and gold for seams, woods, water,
 /// and a painted hillside under all of it.

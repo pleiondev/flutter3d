@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_prefixes_dart_math
+
 /// `tool/web_size.py` counts what a page of the example fetches, gzipped,
 /// and fails over the limit: P5's web check, held here on builds made of
 /// a few files so the rule is proved without a `flutter build web`.

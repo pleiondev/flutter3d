@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// LDR-FLIP, the perceptual difference between two pictures — `N2`.
 ///
 /// **A number that means what a person sees.** The golden checks count pixels

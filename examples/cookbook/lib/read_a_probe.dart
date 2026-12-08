@@ -1,3 +1,6 @@
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Read a probe: a kettle's water as the simulation publishes it, shown
 /// from the published state and never from the world.
 library;

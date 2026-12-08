@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The heat a fire throws onto a person and the harm it does them — P9.
 ///
 ///     dart test test/fire_exposure_test.dart

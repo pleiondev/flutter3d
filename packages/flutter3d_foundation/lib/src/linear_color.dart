@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The engine's one colour type.
 ///
 /// See `docs/CONTRACTS.md`: every colour in the engine is linear unless its

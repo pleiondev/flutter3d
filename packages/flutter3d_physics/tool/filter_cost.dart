@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// How much the contact filter costs in the loop it was put into.
 ///
 ///     dart run tool/filter_cost.dart

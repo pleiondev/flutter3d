@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Films the wreck for the release reel: the ship on the sand, the
 /// caustics moving over it and the floor, a diver finning past with breath
 /// rising, and the eye gliding along the hull; then the reef's wall, the

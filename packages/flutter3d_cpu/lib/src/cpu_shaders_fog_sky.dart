@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `post/fog_sky.frag`: the fog's colour over the sky — `FogSettings.skyBlend`,
 /// 1.0.0-rc.3.
 library;

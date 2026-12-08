@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_prefixes_dart_math
+
 /// What a project refuses to export, and what it merely warns about.
 ///
 /// **Two severities, and the line between them is whether the file opens.**

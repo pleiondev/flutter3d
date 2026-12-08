@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// [bakeTextureGraph]/[bakeTextureFull]: `mat-11`'s own CPU compositor —
 /// a `TextureGraph` (`mat-10`) evaluated node by node, in linear light, to
 /// plain RGBA8.

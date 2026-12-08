@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A physical sky: sunlight scattered by the air, so the colours come from
 /// where the sun is, and a fog that lies on the ground and thins with height.
 ///

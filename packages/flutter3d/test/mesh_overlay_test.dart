@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The geometry a modeller's overlay puts in front of the surface.
 ///
 /// **Everything here is arithmetic, and that is deliberate.** What the overlay

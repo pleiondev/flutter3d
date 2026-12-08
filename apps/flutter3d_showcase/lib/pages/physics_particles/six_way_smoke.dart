@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Three puffs of smoke between a red light and a blue one, each side of each
 /// puff taking the light on that side through a six-way sheet.
 ///

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The native core five kilometres from the site origin: the same small
 /// scene — a crate dropped on a floor until it rests, a bob swinging on a
 /// hinge — stepped for ten seconds at 60 Hz at the origin and at a site 5 km

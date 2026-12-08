@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A liquid in a vessel, a jet poured from it and its particles, drawn: the
 /// meshes built from what `flutter3d_physics` says they are.
 library;

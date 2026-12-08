@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// The things that are not on this machine: pub.dev, the two hosted sites and
 /// CI. Every request here is a read.
 ///

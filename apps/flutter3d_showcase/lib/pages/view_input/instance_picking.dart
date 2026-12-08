@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Naming one copy of an instanced batch: a tap read by a ray on the host
 /// and by the frame's id pass, the copy outlined on its own, and the pick's
 /// depth and position in the scene.

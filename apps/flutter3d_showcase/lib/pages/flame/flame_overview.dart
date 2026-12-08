@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Flame's own layer and flutter3d's own layer, drawn side by side and not
 /// yet talking to each other — the state every other page in this category
 /// starts connecting.

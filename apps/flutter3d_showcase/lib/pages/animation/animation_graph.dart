@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The robot driven by an animation graph instead of by hand: a state
 /// machine over its own clips, a blend space from a walk to a run by speed,
 /// a wave laid over one arm by a masked layer, a head that turns to the

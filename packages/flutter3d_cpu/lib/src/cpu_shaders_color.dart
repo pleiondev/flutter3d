@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Colour and encoding helpers every stage in `cpu_shaders_*.dart` shares —
 /// the Dart transcription of `color.glsl` plus the tone mapper from
 /// `composite.frag`.

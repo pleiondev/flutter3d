@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Frame pacing — `A1.4`–`A1.7` — and the physical camera — `B6.22`.
 ///
 /// A renderer whose GPU is behind by every frame in flight presents the

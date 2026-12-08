@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The light a fire gives: how many lumens a watt radiated at a temperature
 /// is worth to the eye, and what colour it is.
 library;

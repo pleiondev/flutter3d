@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Many small Flame components drawn as one instanced batch, and fire and
 /// smoke from particle pools running on Flame's clock.
 ///

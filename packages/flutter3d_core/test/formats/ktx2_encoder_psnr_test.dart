@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `ap-07` in `doc/asset-pipeline-plan.md`'s own acceptance, checked
 /// literally: PSNR ≥ 30 dB against a real Khronos glTF sample texture,
 /// through the test decoders `bc_test_decoders.dart` and

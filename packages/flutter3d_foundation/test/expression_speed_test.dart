@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// How fast a law runs: a law-shaped expression evaluated a hundred
 /// thousand times, by the closures and by the bytecode, inside the test's
 /// minute, and every answer the same bits as the first.

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `gfx-34n`: a lens, and the circle of confusion that follows from it.
 ///
 ///     flutter test test/depth_of_field_test.dart

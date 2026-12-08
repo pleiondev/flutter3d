@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// Bakes a visibility table beside each level named on the command line.
 ///
 ///     dart run flutter3d_sim:bake_visibility assets/levels/crypt.json ...

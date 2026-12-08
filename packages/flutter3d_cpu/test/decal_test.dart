@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A box projects a picture onto the geometry inside it, and the picture is
 /// lit as the surface was — `P3`.
 ///

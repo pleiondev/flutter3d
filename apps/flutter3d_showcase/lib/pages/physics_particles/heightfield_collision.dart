@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A character controller falling onto sloped ground and walking across it,
 /// its feet tracking a surface that is not flat.
 ///

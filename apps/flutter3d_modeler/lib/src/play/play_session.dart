@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `ux-50`'s own spike, and the answer it reached: **Play runs in process.**
 ///
 /// ## Why not the companion command

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock, flutter3d_lints/step_uses_portable_math
+
 /// Which way an actor's model faces, and how its animation ends.
 ///
 ///     flutter test test/actor_visuals_test.dart

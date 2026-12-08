@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A ponytail that swings after the head carrying it: a chain of spring
 /// bones laid on an animation graph's pose as one of its goals, pulled back
 /// to the clip by its stiffness, down by its gravity, and kept out of the

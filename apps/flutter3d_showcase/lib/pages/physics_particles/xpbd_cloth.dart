@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A sheet pinned along its top edge, stepped live: a ball swings through it
 /// and a gust of wind comes and goes, and the sheet drapes, is pushed, and
 /// swings back under gravity.

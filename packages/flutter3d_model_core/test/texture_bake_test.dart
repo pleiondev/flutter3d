@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `bakeTextureGraph`/`bakeTextureFull`: `mat-11`'s own CPU compositor.
 ///
 ///     dart test test/texture_bake_test.dart

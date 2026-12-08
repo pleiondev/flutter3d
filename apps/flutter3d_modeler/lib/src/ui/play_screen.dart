@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `ux-50`'s own screen: the document, walked in, over the top of it.
 ///
 /// **A route rather than a window.** The web build has no second window to

@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `pro-sc-09`: the web's own sculpt ceiling, and a build that gives the
 /// frame back.
 ///

@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// Draws a parity fixture and writes it to a PNG, so a person can look at it.
 ///
 ///     flutter test tool/dump_fixture.dart

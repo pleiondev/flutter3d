@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 part of 'river_game.dart';
 
 /// The yaw that turns something built nose along +Z to face [x], [z].

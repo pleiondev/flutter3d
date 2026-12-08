@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `PointShadowFactor` from `shadow.glsl`: the cube-atlas lookup for point and
 /// spot lights, with a PCSS-style blocker search for the soft-shadow radius.
 ///

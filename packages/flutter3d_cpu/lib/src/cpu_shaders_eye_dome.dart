@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Eye-dome lighting over the whole picture, on the software rasteriser —
 /// `RenderSettings.eyeDome`.
 ///

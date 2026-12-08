@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A body on an eccentric orbit about an inverse-square pull, under the
 /// accurate profile: where Kepler puts it after ten turns, and its energy
 /// and angular momentum kept.

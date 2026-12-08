@@ -279,3 +279,18 @@ dart_code_metrics:
     - prefer-wildcard-pattern
     - proper-super-calls
     - use-ref-read-synchronously
+
+# flutter3d_lints on the engine itself, step rules only (decision of
+# 2026-12-08). The migration rules report code written against 0.8, and
+# this tree is 1.0; the import rules are for a project that depends on the
+# engine from outside. A file outside a step says so with an
+# `ignore_for_file` and its reason, the same reason the structure scan's
+# exemption tables give.
+plugins:
+  flutter3d_lints:
+    path: packages/flutter3d_lints
+    diagnostics:
+      flutter3d_migrate: false
+      flutter3d_migrate_by_hand: false
+      avoid_engine_internal_imports: false
+      hide_flutter_matrix4: false

@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `KHR_materials_pbrSpecularGlossiness` turned into metal-rough, a colour at
 /// a time and a texel at a time: what the glTF reader bakes an older
 /// exporter's textures through.

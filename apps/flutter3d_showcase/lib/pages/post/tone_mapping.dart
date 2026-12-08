@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The curve that squeezes light of any brightness into a picture a display can
 /// show, the curves the engine has, and a display transform baked by the page.
 ///

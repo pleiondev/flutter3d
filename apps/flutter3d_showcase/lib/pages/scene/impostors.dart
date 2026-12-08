@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A row of trees whose far ones are drawn as octahedral impostors: one card
 /// each, turned to the eye and painted from views baked in advance.
 ///

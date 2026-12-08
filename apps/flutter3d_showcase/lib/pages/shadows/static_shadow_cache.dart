@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Walls that never move are drawn into a lamp's shadow atlas once and kept;
 /// only the things that move are redrawn.
 ///

@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `pro-rt-04`: baking a high mesh's surface onto a low mesh's UVs — the
 /// rasterizer, the ray cage, the tangent-space normal map and the dilation.
 ///

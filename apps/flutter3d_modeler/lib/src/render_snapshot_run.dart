@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `pro-rn-04`'s own half of the render button: `pro-rn-02`'s tiled job,
 /// run over the project the screen is showing.
 ///

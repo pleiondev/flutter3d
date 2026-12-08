@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// What the passes of this backend share about buffers and queries: the
 /// query results, the clock timestamps are read from, which buffers are
 /// mapped, and the checks every use of a buffer makes.

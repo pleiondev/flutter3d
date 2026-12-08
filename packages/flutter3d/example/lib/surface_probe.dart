@@ -1,3 +1,6 @@
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `GpuImageSurface` against `Texture.asImage()`, measured on a live GPU with
 /// Flutter compositing both.
 ///

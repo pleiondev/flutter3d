@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The subsurface, cloth and hair models — D49: `lighting/subsurface.frag`,
 /// `lighting/cloth.frag` and `lighting/hair.frag`, each answering a light
 /// from both sides through `accumulateLightsBothSides`, as

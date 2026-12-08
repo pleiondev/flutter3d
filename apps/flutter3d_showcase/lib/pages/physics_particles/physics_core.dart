@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The same drop twice, side by side: the left pile stepped by the Dart
 /// reference, the right one by the physics core in C. Both are the same
 /// `RigidBody` objects on the same kind of `CollisionWorld`; only the

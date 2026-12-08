@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Crates dropped one after another onto a floor: they land, stack, settle and
 /// fall asleep, and a snapshot taken before any of it winds the pile back to
 /// where it began. The physics runs live, a step to a frame, and every crate

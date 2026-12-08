@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Filling an irradiance field from the scene it stands in — `gfx-81n`.
 ///
 /// **Rays rather than a rendered cube, and the reason is what is available.**

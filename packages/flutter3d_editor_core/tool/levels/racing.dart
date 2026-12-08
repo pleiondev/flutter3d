@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The racing game's five circuits, each written twice: `<name>.json`, the
 /// track with its level inside it, and `<name>_level.json`, the level on its
 /// own for `LevelLoader`.

@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Drawing a [PointCloudNode]: squares turned to the eye, built on the host
 /// for the points a view chose, through stages every backend already has.
 ///

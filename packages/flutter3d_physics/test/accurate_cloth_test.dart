@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A sheet under the accurate profile: its rigid edges held to their
 /// lengths, what it falls on kept out of it, and a spring's period the
 /// spring's.

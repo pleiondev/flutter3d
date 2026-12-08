@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The wgpu device that draws: a [GraphicsDevice] over wgpu-native, on
 /// Direct3D 12, Vulkan or Metal — since 1.0.0-rc.3.
 ///

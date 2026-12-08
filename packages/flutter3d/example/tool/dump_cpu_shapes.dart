@@ -1,3 +1,6 @@
+// An example's frame code, not a fixed step.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// Draws the demo scene headlessly and writes it to a PNG.
 ///
 ///     flutter test tool/dump_cpu_shapes.dart

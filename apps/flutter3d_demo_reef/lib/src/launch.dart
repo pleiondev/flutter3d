@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The dive boat as it is drawn: a five-metre launch with a white hull
 /// over red antifouling, a console under a canvas top, twin outboards on
 /// the transom with the dive ladder between them, and a rack of tanks.

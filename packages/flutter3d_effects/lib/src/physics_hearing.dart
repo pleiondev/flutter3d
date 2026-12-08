@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// What the physics sounds like: each fire, each fall of water and each
 /// splash as a source with a place and a loudness, read off the core every
 /// frame, for whatever plays sound to turn into voices.

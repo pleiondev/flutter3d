@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// What a timeline's curve editor needs to draw one component of a
 /// [KeyTable] — `anim-06`'s own row: dense samples for the line itself, a
 /// handle pair for each key a person can drag, the value range to scale the

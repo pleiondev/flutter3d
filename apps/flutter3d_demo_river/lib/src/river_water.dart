@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The river's own water: shallow water of the physics core over the bed the
 /// course lays out, running down the valley towards the jet's tail, parting
 /// round the tankers and the fuel barges, and spilling over a stone weir

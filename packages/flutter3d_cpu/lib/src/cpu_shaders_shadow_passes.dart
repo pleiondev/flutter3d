@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The stages that render *into* a shadow map, as opposed to the ones that
 /// look one up while lighting a surface — see `cpu_shaders_shadow_directional.dart`
 /// and `cpu_shaders_shadow_point.dart` for those.

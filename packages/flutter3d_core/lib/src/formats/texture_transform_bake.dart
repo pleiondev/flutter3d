@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `KHR_texture_transform`, applied where this engine can apply it: to the
 /// texture coordinates, once, when a surface is handed to the device.
 ///

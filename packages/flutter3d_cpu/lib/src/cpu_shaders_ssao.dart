@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `ssao.frag`, screen-space ambient occlusion, marched against the surface
 /// buffer. See `cpu_shaders_reflections.dart` for the other ray march over the
 /// same buffer, and `cpu_shaders_post.dart` for the composite that reads this

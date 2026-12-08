@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Meters ↔ screen fraction, for the LOD panel — `pro-lod-03`'s own row.
 ///
 /// **The same math [LodGroup.screenFraction] already runs, not a second

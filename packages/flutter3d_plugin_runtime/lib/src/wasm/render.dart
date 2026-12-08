@@ -1,3 +1,7 @@
+// Not a fixed step: `repeatableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart';
 
 import 'abi.dart';

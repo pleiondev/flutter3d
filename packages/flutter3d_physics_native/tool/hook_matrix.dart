@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// Runs the build hook for every line of `hook/targets.dart` this machine has
 /// a compiler for, and says which built, which failed and which it could not
 /// try.

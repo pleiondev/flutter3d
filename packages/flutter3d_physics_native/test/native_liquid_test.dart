@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Liquid on the run's backend: the core's `f3d_liquid_*` held to the
 /// reference on the scenes its users step — a block of spilt liquid in a
 /// box, drops falling into a test tube with a round bottom, a stream

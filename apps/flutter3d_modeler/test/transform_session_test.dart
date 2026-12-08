@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The modal transform, the gizmo it shares a path with, and `view-26n`'s
 /// geometry snap, driven end to end against a real `ModelerCubit` and a real
 /// (software-rasterised) `ModelerStage` — no fakes, the same real objects

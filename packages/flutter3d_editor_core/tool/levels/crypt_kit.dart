@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The pieces the dungeon's levels are built out of.
 ///
 /// The platformer has `platform_kit.dart`, and this is its opposite number

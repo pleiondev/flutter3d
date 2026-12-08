@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Placing a product on the floor in AR: a session asked for hit testing,
 /// a ray from the phone into the room, a reticle where it meets the floor,
 /// and an anchor that keeps the product there.

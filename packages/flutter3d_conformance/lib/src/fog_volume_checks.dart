@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A fog volume marched through `VolumetricFog`: thick and tinted where it
 /// stands, clear beside it, and nothing at all with none placed — `F15`,
 /// 1.0.0-rc.3.

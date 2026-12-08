@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Clustered lights: every fragment is lit by the lights that reach its part
 /// of the view, so a floor under sixty-four lamps is lit by all of them.
 ///

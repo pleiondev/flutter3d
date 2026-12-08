@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `render`: `mcp-06n`'s own tool — a picture of the project, from one of
 /// eight named views, as real MCP image content rather than a base64 string
 /// inside a text block. Built on `renderProject` (`mcp-05n`,

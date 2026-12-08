@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// What the modeller draws on top of the mesh, and what it refuses to redraw.
 ///
 ///     flutter test test/mesh_overlay_builder_test.dart

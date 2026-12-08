@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The transform gizmo as geometry: arrows to move by, rings to turn by and
 /// boxes to scale by, written into a [MeshOverlay].
 ///

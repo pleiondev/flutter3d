@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `renderProject` (`flutter3d_model_core`), drawn on a real [CpuDevice] and
 /// checked pixel by pixel — the half of `mcp-05n`'s own acceptance that
 /// `flutter3d_model_core` itself cannot test, since a real [GraphicsDevice]

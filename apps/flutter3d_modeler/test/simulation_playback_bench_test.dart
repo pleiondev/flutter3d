@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// `pro-sim-04`'s own timing acceptance: playing back a 4000-vertex frame
 /// through `overwriteVertices` takes under 2ms.
 ///

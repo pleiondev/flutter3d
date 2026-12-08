@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 // The road to 1.0 on one page: every row of the plan with its status, the
 // goals the candidate is tagged on, and what the tree says about itself today.
 //

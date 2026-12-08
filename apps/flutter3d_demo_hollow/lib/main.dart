@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt and repeatableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Cobble Hollow: a stone-age valley on the physics core.
 ///
 ///     flutter run -d macos

@@ -1,3 +1,7 @@
+// Not a fixed step: `portableStepExempt` in
+// tool/structure/repository.dart says why for this file.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// `edu-04`, the pendulum lab: the experiment `assets/pendulum.f3d.experiment`
 /// describes, swinging in a [Flutter3dView] on the profile the document
 /// names, with a clock the student moves and a `WidgetSurface` panel in the

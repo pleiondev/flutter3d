@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The camera's exposure as a photographer states it — `B6.22`.
 ///
 /// `RenderSettings.exposure` is a multiplier, and a multiplier says nothing

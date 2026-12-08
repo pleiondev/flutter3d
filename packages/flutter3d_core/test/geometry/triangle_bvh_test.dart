@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_prefixes_dart_math
+
 /// The triangle tree, held to the answer a scan of every triangle gives.
 ///
 /// **The only assertion worth making about an acceleration structure.** A tree

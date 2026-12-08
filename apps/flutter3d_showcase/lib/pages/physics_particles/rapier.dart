@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The same bodies, rays and switches on another physics engine: crates
 /// stepped by rapier3d, one of them held kinematic and let go, and a ray
 /// whose filter passes a pane of glass.

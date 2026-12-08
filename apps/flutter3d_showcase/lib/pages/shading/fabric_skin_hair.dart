@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The surfaces metal-rough cannot draw: wax the light passes into, velvet
 /// that shines at its rim, strands with two highlights, and a coated lacquer
 /// that keeps every one of its layer textures.

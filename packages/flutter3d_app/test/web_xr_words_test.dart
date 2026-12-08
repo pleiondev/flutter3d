@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// WebXR's words in the engine's, checked on the VM: what a `WebXrSession`
 /// asks the browser for, and how it reads what comes back.
 ///

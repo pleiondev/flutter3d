@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A Flame game that owns its 3D world through `HasFlutter3d`, with crates
 /// that hear a tap on what the camera shows.
 ///

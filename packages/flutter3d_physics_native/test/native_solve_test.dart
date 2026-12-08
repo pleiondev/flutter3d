@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The solver on a native world through `dart:ffi` — P9, phase 3.
 ///
 ///     dart test test/native_solve_test.dart

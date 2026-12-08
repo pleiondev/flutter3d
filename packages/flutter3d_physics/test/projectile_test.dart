@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A body thrown into the air under the accurate profile flies the
 /// parabola, and with a linear drag the curve the drag's law gives: the
 /// analytic answers, to the rounding of the doubles and the integrator's

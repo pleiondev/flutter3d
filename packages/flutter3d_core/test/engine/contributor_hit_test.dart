@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A pick names what a contributor drew: `PassContributor.hitTest` handed a
 /// `ContributorHitContext`, answering a `ContributorHit` beside the mesh's
 /// `PickResult`, gathered in a `ContributorHits`.

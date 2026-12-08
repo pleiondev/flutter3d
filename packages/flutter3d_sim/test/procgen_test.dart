@@ -1,3 +1,7 @@
+// A test, not a fixed step: it may time itself and check a result with
+// the machine's own math.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// N11: levels made from a seed and some rules — wave function collapse
 /// over rooms, joined by corridors, held to an exit a body can walk to.
 ///

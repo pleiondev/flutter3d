@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A Flame game that moves from one level to the next with
 /// `replaceScene3d`, and a `ViewCamera` that frames the whole party as it
 /// walks.

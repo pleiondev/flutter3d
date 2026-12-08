@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Reading a fitted cloud out of a binary PLY — `gfx-80n`.
 ///
 /// **This is the format captures actually ship in.** The 3D Gaussian Splatting

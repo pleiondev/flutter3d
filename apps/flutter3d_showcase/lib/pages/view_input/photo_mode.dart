@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Photo mode: the world paused, a free camera held inside the level, a
 /// filter over the game's own look, and a picture of any size drawn in tiles
 /// on the renderer the game already has.

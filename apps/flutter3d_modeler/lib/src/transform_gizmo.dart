@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The three arrows that move what is selected, as arithmetic.
 ///
 /// **Everything here is a pivot, a camera and a ray.** Where the arrows are,

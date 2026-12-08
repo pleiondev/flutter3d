@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Where a box in the world lands on the glass, as a rectangle a focus ring
 /// or a label can use. Three things move about the scene and the rectangle
 /// `screenBoundsOfBox` returns for each is drawn over the picture.

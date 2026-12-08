@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// One hill twice: on the left as it was made, on the right after scree has
 /// slid off it, rain has run down it, or both.
 ///

@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Cards that turn to the eye: [BillboardNode], and [SpriteNode] on it.
 ///
 /// **Turned on the host, once per view, before the view's list is built** —

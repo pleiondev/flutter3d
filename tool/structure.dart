@@ -1,3 +1,7 @@
+// A tool, not a fixed step: nothing it computes is part of a run a
+// replay repeats.
+// ignore_for_file: flutter3d_lints/step_reads_no_clock
+
 /// Every rule about how this repository is arranged, checked before a build.
 ///
 ///     dart run tool/structure.dart          check everything

@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// A sky that needs no image: a gradient, a glow and a sun disc, drawn by the
 /// renderer from a few numbers.
 ///

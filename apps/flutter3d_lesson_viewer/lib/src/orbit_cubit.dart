@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The turntable a drag, a pinch or a wheel notch drives — a [Cubit] rather
 /// than a `setState` field on [LessonView] itself, so the camera pose is
 /// owned the same way `LessonCubit` already owns everything else this

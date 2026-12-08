@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The sky as air rather than as colours somebody chose — `P5`.
 ///
 /// `SkySettings` draws a gradient from three colours, which is right for a

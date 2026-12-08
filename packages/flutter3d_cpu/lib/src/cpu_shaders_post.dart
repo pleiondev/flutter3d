@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatableStep` in tool/structure/repository.dart
+// says why for this package.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// The fullscreen-quad vertex stage and the passes that composite the frame:
 /// `composite.frag`, which adds bloom and ambient occlusion and tone maps, and
 /// `mrt_probe.frag`, which exists only to prove a backend writes a second

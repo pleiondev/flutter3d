@@ -1,3 +1,7 @@
+// Not a fixed step: `notARepeatedApp` in tool/structure/repository.dart
+// says why for this application.
+// ignore_for_file: flutter3d_lints/step_uses_portable_math
+
 /// Four marks a player has to tell apart, in the colours their roles give
 /// them, drawn as someone missing a cone sees them or corrected for them, and
 /// the same four in the colours a player chose instead.
