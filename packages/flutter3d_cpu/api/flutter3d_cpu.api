@@ -199,13 +199,14 @@ final class LensFlareShader extends CpuFragmentShader
 final class LightSample
   String toString()
   bool operator ==(Object other)
-  const LightSample({required this.direction, required this.radiance, required this.nDotL, required this.nDotH, required this.vDotH, this.ltc, this.corners})
+  const LightSample({required this.direction, required this.radiance, required this.nDotL, required this.nDotH, required this.vDotH, this.ltc, this.corners, this.spread = 0.0})
   final List<Vector3>? corners
   final Vector3 direction
   final Vector3 radiance
   final Vector3? ltc
   final double nDotH
   final double nDotL
+  final double spread
   final double vDotH
   int get hashCode
 

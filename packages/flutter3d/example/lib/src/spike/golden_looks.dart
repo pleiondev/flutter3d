@@ -356,4 +356,115 @@ abstract final class GoldenLooks {
           _look(stage.camera, Vector3(0.0, 0.5, 4.6), Vector3.zero()),
     );
   }
+
+  // ------------------------------------------------------------- lighting
+
+  /// `point-light-radius`: a polished floor under three lamps, a point and
+  /// two bulbs of growing radius, so the three highlights grow from a
+  /// pinprick to a round patch and dim as they spread (`LightNode.radius`).
+  /// The construction `sphere_light_test.dart` makes, three times across.
+  static Future<GoldenStaged> pointLightRadius(GoldenStage stage) async {
+    final device = stage.device;
+    stage.sun.isVisible = false;
+    stage.scene.ambientIntensity = 0.02 * LightNode.legacyUnit;
+    LightNode lamp(double x, double radius) => LightNode(
+      type: LightType.point,
+      intensity: 0.012 * LightNode.legacyUnit,
+      radius: radius,
+      castsShadow: false,
+    )..setPosition(x, 1.2, 0.0);
+    return GoldenStaged(
+      nodes: <SceneNode>[
+        _mesh(
+          device,
+          const PlaneShape(width: 9, depth: 6).build(),
+          Vector3.zero(),
+          RenderMaterial(
+            baseColor: LinearColor.fromSrgb(0.9, 0.9, 0.9, 1.0),
+            metallic: 1.0,
+            roughness: 0.12,
+          ),
+        ),
+        lamp(-2.2, 0.0),
+        lamp(0.0, 0.15),
+        lamp(2.2, 0.4),
+      ],
+      everyFrame: (_, _) =>
+          _look(stage.camera, Vector3(0.0, 2.4, 3.6), Vector3(0.0, 0.0, -0.6)),
+    );
+  }
+
+  /// `shadow-catcher`: a box held over a floor that draws nothing but the
+  /// shadow on it (`LightingModel.shadowCatcher`), against the clear
+  /// colour, as an AR placement or a product shot composites one. The
+  /// construction `shadow_catcher_test.dart` makes.
+  static Future<GoldenStaged> shadowCatcher(GoldenStage stage) async {
+    final device = stage.device;
+    stage.sun
+      ..setLocalForward(Vector3(-0.3, -1.0, -0.2).normalized())
+      ..intensity = 3.0 * LightNode.legacyUnit;
+    stage.scene.ambientIntensity = 0.3 * LightNode.legacyUnit;
+    return GoldenStaged(
+      nodes: <SceneNode>[
+        _mesh(
+          device,
+          const PlaneShape(width: 8, depth: 8).build(),
+          Vector3.zero(),
+          RenderMaterial(
+            lighting: LightingModel.shadowCatcher,
+            baseColor: const LinearColor(0.0, 0.0, 0.0, 0.8),
+          )..alphaMode = MaterialAlphaMode.blend,
+        )..shadowCasting = ShadowCastingMode.off,
+        _mesh(
+          device,
+          CuboidShape(size: Vector3(1.0, 1.0, 1.0)).build(),
+          Vector3(0.0, 1.1, 0.0),
+          _matte(0.75, 0.3, 0.2),
+        ),
+      ],
+      everyFrame: (_, _) =>
+          _look(stage.camera, Vector3(0.0, 3.4, 4.8), Vector3(0.0, 0.4, 0.0)),
+    );
+  }
+
+  /// `light-channels`: two balls under one warm lamp, the right one on a
+  /// channel the lamp does not shine on (`LightNode.channels` meeting
+  /// `SceneNode.lightChannels`), so it is lit by the cool fill alone.
+  static Future<GoldenStaged> lightChannels(GoldenStage stage) async {
+    final device = stage.device;
+    stage.sun
+      ..setLocalForward(Vector3(0.4, -0.5, -1.0).normalized())
+      ..intensity = 0.6 * LightNode.legacyUnit
+      ..color = const LinearColor(0.6, 0.75, 1.0);
+    stage.scene.ambientIntensity = 0.05 * LightNode.legacyUnit;
+    final warm = LightNode(
+      type: LightType.point,
+      color: const LinearColor(1.0, 0.7, 0.4),
+      intensity: 1.2 * LightNode.legacyUnit,
+      castsShadow: false,
+    )
+      ..setPosition(0.0, 1.8, 1.8)
+      ..channels = LightChannels.only(1);
+    MeshNode ball(double x, int channels) => _mesh(
+      device,
+      const SphereShape(radius: 0.7, segments: 48, rings: 24).build(),
+      Vector3(x, 0.7, 0.0),
+      _matte(0.8, 0.8, 0.8),
+    )..lightChannels = channels;
+    return GoldenStaged(
+      nodes: <SceneNode>[
+        _mesh(
+          device,
+          const PlaneShape(width: 8, depth: 6).build(),
+          Vector3.zero(),
+          _matte(0.4, 0.4, 0.4),
+        ),
+        ball(-1.0, LightChannels.all),
+        ball(1.0, LightChannels.only(0)),
+        warm,
+      ],
+      everyFrame: (_, _) =>
+          _look(stage.camera, Vector3(0.0, 2.0, 5.0), Vector3(0.0, 0.5, 0.0)),
+    );
+  }
 }

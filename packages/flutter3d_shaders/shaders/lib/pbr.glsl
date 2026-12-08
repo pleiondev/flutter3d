@@ -874,6 +874,12 @@ vec3 ShadeLight(Surface s, LightSample light) {
   vec3 f = F_Schlick(f0, light.v_dot_h);
 #endif
 
+  // `LightNode.radius`: the lobe a sphere widens, its peak lowered by as
+  // much (Karis's normalisation), so the bulb's light spreads rather than
+  // grows. One exactly for every other light.
+  float sphereNorm = alpha / max(min(alpha + light.spread, 1.0), 1e-6);
+  d *= sphereNorm * sphereNorm;
+
   vec3 specular = d * vis * f * frag_info.material.w;
   if (light.integrated > 0.5) {
     // `L7`: the lobe already integrated over the rectangle, with the fit's

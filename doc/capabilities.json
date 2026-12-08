@@ -143,7 +143,25 @@
       "file": "packages/flutter3d_core/lib/src/engine/scene/light_node.dart",
       "symbol": "LightChannels",
       "test": "packages/flutter3d/test/light_channels_test.dart",
-      "note": ""
+      "note": "Golden scene light-channels on Impeller, the software rasteriser, wgpu, WebGL2 and WebGPU."
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Shadow catcher for AR and compositing",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/formats/lighting_model.dart",
+      "symbol": "shadowCatcher",
+      "test": "packages/flutter3d_cpu/test/shadow_catcher_test.dart",
+      "note": "Golden scene shadow-catcher on Impeller, the software rasteriser, wgpu, WebGL2 and WebGPU."
+    },
+    {
+      "category": "Lighting, shadows, global illumination and atmosphere",
+      "name": "Point light radius: a sphere light's highlight",
+      "status": "done",
+      "file": "packages/flutter3d_core/lib/src/engine/scene/light_node.dart",
+      "symbol": "radius",
+      "test": "packages/flutter3d_cpu/test/sphere_light_test.dart",
+      "note": "Golden scene point-light-radius on Impeller, the software rasteriser, wgpu, WebGL2 and WebGPU."
     },
     {
       "category": "Lighting, shadows, global illumination and atmosphere",

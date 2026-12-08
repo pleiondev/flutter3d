@@ -1037,13 +1037,18 @@ final class PbrShader extends CpuFragmentShader with CpuScreenDerivatives {
             _vSmith(s.nDotV, light.nDotL, alpha),
           ),
         };
+        // `LightNode.radius`: the lobe a sphere widens, its peak lowered by
+        // as much — `sphereNorm` in `pbr.glsl`; one for every other light.
+        final sphereNorm =
+            alpha / math.max(math.min(alpha + light.spread, 1.0), 1e-6);
+        final dWide = d * sphereNorm * sphereNorm;
         final plainF = _fSchlick(f0, light.vDotH, f90);
         // `M3`: the thin film's colours in place of the plain Fresnel.
         final f = layers == null ? plainF : layers.withFilm(plainF);
 
         final ltc = light.ltc;
         final specular = ltc == null
-            ? f * (d * vis * specularStrength)
+            ? f * (dWide * vis * specularStrength)
             // `L7`: integrated over the rectangle already, with the fit's own
             // Fresnel, and over `nDotL` for `pbr.frag`'s reason.
             : Vector3(

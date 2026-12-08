@@ -437,6 +437,11 @@ const Map<String, double> _budgets = <String, double>{
   'polyline-patterned': 0.72,
   'feature-edges': 1.3,
   'layered-full': 0.24,
+  // Measured 2026-12-08: 0.000%, 0.141% on the box's and its shadow's edges,
+  // 0.366% on the balls' silhouettes, which Impeller multisamples.
+  'point-light-radius': 0.01,
+  'shadow-catcher': 0.16,
+  'light-channels': 0.4,
 };
 
 /// How far apart two channels may be before the pixel counts as differing.

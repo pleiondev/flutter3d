@@ -129,6 +129,7 @@ final class LightNode extends SceneNode {
     bool? castsShadow,
     this.innerConeAngle = 0.0,
     this.outerConeAngle = math.pi / 4.0,
+    this.radius = 0.0,
     super.name,
   }) : intensity =
            intensity ??
@@ -146,6 +147,7 @@ final class LightNode extends SceneNode {
     bool? castsShadow,
     double innerConeAngle = 0.0,
     double outerConeAngle = math.pi / 4.0,
+    double radius = 0.0,
     String? name,
   }) : this(
          type: type,
@@ -159,6 +161,7 @@ final class LightNode extends SceneNode {
          castsShadow: castsShadow,
          innerConeAngle: innerConeAngle,
          outerConeAngle: outerConeAngle,
+         radius: radius,
          name: name,
        );
 
@@ -264,6 +267,19 @@ final class LightNode extends SceneNode {
   /// unbounded, matching glTF's default.
   /// In metres.
   double range;
+
+  /// How big a point light's bulb is, as a sphere of this radius in metres —
+  /// since 1.0.0-rc.3. Nought, the default, is a point.
+  ///
+  /// **What it changes is the highlight.** A glossy surface shows a sphere
+  /// as a round patch rather than a pinprick, wider the larger and nearer the
+  /// bulb, with the same light spread over it: the specular reads the light
+  /// from the point of the sphere nearest the mirror direction and widens its
+  /// lobe by the angle the sphere subtends (Karis 2013), and the diffuse and
+  /// the falloff stay a point's. Read by the metal-rough models; the others
+  /// light a point. A spot, a directional or an area light ignores it. The
+  /// shadow's own softness is `LightShadow.softness`.
+  double radius;
 
   /// Half-angle from the spot axis to where the falloff starts, in radians.
   double innerConeAngle;

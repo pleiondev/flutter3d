@@ -1,5 +1,13 @@
 ## 1.0.0-rc.3
 
+- **A point light has a size: `LightNode.radius`.** A bulb of that many
+  metres shows on a glossy surface as a round highlight rather than a
+  pinprick, with the same light spread over it: the specular reads the
+  sphere's point nearest the mirror direction and its lobe widens by the
+  angle the sphere subtends (Karis 2013). Nought, the default, is the point
+  every scene drew. Packed where a spot keeps its inner cone, so no uniform
+  block grows. The `point-light-radius` golden scene draws three, and
+  `shadow-catcher` and `light-channels` hold the catcher and the channels.
 - **A texture view drawn without its encode stage throws a
   `ShaderBundleException`**, naming `RenderTextureEncode` and the bundle to
   rebuild, where it threw a `StateError` outside the `Flutter3dException`

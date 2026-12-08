@@ -6003,6 +6003,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -6550,6 +6556,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -6594,6 +6601,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -6723,6 +6734,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -6745,6 +6759,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -6755,8 +6783,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -8646,6 +8677,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -9193,6 +9230,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -9237,6 +9275,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -9366,6 +9408,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -9388,6 +9433,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -9398,8 +9457,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -11279,6 +11341,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -11826,6 +11894,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -11870,6 +11939,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -11999,6 +12072,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -12021,6 +12097,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -12031,8 +12121,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -13926,6 +14019,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -14473,6 +14572,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -14517,6 +14617,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -14646,6 +14750,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -14668,6 +14775,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -14678,8 +14799,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -17130,6 +17254,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -17677,6 +17807,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -17721,6 +17852,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -17850,6 +17985,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -17872,6 +18010,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -17882,8 +18034,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -20779,6 +20934,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -21326,6 +21487,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -21370,6 +21532,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -21499,6 +21665,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -21521,6 +21690,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -21531,8 +21714,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -23797,6 +23983,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -24344,6 +24536,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -24388,6 +24581,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -24517,6 +24714,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -24539,6 +24739,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -24549,8 +24763,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -27346,6 +27563,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -27893,6 +28116,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -27937,6 +28161,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -28066,6 +28294,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -28088,6 +28319,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -28098,8 +28343,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -30460,6 +30708,12 @@ vec3 ShadeLight(Surface s, LightSample light) {
 #else
   vec3 f = F_Schlick(f0, light.v_dot_h);
 #endif
+
+  // `LightNode.radius`: the lobe a sphere widens, its peak lowered by as
+  // much (Karis's normalisation), so the bulb's light spreads rather than
+  // grows. One exactly for every other light.
+  float sphereNorm = alpha / max(min(alpha + light.spread, 1.0), 1e-6);
+  d *= sphereNorm * sphereNorm;
 
   vec3 specular = d * vis * f * frag_info.material.w;
   if (light.integrated > 0.5) {
@@ -31983,6 +32237,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -32530,6 +32790,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -32574,6 +32835,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -32703,6 +32968,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -32725,6 +32993,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -32735,8 +33017,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -35097,6 +35382,12 @@ vec3 ShadeLight(Surface s, LightSample light) {
 #else
   vec3 f = F_Schlick(f0, light.v_dot_h);
 #endif
+
+  // `LightNode.radius`: the lobe a sphere widens, its peak lowered by as
+  // much (Karis's normalisation), so the bulb's light spreads rather than
+  // grows. One exactly for every other light.
+  float sphereNorm = alpha / max(min(alpha + light.spread, 1.0), 1e-6);
+  d *= sphereNorm * sphereNorm;
 
   vec3 specular = d * vis * f * frag_info.material.w;
   if (light.integrated > 0.5) {
@@ -36630,6 +36921,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -37177,6 +37474,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -37221,6 +37519,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -37350,6 +37652,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -37372,6 +37677,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -37382,8 +37701,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -39744,6 +40066,12 @@ vec3 ShadeLight(Surface s, LightSample light) {
 #else
   vec3 f = F_Schlick(f0, light.v_dot_h);
 #endif
+
+  // `LightNode.radius`: the lobe a sphere widens, its peak lowered by as
+  // much (Karis's normalisation), so the bulb's light spreads rather than
+  // grows. One exactly for every other light.
+  float sphereNorm = alpha / max(min(alpha + light.spread, 1.0), 1e-6);
+  d *= sphereNorm * sphereNorm;
 
   vec3 specular = d * vis * f * frag_info.material.w;
   if (light.integrated > 0.5) {
@@ -41268,6 +41596,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -41815,6 +42149,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -41859,6 +42194,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -41988,6 +42327,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -42010,6 +42352,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -42020,8 +42376,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -44383,6 +44742,12 @@ vec3 ShadeLight(Surface s, LightSample light) {
   vec3 f = F_Schlick(f0, light.v_dot_h);
 #endif
 
+  // `LightNode.radius`: the lobe a sphere widens, its peak lowered by as
+  // much (Karis's normalisation), so the bulb's light spreads rather than
+  // grows. One exactly for every other light.
+  float sphereNorm = alpha / max(min(alpha + light.spread, 1.0), 1e-6);
+  d *= sphereNorm * sphereNorm;
+
   vec3 specular = d * vis * f * frag_info.material.w;
   if (light.integrated > 0.5) {
     // `L7`: the lobe already integrated over the rectangle, with the fit's
@@ -45877,6 +46242,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -46424,6 +46795,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -46468,6 +46840,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -46597,6 +46973,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -46619,6 +46998,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -46629,8 +47022,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -49400,6 +49796,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -49947,6 +50349,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -49991,6 +50394,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -50120,6 +50527,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -50142,6 +50552,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -50152,8 +50576,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -52054,6 +52481,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -52601,6 +53034,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -52645,6 +53079,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -52774,6 +53212,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -52796,6 +53237,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -52806,8 +53261,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -55572,6 +56030,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -56119,6 +56583,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -56163,6 +56628,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -56292,6 +56761,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -56314,6 +56786,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -56324,8 +56810,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -59135,6 +59624,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -59682,6 +60177,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -59726,6 +60222,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -59855,6 +60355,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -59877,6 +60380,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -59887,8 +60404,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -62249,6 +62769,12 @@ vec3 ShadeLight(Surface s, LightSample light) {
 #else
   vec3 f = F_Schlick(f0, light.v_dot_h);
 #endif
+
+  // `LightNode.radius`: the lobe a sphere widens, its peak lowered by as
+  // much (Karis's normalisation), so the bulb's light spreads rather than
+  // grows. One exactly for every other light.
+  float sphereNorm = alpha / max(min(alpha + light.spread, 1.0), 1e-6);
+  d *= sphereNorm * sphereNorm;
 
   vec3 specular = d * vis * f * frag_info.material.w;
   if (light.integrated > 0.5) {
@@ -63769,6 +64295,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -64316,6 +64848,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -64360,6 +64893,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -64489,6 +65026,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -64511,6 +65051,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -64521,8 +65075,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -66884,6 +67441,12 @@ vec3 ShadeLight(Surface s, LightSample light) {
   vec3 f = F_Schlick(f0, light.v_dot_h);
 #endif
 
+  // `LightNode.radius`: the lobe a sphere widens, its peak lowered by as
+  // much (Karis's normalisation), so the bulb's light spreads rather than
+  // grows. One exactly for every other light.
+  float sphereNorm = alpha / max(min(alpha + light.spread, 1.0), 1e-6);
+  d *= sphereNorm * sphereNorm;
+
   vec3 specular = d * vis * f * frag_info.material.w;
   if (light.integrated > 0.5) {
     // `L7`: the lobe already integrated over the rectangle, with the fit's
@@ -68378,6 +68941,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -68925,6 +69494,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -68969,6 +69539,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -69098,6 +69672,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -69120,6 +69697,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -69130,8 +69721,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -71903,6 +72497,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -72450,6 +73050,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -72494,6 +73095,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -72623,6 +73228,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -72645,6 +73253,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -72655,8 +73277,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -74555,6 +75180,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -75102,6 +75733,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -75146,6 +75778,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -75275,6 +75911,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -75297,6 +75936,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -75307,8 +75960,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -78075,6 +78731,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -78622,6 +79284,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -78666,6 +79329,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -78795,6 +79462,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -78817,6 +79487,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -78827,8 +79511,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -81626,6 +82313,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -82173,6 +82866,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -82217,6 +82911,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -82346,6 +83044,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -82368,6 +83069,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -82378,8 +83093,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -84740,6 +85458,12 @@ vec3 ShadeLight(Surface s, LightSample light) {
 #else
   vec3 f = F_Schlick(f0, light.v_dot_h);
 #endif
+
+  // `LightNode.radius`: the lobe a sphere widens, its peak lowered by as
+  // much (Karis's normalisation), so the bulb's light spreads rather than
+  // grows. One exactly for every other light.
+  float sphereNorm = alpha / max(min(alpha + light.spread, 1.0), 1e-6);
+  d *= sphereNorm * sphereNorm;
 
   vec3 specular = d * vis * f * frag_info.material.w;
   if (light.integrated > 0.5) {
@@ -86261,6 +86985,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -86808,6 +87538,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -86852,6 +87583,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -86981,6 +87716,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -87003,6 +87741,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -87013,8 +87765,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -89376,6 +90131,12 @@ vec3 ShadeLight(Surface s, LightSample light) {
   vec3 f = F_Schlick(f0, light.v_dot_h);
 #endif
 
+  // `LightNode.radius`: the lobe a sphere widens, its peak lowered by as
+  // much (Karis's normalisation), so the bulb's light spreads rather than
+  // grows. One exactly for every other light.
+  float sphereNorm = alpha / max(min(alpha + light.spread, 1.0), 1e-6);
+  d *= sphereNorm * sphereNorm;
+
   vec3 specular = d * vis * f * frag_info.material.w;
   if (light.integrated > 0.5) {
     // `L7`: the lobe already integrated over the rectangle, with the fit's
@@ -90872,6 +91633,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -91419,6 +92186,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -91463,6 +92231,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -91592,6 +92364,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -91614,6 +92389,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -91624,8 +92413,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -94398,6 +95190,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -94945,6 +95743,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -94989,6 +95788,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -95118,6 +95921,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -95140,6 +95946,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -95150,8 +95970,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -97052,6 +97875,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -97599,6 +98428,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -97643,6 +98473,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -97772,6 +98606,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -97794,6 +98631,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -97804,8 +98655,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -100573,6 +101427,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -101120,6 +101980,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -101164,6 +102025,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -101293,6 +102158,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -101315,6 +102183,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -101325,8 +102207,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -104125,6 +105010,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -104672,6 +105563,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -104716,6 +105608,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -104845,6 +105741,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -104867,6 +105766,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -104877,8 +105790,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -107239,6 +108155,12 @@ vec3 ShadeLight(Surface s, LightSample light) {
 #else
   vec3 f = F_Schlick(f0, light.v_dot_h);
 #endif
+
+  // `LightNode.radius`: the lobe a sphere widens, its peak lowered by as
+  // much (Karis's normalisation), so the bulb's light spreads rather than
+  // grows. One exactly for every other light.
+  float sphereNorm = alpha / max(min(alpha + light.spread, 1.0), 1e-6);
+  d *= sphereNorm * sphereNorm;
 
   vec3 specular = d * vis * f * frag_info.material.w;
   if (light.integrated > 0.5) {
@@ -108761,6 +109683,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -109308,6 +110236,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -109352,6 +110281,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -109481,6 +110414,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -109503,6 +110439,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -109513,8 +110463,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -111876,6 +112829,12 @@ vec3 ShadeLight(Surface s, LightSample light) {
   vec3 f = F_Schlick(f0, light.v_dot_h);
 #endif
 
+  // `LightNode.radius`: the lobe a sphere widens, its peak lowered by as
+  // much (Karis's normalisation), so the bulb's light spreads rather than
+  // grows. One exactly for every other light.
+  float sphereNorm = alpha / max(min(alpha + light.spread, 1.0), 1e-6);
+  d *= sphereNorm * sphereNorm;
+
   vec3 specular = d * vis * f * frag_info.material.w;
   if (light.integrated > 0.5) {
     // `L7`: the lobe already integrated over the rectangle, with the fit's
@@ -113373,6 +114332,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -113920,6 +114885,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -113964,6 +114930,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -114093,6 +115063,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -114115,6 +115088,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -114125,8 +115112,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -135266,6 +136256,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -135813,6 +136809,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -135857,6 +136854,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -135986,6 +136987,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -136008,6 +137012,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -136018,8 +137036,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -138538,6 +139559,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -139085,6 +140112,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -139129,6 +140157,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -139258,6 +140290,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -139280,6 +140315,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -139290,8 +140339,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -141655,6 +142707,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -142202,6 +143260,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -142246,6 +143305,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -142375,6 +143438,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -142397,6 +143463,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -142407,8 +143487,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -145458,6 +146541,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -146005,6 +147094,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -146049,6 +147139,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -146178,6 +147272,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -146200,6 +147297,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -146210,8 +147321,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -149253,6 +150367,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -149800,6 +150920,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -149844,6 +150965,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -149973,6 +151098,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -149995,6 +151123,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -150005,8 +151147,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -153034,6 +154179,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -153581,6 +154732,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -153625,6 +154777,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -153754,6 +154910,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -153776,6 +154935,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -153786,8 +154959,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -156817,6 +157993,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -157364,6 +158546,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -157408,6 +158591,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -157537,6 +158724,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -157559,6 +158749,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -157569,8 +158773,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -160605,6 +161812,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -161152,6 +162365,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -161196,6 +162410,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -161325,6 +162543,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -161347,6 +162568,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -161357,8 +162592,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -164398,6 +165636,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -164945,6 +166189,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -164989,6 +166234,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -165118,6 +166367,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -165140,6 +166392,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -165150,8 +166416,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -168241,6 +169510,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -168788,6 +170063,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -168832,6 +170108,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -168961,6 +170241,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -168983,6 +170266,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -168993,8 +170290,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -172073,6 +173373,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -172620,6 +173926,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -172664,6 +173971,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -172793,6 +174104,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -172815,6 +174129,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -172825,8 +174153,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;
@@ -175871,6 +177202,12 @@ struct LightSample {
   /// fitted norm and `ltc.z` the Fresnel term; see `LtcRectangle`.
   float integrated;
   vec3 ltc;
+
+  /// `LightNode.radius`: how far a sphere light widens the specular lobe, its
+  /// radius over twice its distance, and nought for every other light. A
+  /// model that reads it lowers the peak as much, so a larger bulb spreads
+  /// the same light wider rather than adding to it.
+  float spread;
 };
 
 /// The flags in `frag_info.emissive.w` that say a colour slot's texture
@@ -176418,6 +177755,7 @@ LightSample SampleLight(int index, Surface s) {
   LightSample light;
   light.integrated = 0.0;
   light.ltc = vec3(0.0);
+  light.spread = 0.0;
 
   vec4 position;
   vec4 color;
@@ -176462,6 +177800,10 @@ LightSample SampleLight(int index, Surface s) {
   }
 
   float type = position.w;
+  // `LightNode.radius`, which a point light carries in the cone it has no
+  // use for. Read before a plugin's light is lit as a point, so its own
+  // numbers in that vector are never taken for a radius.
+  float sphere = type > 0.5 && type < 1.5 ? max(cone.x, 0.0) : 0.0;
 
 #ifdef F3D_LIGHT_TYPE_HOOK
   // Version 3 of the material language: a material lit by the standard
@@ -176591,6 +177933,9 @@ LightSample SampleLight(int index, Surface s) {
 
   vec3 aim = normalize(direction.xyz);
   float attenuation = 1.0;
+  // Where the specular reads the light from: the centre, except for a sphere.
+  vec3 glint = vec3(0.0);
+  bool isSphere = false;
 
   if (type < 0.5) {
     // Directional: no position, no falloff. The direction to the light is the
@@ -176613,6 +177958,20 @@ LightSample SampleLight(int index, Surface s) {
     light.l = toLight / distance;
     attenuation = PunctualAttenuation(distance, direction.w);
 
+    if (sphere > 0.0) {
+      // **A sphere's highlight is where its surface comes nearest the mirror
+      // direction** (Karis, "Real Shading in Unreal Engine 4", 2013), so the
+      // specular reads the light from that point and its lobe is widened by
+      // the angle the sphere subtends. The diffuse keeps the centre.
+      vec3 mirror = reflect(-s.v, s.n);
+      vec3 toRay = dot(toLight, mirror) * mirror - toLight;
+      vec3 nearest =
+          toLight + toRay * clamp(sphere / max(length(toRay), 1e-6), 0.0, 1.0);
+      glint = normalize(nearest);
+      isSphere = true;
+      light.spread = clamp(sphere / (2.0 * distance), 0.0, 1.0);
+    }
+
     if (type > 1.5) {
       // Spot: a ramp between the two cone cosines, squared, as
       // KHR_lights_punctual's reference falloff is. The Dart side already
@@ -176623,8 +177982,11 @@ LightSample SampleLight(int index, Surface s) {
     }
   }
 
-  light.h = normalize(light.l + s.v);
   light.n_dot_l = max(dot(s.n, light.l), 0.0);
+  // A sphere's direction is the point the specular reads, as a panel's is,
+  // and its `n_dot_l` the centre's.
+  if (isSphere) light.l = glint;
+  light.h = normalize(light.l + s.v);
   light.n_dot_h = max(dot(s.n, light.h), 0.0);
   light.v_dot_h = max(dot(s.v, light.h), 0.0);
   light.radiance = color.rgb * color.w * attenuation;

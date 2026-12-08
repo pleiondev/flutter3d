@@ -3051,8 +3051,8 @@ final class LightGroup
 
 final class LightNode extends SceneNode
   AreaLightShape areaShape
-  LightNode({this.type = LightType.directional, this.color = LinearColor.white, double? intensity, this.range = 0.0, bool? castsShadow, this.innerConeAngle = 0.0, this.outerConeAngle = math.pi / 4.0, super.name})
-  LightNode.lumens(double lumens, {LightType type = LightType.point, LinearColor color = LinearColor.white, double range = 0.0, bool? castsShadow, double innerConeAngle = 0.0, double outerConeAngle = math.pi / 4.0, String? name})
+  LightNode({this.type = LightType.directional, this.color = LinearColor.white, double? intensity, this.range = 0.0, bool? castsShadow, this.innerConeAngle = 0.0, this.outerConeAngle = math.pi / 4.0, this.radius = 0.0, super.name})
+  LightNode.lumens(double lumens, {LightType type = LightType.point, LinearColor color = LinearColor.white, double range = 0.0, bool? castsShadow, double innerConeAngle = 0.0, double outerConeAngle = math.pi / 4.0, double radius = 0.0, String? name})
   LightShadow? shadow
   LightType type
   LinearColor color
@@ -3066,6 +3066,7 @@ final class LightNode extends SceneNode
   double innerConeAngle
   double intensity
   double outerConeAngle
+  double radius
   double range
   double width
   int channels

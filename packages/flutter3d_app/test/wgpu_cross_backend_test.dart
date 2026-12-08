@@ -85,6 +85,10 @@ const Map<String, double> _budgets = <String, double>{
   'instanced-field': 0.01,
   'irradiance-room': 0.01,
   'layered-full': 0.01,
+  // Measured 2026-12-08: zero for all three.
+  'point-light-radius': 0.01,
+  'shadow-catcher': 0.01,
+  'light-channels': 0.01,
   'lens-distortion': 0.01,
   'lens-flare': 0.01,
   'light-shadow-rows': 0.01,

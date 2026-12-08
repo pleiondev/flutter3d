@@ -190,6 +190,7 @@ final class LightSample {
     required this.vDotH,
     this.ltc,
     this.corners,
+    this.spread = 0.0,
   });
 
   /// The unit direction from the point towards the light.
@@ -216,6 +217,11 @@ final class LightSample {
   /// coat's own integral — `g_rect_corners`; null for a punctual light.
   final List<Vector3>? corners;
 
+  /// `spread` in `surface.glsl`: how far a sphere light (`LightNode.radius`)
+  /// widens the specular lobe, a fraction of the GGX alpha from nought to one:
+  /// its radius over twice its distance, and nought for every other light.
+  final double spread;
+
   @override
   bool operator ==(Object other) =>
       other is LightSample &&
@@ -225,6 +231,7 @@ final class LightSample {
       other.nDotH == nDotH &&
       other.vDotH == vDotH &&
       other.ltc == ltc &&
+      other.spread == spread &&
       _sameCorners(other.corners, corners);
 
   static bool _sameCorners(List<Vector3>? a, List<Vector3>? b) {
@@ -245,6 +252,7 @@ final class LightSample {
     vDotH,
     ltc,
     corners == null ? null : Object.hashAll(corners!),
+    spread,
   );
 
   @override
@@ -427,6 +435,12 @@ LightSample? sampleLight(
   // point at its row.
   final hooked = lightType != null && lightType(position.w, coneOf());
   final type = hooked && position.w > 15.5 ? 1.0 : position.w;
+  // `LightNode.radius`, carried in the cone a point light has no use for;
+  // read off the row's own code, so a plugin's light lit as a point keeps its
+  // numbers.
+  final sphere = position.w > 0.5 && position.w < 1.5
+      ? math.max(coneOf().x, 0.0)
+      : 0.0;
 
   // A plugin's light type (codes from 16 up) leaves first: its own hook
   // packed the row and its own lighting model reads it — `SampleLight`'s
@@ -530,6 +544,8 @@ LightSample? sampleLight(
 
   Vector3 toLight;
   var lightAttenuation = 1.0;
+  Vector3? glint;
+  var spread = 0.0;
   if (type < 0.5) {
     // Directional: the direction to the light is the reverse of the one it
     // points.
@@ -538,6 +554,18 @@ LightSample? sampleLight(
     toLight = Vector3(position.x, position.y, position.z) - s.scenePosition;
     final distance = toLight.length;
     if (distance < 1e-6) return null;
+    if (sphere > 0.0) {
+      // A sphere's highlight is where it comes nearest the mirror direction,
+      // and its lobe widens by the angle it subtends: the branch of the same
+      // name in `SampleLight`, before [toLight] is made a unit vector.
+      final mirror = s.normal * (2.0 * s.normal.dot(s.view)) - s.view;
+      final toRay = mirror * toLight.dot(mirror) - toLight;
+      final nearest =
+          toLight +
+          toRay * (sphere / math.max(toRay.length, 1e-6)).clamp(0.0, 1.0);
+      glint = nearest..normalize();
+      spread = (sphere / (2.0 * distance)).clamp(0.0, 1.0);
+    }
     toLight.scale(1.0 / distance);
     lightAttenuation = attenuation(distance, direction.w);
   }
@@ -560,15 +588,19 @@ LightSample? sampleLight(
     lightAttenuation *= ramp * ramp;
   }
 
-  final half = (toLight + s.view)..normalize();
   final nDotL = math.max(s.normal.dot(toLight), 0.0);
   if (nDotL <= 0.0) return null;
+  // A sphere's direction is the point the specular reads, and its `nDotL`
+  // the centre's, as `SampleLight` has it.
+  final seen = glint ?? toLight;
+  final half = (seen + s.view)..normalize();
   return LightSample(
-    direction: toLight,
+    direction: seen,
     radiance: Vector3(color.x, color.y, color.z) * (color.w * lightAttenuation),
     nDotL: nDotL,
     nDotH: math.max(s.normal.dot(half), 0.0),
     vDotH: math.max(s.view.dot(half), 0.0),
+    spread: spread,
   );
 }
 

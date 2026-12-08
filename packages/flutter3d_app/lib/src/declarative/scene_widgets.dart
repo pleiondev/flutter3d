@@ -1015,6 +1015,7 @@ final class Light3D extends Spatial3D {
     this.width,
     this.height,
     this.areaShape,
+    this.radius,
     super.position,
     super.children,
   });
@@ -1034,6 +1035,7 @@ final class Light3D extends Spatial3D {
        width = null,
        height = null,
        areaShape = null,
+       radius = null,
        super(position: null);
 
   /// A light at [position] reaching [range] metres; nought is unbounded.
@@ -1045,6 +1047,7 @@ final class Light3D extends Spatial3D {
     this.range = 0.0,
     this.castsShadow,
     this.shadow,
+    this.radius,
   }) : type = LightType.point,
        direction = null,
        innerConeAngle = null,
@@ -1077,7 +1080,8 @@ final class Light3D extends Spatial3D {
   }) : type = LightType.spot,
        width = null,
        height = null,
-       areaShape = null;
+       areaShape = null,
+       radius = null;
 
   /// The sun: a directional light shining along [direction] (null shines
   /// down and a little across, [sunDirection]), [intensity] lux on a
@@ -1101,6 +1105,7 @@ final class Light3D extends Spatial3D {
        width = null,
        height = null,
        areaShape = null,
+       radius = null,
        super(position: null);
 
   /// A lamp: a point light at [position], [intensity] candela in every
@@ -1119,6 +1124,7 @@ final class Light3D extends Spatial3D {
     this.range = 0.0,
     this.castsShadow,
     this.shadow,
+    this.radius,
   }) : type = LightType.point,
        direction = null,
        innerConeAngle = null,
@@ -1157,7 +1163,8 @@ final class Light3D extends Spatial3D {
     this.shadow,
   }) : type = LightType.area,
        innerConeAngle = null,
-       outerConeAngle = null;
+       outerConeAngle = null,
+       radius = null;
 
   /// What [Light3D.sun] and a directional light shine with by default, in
   /// lux: 15 000, the sun through a thin haze. The same as
@@ -1231,6 +1238,12 @@ final class Light3D extends Spatial3D {
   /// kinds — since 1.0.0-rc.3.
   final AreaLightShape? areaShape;
 
+  /// A point light's bulb as a sphere of this radius in metres, which a
+  /// glossy surface shows as a round highlight (`LightNode.radius`); null
+  /// leaves the engine's nought, a point. Ignored by the other kinds — since
+  /// 1.0.0-rc.3.
+  final double? radius;
+
   @override
   State<Light3D> createState() => _Light3DState();
 }
@@ -1262,7 +1275,8 @@ class _Light3DState extends _SpatialState<Light3D, LightNode> {
       ..shadow = widget.shadow
       ..width = widget.width ?? 1.0
       ..height = widget.height ?? 1.0
-      ..areaShape = widget.areaShape ?? AreaLightShape.rectangle;
+      ..areaShape = widget.areaShape ?? AreaLightShape.rectangle
+      ..radius = widget.radius ?? 0.0;
     // After the cones: a spot's default pours its flux into the outer one.
     node.intensity =
         widget.intensity ??

@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **`SampleLight` reads a point light's radius**, from the cone a point has
+  no use for: the specular direction is the sphere's point nearest the
+  mirror, and `LightSample.spread` says how far the lobe widens, which
+  `pbr.glsl` normalises. A light without one computes what it did.
 - **`depth_of_field.frag` lays its spiral out in rows from the top**, as
   its Bayer turn is, reading `FragCoordInfo.origin`: on a target whose row
   zero is the bottom the taps were mirrored and each bokeh was grained the

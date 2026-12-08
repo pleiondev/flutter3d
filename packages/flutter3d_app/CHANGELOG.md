@@ -1,5 +1,7 @@
 ## 1.0.0-rc.3
 
+- **`Light3D.point` and `Light3D.lamp` take a `radius`**, the bulb's size
+  in metres (`LightNode.radius`), and `Light3D` its default constructor's.
 - **Anchored widgets draw over a bare `Flutter3dView` too.**
   `AnchorLayer3D(scene:, camera:, children:)` laid over the view gives
   each `Anchored3D` in it the scene and camera a `Scene3D` would, and the

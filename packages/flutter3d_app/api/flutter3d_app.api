@@ -484,11 +484,11 @@ final class LevelRebuildRequest
 
 final class Light3D extends Spatial3D
   State<Light3D> createState()
-  const Light3D({super.key, this.type = LightType.directional, this.direction, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.innerConeAngle, this.outerConeAngle, this.shadow, this.width, this.height, this.areaShape, super.position, super.children})
+  const Light3D({super.key, this.type = LightType.directional, this.direction, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.innerConeAngle, this.outerConeAngle, this.shadow, this.width, this.height, this.areaShape, this.radius, super.position, super.children})
   const Light3D.area({super.key, required super.position, this.direction, double this.width = 1.0, double this.height = 1.0, this.areaShape, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.shadow})
   const Light3D.directional({super.key, required this.direction, this.color, this.intensity, this.castsShadow, this.shadow})
-  const Light3D.lamp({super.key, required super.position, this.color = lampColor, this.intensity = lampIntensity, this.range = 0.0, this.castsShadow, this.shadow})
-  const Light3D.point({super.key, required super.position, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.shadow})
+  const Light3D.lamp({super.key, required super.position, this.color = lampColor, this.intensity = lampIntensity, this.range = 0.0, this.castsShadow, this.shadow, this.radius})
+  const Light3D.point({super.key, required super.position, this.color, this.intensity, this.range = 0.0, this.castsShadow, this.shadow, this.radius})
   const Light3D.spot({super.key, required super.position, this.direction, this.color, this.intensity, this.range = 0.0, this.innerConeAngle, this.outerConeAngle, this.castsShadow, this.shadow})
   const Light3D.sun({super.key, this.direction, this.color = sunColor, this.intensity = sunIlluminance, this.castsShadow = true, this.shadow})
   final AreaLightShape? areaShape
@@ -502,6 +502,7 @@ final class Light3D extends Spatial3D
   final double? innerConeAngle
   final double? intensity
   final double? outerConeAngle
+  final double? radius
   final double? width
   static Vector3 get sunDirection
   static const LinearColor lampColor = LinearColor(1.0, 0.72, 0.42)

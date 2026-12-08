@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`sampleLight` and the metal-rough model read `LightNode.radius`**, line
+  for line with `SampleLight` and `pbr.glsl`; `LightSample.spread` carries
+  the lobe's widening.
 - **`FogSkyShader` and `SmaaWeightsShader` follow the fog's sky colour, its
   sun glow and SMAA's corner rounding**, line for line with their GLSL.
 - **`ReflectionsShader` draws the three new views and marches up to 256

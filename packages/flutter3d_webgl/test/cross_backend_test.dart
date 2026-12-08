@@ -410,6 +410,10 @@ const Map<String, double> _budgets = <String, double>{
   'polyline-patterned': 0.26,
   'feature-edges': 0.52,
   'layered-full': 0.15,
+  // Measured 2026-12-08: 0.000%, 0.029% and 0.150%, on the silhouettes.
+  'point-light-radius': 0.01,
+  'shadow-catcher': 0.04,
+  'light-channels': 0.17,
   // Section caps and eye-dome lighting per pixel, provisional; recorded at
   // the merge — see [_provisional]. Ceilings beside their neighbours': the
   // cut's silhouettes as `section-clip`'s, the points' edges as

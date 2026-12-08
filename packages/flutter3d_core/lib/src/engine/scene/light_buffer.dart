@@ -98,7 +98,7 @@ abstract final class ShaderLightType {
 /// | `positions` | world position (point, spot) | type code |
 /// | `colors` | linear RGB | intensity |
 /// | `directions` | the direction it points, its local -Z | range, 0 for unbounded |
-/// | `cones` | x: cos(inner), y: cos(outer) | unused |
+/// | `cones` | x: cos(inner), or a point's radius (`LightNode.radius`); y: cos(outer) | unused |
 ///
 /// A rectangle reads the last two rows differently, and nothing else changes —
 /// `gfx-77n`:
@@ -804,6 +804,11 @@ final class LightBuffer {
     out[at + 13] = cosOuter;
     out[at + 14] = 0.0;
     out[at + 15] = 0.0;
+    // A point's radius where a spot keeps its inner cosine, as [_pack] has it.
+    if (light.type.base == LightType.point) {
+      out[at + 12] = math.max(light.radius, 0.0);
+      out[at + 13] = 0.0;
+    }
     _hookRow16(light, out, at);
   }
 
@@ -901,6 +906,13 @@ final class LightBuffer {
     cones[slot + 1] = cosOuter;
     cones[slot + 2] = 0.0;
     cones[slot + 3] = 0.0;
+    // `LightNode.radius`: a point light has no cone, so its sphere's radius
+    // rides where a spot keeps the inner cosine. The shader reads it only off
+    // a point's own code.
+    if (light.type.base == LightType.point) {
+      cones[slot] = math.max(light.radius, 0.0);
+      cones[slot + 1] = 0.0;
+    }
 
     _hookSlot(light, slot);
     _count++;

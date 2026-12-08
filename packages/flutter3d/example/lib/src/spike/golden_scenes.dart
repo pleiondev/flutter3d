@@ -1711,6 +1711,40 @@ final List<GoldenScene> kGoldenScenes = <GoldenScene>[
     ground: false,
     stage: GoldenLooks.layeredFull,
   ),
+
+  // A point lamp and two bulbs of growing radius over a polished floor:
+  // their highlights from a pinprick to a round patch.
+  const GoldenScene(
+    name: 'point-light-radius',
+    source: 'Cube',
+    lights: <String>{'none'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenLooks.pointLightRadius,
+  ),
+
+  // A box over a floor that draws only its shadow, against the clear colour.
+  const GoldenScene(
+    name: 'shadow-catcher',
+    source: 'Cube',
+    lights: <String>{'sun'},
+    bloom: false,
+    ground: false,
+    stage: GoldenLooks.shadowCatcher,
+  ),
+
+  // Two balls under one warm lamp, one of them on a channel it does not
+  // shine on.
+  const GoldenScene(
+    name: 'light-channels',
+    source: 'Cube',
+    lights: <String>{'sun'},
+    shadows: false,
+    bloom: false,
+    ground: false,
+    stage: GoldenLooks.lightChannels,
+  ),
 ];
 
 /// Looks up a scene by name.
