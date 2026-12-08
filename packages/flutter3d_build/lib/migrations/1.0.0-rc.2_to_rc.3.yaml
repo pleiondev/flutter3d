@@ -480,6 +480,18 @@ entries:
       open set, so a switch over it already has a default; code that held a
       copy of the list adds the two.
 
+  - id: physics-CharacterController-slope
+    package: flutter3d_physics
+    symbol: CharacterController
+    kind: none
+    reason: >-
+      A walk on the ground up a walkable slope keeps its horizontal speed:
+      the controller lifts the motion and the velocity onto the face where it
+      stripped what ran into it, about 14 m/s² on a 14° ramp. Every call
+      compiles as it did; a run recorded over slopes walks differently, so a
+      game's tapes over ramps are recorded again, and a game that bought the
+      speed back (the platformer's runner did) stops doing so.
+
   - id: mcp-editorMcpVersion-rc.3
     package: flutter3d_mcp
     symbol: editorMcpVersion

@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.3, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3288 places,
+only in a major version. To get there, and on to this release, the API changed in 3289 places,
 387 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -237,7 +237,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 57 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 1 by hand: 56 nothing to do, 1 by hand.*
+*Generated from `flutter3d_build/lib/migrations/` — 58 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 1 by hand: 57 nothing to do, 1 by hand.*
 
 ### `flutter3d`
 
@@ -295,6 +295,7 @@ carried out:
 
 ### `flutter3d_physics`
 
+- <a id="physics-CharacterController-slope"></a>**`CharacterController`** (nothing to do). A walk on the ground up a walkable slope keeps its horizontal speed: the controller lifts the motion and the velocity onto the face where it stripped what ran into it, about 14 m/s² on a 14° ramp. Every call compiles as it did; a run recorded over slopes walks differently, so a game's tapes over ramps are recorded again, and a game that bought the speed back (the platformer's runner did) stops doing so.
 - <a id="physics-RigidBody-inverseMass"></a>**`RigidBody.inverseMass`** (nothing to do). RigidBody.inverseMass is a getter of the same type where it was a final field, answering 0 while the body is kinematic. Every read compiles as it did; RigidBody is final, so nothing overrides it.
 
 ### `flutter3d_physics_native`
