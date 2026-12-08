@@ -8,7 +8,7 @@
   "ours": [
     {
       "name": "flutter3d_audio_core",
-      "version": "1.0.0-rc.1",
+      "version": "1.0.0-rc.3",
       "description": "Positional audio for flutter3d without a backend: attenuation, panning, occlusion, voice limiting and the mixer's buses.",
       "url": "https://pub.dev/packages/flutter3d_audio_core",
       "plugins": [
@@ -18,12 +18,12 @@
       "backends": [],
       "touches": "view",
       "kind": "other",
-      "demo": "",
+      "demo": "https://flutter3d.pleion.dev/showcase/#/p/positional-audio",
       "conformance": false
     },
     {
       "name": "flutter3d_camera",
-      "version": "1.0.0-rc.1",
+      "version": "1.0.0-rc.3",
       "description": "Virtual cameras for flutter3d games: priorities and blends, framing by targets with dead zones and damping, group shots, keeping clear of walls, and shake seeded by the step.",
       "url": "https://pub.dev/packages/flutter3d_camera",
       "plugins": [
@@ -33,12 +33,12 @@
       "backends": [],
       "touches": "view",
       "kind": "addon",
-      "demo": "",
+      "demo": "https://flutter3d.pleion.dev/showcase/#/p/camera-shake",
       "conformance": false
     },
     {
       "name": "flutter3d_effects",
-      "version": "1.0.0-rc.1",
+      "version": "1.0.0-rc.3",
       "description": "The elements' water and fire, drawn: a lit water surface, a waterfall with its spray, bubbles and froth, flames, smoke, embers and firelight, and a liquid in a vessel.",
       "url": "https://pub.dev/packages/flutter3d_effects",
       "plugins": [
@@ -48,13 +48,13 @@
       "backends": [],
       "touches": "view",
       "kind": "other",
-      "demo": "",
+      "demo": "https://flutter3d.pleion.dev/showcase/#/p/heat-and-fire",
       "conformance": false
     },
     {
       "name": "flutter3d_elements",
-      "version": "1.0.0-rc.1",
-      "description": "Water, fire and bodies in a world of the physics core's, stepped with no renderer: flames held to bodies, waters poured and fed, plugin elements over the world's fields, and their events.",
+      "version": "1.0.0-rc.3",
+      "description": "Water, fire and bodies on the physics core's world, stepped with no renderer: flames held to bodies, waters poured and fed, plugin elements over its fields, and their events.",
       "url": "https://pub.dev/packages/flutter3d_elements",
       "plugins": [
         "ElementPlugin",
@@ -64,12 +64,12 @@
       "backends": [],
       "touches": "simulation",
       "kind": "other",
-      "demo": "",
+      "demo": "https://flutter3d.pleion.dev/showcase/#/p/heat-and-fire",
       "conformance": false
     },
     {
       "name": "flutter3d_game_kit",
-      "version": "1.0.0-rc.1",
+      "version": "1.0.0-rc.3",
       "description": "Gameplay parts for flutter3d games, one library each: reactions, a soundtrack, ghosts of past runs, seeded levels and the world past the simulated square.",
       "url": "https://pub.dev/packages/flutter3d_game_kit",
       "plugins": [
@@ -85,7 +85,7 @@
     },
     {
       "name": "flutter3d_game_platformer",
-      "version": "1.0.0-rc.1",
+      "version": "1.0.0-rc.3",
       "description": "A second genre: a runner who jumps twice and dashes, things to collect, hazards to fall into, and checkpoints to come back at.",
       "url": "https://pub.dev/packages/flutter3d_game_platformer",
       "plugins": [
@@ -95,12 +95,12 @@
       "backends": [],
       "touches": "simulation",
       "kind": "genre",
-      "demo": "",
+      "demo": "https://flutter3d.pleion.dev/platformer/demo/",
       "conformance": false
     },
     {
       "name": "flutter3d_game_racing",
-      "version": "1.0.0-rc.1",
+      "version": "1.0.0-rc.3",
       "description": "A third genre: a car with grip it can lose, a track measured in metres, and the lap that comes of going round it.",
       "url": "https://pub.dev/packages/flutter3d_game_racing",
       "plugins": [
@@ -110,12 +110,12 @@
       "backends": [],
       "touches": "simulation",
       "kind": "genre",
-      "demo": "",
+      "demo": "https://flutter3d.pleion.dev/racing/demo/",
       "conformance": false
     },
     {
       "name": "flutter3d_game_shooter",
-      "version": "1.0.0-rc.1",
+      "version": "1.0.0-rc.3",
       "description": "The parts of a first-person shooter that are not parts of an engine: monsters, weapons, an inventory, and the step order that ties them together.",
       "url": "https://pub.dev/packages/flutter3d_game_shooter",
       "plugins": [
@@ -125,12 +125,12 @@
       "backends": [],
       "touches": "simulation",
       "kind": "genre",
-      "demo": "",
+      "demo": "https://flutter3d.pleion.dev/shooter/demo/",
       "conformance": false
     },
     {
       "name": "flutter3d_game_strategy",
-      "version": "1.0.0-rc.1",
+      "version": "1.0.0-rc.3",
       "description": "A fourth genre: ground made of samples, units that move as a crowd rather than one at a time, and orders given to a selection instead of to a body.",
       "url": "https://pub.dev/packages/flutter3d_game_strategy",
       "plugins": [
@@ -140,12 +140,12 @@
       "backends": [],
       "touches": "simulation",
       "kind": "genre",
-      "demo": "",
+      "demo": "https://flutter3d.pleion.dev/strategy/demo/",
       "conformance": false
     },
     {
       "name": "flutter3d_game_ui",
-      "version": "1.0.0-rc.1",
+      "version": "1.0.0-rc.3",
       "description": "Every widget around a flutter3d game, one library each: HUD and maps, touch controls, settings, accessibility, title and credits screens, photo mode, sharing a run.",
       "url": "https://pub.dev/packages/flutter3d_game_ui",
       "plugins": [
@@ -160,7 +160,7 @@
     },
     {
       "name": "flutter3d_plugin_runtime",
-      "version": "1.0.0-rc.1",
+      "version": "1.0.0-rc.3",
       "description": "Plugins loaded while a game runs: data plugins read from a .f3dplugin document, and sandboxed Wasm modules on a deterministic interpreter, held to the permissions granted.",
       "url": "https://pub.dev/packages/flutter3d_plugin_runtime",
       "plugins": [
@@ -176,7 +176,7 @@
     },
     {
       "name": "flutter3d_post",
-      "version": "1.0.0-rc.1",
+      "version": "1.0.0-rc.3",
       "description": "Post-processing for flutter3d, one library per family: light, shading, reflections, atmosphere, motion and style, and a standard preset of all six. Each effect is a plugin.",
       "url": "https://pub.dev/packages/flutter3d_post",
       "plugins": [
@@ -184,8 +184,10 @@
         "AutoExposureAddon",
         "BloomAddon",
         "ColorGradeAddon",
+        "ColorVisionAddon",
         "ContactShadowsAddon",
         "DepthOfFieldAddon",
+        "EyeDomeAddon",
         "FogAddon",
         "HighContrastAddon",
         "LensDistortionAddon",
@@ -197,6 +199,7 @@
         "PlanarReflectionsAddon",
         "ReflectionProbesAddon",
         "ScreenSpaceReflectionsAddon",
+        "ShockwaveAddon",
         "SkyAddon",
         "TemporalAntiAliasingAddon",
         "ToonLightingAddon",
@@ -208,7 +211,7 @@
       "backends": [],
       "touches": "simulation, view",
       "kind": "addon",
-      "demo": "",
+      "demo": "https://flutter3d.pleion.dev/showcase/#/p/bloom",
       "conformance": false
     }
   ]

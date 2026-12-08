@@ -35,6 +35,22 @@ if (unknown.length) {
 }
 const offline = args.includes('--offline');
 
+// Where each of our plugins runs in a browser on this site: the showcase
+// page that shows it, or the genre's playable demo. A package with none is
+// a dash in the table. Absolute, because the table takes no relative link.
+const SITE = 'https://flutter3d.pleion.dev';
+const OUR_DEMOS = {
+  flutter3d_audio_core: `${SITE}/showcase/#/p/positional-audio`,
+  flutter3d_camera: `${SITE}/showcase/#/p/camera-shake`,
+  flutter3d_effects: `${SITE}/showcase/#/p/heat-and-fire`,
+  flutter3d_elements: `${SITE}/showcase/#/p/heat-and-fire`,
+  flutter3d_game_platformer: `${SITE}/platformer/demo/`,
+  flutter3d_game_racing: `${SITE}/racing/demo/`,
+  flutter3d_game_shooter: `${SITE}/shooter/demo/`,
+  flutter3d_game_strategy: `${SITE}/strategy/demo/`,
+  flutter3d_post: `${SITE}/showcase/#/p/bloom`,
+};
+
 // ------------------------------------------------------------------ pubspecs
 
 // Enough YAML for a pubspec's top-level scalars and the `flutter3d_plugins:`
@@ -206,7 +222,7 @@ function readOurs() {
       backends: [...backends].sort(),
       touches: [...touches].sort().join(', '),
       kind: GENRES.has(p.name) ? 'genre' : p.addon ? 'addon' : 'other',
-      demo: '',
+      demo: OUR_DEMOS[p.name] ?? '',
       // The report the package's own suite last wrote here, if it ran.
       conformance: existsSync(join(p.path, `${p.name}.conformance.json`))
         ? suiteOfReport(readFileSync(join(p.path, `${p.name}.conformance.json`), 'utf8'))
