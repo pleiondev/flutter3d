@@ -1,5 +1,9 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `flutterFloor` is `'3.47.0'`**, the floor every package of the
+  shelf names since this release; it was `'3.44.0'`, which the Impeller
+  backend never compiled on. `doctor` reports a Flutter below 3.47.0 as too
+  old, and the projects `init` writes ask for `>=3.47.0`.
 - **An external converter that hangs is stopped.** FBX2glTF, Blender and
   usdcat ran through `Process.runSync`, so one waiting on a dialog held
   `convert` (and a server converting uploads) for ever. They run with a

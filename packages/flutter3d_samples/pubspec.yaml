@@ -32,7 +32,7 @@ resolution: workspace
 # which travels with them. Everything there is CC0 or public domain.
 environment:
   sdk: ">=3.12.0 <4.0.0"
-  flutter: '>=3.44.0'
+  flutter: '>=3.47.0'
 
 # Declared rather than left to pub.dev's detector: Flutter with nothing in
 # reach of its libraries that a browser lacks, so every platform Flutter builds

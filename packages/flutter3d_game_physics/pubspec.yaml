@@ -13,7 +13,7 @@ resolution: workspace
 
 environment:
   sdk: ">=3.12.0 <4.0.0"
-  flutter: '>=3.44.0'
+  flutter: '>=3.47.0'
 
 # What the physics core declares: every platform, natively through dart:ffi
 # and in the browser as WebAssembly.

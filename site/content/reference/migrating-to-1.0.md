@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.3, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3280 places,
+only in a major version. To get there, and on to this release, the API changed in 3281 places,
 387 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -237,7 +237,7 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 49 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 1 by hand: 48 nothing to do, 1 by hand.*
+*Generated from `flutter3d_build/lib/migrations/` — 50 entries from 1.0.0-rc.2 to 1.0.0-rc.3, 1 by hand: 49 nothing to do, 1 by hand.*
 
 ### `flutter3d`
 
@@ -252,6 +252,7 @@ carried out:
 - <a id="build-TextureFamily-values"></a>**`TextureFamily.values`** (nothing to do). TextureFamily.astc joins the list after etc2, and TextureFamily.basis after universal, before none; every family before keeps its name, and auto never chooses either. A switch over TextureFamily that named each family adds astc and basis or a wildcard.
 - <a id="build-cliCommands"></a>**`cliCommands`** (nothing to do). cliCommands gains pipeline and render, listed after visibility in the order `flutter3d help` shows them; decode-worker, doctor and help move two places on. Code that matched a command by name reads as before; code that indexed the list reads the name instead.
 - <a id="build-flutter3dBuildVersionConstraint-rc.3"></a>**`flutter3dBuildVersionConstraint`** (nothing to do). The constraint `init` writes follows the package's version.
+- <a id="build-flutterFloor-3.47"></a>**`flutterFloor`** (nothing to do). Every package names Flutter >=3.47.0 now, where all but the Impeller backend named 3.44.0, so `doctor` holds a project to 3.47.0. Code that compared a Flutter with the constant reads the newer number; a project on Flutter 3.44 to 3.46 moves to 3.47 or newer to take rc.3.
 - <a id="build-flutterTested"></a>**`flutterTested`** (nothing to do). Only the value of the constant moved; code that reads `flutterTested` gets the new one, and nothing else in the tree hard-codes the version.
 - <a id="build-pluginAuthorMcpVersion-rc.3"></a>**`pluginAuthorMcpVersion`** (nothing to do). The version the plugin MCP server announces follows the package's.
 

@@ -14,7 +14,7 @@ resolution: workspace
 
 environment:
   sdk: ">=3.12.0 <4.0.0"
-  flutter: '>=3.44.0'
+  flutter: '>=3.47.0'
 
 # Declared rather than left to pub.dev's detector, which reads imports: the
 # engine draws through flutter3d_impeller on every native platform and

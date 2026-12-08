@@ -27,7 +27,7 @@ import 'plugin_discovery.dart';
 const String dartFloor = '3.12.0';
 
 /// The Flutter floor of every package that names Flutter.
-const String flutterFloor = '3.44.0';
+const String flutterFloor = '3.47.0';
 
 /// The Flutter stable CI runs.
 const String flutterTested = '3.50.2';
