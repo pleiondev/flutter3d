@@ -367,10 +367,11 @@ const Map<String, double> _budgets = <String, double>{
   'display-referred': 0.01,
   'billboard-labels': 0.61,
   'point-cloud': 0.84,
-  // 2.893%: the grain of the hexagons. The gather's taps land on texels a
-  // half-float apart from Impeller's and each disc is speckled differently
-  // inside the same six sides; the box in focus agrees but for its edge.
-  'dof-hexagon': 3.2,
+  // **Zero measured, and it was 2.893%**: the grain inside the hexagons. The
+  // gather's spiral was laid out in v_uv, which climbs up the picture here and
+  // down it on Impeller, while its Bayer turn counted rows from the top on
+  // both — so every disc held the same six sides speckled the other way up.
+  'dof-hexagon': 0.01,
   'ssr-glossy': 0.01,
   'ssr-long-half': 0.1,
   // 7.075% on ssr-hit-points: its green is the row the hit was read from, and row

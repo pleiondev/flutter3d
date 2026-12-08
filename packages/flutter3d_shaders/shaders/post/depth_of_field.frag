@@ -168,6 +168,12 @@ void main() {
   // would not land on the same angle in the software backend's doubles.
   float turn = 6.2831853 * BayerCell(TargetFragCoord());
 
+  // The spiral laid out in rows from the top, as the turn above is. On a
+  // target whose row zero is the bottom, v_uv climbs up the picture, so an
+  // offset taken as it stands turns the spiral over against its Bayer turn:
+  // the same six sides with a different grain inside them.
+  float down = frag_coord_info.origin.x > 0.0 ? -1.0 : 1.0;
+
   // The golden angle, so consecutive samples never line up into a spoke.
   const float kGolden = 2.39996323;
   for (int i = 1; i <= 64; i++) {
@@ -185,7 +191,8 @@ void main() {
     float outReach = ApertureReach(angle);
     float backReach = ApertureReach(angle + 3.14159265);
     r *= outReach;
-    vec2 at = v_uv + vec2(cos(angle), sin(angle)) * r * dof_info.params.xy;
+    vec2 at =
+        v_uv + vec2(cos(angle), down * sin(angle)) * r * dof_info.params.xy;
 
     vec4 tap = textureLod(scene_texture, at, 0.0);
     float tapDepth = textureLod(surface_texture, at, 0.0).a;

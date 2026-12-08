@@ -599,6 +599,8 @@ final class DepthOfFieldShader extends CpuFragmentShader {
             curvature: shape.z,
           );
       final atU = v[0] + math.cos(angle) * r * params.x;
+      // `down` from the shader is one here: this backend's rows start at the
+      // top.
       final atV = v[1] + math.sin(angle) * r * params.y;
 
       final tap = sceneTexture.sample(atU, atV);

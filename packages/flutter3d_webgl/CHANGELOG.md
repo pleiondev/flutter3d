@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **An out-of-focus highlight is grained as on Impeller.** The depth of
+  field's spiral was turned over against its Bayer turn on this backend's
+  bottom-up rows; `dof-hexagon` lands 0.000% from Impeller, from 2.893%.
 - **The engine table carries `EyeDome` and `Point`**, regenerated from
   the bundle.
 - **`DeviceFeature.fragmentDepth` is listed**: GLSL ES 3.00 writes

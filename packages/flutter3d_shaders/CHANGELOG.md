@@ -1,5 +1,10 @@
 ## 1.0.0-rc.3
 
+- **`depth_of_field.frag` lays its spiral out in rows from the top**, as
+  its Bayer turn is, reading `FragCoordInfo.origin`: on a target whose row
+  zero is the bottom the taps were mirrored and each bokeh was grained the
+  other way up. Unchanged where rows start at the top.
+
 - **Breaking: `uniformBlocks` grows the sky fog's two members.** `FogSkyInfo`
   gains `sun` and `look` after `fog`, for the fog's sun glow and the sky's
   own colour (`FogSkyInfoBlock.sun`, `.look`); every offset before them is
