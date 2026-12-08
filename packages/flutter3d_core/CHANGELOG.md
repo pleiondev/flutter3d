@@ -1,5 +1,8 @@
 ## 1.0.0-rc.3
 
+- **`DebugView` says which views it has and where more come from**: 17
+  and `off`, in five kinds; the channels other engines add join the open
+  set in a minor.
 - **A point light has a size: `LightNode.radius`.** A bulb of that many
   metres shows on a glossy surface as a round highlight rather than a
   pinprick, with the same light spread over it: the specular reads the

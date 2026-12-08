@@ -65,6 +65,13 @@ final class DebugViewKind {
 /// **A registry by name.** [values] lists every view, [byName] finds one
 /// from what a tool, a level file or an MCP call wrote down, and [toJson]
 /// describes one with the sentence a tool shows beside it.
+///
+/// **Seventeen views and [off] in 1.0.0-rc.3**, in five kinds. Other
+/// engines list more channels (flutter_scene about thirty: world position,
+/// depth, the layered material's own lobes, light counts, overdraw, mip
+/// level); they join this set in a minor, which an open set takes without
+/// a break, and a file naming one this version does not know reads it as
+/// null from [byName].
 final class DebugView {
   const DebugView._(this.name, this.code, this.kind, this.description);
 
