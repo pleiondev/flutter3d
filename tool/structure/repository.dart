@@ -1089,7 +1089,9 @@ boundaryEnumExempt = <String, Map<String, String>>{
   'flutter3d_core/lib/src/engine/render/composite_mix.dart': <String, String>{
     'CompositeView':
         'exported by no library: which buffer the composite shows, each value '
-        'a branch in a shader that ships compiled',
+        'a branch in a shader that ships compiled. The set grows (the velocity '
+        'view joined it in R1), which is why it may stay an enum only while '
+        'no library exports it',
   },
   'flutter3d_core/lib/src/engine/render/parity_scene.dart': <String, String>{
     'ParityScene':
@@ -2414,12 +2416,6 @@ const Map<String, String> closedForGood = <String, String>{
   'CaptureState':
       'captured or released: a yes or a no, kept as two states for who '
       'released it',
-  'CloudFetch':
-      'a copy, none, or the store could not say: yes, no and unknown to '
-      'whether there is a copy',
-  'CloudPut':
-      'kept, overtaken, or the store could not say: yes, no and unknown to '
-      'whether a write won',
   'CompareFunction':
       'never, always and the six comparisons: every function from less, equal '
       'and greater to pass or fail',
@@ -2508,6 +2504,8 @@ const Map<String, String> openedSets = <String, String>{
   'BehaviorStatus': 'flutter3d_sim: a class with constants',
   'BlendFactor': 'flutter3d_hardware: a class with constants',
   'BlendOperation': 'flutter3d_hardware: a class with constants',
+  'CloudFetch': 'flutter3d_game: an abstract final hierarchy',
+  'CloudPut': 'flutter3d_game: an abstract final hierarchy',
   'CompositePart': 'flutter3d_game: a class with constants',
   'ConflictPolicy': 'flutter3d_game: a class with constants',
   'CsgOperation': 'flutter3d_mesh: a class with constants',

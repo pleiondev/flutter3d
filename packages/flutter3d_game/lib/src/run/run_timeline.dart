@@ -223,9 +223,11 @@ final class CodeReplay {
 
 /// What [RunTimeline.scrubTo] and [RunTimeline.branchHere] answered.
 ///
-/// **Closed for good, and sealed on purpose**: a result, every case of which a caller has to
-/// handle — a scrub that landed and one that was refused say different
-/// things to the person holding the slider.
+/// **Closed for good**: moved or refused: the two answers to whether a scrub
+/// landed, with the reason inside the refusal. No case can be added without
+/// changing what the type means, so it stays sealed and a `switch` over it may
+/// name every case — a scrub that landed and one that was refused say
+/// different things to the person holding the slider.
 sealed class ScrubAnswer {
   /// An answer; [ScrubMoved] or [ScrubRefused].
   const ScrubAnswer();

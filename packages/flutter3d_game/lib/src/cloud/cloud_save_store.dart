@@ -76,21 +76,28 @@ final class CloudPutRequest {
 
 /// What [CloudSaveStore.fetch] found.
 ///
-/// **Closed for good, and sealed on purpose.** A sync answers every case and nothing else can
-/// happen to a fetch — there is a copy, there is none, or the store could not
-/// say — so a `switch` over it is exhaustive and a case that went unhandled
-/// would be a run silently lost. A fourth answer would be a new protocol, and
-/// waits for a major.
-sealed class CloudFetch {
+/// **An open set: a minor can add an answer.** Today a fetch finds a copy,
+/// none, or a store that could not say, but the platforms behind a store
+/// answer more than that: Play Games and iCloud both hand back a conflict,
+/// two copies of one slot for the caller to choose between, which a store
+/// can only fold into one of these three. So this is `abstract final`
+/// rather than sealed: only this package adds a case, a store outside
+/// answers with the cases here, and a `switch` over it ends with a named
+/// wildcard that says what it was given, as [SaveSync]'s does, so a case it
+/// does not know is reported rather than a run silently lost.
+abstract final class CloudFetch {
   /// Lets the cases be `const` values.
   const CloudFetch();
 }
 
 /// What [CloudSaveStore.put] did.
 ///
-/// **Closed for good, and sealed on purpose**, for the reason [CloudFetch] is: kept, overtaken by
-/// another device, or not reachable are the whole of what a write can do.
-sealed class CloudPut {
+/// **An open set, for the reason [CloudFetch] is.** Kept, overtaken by
+/// another device, or not reachable is what a write can say today; a store
+/// that writes locally first and uploads later (iCloud's ubiquity
+/// container does) has a fourth, accepted and not yet kept, which a minor
+/// can add. A `switch` over it ends with a named wildcard.
+abstract final class CloudPut {
   /// Lets the cases be `const` values.
   const CloudPut();
 }

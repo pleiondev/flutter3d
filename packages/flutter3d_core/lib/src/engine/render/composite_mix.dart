@@ -17,6 +17,11 @@ import 'render_settings.dart' show TonemapCurve;
 /// They are exclusive on purpose — asking for the shadow map and the surface
 /// buffer at once has to resolve to one texture, and writing that down beats
 /// discovering it from the order of two `?:`.
+///
+/// **An enum only because no library exports it.** The set grows (the
+/// velocity view came with `R1`), and every value is a branch of the composite
+/// shader, so the renderer's own `switch` is the only one over it. Exported,
+/// it would have to be opened first.
 enum CompositeView {
   /// The lit scene, tone mapped and exposed. What a frame normally shows.
   scene,

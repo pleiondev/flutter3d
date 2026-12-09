@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **Breaking: `CloudFetch` and `CloudPut` are open sets.** Each is an
+  `abstract final` class rather than a sealed one, so a minor can add an
+  answer a platform gives (Play Games and iCloud hand back a conflict; a
+  store that uploads later has a write accepted and not yet kept). A
+  `switch` over either ends with a wildcard; the cases, their fields and
+  what a store of your own returns are unchanged. `SaveSync` reports an
+  answer it has no step for as `SyncOutcome.refused`, naming it.
 - **Breaking: the Flutter floor is 3.50.0**, in every package that names
   Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
   this release.

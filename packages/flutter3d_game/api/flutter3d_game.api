@@ -305,7 +305,7 @@ final class CloudDocument extends CloudFetch
 final class CloudEmpty extends CloudFetch
   const CloudEmpty()
 
-sealed class CloudFetch
+abstract final class CloudFetch
   const CloudFetch()
 
 final class CloudFetchRequest
@@ -324,7 +324,7 @@ final class CloudProvider
   static const CloudProvider playGames = CloudProvider('playGames', 'Play Games')
   static const List<CloudProvider> values = <CloudProvider>[playGames, iCloud]
 
-sealed class CloudPut
+abstract final class CloudPut
   const CloudPut()
 
 final class CloudPutRequest

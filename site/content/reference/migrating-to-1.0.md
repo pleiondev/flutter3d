@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.3, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3291 places,
+only in a major version. To get there, and on to this release, the API changed in 3293 places,
 387 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -237,11 +237,16 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 2 entries from 1.0.0-rc.3 to the release after 1.0.0-rc.3, 0 by hand: 2 nothing to do.*
+*Generated from `flutter3d_build/lib/migrations/` — 4 entries from 1.0.0-rc.3 to the release after 1.0.0-rc.3, 0 by hand: 2 nothing to do, 2 `migrate`, with a TODO.*
 
 ### `flutter3d_build`
 
 - <a id="build-flutterFloor-3.50"></a>**`flutterFloor`** (nothing to do). Every package names Flutter >=3.50.0 now, where it named 3.47.0, so `doctor` holds a project to 3.50.0. Code that compared a Flutter with the constant reads the newer number; a project on Flutter 3.47 to 3.49 moves to 3.50 or newer to take this release.
+
+### `flutter3d_game`
+
+- <a id="game-CloudFetch-open"></a>**`CloudFetch`** (`migrate`, with a TODO). `CloudFetch` is a class: a `switch` over it that names every value gains `_ => throw UnimplementedError()`. `CloudFetch` is an `abstract final` class rather than a sealed one, so an answer a later minor adds (a conflict, two copies of one slot) breaks no `switch`: a `switch` over a fetch ends with a wildcard that says what it was given. The cases and their fields are unchanged, and a store of your own answers with them as before.
+- <a id="game-CloudPut-open"></a>**`CloudPut`** (`migrate`, with a TODO). `CloudPut` is a class: a `switch` over it that names every value gains `_ => throw UnimplementedError()`. `CloudPut` is an `abstract final` class rather than a sealed one, so an answer a later minor adds (a write accepted and not yet kept) breaks no `switch`: a `switch` over a write ends with a wildcard that says what it was given. The cases and their fields are unchanged, and a store of your own answers with them as before.
 
 ### `flutter3d_hardware`
 

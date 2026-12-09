@@ -263,6 +263,12 @@ final class SaveSync {
                         'it was left alone',
             );
         }
+      case final CloudFetch other:
+        return SyncReport(
+          SyncOutcome.refused,
+          '${store.name} answered a fetch with ${other.runtimeType}, which '
+          'this build has no step for; nothing was synced',
+        );
     }
     final local = (await saves.read())?.record;
     switch (resolveSaves(local: local, remote: remote, base: base)) {
@@ -339,6 +345,12 @@ final class SaveSync {
         return null;
       case CloudUnavailable(:final reason):
         return SyncReport(SyncOutcome.unavailable, reason);
+      case final CloudPut other:
+        return SyncReport(
+          SyncOutcome.refused,
+          '${store.name} answered the write with ${other.runtimeType}, '
+          'which this build has no step for; sync again to see what it kept',
+        );
     }
   }
 

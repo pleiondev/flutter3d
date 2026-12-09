@@ -160,3 +160,25 @@ entries:
       Flutter 3.50, and every type before keeps its name. TextureType is an
       open set, so a switch over it already has a default; code that held a
       copy of the list adds it.
+
+  - id: game-CloudFetch-open
+    package: flutter3d_game
+    symbol: CloudFetch
+    kind: enumToClass
+    guidance: >-
+      `CloudFetch` is an `abstract final` class rather than a sealed one, so
+      an answer a later minor adds (a conflict, two copies of one slot)
+      breaks no `switch`: a `switch` over a fetch ends with a wildcard that
+      says what it was given. The cases and their fields are unchanged, and
+      a store of your own answers with them as before.
+
+  - id: game-CloudPut-open
+    package: flutter3d_game
+    symbol: CloudPut
+    kind: enumToClass
+    guidance: >-
+      `CloudPut` is an `abstract final` class rather than a sealed one, so
+      an answer a later minor adds (a write accepted and not yet kept)
+      breaks no `switch`: a `switch` over a write ends with a wildcard that
+      says what it was given. The cases and their fields are unchanged, and
+      a store of your own answers with them as before.
