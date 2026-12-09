@@ -358,6 +358,11 @@ them while it is built; they never ship inside it.
 breaks. A minor adds. A break comes only in a major, after a deprecation.
 Every public name is covered, with no experimental exceptions, and the
 snapshot in each package's `api/` is what a release is compared against.
+The bases code outside implements (a drawing device, a physics or audio
+backend, a model decoder or writer, a network transport, storage, a
+plugin) gain members in a minor only with a default body, so an
+implementation written against 1.0 compiles against every 1.x; a structure
+rule and one outside implementation of each, compiled in CI, hold that.
 
 **The engine ships under one major.minor.** The 65 packages of the shelf
 share a major and a minor, now the release candidate `1.0.0-rc.3`, and ask

@@ -2253,6 +2253,74 @@ bool standsInFor(String snapshot, String fake, String seam) {
   return false;
 }
 
+/// The members [type] leaves for a class outside to write, by name: each
+/// bodiless member of [type] and of every type above it that one of
+/// [snapshots] declares, the nearest declaration deciding, so a member a
+/// supertype leaves abstract and [type] gives a body is not one. Statics and
+/// constructors are never inherited, and are not read. Empty when no
+/// snapshot declares [type].
+///
+/// **Across snapshots, because a seam's parents are in other packages**:
+/// `GenrePlugin` is `flutter3d_sim`'s and leaves `install` to the
+/// `Flutter3dPlugin` of `flutter3d_plugin_api`.
+Map<String, String> bodilessMembersOf(Iterable<String> snapshots, String type) {
+  final declared = <String, ApiBlock>{
+    for (final snapshot in snapshots.toList().reversed)
+      for (final library in parseApi(snapshot).values) ...library.declarations,
+  };
+  final decided = <String, String?>{};
+  final seen = <String>{};
+  final queue = <String>[type];
+  while (queue.isNotEmpty) {
+    final name = queue.removeAt(0);
+    final block = declared[name];
+    if (!seen.add(name) || block == null) continue;
+    for (final member in block.members) {
+      final bare = splitAnnotations(member).rest;
+      final key = memberName(member);
+      if (bare.startsWith('static ') || _isConstructor(key, name)) continue;
+      decided.putIfAbsent(
+        key,
+        () => bare.startsWith('abstract ') ? bare : null,
+      );
+    }
+    queue.addAll(_supertypes(splitAnnotations(block.header).rest));
+  }
+  return <String, String>{
+    for (final MapEntry(:key, :value) in decided.entries) key: ?value,
+  };
+}
+
+/// The bodiless members [type] leaves to write in [current] that it did
+/// not leave in [released], as their lines: a member new without a body,
+/// or one whose body was taken away, here or in a type above it. Empty
+/// when [released] does not declare [type], which then promised nothing.
+///
+/// **The one change to a base implemented outside that no version number
+/// mends** (decision 6 of `tasks/1.0-stability.md`): every class written
+/// against the release stops compiling, so the member comes with a default
+/// body, or not at all.
+List<String> bodilessMembersAdded(
+  Iterable<String> released,
+  Iterable<String> current,
+  String type,
+) {
+  final promised = released.any(
+    (String snapshot) => parseApi(snapshot).values.any(
+      (ApiLibrary library) => library.declarations.containsKey(type),
+    ),
+  );
+  if (!promised) return const <String>[];
+  final before = bodilessMembersOf(released, type);
+  return <String>[
+    for (final MapEntry(:key, :value) in bodilessMembersOf(
+      current,
+      type,
+    ).entries)
+      if (!before.containsKey(key)) value,
+  ]..sort();
+}
+
 /// Every type a snapshot declares as an `enum` or a `sealed` class, with
 /// which of the two it is, once each however many of its libraries declare
 /// it.
@@ -2981,6 +3049,62 @@ List<(String, String)> proveApiDetectorsWork() {
       'hooks handed nothing',
       'read $bare, where only a bodiless method with no parameter is one',
     ));
+  }
+
+  // Bases implemented outside. Mutation: read only [type]'s own block and
+  // the member its parent gains is missed; let the first declaration lose
+  // to a later one and a body the type gives is read as abstract; read
+  // constructors and a factory reads as a member to write.
+  const root = '${lib}abstract base class Root\n  abstract void a()\n';
+  const seam =
+      'abstract base class Seam extends Root\n'
+      '  Seam()\n  static void s()\n  void b()\n';
+  List<String> added(String before, String after) =>
+      bodilessMembersAdded(<String>[before], <String>[after], 'Seam');
+  for (final (fixture, before, after) in <(String, String, String)>[
+    ('a bodiless member', '$root$seam', '$root$seam  abstract void c()\n'),
+    (
+      'a body taken away',
+      '$root$seam',
+      '$root${seam.replaceFirst('  void b()', '  abstract void b()')}',
+    ),
+    (
+      'a bodiless member on the parent',
+      '$root$seam',
+      '$root  abstract void d()\n$seam',
+    ),
+  ]) {
+    if (added(before, after).length != 1) {
+      broken.add((
+        'bases implemented outside',
+        'missed $fixture: ${added(before, after)}',
+      ));
+    }
+  }
+  for (final (fixture, before, after) in <(String, String, String)>[
+    ('a member with a body', '$root$seam', '$root$seam  void c()\n'),
+    (
+      'a static and a constructor',
+      '$root$seam',
+      '$root$seam  static void t()\n  factory Seam.other()\n',
+    ),
+    (
+      'a parent member the seam gives a body',
+      '$root$seam',
+      '$root  abstract void b()\n$seam',
+    ),
+    (
+      'a seam the release did not have',
+      root,
+      '$root$seam  abstract void c()\n',
+    ),
+  ]) {
+    if (added(before, after).isNotEmpty) {
+      broken.add((
+        'bases implemented outside',
+        'fired on $fixture: ${added(before, after)}',
+      ));
+    }
   }
 
   // Interfaces. Mutation: drop the `interface` test and every base class is

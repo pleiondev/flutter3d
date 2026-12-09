@@ -1,0 +1,36 @@
+name: outside_bases
+description: "One minimal class per base code outside the engine implements, written against the published API only, so a member added to a base without a default fails CI where an outside implementation would."
+publish_to: 'none'
+version: 1.0.0
+resolution: workspace
+
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+
+# **Every engine package by path, as an outside project overrides them.** No
+# `src/` import anywhere in this package: the structure rule `an outside
+# example reaches only the published API` reads every file here and refuses
+# one. The list is `implementedOutside` in tool/structure/repository.dart;
+# the rule `a base implemented outside gains a member only with a body`
+# fails when one of its bases has no class here.
+dependencies:
+  flame_flutter3d:
+    path: ../../packages/flame_flutter3d
+  flutter3d_app:
+    path: ../../packages/flutter3d_app
+  flutter3d_audio_core:
+    path: ../../packages/flutter3d_audio_core
+  flutter3d_core:
+    path: ../../packages/flutter3d_core
+  flutter3d_hardware:
+    path: ../../packages/flutter3d_hardware
+  flutter3d_hub:
+    path: ../../packages/flutter3d_hub
+  flutter3d_net:
+    path: ../../packages/flutter3d_net
+  flutter3d_physics:
+    path: ../../packages/flutter3d_physics
+  flutter3d_plugin_api:
+    path: ../../packages/flutter3d_plugin_api
+  flutter3d_sim:
+    path: ../../packages/flutter3d_sim

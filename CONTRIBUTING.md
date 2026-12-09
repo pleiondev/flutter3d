@@ -98,7 +98,7 @@ contract, or says in `edgesWithoutFakes` why a test needs none; the rule
 
 ## Architecture is checked by scans, not by review
 
-`dart run tool/structure.dart` holds 176 rules about how the repository is
+`dart run tool/structure.dart` holds 177 rules about how the repository is
 arranged — that a genre package names no other genre, that the hardware layer
 names no graphics API, that the engine names no backend, that a simulation step
 reaches for no clock and no loose dice. It runs first in CI and takes under a
@@ -276,6 +276,18 @@ The same snapshots hold the shapes a minor could not mend later:
   can name too.
 - **A budget a caller sets is a `Duration`**; a measurement may be integral
   microseconds (`cpuMicros`), listed in `unitSuffixAllowed`.
+- **A member added to a base outside code implements has a body.** The
+  bases are `implementedOutside` in `tool/structure/repository.dart`
+  (decision 6 of `tasks/1.0-stability.md`: the HAL, physics backends, audio,
+  decoders and writers, network transports, storage and plugins), each with
+  a class in `examples/outside_bases` that `analyze` compiles, and the rule
+  `a base implemented outside gains a member only with a body` names one
+  added without a body since the last release tag, or one whose body was
+  taken away. To add a member to such a base, give it a default that keeps
+  an implementation written against the release right (the old behaviour,
+  a refusal, or a call to members it already has), regenerate the snapshot, and leave `examples/outside_bases`
+  alone: if the class there has to change, the member is a break and waits
+  for 2.0. A new base for outside code goes into the list with a class there.
 
 Three structure rules hold it:
 

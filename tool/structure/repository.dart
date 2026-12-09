@@ -2311,6 +2311,70 @@ const Map<String, String> interfaceClassAllowed = <String, String>{
       'flutter3d_wgpu: a handle the drawing device hands out from `createSurface` and implements itself, in the library that holds its images; an application calls it and never writes one, so a member added later breaks no implementation outside the package',
 };
 
+/// The bases code outside this repository implements, by name, with the
+/// package whose snapshot declares each and the seam it is.
+///
+/// **Decision 6 of `tasks/1.0-stability.md`, one list.** Outside code may
+/// implement the HAL, physics backends, audio, decoders and writers, network
+/// transports, storage and plugins, and new members on these arrive only
+/// with a default. Each is an `abstract base class` an outside class
+/// `extends`, so a member added with a body breaks nobody and one added
+/// without a body breaks every implementation. The rule `a base implemented
+/// outside gains a member only with a body` reads this list against the
+/// snapshots at the newest release tag, and `examples/outside_bases` holds
+/// one minimal implementation of each, written as from outside, which the
+/// `analyze` step of CI compiles.
+///
+/// `StepClock` is not one of decision 6's seams: it is the Flame bridge's
+/// clock, a mixin class a game mixes in. It is listed because a game outside
+/// writes `with StepClock` as it writes `extends` against the rest, and
+/// `interfaceClassAllowed` lets it stay a mixin class on the promise that
+/// every member it has carries a body; this is what holds that promise.
+const Map<String, ({String package, String seam})> implementedOutside =
+    <String, ({String package, String seam})>{
+      'GraphicsDevice': (
+        package: 'flutter3d_hardware',
+        seam: 'the HAL: a drawing device',
+      ),
+      'PhysicsBackend': (
+        package: 'flutter3d_physics',
+        seam: 'a physics backend',
+      ),
+      'AudioBackend': (
+        package: 'flutter3d_audio_core',
+        seam: 'audio: a mixer behind the engine',
+      ),
+      'ModelDecoder': (package: 'flutter3d_core', seam: 'a model decoder'),
+      'ModelWriter': (package: 'flutter3d_core', seam: 'a model writer'),
+      'PeerWire': (
+        package: 'flutter3d_net',
+        seam: 'a network transport between peers',
+      ),
+      'HubTransport': (
+        package: 'flutter3d_hub',
+        seam: 'a network transport to the model hub',
+      ),
+      'Storage': (package: 'flutter3d_app', seam: 'storage for documents'),
+      'TelemetrySink': (
+        package: 'flutter3d_sim',
+        seam: 'a network transport: where telemetry uploads go',
+      ),
+      'Flutter3dPlugin': (package: 'flutter3d_plugin_api', seam: 'a plugin'),
+      'GenrePlugin': (package: 'flutter3d_sim', seam: 'a plugin: a genre'),
+      'LightingModelAddon': (
+        package: 'flutter3d_core',
+        seam: 'a plugin: lighting models',
+      ),
+      'RenderStepAddon': (
+        package: 'flutter3d_core',
+        seam: 'a plugin: render steps',
+      ),
+      'StepClock': (
+        package: 'flame_flutter3d',
+        seam: 'not decision 6: the Flame clock a game mixes in',
+      ),
+    };
+
 /// Exceptions not yet named `…Exception`, by name, with who renames them.
 ///
 /// **A to-do list, not an exemption**, like the interface list the

@@ -431,6 +431,10 @@ List<Rule> get allRules => <Rule>[
     name: 'a type somebody implements is a base class, not an interface',
     run: _noNewInterfaces,
   ),
+  (
+    name: 'a base implemented outside gains a member only with a body',
+    run: _outsideBasesGrowWithBodies,
+  ),
   (name: 'an edge of the engine ships its fake', run: _edgesHaveFakes),
   (
     name: 'a test stands in for an engine registry with its fake',
@@ -9484,6 +9488,126 @@ List<Finding> _noNewInterfaces() {
             'an interface. Take the entry out',
       ),
     );
+  }
+  return found;
+}
+
+/// A base code outside implements ([implementedOutside]) gains a member
+/// only with a body: one without, here or on a type above it, since the
+/// newest release tag is named, whatever version or label it carries.
+///
+/// **Decision 6 of `tasks/1.0-stability.md`.** The HAL, physics backends,
+/// audio, decoders and writers, network transports, storage and plugins
+/// are written outside this repository, against a release. The API rules
+/// call a bodiless member added to them a break and ask for a major and a
+/// label; this one does not take either, because a major is exactly what
+/// the promise says these types never need: the member comes with a
+/// default, or not at all. The baseline is the snapshot at the newest
+/// `vX.Y.Z` tag, read with `git show`, the one the API rules read.
+///
+/// It also holds the list to the tree: each entry is declared by the
+/// snapshot of the package it names, as a class outside code can extend or
+/// mix in, and `examples/outside_bases` extends or mixes in each one, so
+/// the `analyze` step of CI compiles a class written against every base
+/// and fails on a member the classes there do not write.
+///
+/// Mutation: add `abstract void probe();` to `GraphicsDevice`, regenerate
+/// its snapshot, and this names it; give it a body and it is quiet; take
+/// `Storage` out of `examples/outside_bases`, and this names it.
+List<Finding> _outsideBasesGrowWithBodies() {
+  final root = repositoryRoot;
+  final found = <Finding>[];
+  final current = _publishedSnapshots;
+
+  String? git(List<String> args) {
+    try {
+      final result = Process.runSync('git', args, workingDirectory: root.path);
+      return result.exitCode == 0 ? result.stdout as String : null;
+    } on ProcessException {
+      return null;
+    }
+  }
+
+  final tags =
+      <String>[
+        for (final tag in (git(<String>['tag', '--list', 'v*']) ?? '').split(
+          '\n',
+        ))
+          if (parseVersion(tag.trim().replaceFirst('v', '')) != null)
+            tag.trim(),
+      ]..sort(
+        (String a, String b) =>
+            compareVersionTexts(b.substring(1), a.substring(1))!,
+      );
+  final tag = tags.firstOrNull;
+  final released = <String>[
+    if (tag != null)
+      for (final MapEntry(key: name, value: dir) in _publishedPackages.entries)
+        if (git(<String>[
+              'show',
+              '$tag:${relative(File('${dir.path}/api/$name.api'), root)}',
+            ])
+            case final String text)
+          text,
+  ];
+
+  final stubs = Directory('${root.path}/examples/outside_bases/lib');
+  final written = stubs.existsSync()
+      ? <String>[
+          for (final f in dartFilesIn(stubs)) f.readAsStringSync(),
+        ].join('\n')
+      : '';
+
+  for (final MapEntry(key: type, value: (:package, seam: _))
+      in implementedOutside.entries) {
+    final where = 'packages/$package/api/$package.api';
+    final block = <ApiBlock>[
+      if (current[package] case final String snapshot)
+        for (final library in parseApi(snapshot).values)
+          if (library.declarations[type] case final ApiBlock b) b,
+    ].firstOrNull;
+    if (block == null) {
+      found.add(
+        Finding(
+          'tool/structure/repository.dart',
+          '`implementedOutside` names `$type` in $package, whose snapshot '
+              'does not declare it. Name the package that does, or take the '
+              'entry out',
+        ),
+      );
+      continue;
+    }
+    final header = splitAnnotations(block.header).rest;
+    if (RegExp(r'^(?:\w+ )*?(?:final|sealed|interface) ').hasMatch(header)) {
+      found.add(
+        Finding(
+          where,
+          '`$type` is in `implementedOutside` and declared `$header`, which '
+          'outside code cannot extend',
+        ),
+      );
+    }
+    for (final line in bodilessMembersAdded(released, current.values, type)) {
+      found.add(
+        Finding(
+          where,
+          '`$type` is implemented outside the repository and has to have '
+          '`$line` written since $tag: every implementation written '
+          'against the release stops compiling. Give it a default body',
+        ),
+      );
+    }
+    if (!RegExp(
+      '\\b(?:extends|with)\\s+(?:[\\w\$]+\\s*,\\s*)*${RegExp.escape(type)}\\b',
+    ).hasMatch(written)) {
+      found.add(
+        Finding(
+          'examples/outside_bases',
+          'writes no class that extends or mixes in `$type`, so nothing in CI '
+              'compiles an implementation of it as from outside',
+        ),
+      );
+    }
   }
   return found;
 }
