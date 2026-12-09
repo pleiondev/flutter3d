@@ -1,0 +1,18 @@
+name: flutter3d_window_example
+description: "A lit room with a turning cube, drawn by wgpu in a window of its own and run with dart run: no Flutter in the program."
+publish_to: 'none'
+resolution: workspace
+
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+
+# No `flutter:` here and none anywhere below: `tool/structure.dart` holds
+# this package's graph to that, as it holds flutter3d_window's.
+dependencies:
+  flutter3d_window: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_core: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_foundation: '>=1.0.0-rc.3 <1.1.0'
+  # `LoopPhase`, which the demo's systems are added under.
+  flutter3d_plugin_api: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_sim: '>=1.0.0-rc.3 <1.1.0'
+  vector_math: ^2.2.0

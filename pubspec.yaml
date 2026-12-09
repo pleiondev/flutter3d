@@ -43,6 +43,8 @@ workspace:
   - packages/flutter3d_webgl/example
   - packages/flutter3d_webgpu
   - packages/flutter3d_wgpu
+  - packages/flutter3d_window
+  - packages/flutter3d_window/example
   - packages/flutter3d/example
   - packages/flutter3d_audio_core
   - packages/flutter3d_audio

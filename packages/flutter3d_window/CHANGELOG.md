@@ -1,0 +1,26 @@
+## 1.0.0-rc.3
+
+- **A scene in a window of its own, in plain Dart.** `runWindowed` opens a
+  window, the wgpu drawing device, the renderer, a fixed-step `EngineLoop`
+  and its `InputState`, and runs them until the window is closed; then it
+  lets go of everything and returns, so `dart run` ends cleanly. No
+  Flutter anywhere in the graph, which `tool/structure.dart` holds the
+  package and its example to.
+- **The window is GLFW's, through `dart:ffi`.** The build hook fetches GLFW
+  3.4's macOS release, checks its sha256 and links it into
+  `csrc/f3d_window.c`, whose callbacks queue the window's events as records
+  that `GlfwWindowSystem` polls: keys, mouse buttons, the cursor, the
+  scroll, a resize, a close, focus, and every gamepad with a standard
+  mapping. On macOS the window's view is backed by a `CAMetalLayer`, and
+  every windowing call runs on the process's main thread, which the
+  library borrows from the waiting Dart VM and gives back.
+- **`WindowInput` writes it into the engine's one input model**: WASD and
+  the arrows move, shift runs, space jumps, the mouse turns the look while
+  the cursor is captured, a gamepad's left stick moves past a rescaled dead
+  zone and its right stick turns the look by the frame's time. Losing
+  focus lets go of what the window pressed, and only that.
+- **No window, no GPU: a refusal that says why.** A build without GLFW (any
+  target but macOS so far), a platform whose windowing will not start, or
+  a window with no surface throws `WindowUnavailableException`; a machine
+  with no adapter throws the device's `DeviceUnavailableException`; in
+  each case nothing is left open.
