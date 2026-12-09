@@ -200,7 +200,7 @@ its own, labelled in the CHANGELOG.
 
 So read the version as the Flame major it works with: the pubspec names that
 Flame (`flame: ^1.38.2`).
-flutter3d itself is asked for with a caret on its major (`^1.0.0-rc.3`), so
+flutter3d itself is asked for with a caret on its major (`^1.0.0-rc.4`), so
 every 1.x of the engine resolves under every 1.x of this package.
 [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md#versions)
 says the same for all four Flame bridges.

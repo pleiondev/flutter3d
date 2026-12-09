@@ -44,7 +44,7 @@ its own, labelled in the CHANGELOG.
 It names no Flame type today, and keeps the bridges' line all the same, as
 a package for Flame games.
 It stays outside the 1.0 promise while dashwire is before 1.0.
-flutter3d itself is asked for with a caret on its major (`^1.0.0-rc.3`), so
+flutter3d itself is asked for with a caret on its major (`^1.0.0-rc.4`), so
 every 1.x of the engine resolves under every 1.x of this package.
 [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md#versions)
 says the same for all four Flame bridges.
