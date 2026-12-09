@@ -1,6 +1,6 @@
 # Roadmap
 
-Revised 2026-10-26, for the 1.0.0-rc.3 tree.
+Revised 2026-12-09, for the `1.0.0-rc.4` tree.
 
 This file is rewritten at every candidate and at every release, and a
 structure rule fails when the version it names is not the one the packages
@@ -8,100 +8,122 @@ carry. What has already shipped is not here: it is in each package's
 `CHANGELOG.md`, beside the version that carries it. This file is the part
 that has not happened yet, and one paragraph on where the tree stands.
 
-The working plan behind it is
-[`tasks/1.0-rc3-plan.md`](tasks/1.0-rc3-plan.md), and the seams 1.x is
-built on are [`tasks/1.0-seams.md`](tasks/1.0-seams.md). If this file and
-the plan disagree, the plan was revised later and this file is wrong.
+The working plan behind it is kept in the project's tracker, not in the
+repository; the wgpu part of it is
+[`tasks/rc4-wgpu-standalone.md`](tasks/rc4-wgpu-standalone.md), and the
+seams 1.x is built on are [`tasks/1.0-seams.md`](tasks/1.0-seams.md).
 
 ## Where it stands
 
-`1.0.0-rc.2` is on pub.dev: 61 packages, tagged `v1.0.0-rc.2` on
-2026-10-24. Everything a user can write against it is the 1.0 contract,
-and a break between it and rc.3 comes only with its entry in the
-`1.0.0-rc.2_to_rc.3` migration table and a **Breaking:** line in its
-package's change log.
+`1.0.0-rc.3` is on pub.dev: 64 packages, tagged `v1.0.0-rc.3` and
+published on 2026-12-09. A project that wants it asks for `^1.0.0-rc.3` by
+name, because until 1.0.0 a prerelease is never pub.dev's default.
 
-The tree carries `1.0.0-rc.3`: 64 packages, the viewer kit, OpenXR and the
-Rapier backend new among them, every version, sibling floor, constraint the
-tools write and the migration table's `to:` moved to it. It is not on
-pub.dev yet, so the published candidate is still rc.2, and a project asks
-for whichever it wants by name: until 1.0.0 a prerelease is never pub.dev's
-default.
+The tree carries `1.0.0-rc.4`: 65 packages, `flutter3d_window` the new one.
+Every version, sibling floor and constraint the tools write has moved to it,
+and each package's change log opens with a `1.0.0-rc.4` section. The
+migration table from rc.3 to rc.4 is open and its `to:` is not chosen yet.
+Nothing of rc.4 is on pub.dev.
 
-## 1.0.0-rc.3: breadth
+## 1.0.0-rc.4: the freeze passes
 
-1.0.0 follows rc.4, never rc.2. In the rc.3 tree: `ModelViewer3D` with a
-network source and AR, video and camera textures; text, billboards,
-sprites, point clouds and clip planes; the subsurface, cloth and hair
-models, ground in layers and grass; reverb, ribbon trails and grass
-fields; the viewer kit; rules and checked questions for lessons; WebXR and
-OpenXR; drawing through wgpu-native on Linux and Windows; Rapier; the post
-effects' second half; the hub's client and `vendor`; plugins in a stock
-editor; kernel language 3; HDR environments, a shadow catcher and a
-backdrop; off-mesh links, a HUD and captions; ASTC, the thermal reading and
-rumble; specular anti-aliasing, bloom without fireflies, orthographic
-fits, a shockwave, colour-vision simulation, display-referred surfaces,
-the depth, stall and NaN diagnostics, conditional pipelines, the parity
-probe and `flutter3d render`, contact sounds, spring bones and streamed
-cells; box-projected probes with blend volumes, sub-emitters (written in
-an `.f3dfx` too), tube and disc lights as widgets and a quality policy
-that reads the heat in a real view; local fog volumes and particles
-colliding with the depth readback; the collision overlay, the scene
-inspector over the VM service and MCP, and the build's size report; GPU,
-memory and network panels in the inspector, a Basis Universal encoder in
-the asset build, a plugin's model decoder handed its import settings in
-the build, and an entity inspector in the simulation's MCP server; split
-viewports, a cut plane and terrain sculpting and painting with undo in
-the level editor, and terrain and viewport commands for agents; instance
-picking, and a pick's depth and position, contributor hits held to the
-cut and the meshes in front, and particles and overlays answering them;
-`SceneEncodeRequest` with a layer mask, a mesh list, a cull mode and an
-override material; material language 5 with uniform arrays; patterned
-polylines and `pbrLayeredFull`; line sets and draw ranges, feature edges
-and a scene's line sets written through `sceneToModelDocument`; the clip
-planes' GPU half and eye-dome lighting; two-plane video on the GPU and a
-browser's `<video>` element through `PlatformTextures`; reflections at a
-lower resolution, an effect that reads its last frame and a node mask for
-custom passes; Rapier in the browser; MSAA and indirect draws on the wgpu
-drawing device, which has a golden set of its own, and both eyes in one
-pass on it where the application builds wgpu-native with multiview; a
-registry of physics backends; glTF extension readers a plugin registers,
-with every vendor's extension block kept; and the model hub's server and
-its static mirror.
+rc.4 breaks API, and I would rather say so here than have somebody find it
+in a failed `pub upgrade`. Breaking changes are allowed in rc.4 and rc.5
+and nowhere after them. What breaks so far:
+
+- **The floors.** Every package asks for Flutter 3.50.0 and Dart 3.14.0;
+  rc.3 asked for 3.47.0 and 3.12.0. A project on an older Flutter has to
+  move to take rc.4.
+- **Four closed sets are open now.** `CloudFetch` and `CloudPut` were a
+  yes, a no and an unknown, and the stores behind them already answer more
+  than that (a conflict, a write accepted before it is kept), so they are
+  `abstract final` instead of sealed. `GridHeading` and `ShadowCasterFaces`
+  are classes with constants instead of enums, so a minor can add diagonal
+  steps to one and a value that follows each material's side to the other;
+  their `index` is gone. A `switch` over any of the four now ends with a
+  wildcard. The other 25 closed sets were checked again and stay closed,
+  each with its reason written beside it.
+
+Each of these has a **Breaking:** line in its package's change log, and
+the four open sets have entries in the rc.3 to rc.4 migration table.
+
+Already in the tree:
+
+- **wgpu without Flutter.** A scene runs in a window of its own with
+  `dart run`: `flutter3d_window` is plain Dart over GLFW, and the wgpu
+  drawing device presents into the window's surface. It runs on macOS
+  today. The device itself got what wgpu has and it lacked: storage in
+  render stages, occlusion queries, render bundles, indirect dispatch and
+  the rest of that list. Its conformance run went from 16 declined checks
+  to 7, and the ones left are things wgpu-native does not have.
+- **Compute on Impeller, behind a flag.** With the `impellerCompute` user
+  define, the build hook compiles the engine's compute stages for
+  Impeller where the SDK's `flutter_gpu` has the compute pass. Today that
+  means Flutter beta. On stable the same pubspec builds without them, and
+  nothing about it is promised on stable yet.
+- **visionOS as an iPad app.** An iOS build of the engine installs and
+  draws through Impeller in the visionOS simulator. No headset has run it.
+  tvOS does not run the engine: Flutter has no tvOS target.
+- **The contracts written down before they freeze.** The build contract
+  (hook keys, asset paths, CLI flags) is a snapshot that a structure rule
+  compares. A base class implemented outside the engine gains a member only
+  with a body. The version rules for after 1.0 are in
+  [SUPPORT.md](SUPPORT.md). The Flame bridges are numbered after Flame
+  instead of with the engine.
+- **The Flutter boundary.** Every package is either plain Dart or a named
+  Flutter adapter, and the 26 packages that resolve Flutter are counted with
+  what each one takes from it. The plan for moving the rest off Flutter is
+  written; none of it is started.
 
 The tag waits for:
 
-- **What rc.3 still has to land**: its proofs. The additive recheck is
-  done and the version is moved. Multiview in the scene pass
-  (`RenderSettings.multiview`, off by default) and the occlusion pass over
-  the environment's depth (`EnvironmentOcclusionNode`, fed by WebXR depth
-  sensing) are in and proven headless; they wait on Quest, WebXR and
-  ARCore.
-- **Green.** The full local `tool/ci.sh` and the forge's jobs, and seven
-  green nights.
-- **Proof on hardware**: of R0, frame pacing, the soaks and the Windows
-  session; and the new looks recorded on the five backends.
-- **Published.** 64 packages in the layer order with `^1.0.0-rc.3`.
+- **The rest of the freeze passes.** Privatizing symbols nobody outside
+  uses, cutting the MCP tool list down before it freezes, reference tapes
+  that hold the `SimulationVersion`, `flutter3d migrate` rewriting files on
+  disk, one `.f3dmat` extension, a `.fscene` converter, and the second step
+  off Flutter: plain signatures and the app and game layers split.
+- **Room in the HAL.** An opaque bind group handle, 16-bit and normalized
+  vertex formats, reserved capability flags, texture arrays and binding
+  sets on Impeller, and polyfills for mipmap generation and 3D textures
+  where `flutter_gpu` has none.
+- **Additive contracts.** Units as a public type, experiment fields with
+  numeric answers, a run bundle that names the engine version and its
+  inputs, and game contracts for balance data, animation events,
+  achievements and consent.
+- **wgpu on the other platforms.** The window on Linux and Windows, Vulkan
+  and Direct3D 12 frames held to Impeller, and green Linux (lavapipe) and
+  Windows (WARP) jobs.
+- **Proof on hardware.** The phone matrix, rollback between eight phones
+  over Wi-Fi, time to first frame on phones, the Chromebook run, a day-long
+  run on Windows and in Chrome, and a night on Flutter beta.
+- **Green and published.** The full local `tool/ci.sh`, the forge's jobs,
+  and 65 packages uploaded in layer order with `^1.0.0-rc.4`.
 
-## 1.0.0-rc.4: the phones
+## 1.0.0-rc.5
 
-The rest of R0 gates a fourth candidate: the phone matrix (R0.4, and R0.9
-on phones) and the Chromebook run. rc.4 changes no API that rc.3 published
-unless one of those runs finds a bug the contract already names.
+The last candidate, and the last place an API may break. It carries what
+was decided on 2026-12-07 and is too big for rc.4: parallax occlusion,
+2D in a scene through the Flame bridge, probe GI and ray-traced GI, tvOS
+and visionOS as platforms of their own, a host that draws a frame without
+Flutter, and an adapter from `flutter3d_physics` to an outside
+`PhysicsSimulation` contract. Before it is tagged, three to five projects
+we did not write check the API.
 
 ## 1.0.0
 
-rc.3 green, and the model hub's server ready, because the cookbook and the
-site load models from it and a 1.0.0 with the hub "coming soon" is worse
-than one without it. The server's list: immutable versions, a public mirror
-whose address is in the 1.0 client, `Cache-Control: immutable`, CORS and a
-rate limit, a quota, sign-in to upload, a report button, terms of use and a
-DMCA procedure, and a licence field on publishing. If the list is not done,
-the tag waits. Built in rc.3 (`cloud/server/lib/src/hub/`): immutable
-versions, the byte-copy mirror tool, `Cache-Control: immutable` on files,
-CORS, a rate limit, a quota, sign-in to upload, a licence field. The report endpoint and its moderator
-listing, and the hub's section of the content policy, are in the tree. Still
-to do: deploying the server and the mirror, and the button in the clients.
+After rc.5 comes a hold: two weeks with no change in any `.api` snapshot
+and seven green nights. Then 1.0.0, with the model hub's server ready,
+because the cookbook and the site load models from it and a 1.0.0 with the
+hub "coming soon" is worse than one without it. The server's list:
+immutable versions, a public mirror whose address is in the 1.0 client,
+`Cache-Control: immutable`, CORS and a rate limit, a quota, sign-in to
+upload, a report button, terms of use and a DMCA procedure, and a licence
+field on publishing. If the list is not done, the tag waits. Built in
+`cloud/server/lib/src/hub/`: immutable versions, the byte-copy mirror tool,
+`Cache-Control: immutable` on files, CORS, a rate limit, a quota, sign-in to
+upload, a licence field, the report endpoint and its moderator listing, and
+the hub's section of the content policy. Still to do: deploying the server
+and the mirror, and the button in the clients.
 
 From 1.0.0 the packages follow strict semver, and [SUPPORT.md](SUPPORT.md)
 says which releases get fixes and for how long. They share a major.minor:
@@ -146,11 +168,9 @@ holds against its own references, and the outside sample plugin builds.
     encoders; compute, multi-draw-indirect, queries and bundles on the wgpu
     drawing device; float images on the wgpu sidecar and shared-memory
     atomics in the kernel language; rumble on Windows and Linux; low-power
-    mode on Android. Impeller compute and 2D texture arrays once the Flutter
-    floor carries flutter/flutter#193805 and #190036:
-    `GpuRenderBackend.upstreamFeatures` already reports them at run time,
-    and `ComputeEncoder` maps onto the merged ComputePass and binding sets
-    with no HAL change. Impeller multiview, once flutter_gpu has array
+    mode on Android. Impeller compute without the
+    `impellerCompute` flag, and 2D texture arrays, once the Flutter floor
+    carries flutter/flutter#193805 and #190036 on stable. Impeller multiview, once flutter_gpu has array
     textures (native multiview is wgpu's until then).
   - **Shapes kept with their room.** A public `Spatial3DState`,
     `Camera3D(viewport:, priority:, layerMask:)`, `FrameSequence`,

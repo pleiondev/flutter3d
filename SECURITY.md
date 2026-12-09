@@ -1,6 +1,6 @@
 # Security policy
 
-Revised 2026-10-26, for the `1.0.0-rc.3` tree.
+Revised 2026-12-09, for the `1.0.0-rc.4` tree.
 
 ## Reporting a vulnerability
 
@@ -116,11 +116,23 @@ talk to a network or load code come after it.
   In scope: a read that reaches a host or a path other than the one the
   model and its sibling files resolve to, and a `NetworkAssetCache` entry
   served for another URL.
-- **Native libraries a build hook fetches.** The Rapier backend
-  (`flutter3d_physics_rapier`) and the OpenXR shim (`flutter3d_openxr`)
-  download a pinned binary or SDK and check its SHA-256 before using it, or
-  build from source. In scope: a hook that uses bytes other than the pinned
-  ones, or writes outside the build's own output.
+- **Native libraries a build hook fetches.** Four hooks download code
+  that ends up linked into an application, each from a pinned release whose
+  SHA-256 is written in the package:
+  - `flutter3d_wgpu` takes wgpu-native's release archive for the target,
+    and builds without wgpu when the checksum differs. With the `multiview`
+    user define it takes the release's source archive instead, checked the
+    same way, and builds it with cargo;
+  - `flutter3d_window` takes GLFW's release archive and links it into its
+    small C library, and builds without a window when the checksum differs;
+  - `flutter3d_physics_rapier` takes the prebuilt Rapier library from this
+    repository's own release, and builds it with cargo from the package's
+    `Cargo.lock` when the binary is missing or its checksum differs;
+  - `flutter3d_openxr` takes the OpenXR SDK and the Vulkan headers it
+    builds its shim against, and builds no shim when a checksum differs.
+
+  In scope: a hook that uses bytes other than the pinned ones, or writes
+  outside the build's own output.
 - **XR runtimes** (`WebXrSession` in `flutter3d_app`, `OpenXrSession` in
   `flutter3d_openxr`). They read poses, hands, hit tests, anchors and depth
   from the browser or the headset's runtime. In scope: a session that asks
