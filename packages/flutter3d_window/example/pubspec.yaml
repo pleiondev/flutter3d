@@ -4,7 +4,7 @@ publish_to: 'none'
 resolution: workspace
 
 environment:
-  sdk: ">=3.12.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 
 # No `flutter:` here and none anywhere below: `tool/structure.dart` holds
 # this package's graph to that, as it holds flutter3d_window's.

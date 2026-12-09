@@ -1,5 +1,8 @@
 ## 1.0.0-rc.4
 
+- **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes
+  with; it was 3.12.0. A project on an older Dart moves to 3.14 to take this
+  release.
 - **A device that computes and refuses a bundle of kernels declines the
   kernel checks** rather than failing them, with the device's own words:
   Impeller computes the stages its build compiled and runs no

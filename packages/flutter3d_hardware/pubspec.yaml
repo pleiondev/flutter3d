@@ -23,7 +23,7 @@ resolution: workspace
 # naming the framework it is otherwise silent about. `present` moved to
 # `presentFrame` in `flutter3d_app`, and nothing here names Flutter any more.
 environment:
-  sdk: ">=3.12.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 
 # Declared rather than left to pub.dev's detector: plain Dart that reaches
 # no `dart:io`, `dart:isolate` or `dart:ffi` from its libraries, so every

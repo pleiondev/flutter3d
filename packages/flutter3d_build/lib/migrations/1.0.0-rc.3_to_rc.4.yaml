@@ -151,6 +151,26 @@ entries:
       the constant reads the newer number; a project on Flutter 3.47 to 3.49
       moves to 3.50 or newer to take this release.
 
+  - id: build-dartFloor-3.14
+    package: flutter3d_build
+    symbol: dartFloor
+    kind: none
+    reason: >-
+      Every package names Dart >=3.14.0 now, the Dart that Flutter 3.50 comes
+      with, where it named 3.12.0, so `doctor` holds a project to 3.14.0 and
+      every package is on language version 3.14. Code that compared a Dart
+      with the constant reads the newer number; a project on Dart 3.12 or
+      3.13 moves to 3.14 or newer to take this release.
+
+  - id: build-dartTested-3.14
+    package: flutter3d_build
+    symbol: dartTested
+    kind: none
+    reason: >-
+      CI runs the plain Dart packages on Dart 3.14.2, the Dart of the Flutter
+      it runs, where it ran 3.13.0, which is below the new floor. Code that
+      read the constant reads the newer number.
+
   - id: hardware-TextureType-values
     package: flutter3d_hardware
     symbol: TextureType.values

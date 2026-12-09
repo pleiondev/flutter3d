@@ -20,8 +20,9 @@
   drives it.
 
 - **Breaking: the Flutter floor is 3.50.0**, in every package that names
-  Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
-  this release.
+  Flutter; it was 3.47.0, and the Dart floor is the 3.14.0 that Flutter 3.50
+  comes with; it was 3.12.0. A project on an older Flutter moves to 3.50 to
+  take this release.
 - **The 16-texture limit on OpenGL ES is gone with the 3.50 floor.**
   Flutter 3.50 checks the combined limit the driver reports
   (flutter/flutter#189332), so `createPipeline` no longer counts the two

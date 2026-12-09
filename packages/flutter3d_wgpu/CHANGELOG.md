@@ -1,5 +1,8 @@
 ## 1.0.0-rc.4
 
+- **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes
+  with; it was 3.12.0. A project on an older Dart moves to 3.14 to take this
+  release.
 - **The drawing device has what wgpu has (1.0.0-rc.4).** Occlusion
   queries (`createQuerySet(QueryType.occlusion)`, `beginOcclusionQuery`),
   render bundles (`createRenderBundleEncoder`, `executeBundles`; a count

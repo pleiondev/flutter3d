@@ -11,7 +11,7 @@ topics:
 resolution: workspace
 
 environment:
-  sdk: ">=3.12.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 
 # A build hook runs where a game is built, so the desktops, as
 # `flutter3d_build` declares. A game for any platform may still depend on a

@@ -17,7 +17,7 @@ resolution: workspace
 # for: writing a backend means implementing `flutter3d_hardware`, not understanding
 # the renderer.
 environment:
-  sdk: ">=3.12.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
   flutter: '>=3.50.0'
 
 # Declared rather than left to pub.dev's detector: WebGL2 through

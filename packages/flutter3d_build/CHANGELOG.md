@@ -3,6 +3,10 @@
 - **Breaking: `flutterFloor` is `'3.50.0'`**, the floor every package of
   the shelf names now; it was `'3.47.0'`. `doctor` reports a Flutter below
   3.50.0 as too old, and the projects `init` writes ask for `>=3.50.0`.
+- **Breaking: `dartFloor` is `'3.14.0'`**, the Dart that Flutter 3.50 comes
+  with; it was `'3.12.0'`. `doctor` reports a Dart below 3.14.0 as too old,
+  the projects `init` writes ask for `>=3.14.0 <4.0.0`, and `dartTested` is
+  `'3.14.2'`.
 
 ## 1.0.0-rc.3
 

@@ -1,5 +1,8 @@
 ## 1.0.0-rc.4
 
+- **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes
+  with; it was 3.12.0. A project on an older Dart moves to 3.14 to take this
+  release.
 - **`ComputeKernel.toGlsl`: a kernel as one GLSL compute shader**, for
   `impellerc`. How the engine's compute stages reach Impeller on a Flutter
   whose flutter_gpu has the compute pass (`flutter3d_impeller`'s

@@ -168,7 +168,7 @@ def main():
             f"name: site_{slug}\n"
             "publish_to: none\n"
             "environment:\n"
-            "  sdk: \">=3.12.0 <4.0.0\"\n"
+            "  sdk: \">=3.14.0 <4.0.0\"\n"
             "dependencies:\n"
             "  flutter:\n"
             "    sdk: flutter\n"

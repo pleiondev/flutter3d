@@ -8,8 +8,9 @@
   what a store of your own returns are unchanged. `SaveSync` reports an
   answer it has no step for as `SyncOutcome.refused`, naming it.
 - **Breaking: the Flutter floor is 3.50.0**, in every package that names
-  Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
-  this release.
+  Flutter; it was 3.47.0, and the Dart floor is the 3.14.0 that Flutter 3.50
+  comes with; it was 3.12.0. A project on an older Flutter moves to 3.50 to
+  take this release.
 
 ## 1.0.0-rc.3
 

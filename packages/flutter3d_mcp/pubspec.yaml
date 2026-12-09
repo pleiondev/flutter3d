@@ -13,7 +13,7 @@ topics:
 resolution: workspace
 
 environment:
-  sdk: ">=3.12.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 
 # Declared rather than left to pub.dev's detector: stdio, files, processes
 # and a loopback HTTP server through `dart:io`. The two editors run on the

@@ -20,7 +20,7 @@ resolution: workspace
 # **Never a dependency of a published package**, only a dev dependency: a
 # package that pub.dev serves cannot name one that pub.dev does not have.
 environment:
-  sdk: ">=3.12.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
   flutter: '>=3.50.0'
 
 dependencies:

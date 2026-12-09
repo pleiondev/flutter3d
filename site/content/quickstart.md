@@ -23,7 +23,7 @@ Words that look familiar but mean something specific here are in the [glossary](
 | | |
 |---|---|
 | Flutter | 3.50 or newer; CI runs 3.50.2 stable. The shader bundle is compiled for the SDK that builds the app |
-| Dart | 3.12 or newer (Flutter 3.50 comes with 3.14) |
+| Dart | 3.14 or newer, the one Flutter 3.50 comes with |
 | Platform | macOS and the browser are supported and exercised. Android is played on a real handset (Impeller Vulkan); iOS runs clean in the simulator on Metal; Windows and Linux go through Impeller and are unverified. [SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md) has the table |
 | Impeller | Required on a device. Flutter GPU refuses to start on Skia, and the view then draws through the software rasteriser and says so |
 

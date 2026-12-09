@@ -1,5 +1,8 @@
 ## 1.0.0-rc.4
 
+- **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes
+  with; it was 3.12.0. A project on an older Dart moves to 3.14 to take this
+  release.
 - **A scene in a window of its own, in plain Dart.** `runWindowed` opens a
   window, the wgpu drawing device, the renderer, a fixed-step `EngineLoop`
   and its `InputState`, and runs them until the window is closed; then it

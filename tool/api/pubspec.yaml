@@ -16,7 +16,7 @@ resolution: workspace
 # them use is plain Dart in `tool/structure/api.dart`.
 
 environment:
-  sdk: ">=3.12.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 
 dependencies:
   analyzer: ^13.0.0

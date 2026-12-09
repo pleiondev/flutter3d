@@ -17,7 +17,7 @@ topics:
 # application needs: the surface, storage, widgets in the scene and level
 # loading. What they had that only a game needs went to `flutter3d_game`.
 environment:
-  sdk: ">=3.12.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
   flutter: '>=3.50.0'
 
 # The web too: `src/storage/atomic_write.dart` chooses its filesystem half by

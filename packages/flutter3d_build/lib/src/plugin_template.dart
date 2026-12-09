@@ -379,7 +379,7 @@ topics:
   - flutter3d-plugin
 
 environment:
-  sdk: ">=3.12.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 
 dependencies:
 ${dependencies.join('\n')}
@@ -1165,7 +1165,7 @@ topics:
   - flutter3d-backend
 
 environment:
-  sdk: ">=3.12.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 
 dependencies:
   flutter3d_hardware: ^1.0.0-rc.3

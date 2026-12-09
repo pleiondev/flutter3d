@@ -24,7 +24,7 @@ import 'plugin_discovery.dart';
 
 /// The Dart every pubspec's floor names (SUPPORT.md, "The Flutter and Dart
 /// SDKs"). A structure test reads that section and holds these to it.
-const String dartFloor = '3.12.0';
+const String dartFloor = '3.14.0';
 
 /// The Flutter floor of every package that names Flutter.
 const String flutterFloor = '3.50.0';
@@ -33,7 +33,7 @@ const String flutterFloor = '3.50.0';
 const String flutterTested = '3.50.2';
 
 /// The Dart CI runs the plain Dart packages on.
-const String dartTested = '3.13.0';
+const String dartTested = '3.14.2';
 
 /// How a check came out.
 final class DoctorStatus {

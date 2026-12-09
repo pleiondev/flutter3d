@@ -35,7 +35,7 @@ void main() {
     List<DoctorCheck> run() => runDoctorChecks(
       probe: (String _, List<String> _) => null,
       locate: (ExternalTool _) => null,
-      dartVersion: '3.13.0',
+      dartVersion: '3.14.2',
       project: project,
     );
     final behind = run().firstWhere((DoctorCheck c) => c.name == 'Data files');
@@ -60,7 +60,7 @@ void main() {
     final checks = runDoctorChecks(
       probe: oldFlutter,
       locate: (ExternalTool _) => null,
-      dartVersion: '3.13.0',
+      dartVersion: '3.14.2',
     );
     DoctorCheck named(String name) =>
         checks.firstWhere((DoctorCheck c) => c.name == name);
@@ -74,7 +74,7 @@ void main() {
     final none = runDoctorChecks(
       probe: (String _, List<String> _) => null,
       locate: (ExternalTool _) => '/usr/bin/tool',
-      dartVersion: '3.13.0',
+      dartVersion: '3.14.2',
     );
     expect(
       none.firstWhere((DoctorCheck c) => c.name == 'Flutter').status,

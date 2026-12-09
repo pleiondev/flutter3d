@@ -31,7 +31,7 @@ publish_to: 'none'
 version: 0.1.0+1
 
 environment:
-  sdk: ^3.12.2
+  sdk: ^3.14.0
 
 dependencies:
   flutter:

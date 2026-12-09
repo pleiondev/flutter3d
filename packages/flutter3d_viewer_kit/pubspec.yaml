@@ -12,7 +12,7 @@ topics:
 resolution: workspace
 
 environment:
-  sdk: ">=3.12.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 
 # Plain Dart like the core under it: a viewer's tools are arithmetic over a
 # scene and a ray, and every one of them is tested without a window.

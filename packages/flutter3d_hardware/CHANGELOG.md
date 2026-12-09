@@ -1,5 +1,8 @@
 ## 1.0.0-rc.4
 
+- **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes
+  with; it was 3.12.0. A project on an older Dart moves to 3.14 to take this
+  release.
 - **Breaking: `TextureType.values` grows by `texture2DArray`**,
   flutter_gpu's value from Flutter 3.50, at the end of the list; every type
   before keeps its name, and a handle still says an array with

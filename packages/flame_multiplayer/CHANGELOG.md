@@ -1,5 +1,8 @@
 ## 1.0.0-rc.4
 
+- **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes
+  with; it was 3.12.0. A project on an older Dart moves to 3.14 to take this
+  release.
 - **Numbered after Flame from 1.0.0.** This package goes out as a candidate
   with the engine up to 1.0.0; after it its major follows Flame's (Flame 2.0
   brings 2.0.0 of it, the engine stays) and its minor and patch follow its

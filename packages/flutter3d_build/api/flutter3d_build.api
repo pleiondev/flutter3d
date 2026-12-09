@@ -217,9 +217,9 @@ Answer createProject(String target, String name, {ProjectKind kind = ProjectKind
 
 const String createUsage = … (86c253af)
 
-const String dartFloor = '3.12.0'
+const String dartFloor = '3.14.0'
 
-const String dartTested = '3.13.0'
+const String dartTested = '3.14.2'
 
 const String decodeWorkerUsage = … (53e3c3f5)
 

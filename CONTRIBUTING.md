@@ -41,7 +41,7 @@ that no longer matches what is committed. When a step fails only for you, or
 only for CI, that is the first place to look.
 
 The workspace needs Flutter stable: CI runs Flutter 3.50.2, and the
-pubspecs ask for Dart `>=3.12.0 <4.0.0` and Flutter `>=3.50.0`
+pubspecs ask for Dart `>=3.14.0 <4.0.0` and Flutter `>=3.50.0`
 ([SUPPORT.md](SUPPORT.md)). Impeller and Flutter GPU
 are switched on per application in `Info.plist`; a new application that forgets
 `FLTEnableFlutterGPU` and `FLTEnableImpeller` draws nothing at all and says

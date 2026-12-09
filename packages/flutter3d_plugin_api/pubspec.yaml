@@ -11,7 +11,7 @@ topics:
 resolution: workspace
 
 environment:
-  sdk: ">=3.12.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 
 # **One dependency, the foundation, and that is the point of the package.** A
 # plugin depends on this and on nothing of the engine's, so the engine can

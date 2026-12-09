@@ -108,7 +108,7 @@ void main() {
     final checks = runDoctorChecks(
       probe: (String _, List<String> _) => null,
       locate: (ExternalTool _) => null,
-      dartVersion: '3.13.0',
+      dartVersion: '3.14.2',
       project: _app(),
     );
     expect(_named(checks, 'Asset lines').status, DoctorStatus.problem);
