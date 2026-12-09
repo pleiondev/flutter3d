@@ -1,5 +1,11 @@
 ## 1.0.0-rc.4
 
+- **Breaking: `GridHeading` is an open set.** It is a class with constants
+  rather than an enum, so a minor can add the diagonal steps an eight-way
+  mover takes. `none`, `up`, `down`, `left`, `right`, `dx`, `dy`,
+  `opposite`, `values`, `name` and `byName` are as they were, `index` is
+  gone, and a `switch` over it ends with a wildcard. `opposite` is read
+  from the steps, so a heading added later has one.
 - **Breaking: the Flutter floor is 3.50.0**, in every package that names
   Flutter; it was 3.47.0, and the Dart floor is the 3.14.0 that Flutter 3.50
   comes with; it was 3.12.0. A project on an older Flutter moves to 3.50 to

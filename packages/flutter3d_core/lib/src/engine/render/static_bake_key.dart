@@ -45,12 +45,12 @@ final class StaticBakeKey {
   /// The key of a bake drawn under [settings]: its caster faces, depth
   /// padding and cube resolution.
   StaticBakeKey.of(ShadowSettings settings)
-    : faces = settings.casterFaces.index,
+    : faces = settings.casterFaces,
       padding = settings.depthPadding,
       resolution = settings.cubeResolution;
 
-  /// The caster faces' index in `ShadowCasterFaces.values`.
-  final int faces;
+  /// The caster faces the bake was drawn with.
+  final ShadowCasterFaces faces;
 
   /// The depth padding, a multiplier on the scene bounds along the light's
   /// axis.

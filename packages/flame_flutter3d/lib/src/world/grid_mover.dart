@@ -6,27 +6,53 @@ import 'cell_grid_component.dart';
 /// Which way a [GridMover] goes, as the screen sees it: up is towards the
 /// top, Flame's `y` falling.
 ///
-/// **Closed for good**: the four ways out of a square cell, and standing still:
-/// a square has no fifth side to leave by. No member can be added without
-/// changing what the type means, so it stays an enum and a `switch` over it may
-/// name every case.
-enum GridHeading {
+/// **An open set: a minor can add a heading.** Today a mover leaves a square
+/// cell by one of its four sides, but a grid game moves diagonally too (a
+/// king's step, an eight-way maze), and those are four more values of this
+/// type, each a step of [dx] and [dy], rather than a different type. So this
+/// is a class with constants rather than an enum: [name] is what a file or
+/// a snapshot writes, [byName] reads it back, and a `switch` over it ends
+/// with a wildcard.
+final class GridHeading {
+  const GridHeading._(this.name, this.dx, this.dy);
+
   /// Standing still in the middle of a cell.
-  none(0, 0),
+  static const GridHeading none = GridHeading._('none', 0, 0);
 
   /// Towards the row above, Flame's `y` falling.
-  up(0, -1),
+  static const GridHeading up = GridHeading._('up', 0, -1);
 
   /// Towards the row below, Flame's `y` rising.
-  down(0, 1),
+  static const GridHeading down = GridHeading._('down', 0, 1);
 
   /// Towards the column to the left.
-  left(-1, 0),
+  static const GridHeading left = GridHeading._('left', -1, 0);
 
   /// Towards the column to the right.
-  right(1, 0);
+  static const GridHeading right = GridHeading._('right', 1, 0);
 
-  const GridHeading(this.dx, this.dy);
+  /// Every value this version names, in declaration order. A later version
+  /// appends; nothing is removed or renamed within a major.
+  static const List<GridHeading> values = <GridHeading>[
+    none,
+    up,
+    down,
+    left,
+    right,
+  ];
+
+  /// The value called [name], or null for a name this version does not know,
+  /// which is what a file written by a later version can carry.
+  static GridHeading? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The stable name, and the wire name: what a file, a report or a snapshot
+  /// writes for this value. Never renamed within a major.
+  final String name;
 
   /// The step across columns, in cells: minus one, nought or one.
   final int dx;
@@ -34,14 +60,18 @@ enum GridHeading {
   /// The step across rows, in cells: minus one up, nought or one down.
   final int dy;
 
-  /// The way back.
-  GridHeading get opposite => switch (this) {
-    none => none,
-    up => down,
-    down => up,
-    left => right,
-    right => left,
-  };
+  /// The way back: the value whose step is this one's turned round, [none]
+  /// for [none]. Read from [values], so a heading a minor adds has its
+  /// opposite without a case here.
+  GridHeading get opposite {
+    for (final value in values) {
+      if (value.dx == -dx && value.dy == -dy) return value;
+    }
+    return none;
+  }
+
+  @override
+  String toString() => 'GridHeading.$name';
 }
 
 /// Moves the component it is added to from the middle of one cell of a

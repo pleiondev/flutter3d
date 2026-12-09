@@ -1,5 +1,12 @@
 ## 1.0.0-rc.4
 
+- **Breaking: `ShadowCasterFaces` is an open set.** It is a class with
+  constants rather than an enum, so a minor can add a value that is a
+  policy rather than a fixed set of faces: the faces each material's own
+  `side` does not show. `front`, `back`, `both`, `values`, `name` and
+  `byName` are as they were, `index` is gone, and a `switch` over it ends
+  with a wildcard; the shadow passes draw a value they do not know as
+  `both`. Nothing writes it to a file, so no format changes.
 - **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes
   with; it was 3.12.0. A project on an older Dart moves to 3.14 to take this
   release.

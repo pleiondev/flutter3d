@@ -6133,8 +6133,14 @@ final class ShadowCascades
   final vm.Vector3 lightDirection
   int get count
 
-enum ShadowCasterFaces
-  values: front, back, both
+final class ShadowCasterFaces
+  String toString()
+  final String name
+  static ShadowCasterFaces? byName(String name)
+  static const List<ShadowCasterFaces> values = <ShadowCasterFaces>[front, back, both]
+  static const ShadowCasterFaces back = ShadowCasterFaces._('back')
+  static const ShadowCasterFaces both = ShadowCasterFaces._('both')
+  static const ShadowCasterFaces front = ShadowCasterFaces._('front')
 
 final class ShadowCastingMode
   String toString()

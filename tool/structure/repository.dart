@@ -1183,12 +1183,6 @@ boundaryEnumExempt = <String, Map<String, String>>{
         'private to the package for the same reason as MigrationKind: which '
         'uses a manual migration reports, read only by the scan beside it',
   },
-  'flame_flutter3d/lib/src/world/grid_mover.dart': <String, String>{
-    'GridHeading':
-        'closed for good, as `closedForGood` says: the four ways out of a '
-        'square cell, and standing still: a square has no fifth side to leave '
-        'by',
-  },
   'flame_flutter3d/lib/src/transform/object3d_component.dart': <String, String>{
     'SyncDirection':
         'closed for good, as `closedForGood` says: which of the two engines '
@@ -1222,11 +1216,6 @@ boundaryEnumExempt = <String, Map<String, String>>{
             'modes, numbered by the format: the specification is versioned, and a '
             'file naming an eighth is not glTF 2.0',
       },
-  'flutter3d_core/lib/src/engine/render/shadow_settings.dart': <String, String>{
-    'ShadowCasterFaces':
-        'closed for good, as `closedForGood` says: front, back or both: every '
-        "non-empty set of a triangle's two faces",
-  },
   'flutter3d_core/lib/src/engine/render/composite_mix.dart': <String, String>{
     'CompositeView':
         'exported by no library: which buffer the composite shows, each value '
@@ -2574,9 +2563,6 @@ const Map<String, String> closedForGood = <String, String>{
       "glTF 2.0's seven primitive modes, numbered by the format: the "
       'specification is versioned, and a file naming an eighth is not glTF '
       '2.0',
-  'GridHeading':
-      'the four ways out of a square cell, and standing still: a square has '
-      'no fifth side to leave by',
   'LevelPatchResult':
       'patched or refused: the two answers to whether a patch applies, with '
       'the reason inside the refusal',
@@ -2601,8 +2587,6 @@ const Map<String, String> closedForGood = <String, String>{
   'ServiceAnswer':
       'done or refused: the two answers a service gives, with the reason '
       'inside the refusal',
-  'ShadowCasterFaces':
-      "front, back or both: every non-empty set of a triangle's two faces",
   'StorageTextureAccess':
       'read, write, or both: every non-empty set of the two ways to touch a '
       'texel',
@@ -2662,6 +2646,7 @@ const Map<String, String> openedSets = <String, String>{
   'FuzzTransform': 'flutter3d_conformance: an abstract final hierarchy',
   'Geometry': 'flutter3d_model_core: an abstract final hierarchy',
   'GeometryUsage': 'flutter3d_hardware: a class with constants',
+  'GridHeading': 'flame_flutter3d: a class with constants',
   'IndexType': 'flutter3d_hardware: a class with constants',
   'InputAction': 'flutter3d_sim: an abstract final hierarchy',
   'LoadAction': 'flutter3d_hardware: a class with constants',
@@ -2706,6 +2691,7 @@ const Map<String, String> openedSets = <String, String>{
   'SamplerBorderColor': 'flutter3d_hardware: a class with constants',
   'SaveResolution': 'flutter3d_sim: a class with constants',
   'SelectionMode': 'flutter3d_model_core: a class with constants',
+  'ShadowCasterFaces': 'flutter3d_core: a class with constants',
   'ShadowCasting': 'flutter3d_sim: a class with constants',
   'SplatColorSpace': 'flutter3d_core: a class with constants',
   'SplatComposite': 'flutter3d_core: a class with constants',

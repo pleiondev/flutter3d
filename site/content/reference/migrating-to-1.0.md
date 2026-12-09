@@ -5,7 +5,7 @@ description: Move a project written against flutter3d 0.8 to 1.0.0-rc.3, with on
 # Migrating from 0.8 to 1.0
 
 1.0 is the release the engine promises to keep: from it on, a break comes
-only in a major version. To get there, and on to this release, the API changed in 3295 places,
+only in a major version. To get there, and on to this release, the API changed in 3297 places,
 387 of them left to you; 392 are backend internals no application called.
 The rest a program carries out for you, and three
 tools share the work. All three read the same tables,
@@ -237,13 +237,21 @@ carried out:
 
 <!-- migration-table:start -->
 
-*Generated from `flutter3d_build/lib/migrations/` — 6 entries from 1.0.0-rc.3 to 1.0.0-rc.4, 0 by hand: 4 nothing to do, 2 `migrate`, with a TODO.*
+*Generated from `flutter3d_build/lib/migrations/` — 8 entries from 1.0.0-rc.3 to 1.0.0-rc.4, 0 by hand: 4 nothing to do, 4 `migrate`, with a TODO.*
+
+### `flame_flutter3d`
+
+- <a id="flame_flutter3d-GridHeading-open"></a>**`GridHeading`** (`migrate`, with a TODO). `GridHeading` is a class: a `switch` over it that names every value gains `_ => throw UnimplementedError()`. `GridHeading` is an open set, a class with constants rather than an enum, so a heading a later minor adds (a diagonal step) does not break your code: a `switch` over it needs a `_ =>` case. The constants, `dx`, `dy`, `opposite`, `values`, `name` (the same words the enum wrote) and `byName` are there; `index` is not.
 
 ### `flutter3d_build`
 
 - <a id="build-dartFloor-3.14"></a>**`dartFloor`** (nothing to do). Every package names Dart >=3.14.0 now, the Dart that Flutter 3.50 comes with, where it named 3.12.0, so `doctor` holds a project to 3.14.0 and every package is on language version 3.14. Code that compared a Dart with the constant reads the newer number; a project on Dart 3.12 or 3.13 moves to 3.14 or newer to take this release.
 - <a id="build-dartTested-3.14"></a>**`dartTested`** (nothing to do). CI runs the plain Dart packages on Dart 3.14.2, the Dart of the Flutter it runs, where it ran 3.13.0, which is below the new floor. Code that read the constant reads the newer number.
 - <a id="build-flutterFloor-3.50"></a>**`flutterFloor`** (nothing to do). Every package names Flutter >=3.50.0 now, where it named 3.47.0, so `doctor` holds a project to 3.50.0. Code that compared a Flutter with the constant reads the newer number; a project on Flutter 3.47 to 3.49 moves to 3.50 or newer to take this release.
+
+### `flutter3d_core`
+
+- <a id="core-ShadowCasterFaces-open"></a>**`ShadowCasterFaces`** (`migrate`, with a TODO). `ShadowCasterFaces` is a class: a `switch` over it that names every value gains `_ => throw UnimplementedError()`. `ShadowCasterFaces` is an open set, a class with constants rather than an enum, so a value a later minor adds (the faces each material's `side` does not show) does not break your code: a `switch` over it needs a `_ =>` case. The constants, `values`, `name` (the same words the enum wrote) and `byName` are there; `index` is not.
 
 ### `flutter3d_game`
 

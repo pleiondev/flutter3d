@@ -202,3 +202,25 @@ entries:
       breaks no `switch`: a `switch` over a write ends with a wildcard that
       says what it was given. The cases and their fields are unchanged, and
       a store of your own answers with them as before.
+
+  - id: flame_flutter3d-GridHeading-open
+    package: flame_flutter3d
+    symbol: GridHeading
+    kind: enumToClass
+    guidance: >-
+      `GridHeading` is an open set, a class with constants rather than an
+      enum, so a heading a later minor adds (a diagonal step) does not break
+      your code: a `switch` over it needs a `_ =>` case. The constants, `dx`,
+      `dy`, `opposite`, `values`, `name` (the same words the enum wrote) and
+      `byName` are there; `index` is not.
+
+  - id: core-ShadowCasterFaces-open
+    package: flutter3d_core
+    symbol: ShadowCasterFaces
+    kind: enumToClass
+    guidance: >-
+      `ShadowCasterFaces` is an open set, a class with constants rather than
+      an enum, so a value a later minor adds (the faces each material's
+      `side` does not show) does not break your code: a `switch` over it
+      needs a `_ =>` case. The constants, `values`, `name` (the same words
+      the enum wrote) and `byName` are there; `index` is not.

@@ -330,12 +330,19 @@ final class GridCell
   final int row
   int get hashCode
 
-enum GridHeading
-  values: none, up, down, left, right
+final class GridHeading
   GridHeading get opposite
-  const GridHeading(this.dx, this.dy)
+  String toString()
+  final String name
   final int dx
   final int dy
+  static GridHeading? byName(String name)
+  static const GridHeading down = GridHeading._('down', 0, 1)
+  static const GridHeading left = GridHeading._('left', -1, 0)
+  static const GridHeading none = GridHeading._('none', 0, 0)
+  static const GridHeading right = GridHeading._('right', 1, 0)
+  static const GridHeading up = GridHeading._('up', 0, -1)
+  static const List<GridHeading> values = <GridHeading>[none, up, down, left, right]
 
 base class GridMover extends Component with FixedStepUpdate
   GridCell get cell

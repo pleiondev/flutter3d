@@ -49,6 +49,9 @@ CullMode _casterCull(ShadowCasterFaces faces) => switch (faces) {
   ShadowCasterFaces.front => CullMode.backFace,
   ShadowCasterFaces.back => CullMode.frontFace,
   ShadowCasterFaces.both => CullMode.none,
+  // A value this build does not know is drawn as `both`, the choice that
+  // drops no caster: a shadow too many is seen and named, one missing is not.
+  _ => CullMode.none,
 };
 
 /// The pass that draws what the sun cannot see, and the one that draws what a

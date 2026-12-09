@@ -19,24 +19,55 @@ export 'shadow_technique.dart';
 /// recorded surface inside the solid, which cures the acne and instead lets a
 /// thin caster's shadow detach from it.
 ///
-/// **Closed for good**: front, back or both: every non-empty set of a
-/// triangle's two faces. No member can be added without changing what the type
-/// means, so it stays an enum and a `switch` over it may name every case.
-enum ShadowCasterFaces {
+/// **An open set: a minor can add a value.** Front, back and both are every
+/// non-empty set of a triangle's two faces, but what is drawn can also be
+/// a policy rather than a fixed set: the faces each material's own `side`
+/// does not show (a single-sided wall recording its back, a double-sided
+/// leaf both), which is a fourth value of this setting rather than another
+/// field beside it. So this is a class with constants rather than an enum:
+/// [name] is what a file or a snapshot writes, [byName] reads it back, and
+/// a `switch` over it ends with a wildcard.
+final class ShadowCasterFaces {
+  const ShadowCasterFaces._(this.name);
+
   /// Draw the faces turned towards the light. The general-purpose choice,
   /// and the common default; acne is held off by the biases.
-  front,
+  static const ShadowCasterFaces front = ShadowCasterFaces._('front');
 
   /// Draw the faces turned away — "second depth". For solid, closed geometry
   /// this removes acne outright, since the recorded distance is the far wall of
   /// the body and the bias hides inside it. This engine's cube pass has always
   /// done this without saying so, which suits a dungeon of blocky brushes.
-  back,
+  static const ShadowCasterFaces back = ShadowCasterFaces._('back');
 
   /// Draw both. Records the nearest surface as [front] does for closed bodies,
   /// but also catches a one-sided wall or an open shell, which the other two
   /// see straight through.
-  both,
+  static const ShadowCasterFaces both = ShadowCasterFaces._('both');
+
+  /// Every value this version names, in declaration order. A later version
+  /// appends; nothing is removed or renamed within a major.
+  static const List<ShadowCasterFaces> values = <ShadowCasterFaces>[
+    front,
+    back,
+    both,
+  ];
+
+  /// The value called [name], or null for a name this version does not know,
+  /// which is what a file written by a later version can carry.
+  static ShadowCasterFaces? byName(String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+
+  /// The stable name, and the wire name: what a file, a report or a snapshot
+  /// writes for this value. Never renamed within a major.
+  final String name;
+
+  @override
+  String toString() => 'ShadowCasterFaces.$name';
 }
 
 /// How the directional light's shadow map is filtered into a soft edge —
