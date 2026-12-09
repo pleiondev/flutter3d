@@ -1855,15 +1855,13 @@ final class {{stem}}LoadedShaderLibrary with ShaderLibrary, LoadedShaderLibrary 
       ...bundle.names,
       if (section != null)
         ...(jsonDecode(
-                  utf8.decode(
-                    section.buffer.asUint8List(
-                      section.offsetInBytes,
-                      section.lengthInBytes,
-                    ),
-                  ),
-                )
-                as List<Object?>)
-            .cast<String>(),
+          utf8.decode(
+            section.buffer.asUint8List(
+              section.offsetInBytes,
+              section.lengthInBytes,
+            ),
+          ),
+        ) as List<Object?>).cast<String>(),
     };
   }
 
