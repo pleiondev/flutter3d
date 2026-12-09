@@ -131,6 +131,11 @@ What sits behind each level:
   software Direct3D 12 adapter (the `wgpu-warp` job), which also runs the
   wgpu drawing device's contract suite and its golden set against the
   Metal and Impeller sets.
+  **On Windows, wgpu-native is the path the engine stands behind, and
+  Impeller comes second.** Neither Direct3D 11 nor Direct3D 12 is promised
+  by name: wgpu picks the API on a given machine, and Flutter picks it under
+  Impeller. That is the order of support. It is not yet the order
+  `flutter3d_app` tries them in, which still puts Impeller first.
 - **Linux.** Every test suite in the repository runs here, and the `render`
   job draws every golden scene through the CPU backend under Xvfb. The
   embedder keeps Flutter GPU off unless the engine is given
@@ -240,7 +245,12 @@ itself.
 no compute pass; flutter3d computes on the wgpu sidecar there. Upstream
 merged one (flutter/flutter#193805, 2026-10-26); the backend reports it in
 `GpuRenderBackend.upstreamFeatures` when the running SDK has it, and drives
-it once the supported stable carries it. Our own proposal
+it once the supported stable carries it. Until then, when a build runs on
+a Flutter beta that has the pass, compute on Impeller is there behind a
+flag, from the release that brings that flag (planned for rc.5). On
+Flutter stable the Impeller device leaves `DeviceFeature.compute` out of
+`features`, and a compute call is refused with
+`UnsupportedCapabilityException`. Our own proposal
 ([docs/upstream/flutter_gpu_compute_pass.md](docs/upstream/flutter_gpu_compute_pass.md))
 is superseded and will not be filed.
 
@@ -370,6 +380,18 @@ plugin) gain members in a minor only with a default body, so an
 implementation written against 1.0 compiles against every 1.x; a structure
 rule and one outside implementation of each, compiled in CI, hold that.
 
+**Every public enum and sealed type is either open or closed for good**,
+decided before 1.0.0 and held by a structure rule. An open set gains
+members in a minor, so a `switch` over one in your code needs a wildcard
+case. A set closed for good gains nothing before a major, and its doc says
+why it cannot grow.
+
+**`vector_math` is part of the contract.** The engine's signatures carry
+its `Vector3`, `Matrix4` and `Quaternion`, and every package that uses it
+asks for `vector_math: ^2.2.0`. If `vector_math` ships a major and the
+engine moves to it, that is a major of the engine; its minors and patches
+change nothing here.
+
 **The engine ships under one major.minor.** The 65 packages of the shelf
 share a major and a minor, now the release candidate `1.0.0-rc.3`, and ask
 for `'>=1.0.0-rc.3 <1.1.0'` of each other, one minor, so a 1.1 of one never
@@ -465,6 +487,9 @@ names no `flutter_soloud` type and keeps the engine's promise.
   minor gets those fixes for three months after the next major ships, and
   then nothing.
 
+A fix to an older minor is a patch, so it keeps that minor's Flutter floor,
+except for the `flutter3d_impeller` repair under "Flutter GPU" below.
+
 No release gets a longer window today. If one ever does, it is named here
 and in its CHANGELOG on the day it ships, with the date its fixes stop.
 
@@ -499,12 +524,18 @@ goes in, and its replacement, and a structure rule checks the wording.
   it within the same Flutter major. A new Flutter stable is taken into CI in
   the next minor at the latest.
 - **Raising the floor** is a minor, never a patch, with the one exception
-  below.
+  below. A 1.x minor may raise the Flutter floor as far as the Flutter
+  stable that is current when it ships, and that is not a break: a project
+  on an older Flutter keeps resolving the minor before it.
+- **When minors ship.** After 1.0.0 a minor follows each Flutter stable
+  release, two to four weeks after it, so about once a quarter.
 
 ## Flutter GPU
 
 `flutter_gpu` is reached only from `flutter3d_impeller`. The hardware layer
-and the engine name no graphics API, and structure rules hold both. When a
+and the engine name no graphics API, and structure rules hold both. After
+1.0.0, every Flutter stable release is followed within two weeks by a patch
+of `flutter3d_impeller` for it, and that patch changes no API. When a
 Flutter release changes `flutter_gpu`, the repair is a patch of
 `flutter3d_impeller` alone (1.0.1 beside the rest at 1.0.0, as "Versions"
 above allows), and no other package's API or version changes. If that repair
