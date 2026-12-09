@@ -958,6 +958,23 @@ Each row carries a cost relative to full quality and a FLIP difference against i
 
 `aliasTargets` (off by default) lends a pooled target whose last pass has run to a later pass of the same frame, so the occlusion's blur and the bloom chain, or the contact shadow and the depth of field's working buffers, share one texture. The picture does not change, since every built-in pass clears or wholly overwrites what it draws into. It is off by default because a pass of your own that loads a target it did not write would then load another pass's pixels.
 
+### Frames in flight, held frames and stalls
+
+`Renderer.pacing` is a `FramePacing`: how many frames may be unfinished on the GPU (`framesInFlight`, one to three, three by default), whether a frame is held when they all are (`holdWhenBehind`, on), and how long a pipeline build may take before it is reported (`stallThreshold`, 8 ms). A held frame is not drawn: `render` hands back the previous frame's result with `FrameResult.held` set, the view presents the picture it already has, and the UI thread goes on to answer input instead of waiting on the GPU. `Renderer.heldFrames` counts them, and `RenderListener.onHeld` and the bus (`render.held`) hear each one. A `Flutter3dView` takes the pacing in its settings:
+
+```dart fragment
+Flutter3dView(
+  view: const ViewSettings(
+    frameRateCap: 60,                              // every other refresh at 120 Hz
+    pacing: FramePacing(framesInFlight: 2),        // a frame less of latency
+  ),
+)
+```
+
+Only a device that finishes frames later than it is handed them can hold one. Impeller and WebGPU do; the software rasteriser and WebGL finish each frame as it is submitted, and so does the wgpu drawing device, which waits for its queue at the end of every frame, so there the CPU waits for the GPU and `framesInFlight` changes nothing.
+
+A pipeline build over the threshold is a `PipelineStall`, on `FrameResult.pipelineStalls`, `Renderer.pipelineStalls`, `RenderListener.onStalled` and the bus (`render.pipelineStall`). It names the lighting model's shader, the `RenderMaterial.name` and the node of the draw that paid, and the geometry (`PipelineGeometry.plain`, `skinned`, `instanced`, `lightmapped`): enough to see which material a level loads that nothing warmed. `Renderer.warmUp` links every mesh's pipeline and draws a frame per frame in flight, all at once; `Renderer.warmUpInSlices` does the same a step at a time, giving the event loop a turn after each `slice` (8 ms) of work and telling `onProgress` the share done, so a loading screen still answers. Builds inside either are not stalls. A `Flutter3dView` warms up in slices by itself (`ViewSettings.warmUp`).
+
 ## Loadable shader bundles
 
 The engine's shaders are compiled ahead of time and loaded by asset path. A bundle can also arrive as **bytes** (downloaded, read off a disk, rebuilt while the application is running), and every backend reads its own part of it.

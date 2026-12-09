@@ -1304,12 +1304,13 @@ final class ViewResolution
   static const ViewResolution native = ViewResolution._(1.0, null)
 
 final class ViewSettings
-  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? camera, ViewResolution? resolution, List<CameraView>? views, FrameDemand? frames, double? frameRateCap, double? lowPowerFrameRateCap, AdaptiveQuality? quality, Widget? placeholder, Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearLowPowerFrameRateCap = false, bool clearQuality = false, bool clearErrorBuilder = false, bool clearOnWarmUpProgress = false})
+  ViewSettings copyWith({RenderSettings? settings, CameraViewSettings? camera, ViewResolution? resolution, List<CameraView>? views, FrameDemand? frames, double? frameRateCap, double? lowPowerFrameRateCap, FramePacing? pacing, AdaptiveQuality? quality, Widget? placeholder, Widget Function(BuildContext context, Flutter3dViewFailure failure)? errorBuilder, bool? warmUp, void Function(double done)? onWarmUpProgress, bool clearViews = false, bool clearFrameRateCap = false, bool clearLowPowerFrameRateCap = false, bool clearPacing = false, bool clearQuality = false, bool clearErrorBuilder = false, bool clearOnWarmUpProgress = false})
   bool operator ==(Object other)
-  const ViewSettings({this.settings = const RenderSettings(), this.camera = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.frames = FrameDemand.continuous, this.frameRateCap, this.lowPowerFrameRateCap, this.quality, this.placeholder = const SizedBox.expand(), this.errorBuilder, this.warmUp = true, this.onWarmUpProgress})
+  const ViewSettings({this.settings = const RenderSettings(), this.camera = const CameraViewSettings(), this.resolution = ViewResolution.native, this.views, this.frames = FrameDemand.continuous, this.frameRateCap, this.lowPowerFrameRateCap, this.pacing, this.quality, this.placeholder = const SizedBox.expand(), this.errorBuilder, this.warmUp = true, this.onWarmUpProgress})
   final AdaptiveQuality? quality
   final CameraViewSettings camera
   final FrameDemand frames
+  final FramePacing? pacing
   final List<CameraView>? views
   final RenderSettings settings
   final ViewResolution resolution

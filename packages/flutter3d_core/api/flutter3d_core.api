@@ -2343,11 +2343,13 @@ final class FrameOverTime extends BusEvent
 
 final class FramePacing
   FramePacing copyWith({int? framesInFlight, bool? holdWhenBehind, Duration? stallThreshold, PacingPolicy? policy, bool clearPolicy = false})
+  bool operator ==(Object other)
   const FramePacing({this.framesInFlight = _maxFramesInFlight, this.holdWhenBehind = true, this.stallThreshold = const Duration(milliseconds: 8), this.policy})
   final Duration stallThreshold
   final PacingPolicy? policy
   final bool holdWhenBehind
   final int framesInFlight
+  int get hashCode
   static int get maxFramesInFlight
 
 final class FramePass
