@@ -148,9 +148,16 @@ What sits behind each level:
   statically) holds against Impeller's. The Linux tier on Mesa's lavapipe (`wgpu-lavapipe` in
   .refchain/ci.yml) and the Windows tier on WARP (`windows-native`) are
   configured and have not yet run green, so Linux stays at "GPU, presented
-  by copy: to verify" until they are green and a GPU has run it. Compute
-  is still the sidecar's; storage in render stages, multi-draw-indirect,
-  queries and render bundles on the drawing device are declined by name.
+  by copy: to verify" until they are green and a GPU has run it. The
+  drawing device computes too, and a frame places its compute there before
+  the sidecar; since 1.0.0-rc.4 it also has storage in render stages,
+  multi-draw-indirect, timestamp and occlusion queries, render bundles,
+  indirect dispatch, mapped and synchronous buffer reads, cube arrays, 1D
+  textures and border colours, and the conformance suite declines on Metal
+  only what wgpu itself lacks there: separate stencil masks per face, a
+  viewport past the target, pipeline statistics (Vulkan and Direct3D 12
+  only), zero-copy sharing (no external memory in wgpu-native's C API), and
+  multiview outside the build that asks for it.
 - **Web, WebGL2.** `flutter test --platform chrome` runs the conformance suite
   and the parity comparison in headless Chrome, and CI builds the dungeon demo
   with `--wasm`. The WebGL2 device converts a YUV video frame on the host,
