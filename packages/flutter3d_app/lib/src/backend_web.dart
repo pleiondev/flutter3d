@@ -202,7 +202,9 @@ DeviceRegistry<FramePresenter>? _presenters;
 ///
 /// **Sugar, and nothing else**: `(registry ?? platformDevices()).open(width:,
 /// height:)`, printing each backend that refused before the next is tried,
-/// with the device remembering its registry. Every backend opens in that one
+/// with the device remembering its registry. When none opens it prints
+/// every candidate with why it was rejected (`DeviceReport.describe`)
+/// before the refusal is rethrown. Every backend opens in that one
 /// shape since 1.0 — asynchronous, given the size — so this adds no way of
 /// opening of its own.
 ///
@@ -216,11 +218,17 @@ Future<GraphicsDevice> openDevice({
   DeviceRegistry? registry,
 }) async {
   final from = registry ?? platformDevices();
-  final device = await from.open(
-    width: width,
-    height: height,
-    onIssue: (issue) => debugPrint('flutter3d_app: $issue'),
-  );
+  final GraphicsDevice device;
+  try {
+    device = await from.open(
+      width: width,
+      height: height,
+      onIssue: (issue) => debugPrint('flutter3d_app: $issue'),
+    );
+  } on DeviceUnavailableException catch (error) {
+    reportDeviceUnavailable(error);
+    rethrow;
+  }
   _openedFrom[device] = from;
   reportBackendChoice(device);
   return device;

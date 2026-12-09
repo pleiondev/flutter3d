@@ -315,6 +315,7 @@ final class Flutter3dView extends StatefulWidget
   final void Function(bool paused)? onPausedChanged
 
 final class Flutter3dViewFailure
+  DeviceReport? get deviceReport
   String toString()
   const Flutter3dViewFailure({required this.error, this.stackTrace, this.refusals = const <String>[]})
   final List<String> refusals

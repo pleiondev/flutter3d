@@ -1,5 +1,6 @@
 /// The line `openDevice` prints when the device it opened is not the first
-/// it tried — since 1.0.0-rc.3.
+/// it tried — since 1.0.0-rc.3 — and the one it prints when nothing opened,
+/// every candidate with why it was rejected — since 1.0.0-rc.4.
 ///
 /// The registry tells each refusal as it happens. This is the summary after
 /// it: what was chosen, every backend passed over and every adapter its own
@@ -19,4 +20,13 @@ void reportBackendChoice(GraphicsDevice device) {
   final choice = BackendChoice.of(device);
   if (choice == null || !choice.isFallback) return;
   debugPrint('flutter3d_app: ${choice.describe()}');
+}
+
+/// Prints every backend [error]'s registry tried, each with why it was
+/// rejected ([DeviceReport.describe]), when [error] carries a report; the
+/// line a tester pastes into a support report when nothing would open.
+void reportDeviceUnavailable(DeviceUnavailableException error) {
+  final report = error.report;
+  if (report == null) return;
+  debugPrint('flutter3d_app: no backend opened; ${report.describe()}');
 }

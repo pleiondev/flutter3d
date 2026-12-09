@@ -1,7 +1,8 @@
 /// Why a device is the one it is: which backends a registry tried and
 /// passed over before it, which compute devices would not start beside it,
 /// and which adapters its backend skipped — since 1.0.0-rc.3. And where its
-/// frames' compute goes, since 1.0.0-rc.4.
+/// frames' compute goes, and every candidate with why it was rejected
+/// ([BackendChoice.report]), since 1.0.0-rc.4.
 ///
 /// **Why.** A registry opens the first backend that starts and prints a line
 /// for each that would not. The lines go to a log nobody reads on a
@@ -17,6 +18,7 @@ import 'package:meta/meta.dart';
 import 'backend_id.dart';
 import 'compute_placement.dart';
 import 'device_extension.dart';
+import 'device_report.dart';
 import 'graphics_device.dart';
 
 /// One backend, compute device or adapter that was tried and not used, and
@@ -62,7 +64,7 @@ final class AdaptersPassedOver extends DeviceExtension {
 
 /// Why a device is the one it is; see the library comment.
 final class BackendChoice {
-  BackendChoice._(this.device, this.passedOver);
+  BackendChoice._(this.device, this.passedOver, this.report);
 
   /// The choice a registry recorded for [device] when it opened it, or null
   /// for a device no registry opened (a test's, one made directly).
@@ -74,6 +76,13 @@ final class BackendChoice {
   /// The backends tried before [device]'s and passed over, in the order
   /// they were tried; empty when the first one started.
   final List<BackendPassedOver> passedOver;
+
+  /// Every backend the registry tried for [device], in order, each
+  /// rejected with its reasons as values — no feature, a limit short, would
+  /// not start — and the chosen one last — since 1.0.0-rc.4. What a
+  /// support report attaches ([DeviceReport.toJson]) in place of parsing
+  /// [passedOver]'s reasons.
+  final DeviceReport report;
 
   /// The compute devices that would not start beside [device], each with
   /// its placement, as frames asked for them: filled in when the registry
@@ -139,15 +148,17 @@ final Expando<BackendChoice> _choices = Expando<BackendChoice>(
   'how a device was chosen',
 );
 
-/// Records that a registry opened [device] after passing over [passedOver]
-/// — for `DeviceRegistry`, not exported.
+/// Records that a registry opened [device] after passing over [passedOver],
+/// with the [report] of every candidate it tried — for `DeviceRegistry`, not exported.
 void recordBackendChoice(
   GraphicsDevice device,
-  List<BackendPassedOver> passedOver,
-) {
+  List<BackendPassedOver> passedOver, [
+  DeviceReport report = const DeviceReport(<DeviceCandidate>[]),
+]) {
   _choices[device] = BackendChoice._(
     device,
     List<BackendPassedOver>.unmodifiable(passedOver),
+    report,
   );
 }
 

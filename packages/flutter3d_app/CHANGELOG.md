@@ -25,6 +25,11 @@
   step on WebGPU has the exact executor it needs. A build that runs no
   compute, or only on WebGPU, leaves it out with
   `--dart-define=FLUTTER3D_CPU_COMPUTE=false`.
+- **A view that opens no device says why each backend was rejected**:
+  `Flutter3dViewFailure.deviceReport` is the registry's `DeviceReport`,
+  every candidate with its reasons, for an `errorBuilder`'s diagnostics;
+  the view's log line names them too, and `openDevice` prints them in one
+  line before it rethrows, for a tester to paste into a support report.
 
 ## 1.0.0-rc.3
 

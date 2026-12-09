@@ -30,6 +30,7 @@ import 'backend_id.dart';
 import 'capabilities.dart';
 import 'compute_placement.dart';
 import 'device_exceptions.dart';
+import 'device_report.dart';
 import 'graphics_device.dart';
 
 /// Opens a compute-only [GraphicsDevice] for a [ComputePlacement], or
@@ -113,39 +114,70 @@ final class DeviceRequest {
   final String? label;
 
   /// Why [device] does not satisfy this request, one sentence per shortfall;
-  /// empty when it does.
-  List<String> shortfallsOf(GraphicsDevice device) {
+  /// empty when it does. The sentences of [rejectionsOf].
+  List<String> shortfallsOf(GraphicsDevice device) => <String>[
+    for (final rejected in rejectionsOf(device)) rejected.reason,
+  ];
+
+  /// Why [device] does not satisfy this request, one [Rejected] per
+  /// shortfall, with the feature or limit it falls short on — since
+  /// 1.0.0-rc.4; empty when it does.
+  List<Rejected> rejectionsOf(GraphicsDevice device) {
     final limits = device.limits.toMap();
-    return <String?>[
+    return <Rejected?>[
       for (final feature in DeviceFeature.values)
         if (requiredFeatures.contains(feature) && !device.features.has(feature))
-          'it has no ${feature.name}',
+          Rejected(
+            RejectionKind.missingFeature,
+            'it has no ${feature.name}',
+            feature: feature,
+          ),
       for (final MapEntry(key: name, value: wanted) in requiredLimits.entries)
         switch (limits[name]) {
-          null => 'no limit is called $name',
-          final int has when name.startsWith('min') && has > wanted =>
+          null => Rejected(
+            RejectionKind.unknownLimit,
+            'no limit is called $name',
+            limit: name,
+          ),
+          final int has when name.startsWith('min') && has > wanted => Rejected(
+            RejectionKind.limitShortfall,
             '$name is $has, above the $wanted asked for',
+            limit: name,
+          ),
           final int has when !name.startsWith('min') && has < wanted =>
-            '$name is $has, below the $wanted asked for',
+            Rejected(
+              RejectionKind.limitShortfall,
+              '$name is $has, below the $wanted asked for',
+              limit: name,
+            ),
           _ => null,
         },
     ].nonNulls.toList();
   }
 
   /// Throws a [DeviceUnavailableException] naming every shortfall when
-  /// [device] does not satisfy this request.
+  /// [device] does not satisfy this request, its
+  /// [DeviceUnavailableException.report] the one candidate with each
+  /// shortfall as a [Rejected] (since 1.0.0-rc.4).
   ///
   /// **Called by the registry on every device an opener answers**, so a
   /// backend that never reads [requiredFeatures] still cannot hand an
   /// application a device without them; a backend that asks its API for
   /// them may call it too, before it hands the device over.
   void checkSatisfiedBy(GraphicsDevice device) {
-    final shortfalls = shortfallsOf(device);
-    if (shortfalls.isEmpty) return;
+    final rejected = rejectionsOf(device);
+    if (rejected.isEmpty) return;
+    final shortfalls = <String>[for (final r in rejected) r.reason];
     throw DeviceUnavailableException(
       '${device.backendName} does not satisfy the request: '
       '${shortfalls.join('; ')}',
       refusals: List<String>.unmodifiable(shortfalls),
+      report: DeviceReport(<DeviceCandidate>[
+        DeviceCandidate(
+          device.backendId,
+          rejected: List<Rejected>.unmodifiable(rejected),
+        ),
+      ]),
     );
   }
 
@@ -322,7 +354,9 @@ final class DeviceRegistry<P extends Object> {
   ///
   /// Throws a [DeviceUnavailableException] naming every refusal when none
   /// starts, its [DeviceUnavailableException.refusals] one line per backend
-  /// tried. (It was a `StateError` before 1.0: a machine with no backend that
+  /// tried, and its [DeviceUnavailableException.report] each candidate with
+  /// why it was rejected — no feature, a limit short, would not start —
+  /// since 1.0.0-rc.4. (It was a `StateError` before 1.0: a machine with no backend that
   /// will start is something a correct program meets, not a mistake in it.)
   ///
   /// **The device opened takes its compute from here**, since
@@ -404,9 +438,19 @@ final class DeviceRegistry<P extends Object> {
     try {
       request.checkSatisfiedBy(device);
       if (only != null && device.backendId != only) {
+        final reason =
+            'added as $only, it opened a device that answers '
+            '${device.backendId} (${device.backendName})';
         throw DeviceUnavailableException(
-          'added as $only, it opened a device that answers '
-          '${device.backendId} (${device.backendName})',
+          reason,
+          report: DeviceReport(<DeviceCandidate>[
+            DeviceCandidate(
+              only,
+              rejected: <Rejected>[
+                Rejected(RejectionKind.wrongBackend, reason),
+              ],
+            ),
+          ]),
         );
       }
     } on DeviceUnavailableException {
@@ -416,6 +460,25 @@ final class DeviceRegistry<P extends Object> {
     return device;
   }
 
+  /// Why [error], an opener's throw, rejected its candidate: the
+  /// shortfalls a [DeviceReport] on it names, or the refusal itself.
+  static List<Rejected> _rejectionsOf(Object error) {
+    final named = switch (error) {
+      DeviceUnavailableException(report: final DeviceReport report) =>
+        <Rejected>[
+          for (final candidate in report.candidates) ...candidate.rejected,
+        ],
+      _ => const <Rejected>[],
+    };
+    if (named.isNotEmpty) return List<Rejected>.unmodifiable(named);
+    return List<Rejected>.unmodifiable(<Rejected>[
+      Rejected(
+        RejectionKind.refused,
+        error is DeviceUnavailableException ? error.message : '$error',
+      ),
+    ]);
+  }
+
   Future<GraphicsDevice> _openFirst(
     DeviceRequest request,
     IssueSink? onIssue, {
@@ -423,39 +486,58 @@ final class DeviceRegistry<P extends Object> {
   }) async {
     final refusals = <String>[];
     final passedOver = <BackendPassedOver>[];
-    GraphicsDevice chose(GraphicsDevice device) {
-      recordBackendChoice(device, passedOver);
-      return device;
+    final candidates = <DeviceCandidate>[];
+    DeviceReport report() =>
+        DeviceReport(List<DeviceCandidate>.unmodifiable(candidates));
+
+    Future<GraphicsDevice?> tryOne(
+      ({BackendId id, BackendOpener open}) entry, {
+      required bool asFallback,
+    }) async {
+      try {
+        final device = await _openHeld(entry.open, request, only: only);
+        candidates.add(DeviceCandidate(entry.id, isFallback: asFallback));
+        recordBackendChoice(device, passedOver, report());
+        return device;
+      } catch (error) {
+        refusals.add('${entry.id}: $error');
+        candidates.add(
+          DeviceCandidate(
+            entry.id,
+            isFallback: asFallback,
+            rejected: _rejectionsOf(error),
+          ),
+        );
+        if (!asFallback) {
+          passedOver.add(
+            BackendPassedOver('${entry.id}', '$error', id: entry.id),
+          );
+          onIssue?.call(
+            Issue(
+              '${entry.id} would not start ($error), trying the next backend',
+            ),
+          );
+        }
+        return null;
+      }
     }
 
     for (final entry in _preferred.reversed.toList()) {
       if (only != null && entry.id != only) continue;
-      try {
-        return chose(await _openHeld(entry.open, request, only: only));
-      } catch (error) {
-        refusals.add('${entry.id}: $error');
-        passedOver.add(
-          BackendPassedOver('${entry.id}', '$error', id: entry.id),
-        );
-        onIssue?.call(
-          Issue(
-            '${entry.id} would not start ($error), trying the next backend',
-          ),
-        );
+      if (await tryOne(entry, asFallback: false) case final device?) {
+        return device;
       }
     }
     if (_fallbacks.isNotEmpty && (only == null || _fallbacks.last.id == only)) {
-      final fallback = _fallbacks.last;
-      try {
-        return chose(await _openHeld(fallback.open, request, only: only));
-      } catch (error) {
-        refusals.add('${fallback.id}: $error');
+      if (await tryOne(_fallbacks.last, asFallback: true) case final device?) {
+        return device;
       }
     }
     throw DeviceUnavailableException(
       'DeviceRegistry.open: no backend could be opened — '
       '${refusals.isEmpty ? 'none was added${only == null ? '' : ' as $only'}' : refusals.join('; ')}',
       refusals: List<String>.unmodifiable(refusals),
+      report: report(),
     );
   }
 

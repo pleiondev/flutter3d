@@ -71,6 +71,10 @@ export 'src/device_exceptions.dart';
 export 'src/device_extension.dart';
 export 'src/device_registry.dart';
 
+/// Every backend a registry tried for one request, each chosen or
+/// rejected with why.
+export 'src/device_report.dart';
+
 /// An encoded image decoded and uploaded by the device itself, and the
 /// size arithmetic of a decode cap.
 export 'src/encoded_image.dart';
