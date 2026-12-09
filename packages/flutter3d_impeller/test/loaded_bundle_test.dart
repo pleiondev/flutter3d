@@ -96,7 +96,12 @@ void main() {
       throwsA(
         isA<ShaderBundleException>()
             .having((r) => r.name, 'name', 'kernels')
-            .having((r) => r.reason, 'reason', contains('no compute'))
+            .having(
+              (r) => r.reason,
+              'reason',
+              contains('runs only what impellerc compiled'),
+            )
+            .having((r) => r.reason, 'reason', contains('impellerCompute'))
             .having((r) => r.reason, 'reason', contains('sidecar')),
       ),
     );

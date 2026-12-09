@@ -21,6 +21,19 @@
 // This file only adapts it to `package:hooks`' own `BuildInput`/
 // `BuildOutputBuilder` — see that file's own doc comment for why, and see
 // `bin/build_shader_bundle.dart` for the other caller.
+//
+// **One user define, 1.0.0-rc.4: `impellerCompute`.** A project on a Flutter
+// whose flutter_gpu has the compute pass (flutter/flutter#193805, Flutter
+// beta from 3.51) sets
+//
+//   hooks:
+//     user_defines:
+//       flutter3d_impeller:
+//         impellerCompute: true
+//
+// and the engine's compute stages are compiled into the bundle beside the
+// drawing ones; on any other Flutter the bundle is built without them and the
+// device refuses compute by name. Anything but a bool fails the build.
 import 'dart:io';
 
 import 'package:flutter3d_impeller/src/shader_bundle_build.dart';
@@ -38,7 +51,10 @@ Future<void> _buildAssets(BuildInput input, BuildOutputBuilder output) async {
 
   final List<Uri> dependencies;
   try {
-    dependencies = await buildShaderBundle(packageRoot: packageRoot);
+    dependencies = await buildShaderBundle(
+      packageRoot: packageRoot,
+      compute: impellerComputeOf(input.userDefines['impellerCompute']),
+    );
   } on ShaderBundleBuildException catch (error, stack) {
     Error.throwWithStackTrace(BuildError(message: error.message), stack);
   }

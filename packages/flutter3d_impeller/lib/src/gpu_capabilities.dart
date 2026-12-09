@@ -15,6 +15,7 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter_gpu/gpu.dart' as gpu;
 
 import 'gpu_formats.dart';
+import 'gpu_upstream.dart' show FlutterGpuComputeLimits;
 
 /// The name this backend refuses in, as `UnsupportedCapabilityException.backend`.
 const String impellerBackendName = 'Impeller';
@@ -48,8 +49,12 @@ bool get metalOnMac {
 /// The features flutter_gpu exposes on the running context.
 ///
 /// [cubesWork] is the probe `GpuRenderBackend` makes, because flutter_gpu
-/// reports no capability for cube textures.
-DeviceFeatures impellerFeatures({required bool cubesWork}) {
+/// reports no capability for cube textures. [compute] is the backend's
+/// answer from `FlutterGpuReach` and its bundle (see `gpu_upstream.dart`).
+DeviceFeatures impellerFeatures({
+  required bool cubesWork,
+  bool compute = false,
+}) {
   final context = gpu.gpuContext;
   return DeviceFeatures(<DeviceFeature>[
     // flutter_gpu's own answer.
@@ -91,11 +96,15 @@ DeviceFeatures impellerFeatures({required bool cubesWork}) {
     // TODO(impeller): flutter_gpu has no query objects of any kind — no timer,
     // occlusion or statistics query — unblocked by an upstream query-set API.
     //
-    // compute and everything that needs it (storage, indirect dispatch):
-    // TODO(impeller): flutter_gpu has no compute pipeline on the supported
-    // Flutter stable. flutter/flutter#193805 merged it; it lights up when
-    // the floor carries it, and `GpuRenderBackend.upstreamFeatures` says
-    // whether the running SDK has it.
+    // Compute, since 1.0.0-rc.4: flutter_gpu's ComputePass
+    // (flutter/flutter#193805), on a Flutter that has it, a Metal or Vulkan
+    // context, and a bundle built with the `impellerCompute` user define.
+    if (compute) DeviceFeature.compute,
+    // What needs more than that pass offers (storage textures, indirect
+    // dispatch, render-stage storage):
+    // TODO(impeller): flutter_gpu's ComputePass binds sampled textures and
+    // storage buffers only, and has no indirect dispatch — unblocked by an
+    // upstream storage-texture binding and dispatchIndirect.
     //
     // float32Filterable / float32Renderable / float32Blendable: flutter_gpu
     // answers `supportsTextureFormat` true for every uncompressed format
@@ -209,11 +218,16 @@ DeviceFeatures impellerFeatures({required bool cubesWork}) {
 /// what this backend cannot do at all is zero (or one, for "one layer").
 /// [maxSamplerAnisotropy] and [minimumUniformByteAlignment] are
 /// flutter_gpu's own answers, read from the context when not handed in.
+///
+/// [compute] is flutter_gpu's own answer about compute
+/// (`flutterGpuComputeLimits`) where the device computes, and null, every
+/// compute limit nought, where it does not.
 DeviceLimits impellerLimits({
   required bool renderToMip,
   required bool msaa,
   int? maxSamplerAnisotropy,
   int? minimumUniformByteAlignment,
+  FlutterGpuComputeLimits? compute,
 }) => DeviceLimits(
   // flutter_gpu publishes no texture size and no uniform block size.
   // On the OpenGL ES path (inferred from `renderToMip`, as
@@ -262,25 +276,27 @@ DeviceLimits impellerLimits({
   // this layer.
   maxSamplerAnisotropy:
       maxSamplerAnisotropy ?? gpu.gpuContext.maxSamplerAnisotropy,
-  // No storage of either kind — see `impellerFeatures`.
-  maxStorageBuffersPerShaderStage: 0,
+  // Storage buffers in a compute stage where the device computes: WebGPU's
+  // defaults, flutter_gpu publishing no count and no size. No storage
+  // textures — see `impellerFeatures`.
+  maxStorageBuffersPerShaderStage: compute == null ? 0 : 8,
   maxStorageTexturesPerShaderStage: 0,
-  maxStorageBufferBindingSize: 0,
+  maxStorageBufferBindingSize: compute == null ? 0 : 134217728,
   // flutter_gpu's own answer, which the transient allocators also round
   // every write to.
   minUniformBufferOffsetAlignment:
       minimumUniformByteAlignment ?? gpu.gpuContext.minimumUniformByteAlignment,
-  minStorageBufferOffsetAlignment: 256,
+  minStorageBufferOffsetAlignment: compute?.storageAlignment ?? 256,
   // `RenderPass._kMaxVertexBufferSlots`, which flutter_gpu keeps equal to
   // `impeller::kMaxVertexBuffers`.
   maxVertexBuffers: 16,
-  // No compute.
-  maxComputeWorkgroupStorageSize: 0,
-  maxComputeInvocationsPerWorkgroup: 0,
-  maxComputeWorkgroupSizeX: 0,
-  maxComputeWorkgroupSizeY: 0,
-  maxComputeWorkgroupSizeZ: 0,
-  maxComputeWorkgroupsPerDimension: 0,
+  // flutter_gpu's own answers where the device computes; nought elsewhere.
+  maxComputeWorkgroupStorageSize: compute?.sharedBytes ?? 0,
+  maxComputeInvocationsPerWorkgroup: compute?.invocations ?? 0,
+  maxComputeWorkgroupSizeX: compute?.sizeX ?? 0,
+  maxComputeWorkgroupSizeY: compute?.sizeY ?? 0,
+  maxComputeWorkgroupSizeZ: compute?.sizeZ ?? 0,
+  maxComputeWorkgroupsPerDimension: compute?.groups ?? 0,
 );
 
 /// [claimed] held to what the device allocates, by [allocates] — a texture

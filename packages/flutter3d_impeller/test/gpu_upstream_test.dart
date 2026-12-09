@@ -15,7 +15,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// A context with neither getter: a stand-in for one that answers nothing.
 final class _FloorContext {}
 
-/// A context as a Flutter that carries both changes has it.
+/// A context as a Flutter that carries both changes has it: the compute API
+/// whatever the device, and [compute] false where the device runs none
+/// (Impeller's OpenGL ES backend).
 final class _NewerContext {
   _NewerContext({this.compute = true, this.arrays = true});
 
@@ -24,6 +26,10 @@ final class _NewerContext {
 
   bool get supportsCompute => compute;
   bool get doesSupportTextureArrays => arrays;
+
+  /// Never called by the probe: having the method is the question.
+  Object createComputePipeline(Object shader) =>
+      throw StateError('the probe called createComputePipeline');
 }
 
 /// A context as Flutter 3.50 has it: texture arrays and binding sets, no
@@ -55,9 +61,11 @@ void main() {
     final reach = FlutterGpuReach.probe(_FloorContext());
     expect(reach, FlutterGpuReach.floor);
     expect(reach.features, isEmpty);
-    expect(reach.computeRefusal, contains('flutter/flutter#193805'));
-    expect(reach.computeRefusal, contains('not yet on the supported Flutter'));
-    expect(reach.computeRefusal, isNot(contains('188480')));
+    expect(reach.computeApi, isFalse);
+    expect(reach.computeRefusal(), contains('flutter/flutter#193805'));
+    expect(reach.computeRefusal(), contains('on no stable yet'));
+    expect(reach.computeRefusal(), contains('impellerCompute: true'));
+    expect(reach.computeRefusal(), isNot(contains('188480')));
     expect(reach.textureArraysRefusal, contains('flutter/flutter#190036'));
   });
 
@@ -67,8 +75,31 @@ void main() {
       DeviceFeature.compute,
       DeviceFeature.textureArrays,
     });
-    expect(reach.computeRefusal, contains('this Flutter\'s flutter_gpu has'));
+    expect(reach.computeApi, isTrue);
+    // Mutation: read the stages as there, and a bundle built without the
+    // user define is told that compute is on.
+    expect(
+      reach.computeRefusal(),
+      allOf(
+        contains('this Flutter\'s flutter_gpu has a compute pass'),
+        contains('without its compute stages'),
+        contains('impellerCompute: true'),
+      ),
+    );
     expect(reach.textureArraysRefusal, contains('they light up when'));
+  });
+
+  test('OpenGL ES has the API and no compute, and is told so', () {
+    // Mutation: ask only for the API, and an OpenGL ES device lists compute
+    // that every createComputePipeline then throws on.
+    final reach = FlutterGpuReach.probe(_NewerContext(compute: false));
+    expect(reach.computeApi, isTrue);
+    expect(reach.computePass, isFalse);
+    expect(reach.features, isNot(contains(DeviceFeature.compute)));
+    expect(
+      reach.computeRefusal(stages: true),
+      allOf(contains('OpenGL ES'), contains('supportsCompute is false')),
+    );
   });
 
   test('a context that answers no is no', () {

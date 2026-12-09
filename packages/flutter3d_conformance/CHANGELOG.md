@@ -1,7 +1,12 @@
 ## 1.0.0-rc.4
 
-**Nothing in this package changed since 1.0.0-rc.3.** This version
-goes up with the rest of the engine.
+- **A device that computes and refuses a bundle of kernels declines the
+  kernel checks** rather than failing them, with the device's own words:
+  Impeller computes the stages its build compiled and runs no
+  kernel-language source loaded at run time, and a frame places such a step
+  on the sidecar or the CPU (`ComputeRefusalReason.kernelRefused`). The
+  engine's own stage, `a compute pass scans a buffer in place`, is still
+  asked of it.
 
 ## 1.0.0-rc.3
 

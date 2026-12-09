@@ -62,6 +62,34 @@ A new game starts from the editor's scaffold, which writes one from a template:
 <https://flutter3d.pleion.dev/first-project/>. Documentation:
 <https://flutter3d.pleion.dev>.
 
+## Compute on Flutter beta
+
+On a Flutter whose `flutter_gpu` has the compute pass (flutter/flutter#193805,
+Flutter beta from 3.51.0-0.1.pre), this backend computes, behind a user
+define in the application's pubspec:
+
+```yaml
+hooks:
+  user_defines:
+    flutter3d_impeller:
+      impellerCompute: true
+```
+
+The hook then compiles the engine's compute stages (the splat sort, the
+prefix sum) into the bundle, translated from the kernel language to GLSL,
+and the device lists `DeviceFeature.compute` on Metal and Vulkan. A frame
+puts its compute steps there first, and a splat cloud sorts on the GPU.
+On Flutter stable the define changes nothing but a line in the build log:
+the device lists no compute, and every compute call throws
+`UnsupportedCapabilityException` saying which is missing, the pass, a
+device that computes (OpenGL ES never does) or the stages. Nothing is
+promised on stable until a stable carries the pass. `SUPPORT.md`, under
+"Flutter GPU", has what a pass binds and what it refuses.
+
+To run the compute conformance checks on a Mac with such a beta:
+
+    flutter test --enable-impeller --enable-flutter-gpu test/compute_gpu_test.dart
+
 ## No multiview
 
 Impeller does not list `DeviceFeature.multiview`, and with the flutter_gpu this

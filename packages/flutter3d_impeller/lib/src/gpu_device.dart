@@ -19,12 +19,14 @@ import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show UnsupportedCapabilityException;
 import 'package:flutter3d_hardware/backend.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
+import 'package:flutter3d_shaders/flutter3d_shaders.dart' show computeShaders;
 import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:vector_math/vector_math.dart' as vm show Vector4;
 
 import 'gpu_buffer.dart';
 import 'gpu_capabilities.dart';
 import 'gpu_command_encoder.dart';
+import 'gpu_compute_encoder.dart';
 import 'gpu_device_loss.dart';
 import 'gpu_formats.dart';
 import 'gpu_frame.dart';
@@ -109,12 +111,14 @@ final class GpuRenderBackend extends GraphicsDevice
   @override
   late final DeviceFeatures features = impellerFeatures(
     cubesWork: _probeCubes(),
+    compute: _computes,
   );
 
   @override
   late final DeviceLimits limits = impellerLimits(
     renderToMip: features.has(DeviceFeature.renderToMipLevel),
     msaa: features.has(DeviceFeature.offscreenMultisample),
+    compute: _computes ? flutterGpuComputeLimits(gpu.gpuContext) : null,
   );
 
   final StreamController<GpuFrameTimings> _timings =
@@ -300,58 +304,98 @@ final class GpuRenderBackend extends GraphicsDevice
   );
 
   /// The features the running Flutter's flutter_gpu has and this backend
-  /// does not drive yet, found at run time: [DeviceFeature.compute] where it
-  /// has the compute pass of flutter/flutter#193805,
-  /// [DeviceFeature.textureArrays] where it has the 2D texture arrays of
-  /// flutter/flutter#190036, and [DeviceFeature.bindingSets] where it has
-  /// the binding sets of flutter/flutter#190400. Flutter 3.50, the floor,
-  /// has the last two, the arrays where the device can make one; no stable
-  /// has the compute pass yet.
+  /// does not drive here, found at run time: [DeviceFeature.compute] where it
+  /// has the compute pass of flutter/flutter#193805 and the bundle was built
+  /// without the compute stages, [DeviceFeature.textureArrays] where it has
+  /// the 2D texture arrays of flutter/flutter#190036, and
+  /// [DeviceFeature.bindingSets] where it has the binding sets of
+  /// flutter/flutter#190400. Flutter 3.50, the floor, has the last two, the
+  /// arrays where the device can make one; the compute pass is on Flutter
+  /// beta from 3.51 and on no stable yet.
   ///
   /// None of these is in [features], and a call gated by one is refused
-  /// with words that say this Flutter has it and when it lights up: the
-  /// backend is built for one Flutter floor, and moves a feature into
-  /// [features] when that floor carries it.
+  /// with words that say this Flutter has it and what turns it on. Compute
+  /// moves into [features] where the bundle carries its stages (the
+  /// `impellerCompute` user define, since 1.0.0-rc.4).
   ///
   /// For an application's diagnostics page or a support report, which say
   /// whether the Flutter a user runs could light these features up, and for
   /// the check, when the floor moves, that `ComputeEncoder` maps onto the
   /// merged compute pass.
-  Set<DeviceFeature> get upstreamFeatures => _reach.features;
+  Set<DeviceFeature> get upstreamFeatures => Set<DeviceFeature>.unmodifiable(
+    _reach.features.where((DeviceFeature f) => !features.has(f)),
+  );
 
-  /// Refuses every compute member below with the same words.
-  // TODO(impeller): flutter_gpu's compute pass, compute pipeline and binding
-  // sets merged as flutter/flutter#193805 and are not on the supported
-  // Flutter stable yet. `ComputeEncoder` maps onto them without a HAL
-  // change once the floor carries them; until then `upstreamFeatures` says
-  // whether the running SDK has them.
+  /// Whether the engine's bundle carries any of its compute stages: what the
+  /// `impellerCompute` user define compiles in, read off the bundle itself.
+  late final bool _computeStages = computeShaders.any(
+    (String name) => _library[name] != null,
+  );
+
+  /// Whether this device computes: flutter_gpu's compute pass on a context
+  /// that runs it, and the stages to run (see `gpu_upstream.dart`).
+  late final bool _computes = _reach.computePass && _computeStages;
+
+  /// Refuses every compute member below with the same words, which say
+  /// which of the API, the device and the stages is missing.
   Never _noCompute() => throw UnsupportedCapabilityException(
     DeviceFeature.compute,
     backend: impellerBackendName,
-    reason: _reach.computeRefusal,
+    reason: _reach.computeRefusal(stages: _computeStages),
   );
 
+  /// flutter_gpu's `createComputePipeline` over [shader], where this device
+  /// computes; refused with the reason where it does not.
   @override
-  ComputePipelineHandle createComputePipeline(ShaderHandle shader) =>
-      _noCompute();
+  ComputePipelineHandle createComputePipeline(ShaderHandle shader) {
+    if (!_computes) _noCompute();
+    return wrapComputePipeline(
+      owner: this,
+      backend: createGpuComputePipeline(shader),
+      shader: shader,
+    );
+  }
 
+  /// A flutter_gpu `ComputePass` on a command buffer of its own — see
+  /// `gpu_compute_encoder.dart`. [timestampWrites] are refused:
+  /// flutter_gpu has no query objects.
   @override
   ComputeEncoder beginComputePass({
     String? label,
     PassTimestampWrites? timestampWrites,
-  }) => _noCompute();
+  }) {
+    if (!_computes) _noCompute();
+    if (timestampWrites != null) {
+      throw UnsupportedCapabilityException(
+        DeviceFeature.timestampQuery,
+        backend: impellerBackendName,
+        reason: 'flutter_gpu has no timestamp queries',
+      );
+    }
+    return GpuComputeEncoder(this, _openFrame);
+  }
 
-  /// The contents of a [BufferUsage.hostReadable] buffer [createBuffer] made,
-  /// from the host's copy of it — see `gpu_buffer.dart` for why that copy is
-  /// exactly what the buffer holds on this backend. Any other buffer is a
-  /// compute buffer, and refused as one.
+  /// The contents of a [BufferUsage.hostReadable] buffer [createBuffer] made:
+  /// from the host's copy of it while that is what the buffer holds, and off
+  /// the GPU once a compute pass has bound it — see `gpu_buffer.dart`. A
+  /// buffer from elsewhere is refused.
   @override
   Future<ByteData> readBuffer(StorageBuffer buffer) {
     final backend = buffer.backend;
-    if (backend is! GpuBuffer) _noCompute();
+    if (backend is! GpuBuffer) {
+      if (!_computes) _noCompute();
+      throw ArgumentError('readBuffer: this buffer was not made here');
+    }
     if (!buffer.usage.contains(BufferUsage.hostReadable)) {
       throw ArgumentError(
         'readBuffer: this buffer was made without BufferUsage.hostReadable',
+      );
+    }
+    if (backend.writtenOnDevice) {
+      return readGpuBuffer(
+        backend,
+        buffer.lengthInBytes,
+        onRejectedSubmission: _noteRejectedSubmission,
       );
     }
     return Future<ByteData>.value(backend.read(0, buffer.lengthInBytes));
@@ -1620,23 +1664,24 @@ final class GpuRenderBackend extends GraphicsDevice
   }) {
     features.require(DeviceFeature.buffers, backend: impellerBackendName);
     final usage = descriptor.usage;
-    if (usage.contains(BufferUsage.storage)) {
-      // TODO(impeller): no storage binding and no compute in flutter_gpu on
-      // the supported Flutter stable — unblocked by flutter/flutter#193805
-      // once the floor carries it.
+    if (usage.contains(BufferUsage.storage) && !_computes) {
+      // A compute pass binds one where this device computes (flutter_gpu's
+      // ComputePass, since 1.0.0-rc.4); a render stage never does.
+      // TODO(impeller): no storage binding on flutter_gpu's RenderPass —
+      // unblocked by an upstream render-stage storage binding.
       //
       // Either feature would take one, so the refusal names the one the
       // buffer was shaped for: the copy usages of `standardStorage` are a
       // compute pass's buffer (what `createStorageBuffer` made before 1.0),
       // a bare storage usage a render stage's.
+      final compute = usage.contains(BufferUsage.standardStorage);
       throw UnsupportedCapabilityException(
-        usage.contains(BufferUsage.standardStorage)
-            ? DeviceFeature.compute
-            : DeviceFeature.renderStageStorage,
+        compute ? DeviceFeature.compute : DeviceFeature.renderStageStorage,
         backend: impellerBackendName,
-        reason:
-            'a storage buffer needs compute or render-stage storage, and '
-            'flutter_gpu has neither',
+        reason: compute
+            ? _reach.computeRefusal(stages: _computeStages)
+            : 'a storage buffer needs compute or render-stage storage, and '
+                  'flutter_gpu has neither here',
       );
     }
     if (usage.contains(BufferUsage.indirect)) {

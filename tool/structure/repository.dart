@@ -454,6 +454,10 @@ const Map<String, String> flutterLeaks = <String, String>{
 /// every package` fails on an inversion not here, and on an entry here the
 /// order no longer inverts.
 const Map<String, String> devDependencyPublishedLater = <String, String>{
+  'flutter3d_impeller -> flutter3d_conformance':
+      '`compute_gpu_test.dart` holds the device to the compute checks under '
+      '`flutter test --enable-impeller`; the suite reaches the simulation '
+      'packages, which go up after the backend',
   'flutter3d_post -> flutter3d_conformance_render':
       '`render_conformance_test.dart` holds the post addons\' render steps to '
       'the plugin render checks; the checks run a plugin through the app '

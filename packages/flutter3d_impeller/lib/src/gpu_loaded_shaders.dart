@@ -41,18 +41,23 @@ String? get runningEngine => FlutterVersion.engineRevision;
 /// likely to meet, and the messages are what it will read.
 ByteData impellerSectionOf(ShaderBundle bundle, {required String running}) {
   final section = bundle.section(ShaderBundle.impellerSection);
-  // 1.0: a bundle of compute kernels is refused for what it is. flutter_gpu
-  // has no compute yet, so a frame on Impeller places its compute steps on
-  // the wgpu sidecar or the CPU, which load the same bundle.
+  // 1.0: a bundle of compute kernels is refused for what it is. Impeller
+  // runs what impellerc compiled at build time, and a bundle loaded at run
+  // time carries kernel-language source with nothing compiled for it, so a
+  // frame places such a step on the wgpu sidecar or the CPU
+  // (`ComputeRefusalReason.kernelRefused`), which load the same bundle. The
+  // engine's own compute stages are compiled into its bundle instead, with
+  // the `impellerCompute` user define (1.0.0-rc.4).
   if (section == null && bundle.section(ShaderBundle.kernelSection) != null) {
     throw ShaderBundleException(
       name: bundle.name,
       reason:
-          'it carries compute kernels, and flutter_gpu on the supported '
-          'Flutter stable has no compute pipelines (flutter/flutter#193805 '
-          'adds them), so Impeller runs none. A '
-          'frame places its compute steps on the wgpu sidecar or on the CPU, '
-          'which load this bundle as it is.',
+          'it carries compute kernels as kernel-language source, and Impeller '
+          'runs only what impellerc compiled when the application was built '
+          '(on a Flutter whose flutter_gpu has compute, flutter/flutter#193805, '
+          'the engine\'s own compute stages are compiled in with the '
+          'impellerCompute user define). A frame places these steps on the '
+          'wgpu sidecar or on the CPU, which load this bundle as it is.',
     );
   }
   if (section == null) {

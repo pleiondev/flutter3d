@@ -13,6 +13,8 @@ import 'dart:io';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show BackendId, ShaderCompileException, ShaderDiagnostic;
 import 'package:flutter3d_shaders/compile.dart' show engineRevisionAt;
+import 'package:flutter3d_shaders/kernel.dart'
+    show ComputeKernel, engineKernels;
 import 'package:meta/meta.dart';
 
 import 'engine_bundle_writer.dart';
@@ -47,9 +49,19 @@ const String bundlePath = 'assets/shaders/flutter3d.shaderbundle';
 ///
 /// The check is "can I see the GLSL", not "does a bundle exist", so a
 /// checkout that *can* see it still recompiles on every shader edit.
+///
+/// **[compute] compiles the engine's compute stages in as well** — the
+/// `impellerCompute` user define, 1.0.0-rc.4 — each kernel of
+/// `engineKernels` translated to GLSL (`ComputeKernel.toGlsl`) and handed
+/// to `impellerc` beside the drawing stages, but only where the SDK's
+/// flutter_gpu has the compute pass to run them ([sdkHasComputePass]).
+/// Elsewhere the bundle is built without them and the log says why, so the
+/// same pubspec builds on Flutter stable and the device there refuses
+/// compute by name.
 Future<List<Uri>> buildShaderBundle({
   required Directory packageRoot,
   IOSink? log,
+  bool compute = false,
 }) async {
   final sink = log ?? stdout;
   final outFile = File('${packageRoot.path}/$bundlePath');
@@ -89,7 +101,24 @@ Future<List<Uri>> buildShaderBundle({
   outFile.parent.createSync(recursive: true);
 
   final compiled = File('${outFile.path}.impellerc');
-  final manifestText = manifest.readAsStringSync();
+  final drawing = manifest.readAsStringSync();
+  final withCompute = compute && sdkHasComputePass(sdkRoot);
+  if (compute && !withCompute) {
+    sink.writeln(
+      'flutter3d_impeller: impellerCompute is set, and this Flutter\'s '
+      'flutter_gpu has no compute pass (flutter/flutter#193805; Flutter beta '
+      'from 3.51), so the bundle is built without its compute stages and '
+      'the device refuses compute by name.',
+    );
+  }
+  final manifestText = withCompute
+      ? withComputeStages(
+          drawing,
+          Directory(
+            '${packageRoot.path}/.dart_tool/flutter3d_impeller/compute',
+          ),
+        )
+      : drawing;
   final result = await Process.run(impellerc.path, <String>[
     '--shader-bundle=$manifestText',
     '--sl=${compiled.path}',
@@ -129,7 +158,55 @@ Future<List<Uri>> buildShaderBundle({
       '${shadersRoot.path}/shaders',
     ).listSync(recursive: true))
       if (entity is File) entity.uri,
+    // The kernels' one source, which the compute stages are translated from.
+    if (withCompute)
+      File('${shadersRoot.path}/lib/src/engine_kernels.dart').absolute.uri,
   ];
+}
+
+/// The `impellerCompute` user define's value: false when it is not set.
+/// Throws a [ShaderBundleBuildException] naming the choices for a value that
+/// is not a bool, so a `yes` or a `"true"` is said rather than read as no.
+bool impellerComputeOf(Object? value) => switch (value) {
+  null => false,
+  final bool on => on,
+  _ => throw ShaderBundleBuildException(
+    'the user define "impellerCompute: $value" is not a bool; write '
+    'impellerCompute: true or leave it out',
+  ),
+};
+
+/// Whether the Flutter SDK at [sdkRoot] carries flutter_gpu's compute pass
+/// (flutter/flutter#193805): its `ComputePass` source is in the SDK's copy
+/// of the package. The build asks the SDK it compiles with, as the device
+/// asks the context it runs on.
+bool sdkHasComputePass(String sdkRoot) => File(
+  '$sdkRoot/bin/cache/pkg/flutter_gpu/lib/src/compute_pass.dart',
+).existsSync();
+
+/// [drawing], the engine's bundle manifest, with one `compute` entry for
+/// each of [kernels] (`engineKernels` when not given), whose GLSL is
+/// written into [into] as `<name>.comp`: what `impellerc` compiles when
+/// the `impellerCompute` user define is set.
+@visibleForTesting
+String withComputeStages(
+  String drawing,
+  Directory into, {
+  Iterable<ComputeKernel>? kernels,
+}) {
+  into.createSync(recursive: true);
+  final entries = Map<String, Object?>.of(
+    jsonDecode(drawing) as Map<String, Object?>,
+  );
+  for (final kernel in kernels ?? engineKernels.values) {
+    final source = File('${into.path}/${kernel.name}.comp')
+      ..writeAsStringSync(kernel.toGlsl());
+    entries[kernel.name] = <String, Object?>{
+      'type': 'compute',
+      'file': source.absolute.path,
+    };
+  }
+  return jsonEncode(entries);
 }
 
 /// The Dart this build runs on, as a bundle's header carries it: the token

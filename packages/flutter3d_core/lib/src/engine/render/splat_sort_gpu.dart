@@ -20,9 +20,10 @@
 /// the index buffer the sort writes in the same frame, so a device beside
 /// the frame's would hand it over a frame late through the host, and only
 /// a device that carries the `SplatSort` stages can run it. Where none
-/// does the cloud is sorted on the CPU, which is every backend but WebGPU
-/// today: WebGL2 and Impeller have no compute, and the software rasteriser
-/// computes but does not carry these stages, so its clouds stay on the
+/// does the cloud is sorted on the CPU: WebGL2 has no compute, Impeller has
+/// it only on Flutter beta with its `impellerCompute` user define (since
+/// 1.0.0-rc.4, where its bundle carries these stages), and the software
+/// rasteriser computes but does not carry them, so its clouds stay on the
 /// sort the GPU's is held to.
 library;
 

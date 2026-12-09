@@ -164,9 +164,22 @@ Future<void> _check(GraphicsDevice device, String operation) async {
     groups,
   );
 
-  final library = await device.loadShaders(
-    kernelBundle('tolerance kernels', kernels).encode(),
-  );
+  final LoadedShaderLibrary library;
+  try {
+    library = await device.loadShaders(
+      kernelBundle('tolerance kernels', kernels).encode(),
+    );
+  } on ShaderBundleException catch (refused) {
+    // A device that computes only what its build compiled — Impeller, whose
+    // stages are impellerc's — refuses a bundle of kernel-language source,
+    // and a frame places such a step on the sidecar or the CPU
+    // (`ComputeRefusalReason.kernelRefused`): an answer, not a failure.
+    decline(
+      device,
+      'computes, and runs no kernel-language bundle loaded at run time: '
+      '${refused.reason}',
+    );
+  }
   final stage = library[name];
   require(stage != null, 'the tolerance bundle has no stage "$name"');
   StorageBuffer made(ByteData bytes) => device.createBuffer(

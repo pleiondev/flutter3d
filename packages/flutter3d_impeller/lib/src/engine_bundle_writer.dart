@@ -44,7 +44,13 @@ ByteData stampedEngineBundle(
     for (final MapEntry(key: name, value: entry) in entries)
       ShaderBundleStage(
         name,
-        fragment: (entry! as Map<String, Object?>)['type'] == 'fragment',
+        kind: switch ((entry! as Map<String, Object?>)['type']) {
+          'fragment' => ShaderStageKind.fragment,
+          // The engine's compute stages, compiled in with the
+          // `impellerCompute` user define since 1.0.0-rc.4.
+          'compute' => ShaderStageKind.compute,
+          _ => ShaderStageKind.vertex,
+        },
       ),
   ];
   return EngineBundleStamp(

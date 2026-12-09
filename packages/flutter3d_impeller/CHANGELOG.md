@@ -1,5 +1,24 @@
 ## 1.0.0-rc.4
 
+- **Compute on Impeller, on Flutter beta, behind a flag.** With
+  `hooks: user_defines: flutter3d_impeller: impellerCompute: true` and a
+  Flutter whose flutter_gpu has the compute pass (flutter/flutter#193805,
+  beta from 3.51.0-0.1.pre), the hook compiles the engine's compute stages
+  into the bundle (`ComputeKernel.toGlsl`, then `impellerc`), and the
+  device lists `DeviceFeature.compute` on Metal and Vulkan:
+  `ComputeEncoder` over flutter_gpu's `ComputePass`, storage buffers,
+  uniform blocks and sampled textures, the compute limits from the context,
+  and `readBuffer` off the GPU through a copy into a texture once a pass has
+  bound the buffer. The HAL is unchanged, and the package still compiles on
+  3.50: the pass is reached by name. On stable nothing is listed, and every
+  compute call throws `UnsupportedCapabilityException` saying what is
+  missing: the pass, a device that computes (OpenGL ES has none), or the
+  stages (the define not set). A value of the define that is not a bool
+  fails the build. A bundle of kernels loaded at run time is still refused
+  here, with words that say why; a frame places that step on the sidecar
+  or the CPU. `upstreamFeatures` no longer lists compute where the device
+  drives it.
+
 - **Breaking: the Flutter floor is 3.50.0**, in every package that names
   Flutter; it was 3.47.0. A project on an older Flutter moves to 3.50 to take
   this release.
