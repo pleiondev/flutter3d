@@ -15,6 +15,7 @@ import 'dart:io';
 
 import 'api.dart';
 import 'boundaries.dart';
+import 'build_contract.dart';
 import 'conformance.dart';
 import 'detectors.dart';
 import 'hal.dart';
@@ -372,6 +373,14 @@ List<Rule> get allRules => <Rule>[
   (
     name: 'the flutter3d command and migrate are the surfaces they commit',
     run: _cliSurfaceCurrent,
+  ),
+  (
+    name: 'every build contract is the snapshot its package commits',
+    run: _buildSnapshotsCurrent,
+  ),
+  (
+    name: 'a break in a build contract is labelled and versioned',
+    run: _buildBreaksLabelled,
   ),
   (
     name: 'a conformance check is named like a tool, without a space',
@@ -7873,17 +7882,75 @@ List<Finding> _protocolOnlyGrows() => _breaksSinceRelease(
   versionsIn: schemaVersions,
 );
 
+/// Every published package's `api/<package>.build` is what its source
+/// makes: the keys its build hook reads under `hooks: user_defines:`, with
+/// their types and accepted values, the asset paths under
+/// `flutter3d_generated/` and `assets_src/` it names, and its
+/// `dart run <package>:<name>` entry points.
+///
+/// **A project compiles against none of it.** It sets `textures: bc` in
+/// its pubspec, lists `flutter3d_generated/shaders/` under
+/// `flutter: assets:` and calls `dart run flutter3d_build:convert` from a
+/// script, so a key renamed in the hook leaves the setting ignored with a
+/// warning in a log nobody reads, and a path moved leaves an asset missing
+/// at run time: the build goes green either way. The snapshot makes each
+/// such change a line somebody regenerates. Like the API rule it needs the
+/// resolved workspace, because `tool/api` parses with the analyzer, and
+/// its name holds the words `tool/ci.sh`'s snapshot step asks for.
+///
+/// Mutation: read `input.userDefines['fullShader']` in `build_assets.dart`,
+/// or rename `EngineBundleStamp.projectAsset`'s path, without `--update`,
+/// and this names the package with the count of breaks.
+List<Finding> _buildSnapshotsCurrent() => _snapshotsCurrent(
+  program: 'api_snapshot:build_snapshot',
+  update: 'dart run api_snapshot:build_snapshot --update',
+);
+
+/// A change to a published package's build contract since the last release
+/// is versioned as what it is, and a break is labelled in the CHANGELOG: the
+/// API rule over `api/<package>.build`, classified by `classifyBuild` in
+/// `build_contract.dart`. A user define, an accepted value, an asset path
+/// or an entry point gone (a rename is one gone and one new) is a break; a
+/// new one is an addition.
+///
+/// **The release before the snapshots is a recorded base.** A tag with no
+/// `api/<package>.build` reads `tool/api/build_base/<tag>/<package>.build`,
+/// written from the tag's own sources by
+/// `dart run api_snapshot:build_snapshot --base <tag>`, so the contract
+/// `v1.0.0-rc.3` shipped is held before any tag carries a snapshot.
+///
+/// Mutation: rename `fullShaders` where `build_assets.dart` reads it,
+/// regenerate the snapshot, and this asks for a `**Breaking:**` entry
+/// naming `fullShaders` until it is there (and, once `nextPublication` is
+/// set, for the version).
+List<Finding> _buildBreaksLabelled() => _breaksSinceRelease(
+  surface: 'the build contract',
+  snapshotsOf: (String name) => <String>['api/$name.build'],
+  classify: classifyBuild,
+  diff: 'dart run api_snapshot:build_snapshot --diff',
+  recordedBase: (String tag, String package) => switch (File(
+    '${repositoryRoot.path}/tool/api/build_base/$tag/$package.build',
+  )) {
+    final base when base.existsSync() => base.readAsStringSync(),
+    _ => null,
+  },
+);
+
 /// What [_apiBreaksLabelled] and [_schemaBreaksLabelled] share: each
 /// snapshot [snapshotsOf] names for a published package, at the newest
 /// `vX.Y.Z` tag against now, classified by [classify], and the pubspec, the
 /// CHANGELOG and — when [versionsIn] reads any from the snapshot — each
 /// server's own schema version held to what the changes need.
+///
+/// [recordedBase] is what the tag promised for a snapshot the tag does not
+/// carry, written down after it; null where nothing was.
 List<Finding> _breaksSinceRelease({
   required String surface,
   required List<String> Function(String package) snapshotsOf,
   required List<ApiChange> Function(String before, String after) classify,
   required String diff,
   Map<String, String> Function(String snapshot)? versionsIn,
+  String? Function(String tag, String package)? recordedBase,
   String? next = nextPublication,
 }) {
   final root = repositoryRoot;
@@ -7945,8 +8012,11 @@ List<Finding> _breaksSinceRelease({
         .replaceAll(Platform.pathSeparator, '/');
     for (final snapshot in snapshotsOf(name)) {
       final path = '$home/$snapshot';
-      if (!atTag.contains(path)) continue;
-      final released = git(<String>['show', '$tag:$path']);
+      final recorded = atTag.contains(path)
+          ? null
+          : recordedBase?.call(tag, name);
+      if (!atTag.contains(path) && recorded == null) continue;
+      final released = recorded ?? git(<String>['show', '$tag:$path']);
       final file = File('${root.path}/$path');
       if (released == null || !file.existsSync()) continue;
       final current = file.readAsStringSync();
@@ -7969,7 +8039,8 @@ List<Finding> _breaksSinceRelease({
       if (needed == Bump.none) continue;
       final hint =
           '${changes.length} changes; run `$diff` in tool/api against '
-          '`git show $tag:$path` to see them';
+          '${recorded == null ? '`git show $tag:$path`' : 'the base recorded for $tag in tool/api/build_base/$tag/'} '
+          'to see them';
 
       // The version past the tag: the next publication's, compared only
       // once its number is chosen (`nextPublication`).

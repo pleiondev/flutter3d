@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter3d_build/convert.dart' show TextureFamily;
 import 'package:flutter3d_build/src/user_defines.dart';
 import 'package:flutter3d_core/flutter3d_core.dart' show DeviceClass;
@@ -73,5 +75,49 @@ hooks:
     expect(warnings.single, contains('fullShaders'));
     expect(unknownUserDefineWarnings('name: game\n', package: 'game'), isEmpty);
     expect(unknownUserDefineWarnings(': not yaml [', package: 'game'), isEmpty);
+  });
+
+  test('the keys the hook reads are the ones its warning knows and the '
+      'snapshot lists', () {
+    // Mutation: read `input.userDefines['textureFamily']` in
+    // build_assets.dart and leave `hookUserDefineKeys` alone, and a project
+    // still setting `textures:` is told nothing while the setting is
+    // ignored; leave the snapshot alone, and the structure rule says so too.
+    final read = <String>{
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File && file.path.endsWith('.dart'))
+          for (final match in RegExp(
+            r"userDefines\[\s*'(\w+)'\s*\]",
+          ).allMatches(file.readAsStringSync()))
+            match[1]!,
+    };
+    expect(read, hookUserDefineKeys);
+    final snapshot = File('api/flutter3d_build.build').readAsLinesSync();
+    expect(<String>{
+      for (final line in snapshot)
+        if (line.startsWith('define ')) line.split(' ')[1],
+    }, hookUserDefineKeys);
+  });
+
+  test('a key renamed away is warned about, not ignored', () {
+    // Mutation: warn only about keys that look like none of the known ones,
+    // and `texture: bc`, a project's spelling from before a rename, builds
+    // with the platform's family in silence.
+    for (final key in hookUserDefineKeys) {
+      for (final renamed in <String>[
+        key.substring(0, key.length - 1),
+        '${key}Old',
+        key.toLowerCase() == key ? key.toUpperCase() : key.toLowerCase(),
+      ]) {
+        final warnings = unknownUserDefineWarnings(
+          'name: game\nhooks:\n  user_defines:\n    game:\n'
+          '      $renamed: true\n',
+          package: 'game',
+        );
+        expect(warnings, hasLength(1), reason: renamed);
+        expect(warnings.single, contains('"$renamed"'));
+        expect(warnings.single, contains(key));
+      }
+    }
   });
 }

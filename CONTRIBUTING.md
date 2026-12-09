@@ -98,7 +98,7 @@ contract, or says in `edgesWithoutFakes` why a test needs none; the rule
 
 ## Architecture is checked by scans, not by review
 
-`dart run tool/structure.dart` holds 177 rules about how the repository is
+`dart run tool/structure.dart` holds 179 rules about how the repository is
 arranged — that a genre package names no other genre, that the hardware layer
 names no graphics API, that the engine names no backend, that a simulation step
 reaches for no clock and no loose dice. It runs first in CI and takes under a
@@ -532,6 +532,66 @@ Two structure rules hold this, the same way the API's two do:
   `**Breaking:` entry in the top CHANGELOG section naming each broken tool,
   extension or event as code — `` `play_swap` `` or
   `` `ext.flutter3d.level.apply` ``. An addition needs a minor of both.
+
+## The build is a contract too
+
+A project talks to the build in three places that compile against nothing:
+the keys it sets under `hooks: user_defines:` in its pubspec, the asset
+paths it lists under `flutter: assets:` and the engine loads, and the
+`dart run <package>:<name>` lines in its scripts. A key renamed in the
+hook leaves the project's setting ignored, with a warning in a build log
+nobody reads; a path moved leaves an asset missing at run time. Both
+builds go green. So each published package that has any of the three
+writes them down in `packages/<package>/api/<package>.build`:
+
+- `defines under <who>`, then a `define <key> <type>` block for each key
+  its hook reads as `input.userDefines['<key>']`, with a `choice` line for
+  each value of a closed set (`textures`, `deviceClasses`). The keys are
+  under the package's own name when its `hook/build.dart` reads them
+  (`flutter3d_wgpu`'s `multiview`), and under the project's
+  (`<project>`) when its `lib/` does, the hook body a project's
+  `hook/build.dart` hands to `build()` (`flutter3d_build`).
+- An `asset` line for each path under `flutter3d_generated/` or
+  `assets_src/` a string in its `lib/` spells, with a constant inlined and
+  what varies written `<name>`.
+- A `run` line for each `bin/<name>.dart`, except the entry points
+  CONTRACTS.md puts outside the promise (`entryPointsOutsideContract` in
+  `tool/api/lib/build_snapshot.dart`).
+
+The `flutter3d` command's subcommands, flags, exit codes and `--json` keys
+are not repeated there: `api/flutter3d_build.cli` holds them, under the
+rule in "Tools and the command line" of CONTRACTS.md. What a build says
+when it refuses or warns is not listed: the sentence is not a contract.
+
+```bash
+cd tool/api
+dart run api_snapshot:build_snapshot                   # check them all
+dart run api_snapshot:build_snapshot flutter3d_build   # one, classified
+dart run api_snapshot:build_snapshot --update flutter3d_build
+dart run api_snapshot:build_snapshot --diff old.build new.build
+```
+
+The classifier in `tool/structure/build_contract.dart` says what a change
+is:
+
+- **A break**: a user define gone (a rename is one gone and one new), its
+  type changed, a value it accepted refused, the keys moved to another
+  package's name; an asset path gone; an entry point gone.
+- **An addition**: a new define, a value newly accepted, a new asset path,
+  a new entry point. An older build warns about a key it does not read
+  (`unknownUserDefineWarnings`), so a key added in a minor costs a project
+  on the older release a warning, not a build.
+
+Two structure rules hold it, the same way the API's two do:
+
+- `every build contract is the snapshot its package commits`.
+- `a break in a build contract is labelled and versioned`: against the
+  snapshot and the pubspec at the newest `vX.Y.Z` tag, a break needs a
+  major and a `**Breaking:` entry in the top CHANGELOG section naming the
+  key, path or entry point as code (`` `fullShaders` ``). A tag from before
+  the snapshots is read from `tool/api/build_base/<tag>/`, written from
+  that tag's sources by `dart run api_snapshot:build_snapshot --base <tag>`;
+  `v1.0.0-rc.3` is recorded there.
 
 ## File formats read their past
 

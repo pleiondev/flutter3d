@@ -987,6 +987,34 @@ the project's own package name, are `textures`, `deviceClasses` and
 build naming them, and a key the hook does not read is a warning in the
 build's log.
 
+**What of the build is a contract.** Each package's `api/<package>.build`
+lists it, and a break of any line since the last release tag needs a
+major and a `**Breaking:**` entry (CONTRIBUTING, "The build is a contract
+too"):
+
+- the keys a hook reads under `hooks: user_defines:`, whose name they are
+  under (the project's for `flutter3d_build`'s hook body, the package's own
+  for `flutter3d_wgpu`'s `multiview`), each key's type and, for a closed
+  set, every value it accepts;
+- the paths under `flutter3d_generated/` and `assets_src/` the build
+  writes and the engine loads: `flutter3d_generated/shaders/` and the
+  engine bundle in it (`flutter3d.f3dshaders`, the browser backends'
+  `flutter3d.<section>.f3dshaders`, `engine_glsl.json`), a plugin's
+  material at `shaders/<material>.f3dshaders`, and a model or material at
+  its source's path with `.f3d` or `.f3dshaders`;
+- the `dart run <package>:<name>` entry points listed under "The command
+  line 1.0 promises" above, and the `flutter3d` command's surface in
+  `api/flutter3d_build.cli`.
+
+**Not a contract**, free to change in any release: the text of a refusal
+or a warning (a `BuildError`'s message, the sentence naming an unread
+key), the order a build logs in, the files it keeps for itself under
+`.dart_tool/` and the hook's output directory (its cache), the code assets a package's own hook
+builds for its own bindings (`src/wgpu_bindings.dart`), and which source
+files a build declares as its dependencies. A project that sets a key no
+release of the hook reads, an old name after a major's rename among them,
+gets the unread-key warning, never silence.
+
 **Goldens.** `flutter3d_testing`'s references are what the software
 rasteriser draws. A minor release may change that picture, saying so under
 a `**Picture:**` label in its CHANGELOG with the cause; a patch never does.

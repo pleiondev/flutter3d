@@ -18,6 +18,7 @@ import 'dart:convert';
 
 import 'api.dart';
 import 'boundaries.dart';
+import 'build_contract.dart';
 import 'conformance.dart';
 import 'hal.dart';
 import 'layers.dart';
@@ -5068,6 +5069,12 @@ List<Finding> proveDetectorsWork() {
   // `.mcp` and `.vm` snapshots, with their fixtures beside them in
   // `schema.dart`.
   for (final (what, detail) in proveSchemaDetectorsWork()) {
+    broken.add(Finding(what, detail));
+  }
+
+  // The build contract: the same verdicts over `api/<package>.build`, with
+  // their fixtures beside them in `build_contract.dart`.
+  for (final (what, detail) in proveBuildDetectorsWork()) {
     broken.add(Finding(what, detail));
   }
 

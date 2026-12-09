@@ -358,6 +358,12 @@ them while it is built; they never ship inside it.
 breaks. A minor adds. A break comes only in a major, after a deprecation.
 Every public name is covered, with no experimental exceptions, and the
 snapshot in each package's `api/` is what a release is compared against.
+So is what a project builds with but never compiles against: the keys it
+sets under `hooks: user_defines:`, the asset paths it bundles from
+`flutter3d_generated/`, and the `dart run` entry points and `flutter3d`
+flags its scripts call (`api/<package>.build` and
+`api/flutter3d_build.cli`; CONTRACTS.md, "Build configuration", says
+where the line is).
 The bases code outside implements (a drawing device, a physics or audio
 backend, a model decoder or writer, a network transport, storage, a
 plugin) gain members in a minor only with a default body, so an
