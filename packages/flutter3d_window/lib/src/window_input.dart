@@ -4,7 +4,8 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:flutter3d_sim/flutter3d_sim.dart' show GameAction, InputState;
+import 'package:flutter3d_sim/flutter3d_sim.dart'
+    show GameAction, InputState, KeyCode;
 import 'package:vector_math/vector_math.dart' show Vector2;
 
 import 'window_events.dart';
@@ -37,19 +38,21 @@ final class WindowInput {
          gamepadButtons ?? defaultGamepadButtons,
        );
 
-  /// What WASD, the arrows, shift, space and E are bound to by default.
+  /// What WASD, the arrows, shift, space and E are bound to by default, by
+  /// [KeyCode]: the keys `flutter3d_game`'s `DesktopInput` binds under
+  /// Flutter, by the same numbers.
   static final Map<int, GameAction> defaultKeys = <int, GameAction>{
-    WindowKey.of('W'): GameAction.moveForward,
-    WindowKey.up: GameAction.moveForward,
-    WindowKey.of('S'): GameAction.moveBack,
-    WindowKey.down: GameAction.moveBack,
-    WindowKey.of('A'): GameAction.moveLeft,
-    WindowKey.left: GameAction.moveLeft,
-    WindowKey.of('D'): GameAction.moveRight,
-    WindowKey.right: GameAction.moveRight,
-    WindowKey.leftShift: GameAction.sprint,
-    WindowKey.space: GameAction.jump,
-    WindowKey.of('E'): GameAction.use,
+    KeyCode.of('W'): GameAction.moveForward,
+    KeyCode.arrowUp: GameAction.moveForward,
+    KeyCode.of('S'): GameAction.moveBack,
+    KeyCode.arrowDown: GameAction.moveBack,
+    KeyCode.of('A'): GameAction.moveLeft,
+    KeyCode.arrowLeft: GameAction.moveLeft,
+    KeyCode.of('D'): GameAction.moveRight,
+    KeyCode.arrowRight: GameAction.moveRight,
+    KeyCode.shiftLeft: GameAction.sprint,
+    KeyCode.space: GameAction.jump,
+    KeyCode.of('E'): GameAction.use,
   };
 
   /// What a gamepad's buttons are bound to by default: the bottom face
@@ -63,7 +66,9 @@ final class WindowInput {
   /// What the events are written into.
   final InputState input;
 
-  /// Each key's action, by [WindowKey] code.
+  /// Each key's action, by [KeyCode]: the window's GLFW numbers are crossed
+  /// into it, so a table written for a Flutter view binds the same keys
+  /// here.
   final Map<int, GameAction> keys;
 
   /// Each gamepad button's action, by [WindowGamepadButton] index.
@@ -89,13 +94,13 @@ final class WindowInput {
   /// Writes [event] into [input].
   void handle(WindowEvent event) {
     switch (event) {
-      case WindowKeyEvent(:final key, :final isDown, :final isRepeat):
+      case WindowKeyEvent(:final code?, :final isDown, :final isRepeat):
         if (isRepeat) return;
-        final action = keys[key];
+        final action = keys[code];
         if (action == null) return;
         if (isDown) {
-          if (_keysDown.add(key)) input.press(action);
-        } else if (_keysDown.remove(key)) {
+          if (_keysDown.add(code)) input.press(action);
+        } else if (_keysDown.remove(code)) {
           input.release(action);
         }
       case WindowCursorEvent(:final x, :final y):

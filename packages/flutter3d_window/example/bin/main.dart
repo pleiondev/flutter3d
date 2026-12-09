@@ -18,7 +18,7 @@ import 'package:flutter3d_core/flutter3d_core.dart';
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show LinearColor, Portable;
 import 'package:flutter3d_plugin_api/flutter3d_plugin_api.dart' show LoopPhase;
-import 'package:flutter3d_sim/flutter3d_sim.dart' show GameAction;
+import 'package:flutter3d_sim/flutter3d_sim.dart' show GameAction, KeyCode;
 import 'package:flutter3d_window/flutter3d_window.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -49,7 +49,7 @@ Future<void> main(List<String> arguments) async {
       ),
       keys: <int, GameAction>{
         ...WindowInput.defaultKeys,
-        WindowKey.of('C'): _sink,
+        KeyCode.of('C'): _sink,
       },
       setup: (app) => _setUp(app, closeAfter: seconds),
     );

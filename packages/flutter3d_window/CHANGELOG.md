@@ -27,3 +27,8 @@
   a window with no surface throws `WindowUnavailableException`; a machine
   with no adapter throws the device's `DeviceUnavailableException`; in
   each case nothing is left open.
+- **A key is bound by `KeyCode`, the table a Flutter view shares.**
+  `WindowInput.keys` and `runWindowed(keys:)` take `KeyCode` numbers, and
+  `WindowKeyEvent.code` crosses the GLFW number `key` holds into it, so a
+  binding table written for `flutter3d_game`'s `DesktopInput` binds the same
+  keys in a window. `WindowKey` stays GLFW's numbering, for the raw event.

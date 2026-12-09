@@ -11,6 +11,9 @@
   Flutter; it was 3.47.0, and the Dart floor is the 3.14.0 that Flutter 3.50
   comes with; it was 3.12.0. A project on an older Flutter moves to 3.50 to
   take this release.
+- **`KeyCode` is re-exported**, and `DesktopInput`'s keyboard defaults are
+  written in it: the same ids as before, the ones `flutter3d_window`'s
+  `WindowInput` binds by default.
 
 ## 1.0.0-rc.3
 

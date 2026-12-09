@@ -109,6 +109,7 @@ final class WindowKeyEvent extends WindowEvent
   final bool isRepeat
   final int key
   final int modifiers
+  int? get code
 
 abstract final class WindowMouseButton
   static const int left = 0
