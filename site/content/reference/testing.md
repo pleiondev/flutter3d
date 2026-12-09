@@ -1,10 +1,10 @@
 ---
-description: Four independent golden sets, mutation-checking every new test, determinism and snapshots, and why only about thirty of 17766 tests need a GPU.
+description: Four independent golden sets, mutation-checking every new test, determinism and snapshots, and why only about thirty of 17780 tests need a GPU.
 ---
 
 # Testing
 
-17766 tests across 66 packages and 17 applications, counted the same way the `the document says how many tests there are` rule does: a scan of every `test(`/`testWidgets(` call. The rule holds `ARCHITECTURE.md` §13, the README and this page to the answer. The README went on saying 1242 across thirteen packages for as long as nothing compared it with anything. About thirty need a GPU; the [architecture](/core/architecture/) is what keeps the number that low.
+17780 tests across 66 packages and 17 applications, counted the same way the `the document says how many tests there are` rule does: a scan of every `test(`/`testWidgets(` call. The rule holds `ARCHITECTURE.md` §13, the README and this page to the answer. The README went on saying 1242 across thirteen packages for as long as nothing compared it with anything. About thirty need a GPU; the [architecture](/core/architecture/) is what keeps the number that low.
 
 | Package | Tests | | Package | Tests |
 |---|---|---|---|---|
@@ -17,7 +17,7 @@ description: Four independent golden sets, mutation-checking every new test, det
 | `flutter3d_audio_core` | 99 | | `flutter3d_plugin_api` | 129 |
 | `flutter3d_audio` | 17 | | `flutter3d_game_racing` | 252 |
 | `flutter3d_webgl` | 112 | | `flutter3d_game_platformer` | 243 |
-| `flutter3d_hardware` | 279 | | `apps/flutter3d_demo_platformer` | 252 |
+| `flutter3d_hardware` | 290 | | `apps/flutter3d_demo_platformer` | 252 |
 | `flutter3d_impeller` | 152 | | `flutter3d_cpu` | 847 |
 | `apps/flutter3d_demo_strategy` | 83 | | `apps/flutter3d_editor` | 324 |
 | `apps/flutter3d_demo_arcade` | 35 | | `apps/flutter3d_demo_racing` | 200 |
@@ -26,7 +26,7 @@ description: Four independent golden sets, mutation-checking every new test, det
 | `flutter3d_effects` | 71 | | `flutter3d_game_strategy` | 162 |
 | `apps/flutter3d_demo_river` | 73 | | `flutter3d_testing` | 91 |
 | `flutter3d_editor_core` | 270 | | `flutter3d_editor_widgets` | 120 |
-| `apps/flutter3d_demo_dungeon` | 199 | | `flutter3d_app` | 562 |
+| `apps/flutter3d_demo_dungeon` | 199 | | `flutter3d_app` | 565 |
 | `flutter3d_game` | 404 | | `flutter3d_shaders` | 127 |
 | `flutter3d_particles` | 173 | | `flutter3d_stereo` | 59 |
 | `flutter3d_model_core` | 1225 | | `flutter3d_editor_play` | 48 |
@@ -50,7 +50,7 @@ description: Four independent golden sets, mutation-checking every new test, det
 | `flutter3d_conformance_render` | 1 | | `flutter3d_viewer_kit` | 61 |
 | `flutter3d_window` | 29 | | | |
 
-The rows sum to 17669 rather than 17766: the remaining 97 live in `packages/*/example/test`, which the count includes and this table does not, among them the two seeds a new project starts from, `packages/flutter3d_app/example` and `packages/flutter3d_game/example`, and the chemistry bench, `packages/flutter3d_education/example`.
+The rows sum to 17683 rather than 17780: the remaining 97 live in `packages/*/example/test`, which the count includes and this table does not, among them the two seeds a new project starts from, `packages/flutter3d_app/example` and `packages/flutter3d_game/example`, and the chemistry bench, `packages/flutter3d_education/example`.
 
 `flutter3d_samples` is not in the table and has no `test/` at all: it is test data with two path constants over it, and other packages' decoder tests are what exercise it. `flutter3d_conformance` is missing for a different reason: it is invoked as a script harness rather than through `flutter test`, so it does not surface in a grep of `test(` calls either. See below for what that cost once.
 
