@@ -243,14 +243,13 @@ itself.
 
 **Compute on Impeller.** `flutter_gpu` on the supported Flutter stable has
 no compute pass; flutter3d computes on the wgpu sidecar there. Upstream
-merged one (flutter/flutter#193805, 2026-10-26); the backend reports it in
-`GpuRenderBackend.upstreamFeatures` when the running SDK has it, and drives
-it once the supported stable carries it. Until then, when a build runs on
-a Flutter beta that has the pass, compute on Impeller is there behind a
-flag, from the release that brings that flag (planned for rc.5). On
-Flutter stable the Impeller device leaves `DeviceFeature.compute` out of
-`features`, and a compute call is refused with
-`UnsupportedCapabilityException`. Our own proposal
+merged one (flutter/flutter#193805, 2026-10-26), and it is on Flutter beta
+from 3.51.0-0.1.pre. Since 1.0.0-rc.4 a build on such a beta computes on
+Impeller behind a flag, the user define `impellerCompute` (see "Flutter
+GPU" below); this is not promised on any stable until a stable carries the
+pass. On Flutter stable the Impeller device leaves `DeviceFeature.compute`
+out of `features`, and a compute call is refused with
+`UnsupportedCapabilityException` naming the missing pass. Our own proposal
 ([docs/upstream/flutter_gpu_compute_pass.md](docs/upstream/flutter_gpu_compute_pass.md))
 is superseded and will not be filed.
 
@@ -557,6 +556,45 @@ exposes no device-lost event, so a lost Metal or Vulkan device behind
 Impeller is not told on `GraphicsDevice.lost` (filed with the flutter_gpu
 dispose issue upstream). The wgpu sidecar reports wgpu-native's
 device-lost callback as `DeviceLossReason.unknown` since 1.0.0-rc.2.
+
+**Compute on Impeller, on Flutter beta only.** Set the user define in the
+application's pubspec (or the workspace's):
+
+```yaml
+hooks:
+  user_defines:
+    flutter3d_impeller:
+      impellerCompute: true
+```
+
+The Impeller device lists `DeviceFeature.compute` when all three of these
+hold, and refuses every compute call with
+`UnsupportedCapabilityException` naming the one that does not:
+
+- the Flutter it is built and run with has flutter_gpu's compute pass
+  (flutter/flutter#193805: Flutter beta from 3.51.0-0.1.pre, no stable yet);
+- the context runs compute: Metal or Vulkan. Impeller's OpenGL ES backend
+  has no compute, and is refused by name;
+- the engine's bundle carries its compute stages. `flutter3d_impeller`'s
+  hook compiles them in with the define and only on a Flutter with the
+  pass, so the same pubspec builds on stable, where the define is ignored
+  with a line in the build log.
+
+What computes there: the engine's own compute stages (the splat sort and
+the prefix sum), translated from the kernel language to GLSL and compiled
+by `impellerc` at build time. A bundle of kernels loaded at run time
+(`loadShaders` with kernel-language source) is refused on Impeller, since
+nothing compiles it on the device, and a frame places that step on the wgpu
+sidecar or the CPU. A compute pass binds storage buffers, uniform blocks and
+sampled textures; storage textures, indirect dispatch and timestamp writes
+are refused, as flutter_gpu's pass has none of them. Reading a buffer a
+compute pass wrote goes through a copy into a texture, since a
+`DeviceBuffer` has no read. The define is read only by
+`flutter3d_impeller`'s own hook, so a project whose engine bundle is
+written by `flutter3d_build`'s hook (`flutter3d_generated/`) does not
+get the compute stages from it yet. Checked: the compute conformance checks
+and the GPU splat sort against the CPU's on Metal on a Mac with Flutter
+3.51.0-0.3.pre; Vulkan is not run yet.
 
 A capability Impeller does not have yet is in the hardware interface anyway.
 The Impeller device leaves it out of `features`, and a call to it throws
