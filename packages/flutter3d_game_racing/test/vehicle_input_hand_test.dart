@@ -4,7 +4,7 @@ library;
 
 import 'package:flutter3d_game_racing/flutter3d_game_racing.dart';
 import 'package:flutter3d_sim/flutter3d_sim.dart' show HandStatus;
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 VehicleInput _driving() => VehicleInput()
   ..throttle = 0.8
