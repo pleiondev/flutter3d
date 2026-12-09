@@ -79,10 +79,19 @@ final class WebGlDevice extends GraphicsDevice
   WebGlDevice._(this._gl, this._canvas, this._library);
 
   /// What it offers beyond the HAL: [WebGlXrCanvas], the canvas a WebXR
-  /// session copies its frames from.
+  /// session copies its frames from, and [DeviceCaches], the programs it
+  /// linked and keeps.
   @override
   late final Iterable<DeviceExtension> extensions = <DeviceExtension>[
     webGlXrCanvasOf(this),
+    DeviceCaches(
+      () => <DeviceCacheLine>[
+        DeviceCacheLine(
+          label: 'linked programs',
+          count: _library.cachedProgramCount,
+        ),
+      ],
+    ),
   ];
 
   /// Synchronous, so a listener hears a frame inside the [beginFrame] that

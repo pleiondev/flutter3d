@@ -908,6 +908,8 @@ export 'package:flutter3d_hardware/flutter3d_hardware.dart'
         DepthBias,
         DepthRange,
         DepthTarget,
+        DeviceCacheLine,
+        DeviceCaches,
         DeviceError,
         DeviceErrorFilter,
         DeviceErrorKind,

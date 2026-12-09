@@ -646,12 +646,33 @@ fn fs_main(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
   Stream<GpuFrameTimings> get gpuTimings => _timings.stream;
 
   /// What it offers beyond the HAL: [WebGpuXrCanvas], the canvas a WebXR
-  /// session copies its frames from, and [WebGpuEngineStages], the stages
-  /// it was opened over.
+  /// session copies its frames from, [WebGpuEngineStages], the stages it
+  /// was opened over, and [DeviceCaches], what it keeps to reuse.
   @override
   late final Iterable<DeviceExtension> extensions = <DeviceExtension>[
     webGpuXrCanvasOf(this),
     WebGpuEngineStages(_stages),
+    DeviceCaches(_cacheLines),
+  ];
+
+  /// What this device keeps to reuse, for `Renderer.memoryReport`: the
+  /// pipelines it built, the layouts and bind groups it assembled, the
+  /// samplers it made per description, the format conversions, and the
+  /// staging buffers kept free for the next read.
+  List<DeviceCacheLine> _cacheLines() => <DeviceCacheLine>[
+    DeviceCacheLine(label: 'pipelines', count: _pipelines.length),
+    DeviceCacheLine(label: 'bind group layouts', count: _bindingLayouts.length),
+    DeviceCacheLine(label: 'bind groups', count: _bindGroups.length),
+    DeviceCacheLine(label: 'samplers', count: _samplers.length),
+    DeviceCacheLine(
+      label: 'conversion pipelines',
+      count: _conversionPipelines.length,
+    ),
+    DeviceCacheLine(
+      label: 'staging buffers, free',
+      count: _staging.freeCount,
+      bytes: _staging.freeBytes,
+    ),
   ];
 
   @override

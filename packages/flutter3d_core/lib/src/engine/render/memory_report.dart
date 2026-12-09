@@ -37,9 +37,21 @@ final class MemoryCategory {
   /// The vertices and indices of every mesh the scene draws.
   static const MemoryCategory meshes = MemoryCategory._('meshes');
 
-  /// Shader stages and the pipelines linked from them. Counted, not
-  /// weighed: no backend says what a pipeline costs.
+  /// Shader stages: the fragment stages the materials draw with and the
+  /// vertex stages they brought. Counted, not weighed: no backend says what
+  /// a stage costs.
   static const MemoryCategory shaders = MemoryCategory._('shaders');
+
+  /// What the renderer and its device keep to reuse rather than make again,
+  /// since 1.0.0-rc.4: the pipelines linked from the stages, the sampler
+  /// variants with `RenderSettings.anisotropy` applied, a field pass's
+  /// kernels, and what the backend publishes as `DeviceCaches` — its
+  /// samplers, bind groups, linked programs and staging buffers. Counted,
+  /// and weighed only where the backend knows the bytes.
+  ///
+  /// A line here that climbs while the scene stays the same is a cache
+  /// without a ceiling.
+  static const MemoryCategory caches = MemoryCategory._('caches');
 
   /// The value called [name], or null for a name this version does not
   /// know, which is what a file written by a later version can carry.
@@ -57,6 +69,7 @@ final class MemoryCategory {
     renderTargets,
     meshes,
     shaders,
+    caches,
   ];
 
   @override
@@ -119,14 +132,12 @@ final class MemoryReport {
   /// Every line, each object counted once.
   final List<MemoryEntry> entries;
 
-  /// What the renderer's bounded caches hold and what their ceilings let go,
-  /// by name — counts that are not memory, so they sit beside the lines
-  /// rather than among them, and no category's total moves with them.
+  /// What the renderer's bounded caches let go, by name — counts of objects
+  /// no longer held, so they sit beside the lines rather than among them.
+  /// What the caches hold now is [MemoryCategory.caches].
   ///
   /// `Renderer.memoryReport` writes:
   ///
-  ///  * **`anisotropicSamplers`**, the sampler variants with
-  ///    `RenderSettings.anisotropy` applied that the renderer keeps now;
   ///  * **`anisotropicSamplersReleased`**, those its
   ///    `anisotropicSamplerLimit` or a change of level gave back;
   ///  * **`captureImagesOverBudget`**, the images every frame capture so far

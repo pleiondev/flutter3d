@@ -410,6 +410,18 @@ final class DepthTarget
   final int mipLevel
   final int stencilClearValue
 
+@immutable final class DeviceCacheLine
+  String toString()
+  const DeviceCacheLine({required this.label, required this.count, this.bytes})
+  final String label
+  final int count
+  final int? bytes
+
+final class DeviceCaches extends DeviceExtension
+  List<DeviceCacheLine> get lines
+  String get name
+  const DeviceCaches(List<DeviceCacheLine> Function() this._read)
+
 @immutable final class DeviceError
   String toString()
   const DeviceError({required this.kind, required this.operation, required this.message, required this.exception, this.subject})

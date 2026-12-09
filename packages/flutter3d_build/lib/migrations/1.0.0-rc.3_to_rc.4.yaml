@@ -273,3 +273,16 @@ entries:
     kind: none
     reason: >-
       The version the diagnostic server announces follows the package's.
+
+  - id: core-MemoryCategory-caches
+    package: flutter3d_core
+    symbol: MemoryCategory.values
+    kind: none
+    reason: >-
+      caches joins the end of the list: what the renderer and its device keep
+      to reuse, the linked pipelines, the sampler variants, and the samplers,
+      bind groups, programs and staging buffers a backend publishes as
+      `DeviceCaches`. The pipelines line moves there from shaders, so
+      `countOf(MemoryCategory.shaders)` counts stages only. MemoryCategory is an open set, so a switch over it already
+      has a default; code that held a copy of the list, or read pipelines
+      under shaders, adds caches.

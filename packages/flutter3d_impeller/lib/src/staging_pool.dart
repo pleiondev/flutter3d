@@ -27,6 +27,9 @@ final class StagingPool<K extends Object, T extends Object> {
   /// How many values are idle now.
   int get idle => _idle.length;
 
+  /// The idle values, oldest given back first.
+  Iterable<T> get idleValues => _idle.keys;
+
   /// An idle value for [key], the one given back most recently, or null
   /// when there is none and the caller makes one.
   T? take(K key) {

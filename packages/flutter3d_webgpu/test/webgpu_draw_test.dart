@@ -333,6 +333,16 @@ void main() {
       ..submit();
     expect(scene.device.debugSamplerCount, 2);
     expect(await scene.device.debugDrainErrors(where: 'samplers'), isNull);
+    // And the memory report reads the same through `DeviceCaches`.
+    // Mutation: leave the extension out of `extensions`, and this is null.
+    final caches = <String, int>{
+      for (final line
+          in scene.device.extension<DeviceCaches>()?.lines ??
+              const <DeviceCacheLine>[])
+        line.label: line.count,
+    };
+    expect(caches['samplers'], 2);
+    expect(caches['bind groups'], scene.device.debugBindGroupCount);
 
     // Released, the object goes; the next bind of the same description makes
     // it again.

@@ -14,6 +14,13 @@
   "computes on device (WebGPU), then cpu (the software rasteriser)". It
   fills in when a frame first asks for compute, as `computePassedOver`
   does, so a bug report names the device the kernels ran on.
+- **`DeviceCaches`: what a backend keeps to reuse, as a
+  `DeviceExtension`.** Each `DeviceCacheLine` names a cache, how many
+  objects it holds and their bytes where the backend knows; `lines` asks
+  the backend each time it is read. `Renderer.memoryReport` lists them
+  under `MemoryCategory.caches`, and a wrapper hands the extension on with
+  the rest.
+
 
 ## 1.0.0-rc.3
 

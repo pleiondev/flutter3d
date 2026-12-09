@@ -14,6 +14,10 @@
 - **`KeyCode` is re-exported**, and `DesktopInput`'s keyboard defaults are
   written in it: the same ids as before, the ones `flutter3d_window`'s
   `WindowInput` binds by default.
+- **`DeviceCaches` and `DeviceCacheLine` are exported**, beside
+  `DeviceExtension`: what a backend publishes about its caches, which
+  `Renderer.memoryReport` lists under `MemoryCategory.caches`.
+
 
 ## 1.0.0-rc.3
 

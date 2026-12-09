@@ -353,6 +353,29 @@ final class WgpuDevice extends GraphicsDevice
       surfaceOf: createSurface,
     ),
     if (_passedOver.isNotEmpty) AdaptersPassedOver(_passedOver),
+    DeviceCaches(_cacheLines),
+  ];
+
+  /// What this device keeps to reuse, for `Renderer.memoryReport`: the
+  /// samplers it made per description, the bind groups it assembled, and the
+  /// chunks of the three frame arenas the uniforms, vertices and indices are
+  /// staged in.
+  List<DeviceCacheLine> _cacheLines() => <DeviceCacheLine>[
+    DeviceCacheLine(label: 'samplers', count: _samplers.length),
+    DeviceCacheLine(label: 'bind groups', count: _bindGroups.length),
+    for (final (label, arena) in <(String, _Arena)>[
+      ('uniform arena', _uniforms),
+      ('vertex arena', _vertices),
+      ('index arena', _indices),
+    ])
+      DeviceCacheLine(
+        label: label,
+        count: arena._chunks.length,
+        bytes: arena._chunks.fold<int>(
+          0,
+          (int sum, _Buffer b) => sum + b.length,
+        ),
+      ),
   ];
 
   bool _has(int feature) => d.f3d_wgpu_has_feature(_live, feature) != 0;

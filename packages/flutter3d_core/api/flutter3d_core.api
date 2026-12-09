@@ -3810,8 +3810,9 @@ final class MemoryCategory
   String toString()
   final String name
   static MemoryCategory? byName(String name)
-  static const List<MemoryCategory> values = <MemoryCategory>[textures, buffers, renderTargets, meshes, shaders]
+  static const List<MemoryCategory> values = <MemoryCategory>[textures, buffers, renderTargets, meshes, shaders, caches]
   static const MemoryCategory buffers = MemoryCategory._('buffers')
+  static const MemoryCategory caches = MemoryCategory._('caches')
   static const MemoryCategory meshes = MemoryCategory._('meshes')
   static const MemoryCategory renderTargets = MemoryCategory._('renderTargets')
   static const MemoryCategory shaders = MemoryCategory._('shaders')

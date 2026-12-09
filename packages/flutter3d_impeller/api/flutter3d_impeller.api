@@ -52,6 +52,7 @@ final class GpuRenderBackend extends GraphicsDevice with PlatformTextures<ui.Ima
   int get rejectedSubmissions
   late final DeviceFeatures features
   late final DeviceLimits limits
+  late final Iterable<DeviceExtension> extensions
   static Future<GpuRenderBackend> open({required int width, required int height, String bundleAsset = defaultBundleAsset})
   static const String defaultBundleAsset = 'packages/flutter3d_impeller/assets/shaders/flutter3d.shaderbundle'
   ui.Image frameImage(TextureHandle frame)

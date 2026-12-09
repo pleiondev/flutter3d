@@ -426,7 +426,7 @@ tool render.graph
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}
 
 tool render.memory
-  says What the running game's renderer holds on the device, by category — textures, buffers, render targets, meshes, shaders and pipelines — each line with its count and bytes, largest first.
+  says What the running game's renderer holds on the device, by category — textures, buffers, render targets, meshes, shaders, and the caches of pipelines, samplers, bind groups and staging buffers — each line with its count and bytes, largest first.
   hints readOnly
   arg vmService {"type":"string"}
   out {"properties":{"did":{"type":"boolean"},"hasPicture":{"type":"boolean"},"says":{"type":"string"},"selection":{"type":"string"}},"required":["did","hasPicture","says","selection"],"type":"object"}

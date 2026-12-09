@@ -10,11 +10,21 @@
   `FrameCapture.imageBytes` is what the kept images take. A session that
   captures frame after frame no longer holds every pass whole: a 1080p HDR
   frame of dozens of targets was hundreds of megabytes a capture.
-- **`MemoryReport.counters`: what the bounded caches hold and let go.**
-  `Renderer.memoryReport` names `anisotropicSamplers`,
-  `anisotropicSamplersReleased` and `captureImagesOverBudget`, counts beside
-  the lines rather than among them, so no category's total moves; the JSON
-  (and `ext.flutter3d.render.memory`) carries them under `counters`.
+- **Breaking: `MemoryCategory.values` grows by `caches`**, at the end of
+  the list: what the renderer and its device keep to reuse. The pipelines
+  line moves there from `shaders`, which counts stages only; beside it are
+  the anisotropic sampler variants, a field pass's kernels, and every line
+  a backend publishes as `DeviceCaches` (its samplers, bind groups, linked
+  programs, staging buffers), weighed where the backend knows the bytes.
+  The set is open, so a switch over it already has a default; a copy of the
+  list, or a reader of pipelines under `shaders`, adds it. The JSON (and
+  `ext.flutter3d.render.memory`) carries it among the categories.
+- **`MemoryReport.counters`: what the bounded caches let go.**
+  `Renderer.memoryReport` names `anisotropicSamplersReleased` and
+  `captureImagesOverBudget`, counts of objects no longer held, beside the
+  lines rather than among them; what the caches hold now is the `caches`
+  category. The JSON (and `ext.flutter3d.render.memory`) carries them under
+  `counters`.
 - **The anisotropic sampler variants are bounded.**
   `Renderer.anisotropicSamplerLimit`, 64 by default, caps them; past it the
   oldest goes, and it and a variant a new `RenderSettings.anisotropy`

@@ -3355,8 +3355,10 @@ final class Renderer with RenderServices {
   int releaseTransientTargets() => targetPool.trim();
 
   /// What this renderer holds on the device, by category — `A5.24`:
-  /// textures, buffers, render targets, meshes, and shaders with their
-  /// pipelines. See [MemoryReport] for what is counted and how.
+  /// textures, buffers, render targets, meshes, shaders, and the caches —
+  /// its linked pipelines and sampler variants, and the device's own where
+  /// the backend publishes `DeviceCaches`. See [MemoryReport] for what is
+  /// counted and how.
   ///
   /// [scene] adds what it draws — its meshes and its materials' textures —
   /// which the renderer does not hold and so cannot list on its own.

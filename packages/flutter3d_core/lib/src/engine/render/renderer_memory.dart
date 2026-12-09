@@ -8,7 +8,10 @@
 /// owes. So the report asks what the renderer holds now — its targets, its
 /// pool, its caches — and what the scene it is given draws: the meshes on
 /// its nodes and the textures on their materials. A texture is counted
-/// once, under the first category that finds it.
+/// once, under the first category that finds it. What the backend caches
+/// for itself it says through `DeviceCaches`, an extension it may publish
+/// rather than a member every backend owes; a device without one adds no
+/// line.
 part of 'renderer.dart';
 
 extension _MemoryAccount on Renderer {
@@ -201,7 +204,7 @@ extension _MemoryAccount on Renderer {
       );
     }
 
-    // Shaders and pipelines: counted.
+    // Shaders: counted.
     entries.addAll(<MemoryEntry>[
       MemoryEntry(
         category: MemoryCategory.shaders,
@@ -213,8 +216,14 @@ extension _MemoryAccount on Renderer {
         label: 'material vertex stages',
         count: _materialVertexShaders.length,
       ),
+    ]);
+
+    // Caches: what the renderer keeps to reuse, then what the device says it
+    // keeps. Counted; weighed where the backend knows.
+    const cache = MemoryCategory.caches;
+    entries.addAll(<MemoryEntry>[
       MemoryEntry(
-        category: MemoryCategory.shaders,
+        category: cache,
         label: 'pipelines',
         count:
             _pipelineCache.length +
@@ -222,14 +231,33 @@ extension _MemoryAccount on Renderer {
             _fullscreenPipelines.length +
             (_debugLinePipeline == null ? 0 : 1),
       ),
+      MemoryEntry(
+        category: cache,
+        label: 'anisotropic sampler variants',
+        count: _anisotropicSamplers.length,
+      ),
+      if (_irradianceGpu case final gpu?)
+        MemoryEntry(
+          category: cache,
+          label: 'irradiance field pipelines',
+          count: gpu.atlas.pipelineCount,
+        ),
+      for (final line
+          in device.extension<DeviceCaches>()?.lines ??
+              const <DeviceCacheLine>[])
+        MemoryEntry(
+          category: cache,
+          label: '${device.backendName} ${line.label}',
+          count: line.count,
+          bytes: line.bytes,
+        ),
     ]);
 
-    // The bounded caches and what their ceilings let go: counters, beside
-    // the lines, since none of them is memory the report could weigh.
+    // What the bounded caches let go: counters, beside the lines, since none
+    // of them is held any more.
     return MemoryReport(
       entries,
       counters: <String, int>{
-        'anisotropicSamplers': _anisotropicSamplers.length,
         'anisotropicSamplersReleased': _samplersReleased,
         'captureImagesOverBudget': _captureImagesOverBudget,
       },
