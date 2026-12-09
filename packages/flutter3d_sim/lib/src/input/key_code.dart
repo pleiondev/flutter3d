@@ -177,8 +177,9 @@ abstract final class KeyCode {
   /// The right meta key.
   static const int metaRight = 0x00200000107;
 
-  /// The key GLFW numbers [glfwKey] (`GLFW_KEY_*`, US layout), or null for
-  /// one this table does not hold.
+  /// The key GLFW numbers [glfwKey] (`GLFW_KEY_*`, US layout), or null when
+  /// the table holds no such key: absent rather than an error, a key the
+  /// host drops.
   static int? fromGlfw(int glfwKey) {
     if (glfwKey >= 0x30 && glfwKey <= 0x39) return glfwKey;
     if (glfwKey >= 0x41 && glfwKey <= 0x5a) return glfwKey + 0x20;

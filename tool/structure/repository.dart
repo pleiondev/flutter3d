@@ -3068,6 +3068,10 @@ const String _ownStateKey =
 /// stays the path it reads. `ProjectToolRun` and `OfferedTool.run` were
 /// given a `ToolCall`.
 const Map<String, String> hookValueParameters = <String, String>{
+  'ValueSignal.listen':
+      'flutter3d_foundation: a value shape, as `ValueListenable` is: the '
+      'listener is handed the one thing that changed, the value, and a '
+      'caller that wants more reads it off the signal it holds',
   'PadDevice.rumble':
       'flutter3d_game: the command itself, as `read` is handed the reading '
       'it writes: a final value class of the two motors\' strengths and a '
@@ -3769,6 +3773,10 @@ const Map<String, String> nameCollisionAllowed = <String, String>{
 /// the whole document over, or text a person typed that `double.tryParse`
 /// would answer null for too.
 const Map<String, String> nullAsErrorAllowed = <String, String>{
+  'KeyCode.fromGlfw':
+      'absent: a key GLFW numbers that the one table does not hold (a media '
+      'key, a key of another layout), which the window drops as a Flutter '
+      'view drops a key nothing is bound to; nothing failed',
   'NavLinkDef.fromEntity': 'absent: the entity is not a `nav_link`, or names no `to`; a level keeps every other entity, and a link it cannot read is one it does not have',
   'HubCache.read': 'absent: the file is not in the cache, which the client then fetches; a file that is there and short fails the hash the client checks',
   'MemoryHubCache.read': 'absent: as HubCache.read',
