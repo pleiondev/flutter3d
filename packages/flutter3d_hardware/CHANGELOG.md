@@ -14,6 +14,16 @@
   "computes on device (WebGPU), then cpu (the software rasteriser)". It
   fills in when a frame first asks for compute, as `computePassedOver`
   does, so a bug report names the device the kernels ran on.
+- **A registry says why each backend was rejected**: `DeviceReport` lists
+  every candidate `DeviceRegistry` tried, in order, each chosen or
+  rejected with a `Rejected` per reason — its `RejectionKind` (`refused`,
+  `missingFeature`, `limitShortfall`, `unknownLimit`, `wrongBackend`) and
+  the feature or limit it names. A registry that opens nothing puts it on
+  `DeviceUnavailableException.report`; one that opens a device keeps it as
+  `BackendChoice.report`. `DeviceRequest.rejectionsOf` gives the shortfalls
+  as values, and `checkSatisfiedBy` throws with a report of the one device.
+  `toJson()` is what a support report attaches. Additive: `refusals` and
+  the messages are as they were.
 
 ## 1.0.0-rc.3
 

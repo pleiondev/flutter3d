@@ -211,6 +211,15 @@ final class Flutter3dViewFailure {
   /// order they were tried; empty when the first one was tried and failed.
   final List<String> refusals;
 
+  /// Every backend tried, each with why it was rejected, when [error] is a
+  /// registry's refusal to open anything — since 1.0.0-rc.4. What an
+  /// [ViewSettings.errorBuilder]'s diagnostics or a support report shows in
+  /// place of parsing [refusals]; null for any other failure.
+  DeviceReport? get deviceReport => switch (error) {
+    DeviceUnavailableException(:final report) => report,
+    _ => null,
+  };
+
   @override
   String toString() => 'Flutter3dViewFailure($error)';
 }

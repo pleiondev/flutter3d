@@ -1180,7 +1180,7 @@ never answered with null (the creators answered null before 1.0).
 |---|---|---|
 | `UnsupportedCapabilityException` (foundation) | `CapabilityException` | a feature the device does not list; carries `feature` (a `Capability`), `backend`, `reason` |
 | `DeviceResourceException` | `ResourceException` | the device has the feature and still cannot honour the request (`operation`, `backend`, `reason`, `cause`) |
-| `DeviceUnavailableException` | `ResourceException` | a device would not open, or every backend a registry holds refused (`refusals`) |
+| `DeviceUnavailableException` | `ResourceException` | a device would not open, or every backend a registry holds refused (`refusals`; since 1.0.0-rc.4 `report`, each candidate with its `Rejected` reasons) |
 | `PipelineRefusedException` | `ResourceException` | reported on `pipelineRefusals`, not thrown from a draw |
 | `ShaderBundleException` | `ResourceException` | a bundle a device will not load; `stale` when rebuilding cures it |
 | `ComputePlacementException` | `CapabilityException` | a compute step nothing can run |
@@ -1379,7 +1379,12 @@ between `pushDeclared` and `popDeclared` it checks a user's reads and
 writes against its declaration. `FrameContext.device` is otherwise
 unchecked. `BackendChoice.of(device)` says what a registry passed over to
 open the device it did: backends that would not start, compute devices that
-would not start, and adapters skipped.
+would not start, and adapters skipped. Its `report` (since 1.0.0-rc.4) is a
+`DeviceReport`: every backend tried, in order, each chosen or rejected with
+a `Rejected` per reason — `refused`, `missingFeature` with the feature,
+`limitShortfall` or `unknownLimit` with the limit, `wrongBackend` — and
+`toJson()` for a support report. A registry that opens nothing puts the
+same report on the `DeviceUnavailableException` it throws.
 
 A golden set drawn on a backend belongs to that backend: keep it in a
 directory of its own.

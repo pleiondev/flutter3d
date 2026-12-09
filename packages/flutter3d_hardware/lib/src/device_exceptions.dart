@@ -16,6 +16,8 @@ library;
 import 'package:flutter3d_foundation/flutter3d_foundation.dart'
     show ResourceException;
 
+import 'device_report.dart';
+
 /// A resource a device was asked to make or read and could not: pixels that
 /// are not the size their description says, a texture with nothing to read.
 final class DeviceResourceException extends ResourceException {
@@ -54,12 +56,14 @@ final class DeviceResourceException extends ResourceException {
 /// refusing in turn.
 final class DeviceUnavailableException extends ResourceException {
   /// Creates the refusal with [message], naming [backend] when one backend
-  /// refused and listing a registry's [refusals] when several did.
+  /// refused and listing a registry's [refusals] when several did, with
+  /// the [report] of every candidate where there is one.
   const DeviceUnavailableException(
     this.message, {
     this.backend,
     this.refusals = const <String>[],
     this.cause,
+    this.report,
   });
 
   @override
@@ -73,6 +77,13 @@ final class DeviceUnavailableException extends ResourceException {
   /// empty for a single backend's refusal, and for a registry nothing was
   /// added to.
   final List<String> refusals;
+
+  /// Every backend tried, each with why it was rejected, as values — since
+  /// 1.0.0-rc.4. A registry that opened nothing gives one candidate per
+  /// backend it tried (none when nothing was added);
+  /// `DeviceRequest.checkSatisfiedBy` gives the one device it held. Null
+  /// for a backend's own refusal, which [message] words.
+  final DeviceReport? report;
 
   @override
   final Object? cause;

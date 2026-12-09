@@ -33,6 +33,11 @@
   the renderer's own pacing alone, so a renderer shared through a
   `Flutter3dScope` keeps what its owner set. `copyWith` takes `pacing`
   and `clearPacing`, and the settings compare by it.
+- **A view that opens no device says why each backend was rejected**:
+  `Flutter3dViewFailure.deviceReport` is the registry's `DeviceReport`,
+  every candidate with its reasons, for an `errorBuilder`'s diagnostics;
+  the view's log line names them too, and `openDevice` prints them in one
+  line before it rethrows, for a tester to paste into a support report.
 
 ## 1.0.0-rc.3
 

@@ -998,7 +998,7 @@ export package:flutter3d_foundation/flutter3d_foundation.dart show AssetNotFound
   WorldPosition
   WorldPositionVector
 
-export package:flutter3d_hardware/flutter3d_hardware.dart show AdaptersPassedOver, BackendChoice, BackendId, BackendOpener, BackendPassedOver, BindUniformBlockObject, BlendFactor, BlendFactorInfo, BlendOperation, BlendState, BufferDescriptor, BufferLayout, BufferTextureLayout, BufferUsage, ClearColor, ClearColorKind, ColorTarget, ColorWriteMask, CommandEncoder, CompareFunction, ComputeEncoder, ComputeOpener, ComputePipelineDescriptor, ComputePipelineHandle, ComputePlacementException, ComputeRefusalReason, ComputeSite, CullMode, DepthBias, DepthRange, DepthTarget, DeviceError, DeviceErrorFilter, DeviceErrorKind, DeviceExtension, DeviceFeature, DeviceFeatures, DeviceFrameInfo, DeviceLimits, DeviceLoss, DeviceLossReason, DeviceRegistry, DeviceRequest, DeviceResourceException, DeviceUnavailableException, FeatureStability, FramebufferOrigin, GeometryBuffer, GeometryUsage, GpuFence, GpuFrameTimings, GpuPassTiming, GraphicsDevice, IndexType, IndexTypeFeatures, IndexWindow, IndexedDraw, InputAttribute, LoadAction, LoadedShaderLibrary, MapMode, MappedBuffer, MinMagFilter, MipFilter, NativeHandle, NativeHandleKind, PassEncoder, PassState, PassStateApply, PassTimestampWrites, PassViewport, PipelineDescriptor, PipelineHandle, PipelineRefusalReason, PipelineRefusals, PipelineRefusedException, PolygonMode, PowerPreference, PrimitiveType, PrimitiveTypeFeatures, QuerySet, QueryType, RenderBundle, RenderBundleDescriptor, RenderBundleEncoder, RenderPassDescriptor, RenderTargetDescriptor, RenderTargetPool, SamplerAddressMode, SamplerBorderColor, SamplerDescriptor, ScreenRect, ShaderBundle, ShaderBundleException, ShaderBundleStage, ShaderHandle, ShaderLibrary, ShaderStageKind, StageBindings, StencilOperation, StencilState, StorageBuffer, StorageMode, StorageTextureAccess, StoreAction, TextureAllocator, TextureBlockLayout, TextureCopyLocation, TextureDescriptor, TextureDimension, TextureFormat, TextureFormatCompression, TextureFormatInfo, TextureFormatStencil, TextureFormatSupport, TextureHandle, TextureRegion, TextureSampleKind, TextureType, TextureUsage, TransferEncoder, UniformBlock, UniformMemberLayout, VertexFormat, VertexLayoutDescriptor, VertexStepMode, WindingOrder
+export package:flutter3d_hardware/flutter3d_hardware.dart show AdaptersPassedOver, BackendChoice, BackendId, BackendOpener, BackendPassedOver, BindUniformBlockObject, BlendFactor, BlendFactorInfo, BlendOperation, BlendState, BufferDescriptor, BufferLayout, BufferTextureLayout, BufferUsage, ClearColor, ClearColorKind, ColorTarget, ColorWriteMask, CommandEncoder, CompareFunction, ComputeEncoder, ComputeOpener, ComputePipelineDescriptor, ComputePipelineHandle, ComputePlacementException, ComputeRefusalReason, ComputeSite, CullMode, DepthBias, DepthRange, DepthTarget, DeviceCandidate, DeviceError, DeviceErrorFilter, DeviceErrorKind, DeviceExtension, DeviceFeature, DeviceFeatures, DeviceFrameInfo, DeviceLimits, DeviceLoss, DeviceLossReason, DeviceRegistry, DeviceReport, DeviceRequest, DeviceResourceException, DeviceUnavailableException, FeatureStability, FramebufferOrigin, GeometryBuffer, GeometryUsage, GpuFence, GpuFrameTimings, GpuPassTiming, GraphicsDevice, IndexType, IndexTypeFeatures, IndexWindow, IndexedDraw, InputAttribute, LoadAction, LoadedShaderLibrary, MapMode, MappedBuffer, MinMagFilter, MipFilter, NativeHandle, NativeHandleKind, PassEncoder, PassState, PassStateApply, PassTimestampWrites, PassViewport, PipelineDescriptor, PipelineHandle, PipelineRefusalReason, PipelineRefusals, PipelineRefusedException, PolygonMode, PowerPreference, PrimitiveType, PrimitiveTypeFeatures, QuerySet, QueryType, Rejected, RejectionKind, RenderBundle, RenderBundleDescriptor, RenderBundleEncoder, RenderPassDescriptor, RenderTargetDescriptor, RenderTargetPool, SamplerAddressMode, SamplerBorderColor, SamplerDescriptor, ScreenRect, ShaderBundle, ShaderBundleException, ShaderBundleStage, ShaderHandle, ShaderLibrary, ShaderStageKind, StageBindings, StencilOperation, StencilState, StorageBuffer, StorageMode, StorageTextureAccess, StoreAction, TextureAllocator, TextureBlockLayout, TextureCopyLocation, TextureDescriptor, TextureDimension, TextureFormat, TextureFormatCompression, TextureFormatInfo, TextureFormatStencil, TextureFormatSupport, TextureHandle, TextureRegion, TextureSampleKind, TextureType, TextureUsage, TransferEncoder, UniformBlock, UniformMemberLayout, VertexFormat, VertexLayoutDescriptor, VertexStepMode, WindingOrder
   AdaptersPassedOver
   BackendChoice
   BackendId from flutter3d_foundation
@@ -1030,6 +1030,7 @@ export package:flutter3d_hardware/flutter3d_hardware.dart show AdaptersPassedOve
   DepthBias
   DepthRange
   DepthTarget
+  DeviceCandidate
   DeviceError
   DeviceErrorFilter
   DeviceErrorKind
@@ -1041,6 +1042,7 @@ export package:flutter3d_hardware/flutter3d_hardware.dart show AdaptersPassedOve
   DeviceLoss
   DeviceLossReason
   DeviceRegistry
+  DeviceReport
   DeviceRequest
   DeviceResourceException
   DeviceUnavailableException
@@ -1081,6 +1083,8 @@ export package:flutter3d_hardware/flutter3d_hardware.dart show AdaptersPassedOve
   PrimitiveTypeFeatures
   QuerySet
   QueryType
+  Rejected
+  RejectionKind
   RenderBundle
   RenderBundleDescriptor
   RenderBundleEncoder

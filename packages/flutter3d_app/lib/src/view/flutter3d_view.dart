@@ -976,7 +976,11 @@ class _Flutter3dViewState extends State<Flutter3dView>
       if (_everyRefresh) _startTicker();
     } on Object catch (error, stack) {
       log.error(
-        'the view could not start',
+        switch (error) {
+          DeviceUnavailableException(:final DeviceReport report) =>
+            'the view could not start: ${report.describe()}',
+          _ => 'the view could not start',
+        },
         source: _source,
         error: error,
         stackTrace: stack,

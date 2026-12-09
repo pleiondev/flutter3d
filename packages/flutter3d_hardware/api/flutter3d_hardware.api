@@ -55,6 +55,7 @@ final class BackendChoice
   String describe()
   String toString()
   bool get isFallback
+  final DeviceReport report
   final GraphicsDevice device
   final List<BackendPassedOver> passedOver
   static BackendChoice? of(GraphicsDevice device)
@@ -410,6 +411,15 @@ final class DepthTarget
   final int mipLevel
   final int stencilClearValue
 
+@immutable final class DeviceCandidate
+  Map<String, Object?> toJson()
+  String toString()
+  bool get isChosen
+  const DeviceCandidate(this.id, {this.isFallback = false, this.rejected = const <Rejected>[]})
+  final BackendId id
+  final List<Rejected> rejected
+  final bool isFallback
+
 @immutable final class DeviceError
   String toString()
   const DeviceError({required this.kind, required this.operation, required this.message, required this.exception, this.subject})
@@ -632,8 +642,18 @@ final class DeviceRegistry<P extends Object>
   Registration addPresenterWhere(bool Function(GraphicsDevice device) accepts, P presenter)
   void adopt(GraphicsDevice device, {IssueSink? onIssue})
 
+@immutable final class DeviceReport
+  DeviceCandidate? get chosen
+  List<DeviceCandidate> get rejected
+  Map<String, Object?> toJson()
+  String describe()
+  String toString()
+  const DeviceReport(this.candidates)
+  final List<DeviceCandidate> candidates
+
 @immutable final class DeviceRequest
   DeviceRequest sized({required int width, required int height})
+  List<Rejected> rejectionsOf(GraphicsDevice device)
   List<String> shortfallsOf(GraphicsDevice device)
   String toString()
   bool operator ==(Object other)
@@ -660,7 +680,8 @@ final class DeviceResourceException extends ResourceException
 
 final class DeviceUnavailableException extends ResourceException
   String toString()
-  const DeviceUnavailableException(this.message, {this.backend, this.refusals = const <String>[], this.cause})
+  const DeviceUnavailableException(this.message, {this.backend, this.refusals = const <String>[], this.cause, this.report})
+  final DeviceReport? report
   final List<String> refusals
   final Object? cause
   final String message
@@ -1239,6 +1260,26 @@ final class QueryType
   static const QueryType occlusion = QueryType._(0, 'occlusion', DeviceFeature.occlusionQuery)
   static const QueryType pipelineStatistics = QueryType._(2, 'pipelineStatistics', DeviceFeature.pipelineStatisticsQuery)
   static const QueryType timestamp = QueryType._(1, 'timestamp', DeviceFeature.timestampQuery)
+
+@immutable final class Rejected
+  Map<String, Object?> toJson()
+  String toString()
+  const Rejected(this.kind, this.reason, {this.feature, this.limit})
+  final DeviceFeature? feature
+  final RejectionKind kind
+  final String reason
+  final String? limit
+
+@immutable final class RejectionKind
+  String toString()
+  final String name
+  static RejectionKind? byName(String name)
+  static const List<RejectionKind> values = <RejectionKind>[refused, missingFeature, limitShortfall, unknownLimit, wrongBackend]
+  static const RejectionKind limitShortfall = RejectionKind._('limitShortfall')
+  static const RejectionKind missingFeature = RejectionKind._('missingFeature')
+  static const RejectionKind refused = RejectionKind._('refused')
+  static const RejectionKind unknownLimit = RejectionKind._('unknownLimit')
+  static const RejectionKind wrongBackend = RejectionKind._('wrongBackend')
 
 final class RenderBundle
   String toString()
