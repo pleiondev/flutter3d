@@ -4658,6 +4658,7 @@ abstract base class PassContributor
   const PassContributor()
   int get order
   void encodeReactive(ReactiveFrame frame)
+  void forgetDeviceObjects()
   void relinkShaders()
 
 final class PassSkip

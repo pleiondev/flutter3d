@@ -61,6 +61,70 @@ void main() {
         );
     });
 
+    group('a shader reload', () {
+      ContributorFrame at(int index) => ContributorFrame(
+        encoder: pass,
+        device: device,
+        services: _RecordingServices(),
+        settings: const RenderSettings(),
+        width: 320,
+        height: 200,
+        view: CameraView(camera: CameraNode()),
+        viewProjection: vm.Matrix4.identity(),
+        frameIndex: index,
+      )..state = FramePassState();
+
+      test(
+        'gives the old pipelines back once the frames in flight are done',
+        () {
+          // Mutation: clear the pipelines in `relinkShaders` without retiring
+          // them, and every reload leaves another set alive on the device;
+          // give them back at the reload itself, and the frames still in
+          // flight bind a released pipeline.
+          final contributor = ParticleContributor(particles);
+          contributor.encode(at(0));
+          final settled = _livePipelines(device);
+          expect(settled, greaterThan(0));
+
+          contributor.relinkShaders();
+          contributor.encode(at(1));
+          contributor.encode(at(2));
+          expect(
+            _livePipelines(device),
+            2 * settled,
+            reason: 'still in flight',
+          );
+          contributor.encode(at(3));
+          expect(_livePipelines(device), settled);
+
+          var index = 4;
+          for (var reload = 0; reload < 5; reload++) {
+            contributor.relinkShaders();
+            for (var i = 0; i < 4; i++) {
+              contributor.encode(at(index++));
+            }
+          }
+          expect(_livePipelines(device), settled);
+        },
+      );
+
+      test('after a loss gives nothing back', () {
+        // Mutation: retire them in `forgetDeviceObjects` as `relinkShaders`
+        // does, and the restored device is handed back what it never made.
+        final contributor = ParticleContributor(particles);
+        contributor.encode(at(0));
+        final settled = _livePipelines(device);
+
+        contributor
+          ..relinkShaders()
+          ..forgetDeviceObjects();
+        for (var i = 1; i < 6; i++) {
+          contributor.encode(at(i));
+        }
+        expect(_livePipelines(device), 2 * settled);
+      });
+    });
+
     test('is active only while something is alive', () {
       expect(ParticleContributor(particles).isActive, isTrue);
       particles.clear();
@@ -312,6 +376,42 @@ void _meshParticleTests() {
       expect(indices.single.count, 36);
     });
 
+    test('a shader reload gives the old pipeline back once the frames in '
+        'flight are done, and a loss gives it back to nobody', () {
+      // Mutation: leave `relinkShaders` as `_pipeline = null`, and each reload
+      // leaves a pipeline alive on the device.
+      ContributorFrame at(int index) => ContributorFrame(
+        encoder: pass,
+        device: device,
+        services: _RecordingServices(),
+        settings: const RenderSettings(),
+        width: 320,
+        height: 200,
+        view: CameraView(camera: CameraNode()),
+        viewProjection: vm.Matrix4.identity(),
+        frameIndex: index,
+      )..state = FramePassState();
+      final contributor = MeshParticleContributor(particles, mesh: mesh);
+      contributor.encode(at(0));
+      expect(_livePipelines(device), 1);
+
+      contributor
+        ..relinkShaders()
+        ..encode(at(1))
+        ..encode(at(2));
+      expect(_livePipelines(device), 2, reason: 'still in flight');
+      contributor.encode(at(3));
+      expect(_livePipelines(device), 1);
+
+      contributor
+        ..relinkShaders()
+        ..forgetDeviceObjects();
+      for (var i = 4; i < 8; i++) {
+        contributor.encode(at(i));
+      }
+      expect(_livePipelines(device), 2);
+    });
+
     test('draws nothing when nothing is alive', () {
       final empty = ParticleSystem(capacity: 8);
       final contributor = MeshParticleContributor(empty, mesh: mesh);
@@ -322,3 +422,6 @@ void _meshParticleTests() {
     });
   });
 }
+
+int _livePipelines(FakeBackend device) =>
+    device.liveHandles.whereType<PipelineHandle>().length;

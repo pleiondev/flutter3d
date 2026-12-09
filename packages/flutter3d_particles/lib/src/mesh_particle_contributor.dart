@@ -39,6 +39,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import 'particle_system.dart';
 import 'pool_overflow.dart';
+import 'retired_pipelines.dart';
 
 /// Draws every live particle of [particles] as a copy of [mesh], in one
 /// instanced call inside the scene pass: depth-tested, never depth-written,
@@ -230,6 +231,7 @@ final class MeshParticleContributor extends PassContributor {
   /// sprite contributor does — since 1.0.0-rc.3.
   @override
   void encode(ContributorFrame frame) {
+    _retired.sweep(frame.frameIndex);
     _reportedDropped = reportPoolOverflow(
       frame,
       particles,
@@ -351,6 +353,21 @@ final class MeshParticleContributor extends PassContributor {
   PipelineHandle? _pipeline;
   Float32List? _instances;
 
+  final RetiredPipelines _retired = RetiredPipelines();
+
+  /// Drops the pipeline, which the next frame links again from the reloaded
+  /// stages, and gives it back once the frames in flight are done with it.
   @override
-  void relinkShaders() => _pipeline = null;
+  void relinkShaders() {
+    _retired.retire(<PipelineHandle?>[_pipeline]);
+    _pipeline = null;
+  }
+
+  /// Drops the pipeline as [relinkShaders] does, and gives it back to
+  /// nobody: the device lost it.
+  @override
+  void forgetDeviceObjects() {
+    _retired.forget();
+    _pipeline = null;
+  }
 }

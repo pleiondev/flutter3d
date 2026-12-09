@@ -1,5 +1,11 @@
 ## 1.0.0-rc.4
 
+- **`PassContributor.forgetDeviceObjects`: a loss is not a reload.**
+  `Renderer.recoverFromLoss` asks each contributor to forget what it made
+  on the lost device, without giving any of it back; `relinkShaders` is
+  left to a reload, where a contributor may give its old pipelines back.
+  By default it calls `relinkShaders`, which is what a recovery called
+  before, so a contributor that only forgets needs nothing new.
 - **A frame capture has a budget for its pixels.**
   `Renderer.captureNextFrame(imageBudgetBytes:)` and
   `FrameCaptureBuilder.imageBudgetBytes`, 64 MiB unless a caller says

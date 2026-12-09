@@ -120,7 +120,22 @@ abstract base class PassContributor {
   /// own: a hot reload swaps the code behind a stage and keeps the handle,
   /// and a pipeline built from the old code would go on drawing it. Nothing
   /// by default, for a contributor that links nothing of its own.
+  ///
+  /// A contributor that drops its pipelines here gives them back too, once
+  /// the frames in flight are done with them (`PipelineHandle.dispose`), as
+  /// the renderer does with its own: on a backend whose pipelines are driver
+  /// objects, a reload that only forgets them leaks a set per reload.
   void relinkShaders() {}
+
+  /// Drops every handle this contributor made on the device **without giving
+  /// any back**: the device lost them, and a restore leaves it empty
+  /// (`Renderer.recoverFromLoss`) — since 1.0.0-rc.4.
+  ///
+  /// What a lost handle is given back to is a device that never made it, so
+  /// a contributor that releases in [relinkShaders] forgets here instead.
+  /// [relinkShaders] by default, which is what the renderer called before
+  /// this existed, and is right for a contributor that only forgets.
+  void forgetDeviceObjects() => relinkShaders();
 }
 
 /// What a [PassContributor] is told when the frame asks where it will draw
