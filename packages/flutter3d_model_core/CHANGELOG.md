@@ -1,5 +1,14 @@
 ## 1.0.0-rc.4
 
+- **`ProjectModelDocument` lets old versions go.** Its mesh and level
+  caches were keyed by `(id, version)` and kept every version an edit ever
+  made, for as long as the document lived — a whole MCP session. Each `of`
+  now keeps the meshes of the objects as they stand and the
+  `staleVersionsKept` built most recently of the rest (16 by default,
+  `ProjectModelDocument.defaultStaleVersionsKept`, so an undo or two is
+  still a hit), and drops the others with their levels and, for an object
+  no longer in the project, its modifier fold. `cachedMeshes`,
+  `cachedMeshBytes` and `evictedMeshes` say what it holds and what went.
 - **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes
   with; it was 3.12.0. A project on an older Dart moves to 3.14 to take this
   release.

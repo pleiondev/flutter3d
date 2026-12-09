@@ -19,10 +19,16 @@ import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 
 /// Two targets, a current one, and the kernels that step between them.
 final class FieldPass {
-  /// Two targets of [spec] created on [device], the first current.
-  FieldPass(this.device, this.spec)
-    : _current = device.createTexture(spec),
+  /// Two targets of [spec] created on [device], the first current, linking
+  /// at most [maxPipelines] kernels at once.
+  FieldPass(this.device, this.spec, {this.maxPipelines = defaultMaxPipelines})
+    : assert(maxPipelines > 0, 'a step needs one pipeline to draw with'),
+      _current = device.createTexture(spec),
       _next = device.createTexture(spec);
+
+  /// What [maxPipelines] is unless a caller says: more kernels than a field
+  /// steps through in practice, so the ordinary use never relinks.
+  static const int defaultMaxPipelines = 16;
 
   /// The device the targets live on and the kernels run on.
   final GraphicsDevice device;
@@ -31,10 +37,31 @@ final class FieldPass {
   /// usually `r16g16b16a16Float` or `r32g32b32a32Float`.
   final RenderTargetDescriptor spec;
 
+  /// How many kernels keep a linked pipeline between steps.
+  ///
+  /// **A ceiling, because a kernel is a key a caller can keep making.** A
+  /// tool that recompiles its kernel on every edit hands this a new
+  /// [ShaderHandle] each time, and a map keyed by handle would keep every
+  /// pipeline it ever linked for the life of the field. Past the ceiling the
+  /// kernel stepped least recently gives its pipeline back to [device]
+  /// (`GraphicsDevice.releasePipeline`) and links again if it is stepped
+  /// again; [evictedPipelines] counts how often that happened.
+  final int maxPipelines;
+
   TextureHandle _current;
   TextureHandle _next;
+
+  /// Least recently stepped first: a step moves its kernel to the end.
   final Map<ShaderHandle, PipelineHandle> _pipelines =
       <ShaderHandle, PipelineHandle>{};
+
+  int _evicted = 0;
+
+  /// How many kernels hold a linked pipeline now; never above [maxPipelines].
+  int get pipelineCount => _pipelines.length;
+
+  /// How many pipelines the ceiling has given back since this field was made.
+  int get evictedPipelines => _evicted;
 
   /// How many steps have run.
   int steps = 0;
@@ -71,11 +98,7 @@ final class FieldPass {
       ..setPrimitiveType(PrimitiveType.triangle)
       ..setCullMode(CullMode.none)
       ..setBlend(null)
-      ..bindPipeline(
-        _pipelines[kernel] ??= device.createPipelineFrom(
-          PipelineDescriptor(vertex: vertex, fragment: kernel),
-        ),
-      )
+      ..bindPipeline(_pipelineFor(vertex, kernel))
       ..bindTexture(
         kernel,
         'field_texture',
@@ -114,8 +137,30 @@ final class FieldPass {
     ]);
   }
 
-  /// Releases both targets.
+  /// [kernel]'s pipeline, linked on its first step and moved to the newest
+  /// end of the map on every one; the oldest goes back to the device when a
+  /// new kernel would put the map past [maxPipelines].
+  ///
+  /// Released at once rather than after a frame: every [step] submits its
+  /// pass before it returns, so no encoded pass still names the pipeline
+  /// being let go.
+  PipelineHandle _pipelineFor(ShaderHandle vertex, ShaderHandle kernel) {
+    final held = _pipelines.remove(kernel);
+    if (held != null) return _pipelines[kernel] = held;
+    while (_pipelines.length >= maxPipelines) {
+      final oldest = _pipelines.keys.first;
+      device.releasePipeline(_pipelines.remove(oldest)!);
+      _evicted++;
+    }
+    return _pipelines[kernel] = device.createPipelineFrom(
+      PipelineDescriptor(vertex: vertex, fragment: kernel),
+    );
+  }
+
+  /// Releases both targets and every pipeline the kernels linked.
   void dispose() {
+    _pipelines.values.forEach(device.releasePipeline);
+    _pipelines.clear();
     device
       ..releaseTexture(_current)
       ..releaseTexture(_next);

@@ -261,21 +261,24 @@ void registerRenderExtensions(
   );
   // Neither of these takes a capture: the memory report reads what the
   // renderer holds now, and the views are a table.
-  registerFlutter3dExtension('ext.flutter3d.render.memory', (
-    method,
-    parameters,
-  ) async {
-    final current = _inspector.renderer();
-    if (current == null) {
-      return developer.ServiceExtensionResponse.error(
-        developer.ServiceExtensionResponse.extensionError,
-        'the game has no renderer yet; ask again once it is drawing',
+  registerFlutter3dExtension(
+    'ext.flutter3d.render.memory',
+    (method, parameters) async {
+      final current = _inspector.renderer();
+      if (current == null) {
+        return developer.ServiceExtensionResponse.error(
+          developer.ServiceExtensionResponse.extensionError,
+          'the game has no renderer yet; ask again once it is drawing',
+        );
+      }
+      return developer.ServiceExtensionResponse.result(
+        jsonEncode(
+          renderMemory(current.memoryReport(scene: _inspector.scene())),
+        ),
       );
-    }
-    return developer.ServiceExtensionResponse.result(
-      jsonEncode(renderMemory(current.memoryReport(scene: _inspector.scene()))),
-    );
-  }, answers: const <String>{'totalBytes', 'categories', 'entries'});
+    },
+    answers: const <String>{'totalBytes', 'categories', 'entries', 'counters'},
+  );
   // The last frame's graph, written down: no capture either, since the
   // renderer keeps the graph of every frame it draws.
   registerFlutter3dExtension('ext.flutter3d.render.graph', (

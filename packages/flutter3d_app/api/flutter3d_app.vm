@@ -54,7 +54,7 @@ extension ext.flutter3d.render.graph
   -> graph mermaid
 
 extension ext.flutter3d.render.memory
-  -> categories entries totalBytes
+  -> categories counters entries totalBytes
 
 extension ext.flutter3d.render.memoryHistory
   -> latest peakBytes samples

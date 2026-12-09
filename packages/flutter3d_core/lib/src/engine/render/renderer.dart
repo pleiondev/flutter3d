@@ -2275,8 +2275,34 @@ final class Renderer with RenderServices {
   /// engine's loaders ever build; an entry is replaced rather than joined
   /// when the setting changes, so a slider dragged across the range costs
   /// one allocation per stop rather than a map that grows with it.
+  ///
+  /// **Bounded by [anisotropicSamplerLimit] too**, because "the handful the
+  /// loaders build" is a hope about the content rather than a property of the
+  /// code: a sampler carries its level clamps and its border, and a tool
+  /// that sweeps those makes a new key per stop. Past the limit the oldest
+  /// variant goes, and both it and a variant replaced by a new level are
+  /// given back through `GraphicsDevice.releaseSampler`, so a backend that
+  /// made an object for one does not keep it for the device's life.
   final Map<SamplerDescriptor, SamplerDescriptor> _anisotropicSamplers =
       <SamplerDescriptor, SamplerDescriptor>{};
+
+  /// How many sampler variants with [RenderSettings.anisotropy] applied the
+  /// renderer keeps at once — see the cache behind them. 64 by default, far
+  /// more than any shipped content uses; at least one.
+  ///
+  /// Lowering it takes effect at the next variant made, not at once.
+  int get anisotropicSamplerLimit => _anisotropicSamplerLimit;
+  set anisotropicSamplerLimit(int value) {
+    if (value < 1) {
+      throw ArgumentError.value(value, 'anisotropicSamplerLimit', 'below one');
+    }
+    _anisotropicSamplerLimit = value;
+  }
+
+  int _anisotropicSamplerLimit = 64;
+
+  /// Variants the limit or a change of level gave back; in [memoryReport].
+  int _samplersReleased = 0;
 
   /// The device's ceiling on taps, asked for once.
   ///
@@ -2691,6 +2717,8 @@ final class Renderer with RenderServices {
     _opaqueStages.clear();
     _debugStages.clear();
     _predrawPipelines.clear();
+    _anisotropicSamplers.values.forEach(device.releaseSampler);
+    _anisotropicSamplers.clear();
     _clusterDraws?.dispose();
     _clusterDraws = null;
     _featureEdges.dispose();
@@ -5151,16 +5179,30 @@ final class Renderer with RenderServices {
   /// [readFloats] reads each output's floats beside its bytes, for a backend
   /// that can: `P12`'s inspector needs both, and a capture for a person
   /// looking at pictures needs neither.
+  ///
+  /// [imageBudgetBytes] caps the pixels the capture keeps — see
+  /// [FrameCaptureBuilder.imageBudgetBytes]; what went over it is
+  /// [FrameCapture.imagesOverBudget], and the count across every capture
+  /// this renderer took is in [memoryReport].
   Future<FrameCapture> captureNextFrame({
     bool draws = false,
     Float32List? Function(TextureHandle texture)? readFloats,
+    int imageBudgetBytes = FrameCapture.defaultImageBudgetBytes,
   }) {
     final completer = Completer<FrameCapture>();
     _captureWanted = completer;
     _captureDraws = draws;
     _captureFloats = readFloats;
+    _captureBudget = imageBudgetBytes;
     return completer.future;
   }
+
+  /// [captureNextFrame]'s budget for the frame it asked for.
+  int _captureBudget = FrameCapture.defaultImageBudgetBytes;
+
+  /// Images every capture so far kept as thumbnails for the budget; in
+  /// [memoryReport].
+  int _captureImagesOverBudget = 0;
 
   /// Hands [wanted] the capture this frame built, and clears the builder.
   ///
@@ -5177,7 +5219,12 @@ final class Renderer with RenderServices {
       );
       return;
     }
-    wanted.complete(builder.build());
+    wanted.complete(
+      builder.build().then((FrameCapture capture) {
+        _captureImagesOverBudget += capture.imagesOverBudget;
+        return capture;
+      }),
+    );
   }
 
   /// Whether a frame with [settings] runs the spatial upscale — `R5`: asked
@@ -5420,6 +5467,18 @@ final class Renderer with RenderServices {
     }
     final cached = _anisotropicSamplers[sampler];
     if (cached != null && cached.anisotropy == level) return cached;
+    if (cached != null) {
+      // Replaced in place, so a slider dragged across the range keeps one
+      // entry, and the variant it replaces goes back to the device.
+      device.releaseSampler(cached);
+      _samplersReleased++;
+    } else {
+      while (_anisotropicSamplers.length >= _anisotropicSamplerLimit) {
+        final oldest = _anisotropicSamplers.keys.first;
+        device.releaseSampler(_anisotropicSamplers.remove(oldest)!);
+        _samplersReleased++;
+      }
+    }
     return _anisotropicSamplers[sampler] = sampler.withAnisotropy(level);
   }
 
@@ -6793,6 +6852,7 @@ final class Renderer with RenderServices {
             height: height,
             journal: _captureDraws ? engineDrawJournal() : null,
             readFloats: _captureFloats,
+            imageBudgetBytes: _captureBudget,
           );
     passState.journal = _capture?.journal;
     // The placed nodes the compile refused for this frame, already left out

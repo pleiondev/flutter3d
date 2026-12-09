@@ -2082,11 +2082,15 @@ final class FbxFormatException extends Flutter3dFormatException
   final String message
 
 final class FieldPass
-  FieldPass(this.device, this.spec)
+  FieldPass(this.device, this.spec, {this.maxPipelines = defaultMaxPipelines})
   TextureHandle get current
   final GraphicsDevice device
   final RenderTargetDescriptor spec
+  final int maxPipelines
+  int get evictedPipelines
+  int get pipelineCount
   int steps
+  static const int defaultMaxPipelines = 16
   void dispose()
   void step(ShaderHandle kernel, {void Function(PassEncoder pass)? bind, String label = 'field step'})
 
@@ -2183,7 +2187,7 @@ final class FrameCapture extends FormatDocument
   CapturedPass? firstBlack(String resource)
   CapturedPass? passNamed(String name)
   FormatSpec get spec
-  FrameCapture({required this.width, required this.height, required this.passes, this.draws = const <DrawRecord>[], this.undetailedDraws = const <String, int>{}, this.notes, super.unknown})
+  FrameCapture({required this.width, required this.height, required this.passes, this.draws = const <DrawRecord>[], this.undetailedDraws = const <String, int>{}, this.notes, this.imagesOverBudget = 0, super.unknown})
   Map<String, Object?> toJson({int thumbnailSize = 128, bool images = false, bool floats = false, String? notes})
   String toString()
   final List<CapturedPass> passes
@@ -2191,19 +2195,23 @@ final class FrameCapture extends FormatDocument
   final Map<String, int> undetailedDraws
   final String? notes
   final int height
+  final int imagesOverBudget
   final int width
+  int get imageBytes
   static FrameCapture fromJson(Map<String, Object?> document)
   static FrameCapture parse(String source)
   static const FormatSpec format = … (23014f56)
   static const String fileFormat = 'f3d.frameCapture'
+  static const int defaultImageBudgetBytes = 64 * 1024 * 1024
   static const int fileVersion = 2
 
 final class FrameCaptureBuilder
-  FrameCaptureBuilder({required this.width, required this.height, this.journal, this.readFloats})
+  FrameCaptureBuilder({required this.width, required this.height, this.journal, this.readFloats, this.imageBudgetBytes = FrameCapture.defaultImageBudgetBytes})
   Future<FrameCapture> build()
   final DrawJournal? journal
   final Float32List? Function(TextureHandle texture)? readFloats
   final int height
+  final int imageBudgetBytes
   final int width
   void record(FrameGraphNode node, {required GraphicsDevice device, required TextureHandle? Function(ResourceId id) lookup, int micros = 0, int drawCalls = 0, int triangles = 0})
 
@@ -3820,9 +3828,10 @@ final class MemoryEntry
 
 final class MemoryReport
   Map<String, Object?> toJson()
-  MemoryReport(List<MemoryEntry> entries)
+  MemoryReport(List<MemoryEntry> entries, {Map<String, int> counters = const <String, int>{}})
   String toString()
   final List<MemoryEntry> entries
+  final Map<String, int> counters
   int bytesOf(MemoryCategory category)
   int countOf(MemoryCategory category)
   int get totalBytes
@@ -5613,7 +5622,7 @@ final class Renderer with RenderServices
   FramePacing pacing
   FrameResult render({required int width, required int height, required Scene scene, required List<CameraView> views, RenderSettings settings = const RenderSettings()})
   FrameWorkBudget get frameWorkBudget
-  Future<FrameCapture> captureNextFrame({bool draws = false, Float32List? Function(TextureHandle texture)? readFloats})
+  Future<FrameCapture> captureNextFrame({bool draws = false, Float32List? Function(TextureHandle texture)? readFloats, int imageBudgetBytes = FrameCapture.defaultImageBudgetBytes})
   Future<MeshNode?> pickPixel(double u, double v)
   Future<ObjectIdFrame> captureObjectIds()
   Future<PickResult?> pick(PickRequest request)
@@ -5651,12 +5660,14 @@ final class Renderer with RenderServices
   final GraphicsDevice device
   final RendererSteps renderSteps
   final bool msaaEnabled
+  int get anisotropicSamplerLimit
   int get frameIndex
   int get framesInFlight
   int get heldFrames
   int get pipelineCount
   int get unfinishedFrames
   int releaseTransientTargets()
+  set anisotropicSamplerLimit(int value)
   static const int stallLogLength = 64
   static const int viewIdleFrames = 16
   static int get shadowedLights

@@ -109,12 +109,32 @@ final class MemoryEntry {
 /// keeps is counted under the first category that claims it, in the order
 /// [MemoryCategory] lists them, and a mesh two nodes share is one line.
 final class MemoryReport {
-  /// A report of [entries], copied and unmodifiable.
-  MemoryReport(List<MemoryEntry> entries)
-    : entries = List<MemoryEntry>.unmodifiable(entries);
+  /// A report of [entries] and [counters], each copied and unmodifiable.
+  MemoryReport(
+    List<MemoryEntry> entries, {
+    Map<String, int> counters = const <String, int>{},
+  }) : entries = List<MemoryEntry>.unmodifiable(entries),
+       counters = Map<String, int>.unmodifiable(counters);
 
   /// Every line, each object counted once.
   final List<MemoryEntry> entries;
+
+  /// What the renderer's bounded caches hold and what their ceilings let go,
+  /// by name — counts that are not memory, so they sit beside the lines
+  /// rather than among them, and no category's total moves with them.
+  ///
+  /// `Renderer.memoryReport` writes:
+  ///
+  ///  * **`anisotropicSamplers`**, the sampler variants with
+  ///    `RenderSettings.anisotropy` applied that the renderer keeps now;
+  ///  * **`anisotropicSamplersReleased`**, those its
+  ///    `anisotropicSamplerLimit` or a change of level gave back;
+  ///  * **`captureImagesOverBudget`**, the images every frame capture so far
+  ///    kept as a thumbnail for its budget — see `FrameCapture`.
+  ///
+  /// A count that keeps climbing is a ceiling set too low for the content.
+  /// Empty on a report built by hand.
+  final Map<String, int> counters;
 
   /// What [category] holds, in bytes, counting only the lines that know.
   int bytesOf(MemoryCategory category) => entries
@@ -150,6 +170,7 @@ final class MemoryReport {
               ))
             .map((MemoryEntry e) => e.toJson()),
     ],
+    if (counters.isNotEmpty) 'counters': counters,
   };
 
   @override
