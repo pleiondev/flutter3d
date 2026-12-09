@@ -389,9 +389,20 @@ regexp over a different directory; `flatDartPackages` in
 `tool/structure/repository.dart` says which packages are on it and what each has
 a caller for that cannot supply a Flutter SDK.
 
+Since K14 nobody is on it by default. Everything but the adapters is plain
+Dart, so a package stands in exactly one of three lists beside it:
+`flatDartPackages`, `flutterAdapters` (the packages whose Flutter is their
+point: the shell `flutter3d`, `flutter3d_impeller`, the editor's and the
+game's widgets, the Flame bridge and the platform plugins), or `flutterLeaks`
+(packages on the core's side that still resolve Flutter, each with what holds
+it in). `every package is plain Dart or a named Flutter adapter` holds that
+and checks each list against the package's graph, so a debt paid moves to
+`flatDartPackages` and stays paid. The account is
+`tasks/1.0-audits/55-without-flutter-inventory.md`.
+
 ### 3.4 Rules that are scanned, not remembered
 
-`tool/structure.dart` walks `packages/` and `apps/` and enforces 179 rules
+`tool/structure.dart` walks `packages/` and `apps/` and enforces 180 rules
 as the first step of CI. All but two read source text in under a second; the
 two snapshot rules run `tool/api` over every published package (its API, and
 the tools it offers agents — see §16), and CI asks for both again by name once
@@ -3716,7 +3727,7 @@ storage.
 | Style | `dart format` |
 | Analysis | `flutter analyze` clean across the workspace, no warnings |
 | Unit tests | **17658 tests** across 66 packages and 17 applications |
-| Structure rules | 179, `dart run tool/structure.dart`, the first CI step |
+| Structure rules | 180, `dart run tool/structure.dart`, the first CI step |
 | CI | GitHub Actions over `tool/ci.sh`, on `ubuntu-latest`, with no graphics card |
 
 ### 13.1 The published-enum boundary

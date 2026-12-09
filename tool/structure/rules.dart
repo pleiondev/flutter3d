@@ -50,6 +50,10 @@ List<Rule> get allRules => <Rule>[
     name: 'a windowed program resolves and imports without Flutter',
     run: _windowProgramsWithoutFlutter,
   ),
+  (
+    name: 'every package is plain Dart or a named Flutter adapter',
+    run: _everyPackageOnOneSideOfFlutter,
+  ),
   (name: 'the hardware layer names no graphics API', run: _hardwareNamesNoApi),
   (
     name: 'only the hardware layer and the backends say where compute runs',
@@ -1782,6 +1786,90 @@ List<Finding> _windowProgramsWithoutFlutter() {
   return found;
 }
 
+/// Every package is in [flatDartPackages], [flutterAdapters] or
+/// [flutterLeaks], in one of them, and the list matches its graph.
+///
+/// **The line between the engine and Flutter is a list, so it is drawn by
+/// whoever adds a package.** Decision 22 of 2026-12-07 puts everything but
+/// the adapters on the plain side, and K14 found seven packages that were
+/// plain Dart and on no list: nothing stopped any of them taking a Flutter
+/// import, because the two rules above read [flatDartPackages] alone, and a
+/// package absent from it was free by default. Now there is no default.
+///
+/// The graph is read the way `a flat Dart package resolves without the
+/// Flutter SDK` reads it, dev dependencies included. An adapter that
+/// resolves without Flutter is core under the wrong name; an entry of
+/// [flutterLeaks] that does is a debt paid, and belongs in
+/// [flatDartPackages] where the two rules above keep it paid.
+///
+/// Mutation: take `flutter3d_wgpu` out of [flatDartPackages] and this names
+/// it as on neither side; put `flutter3d_samples` in [flutterAdapters] as
+/// well and this names both lists; drop the two `sdk: flutter` entries from
+/// `flutter3d_samples`'s pubspec and this asks for it in [flatDartPackages];
+/// move `flutter3d_hub` from [flatDartPackages] to [flutterAdapters] and
+/// this says it resolves without Flutter.
+List<Finding> _everyPackageOnOneSideOfFlutter() {
+  final found = <Finding>[];
+  final specs = _packageSpecs();
+  final sides = <String, Map<String, String>>{
+    'flatDartPackages': flatDartPackages,
+    'flutterAdapters': flutterAdapters,
+    'flutterLeaks': flutterLeaks,
+  };
+
+  // `flatDartPackages` has its own finding for a name that is no package.
+  for (final MapEntry(key: list, value: names) in sides.entries.skip(1)) {
+    for (final name in names.keys) {
+      if (packages.containsKey(name)) continue;
+      found.add(
+        Finding(
+          name,
+          'is in $list and is not a package any more — take it out or '
+          'restore the package',
+        ),
+      );
+    }
+  }
+
+  for (final name in packages.keys) {
+    final on = <String>[
+      for (final MapEntry(key: list, value: names) in sides.entries)
+        if (names.containsKey(name)) list,
+    ];
+    if (on.length == 1) continue;
+    found.add(
+      Finding(
+        name,
+        on.isEmpty
+            ? 'is on neither side of the Flutter line: put it in '
+                  'flatDartPackages if it is plain Dart, in flutterAdapters '
+                  'if Flutter is its point, or in flutterLeaks with what '
+                  'holds Flutter in'
+            : 'is in ${on.join(' and ')}; a package is plain Dart, an '
+                  'adapter or a debt, one of the three',
+      ),
+    );
+  }
+
+  for (final MapEntry(key: list, value: names) in sides.entries.skip(1)) {
+    for (final name in names.keys) {
+      if (!specs.containsKey(name)) continue;
+      if (_chainToFlutterSdk(name, specs) != null) continue;
+      found.add(
+        Finding(
+          '$name/pubspec.yaml',
+          list == 'flutterAdapters'
+              ? 'resolves without Flutter, so it is no adapter: move it to '
+                    'flatDartPackages with the caller that needs it plain'
+              : 'resolves without Flutter now, which is what its entry in '
+                    'flutterLeaks waited for: move it to flatDartPackages so '
+                    'it stays so',
+        ),
+      );
+    }
+  }
+  return found;
+}
 // ------------------------------------------------------- backend containment
 
 /// The files of `flutter3d_hardware`, or the one finding that says why there

@@ -289,6 +289,30 @@ const Map<String, String> flatDartPackages = <String, String>{
       'started with `dart run`, drawn by wgpu, with no Flutter SDK to '
       'resolve, so one Flutter import anywhere in its graph is the window '
       'program not starting at all',
+  'flutter3d_fields':
+      'the simulation, the physics core and the rendering core all depend on '
+      'its grids, so it is in every graph a replaying server or a windowed '
+      'program resolves',
+  'flutter3d_hub':
+      '`flutter3d_core` and the `flutter3d` command resolve a hub reference '
+      'through it, which a build hook and a service checking an upload do '
+      'with no window',
+  'flutter3d_elements':
+      'the fire and the water a server replays are stepped here, and '
+      '`flutter3d_effects` draws them headless',
+  'flutter3d_viewer_kit':
+      '`migrate --data` and `doctor` in the `flutter3d` command read its '
+      'bookmark shelf on a command line',
+  'flutter3d_wgpu':
+      '`flutter3d_window` draws through it under `dart run`, so a Flutter '
+      'import here is the window program not starting',
+  'flutter3d_physics_rapier':
+      'a server steps a run with the physics backend the player\'s game '
+      'stepped; its `flutter:` key only lists files for an application, and '
+      'names no SDK',
+  'flutter3d_conformance_render':
+      'a plugin author holds render steps to these checks on the software '
+      'device with `dart test`, and nothing in them needs a window',
 };
 
 /// Programs with a window of their own, in plain Dart, by directory, with
@@ -302,6 +326,118 @@ const Map<String, String> plainDartWindowPrograms = <String, String>{
   'packages/flutter3d_window/example':
       'it is the proof that a scene runs with `dart run` in a window of its '
       'own: a demo that resolved the Flutter SDK would prove the opposite',
+};
+
+/// The packages whose Flutter is their point, by name, with why: the
+/// adapters.
+///
+/// **Everything but the adapters is plain Dart** (the decision of
+/// 2026-12-07, its point 22, and K14): a program started with `dart run`, a
+/// server and a window of `flutter3d_window`'s own get the whole engine, the
+/// game layer and the genres, and Flutter is one way to show them. So a
+/// package is in exactly one of three lists — [flatDartPackages],
+/// this one, or [flutterLeaks] — and `every package is plain Dart or a named
+/// Flutter adapter` holds that: a package in none is a side nobody chose, one
+/// here that resolves without Flutter is core under the wrong name.
+///
+/// The account of every package, its Flutter types in `.api` and its
+/// imports, is `tasks/1.0-audits/55-without-flutter-inventory.md`.
+const Map<String, String> flutterAdapters = <String, String>{
+  'flutter3d':
+      'the thin shell over `flutter3d_core` that mcp-03n left: '
+      '`BundleAssetSource` and `assetUriResolver` read `rootBundle`, '
+      '`defaultImageDecoder` decodes with `dart:ui`, and `LinearColor` '
+      'crosses to Flutter\'s `Color`; the rest it exports is the core\'s',
+  'flutter3d_impeller':
+      'a backend over `flutter_gpu`, which exists only inside a Flutter '
+      'engine',
+  'flutter3d_editor_widgets':
+      'the editor\'s panels, fields and docks are Material widgets',
+  'flutter3d_game_ui':
+      'a game\'s HUD, menus, touch controls and settings screens are '
+      'widgets; the state they show is `flutter3d_game`\'s',
+  'flame_flutter3d': 'the bridge into Flame, a game engine built on Flutter',
+  'flame_flutter3d_audio': 'the Flame bridge\'s sound, a Flame component',
+  'pad_input':
+      'a platform plugin: a gamepad reaches Dart through a method channel',
+  'flutter3d_pointer_lock':
+      'a platform plugin: pointer lock is a method channel and the '
+      'browser\'s API',
+  'flutter3d_audio':
+      'the speaker, through the `flutter_soloud` plugin; the mix is '
+      '`flutter3d_audio_core`\'s',
+  'flutter3d_net_webrtc':
+      'a transport through the `flutter_webrtc` plugin; the session it '
+      'carries is `flutter3d_net`\'s',
+  'flutter3d_testing':
+      'golden helpers over `flutter_test`, for the widget tests of an '
+      'application',
+};
+
+/// Packages on the core's side of the line that still resolve Flutter, by
+/// name, with what holds it in.
+///
+/// Not a second list of adapters: each entry is a debt K14's plan pays
+/// (`tasks/1.0-audits/55-without-flutter-inventory.md`, §4). The day one of
+/// them resolves without Flutter, `every package is plain Dart or a named
+/// Flutter adapter` asks for it in [flatDartPackages], so the line it
+/// crossed is held from then on rather than remembered. A mixed package
+/// whose core half has left moves to [flutterAdapters] by hand.
+const Map<String, String> flutterLeaks = <String, String>{
+  'flutter3d_app':
+      'mixed: `Flutter3dView`, `Scene3D`, the declarative widgets, the widget '
+      'surfaces and the frame presenters are the adapter; the level loader, '
+      'hot swap, storage, diagnostics, the XR session and the choice of '
+      'backend are core, held in by `ChangeNotifier`, `ValueListenable`, '
+      '`Offset`, `AssetBundle` and `TargetPlatform`',
+  'flutter3d_game':
+      'the run, the settings, the input map and the visuals are core; '
+      '`Color` in the colour roles, `Offset` in mouse capture and drag look, '
+      '`ChangeNotifier` in the settings and the captions, Flutter key events '
+      'in desktop input, `WidgetsBindingObserver` in autosave and a method '
+      'channel in cloud saves hold Flutter in, with `flutter3d_app`, '
+      '`pad_input` and `flutter3d_pointer_lock` under it',
+  'flutter3d_game_kit':
+      '`Haptic` names `HapticFeedback`, `best_run.dart` and `reaction.dart` '
+      'import Flutter, and it depends on `flutter3d_app`',
+  'flutter3d_game_physics':
+      'it names no Flutter itself and resolves it through `flutter3d_game` '
+      'and `flutter3d_game_kit`',
+  'flutter3d_game_shooter':
+      '`hud.dart` is three widgets (`AmmoReadout`, `HealthBar`, `KeyPips`); '
+      'the rest of the genre is simulation',
+  'flutter3d_game_racing':
+      '`hud.dart` is two widgets (`LapReadout`, `PositionReadout`); the rest '
+      'of the genre is simulation',
+  'flutter3d_game_platformer':
+      '`hud.dart` is two widgets (`LivesStrip`, `PurseReadout`); the rest of '
+      'the genre is simulation',
+  'flutter3d_game_strategy':
+      'its library names no Flutter: `bridge.dart` imports `flutter3d` for '
+      'names the core declares, and its tests run under `flutter_test`',
+  'flutter3d_demo_content':
+      'it names no Flutter and resolves it through the shooter and the '
+      'strategy genres; its tests run under `flutter_test`',
+  'flutter3d_sim_mcp':
+      'a server that plays a game, which a host starts with `dart run`; it '
+      'reaches Flutter only through `flutter3d_app`',
+  'flutter3d_openxr':
+      'it names no Flutter itself; its session runs on `flutter3d_app`\'s XR '
+      'layer',
+  'flutter3d_stereo':
+      'the rig and the lesson player are core; `StereoSurface`, '
+      '`LessonStereoView` and `HeadTracker.pose` as a `ValueListenable` hold '
+      'Flutter in',
+  'flutter3d_webgl':
+      'the device is core; `WebglFramePresenter`, the widget a frame becomes, '
+      'is its one Flutter seam, as `cpu_frame_presenter.dart` was before '
+      'mcp-02n moved it into `flutter3d_app`',
+  'flutter3d_webgpu':
+      'the device is core; `WebgpuFramePresenter` is its one Flutter seam, '
+      'as for `flutter3d_webgl`',
+  'flutter3d_samples':
+      'fixtures, and the SDK is declared only for `flutter.assets`, which '
+      '`flutter3d_physics_native` shows needs none',
 };
 
 /// Dev dependencies published after the package that names them, as
