@@ -96,6 +96,17 @@ What sits behind each level:
   in the visionOS 27.0 simulator (Apple Vision Pro) and played its first
   room through Impeller; no headset has run it. A visionOS-native app
   (immersive space, RealityKit) is not what this is.
+- **visionOS, immersive space through wgpu: experimental.** Not a level of
+  the table: a path outside the release, with no promise of a fix. A native
+  visionOS app opens a full `ImmersiveSpace` (CompositorServices), wgpu-native
+  built for visionOS from the pinned release's source with flutter3d's edits
+  (`packages/flutter3d_wgpu/tool/build_wgpu_native_visionos.dart`) draws the
+  frame, and `f3d_wgpu_target_draw` (ABI 10) draws it into the compositor's
+  drawable, wrapped by `f3d_wgpu_image_from_metal`; a headless Flutter engine,
+  its iOS-simulator binary relabelled for visionOS, runs the Dart that steers
+  the scene. `examples/visionos_immersive` ran so in the visionOS 27.0
+  simulator on 2026-12-09 (mono, one view); no headset has run it, and the
+  relabelled engine is not a build Flutter supports.
 - **tvOS: no.** Flutter has no tvOS target and ships no tvOS engine, and an
   iOS app does not install on Apple TV: the tvOS 27.0 simulator refuses the
   same `Runner.app` because it declares device families 1 and 2 and the
