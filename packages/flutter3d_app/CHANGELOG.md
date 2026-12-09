@@ -8,6 +8,19 @@
   the software rasteriser; rc.3 tried Impeller first. wgpu-native is the
   path the engine stands behind on Windows (SUPPORT.md). Linux keeps
   Impeller, then wgpu, then the software rasteriser.
+- **On the desktops `platformDevices` adds the wgpu compute sidecar**, so
+  a frame drawn on Impeller on a Flutter stable, which has no compute pass,
+  runs its kernels on the GPU beside it before the CPU; until now an
+  application added it itself (`registerWgpuSidecar`) and without it
+  every kernel ran on the CPU. Android and iOS compute on the CPU there,
+  as before. A Mac under `flutter test` now gets the Mac's registry rather
+  than Android's.
+- **In the browser `platformDevices` adds the CPU compute executor**, so a
+  frame drawn on WebGL2, which has no compute shaders, runs its compute
+  steps in Dart instead of reporting them unsupported, and a `bitExact`
+  step on WebGPU has the exact executor it needs. A build that runs no
+  compute, or only on WebGPU, leaves it out with
+  `--dart-define=FLUTTER3D_CPU_COMPUTE=false`.
 
 ## 1.0.0-rc.3
 

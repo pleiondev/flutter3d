@@ -36,7 +36,7 @@ library;
 
 /// Why a device is the one it is: what a registry passed over before it.
 export 'src/backend_choice.dart'
-    hide recordBackendChoice, recordComputePassedOver;
+    hide recordBackendChoice, recordComputeExecutors, recordComputePassedOver;
 
 /// The name a backend is matched by, and the engine's five.
 export 'src/backend_id.dart';

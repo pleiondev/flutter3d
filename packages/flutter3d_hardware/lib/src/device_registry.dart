@@ -567,10 +567,12 @@ final class DeviceRegistry<P extends Object> {
       return null;
     }
 
-    return ComputeExecutors(
+    final executors = ComputeExecutors(
       device: device,
       sidecar: await openFor(ComputePlacement.sidecar),
       cpu: await openFor(ComputePlacement.cpu),
     );
+    recordComputeExecutors(device, executors.available);
+    return executors;
   }
 }

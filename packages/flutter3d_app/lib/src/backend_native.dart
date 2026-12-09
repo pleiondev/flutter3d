@@ -19,7 +19,11 @@ import 'package:flutter3d_cpu/flutter3d_cpu.dart';
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_impeller/flutter3d_impeller.dart';
 import 'package:flutter3d_wgpu/flutter3d_wgpu.dart'
-    show WgpuBackend, WgpuDrawing, registerWgpuDrawingBackend;
+    show
+        WgpuBackend,
+        WgpuDrawing,
+        registerWgpuDrawingBackend,
+        registerWgpuSidecar;
 
 import 'backend_report.dart';
 import 'cpu_frame_presenter.dart';
@@ -53,19 +57,49 @@ const bool presentsInOneWidget = false;
 /// Windows, where Flutter GPU is off or young — since 1.0.0-rc.3.
 bool get wgpuDrawsHere => Platform.isLinux || Platform.isWindows;
 
+/// Whether [platformDevicesOn] adds the wgpu compute sidecar on [platform]:
+/// on the desktops, where wgpu-native is linked in, so a frame drawn on a
+/// device without compute (Impeller on a Flutter stable, which has no
+/// compute pass) runs its kernels on the GPU beside it before the CPU —
+/// since 1.0.0-rc.4. Not on Android and iOS: no wgpu-native is fetched for
+/// them, and there a frame drawn without compute computes on the CPU
+/// executor, the kernels translated to Dart (SUPPORT.md, "Where compute
+/// runs").
+bool wgpuComputesOn(TargetPlatform platform) => switch (platform) {
+  TargetPlatform.macOS ||
+  TargetPlatform.windows ||
+  TargetPlatform.linux => true,
+  _ => false,
+};
+
 /// The platform [platformDevices] picks the order for: the one this process
 /// runs on, read from `dart:io` so a test's
 /// `debugDefaultTargetPlatformOverride` does not move a real backend.
+///
+/// **Every platform from `dart:io`, since 1.0.0-rc.4**, where macOS was
+/// `defaultTargetPlatform`: under `flutter test` that answers Android on a
+/// Mac, and the Mac's registry then had no wgpu sidecar.
 TargetPlatform get _hostPlatform => Platform.isWindows
     ? TargetPlatform.windows
     : Platform.isLinux
     ? TargetPlatform.linux
+    : Platform.isMacOS
+    ? TargetPlatform.macOS
+    : Platform.isIOS
+    ? TargetPlatform.iOS
+    : Platform.isAndroid
+    ? TargetPlatform.android
     : defaultTargetPlatform;
 
 /// A registry holding this platform's backends, each with its presenter:
 /// Impeller, preferred, and the software rasteriser as the fallback; on
 /// Linux the wgpu drawing device between them, and on Windows wgpu first,
 /// then Impeller, then the software rasteriser (since 1.0.0-rc.4).
+///
+/// **Compute beside them**: the drawing device's own where it has compute,
+/// then the wgpu sidecar on the desktops ([wgpuComputesOn]), then the
+/// software rasteriser's CPU executor, which [registerCpuBackend] adds
+/// (since 1.0.0-rc.4; the sidecar was the application's to add before).
 ///
 /// **A new registry each call**, which an engine owns — a `Flutter3dView`
 /// makes one, two engines in one isolate make two — so nothing one adds is
@@ -107,7 +141,13 @@ DeviceRegistry<FramePresenter> platformDevicesOn(TargetPlatform platform) {
   registerGpuBackend(registry);
   if (platform == TargetPlatform.windows) addWgpu();
   // `P8`: a bundle built from a `.f3dmat` draws here with no Dart of its own.
+  // Its CPU executor computes for a frame whose device and sidecar do not.
   registerCpuBackend(registry, materialCompiler: materialLanguageCompiler);
+  // Since 1.0.0-rc.4: Impeller on a Flutter stable has no compute pass, so
+  // without this every kernel of a desktop frame drawn there ran on the CPU.
+  // Opened the first time a frame asks for compute, and left out, with the
+  // reason in `BackendChoice.computePassedOver`, where wgpu will not start.
+  if (wgpuComputesOn(platform)) registerWgpuSidecar(registry);
   // The one presenter this file adds directly: `CpuFrame` moved here from
   // `flutter3d_cpu` once that package went flat (mcp-02n), so nowhere else
   // can build it.

@@ -14,7 +14,8 @@
 library;
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter3d_cpu/flutter3d_cpu.dart' show CpuDevice, CpuTexture;
+import 'package:flutter3d_cpu/flutter3d_cpu.dart'
+    show CpuDevice, CpuTexture, cpuComputeDevice;
 import 'package:flutter3d_hardware/flutter3d_hardware.dart';
 import 'package:flutter3d_webgl/flutter3d_webgl.dart';
 import 'package:flutter3d_webgpu/flutter3d_webgpu_web.dart';
@@ -93,10 +94,35 @@ const bool presentsInOneWidget = false;
 /// this one.
 const bool _tryWebGpu = webGpuInThisBuild;
 
+/// Whether a frame drawn without compute computes on the CPU here: the
+/// `FLUTTER3D_CPU_COMPUTE` define, on unless a build passes
+/// `--dart-define=FLUTTER3D_CPU_COMPUTE=false` — since 1.0.0-rc.4.
+///
+/// **WebGL2 has no compute shaders**, and a browser has no wgpu sidecar, so
+/// before rc.4 every compute step of a WebGL2 frame was unsupported, and a
+/// `bitExact` step on WebGPU whose kernels divide had nowhere to run. With
+/// this the software rasteriser's CPU executor stands behind both: the
+/// kernels translated to Dart, the same bytes the conformance kernels give
+/// on every other placement.
+///
+/// **A define for the same reason as [_tryWebGpu]**: the executor is the
+/// software rasteriser, reachable code a build ships. A game that runs no
+/// compute, or only on WebGPU, turns it off and does not carry it. Its
+/// size in `main.dart.js` is not measured yet.
+const bool _cpuComputeInThisBuild = bool.fromEnvironment(
+  'FLUTTER3D_CPU_COMPUTE',
+  defaultValue: true,
+);
+
 /// A registry holding this platform's backends: WebGL2 as the fallback and,
 /// unless `FLUTTER3D_WEBGPU=false`, WebGPU preferred, each with its
 /// presenter. A new registry each call, which an engine owns; see the native
 /// half's doc.
+///
+/// **Compute beside them**: WebGPU's own, and the CPU executor
+/// ([_cpuComputeInThisBuild]) for a frame drawn on WebGL2 and for work
+/// WebGPU cannot run exactly — since 1.0.0-rc.4. No sidecar: wgpu-native
+/// is native code.
 DeviceRegistry<FramePresenter> platformDevices() {
   final registry = DeviceRegistry<FramePresenter>();
   registerWebGlBackend(registry);
@@ -116,6 +142,16 @@ DeviceRegistry<FramePresenter> platformDevices() {
       quality: quality,
     ),
   );
+  if (_cpuComputeInThisBuild) {
+    // Only the compute device: the software rasteriser never draws a
+    // browser frame, WebGL2 is the fallback (`registerCpuBackend` would
+    // make the rasteriser the fallback instead).
+    registry.addComputeDevice(
+      ComputePlacement.cpu,
+      'the software rasteriser',
+      (DeviceRequest _) async => cpuComputeDevice(),
+    );
+  }
   if (_tryWebGpu) {
     registry
       ..addBackend(
