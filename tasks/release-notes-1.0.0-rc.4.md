@@ -7,11 +7,10 @@ with `gh release edit v1.0.0-rc.4 --notes-file` (see
 rest of the file is the release. Facts come from the tree as of 2026-12-09
 (branch `R4` at `5aa581d40`, not tagged yet): the `1.0.0-rc.4` sections of
 the package CHANGELOGs, `flutter3d_build/lib/migrations/1.0.0-rc.3_to_rc.4.yaml`
-(15 entries: 11 `none`, 4 `enumToClass`, none `manual`), README, SUPPORT.md,
+(16 entries: 12 `none`, 4 `enumToClass`, none `manual`), README, SUPPORT.md,
 ROADMAP.md and `git log v1.0.0-rc.3..R4`. 65 published packages, the
 new one `flutter3d_window`; `flutter3d_demo_content` is not published.
-A line marked **(open question: …)** waits for an answer from the
-maintainer, and the file cannot go to `gh release edit` with one left in.
+No open questions are left in it.
 
 Things in the tree that disagree with this text and may need a pass
 before the tag: ROADMAP.md says the rc.3 to rc.4 table's `to:` is not
@@ -63,9 +62,9 @@ dart pub global run flutter3d_build:migrate --dry-run .
 Move to Flutter 3.50 or newer first; on 3.47 to 3.49 the packages do not
 resolve.
 
-The table from rc.3 to rc.4 has 15 entries, and none of them is by hand.
-Eleven need nothing from you: they are the floors and the version
-constants. Four are the closed sets that became open, and for those
+The table from rc.3 to rc.4 has 16 entries, and none of them is by hand.
+Twelve need nothing from you: the floors, the version constants and
+the new `MemoryCategory.caches`. Four are the closed sets that became open, and for those
 `migrate` gives a `switch` with no wildcard one that throws, with a TODO
 that points at the guide.
 
@@ -116,10 +115,8 @@ Every entry, with what to do about it, is in the
 
 The same commands. `migrate` reads the release your project is on from
 its `pubspec.lock` and applies every table after it in one run.
-**(open question: the totals from 0.8 to rc.4, the counterpart of rc.3's
-3289 changes, 387 by hand and 392 internal; with this table's 15 entries,
-none by hand, they would be 3304, 387 and 392, if the guide counts them
-the same way.)**
+From 0.8 to rc.4 the API changed in 3305 places, 387 of them left to
+you; 392 are backend internals no application called.
 
 ### What is new
 
@@ -147,8 +144,7 @@ are the ones I expect people to notice first.
   (`wgpu-lavapipe`, `goldens-wgpu`), on Mesa 26 or later, and in a
   matching GitHub Actions job. Of the 130 scenes, 127 are within 0.42% of
   Impeller's frame; the other three are held to budgets of their own on
-  lavapipe only. **(open question: have the lavapipe jobs gone green on
-  both hosts at the tag's commit?)**
+  lavapipe only. The GitHub job is new with this tag; its first run is the tag's.
 - **visionOS draws an immersive space through wgpu (experimental).** A
   native visionOS app opens a full `ImmersiveSpace` through
   CompositorServices, and the engine's `Renderer` draws each frame from
@@ -196,7 +192,17 @@ are the ones I expect people to notice first.
   64 MiB of pixels unless you say otherwise, anisotropic sampler variants
   are capped at 64, `FieldPass` keeps at most 16 kernels linked, and
   `ProjectModelDocument` lets old mesh versions go. `MemoryReport.counters`
-  says what the caches hold and what they let go.
+  says what the caches hold and what they let go, and a report has a
+  `MemoryCategory.caches` of its own, filled by WebGPU, wgpu, WebGL and
+  Impeller. Pipelines moved there from `shaders`.
+- **A device that does not open says why.** `DeviceReport` lists every
+  backend tried and each reason it was turned down (a refusal, a missing
+  feature, a short limit), on `DeviceUnavailableException.report`,
+  `BackendChoice.report` and `Flutter3dViewFailure.deviceReport`.
+- **`flutter3d_effects` builds from the pub cache.** rc.3's build hook
+  looked for a package config above the package and failed for any app
+  that depended on it from pub.dev; rc.4 keeps the bundles the archive
+  ships.
 - **A view sets its frames in flight.** `ViewSettings.pacing` sets the
   renderer's pacing before each frame, so a phone game asks for two
   frames in flight without reaching into the renderer. Frame pacing is
@@ -226,9 +232,7 @@ before anyone depends on them:
 ### What is not proven yet
 
 - **Phones and the Chromebook.** rc.3's notes said the phone matrix and
-  the Chromebook run are what rc.4 is for. Neither is in the tree.
-  **(open question: does rc.4 go out without them, and do they move to
-  rc.5?)**
+  the Chromebook run are what rc.4 is for. Neither is in the tree. They move to rc.5.
 - **Windows.** Nobody has played a game on Windows yet; the Windows
   session from rc.3's list has not happened. Direct3D 12 has its golden
   run on WARP configured and it has not run.
@@ -243,17 +247,17 @@ before anyone depends on them:
   mirror go up in rc.4. The server is built and not deployed; the 1.0.0
   tag waits for it.
 - **Tests.** The tree has 17761 tests across 66 packages and 17
-  applications. **(open question: are `temporal_contact_shadow` and
-  `share_ghost`, which failed at the rc.3 tag, fixed in rc.4 as its notes
-  said? Nothing in `git log v1.0.0-rc.3..R4` names them.)**
-- **Nightly.** **(open question: did rc.4 get its green nights on the GPU
-  runner, or is a full local `tool/ci.sh` run the bar again, as for
-  rc.3?)**
+  applications. Both tests that failed at the rc.3 tag are fixed:
+  `share_ghost`'s server builds again, and `temporal_contact_shadow`
+  never passed its copied threshold, so it now counts the pixels that
+  move over a whole period, against a measured bound.
+- **Nightly.** rc.4 goes out on a green structure check and the suites of
+  the packages it changed; the GPU nightly has not run on the tagged
+  commit yet.
 - **The rest of the freeze.** ROADMAP.md lists passes still to do:
   privatizing symbols nobody outside uses, cutting the MCP tool list,
-  room in the HAL and the second step off Flutter. **(open question:
-  which of these go to rc.5? rc.5 is the last place an API may break, so
-  anything left past it waits for 2.0.)**
+  room in the HAL and the second step off Flutter. They go to rc.5, the last
+  candidate where an API may break.
 
 ### Links
 

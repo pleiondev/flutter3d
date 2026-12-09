@@ -22,7 +22,7 @@ name, because until 1.0.0 a prerelease is never pub.dev's default.
 The tree carries `1.0.0-rc.4`: 65 packages, `flutter3d_window` the new one.
 Every version, sibling floor and constraint the tools write has moved to it,
 and each package's change log opens with a `1.0.0-rc.4` section. The
-migration table from rc.3 to rc.4 is open and its `to:` is not chosen yet.
+migration table from rc.3 to rc.4 ends at `1.0.0-rc.4`.
 Nothing of rc.4 is on pub.dev.
 
 ## 1.0.0-rc.4: the freeze passes

@@ -950,8 +950,8 @@ pipeline's next input is a `PipelineDescriptor` field, read by
 ### Migrating from 0.8
 
 ```bash
-dart pub global activate flutter3d_build 1.0.0-rc.3
-dart pub global activate flutter3d_lints 1.0.0-rc.3
+dart pub global activate flutter3d_build 1.0.0-rc.4
+dart pub global activate flutter3d_lints 1.0.0-rc.4
 dart pub global run flutter3d_build:migrate --dry-run .
 dart pub global run flutter3d_build:migrate .
 ```

@@ -336,7 +336,7 @@ client to the mirror.
 
 Some numbers an application team asks for before choosing an engine have
 not been taken yet. Nothing here claims them; each is measured on real
-hardware before rc.3 is published, and written here when it is:
+hardware before rc.5 is published, and written here when it is:
 
 - **Long runs.** No soak has been recorded: not two hours on a phone, not
   a kiosk-like scene left for a working day on Windows or in Chrome. A view
@@ -507,7 +507,7 @@ engine, so the number says which engine they go with.
 `flame_multiplayer_dashwire`. Their API names Flame's types (`Component`,
 `FlameGame`, `Vector2`), so a major of Flame is a major of theirs, and on
 the engine's number Flame 2.0 would make every package 2.0. Up to 1.0.0
-they go out as candidates with the engine, now at `1.0.0-rc.3`, and 1.0.0
+they go out as candidates with the engine, now at `1.0.0-rc.4`, and 1.0.0
 ships with it. From then on each bridge has a number of its own: its
 **major follows Flame's** (Flame 1.x, bridge 1.x; Flame 2.0, bridge 2.0.0,
 and the engine stays where it is), and its minor and patch follow the
