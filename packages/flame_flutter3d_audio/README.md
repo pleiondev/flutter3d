@@ -76,3 +76,20 @@ blast out on the river, `play(click)` for a sound at the listener.
 `flutter3d_audio` plays through SoLoud, which brings a native library and,
 on the web, a script. A bridged game with no sound should carry neither, so
 the bridge does not depend on this package.
+
+## Versions
+
+**`flame_flutter3d_audio` is numbered after Flame, not with the engine.** It goes out as a
+candidate with flutter3d up to 1.0.0, which ships with the engine; from then
+on its major follows Flame's: Flame 1.x goes with 1.x of this package, and
+Flame 2.0 brings 2.0.0 of it, while flutter3d stays where it is. A minor or
+a patch here follows this package's own changes, under the same semver as
+the engine, and a new major comes only with a major of Flame or a break of
+its own, labelled in the CHANGELOG.
+
+So read the version as the Flame major it works with: the pubspec names that
+Flame (`flame: ^1.38.2`).
+flutter3d itself is asked for with a caret on its major (`^1.0.0-rc.3`), so
+every 1.x of the engine resolves under every 1.x of this package.
+[SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md#versions)
+says the same for all four Flame bridges.

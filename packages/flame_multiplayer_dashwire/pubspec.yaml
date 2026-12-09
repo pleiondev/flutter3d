@@ -25,9 +25,13 @@ platforms:
   web:
   windows:
 
+# Numbered after Flame, not with the engine: up to 1.0.0 this goes out as a
+# candidate with the engine, and after it its major follows Flame's. So it
+# asks for its siblings across their major (`^1.0.0-rc.3`), not within the
+# minor as an engine package does (SUPPORT.md, "Versions").
 dependencies:
   # The four modes and the wire they ask for.
-  flame_multiplayer: '>=1.0.0-rc.3 <1.1.0'
+  flame_multiplayer: ^1.0.0-rc.3
 
   # The connection: `WireConnection` with its reliable and unreliable
   # channels, a WebSocket for native and the web, a loopback, and a network
@@ -39,7 +43,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
   # The plugin contract: the loop's phases, the bus and the host.
-  flutter3d_plugin_api: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_plugin_api: ^1.0.0-rc.3
 
 # **An adapter, and a package of its own,** so `flame_multiplayer` stays
 # without dependencies and a game that talks through `flutter3d_net`'s relay

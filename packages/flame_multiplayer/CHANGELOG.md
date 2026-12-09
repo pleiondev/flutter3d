@@ -1,5 +1,12 @@
 ## 1.0.0-rc.3
 
+- **Numbered after Flame from 1.0.0.** This package goes out as a candidate
+  with the engine up to 1.0.0; after it its major follows Flame's (Flame 2.0
+  brings 2.0.0 of it, the engine stays) and its minor and patch follow its
+  own changes. It asks for its flutter3d siblings with a caret on their
+  major (`^1.0.0-rc.3`) instead of within their minor, so every 1.x of the
+  engine resolves under it. README, "Versions", says what is promised.
+
 - **`PlayerHand.status`** reads a hand as `flutter3d_sim`'s `HandStatus`, the
   standing every genre reads.
 

@@ -29,7 +29,10 @@
 # it stopped. When an upload fails it stops before the next layer and prints
 # plan B (`tasks/1.0-publish.md`, "Plan B: when a package goes up broken").
 #
-# **Every package carries the engine's number, not every one its promise.**
+# **Every package carries the engine's number up to 1.0.0, not every one its
+# promise.** The Flame bridges (`flame_*`) go up in the last two layers and are
+# numbered after Flame once 1.0.0 is out (SUPPORT.md, "Versions"); after it
+# a layer of them may hold versions of their own.
 # `flame_multiplayer_dashwire`, `flutter3d_lints`, `flutter3d_editor_play`
 # and `flutter3d_education_lti` are outside the 1.0 promise (SUPPORT.md says
 # why). They go up in their layer like the rest, at the version their pubspec
@@ -60,7 +63,7 @@ while [ $# -gt 0 ]; do
     --to) TO="${2#L}"; shift ;;
     --layer) FROM="${2#L}"; TO="${2#L}"; shift ;;
     -h|--help)
-      sed -n '2,44p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,47p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)

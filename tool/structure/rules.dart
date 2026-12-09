@@ -1080,6 +1080,10 @@ String? _docRuleProblem(File file, File root) {
 /// SUPPORT.md and their reasoned third-party exemptions say they are
 /// outside; the number says which engine they go with.
 ///
+/// **The Flame bridges carry it up to 1.0.0 and their own after**
+/// ([isFlameBridge]): their major follows Flame's, so beside a released
+/// engine a bridge may stand at a release of its own.
+///
 /// Mutation: set `flutter3d_lints` to `0.9.0`, or write `flutter3d_lints:
 /// ^0.9.0` into the plugin template, and this names it.
 List<Finding> _onTheEngineNumberAndPinned() {
@@ -2875,6 +2879,12 @@ List<Finding> _descriptionsFit() => <Finding>[
 /// it unless [devDependencyPublishedLater] says why not, and nothing
 /// published names the unpublished step. [publishingOrderBreaks] is the
 /// check, proved in `proveDetectorsWork`.
+///
+/// **And the Flame bridges go up last** ([bridgesLastProblems]): no engine
+/// package names one, even as a dev dependency, and every bridge is in a
+/// step after the last engine package's, so a release of Flame, which moves
+/// the bridges' major, holds nothing of the engine back (decision 2 of
+/// `tasks/1.0-stability.md`, 2026-12-07).
 List<Finding> _publishingOrder() {
   final file = File('${repositoryRoot.path}/ARCHITECTURE.md');
   if (!file.existsSync()) {
@@ -2953,6 +2963,12 @@ List<Finding> _publishingOrder() {
     publishingLayers(block.toString()),
     graph,
     devDependencyPublishedLater,
+  )) {
+    found.add(Finding('ARCHITECTURE.md', sentence));
+  }
+  for (final sentence in bridgesLastProblems(
+    publishingLayers(block.toString()),
+    graph,
   )) {
     found.add(Finding('ARCHITECTURE.md', sentence));
   }
@@ -3918,6 +3934,15 @@ List<Finding> _versionsAgree() {
       // caret, and the engine's own five ask for it as they tell others to.
       if (sibling.key == halPackage) {
         final problem = halPinProblemIn(text, sibling.value);
+        if (problem != null) found.add(Finding(where, problem));
+        continue;
+      }
+      // **A Flame bridge asks across the major** (decision 2, 2026-12-07):
+      // it is numbered after Flame, not with the engine, so it asks for a
+      // sibling with a caret on the major and reads none of its internal
+      // libraries. Only the bridges; everything else below.
+      if (isFlameBridge(entry.key)) {
+        final problem = bridgeAskProblem(text, sibling.key, sibling.value);
         if (problem != null) found.add(Finding(where, problem));
         continue;
       }
@@ -6171,7 +6196,9 @@ List<Finding> _noEarlyReturnWhereSampling() {
       const Finding('flutter3d_shaders/shaders', 'is not there'),
     ];
   }
-  final sampling = RegExp(r'\b(texture|textureLod|textureGrad|texelFetch)\s*\(');
+  final sampling = RegExp(
+    r'\b(texture|textureLod|textureGrad|texelFetch)\s*\(',
+  );
   final leaves = RegExp(r'\breturn\s*;');
   final found = <Finding>[];
   for (final file in dir.listSync(recursive: true).whereType<File>()) {
@@ -6180,8 +6207,8 @@ List<Finding> _noEarlyReturnWhereSampling() {
     final source = _withoutComments(file.readAsStringSync());
     final at = source.indexOf(RegExp(r'void\s+main\s*\('));
     if (at < 0) continue;
-    final early = leaves.hasMatch(source.substring(at)) &&
-        sampling.hasMatch(source);
+    final early =
+        leaves.hasMatch(source.substring(at)) && sampling.hasMatch(source);
     if (early && !_earlyReturnKnown.contains(name)) {
       found.add(
         Finding(
@@ -7942,9 +7969,19 @@ List<Finding> _breaksSinceRelease({
 
       // The version past the tag: the next publication's, compared only
       // once its number is chosen (`nextPublication`).
+      // A Flame bridge released at 1.0.0 or later is on its own line, its
+      // major Flame's: its own number is the one it goes out under, not the
+      // engine's next.
       final problem = then == null || now == null
           ? null
-          : publicationVersionProblem(needed, then, now, next);
+          : publicationVersionProblem(
+              needed,
+              then,
+              now,
+              isFlameBridge(name) && next != null && preReleaseOf(then).isEmpty
+                  ? now
+                  : next,
+            );
       if (problem != null) {
         found.add(
           Finding(

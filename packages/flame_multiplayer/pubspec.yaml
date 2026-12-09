@@ -25,22 +25,26 @@ platforms:
   web:
   windows:
 
+# Numbered after Flame, not with the engine: up to 1.0.0 this goes out as a
+# candidate with the engine, and after it its major follows Flame's. So it
+# asks for its siblings across their major (`^1.0.0-rc.3`), not within the
+# minor as an engine package does (SUPPORT.md, "Versions").
 dependencies:
   # The network core on the 1.0 line: `PeerWire`, `PeerRoom`, `WireHello`
   # and `RollbackSession`, which the turns, the feed and the party here are
   # built on and re-export. Flat Dart, over the simulation and the plugin
   # API, so this stays apart from any renderer.
-  flutter3d_net: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_net: ^1.0.0-rc.3
   # `HandStatus`, the three standings of a hand every genre reads
   # (`PlayerHand.status`).
-  flutter3d_sim: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_sim: ^1.0.0-rc.3
 
 dev_dependencies:
   test: ^1.25.0
   flutter_lints: ^6.0.0
 
   # The plugin contract: the loop's phases, the bus and the host.
-  flutter3d_plugin_api: '>=1.0.0-rc.3 <1.1.0'
+  flutter3d_plugin_api: ^1.0.0-rc.3
 
 # **One dependency, and apart from any renderer**: `flutter3d_net`, the network
 # core on the 1.0 line, plain Dart over the simulation and the plugin API. A

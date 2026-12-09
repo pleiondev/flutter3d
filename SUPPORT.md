@@ -342,7 +342,8 @@ snapshot in each package's `api/` is what a release is compared against.
 share a major and a minor, now the release candidate `1.0.0-rc.3`, and ask
 for `'>=1.0.0-rc.3 <1.1.0'` of each other, one minor, so a 1.1 of one never
 resolves under a 1.0 of another; an application asks with a caret. A minor
-or a major moves all of them together. A patch goes only to the package
+or a major moves all of them together, the Flame bridges only up to 1.0.0
+(below). A patch goes only to the package
 that needs it, so after 1.0.0 `flutter3d_impeller` can be at 1.0.1 beside
 the rest at 1.0.0: every sibling's `'>=1.0.0 <1.1.0'` reaches it, and
 nobody downloads every unchanged package again for one fix. So read the
@@ -372,21 +373,42 @@ its file. The Wasm plugin ABI (`wasmPluginAbi` in
 `flutter3d_plugin_runtime`, now 3, with render modules from 3; a host runs
 a module of ABI 1 to 3) is numbered on its own as well: a module states
 the ABI it was written for, and only a change to what a module may import
-or export moves it. `flame_multiplayer` and `flame_multiplayer_dashwire`
-joined the shelf's number at `1.0.0-rc.1`, because they stand on
-`flutter3d_net` and break with it; `flame_multiplayer_dashwire` keeps it
-outside the promise, below. `pad_input` and `flutter3d_pointer_lock` name no
+or export moves it. `pad_input` and `flutter3d_pointer_lock` name no
 sibling and still carry the shelf's number: they are released with the
 engine, so the number says which engine they go with.
 
-**Four packages carry the engine's number and are outside the 1.0
+**The Flame bridges are numbered after Flame:** `flame_flutter3d`,
+`flame_flutter3d_audio`, `flame_multiplayer` and
+`flame_multiplayer_dashwire`. Their API names Flame's types (`Component`,
+`FlameGame`, `Vector2`), so a major of Flame is a major of theirs, and on
+the engine's number Flame 2.0 would make every package 2.0. Up to 1.0.0
+they go out as candidates with the engine, now at `1.0.0-rc.3`, and 1.0.0
+ships with it. From then on each bridge has a number of its own: its
+**major follows Flame's** (Flame 1.x, bridge 1.x; Flame 2.0, bridge 2.0.0,
+and the engine stays where it is), and its minor and patch follow the
+bridge's own changes, held to the same semver as the engine. A bridge
+takes a new major only for a major of Flame or a break of its own, which
+its CHANGELOG labels. Read a bridge's version as the Flame major it
+works with, not as the engine it goes with: a bridge asks for the engine
+with a caret on its major (`flutter3d: ^1.0.0-rc.3`), not within a minor,
+so every 1.x of the engine resolves under it, and it names its Flame
+(`flame: ^1.38.2`) in its pubspec. The bridges are uploaded after every
+engine package and no engine package depends on one, so a release of
+Flame holds nothing of the engine back. `flame_multiplayer` and
+`flame_multiplayer_dashwire` name no Flame type yet; they are bridges by
+name and by the games they serve, and keep the bridges' line with them.
+`dart run tool/structure.dart` holds all of it: the caret, the order, and
+the engine's number up to 1.0.0.
+
+**Four packages are outside the 1.0
 promise:** `flame_multiplayer_dashwire`, `flutter3d_lints`,
 `flutter3d_editor_play` and `flutter3d_education_lti`. Their signatures
 carry types of packages that are before 1.0 or take a major a year
 (dashwire, `analysis_server_plugin` and the analyzer, `vm_service`,
 pointycastle), so a release of one of those may break theirs in a minor;
-their CHANGELOGs label such a break, and each still moves with the engine's
-releases. The number says which engine they go with, not that they are
+their CHANGELOGs label such a break, and each still moves with its line's
+releases: the last three with the engine's, `flame_multiplayer_dashwire`
+with the bridges'. The number says what they go with, not that they are
 held to its promise. One part of `flutter3d_lints` is held to it all the
 same: the command line of `dart run flutter3d_lints:migrate`, its options,
 exit codes and `--json` document, which `flutter3d migrate` runs in a

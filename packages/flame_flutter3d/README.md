@@ -187,3 +187,20 @@ a package of its own so that a game without sound does not carry SoLoud.
 `apps/flutter3d_demo_river` (River Sortie) uses most of this package;
 `apps/flutter3d_demo_arcade` the physics side. The `flame` pages of
 `apps/flutter3d_showcase` show one mechanism per page.
+
+## Versions
+
+**`flame_flutter3d` is numbered after Flame, not with the engine.** It goes out as a
+candidate with flutter3d up to 1.0.0, which ships with the engine; from then
+on its major follows Flame's: Flame 1.x goes with 1.x of this package, and
+Flame 2.0 brings 2.0.0 of it, while flutter3d stays where it is. A minor or
+a patch here follows this package's own changes, under the same semver as
+the engine, and a new major comes only with a major of Flame or a break of
+its own, labelled in the CHANGELOG.
+
+So read the version as the Flame major it works with: the pubspec names that
+Flame (`flame: ^1.38.2`).
+flutter3d itself is asked for with a caret on its major (`^1.0.0-rc.3`), so
+every 1.x of the engine resolves under every 1.x of this package.
+[SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md#versions)
+says the same for all four Flame bridges.

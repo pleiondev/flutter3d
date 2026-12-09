@@ -40,6 +40,15 @@
 ///    it feeds (each package's `fix_data.yaml`, the lint's diagnostics, the
 ///    site's table), which name the release.
 ///
+/// **The Flame bridges move only while the engine is a candidate.** The four
+/// `flame_*` packages are numbered after Flame, not with the engine
+/// (decision 2 of `tasks/1.0-stability.md`, 2026-12-07): they go out as
+/// candidates with the engine up to 1.0.0 included, and after it their major
+/// follows Flame's and the rest follows their own changes. So a move from a
+/// pre-release takes them along like any package, and a move from a release
+/// (1.0.0 to 1.0.1, 1.0 to 1.1) leaves everything under `packages/flame_*/`
+/// as it is and every constraint on a bridge elsewhere too.
+///
 /// `--dry-run` prints every file it would change and writes nothing. Without
 /// it, nothing is written either until every file has been read and found in
 /// the shape above, so a refusal leaves the tree as it was.
@@ -116,33 +125,39 @@ List<FileEdit> planBump(Directory root, String from, String to) {
   final packageDirs = _packageDirs(
     root,
   ).where((dir) => File('${dir.path}/pubspec.yaml').existsSync()).toList();
+  final bridgesMove = movesBridges(from);
   final siblings = <String>{
     for (final dir in packageDirs)
       ?_name(File('${dir.path}/pubspec.yaml').readAsStringSync()),
-  };
+  }..removeWhere((name) => !bridgesMove && isFlameBridge(name));
   final problems = <String>[];
 
   final pubspecEdits = <FileEdit>[
     for (final path in _trackedPubspecs(root))
-      ?_edited(
-        path,
-        File('${root.path}/$path').readAsStringSync(),
-        (text) => bumpPubspec(
-          text,
-          from,
-          to,
-          siblings,
-          ownVersion: RegExp(r'^packages/[^/]+/pubspec\.yaml$').hasMatch(path),
+      if (bridgesMove || !_underBridge(path))
+        ?_edited(
+          path,
+          File('${root.path}/$path').readAsStringSync(),
+          (text) => bumpPubspec(
+            text,
+            from,
+            to,
+            siblings,
+            ownVersion: RegExp(
+              r'^packages/[^/]+/pubspec\.yaml$',
+            ).hasMatch(path),
+          ),
         ),
-      ),
   ];
 
   final changelogEdits = <FileEdit>[];
   for (final dir in packageDirs) {
     final changelog = File('${dir.path}/CHANGELOG.md');
     final pubspec = File('${dir.path}/pubspec.yaml').readAsStringSync();
-    // Only a package that is moving: one at another number keeps its notes.
+    // Only a package that is moving: one at another number keeps its notes,
+    // and so does a bridge once the engine is released.
     if (!changelog.existsSync() ||
+        (!bridgesMove && isFlameBridge(_name(pubspec) ?? '')) ||
         !RegExp(
           '^version: ${RegExp.escape(from)}\\s*\$',
           multiLine: true,
@@ -235,6 +250,19 @@ String bumpPubspec(
         ),
         (match) => siblings.contains(match[2]) ? '${match[1]}^$to' : match[0]!,
       );
+}
+
+/// Whether [package] is a Flame bridge, numbered after Flame once the
+/// engine is released: the `flame_*` packages.
+bool isFlameBridge(String package) => package.startsWith('flame_');
+
+/// Whether a move from [from] takes the Flame bridges along: only from a
+/// pre-release, so up to 1.0.0 included and never after it.
+bool movesBridges(String from) => from.split('+').first.contains('-');
+
+bool _underBridge(String path) {
+  final parts = path.split('/');
+  return parts.length > 2 && parts[0] == 'packages' && isFlameBridge(parts[1]);
 }
 
 /// [changelog] with its top heading moved from [from] to [to]; as it is when

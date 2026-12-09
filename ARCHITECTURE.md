@@ -296,10 +296,10 @@ point of §3.3.
 | `flutter3d_model_core` | The modeller's own document: `ModelProject`, commands, undo, `ExportReadiness`, its own project file ([§8.7](#87-the-project-file-and-three-undo-models)), and the rig algorithms it runs — bone-name mapping, rest-relative retargeting with a two-bone-IK foot lock, automatic skin weights — which read a rig as nodes and tracks and know nothing of a project — and the pictures of a project: `sceneFromProject`, `renderProject` for an agent's still, `RenderSnapshotJob` for a tiled, supersampled snapshot, each on a device the caller supplies. Plain Dart, for the identical Flutter-SDK-boundary reason `flutter3d_core` is |
 | `pad_input` | Gamepad devices on web, Android, macOS and iOS |
 | `flutter3d_pointer_lock` | Relative mouse movement: a method channel on macOS, the Pointer Lock API in a browser, which Flutter surfaces on neither |
-| `flame_flutter3d` | The bridge to Flame: Flame draws its own layer and the engine its own, with transforms, lifecycle, physics contacts, input and the actors reconciled between them |
-| `flame_flutter3d_audio` | Sound for a bridged Flame game: the audio scene as a component, silent until the player's first input, and loops that live as long as their component |
-| `flame_multiplayer` | Turns with a replay for the one watching, a ghost's latest word and a party's spectator, over `flutter3d_net`'s wire and rollback, which it re-exports. Versioned apart from the engine (0.x) |
-| `flame_multiplayer_dashwire` | A dashwire connection as a `PeerWire`, reliable and unreliable delivery kept apart. Versioned apart from the engine (0.x) |
+| `flame_flutter3d` | The bridge to Flame: Flame draws its own layer and the engine its own, with transforms, lifecycle, physics contacts, input and the actors reconciled between them. Numbered after Flame from 1.0.0 (SUPPORT.md, "Versions") |
+| `flame_flutter3d_audio` | Sound for a bridged Flame game: the audio scene as a component, silent until the player's first input, and loops that live as long as their component. Numbered after Flame from 1.0.0 (SUPPORT.md, "Versions") |
+| `flame_multiplayer` | Turns with a replay for the one watching, a ghost's latest word and a party's spectator, over `flutter3d_net`'s wire and rollback, which it re-exports. Numbered after Flame from 1.0.0 (SUPPORT.md, "Versions") |
+| `flame_multiplayer_dashwire` | A dashwire connection as a `PeerWire`, reliable and unreliable delivery kept apart. Numbered after Flame from 1.0.0 (SUPPORT.md, "Versions") |
 
 Applications: the games `apps/flutter3d_demo_dungeon` (shooter),
 `flutter3d_demo_platformer`, `flutter3d_demo_racing`, `flutter3d_demo_strategy`,
@@ -4850,26 +4850,31 @@ other's:
    `flutter3d`, `flutter3d_net`, `flutter3d_particles`,
    `flutter3d_physics_native`, `flutter3d_post`, `flutter3d_voxel`,
    `flutter3d_window`
-7. `flame_multiplayer`, `flutter3d_editor_core`, `flutter3d_elements`,
+7. `flutter3d_editor_core`, `flutter3d_elements`,
    `flutter3d_game_platformer`, `flutter3d_game_racing`,
    `flutter3d_game_shooter`, `flutter3d_model_core`, `flutter3d_net_webrtc`,
    `flutter3d_plugin_runtime`, `flutter3d_app`, `flutter3d_testing`,
    `flutter3d_conformance_render`, `flutter3d_education_lti`,
    `flutter3d_viewer_kit`
-8. `flame_multiplayer_dashwire`, `flutter3d_effects`, `flutter3d_game`,
+8. `flutter3d_effects`, `flutter3d_game`,
    `flutter3d_game_kit`, `flutter3d_game_strategy`, `flutter3d_mcp`,
    `flutter3d_stereo`, `flutter3d_openxr`
-9. `flame_flutter3d`, `flutter3d_build`, `flutter3d_game_physics`,
-   `flutter3d_game_ui`, `flutter3d_sim_mcp`
-10. `flame_flutter3d_audio`
-11. Not published (`publish_to: none`), and never a dependency of the above,
+9. `flutter3d_build`, `flutter3d_game_physics`, `flutter3d_game_ui`,
+   `flutter3d_sim_mcp`
+10. `flame_multiplayer`, `flame_flutter3d`
+11. `flame_multiplayer_dashwire`, `flame_flutter3d_audio`
+12. Not published (`publish_to: none`), and never a dependency of the above,
     not even a dev dependency: `flutter3d_demo_content`
 
 The structure rule `the publishing order names every package` derives the
 same thing from the pubspecs and fails when the list disagrees: a package in
 a layer no later than something it needs at run time, a dev dependency
 published after its package without a reason, or a published package naming
-the unpublished one. The layers were tiers chosen by hand until 1.0.0-rc.1,
+the unpublished one. **The Flame bridges go up last**, after every engine
+package, and no engine package names one, not even as a dev dependency: a
+bridge is numbered after Flame (SUPPORT.md, "Versions"), so a release of
+Flame moves the bridges and holds nothing of the engine back. The same rule
+holds both. The layers were tiers chosen by hand until 1.0.0-rc.1,
 and the hand had put `flutter3d_plugin_api` after packages that need it and
 left three tiers depending on themselves.
 

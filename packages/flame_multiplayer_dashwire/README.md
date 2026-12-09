@@ -30,3 +30,21 @@ of that relay. One test starts the relay and checks exactly that.
 
 A package of its own so that `flame_multiplayer` keeps no dependencies, and
 a game that talks through `flutter3d_net` does not carry dashwire as well.
+
+## Versions
+
+**`flame_multiplayer_dashwire` is numbered after Flame, not with the engine.** It goes out as a
+candidate with flutter3d up to 1.0.0, which ships with the engine; from then
+on its major follows Flame's: Flame 1.x goes with 1.x of this package, and
+Flame 2.0 brings 2.0.0 of it, while flutter3d stays where it is. A minor or
+a patch here follows this package's own changes, under the same semver as
+the engine, and a new major comes only with a major of Flame or a break of
+its own, labelled in the CHANGELOG.
+
+It names no Flame type today, and keeps the bridges' line all the same, as
+a package for Flame games.
+It stays outside the 1.0 promise while dashwire is before 1.0.
+flutter3d itself is asked for with a caret on its major (`^1.0.0-rc.3`), so
+every 1.x of the engine resolves under every 1.x of this package.
+[SUPPORT.md](https://github.com/pleiondev/flutter3d/blob/main/SUPPORT.md#versions)
+says the same for all four Flame bridges.

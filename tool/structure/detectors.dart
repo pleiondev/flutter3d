@@ -4848,6 +4848,46 @@ List<Finding> proveDetectorsWork() {
     'an allowance that no longer inverts',
   );
 
+  // The Flame bridges go up last. Mutation: compare with `<` instead of
+  // `<=`, and a bridge in the engine's last step passes; drop the dev
+  // dependencies, and an engine test on a bridge passes.
+  final bridgeOrder = publishingLayers(
+    '1. `a`\n'
+    '2. `b`, `flame_x`\n'
+    '3. `flame_y`\n'
+    '4. Not published: `c`\n',
+  );
+  fires(
+    'the bridges go last',
+    bridgesLastProblems(
+          bridgeOrder,
+          <String, ({Set<String> runtime, Set<String> dev})>{},
+        ).length ==
+        1,
+    'a bridge in the engine\'s last step',
+  );
+  fires(
+    'the bridges go last',
+    bridgesLastProblems(
+      bridgeOrder,
+      <String, ({Set<String> runtime, Set<String> dev})>{
+        'a': (runtime: <String>{}, dev: <String>{'flame_y'}),
+      },
+    ).any((String s) => s.startsWith('a depends on flame_y')),
+    'an engine package testing with a bridge',
+  );
+  quiet(
+    'the bridges go last',
+    bridgesLastProblems(
+      publishingLayers('1. `a`\n2. `b`\n3. `flame_x`\n4. Not published: `c`\n'),
+      <String, ({Set<String> runtime, Set<String> dev})>{
+        'flame_x': (runtime: <String>{'b'}, dev: <String>{'a'}),
+      },
+    ).isEmpty,
+    'bridges after the engine, needing it',
+    'a bridge may need the engine; the engine may not need a bridge',
+  );
+
   // Platforms. The trap is the plugin's own list, nested under `flutter:`:
   // it names where native code registers, not where the package runs.
   // Mutation: drop the `^` anchor and the plugin's list counts as declared.
@@ -6447,6 +6487,87 @@ dev_dependencies:
     'each is on the number',
   );
 
+  // A Flame bridge leaves the engine's number once the engine is released,
+  // and not before. Mutation: drop the engine's pre-release test, and a
+  // bridge off the candidate's number passes; drop the bridge test, and a
+  // bridge at 2.0.0 for Flame 2 beside the engine's 1.1.0 is named.
+  fires(
+    'off the engine number',
+    offTheEngineNumber(<String, String>{
+          'flame_flutter3d': '1.1.0',
+          'flutter3d_lints': '1.1.0',
+        }, '1.0.0-rc.3').join(',') ==
+        'flame_flutter3d,flutter3d_lints',
+    'a bridge on a number of its own beside a candidate, and an engine '
+        'package off a release',
+  );
+  fires(
+    'off the engine number',
+    offTheEngineNumber(<String, String>{
+          'flame_flutter3d': '2.0.0-rc.1',
+        }, '1.1.0').join(',') ==
+        'flame_flutter3d',
+    'a bridge at a pre-release beside a released engine',
+  );
+  quiet(
+    'off the engine number',
+    offTheEngineNumber(<String, String>{
+      'flame_flutter3d': '2.0.0',
+      'flame_multiplayer': '1.0.3',
+    }, '1.1.0').isEmpty,
+    'bridges on their own line beside a released engine',
+    'after 1.0.0 a bridge is numbered after Flame',
+  );
+
+  // How a bridge asks for a sibling. Mutation: accept the within-minor
+  // range, and the pin the bridges left passes; drop the major check, and a
+  // caret that cannot reach the sibling passes.
+  fires(
+    'a bridge asks across the major',
+    bridgeAskProblem(
+          "  flutter3d: '>=1.0.0-rc.3 <1.1.0'\n",
+          'flutter3d',
+          '1.0.0-rc.3',
+        ) !=
+        null,
+    'a pin within the minor',
+  );
+  fires(
+    'a bridge asks across the major',
+    bridgeAskProblem('  flutter3d: ^2.0.0\n', 'flutter3d', '1.1.0') != null,
+    'a caret on another major',
+  );
+  fires(
+    'a bridge asks across the major',
+    bridgeAskProblem("  flutter3d: '>=1.0.0 <1.2.0'\n", 'flutter3d', '1.1.0') !=
+        null,
+    'a range that stops at a minor',
+  );
+  quiet(
+    'a bridge asks across the major',
+    bridgeAskProblem(
+          '  flutter3d: ^1.0.0-rc.3\n'
+              '  flutter3d_app:\n'
+              '    path: ../flutter3d_app\n',
+          'flutter3d',
+          '1.0.0-rc.3',
+        ) ==
+        null,
+    'a caret on the major, beside a path dependency',
+    'that is how a bridge asks',
+  );
+  quiet(
+    'a bridge asks across the major',
+    bridgeAskProblem(
+          "  flutter3d: '>=1.0.0-rc.3 <2.0.0'\n",
+          'flutter3d',
+          '1.1.0',
+        ) ==
+        null,
+    'a range to the next major',
+    'it says what the caret says',
+  );
+
   // A policy document's revision line. The SECURITY.md of 0.x said "nothing
   // is published to pub.dev yet" for months after 0.4.0 went up, and ROADMAP
   // described a quarter that had closed.
@@ -7525,11 +7646,114 @@ bool onEngineNumber(String version, String engine) {
 /// line. That holds for a platform plugin that names no sibling too
 /// (`pad_input`, `flutter3d_pointer_lock`): it is released with the engine,
 /// so it says which engine it was released with.
+///
+/// **Except a Flame bridge once the engine is released** ([isFlameBridge]):
+/// it goes out as a candidate with the engine up to 1.0.0 and is numbered
+/// after Flame from then on, so beside a released engine it may stand at a
+/// release of its own, 1.0.0 or later, and not at a pre-release.
 List<String> offTheEngineNumber(Map<String, String> versions, String engine) =>
     <String>[
       for (final MapEntry(key: name, value: version) in versions.entries)
-        if (!onEngineNumber(version, engine)) name,
+        if (!onEngineNumber(version, engine) &&
+            !_bridgeOnItsOwnLine(name, version, engine))
+          name,
     ];
+
+bool _bridgeOnItsOwnLine(String name, String version, String engine) =>
+    isFlameBridge(name) &&
+    preReleaseOf(engine).isEmpty &&
+    preReleaseOf(version).isEmpty &&
+    (parseVersion(version)?.major ?? 0) >= 1;
+
+/// Whether [package] is a Flame bridge: `flame_flutter3d`,
+/// `flame_flutter3d_audio`, `flame_multiplayer` and
+/// `flame_multiplayer_dashwire`, and any `flame_*` package after them.
+///
+/// **A bridge is numbered after Flame, not with the engine** (decision 2 of
+/// `tasks/1.0-stability.md`, 2026-12-07). Its API names Flame's types, so a
+/// major of Flame is a major of the bridge; were the bridge on the engine's
+/// number, Flame 2.0 would make every package of the engine 2.0. Up to
+/// 1.0.0 the bridges go out as candidates with the engine; after it they
+/// move on their own line, their major following Flame's, and ask for the
+/// engine across its major ([bridgeAskProblem]).
+bool isFlameBridge(String package) => package.startsWith('flame_');
+
+/// Why the Flame bridge whose pubspec is [pubspec] asks for [sibling], which
+/// declares [declared], other than across that sibling's major; null when
+/// it asks that way or does not name [sibling] on a line of its own.
+///
+/// **A bridge asks with a caret on the major** (`^1.0.0-rc.3`, or
+/// `'>=1.0.0-rc.3 <2.0.0'`), not within the minor as an engine package
+/// does: its own number does not move with the engine's, so a pin within
+/// the minor would leave every bridge release unresolvable beside the
+/// engine's next minor. Only the bridges are let off the minor; the engine
+/// still pins its siblings within it, because it reads their internal
+/// libraries and a bridge reads none.
+String? bridgeAskProblem(String pubspec, String sibling, String declared) {
+  final line = RegExp(
+    '^  ${RegExp.escape(sibling)}:[ \\t]*(\\S[^\\n]*?)[ \\t]*\$',
+    multiLine: true,
+  ).firstMatch(pubspec);
+  final version = parseVersion(declared);
+  if (line == null || version == null) return null;
+  final asked = line.group(1)!.replaceAll("'", '').replaceAll('"', '');
+  final caret = RegExp(r'^\^([0-9]\S*)$').firstMatch(asked);
+  final range = RegExp(r'^>=([0-9]\S*) <([0-9]+)\.0\.0$').firstMatch(asked);
+  final across = switch ((caret, range)) {
+    (final RegExpMatch c, _) =>
+      (parseVersion(c.group(1)!)?.major ?? 0) >= 1 &&
+          caretAdmits(c.group(1)!, declared),
+    (_, final RegExpMatch r) =>
+      int.parse(r.group(2)!) == version.major + 1 &&
+          (compareVersionTexts(r.group(1)!, declared) ?? 1) <= 0,
+    _ => false,
+  };
+  return across
+      ? null
+      : 'asks for $sibling `$asked`, which declares $declared: a Flame '
+            'bridge asks for a sibling across its major (`^$declared` or '
+            "`'>=$declared <${version.major + 1}.0.0'`), because the bridge is "
+            'numbered after Flame and a minor of the engine has to resolve '
+            'under it';
+}
+
+/// What keeps the Flame bridges from going up last, one sentence each: a
+/// package that is not a bridge naming one in its `dependencies:` or
+/// `dev_dependencies:` ([graph]), or a bridge in a published step of
+/// [layers] no later than the last step with an engine package in it.
+///
+/// **The engine is never held by Flame.** A release of Flame moves the
+/// bridges and nothing else, which holds only while no engine package
+/// needs a bridge, even to test with, and the bridges are uploaded after
+/// every package they could hold up.
+List<String> bridgesLastProblems(
+  List<PublishingLayer> layers,
+  Map<String, ({Set<String> runtime, Set<String> dev})> graph,
+) {
+  final step = <String, int>{
+    for (final (index, layer) in layers.indexed)
+      if (layer.published)
+        for (final name in layer.names) name: index,
+  };
+  final engineLast = step.entries
+      .where((entry) => !isFlameBridge(entry.key))
+      .fold(-1, (last, entry) => entry.value > last ? entry.value : last);
+  return <String>[
+    for (final name in graph.keys.toList()..sort())
+      if (!isFlameBridge(name))
+        for (final need in <String>{
+          ...graph[name]!.runtime,
+          ...graph[name]!.dev,
+        }.where(isFlameBridge).toList()..sort())
+          '$name depends on $need: nothing of the engine needs a Flame '
+              'bridge, so a release of Flame holds no engine package back',
+    for (final name in step.keys.toList()..sort())
+      if (isFlameBridge(name) && step[name]! <= engineLast)
+        '$name is in step ${step[name]! + 1}, and engine packages are still '
+            'uploaded in step ${engineLast + 1}: the Flame bridges go up after '
+            'every engine package',
+  ];
+}
 
 // ------------------------------------------------------- a policy's revision
 

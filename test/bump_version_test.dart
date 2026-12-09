@@ -77,7 +77,98 @@ Map<String, String> _plan(Directory root) => <String, String>{
     edit.path: edit.after,
 };
 
+/// A tree of an engine package, a Flame bridge over it and an application
+/// asking for the bridge, all at [at].
+Directory _bridgeTree(String at) {
+  final root = Directory.systemTemp.createTempSync('bump_version_bridge_');
+  addTearDown(() => root.deleteSync(recursive: true));
+  void write(String path, String text) => File('${root.path}/$path')
+    ..createSync(recursive: true)
+    ..writeAsStringSync(text);
+
+  write('packages/flutter3d/pubspec.yaml', 'name: flutter3d\nversion: $at\n');
+  write('packages/flutter3d/CHANGELOG.md', '## $at\n\n- Engine.\n');
+  write(
+    'packages/flame_flutter3d/pubspec.yaml',
+    'name: flame_flutter3d\nversion: $at\n'
+        'dependencies:\n'
+        '  flutter3d: ^$at\n',
+  );
+  write('packages/flame_flutter3d/CHANGELOG.md', '## $at\n\n- Bridge.\n');
+  write(
+    'apps/flutter3d_demo_river/pubspec.yaml',
+    'name: flutter3d_demo_river\nversion: 0.1.0\n'
+        'dependencies:\n'
+        '  flame_flutter3d: ^$at\n'
+        '  flutter3d: ^$at\n',
+  );
+  write(
+    'tool/structure/repository.dart',
+    'const String? nextPublication = null;\n',
+  );
+  for (final args in <List<String>>[
+    <String>['init', '-q'],
+    <String>['add', '.'],
+  ]) {
+    Process.runSync('git', args, workingDirectory: root.path);
+  }
+  return root;
+}
+
+void bridgeTests() {
+  test('a Flame bridge moves with the engine while it is a candidate', () {
+    final plan = <String, String>{
+      for (final edit in planBump(
+        _bridgeTree('1.0.0-rc.3'),
+        '1.0.0-rc.3',
+        '1.0.0',
+      ))
+        edit.path: edit.after,
+    };
+    final bridge = plan['packages/flame_flutter3d/pubspec.yaml']!;
+    expect(bridge, contains('version: 1.0.0\n'));
+    expect(bridge, contains('flutter3d: ^1.0.0\n'));
+    expect(
+      plan['packages/flame_flutter3d/CHANGELOG.md'],
+      startsWith('## 1.0.0\n'),
+    );
+    expect(
+      plan['apps/flutter3d_demo_river/pubspec.yaml'],
+      contains('flame_flutter3d: ^1.0.0\n'),
+    );
+  });
+
+  test('after 1.0.0 a Flame bridge keeps its number and its pins', () {
+    final plan = <String, String>{
+      for (final edit in planBump(_bridgeTree('1.0.0'), '1.0.0', '1.1.0'))
+        edit.path: edit.after,
+    };
+    // Mutation: drop `movesBridges`, and the bridge's version, its pin on
+    // the engine and its notes move with the engine's minor.
+    expect(plan.keys, isNot(contains('packages/flame_flutter3d/pubspec.yaml')));
+    expect(plan.keys, isNot(contains('packages/flame_flutter3d/CHANGELOG.md')));
+    expect(
+      plan['packages/flutter3d/pubspec.yaml'],
+      contains('version: 1.1.0\n'),
+    );
+    // An application's pin on the engine moves; its pin on the bridge, a
+    // number the bridge does not move to, stays.
+    final river = plan['apps/flutter3d_demo_river/pubspec.yaml']!;
+    expect(river, contains('flutter3d: ^1.1.0\n'));
+    expect(river, contains('flame_flutter3d: ^1.0.0\n'));
+  });
+
+  test('only a move from a pre-release takes the bridges along', () {
+    expect(movesBridges('1.0.0-rc.3'), isTrue);
+    expect(movesBridges('1.0.0'), isFalse);
+    expect(movesBridges('1.0.0+1'), isFalse);
+    expect(isFlameBridge('flame_multiplayer_dashwire'), isTrue);
+    expect(isFlameBridge('flutter3d_net'), isFalse);
+  });
+}
+
 void main() {
+  bridgeTests();
   test('a sibling floor at the old number moves; others stay as written', () {
     final after = bumpPubspec(
       "version: 1.0.0-rc.1\n  flutter3d_core: '>=1.0.0-rc.1 <1.1.0'\n"
