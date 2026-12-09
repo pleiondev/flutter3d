@@ -296,6 +296,7 @@ List<Rule> get allRules => <Rule>[
     run: _noWorldOutsideSimulation,
   ),
   (name: 'every skill is named for its package', run: _skillNames),
+  (name: 'the README counts the packages that ship skills', run: _skillCount),
   (
     name: 'flutter3d_wgpu is described with the device that draws',
     run: _wgpuDescribedAsItIs,
@@ -6278,6 +6279,61 @@ List<Finding> _skillNames() {
     }
   }
   return found;
+}
+
+/// How many packages the README says ship agent skills, against how many do.
+///
+/// **"Every package here ships agent skills" was the sentence**, on a day 30
+/// of 65 published packages had a `skills/` directory: a reader who took it at
+/// its word looked in the other 35 for skills that were never there. So the
+/// README says both numbers, and this counts them: the published packages (no
+/// `publish_to: none`) whose `skills/` holds a directory with a `SKILL.md`,
+/// against every published package.
+///
+/// Mutation: write "Every package here ships agent skills" back, or move
+/// either number, and this names README.md.
+List<Finding> _skillCount() {
+  bool unpublished(Directory package) => RegExp(
+    r'''^publish_to:\s*['"]?none['"]?\s*$''',
+    multiLine: true,
+  ).hasMatch(File('${package.path}/pubspec.yaml').readAsStringSync());
+  bool shipsSkills(Directory package) {
+    final skills = Directory('${package.path}/skills');
+    return skills.existsSync() &&
+        skills.listSync().whereType<Directory>().any(
+          (Directory d) => File('${d.path}/SKILL.md').existsSync(),
+        );
+  }
+
+  final published = packages.values.where((p) => !unpublished(p)).toList();
+  final shipping = published.where(shipsSkills).length;
+  const path = 'README.md';
+  final file = File('${repositoryRoot.path}/$path');
+  if (!file.existsSync()) {
+    return <Finding>[const Finding(path, 'is not there')];
+  }
+  final match = _countPhrasing(
+    '# of the # published packages ship agent skills',
+  ).firstMatch(file.readAsStringSync());
+  if (match == null) {
+    return <Finding>[
+      const Finding(
+        path,
+        'no longer says how many packages ship agent skills, so nothing '
+        'here can tell whether it is right',
+      ),
+    ];
+  }
+  return <Finding>[
+    for (final (said, actual, what) in <(String, int, String)>[
+      (match.group(1)!, shipping, 'ship skills'),
+      (match.group(2)!, published.length, 'are published'),
+    ])
+      if (int.tryParse(said) == null)
+        _spelledOut(path, _oneLine(match.group(0)!), said)
+      else if (said != '$actual')
+        Finding(path, 'says $said where $actual packages $what'),
+  ];
 }
 
 /// What the documents call `flutter3d_wgpu`, against what it holds.
