@@ -2934,6 +2934,7 @@ const Map<String, String> hookParametersAllowed = <String, String>{
   'NativeWindow.poll': 'flutter3d_window: `glfwPollEvents`, which takes nothing; what grows is `WindowEvent`, a hierarchy a minor adds kinds to',
   'NativeWindow.requestClose': 'flutter3d_window: $_command',
   'WindowSystem.gamepads': 'flutter3d_window: every pad as it stands, which takes nothing; what grows is `GamepadState`',
+  'NativeWindow.resize': 'flutter3d_window: `glfwSetWindowSize`\'s width and height, the content area\'s size and nothing else; what a window is made with grows in `WindowSettings`, not here',
 };
 
 /// Hooks whose methods still take a list of parameters, by class, with the
