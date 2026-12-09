@@ -1,6 +1,7 @@
 /// Why a device is the one it is: which backends a registry tried and
 /// passed over before it, which compute devices would not start beside it,
-/// and which adapters its backend skipped — since 1.0.0-rc.3.
+/// and which adapters its backend skipped — since 1.0.0-rc.3. And where its
+/// frames' compute goes, since 1.0.0-rc.4.
 ///
 /// **Why.** A registry opens the first backend that starts and prints a line
 /// for each that would not. The lines go to a log nobody reads on a
@@ -81,6 +82,19 @@ final class BackendChoice {
       List<BackendPassedOver>.unmodifiable(_compute);
   final List<BackendPassedOver> _compute = <BackendPassedOver>[];
 
+  /// The devices frames drawn on [device] compute on, in the order the
+  /// placement rule tries them (the drawing device itself when it has
+  /// compute, then the sidecar, then the CPU executor), each with its
+  /// placement — since 1.0.0-rc.4. Filled in when the registry first opens
+  /// them, as [computePassedOver] is, so empty until a frame asked for
+  /// compute. A step lands on the first of these that takes its kernels;
+  /// one that refused them is a `ComputeFallback` on `FrameCompute`.
+  ///
+  /// **What a diagnostics panel or a bug report reads**, never what a step
+  /// chooses by: where compute runs stays the hardware layer's to decide.
+  List<ComputeExecutor> get computeExecutors => _computeExecutors;
+  List<ComputeExecutor> _computeExecutors = const <ComputeExecutor>[];
+
   /// The adapters [device]'s own backend tried and skipped, where it
   /// publishes them ([AdaptersPassedOver]); empty where it does not.
   List<BackendPassedOver> get adaptersPassedOver =>
@@ -108,6 +122,12 @@ final class BackendChoice {
     list('backends', passedOver);
     list('adapters', adaptersPassedOver);
     list('compute devices', computePassedOver);
+    if (_computeExecutors.isNotEmpty) {
+      final where = _computeExecutors.map(
+        (ComputeExecutor e) => '${e.placement.name} (${e.device.backendName})',
+      );
+      out.write('; computes on ${where.join(', then ')}');
+    }
     return out.toString();
   }
 
@@ -128,6 +148,18 @@ void recordBackendChoice(
   _choices[device] = BackendChoice._(
     device,
     List<BackendPassedOver>.unmodifiable(passedOver),
+  );
+}
+
+/// Records [executors] as where frames drawn on [device] compute, in
+/// placement order, when a registry recorded its choice — for
+/// `DeviceRegistry`, not exported.
+void recordComputeExecutors(
+  GraphicsDevice device,
+  List<ComputeExecutor> executors,
+) {
+  _choices[device]?._computeExecutors = List<ComputeExecutor>.unmodifiable(
+    executors,
   );
 }
 

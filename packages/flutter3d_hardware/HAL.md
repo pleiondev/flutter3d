@@ -909,7 +909,10 @@ name, open)` registers a sidecar or CPU device; `DeviceRegistry.open`
 attaches the registry's compute to every device it opens, and
 `DeviceRegistry.adopt(device)` to one opened another way, each opened the
 first time a frame needs it and left out (and reported) if it will not
-start. A test reads where a site is with `computePlacementOf`, from
+start. `BackendChoice.of(device).computeExecutors` (since 1.0.0-rc.4) lists
+the executors a device's frames compute on, in the order they are tried,
+for a diagnostics panel or a bug report; it is the outcome, read, never a
+choice. A test reads where a site is with `computePlacementOf`, from
 `testing.dart`, and puts work somewhere by configuring the devices and the
 registry it builds — `cpuComputeDeviceStandingInForGpu()` from
 `flutter3d_cpu`'s `testing.dart` stands in for a GPU — never by asking from

@@ -51,6 +51,7 @@ final class BackendChoice
   BackendId get chosen
   List<BackendPassedOver> get adaptersPassedOver
   List<BackendPassedOver> get computePassedOver
+  List<ComputeExecutor> get computeExecutors
   String describe()
   String toString()
   bool get isFallback

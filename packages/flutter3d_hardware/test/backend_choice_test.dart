@@ -58,6 +58,29 @@ void main() {
     expect(compute.reason, contains('no adapter'));
   });
 
+  test('where the frames compute is kept too, in placement order', () async {
+    // Mutation: drop `recordComputeExecutors` from `computeExecutors`, and a
+    // report says what drew but never where the compute went.
+    final cpu = FakeBackend(compute: true);
+    final registry = DeviceRegistry()
+      ..addBackend(BackendId.webgl, (_) async => FakeBackend())
+      ..addComputeDevice(
+        ComputePlacement.sidecar,
+        'the wgpu sidecar',
+        (_) async => throw const DeviceUnavailableException('no adapter'),
+      )
+      ..addComputeDevice(ComputePlacement.cpu, 'the CPU', (_) async => cpu);
+    final device = await registry.open(width: 4, height: 4);
+    final choice = BackendChoice.of(device)!;
+    expect(choice.computeExecutors, isEmpty);
+    await registry.computeExecutors(device);
+    expect(choice.computeExecutors, <ComputeExecutor>[
+      ComputeExecutor(ComputePlacement.cpu, cpu),
+    ]);
+    expect(choice.describe(), contains('computes on cpu (${cpu.backendName})'));
+    expect(choice.describe(), contains('the wgpu sidecar'));
+  });
+
   test('the adapters a backend skipped come from its extension', () async {
     // Mutation: read the adapters from anywhere but the device's own
     // extension, and a wrapped device loses them.

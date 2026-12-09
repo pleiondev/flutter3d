@@ -8,6 +8,12 @@
   before keeps its name, and a handle still says an array with
   `TextureDimension.d2Array`. The set is open, so a switch over it already
   has a default; a copy of the list adds it.
+- **`BackendChoice.computeExecutors` says where a device's frames
+  compute**: the executors the registry opened beside it, in the order the
+  rule tries them, each with its placement, and `describe()` ends with
+  "computes on device (WebGPU), then cpu (the software rasteriser)". It
+  fills in when a frame first asks for compute, as `computePassedOver`
+  does, so a bug report names the device the kernels ran on.
 
 ## 1.0.0-rc.3
 
