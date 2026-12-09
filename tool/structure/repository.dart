@@ -313,6 +313,11 @@ const Map<String, String> flatDartPackages = <String, String>{
   'flutter3d_conformance_render':
       'a plugin author holds render steps to these checks on the software '
       'device with `dart test`, and nothing in them needs a window',
+  'flutter3d_samples':
+      'fixtures a test reads from disk and a demo bundles, so a plain '
+      'package\'s suite under `dart test` may take them too; its `flutter: '
+      'assets:` key only lists the files for an application, and names no '
+      'SDK, as `flutter3d_physics_native`\'s does',
 };
 
 /// Programs with a window of their own, in plain Dart, by directory, with
@@ -435,9 +440,6 @@ const Map<String, String> flutterLeaks = <String, String>{
   'flutter3d_webgpu':
       'the device is core; `WebgpuFramePresenter` is its one Flutter seam, '
       'as for `flutter3d_webgl`',
-  'flutter3d_samples':
-      'fixtures, and the SDK is declared only for `flutter.assets`, which '
-      '`flutter3d_physics_native` shows needs none',
 };
 
 /// Dev dependencies published after the package that names them, as

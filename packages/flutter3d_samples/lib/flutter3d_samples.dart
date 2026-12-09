@@ -12,7 +12,7 @@
 /// the other at run time.
 library;
 
-/// The prefix an [AssetBundle] key starts with, for anything drawing these
+/// The prefix an `AssetBundle` key starts with, for anything drawing these
 /// models in a running application.
 ///
 ///     rootBundle.load('$samplesAsset/BoxTextured.glb')
