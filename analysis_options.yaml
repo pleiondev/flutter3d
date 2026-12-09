@@ -22,6 +22,11 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    # The refchain runner links `target/` into the checkout to its persistent
+    # build directory, and `tool/refchain_ci.sh` keeps the Flutter SDK it
+    # fetches there: analysed from the root, the SDK's own sources (dev/,
+    # packages/) read as thousands of errors in this repository.
+    - target/**
     # The three services under `cloud/` sit outside the pub workspace and
     # resolve on their own, and `tool/ci.sh` analyses each one right after its
     # own `pub get`. From here they were analysed a second time, before that
