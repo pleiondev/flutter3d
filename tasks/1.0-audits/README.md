@@ -86,5 +86,12 @@ with what integration (4.7Z) resolved and what it left open.
 | `49-features.md` | The feature audit's candidates as landed, and the formats' new optional fields |
 | `52-recheck-after-fixes.md` | The rc.3 public surface after the 4.7 fixes and the commits since, against rc.2 (8 blockers) |
 
+The one below is K14's first step, read against R4 at `9e6d8e829` on
+2026-12-09, before 1.0.0-rc.4; its plan waits for Dmitrii's approval.
+
+| File | What it covers |
+|---|---|
+| `55-without-flutter-inventory.md` | The 26 packages that resolve Flutter: their Flutter types in `.api`, their imports, adapter or leak; the line as one list; the plan to split `flutter3d_app`, `flutter3d_game`, the kit and the genres; value types to replace `dart:ui` |
+
 The notes before 25 are in Russian, as the agents wrote them. Where a note names a
 scratchpad path, that scratchpad belonged to the session and is gone.
