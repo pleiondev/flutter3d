@@ -41,14 +41,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.13.1"
-  bazel_worker:
-    dependency: transitive
-    description:
-      name: bazel_worker
-      sha256: "87cae9150fcf9942b8057e5f51c4848a3efde1289e97411e1c8f01e350120999"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.1.5"
   boolean_selector:
     dependency: transitive
     description:
@@ -97,14 +89,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.15.1"
-  build_web_compilers:
-    dependency: "direct dev"
-    description:
-      name: build_web_compilers
-      sha256: ef4bc35e0e335f8520692a333b872446697adce0618cf23c3084715ace641721
-      url: "https://pub.dev"
-    source: hosted
-    version: "4.8.5"
   built_collection:
     dependency: transitive
     description:
@@ -239,182 +223,182 @@ packages:
       path: "../../packages/flutter3d_build"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_build_hooks:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_build_hooks"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_core:
     dependency: "direct main"
     description:
       path: "../../packages/flutter3d_core"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_cpu:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_cpu"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_editor_core:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_editor_core"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_editor_play:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_editor_play"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_education:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_education"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_fields:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_fields"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_foundation:
     dependency: "direct dev"
     description:
       path: "../../packages/flutter3d_foundation"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_hardware:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_hardware"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_hub:
     dependency: "direct main"
     description:
       path: "../../packages/flutter3d_hub"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_level_scene:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_level_scene"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_matter:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_matter"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_mcp:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_mcp"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_mesh:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_mesh"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_model_core:
     dependency: "direct main"
     description:
       path: "../../packages/flutter3d_model_core"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_particles:
     dependency: "direct main"
     description:
       path: "../../packages/flutter3d_particles"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_physics:
     dependency: "direct main"
     description:
       path: "../../packages/flutter3d_physics"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_physics_native:
     dependency: "direct main"
     description:
       path: "../../packages/flutter3d_physics_native"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_plugin_api:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_plugin_api"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_plugin_runtime:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_plugin_runtime"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_shaders:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_shaders"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_sim:
     dependency: "direct main"
     description:
       path: "../../packages/flutter3d_sim"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_viewer_kit:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_viewer_kit"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_voxel:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_voxel"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   flutter3d_wgpu:
     dependency: "direct overridden"
     description:
       path: "../../packages/flutter3d_wgpu"
       relative: true
     source: path
-    version: "1.0.0-rc.3"
+    version: "1.0.0-rc.4"
   frontend_server_client:
     dependency: transitive
     description:
@@ -671,14 +655,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "5.0.6"
-  protobuf:
-    dependency: transitive
-    description:
-      name: protobuf
-      sha256: "75ec242d22e950bdcc79ee38dd520ce4ee0bc491d7fadc4ea47694604d22bf06"
-      url: "https://pub.dev"
-    source: hosted
-    version: "6.0.0"
   pub_semver:
     dependency: transitive
     description:
@@ -703,14 +679,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.1"
-  scratch_space:
-    dependency: transitive
-    description:
-      name: scratch_space
-      sha256: "55f141cf286eca871f739518b689af61cb994d671f3fd8efabd63aba7578c309"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.2.2"
   shelf:
     dependency: "direct main"
     description:
@@ -879,14 +847,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.1+1"
-  uuid:
-    dependency: transitive
-    description:
-      name: uuid
-      sha256: "9b129329f58692f6e6578329498a8fe9fbe98f090beb764ffbb8ee2eadd01dcd"
-      url: "https://pub.dev"
-    source: hosted
-    version: "4.6.0"
   vector_math:
     dependency: "direct dev"
     description:
@@ -952,4 +912,4 @@ packages:
     source: hosted
     version: "3.1.4"
 sdks:
-  dart: ">=3.13.0-107.0.dev <3.14.0-z"
+  dart: ">=3.11.0 <4.0.0"
