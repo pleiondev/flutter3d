@@ -33,7 +33,7 @@
 #                      the golden scenes through the wgpu drawing device on
 #                      lavapipe, against the set a Mac's GPU recorded
 #     hook-matrix      the physics core's build hook for every target of
-#                      hook/targets.dart the runner has a compiler for (also
+#                      tool/hook/targets.dart the runner has a compiler for (also
 #                      on Windows and macOS)
 #   Windows, x86-64, no GPU
 #     windows-native   the native physics suite under MSVC, and the wgpu
