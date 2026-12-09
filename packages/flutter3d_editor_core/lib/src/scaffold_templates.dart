@@ -37,24 +37,24 @@ dependencies:
   flutter:
     sdk: flutter
 
-  flutter3d: ^1.0.0-rc.3
-  flutter3d_game: ^1.0.0-rc.3
-  flutter3d_sim: ^1.0.0-rc.3
+  flutter3d: ^1.0.0-rc.4
+  flutter3d_game: ^1.0.0-rc.4
+  flutter3d_sim: ^1.0.0-rc.4
 
   # What the seed's own genre is written against: a plugin with a manifest,
   # installed into the view's loop.
-  flutter3d_plugin_api: ^1.0.0-rc.3
+  flutter3d_plugin_api: ^1.0.0-rc.4
 
   # The widgets over the game: the settings and rebinding screens, touch
   # controls, the HUD, and the words they say in the player's language.
-  flutter3d_game_ui: ^1.0.0-rc.3
+  flutter3d_game_ui: ^1.0.0-rc.4
 
   # The assembly layer under `Flutter3dView`: the backend chooser with its
   # software fallback, the save file, the gamepad and the pointer capture.
-  flutter3d_app: ^1.0.0-rc.3
+  flutter3d_app: ^1.0.0-rc.4
 
   # Sound, placed where the view's camera is.
-  flutter3d_audio: ^1.0.0-rc.3
+  flutter3d_audio: ^1.0.0-rc.4
 
   vector_math: ^2.2.0
 

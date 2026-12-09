@@ -135,7 +135,7 @@ guide: https://flutter3d.pleion.dev/reference/migrating-to-1.0/
 # name and what to use instead. The structure rule holds `versions:` to the
 # pubspecs.
 packages:
-  constraint: ^1.0.0-rc.3
+  constraint: ^1.0.0-rc.4
   versions:
   renamed:
   removed:

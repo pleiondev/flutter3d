@@ -1,5 +1,5 @@
 ---
-description: Move a project written against flutter3d 0.8 to 1.0.0-rc.3, with one command for the dependencies, dart fix for the renames and moves, and a list of what is left for you.
+description: Move a project written against flutter3d 0.8 to 1.0.0-rc.4, with one command for the dependencies, dart fix for the renames and moves, and a list of what is left for you.
 ---
 
 # Migrating from 0.8 to 1.0
@@ -14,7 +14,7 @@ changed.
 
 <div class="goal">
 <ul>
-<li>Your dependencies on 1.0.0-rc.3, your imports where the names now live</li>
+<li>Your dependencies on 1.0.0-rc.4, your imports where the names now live</li>
 <li>Renames, moved names and deprecated calls rewritten by tools</li>
 <li>A short list of what needs a decision from you, each with a TODO in the code</li>
 </ul>
@@ -26,8 +26,8 @@ Commit or stash first: the migration edits your files in place, and a clean
 `git diff` is the easiest way to read what it did.
 
 ```bash
-dart pub global activate flutter3d_build 1.0.0-rc.3
-dart pub global activate flutter3d_lints 1.0.0-rc.3
+dart pub global activate flutter3d_build 1.0.0-rc.4
+dart pub global activate flutter3d_lints 1.0.0-rc.4
 dart pub global run flutter3d_build:migrate --dry-run .   # see what it would do
 dart pub global run flutter3d_build:migrate .
 ```
@@ -39,7 +39,7 @@ migration has moved the constraints.
 `migrate` works through the project in this order:
 
 1. **Dependencies.** Every dependency on a flutter3d package moves to
-   `^1.0.0-rc.3`, or to the package's own number for the few that are
+   `^1.0.0-rc.4`, or to the package's own number for the few that are
    versioned apart (`pad_input`, `flutter3d_pointer_lock`). A renamed package
    is renamed in the pubspec (`pointer_lock` is `flutter3d_pointer_lock`). Path
    and git dependencies are left alone and listed.
@@ -90,7 +90,7 @@ cannot.
 
 ```yaml
 plugins:
-  flutter3d_lints: ^1.0.0-rc.3
+  flutter3d_lints: ^1.0.0-rc.4
 ```
 
 The plugin also turns on the fixed-step rules described in its README. A

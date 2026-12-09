@@ -2,8 +2,8 @@
 /// 1.0.0-rc.1.
 ///
 /// ```
-/// dart pub global activate flutter3d_build 1.0.0-rc.3
-/// dart pub global activate flutter3d_lints 1.0.0-rc.3
+/// dart pub global activate flutter3d_build 1.0.0-rc.4
+/// dart pub global activate flutter3d_lints 1.0.0-rc.4
 /// flutter3d migrate [--dry-run] [--from 0.8] <project>
 /// ```
 ///

@@ -64,7 +64,7 @@ void main() {
         final pubspec = File('${target.path}/pubspec.yaml').readAsStringSync();
         expect(pubspec, contains('name: my_${genre}_game'));
         expect(pubspec, isNot(contains('path:')));
-        expect(pubspec, contains('flutter3d: ^1.0.0-rc.3'));
+        expect(pubspec, contains('flutter3d: ^1.0.0-rc.4'));
       });
 
       test('writes a starter level a genre-agnostic reader can parse', () {

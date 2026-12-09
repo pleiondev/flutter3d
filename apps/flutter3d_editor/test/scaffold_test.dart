@@ -257,8 +257,8 @@ void main() {
       // true only on the machine that made the project.
       final pubspec = _text(_project(), 'pubspec.yaml');
 
-      expect(pubspec, contains('flutter3d: ^1.0.0-rc.3'));
-      expect(pubspec, contains('flutter3d_game: ^1.0.0-rc.3'));
+      expect(pubspec, contains('flutter3d: ^1.0.0-rc.4'));
+      expect(pubspec, contains('flutter3d_game: ^1.0.0-rc.4'));
       expect(pubspec, isNot(contains('path:')));
     });
 

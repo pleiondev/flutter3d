@@ -23,8 +23,8 @@ The [quickstart](/quickstart/) explains each of these lines; here they are in or
 ```bash
 flutter create my_scene
 cd my_scene
-flutter pub add flutter3d:^1.0.0-rc.3 flutter3d_app:^1.0.0-rc.3 flutter3d_particles:^1.0.0-rc.3
-flutter pub add dev:flutter3d_build:^1.0.0-rc.3
+flutter pub add flutter3d:^1.0.0-rc.4 flutter3d_app:^1.0.0-rc.4 flutter3d_particles:^1.0.0-rc.4
+flutter pub add dev:flutter3d_build:^1.0.0-rc.4
 dart run flutter3d_build:init
 flutter clean
 ```
