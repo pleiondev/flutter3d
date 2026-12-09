@@ -258,14 +258,6 @@ void main() {
       expect(got.b, closeTo(color.b, 1e-5));
     });
   });
-}
-
-int _depthTexel(IrradianceField field, int probe, Vector3 direction) {
-  final uv = encodeOctahedral(direction);
-  final stride = field.depthTile + 2;
-  final x = (uv.x * field.depthTile).floor().clamp(0, field.depthTile - 1) + 1;
-  final y = (uv.y * field.depthTile).floor().clamp(0, field.depthTile - 1) + 1;
-  return ((probe * stride + y) * stride + x) * 2;
 
   group('a scene that shifts its origin', () {
     test('keeps the light in the same places of the world', () {
@@ -281,15 +273,18 @@ int _depthTexel(IrradianceField field, int probe, Vector3 direction) {
       field.markChanged();
       final scene = Scene()..irradianceField = field;
       final before = field.sample(
-        Vector3(0.4, 0.3, 0.7),
+        Vector3(0.375, 0.3, 0.7),
         Vector3(0.0, 1.0, 0.0),
       );
 
       // A hundred kilometres along X: the scene's space moves with the
-      // origin, so the point that was at 0.4 is now 0.4 − 1e5 away from it.
+      // origin, so the point that was at 0.375 is now 0.375 − 1e5 away from
+      // it. A `Vector3` is single precision, which steps by 2⁻⁷ out there:
+      // 0.375 lands on a step and 0.4 does not, so 0.4 would sample a point
+      // 0.0016 off and read the field's slope, not the shift.
       scene.shiftOrigin(const WorldPosition(1.0e5, 0.0, 0.0));
       final after = field.sample(
-        Vector3(0.4 - 1.0e5, 0.3, 0.7),
+        Vector3(0.375 - 1.0e5, 0.3, 0.7),
         Vector3(0.0, 1.0, 0.0),
       );
 
@@ -299,4 +294,12 @@ int _depthTexel(IrradianceField field, int probe, Vector3 direction) {
       expect(after.b, closeTo(before.b, 1e-6));
     });
   });
+}
+
+int _depthTexel(IrradianceField field, int probe, Vector3 direction) {
+  final uv = encodeOctahedral(direction);
+  final stride = field.depthTile + 2;
+  final x = (uv.x * field.depthTile).floor().clamp(0, field.depthTile - 1) + 1;
+  final y = (uv.y * field.depthTile).floor().clamp(0, field.depthTile - 1) + 1;
+  return ((probe * stride + y) * stride + x) * 2;
 }
