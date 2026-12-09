@@ -41,5 +41,5 @@ dependencies:
 dev_dependencies:
   test: ^1.25.0
   # A second SHA-256, which the package's own is checked against.
-  crypto: ^3.0.0
+  crypto: ^3.0.8
   flutter_lints: ^6.0.0

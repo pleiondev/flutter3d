@@ -92,7 +92,7 @@ dependencies:
   vector_math: ^2.2.0
 
   # `localStorage`, which is where a browser build keeps what a user changed.
-  web: ^1.1.0
+  web: ^1.1.2
 
   # The collision world and its bodies, named here directly.
   flutter3d_physics: '>=1.0.0-rc.4 <1.1.0'
