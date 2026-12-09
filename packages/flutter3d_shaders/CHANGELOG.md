@@ -1,5 +1,14 @@
 ## 1.0.0-rc.3
 
+- **A stage of the WebGPU section names its storage (1.0.0-rc.4).**
+  `WebGpuStage.storage` lists `WebGpuStorage` bindings — a storage buffer
+  read or read-write, or a 2D storage texture of a format — under a
+  `"storage"` key the section writes only when a stage has one, so every
+  section without storage reads and writes byte for byte as before. The
+  packer writes none (the engine's GLSL declares no storage); a section
+  written by hand does, and the wgpu drawing device binds them in render
+  stages.
+
 - **The engine's WGSL table lives here: `engine_wgsl.dart`.**
   `webGpuEngineShaders`, every stage the engine asks for in WGSL with its
   reflection, was declared in `flutter3d_webgpu`, a package that declares

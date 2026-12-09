@@ -156,4 +156,70 @@ void main() {
       ),
     );
   });
+
+  test('a stage\'s storage bindings read back, and none writes no key', () {
+    // Mutation: write the storage key for a stage with none, and the
+    // engine's own table changes bytes; read the access by index, and a
+    // read-write buffer comes back read-only.
+    const stage = WebGpuStage(
+      wgsl: '@fragment fn main() {}',
+      storage: <WebGpuStorage>[
+        WebGpuStorage(
+          name: 'cells',
+          group: 1,
+          binding: 2,
+          access: StorageTextureAccess.readWrite,
+        ),
+        WebGpuStorage(
+          name: 'heights',
+          group: 1,
+          binding: 3,
+          textureFormat: TextureFormat.r32Float,
+        ),
+      ],
+    );
+    final bytes = encodeWebGpuSection(
+      vertex: const <String, WebGpuStage>{},
+      fragment: const <String, WebGpuStage>{'Cells': stage},
+    );
+    final back = decodeWebGpuSection(bytes).fragment['Cells']!.storage;
+    expect(
+      <Object?>[
+        for (final s in back)
+          (s.name, s.group, s.binding, s.access, s.textureFormat),
+      ],
+      <Object?>[
+        ('cells', 1, 2, StorageTextureAccess.readWrite, null),
+        (
+          'heights',
+          1,
+          3,
+          StorageTextureAccess.readOnly,
+          TextureFormat.r32Float,
+        ),
+      ],
+    );
+    final plain = utf8.decode(
+      Uint8List.sublistView(
+        encodeWebGpuSection(
+          vertex: const <String, WebGpuStage>{},
+          fragment: const <String, WebGpuStage>{
+            'Plain': WebGpuStage(wgsl: '@fragment fn main() {}'),
+          },
+        ),
+      ),
+    );
+    expect(plain, isNot(contains('storage')));
+    expect(
+      () => decodeWebGpuSection(
+        _bytes(
+          '{"vertex": {}, "fragment": {"F": {"wgsl": "", '
+          '"attributes": [], "blocks": [], "samplers": [], '
+          '"storage": [{"name": "x", "group": 0, "binding": 0, '
+          '"access": "sideways"}]}}}',
+        ),
+      ),
+      throwsA(isA<BundleSectionFormatException>()),
+    );
+  });
 }

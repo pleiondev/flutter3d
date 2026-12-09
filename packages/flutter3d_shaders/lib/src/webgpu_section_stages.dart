@@ -255,6 +255,50 @@ final class WebGpuSampler {
   final bool comparison;
 }
 
+/// One storage binding of a render stage, by the name the engine binds it
+/// under: a storage buffer, or a storage texture when [textureFormat] is
+/// set — since 1.0.0-rc.4, what `PassEncoder.bindStorageBuffer` and
+/// `PassEncoder.bindStorageTexture` reach on a device with
+/// `DeviceFeature.renderStageStorage`.
+///
+/// **Written by hand, not by the packer.** The engine's GLSL stages declare
+/// no storage, so a bundle the packer writes has none; a section written for
+/// a device that reads storage in its render stages names each binding
+/// here, as WGSL cannot be asked what it declares.
+final class WebGpuStorage {
+  /// A binding [name] at `@group(group) @binding(binding)`: a buffer the
+  /// stage only reads unless [access] says otherwise, or a 2D storage
+  /// texture of [textureFormat].
+  const WebGpuStorage({
+    required this.name,
+    required this.group,
+    required this.binding,
+    this.access = StorageTextureAccess.readOnly,
+    this.textureFormat,
+  });
+
+  /// The name `bindStorageBuffer` or `bindStorageTexture` takes.
+  final String name;
+
+  /// The WGSL `@group` it is declared in.
+  final int group;
+
+  /// The WGSL `@binding` within [group].
+  final int binding;
+
+  /// How the stage reaches it: `var<storage, read>` is
+  /// [StorageTextureAccess.readOnly], `var<storage, read_write>`
+  /// [StorageTextureAccess.readWrite]; a texture's own access. A buffer is
+  /// never [StorageTextureAccess.writeOnly].
+  final StorageTextureAccess access;
+
+  /// The texel format of a `texture_storage_2d`; null for a buffer.
+  final TextureFormat? textureFormat;
+
+  /// Whether this is a storage texture rather than a buffer.
+  bool get isTexture => textureFormat != null;
+}
+
 /// One shader stage: the WGSL, and what a pipeline needs to know about it.
 final class WebGpuStage {
   /// A stage of [wgsl] with its reflection; [attributes] empty for a
@@ -264,6 +308,7 @@ final class WebGpuStage {
     this.attributes = const <WebGpuAttribute>[],
     this.blocks = const <WebGpuBlock>[],
     this.samplers = const <WebGpuSampler>[],
+    this.storage = const <WebGpuStorage>[],
   });
 
   /// The stage's WGSL source, entry point [webGpuEntryPoint].
@@ -277,6 +322,11 @@ final class WebGpuStage {
 
   /// Every texture-and-sampler pair the WGSL declares, read or not.
   final List<WebGpuSampler> samplers;
+
+  /// Every storage buffer and storage texture the WGSL declares — since
+  /// 1.0.0-rc.4. Written into the section only when there is one, so a
+  /// section without any reads and writes byte for byte as before.
+  final List<WebGpuStorage> storage;
 
   /// What this stage declares, as the renderer asks a handle's `kept`: on
   /// these backends the pipeline's layout is built from these lists, so
@@ -446,6 +496,18 @@ Map<String, Object> _stageToJson(WebGpuStage stage) => <String, Object>{
         if (sampler.comparison) 'comparison': true,
       },
   ],
+  if (stage.storage.isNotEmpty)
+    'storage': <Object>[
+      for (final entry in stage.storage)
+        <String, Object>{
+          'name': entry.name,
+          'group': entry.group,
+          'binding': entry.binding,
+          'access': entry.access.name,
+          if (entry.textureFormat case final TextureFormat format)
+            'format': format.name,
+        },
+    ],
 };
 
 WebGpuStage _stageFromJson(String where, Object? value) {
@@ -467,6 +529,48 @@ WebGpuStage _stageFromJson(String where, Object? value) {
       for (final entry in _list('$where has no "samplers"', stage['samplers']))
         _samplerFromJson(where, entry),
     ],
+    storage: <WebGpuStorage>[
+      if (stage['storage'] != null)
+        for (final entry in _list(
+          '$where has a malformed "storage"',
+          stage['storage'],
+        ))
+          _storageFromJson(where, entry),
+    ],
+  );
+}
+
+WebGpuStorage _storageFromJson(String where, Object? value) {
+  final json = _object('$where has a malformed storage binding', value);
+  final access = _string(
+    '$where has a storage binding with no access',
+    json['access'],
+  );
+  final format = json['format'];
+  return WebGpuStorage(
+    name: _string('$where has a storage binding with no name', json['name']),
+    group: _integer(
+      '$where has a storage binding with no group',
+      json['group'],
+    ),
+    binding: _integer(
+      '$where has a storage binding with no binding',
+      json['binding'],
+    ),
+    access: StorageTextureAccess.values.firstWhere(
+      (candidate) => candidate.name == access,
+      orElse: () => throw BundleSectionFormatException(
+        '$where names the storage access "$access"',
+      ),
+    ),
+    textureFormat: format == null
+        ? null
+        : TextureFormat.values.firstWhere(
+            (candidate) => candidate.name == format,
+            orElse: () => throw BundleSectionFormatException(
+              '$where names the storage format "$format"',
+            ),
+          ),
   );
 }
 

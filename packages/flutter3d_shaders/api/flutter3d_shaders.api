@@ -349,11 +349,21 @@ final class WebGpuSectionStages
 
 final class WebGpuStage
   StageBindings get declared
-  const WebGpuStage({required this.wgsl, this.attributes = const <WebGpuAttribute>[], this.blocks = const <WebGpuBlock>[], this.samplers = const <WebGpuSampler>[]})
+  const WebGpuStage({required this.wgsl, this.attributes = const <WebGpuAttribute>[], this.blocks = const <WebGpuBlock>[], this.samplers = const <WebGpuSampler>[], this.storage = const <WebGpuStorage>[]})
   final List<WebGpuAttribute> attributes
   final List<WebGpuBlock> blocks
   final List<WebGpuSampler> samplers
+  final List<WebGpuStorage> storage
   final String wgsl
+
+final class WebGpuStorage
+  bool get isTexture
+  const WebGpuStorage({required this.name, required this.group, required this.binding, this.access = StorageTextureAccess.readOnly, this.textureFormat})
+  final StorageTextureAccess access
+  final String name
+  final TextureFormat? textureFormat
+  final int binding
+  final int group
 
 final class WebGpuTextureDimension
   String toString()
@@ -1465,11 +1475,21 @@ final class WebGpuSectionStages
 
 final class WebGpuStage
   StageBindings get declared
-  const WebGpuStage({required this.wgsl, this.attributes = const <WebGpuAttribute>[], this.blocks = const <WebGpuBlock>[], this.samplers = const <WebGpuSampler>[]})
+  const WebGpuStage({required this.wgsl, this.attributes = const <WebGpuAttribute>[], this.blocks = const <WebGpuBlock>[], this.samplers = const <WebGpuSampler>[], this.storage = const <WebGpuStorage>[]})
   final List<WebGpuAttribute> attributes
   final List<WebGpuBlock> blocks
   final List<WebGpuSampler> samplers
+  final List<WebGpuStorage> storage
   final String wgsl
+
+final class WebGpuStorage
+  bool get isTexture
+  const WebGpuStorage({required this.name, required this.group, required this.binding, this.access = StorageTextureAccess.readOnly, this.textureFormat})
+  final StorageTextureAccess access
+  final String name
+  final TextureFormat? textureFormat
+  final int binding
+  final int group
 
 final class WebGpuTextureDimension
   String toString()
