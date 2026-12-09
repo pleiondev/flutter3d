@@ -829,6 +829,9 @@ export 'package:flutter3d_foundation/flutter3d_foundation.dart'
         LogLevel,
         LogListener,
         LogRecord,
+        LogicalPoint,
+        LogicalRect,
+        LogicalSize,
         MaterialParameterException,
         MaterialParameterSchema,
         MaterialParameters,
@@ -840,6 +843,7 @@ export 'package:flutter3d_foundation/flutter3d_foundation.dart'
         Registration,
         ResourceException,
         RigidPose,
+        SettableSignal,
         Severity,
         ShaderCompileException,
         ShaderDiagnostic,
@@ -848,6 +852,7 @@ export 'package:flutter3d_foundation/flutter3d_foundation.dart'
         UnitFormatException,
         UnitMismatchException,
         UnsupportedCapabilityException,
+        ValueSignal,
         Vector3Foundation,
         Vector4Foundation,
         WorldOffset,
@@ -1164,8 +1169,9 @@ export 'package:vector_math/vector_math.dart'
 // What could not go with the hardware list above, each because it needs
 // something this package may name and that one may not: the two Flutter-named
 // asset sources and glTF resolvers, `defaultImageDecoder`, everything from
-// `ModelAsset` down that defaults to it, and the crossing from a Flutter
-// `Color` to the engine's linear colour.
+// `ModelAsset` down that defaults to it, and the crossings from Flutter's
+// `Color`, `Offset`, `Size`, `Rect` and `ValueListenable` to the engine's own
+// values.
 export 'src/engine/assets/bundle_asset_source.dart';
 export 'src/engine/assets/decoders.dart';
 export 'src/engine/assets/default_image_decoder.dart';
@@ -1176,7 +1182,9 @@ export 'src/engine/assets/model_asset.dart';
 export 'src/engine/assets/model_wardrobe.dart';
 export 'src/engine/assets/revalidated_asset.dart';
 export 'src/engine/linear_color_flutter.dart';
+export 'src/engine/logical_geometry_flutter.dart';
 export 'src/engine/matrix4_flutter.dart';
+export 'src/engine/value_signal_flutter.dart';
 
 // Particles are `package:flutter3d_particles` and are named nowhere here.
 // The engine defines what a contributor is; what draws through one is not its

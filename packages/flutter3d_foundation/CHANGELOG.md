@@ -3,6 +3,15 @@
 - **Breaking: the Dart floor is 3.14.0**, the Dart that Flutter 3.50 comes
   with; it was 3.12.0. A project on an older Dart moves to 3.14 to take this
   release.
+- **Logical-pixel geometry of its own.** `LogicalPoint`, `LogicalSize` and
+  `LogicalRect` are immutable values for a place, an extent and a rectangle on
+  a view, so a package that is not a widget no longer needs `dart:ui`'s
+  `Offset`, `Size` and `Rect` to take a tap or bound an object on screen.
+  `flutter3d` crosses each to Flutter's and back.
+- **A value that says when it changes.** `ValueSignal` (read, `listen` with a
+  `Registration`) and `SettableSignal` (set, `notify`, `close`) stand where
+  `ValueListenable` and `ValueNotifier` did for a package without Flutter;
+  `flutter3d`'s `asListenable` and `asSignal` cross between the two.
 
 ## 1.0.0-rc.3
 

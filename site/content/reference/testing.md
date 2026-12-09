@@ -1,14 +1,14 @@
 ---
-description: Four independent golden sets, mutation-checking every new test, determinism and snapshots, and why only about thirty of 17679 tests need a GPU.
+description: Four independent golden sets, mutation-checking every new test, determinism and snapshots, and why only about thirty of 17695 tests need a GPU.
 ---
 
 # Testing
 
-17679 tests across 66 packages and 17 applications, counted the same way the `the document says how many tests there are` rule does: a scan of every `test(`/`testWidgets(` call. The rule holds `ARCHITECTURE.md` §13, the README and this page to the answer. The README went on saying 1242 across thirteen packages for as long as nothing compared it with anything. About thirty need a GPU; the [architecture](/core/architecture/) is what keeps the number that low.
+17695 tests across 66 packages and 17 applications, counted the same way the `the document says how many tests there are` rule does: a scan of every `test(`/`testWidgets(` call. The rule holds `ARCHITECTURE.md` §13, the README and this page to the answer. The README went on saying 1242 across thirteen packages for as long as nothing compared it with anything. About thirty need a GPU; the [architecture](/core/architecture/) is what keeps the number that low.
 
 | Package | Tests | | Package | Tests |
 |---|---|---|---|---|
-| `flutter3d` | 1850 | | `apps/flutter3d_demo_sandbox` | 24 |
+| `flutter3d` | 1853 | | `apps/flutter3d_demo_sandbox` | 24 |
 | `flutter3d_voxel` | 34 | | `flutter3d_mesh` | 606 |
 | `apps/flutter3d_modeler` | 1763 | | `flutter3d_sim` | 1123 |
 | `pad_input` | 89 | | `flutter3d_core` | 1507 |
@@ -38,7 +38,7 @@ description: Four independent golden sets, mutation-checking every new test, det
 | `flutter3d_plugin_runtime` | 139 | | `flutter3d_lints` | 26 |
 | `flutter3d_conformance` | 56 | | `flutter3d_camera` | 41 |
 | `flutter3d_education` | 43 | | `flutter3d_game_kit` | 51 |
-| `flutter3d_foundation` | 83 | | `flutter3d_matter` | 63 |
+| `flutter3d_foundation` | 96 | | `flutter3d_matter` | 63 |
 | `flutter3d_game_ui` | 189 | | `flutter3d_mcp` | 313 |
 | `flutter3d_post` | 59 | | `flutter3d_demo_content` | 319 |
 | `flutter3d_game_physics` | 54 | | `flutter3d_build_hooks` | 17 |
@@ -50,7 +50,7 @@ description: Four independent golden sets, mutation-checking every new test, det
 | `flutter3d_conformance_render` | 1 | | `flutter3d_viewer_kit` | 61 |
 | `flutter3d_window` | 12 | | | |
 
-The rows sum to 17582 rather than 17679: the remaining 97 live in `packages/*/example/test`, which the count includes and this table does not, among them the two seeds a new project starts from, `packages/flutter3d_app/example` and `packages/flutter3d_game/example`, and the chemistry bench, `packages/flutter3d_education/example`.
+The rows sum to 17598 rather than 17695: the remaining 97 live in `packages/*/example/test`, which the count includes and this table does not, among them the two seeds a new project starts from, `packages/flutter3d_app/example` and `packages/flutter3d_game/example`, and the chemistry bench, `packages/flutter3d_education/example`.
 
 `flutter3d_samples` is not in the table and has no `test/` at all: it is test data with two path constants over it, and other packages' decoder tests are what exercise it. `flutter3d_conformance` is missing for a different reason: it is invoked as a script harness rather than through `flutter test`, so it does not surface in a grep of `test(` calls either. See below for what that cost once.
 

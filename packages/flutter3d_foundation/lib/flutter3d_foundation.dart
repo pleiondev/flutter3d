@@ -27,7 +27,12 @@
 /// * [Registration], what every registry hands back, and [PlacedEvent],
 ///   the shape of an event that says where it happened;
 /// * [Portable], the transcendental functions a step may call, the same bits
-///   on every platform.
+///   on every platform;
+/// * [LogicalPoint], [LogicalSize] and [LogicalRect], a place, an extent and
+///   a rectangle on a view in logical pixels, where Flutter has `Offset`,
+///   `Size` and `Rect`;
+/// * [ValueSignal] and [SettableSignal], a value that says when it changes,
+///   where Flutter has `ValueListenable` and `ValueNotifier`.
 ///
 /// **It depends on `vector_math` and nothing else**, so a package that reads
 /// a file, throws, or speaks a position needs neither the plugin API nor the
@@ -46,11 +51,13 @@ export 'src/issues.dart';
 export 'src/light_type.dart';
 export 'src/linear_color.dart';
 export 'src/log.dart';
+export 'src/logical_geometry.dart';
 export 'src/material_parameters.dart';
 export 'src/placed_event.dart';
 export 'src/portable_math.dart';
 export 'src/registration.dart';
 export 'src/rigid_pose.dart';
 export 'src/units.dart';
+export 'src/value_signal.dart';
 export 'src/vectors.dart';
 export 'src/world_position.dart';

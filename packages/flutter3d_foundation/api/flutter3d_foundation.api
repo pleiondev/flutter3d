@@ -385,6 +385,59 @@ final class LogRecord
   final String source
   final int sequence
 
+final class LogicalPoint
+  LogicalPoint operator *(double factor)
+  LogicalPoint operator +(LogicalPoint other)
+  LogicalPoint operator -()
+  LogicalPoint operator -(LogicalPoint other)
+  String toString()
+  bool operator ==(Object other)
+  const LogicalPoint(this.x, this.y)
+  double get distance
+  final double x
+  final double y
+  int get hashCode
+  static LogicalPoint lerp(LogicalPoint from, LogicalPoint to, double t)
+  static const LogicalPoint zero = LogicalPoint(0, 0)
+
+final class LogicalRect
+  LogicalPoint get bottomRight
+  LogicalPoint get center
+  LogicalPoint get topLeft
+  LogicalRect expandToInclude(LogicalRect other)
+  LogicalRect intersect(LogicalRect other)
+  LogicalRect shift(LogicalPoint delta)
+  LogicalSize get size
+  String toString()
+  bool contains(LogicalPoint point)
+  bool get isEmpty
+  bool operator ==(Object other)
+  bool overlaps(LogicalRect other)
+  const LogicalRect.fromLTRB(this.left, this.top, this.right, this.bottom)
+  const LogicalRect.fromLTWH(double left, double top, double width, double height)
+  double get height
+  double get width
+  factory LogicalRect.fromOriginSize(LogicalPoint origin, LogicalSize size)
+  final double bottom
+  final double left
+  final double right
+  final double top
+  int get hashCode
+  static const LogicalRect zero = LogicalRect.fromLTRB(0, 0, 0, 0)
+
+final class LogicalSize
+  LogicalPoint get center
+  String toString()
+  bool contains(LogicalPoint point)
+  bool get isEmpty
+  bool operator ==(Object other)
+  const LogicalSize(this.width, this.height)
+  double get aspectRatio
+  final double height
+  final double width
+  int get hashCode
+  static const LogicalSize zero = LogicalSize(0, 0)
+
 final class MaterialParameterException extends Flutter3dFormatException
   String toString()
   const MaterialParameterException(this.message)
@@ -508,6 +561,17 @@ final class RigidPose
   bool operator ==(Object other)
   factory RigidPose.fromComponents(List<double> components)
   int get hashCode
+
+final class SettableSignal<T> extends ValueSignal<T>
+  Registration listen(void Function(T value) onChange)
+  SettableSignal(T initial)
+  String toString()
+  T get value
+  bool get hasListeners
+  bool get isClosed
+  set value(T next)
+  void close()
+  void notify()
 
 final class Severity
   String toString()
@@ -651,6 +715,12 @@ final class UnsupportedCapabilityException extends CapabilityException
   final Capability feature
   final String backend
   final String? reason
+
+abstract base class ValueSignal<T>
+  abstract Registration listen(void Function(T value) onChange)
+  abstract T get value
+  const ValueSignal()
+  const factory ValueSignal.constant(T value)
 
 extension Vector3Foundation on Vector3
   LinearColor toLinearColor([double alpha = 1])
