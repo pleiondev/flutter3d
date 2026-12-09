@@ -23,6 +23,12 @@ name in its `hooks: user_defines:` overrides either choice. The value
 `universal` there is the one family every device can load; it is turned into
 BC, ASTC, ETC2 or RGBA8 when the texture is uploaded.
 
+On a Flutter beta whose `flutter_gpu` has the compute pass (3.51 and later),
+`impellerCompute: true` under the same key compiles the engine's compute
+stages into the project's shader bundle, so the Impeller device computes.
+On any other Flutter the bundle is built without them and the build log
+says why. `SUPPORT.md`, under "Flutter GPU", has the rest.
+
 ## The `flutter3d` command
 
 ```sh

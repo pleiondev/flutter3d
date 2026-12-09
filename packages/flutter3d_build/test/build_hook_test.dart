@@ -60,4 +60,40 @@ f 1 2 3
       contains(File('${project.path}/assets_src/hero.obj').path),
     );
   });
+
+  test('the hook reads impellerCompute, and a value that is not a bool fails '
+      'the build naming the one it takes', () async {
+    // Mutation: leave `impellerCompute` unread in build_assets.dart, and a
+    // project on Flutter beta sets it, builds, and its bundle (which
+    // replaces the one flutter3d_impeller ships) has no compute stages.
+    final project = Directory.systemTemp.createTempSync('f3d_hook_compute_');
+    addTearDown(() => project.deleteSync(recursive: true));
+    final input =
+        (BuildInputBuilder()
+              ..setupShared(
+                packageRoot: project.uri,
+                packageName: 'hook_test_project',
+                outputFile: project.uri.resolve('output.json'),
+                outputDirectoryShared: project.uri.resolve('shared/'),
+                userDefines: PackageUserDefines(
+                  workspacePubspec: PackageUserDefinesSource(
+                    defines: const <String, Object?>{'impellerCompute': 'yes'},
+                    basePath: project.uri,
+                  ),
+                ),
+              )
+              ..setupBuildInput()
+              ..config.setupBuild(linkingEnabled: false))
+            .build();
+    await expectLater(
+      buildAssets(input, BuildOutputBuilder()),
+      throwsA(
+        isA<BuildError>().having(
+          (BuildError e) => e.message,
+          'message',
+          contains('impellerCompute: true'),
+        ),
+      ),
+    );
+  });
 }

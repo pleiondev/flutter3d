@@ -9,6 +9,7 @@ define deviceClasses List<DeviceClass>
   choice phone
   choice web
 define fullShaders bool
+define impellerCompute bool
 define textures TextureFamily
   choice astc
   choice auto

@@ -492,7 +492,7 @@ abstract base class BuildStep
   static const String shaders = 'shaders'
 
 final class BuildStepContext
-  BuildStepContext({required this.projectRoot, this.sink, this.textures = TextureFamily.auto, this.deviceClasses, this.fullShaders = false, this.shaderTarget = ShaderBuildTarget.any, this.decoders = const <ModelDecoder>[]})
+  BuildStepContext({required this.projectRoot, this.sink, this.textures = TextureFamily.auto, this.deviceClasses, this.fullShaders = false, this.impellerCompute = false, this.shaderTarget = ShaderBuildTarget.any, this.decoders = const <ModelDecoder>[]})
   IOSink get log
   final Directory projectRoot
   final IOSink? sink
@@ -501,6 +501,7 @@ final class BuildStepContext
   final ShaderBuildTarget shaderTarget
   final TextureFamily textures
   final bool fullShaders
+  final bool impellerCompute
   late final AssetLayout layout
 
 final class BuildStepException extends ResourceException
@@ -755,7 +756,8 @@ final class ProcessMaterialCompiler extends MaterialCompiler
 
 final class ShaderBuildReport
   String get summary
-  const ShaderBuildReport({required this.ran, this.stages = const <String>[], this.totalStages = 0, this.bytes = 0, this.written = false, this.needs = const <String>[], this.full = false, this.materials = const <String>[], this.dependencies = const <String>[]})
+  const ShaderBuildReport({required this.ran, this.stages = const <String>[], this.totalStages = 0, this.bytes = 0, this.written = false, this.needs = const <String>[], this.full = false, this.materials = const <String>[], this.dependencies = const <String>[], this.computeStages = const <String>[]})
+  final List<String> computeStages
   final List<String> dependencies
   final List<String> materials
   final List<String> needs
@@ -908,7 +910,7 @@ String renderPluginsFile(List<DiscoveredPlugin> plugins)
 
 Future<AssetBuildReport> runAssetBuild(Directory projectRoot, {IOSink? log, TextureFamily textures = TextureFamily.auto, List<DeviceClass>? deviceClasses, List<ModelDecoder> decoders = const <ModelDecoder>[]})
 
-Future<BuildStepsReport> runBuildSteps(Directory projectRoot, {Iterable<BuildStep> steps = const <BuildStep>[], IOSink? log, TextureFamily textures = TextureFamily.auto, List<DeviceClass>? deviceClasses, bool fullShaders = false, ShaderBuildTarget shaderTarget = ShaderBuildTarget.any, List<ModelDecoder> decoders = const <ModelDecoder>[]})
+Future<BuildStepsReport> runBuildSteps(Directory projectRoot, {Iterable<BuildStep> steps = const <BuildStep>[], IOSink? log, TextureFamily textures = TextureFamily.auto, List<DeviceClass>? deviceClasses, bool fullShaders = false, bool impellerCompute = false, ShaderBuildTarget shaderTarget = ShaderBuildTarget.any, List<ModelDecoder> decoders = const <ModelDecoder>[]})
 
 Future<int> runConvert(List<String> arguments, {IOSink? out, IOSink? err, List<ModelDecoder> decoders = const <ModelDecoder>[]})
 
@@ -916,7 +918,7 @@ Future<int> runInit(List<String> arguments, {IOSink? out, IOSink? err, Directory
 
 MaterialBuildReport runMaterialBuild(Directory projectRoot, {IOSink? log, MaterialCompilers? compilers, ShaderSet? engine, MaterialCompilerRegistry? registry})
 
-ShaderBuildReport runShaderBuild(Directory projectRoot, {required PluginDiscovery plugins, IOSink? log, bool full = false, ShaderBuildTarget target = ShaderBuildTarget.any, MaterialCompilers? compilers, ShaderSet? engine, String? engineRevision, MaterialCompilerRegistry? registry})
+ShaderBuildReport runShaderBuild(Directory projectRoot, {required PluginDiscovery plugins, IOSink? log, bool full = false, ShaderBuildTarget target = ShaderBuildTarget.any, MaterialCompilers? compilers, ShaderSet? engine, String? engineRevision, MaterialCompilerRegistry? registry, bool compute = false, String? flutterRoot})
 
 PluginSelection selectPlugins(List<DiscoveredPlugin> plugins, {List<PluginSelector> without = const <PluginSelector>[], Map<PluginSelector, String> set = const <PluginSelector, String>{}, List<PluginSelector> add = const <PluginSelector>[]})
 

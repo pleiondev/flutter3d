@@ -142,6 +142,7 @@ final class BuildStepContext {
     this.textures = TextureFamily.auto,
     this.deviceClasses,
     this.fullShaders = false,
+    this.impellerCompute = false,
     this.shaderTarget = ShaderBuildTarget.any,
     this.decoders = const <ModelDecoder>[],
   });
@@ -155,6 +156,11 @@ final class BuildStepContext {
   /// declares — `--full-shaders`, or `fullShaders: true` among the hook's
   /// user defines.
   final bool fullShaders;
+
+  /// Whether the engine's bundle carries its compute stages for Impeller
+  /// where the Flutter building it has flutter_gpu's compute pass — the
+  /// `impellerCompute: true` user define, since 1.0.0-rc.4.
+  final bool impellerCompute;
 
   /// Which backends' sections the engine's bundle carries.
   final ShaderBuildTarget shaderTarget;
@@ -252,6 +258,7 @@ Future<BuildStepsReport> runBuildSteps(
   TextureFamily textures = TextureFamily.auto,
   List<DeviceClass>? deviceClasses,
   bool fullShaders = false,
+  bool impellerCompute = false,
   ShaderBuildTarget shaderTarget = ShaderBuildTarget.any,
   List<ModelDecoder> decoders = const <ModelDecoder>[],
 }) async {
@@ -261,6 +268,7 @@ Future<BuildStepsReport> runBuildSteps(
     textures: textures,
     deviceClasses: deviceClasses,
     fullShaders: fullShaders,
+    impellerCompute: impellerCompute,
     shaderTarget: shaderTarget,
     decoders: decoders,
   );
@@ -370,6 +378,7 @@ final class _Shaders extends _BuiltInStep {
       plugins: discovery,
       log: context.sink,
       full: context.fullShaders,
+      compute: context.impellerCompute,
       target: context.shaderTarget,
     );
   }

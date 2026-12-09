@@ -8,6 +8,7 @@
 ///       textures: bc            # auto, bc, etc2, astc, universal, basis or none
 ///       deviceClasses: [web]    # phone, web, desktop
 ///       fullShaders: true
+///       impellerCompute: true   # Flutter beta: the engine's compute stages
 /// ```
 ///
 /// **A mistake is said, not swallowed.** `textures: bx` fell back to the
@@ -30,6 +31,7 @@ const Set<String> hookUserDefineKeys = <String>{
   'textures',
   'deviceClasses',
   'fullShaders',
+  'impellerCompute',
 };
 
 String _unread(Object? key) =>
@@ -45,6 +47,19 @@ TextureFamily? texturesDefine(Object? value) => switch (value) {
   _ => throw FormatException(
     'flutter3d_build: the user define "textures: $value" is not a texture '
     'family; the choices are ${TextureFamily.values.join(', ')}',
+  ),
+};
+
+/// Whether `impellerCompute:` asks for the engine's compute stages in the
+/// project's bundle (since 1.0.0-rc.4): false when it is not set. Throws a
+/// [FormatException] for a value that is not a bool, so a `yes` or a
+/// `"true"` is said rather than read as no.
+bool impellerComputeDefine(Object? value) => switch (value) {
+  null => false,
+  final bool on => on,
+  _ => throw FormatException(
+    'flutter3d_build: the user define "impellerCompute: $value" is not a '
+    'bool; write impellerCompute: true or leave it out',
   ),
 };
 
