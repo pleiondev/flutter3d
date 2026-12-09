@@ -11,6 +11,9 @@
 #   tool/golden.sh --cpu        draw them with the software backend instead
 #   tool/golden.sh --wgpu       draw them with the wgpu drawing device instead
 #   tool/golden.sh --no-build   reuse the application already built
+#   tool/golden.sh --wgpu --out=DIR
+#                               record this machine's frames into DIR, leaving
+#                               the committed set alone (a parity run)
 #
 # **One build for the whole suite, and the reason is disk rather than time.**
 # This script used to call `flutter run -d macos` once a scene with the scene
@@ -76,6 +79,7 @@ UPDATE=false
 CPU=false
 WGPU=false
 BUILD=true
+OUT_DIR=''
 SCENES=()
 
 for arg in "$@"; do
@@ -84,6 +88,7 @@ for arg in "$@"; do
     --cpu) CPU=true ;;
     --wgpu) WGPU=true ;;
     --no-build) BUILD=false ;;
+    --out=*) OUT_DIR="${arg#--out=}" ;;
     -*) echo "unknown option: $arg" >&2; exit 2 ;;
     *) SCENES+=("$arg") ;;
   esac
@@ -145,6 +150,18 @@ if [[ $ASKED_BY_NAME == false && -f "$GOLDEN_DIR/refused.txt" ]]; then
   SCENES=(${KEPT[@]+"${KEPT[@]}"})
 fi
 
+# **--out records into a directory of its own**, for a machine whose frames
+# are to be compared rather than held to zero: wgpu on lavapipe or on WARP,
+# against the set a Mac recorded and against Impeller's, by
+# flutter3d_app/test/wgpu_parity_test.dart. Recording into the set itself
+# would overwrite the references that comparison reads. The refusals above
+# are still the set's own.
+if [[ -n "$OUT_DIR" ]]; then
+  mkdir -p "$OUT_DIR"
+  GOLDEN_DIR="$(cd "$OUT_DIR" && pwd)"
+  UPDATE=true
+fi
+
 # The bundle belongs to the backend package now: it is impellerc output, and
 # only flutter3d_impeller can read it. Still required under --cpu: the
 # application links both backends, and Flutter fails a declared asset that is
@@ -195,6 +212,13 @@ case "$(uname -s)" in
     BUILD_ARGS=(linux "--$MODE")
     APP_BIN="$(echo "$EXAMPLE_DIR"/build/linux/*/"$MODE"/bundle/flutter3d)"
     ;;
+  # Git bash on Windows, for the wgpu set on Direct3D 12 (WARP on a runner
+  # without a GPU, with F3D_WGPU_BACKEND=dx12 F3D_WGPU_FALLBACK=1).
+  MINGW* | MSYS* | CYGWIN*)
+    HOST='Windows'
+    BUILD_ARGS=(windows "--$MODE")
+    APP_BIN="$(echo "$EXAMPLE_DIR"/build/windows/*/runner/"$MODE_DIR"/flutter3d.exe)"
+    ;;
   *)
     HOST='macOS'
     BUILD_ARGS=(macos "--$MODE")
@@ -213,6 +237,8 @@ if [[ "$BUILD" == true ]]; then
   # Linux build it matched nothing and stayed as the pattern.
   if [[ "$HOST" == 'Linux' ]]; then
     APP_BIN="$(echo "$EXAMPLE_DIR"/build/linux/*/"$MODE"/bundle/flutter3d)"
+  elif [[ "$HOST" == 'Windows' ]]; then
+    APP_BIN="$(echo "$EXAMPLE_DIR"/build/windows/*/runner/"$MODE_DIR"/flutter3d.exe)"
   fi
 fi
 
@@ -282,6 +308,12 @@ fi
 # this whole function exists to remove, and the waiting is the part that does
 # it — the `pkill` was already here and was not enough.
 reap_app() {
+  # Git bash has no pkill or pgrep; the image name is the application's.
+  if [[ "$HOST" == 'Windows' ]]; then
+    taskkill //F //IM flutter3d.exe >/dev/null 2>&1 || true
+    sleep 1
+    return 0
+  fi
   pkill -f "$APP_BIN" 2>/dev/null || true
   for _ in $(seq 1 60); do
     pgrep -f "$APP_BIN" >/dev/null 2>&1 || return 0

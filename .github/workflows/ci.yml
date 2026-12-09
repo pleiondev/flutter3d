@@ -519,9 +519,16 @@ jobs:
   # rather than skips when there is no such adapter, and checks the sidecar
   # reports the backend it was asked for. The hook builds the sidecar with
   # MSVC and links the pinned wgpu-native, as on a developer's machine.
+  #
+  # Then the drawing device: its contract suite, and the golden set drawn on
+  # WARP into a directory of its own and compared scene by scene with the set
+  # a Mac recorded on Metal and with Impeller's
+  # (flutter3d_app/test/wgpu_parity_test.dart prints a PARITY line a scene).
+  # Those two steps hold nothing until a run says where WARP lands, so they
+  # may fail without failing the job; the frames come back as an artifact.
   wgpu-warp:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
 
@@ -534,11 +541,61 @@ jobs:
           cache: true
 
       - run: flutter pub get
-      - run: flutter test test/sidecar_test.dart
+      - run: flutter test test/sidecar_test.dart test/drawing_device_test.dart
         working-directory: packages/flutter3d_wgpu
         env:
           F3D_WGPU_BACKEND: dx12
           F3D_WGPU_FALLBACK: '1'
+      - run: flutter test test/wgpu_drawing_conformance_test.dart test/wgpu_drawing_test.dart
+        working-directory: packages/flutter3d_app
+        env:
+          F3D_WGPU_BACKEND: dx12
+          F3D_WGPU_FALLBACK: '1'
+
+      # glslang and naga for the example's WGSL section, which `loaded-shader`
+      # draws from on wgpu; pinned as on the Linux job.
+      - name: glslang
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/glslang.zip" \
+            https://github.com/KhronosGroup/glslang/releases/download/16.5.0/glslang-16.5.0-windows-x86_64-release.zip
+          echo "06b71298b750268c127f2ee7ae0ef7525e2068120c6c8a3a08b2f58ca6f325ce  $RUNNER_TEMP/glslang.zip" | sha256sum -c -
+          unzip -q -o "$RUNNER_TEMP/glslang.zip" -d "$RUNNER_TEMP/glslang"
+          echo "$RUNNER_TEMP/glslang/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/naga.exe
+          key: naga-30.0.1-windows
+      - name: naga
+        shell: bash
+        run: |
+          command -v naga || cargo install naga-cli --version 30.0.1 --locked
+          naga --version
+
+      - name: shader bundles
+        shell: bash
+        run: |
+          (cd packages/flutter3d_impeller && dart run bin/build_shader_bundle.dart)
+          (cd packages/flutter3d/example && ./tool/build_shaders.sh)
+      - name: wgpu goldens on WARP
+        continue-on-error: true
+        shell: bash
+        env:
+          F3D_WGPU_BACKEND: dx12
+          F3D_WGPU_FALLBACK: '1'
+        run: packages/flutter3d/tool/golden.sh --wgpu --out=build/wgpu-frames/dx12
+      - name: wgpu parity on WARP
+        continue-on-error: true
+        shell: bash
+        working-directory: packages/flutter3d_app
+        run: F3D_WGPU_FRAMES="$GITHUB_WORKSPACE/build/wgpu-frames/dx12" flutter test test/wgpu_parity_test.dart
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: wgpu-frames-dx12
+          path: build/wgpu-frames/dx12
+          if-no-files-found: ignore
 
   godot:
     runs-on: ubuntu-latest

@@ -38,6 +38,9 @@
 #   Windows, x86-64, no GPU
 #     windows-native   the native physics suite under MSVC, and the wgpu
 #                      sidecar and drawing device on Direct3D 12 through WARP
+#     goldens-wgpu-dx12 [SCENE…]
+#                      the golden scenes through the wgpu drawing device on
+#                      WARP, each frame against the Metal set and Impeller's
 #     desktop-windows  the desktop applications, built for Windows
 #     windows-angle    the conformance harness through Impeller's OpenGL ES
 #                      on ANGLE, Direct3D 11 on WARP
@@ -84,7 +87,7 @@ ARG="${2:-}"
 # Scene names after it, for the golden kinds: `goldens-cpu cube-shadow`, or
 # `goldens-web webgl cube-shadow`. A job runs them all.
 case "$KIND" in
-  goldens-cpu | goldens-wgpu) SCENES=("${@:2}") ;;
+  goldens-cpu | goldens-wgpu | goldens-wgpu-dx12) SCENES=("${@:2}") ;;
   goldens-web) SCENES=("${@:3}") ;;
   *) SCENES=() ;;
 esac
@@ -115,7 +118,7 @@ if [[ "$HOST" == windows ]]; then
 fi
 
 case "$KIND" in
-  windows-native | desktop-windows | windows-angle) WANT=windows ;;
+  windows-native | desktop-windows | windows-angle | goldens-wgpu-dx12) WANT=windows ;;
   gpu | ios | pacing | android-emulator) WANT=macos ;;
   tapes | hook-matrix) WANT="$HOST" ;;
   *) WANT=linux ;;
@@ -482,13 +485,25 @@ case "$KIND" in
   goldens-wgpu)
     # The fifth set on Linux: the same scenes through wgpu-native on Mesa's
     # software Vulkan, asked for by name so that a missing ICD is a failure
-    # rather than another adapter's picture, against the references a Mac's
-    # GPU recorded through the same WGSL.
+    # rather than another adapter's picture. Recorded into a directory of
+    # its own and compared scene by scene with the set a Mac's GPU recorded
+    # through the same WGSL and with Impeller's, at the parity line
+    # (flutter3d_app/test/wgpu_parity_test.dart): lavapipe is another
+    # rasteriser, and on 2026-12-09 drew half the scenes a few pixels off
+    # Metal's, so held to zero against that set it would fail most of them
+    # for nothing. tool/wgpu_vulkan_docker.sh runs the same on a Mac.
+    # glslang and naga for the example's WGSL section, which `loaded-shader`
+    # draws from on wgpu.
+    shader_tools
     workspace
     (cd packages/flutter3d/example && ./tool/build_shaders.sh)
     xvfb
-    F3D_WGPU_BACKEND=vulkan F3D_WGPU_FALLBACK=1 \
-      exec xvfb-run -a packages/flutter3d/tool/golden.sh --wgpu ${SCENES[@]+"${SCENES[@]}"}
+    frames="$PWD/build/wgpu-frames/vulkan"
+    rm -rf "$frames"
+    F3D_WGPU_BACKEND=vulkan F3D_WGPU_FALLBACK=1 xvfb-run -a \
+      packages/flutter3d/tool/golden.sh --wgpu "--out=$frames" ${SCENES[@]+"${SCENES[@]}"} || STATUS=1
+    (cd packages/flutter3d_app && F3D_WGPU_FRAMES="$frames" flutter test test/wgpu_parity_test.dart) || STATUS=1
+    exit $STATUS
     ;;
   goldens-app)
     [[ -n "$ARG" && -d "apps/$ARG" ]] || die "goldens-app needs an application: flutter3d_modeler or flutter3d_showcase"
@@ -638,6 +653,23 @@ case "$KIND" in
     each "cd packages/flutter3d_physics_native && flutter test" \
       "cd packages/flutter3d_wgpu && F3D_WGPU_BACKEND=dx12 F3D_WGPU_FALLBACK=1 flutter test test/sidecar_test.dart test/drawing_device_test.dart" \
       "cd packages/flutter3d_app && F3D_WGPU_BACKEND=dx12 F3D_WGPU_FALLBACK=1 flutter test test/wgpu_drawing_conformance_test.dart"
+    exit $STATUS
+    ;;
+  goldens-wgpu-dx12)
+    # The wgpu set on Direct3D 12 through WARP, recorded into a directory of
+    # its own and compared scene by scene with the set a Mac recorded on Metal
+    # and with Impeller's (flutter3d_app/test/wgpu_parity_test.dart): WARP is
+    # another rasteriser, so the answer is a distance per scene, not zero.
+    # Without glslang and naga on the PATH the example's bundle has no WGSL
+    # section, and `loaded-shader` is then the one scene expected to fail.
+    msvc
+    workspace
+    (cd packages/flutter3d/example && ./tool/build_shaders.sh)
+    frames="$PWD/build/wgpu-frames/dx12"
+    rm -rf "$frames"
+    F3D_WGPU_BACKEND=dx12 F3D_WGPU_FALLBACK=1 packages/flutter3d/tool/golden.sh \
+      --wgpu "--out=$frames" ${SCENES[@]+"${SCENES[@]}"} || STATUS=1
+    (cd packages/flutter3d_app && F3D_WGPU_FRAMES="$frames" flutter test test/wgpu_parity_test.dart) || STATUS=1
     exit $STATUS
     ;;
   wgpu-lavapipe)

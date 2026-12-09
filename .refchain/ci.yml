@@ -55,10 +55,11 @@ jobs:
     steps:
       - tool/refchain_ci.sh goldens-web webgpu
     screenshots: [packages/flutter3d_webgpu/test/goldens/*.actual.png]
-  # The wgpu golden set drawn by Mesa's lavapipe, against references a Mac's
-  # GPU recorded through the same WGSL on Metal. By hand and holding nothing
-  # until a run says the two rasterisers agree; then it joins `test` beside
-  # goldens-cpu.
+  # The wgpu golden set drawn by Mesa's lavapipe, each frame against the set
+  # a Mac's GPU recorded through the same WGSL on Metal and against
+  # Impeller's, at the parity line. By hand: in a container on 2026-12-09
+  # (tool/wgpu_vulkan_docker.sh) three scenes were past it, all lavapipe's
+  # own (SUPPORT.md), so it holds nothing until a line for those is decided.
   goldens-wgpu:
     os: [linux]
     required: false
@@ -66,7 +67,8 @@ jobs:
     timeout: 150
     steps:
       - tool/refchain_ci.sh goldens-wgpu
-    screenshots: [packages/flutter3d_wgpu/test/goldens/*.actual.png]
+    artifacts: [build/wgpu-frames/vulkan/*]
+    expire_days: 90
 
   # The four below hold nothing, and the forge cannot say that of a job inside
   # a stage: every job of a stage is the stage's verdict, and a stage job
@@ -75,9 +77,11 @@ jobs:
   # They are by hand here, beside the browser golden sets, until a run says
   # they can hold something and join `test`.
   #
-  # The wgpu drawing device's Linux tier, on Mesa's lavapipe. Not yet known
-  # to pass there; when a run says it does, it joins `test` and SUPPORT's
-  # Linux row can drop its "to verify".
+  # The wgpu drawing device's Linux tier, on Mesa's lavapipe. In a container
+  # on 2026-12-09 it passed whole on Mesa 26.2.8; Mesa 25.0.7 (Debian
+  # trixie) failed one check, an anisotropic sampler read with no
+  # derivatives, which is that lavapipe's own. It joins `test` once the
+  # runner's Mesa is known to be past it.
   wgpu-lavapipe:
     os: [linux]
     required: false
@@ -115,6 +119,17 @@ jobs:
     timeout: 90
     steps: [tool/refchain_ci.sh windows-angle]
     artifacts: [build/conformance/*]
+    expire_days: 90
+  # The wgpu golden set on Direct3D 12 through WARP, each frame against the
+  # Metal set and Impeller's at the parity line. By hand until a run says
+  # where WARP lands; then it joins `test` beside windows-native.
+  goldens-wgpu-dx12:
+    os: [windows]
+    required: false
+    when: manual
+    timeout: 150
+    steps: [tool/refchain_ci.sh goldens-wgpu-dx12]
+    artifacts: [build/wgpu-frames/dx12/*]
     expire_days: 90
 
 pipeline:
