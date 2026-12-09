@@ -206,25 +206,96 @@ void main() {
         // pattern of every hashed surface in the frame it happened.
         //
         // Mutation: drop the origin from the anchor (a cutoff of -2 for every
-        // hashed draw, as before) — about half the pixels change.
-        final here = await _drawAt(null);
-        final shifted = await _drawAt(const WorldPosition(3.0, -1.0, 2.5));
-        var differ = 0;
-        for (var at = 0; at < here.length; at += 4) {
-          if ((here[at + 1] > 128) != (shifted[at + 1] > 128)) differ++;
-        }
+        // hashed draw, as before), or from the pre-draw's copy of the noise
+        // alone — about half the pixels change.
+        final here = await _drawAt();
+        final shifted = await _drawAt(
+          move: (scene, _) =>
+              scene.shiftOrigin(const WorldPosition(3.0, -1.0, 2.5)),
+        );
         // A few pixels may sit on a cell's boundary that the float32 move of
         // the nodes puts a hair either side; a re-rolled pattern is half.
-        expect(differ / (here.length ~/ 4), lessThan(0.02), reason: '$differ');
+        expect(_differing(here, shifted), lessThan(0.02));
         expect(_survivingFraction(here), greaterThan(0.1));
       },
     );
+
+    test('and so does it where the lit stage makes the cut itself', () async {
+      // A surface that writes no depth has no pre-draw: the hash is
+      // `ReadSurface`'s, in `surface.glsl`, rather than `depth_predraw.frag`'s.
+      // The two are separate copies, and each has to take the origin out.
+      //
+      // Mutation: drop the origin from the lit stage's copy alone; the
+      // pre-draw's copy, which the test above holds, then changes nothing.
+      final here = await _drawAt(depthWrite: false);
+      final shifted = await _drawAt(
+        depthWrite: false,
+        move: (scene, _) =>
+            scene.shiftOrigin(const WorldPosition(-6.0, 4.0, 11.0)),
+      );
+      expect(_differing(here, shifted), lessThan(0.02));
+      expect(_survivingFraction(here), greaterThan(0.1));
+    });
+
+    test('a rebase far from the world\'s start keeps it too', () async {
+      // What a large world does: the origin already kilometres out, and
+      // `Scene.rebaseAround` moving it again to whole metres under the camera.
+      // The frame is the one drawn at the world's start, speck for speck.
+      final home = await _drawAt();
+      final far = await _drawAt(
+        move: (scene, camera) {
+          scene.shiftOrigin(const WorldPosition(40000.0, 0.0, -25000.0));
+          expect(scene.rebaseAround(camera, beyond: 1.0), isTrue);
+        },
+      );
+      expect(_differing(home, far), lessThan(0.02));
+    });
+
+    test('a cross-fade splits the same pixels after a shift', () async {
+      // `A1.3`: two levels of detail share the pixels through one pattern,
+      // and a pattern that re-rolled with the origin would swap which level
+      // covers each pixel for a frame. It is the screen's, so it cannot.
+      //
+      // Mutation: take the pattern at the scene-space position instead of
+      // the pixel — about half the kept pixels change.
+      final here = await _drawAt(
+        mode: MaterialAlphaMode.opaque,
+        alpha: 1.0,
+        lodFade: 0.5,
+      );
+      final shifted = await _drawAt(
+        mode: MaterialAlphaMode.opaque,
+        alpha: 1.0,
+        lodFade: 0.5,
+        move: (scene, _) =>
+            scene.shiftOrigin(const WorldPosition(3.0, -1.0, 2.5)),
+      );
+      expect(_differing(here, shifted), lessThan(0.02));
+      expect(_survivingFraction(here), greaterThan(0.1));
+    });
   });
 }
 
-/// [_draw]'s half-opaque hashed quad, with the camera in the scene, after
-/// moving the scene's origin to [origin] when one is given.
-Future<Uint8List> _drawAt(WorldPosition? origin) async {
+/// The share of pixels that are kept in one of [a] and [b] and not the other.
+double _differing(Uint8List a, Uint8List b) {
+  var differ = 0;
+  for (var at = 0; at < a.length; at += 4) {
+    if ((a[at + 1] > 128) != (b[at + 1] > 128)) differ++;
+  }
+  return differ / (a.length ~/ 4);
+}
+
+/// [_draw]'s quad, half-opaque and hashed unless told otherwise, with the
+/// camera in the scene, after [move] has moved the scene's origin when one is
+/// given. [depthWrite] off leaves the cut to the lit stage; [lodFade] below
+/// one is a level of detail's share of a cross-fade.
+Future<Uint8List> _drawAt({
+  void Function(Scene scene, CameraNode camera)? move,
+  MaterialAlphaMode mode = MaterialAlphaMode.hashed,
+  double alpha = 0.5,
+  bool depthWrite = true,
+  double lodFade = 1.0,
+}) async {
   final device = CpuDevice(
     width: _width,
     height: _height,
@@ -241,14 +312,15 @@ Future<Uint8List> _drawAt(WorldPosition? origin) async {
         ),
         RenderMaterial(
           name: 'leaf',
-          baseColor: LinearColor.fromSrgb(1.0, 1.0, 1.0, 0.5),
+          baseColor: LinearColor.fromSrgb(1.0, 1.0, 1.0, alpha),
           lighting: LightingModel.unlit,
-          alphaMode: MaterialAlphaMode.hashed,
+          alphaMode: mode,
+          depthWrite: depthWrite,
         ),
-      ),
+      )..lodFade = lodFade,
     )
     ..add(camera);
-  if (origin != null) scene.shiftOrigin(origin);
+  move?.call(scene, camera);
   final frame = renderer.render(
     width: _width,
     height: _height,
